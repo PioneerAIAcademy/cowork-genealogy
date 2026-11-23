@@ -33,7 +33,7 @@ tools:
 
 # Research Exhaustiveness
 
-**Narration:** Call `project_context({ projectPath })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 You are invoked with a `questionId` and a `projectPath`. Read what you need from
 the project yourself — do not expect the caller to have gathered it.

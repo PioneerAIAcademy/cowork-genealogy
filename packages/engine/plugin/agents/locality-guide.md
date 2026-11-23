@@ -46,7 +46,7 @@ tools:
 
 # Locality Guide
 
-**Narration:** Say nothing between actions; the summary for the researcher follows this agent's return contract.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 **Places:** Resolve with `place_search` / `place_search_all`; record `standardPlace` (and `standard_place` on persisted facts). See **Working with places (standard places)** below.
 

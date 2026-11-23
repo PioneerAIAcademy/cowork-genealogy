@@ -120,14 +120,16 @@ Cowork's orchestrator decides whether to invoke a skill from its
 
 ## 4. Repo conventions every SKILL.md follows
 
-- **Open with the Narration line.** Every skill starts with:
-  `**Narration:** Read research.json's researcher_profile.narration_guidance
-  and apply it as your narration style for this invocation.` Copy it
-  verbatim from an existing skill. Every shipped skill carries it. **One
-  exception, and it is load-bearing:** the `search-wikipedia` **agent** carries
-  no Narration line, because the fallback that line defines ("a one-line
-  preamble per action") is the behaviour its
-  `test_reply_does_not_narrate_pending_step` validator fails it for. Do not
+- **Open with the Narration line.** A skill (research, forget-and-rederive)
+  starts with: `**Narration:** Read research.json's
+  researcher_profile.narration_guidance and apply it as your narration style for
+  this invocation.` Copy it verbatim from an existing skill. A plugin **agent**
+  instead carries one fixed sentence that reads nothing: `**Narration:**
+  Say nothing between actions; the summary you return for the researcher follows
+  your return contract.` — identical in every agent; the main thread rewrites the
+  returned summary in house style. **One exception, and it is
+  load-bearing:** the `search-wikipedia` **agent** carries no Narration line,
+  pinned by `tests/packaging/search-wikipedia-no-narration.test.ts`. Do not
   "fix" it. The exception moved from the skills to the agents when issue #2795
   replaced that skill with an agent, and it is pinned by
   `tests/packaging/search-wikipedia-no-narration.test.ts`. Re-derive both lists

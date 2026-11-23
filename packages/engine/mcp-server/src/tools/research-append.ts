@@ -308,8 +308,9 @@ const SECTIONS: Record<string, SectionConfig> = {
     },
   },
   // The researcher profile: written at project creation by init-project, and
-  // correctable afterwards — NOT init-only. Every skill reads
-  // `narration_guidance` from here, and a researcher who picked the wrong
+  // correctable afterwards — NOT init-only. The main thread reads
+  // `narration_guidance` from here (the plugin agents carry a fixed Narration
+  // line and do not, #4421), and a researcher who picked the wrong
   // experience level needs a route that is not "start over".
   //
   // `createWhenAbsent` because a project may legitimately have no profile: the

@@ -63,7 +63,7 @@ from multiple independent sources in chronological order to:
 A timeline built from a single source has limited analytical power; always note
 which sources contribute to each event.
 
-**Narration:** Call `project_context({ projectPath })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 ## Invocation contract
 

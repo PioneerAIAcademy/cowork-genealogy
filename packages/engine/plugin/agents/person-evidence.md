@@ -72,7 +72,7 @@ tools:
 
 # Person Evidence
 
-**Narration:** Call `project_context({ projectPath })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 Links assertions (attached to records and roles) to persons (in
 tree.gedcomx.json). This is the identity-resolution step — the bridge
@@ -246,10 +246,14 @@ In this mode:
 
 - When the entry under review has a null `match_score`, call
   `same_person({ projectPath, assertionId, treePersonId })` first; it writes
-  nothing. Open your verdict with that score and judge the tier from it and
-  the person's other links, as Step 3 does: 0.80 or above with no open
-  conflict keeps `confident`; at that score a Moderate correlation is enough,
-  Strong is not required. Do not write the score onto the entry.
+  nothing. State the number it returns in a sentence of your written review —
+  "same_person returned 0.86 for pe_005 against I1" — and judge the tier from it;
+  if you did not run it, say in a sentence that the match_score is null and
+  unexplained. A tier given without the number (or the null) stated in a sentence
+  does not satisfy the review. Judge the tier and the person's other links as
+  Step 3 does: 0.80 or above with no open conflict keeps `confident`; at that
+  score a Moderate correlation is enough, Strong is not required. Do not write
+  the score onto the entry.
 - Read the named `pe_` entry (or the entries the user pointed to),
   its assertion(s), its person(s), and the immediate corroborating
   context (other pe entries for the same assertion or person; the

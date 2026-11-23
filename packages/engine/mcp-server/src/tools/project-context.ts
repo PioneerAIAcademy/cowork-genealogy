@@ -414,8 +414,9 @@ export type ProjectContextResult =
       /** The first subject's sources attached on FamilySearch when the project was
        *  made, as project_create stored them in the tree. */
       attachedSources?: string[];
-      /** research.researcher_profile.narration_guidance verbatim. Every
-       *  agent's Narration line reads it, and no other tool returns it (#3836). */
+      /** research.researcher_profile.narration_guidance verbatim. The main thread
+       *  reads it (the plugin agents carry a fixed Narration line and do not,
+       *  #4421), and no other tool returns it (#3836). */
       narrationGuidance?: string;
       /** firstQuestionNextStep(project.verify_request) on a project with a subject,
        *  no question and a status other than completed; absent otherwise. */
@@ -942,7 +943,7 @@ export const projectContextSchema = {
     "the rule for routing a researcher message that asks for one thing. subjectPersonIds are the project's subject " +
     "persons (research.project.subject_person_ids). narrationGuidance is " +
     "researcher_profile.narration_guidance verbatim: the narration " +
-    "style every skill applies; subscriptions is researcher_profile.subscriptions. " +
+    "style the main thread applies; subscriptions is researcher_profile.subscriptions. " +
     "For tree facts, dates, places, marriages, cited S ids and arks call tree_query. " +
     "externalCollections counts stored curated " +
     "collections per place by record type (rows: research_query external_collections); " +

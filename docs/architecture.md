@@ -1741,7 +1741,11 @@ Both skills carry a `**Narration:**` line near the top of the body —
 directly after the frontmatter for `forget-and-rederive`, right after the
 title heading for `research` — instructing Claude to read
 `researcher_profile.narration_guidance` from `research.json` and apply it as that
-invocation's narration style. The `init-project` agent writes the profile at
+invocation's narration style; the research main thread also rewrites each returned
+agent summary in it. The plugin **agents** do not read it (2026-11-23): each
+carries one fixed `**Narration:**` sentence (say nothing between
+actions, the summary follows the return contract), because the main thread
+restyles their summaries anyway. The `init-project` agent writes the profile at
 project creation as fixed values and asks only the research objective — it
 **never blocks** waiting for it.
 

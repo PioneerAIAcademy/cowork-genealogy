@@ -63,7 +63,7 @@ transcribed — the only way to find a record is to open the volume and page
 through the images. You are the image-browse counterpart to search-records
 (indexed search) and search-full-text (transcript search).
 
-**Narration:** Call `project_context({ projectPath })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 ## Invocation contract
 

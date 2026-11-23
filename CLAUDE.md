@@ -534,14 +534,18 @@ section of `research.json`. `project_create` writes a fixed profile on every
 create (`experience_level: "novice"` and one house-style `narration_guidance`
 string, whose one source is the engine constant `HOUSE_RESEARCHER_PROFILE`), and
 `init-project` asks nothing about the researcher; the only opening-turn
-question is the research objective, non-blocking. Every
-shipped skill carries a one-line `**Narration:**` instruction that tells Claude
-to read `researcher_profile.narration_guidance` and apply it as the narration
-style for that invocation. The `search-wikipedia` **agent** is the deliberate
-exception — the line's own fallback is "a one-line preamble per action",
-and that preamble is exactly what its
-`test_reply_does_not_narrate_pending_step` validator fails it for. Do
-not add the line to it. The exception moved from the skills to the agents when
+question is the research objective, non-blocking. The research
+orchestrator's main thread carries a one-line `**Narration:**` instruction to read
+`researcher_profile.narration_guidance` and apply it as the narration style, and
+it rewrites each agent's returned summary in that style. The plugin
+**agents** no longer read it (2026-11-23): each agent body with a `**Narration:**`
+line carries one fixed sentence — say nothing between actions, and the summary
+follows the agent's return contract. The `search-wikipedia` **agent** is the
+deliberate exception — it carries no `**Narration:**` line at all, pinned by
+`tests/packaging/search-wikipedia-no-narration.test.ts`; it is exempt from the
+return contract the fixed sentence points at, and its
+`test_reply_does_not_narrate_pending_step` validator already requires it to stay
+silent. Do not add the line to it. The exception moved from the skills to the agents when
 that skill was replaced by an agent on 2026-09-27; re-derive both lists with
 `grep -rL '\*\*Narration' packages/engine/plugin/skills/*/SKILL.md` and
 `grep -rL '\*\*Narration' packages/engine/plugin/agents/*.md`, and note that

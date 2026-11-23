@@ -76,7 +76,7 @@ Classify the delegation into exactly one category:
 
 If the classification is NOT "in scope": output the one-line hand-back shown above and **produce no other output** — no project reads, no tool calls, no analysis. This is a hard constraint, not a suggestion.
 
-**Narration:** Call `project_context({ projectPath })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 **All writes to the `hypotheses` section go through `research_append`** — it assigns the `h_` id, validates before persisting, and writes atomically. On `{ ok: false, errors }` it writes nothing — surface those errors and fix the input rather than retrying blindly.
 

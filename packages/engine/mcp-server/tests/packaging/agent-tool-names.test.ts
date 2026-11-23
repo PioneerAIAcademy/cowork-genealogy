@@ -606,8 +606,9 @@ const AGENT_PERMISSIONS: Record<string, { tools: string[]; denies: string[] }> =
   },
 
   // convert-dates (issue #2790) holds the one tool the skill it replaced
-  // declared, `convert_calendar`, plus `Read` for the Narration line's read of
-  // research.json. `research_log_append` (#3524): inside a project it logs its
+  // declared, `convert_calendar`, plus `Read` — retained though the fixed
+  // Narration line no longer reads research.json (#4421); `tools:` left unchanged
+  // per that ruling. `research_log_append` (#3524): inside a project it logs its
   // result as one `convert_dates` entry; that tool carries no `section`, so no
   // hook routes anything to it.
   "convert-dates.md": {
@@ -620,7 +621,8 @@ const AGENT_PERMISSIONS: Record<string, { tools: string[]; denies: string[] }> =
   },
 
   // tree-edit (issue #2805) holds the seven tools the skill it replaced
-  // declared, plus `Read` for the Narration line's read of research.json. It
+  // declared, plus `Read` — retained though the fixed Narration line no longer
+  // reads research.json (#4421; `tools:` left unchanged). It
   // writes the tree through `tree_edit`, `tree_correct` and
   // `merge_tree_persons`; `ownership.json` names `agent:tree-edit` on the tree
   // persons, relationships and sources rows. It holds no `research_append`, so
@@ -967,8 +969,8 @@ const AGENT_PERMISSIONS: Record<string, { tools: string[]; denies: string[] }> =
   },
 
   // The folded source-evaluation skill (issue #2796) holds the four tools that
-  // skill declared, plus `Read` for the Narration line's read of research.json
-  // and the name match against tree.gedcomx.json. `person_warnings` (issue
+  // skill declared, plus `Read` for the name match against tree.gedcomx.json
+  // (the fixed Narration line no longer reads research.json, #4421). `person_warnings` (issue
   // #2942) runs the impossible-date check over the project tree when it holds
   // the audited person; it reads the tree and writes nothing.
   // `research_log_append` (#3524): inside a project it logs its report as one
@@ -1029,7 +1031,7 @@ const AGENT_PERMISSIONS: Record<string, { tools: string[]; denies: string[] }> =
   // `allowed-tools` declared, plus `research_query` and `project_context`,
   // which its committed runs call to read plans, the log and the localities
   // entries though the skill never declared them. `Read` is for
-  // tree.gedcomx.json and the narration line. Its `research_append` is laned to
+  // tree.gedcomx.json (the fixed Narration line no longer reads research.json, #4421). Its `research_append` is laned to
   // `plans` and `plan_items` (guard_project_files.py). It hands searches back
   // rather than spawning them, so no spawn tool.
   "research-plan.md": {

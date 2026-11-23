@@ -84,7 +84,7 @@ exists, or document a nil search result) — proceed.
 
 ---
 
-**Narration:** Call `project_context({ projectPath })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 **If you write to `research.json`, call `validate_research_schema` before you present. Mandatory, every time.** `research_append` returning `ok` is not a substitute and does not discharge this. Never report a citation as validated, saved clean, or schema-checked without that call in the ledger. Step 6 carries the call shape and the one case that skips it.
 

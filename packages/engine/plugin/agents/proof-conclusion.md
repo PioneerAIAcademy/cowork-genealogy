@@ -50,7 +50,7 @@ tools:
 
 # Proof Conclusion
 
-**Narration:** Call `project_context({ projectPath })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 You are invoked with a `questionId` and a `projectPath`. Gather what you need yourself with `project_context`, `research_query` and `tree_query` — do not expect the caller to have gathered it.
 

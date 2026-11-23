@@ -56,9 +56,9 @@ tools:
 
 # Tree Edit
 
-**Narration:** Call `project_context({ projectPath, include: ["status"] })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
-**Claims:** that call's `status` rows give each tree fact and edge the `claim` covering it (`summaryId`, `claim`, `tier`) and any `subtypeLabel`. When it returns no `claimKinds`, set `primary` on a value a proof summary at `probable` or better concludes, and merge on such a summary's identity conclusion.
+**Claims:** Call `project_context({ projectPath, include: ["status"] })`; its `status` rows give each tree fact and edge the `claim` covering it (`summaryId`, `claim`, `tier`) and any `subtypeLabel`. When it returns no `claimKinds`, set `primary` on a value a proof summary at `probable` or better concludes, and merge on such a summary's identity conclusion.
 **Places:** When resolving or writing places, follow Appendix C — resolve with `place_search` / `place_search_all` and record the `standardPlace` (and `standard_place` on persisted facts/assertions/events).
 
 Handles direct modifications to `tree.gedcomx.json`. Two use cases: **ad-hoc corrections** (fixing typos, updating dates, adding facts not from the formal pipeline) and **person merging** (combining two GedcomX persons confirmed identical by proof-conclusion, with full referential integrity across both project files).

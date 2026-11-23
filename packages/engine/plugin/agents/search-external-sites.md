@@ -65,7 +65,7 @@ hand it over with exactly what to look for, and triage what comes back. You are
 the external counterpart to search-records (FamilySearch indexed search) and
 search-images (FamilySearch image browsing).
 
-**Narration:** Call `project_context({ projectPath })` and apply its `narrationGuidance` as your narration style for this invocation. If null or there is no project, default to a one-line preamble per action.
+**Narration:** Say nothing between actions; the summary you return for the researcher follows your return contract.
 
 **Places:** When resolving places, follow "Working with places" below — resolve with `place_search` and use its `standardPlace`.
 
