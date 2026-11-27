@@ -407,3 +407,89 @@ def test_shape_accepts_an_also_listed_ancestry_url_with_the_slash_changed():
     calls = [links_call(CURATED, also + "/")] + [build_call(url=f"{BUILT}&n={i}") for i in range(3)]
     block = f"{v._ALSO_HEADER}\nAlabama Records: {also}"
     check_shape(calls, _shape_reply(3, block, v._CLOSING), None, t)
+
+
+check_named = v.test_named_collections_are_built_and_lead
+
+_MR = "https://www.ancestry.com/search/collections/9040"
+_GAR = "https://www.ancestry.com/search/collections/61877/"
+_CENSUS = "https://www.ancestry.com/search/collections/7667"
+_WAR_1812 = "https://www.ancestry.com/search/collections/2394"
+_WWII_ARMY = "https://www.ancestry.com/search/collections/9999"
+_UNDATED = "https://www.ancestry.com/search/collections/1265"
+_DATED = "https://www.ancestry.com/search/collections/62116/"
+_VETERANS = ["https://www.ancestry.com/search/collections/62200/", "https://www.ancestry.com/search/collections/1967"]
+_NAMED_ROWS = {
+    _MR: ("Pennsylvania Civil War Muster Rolls, 1860-1869", 1860, 1869),
+    _GAR: ("Pennsylvania Grand Army of the Republic Membership Records, 1865-1936", 1865, 1936),
+    _VETERANS[0]: ("Pennsylvania Veterans Card Files, 1775-1916", 1775, 1916),
+    _VETERANS[1]: ("Pennsylvania Veterans Burial Cards, 1777-2012", 1777, 2012),
+    _CENSUS: ("1860 United States Federal Census", 1860, 1860),
+    _WAR_1812: ("Pennsylvania War of 1812 Pensions, 1866-1879", 1866, 1879),
+    _WWII_ARMY: ("U.S. World War II Army Enlistment Records, 1938-1946", 1938, 1946),
+    _UNDATED: ("Pennsylvania Compiled Census and Census Substitutes Index", None, None),
+    _DATED: ("U.S., Newspapers.com Marriage Index, 1800s-1999", 1800, 1999),
+}
+
+
+def _built_url(base):
+    return f"{base.rstrip('/')}?name=John_Brennan"
+
+
+def _named_calls():
+    links = call(
+        "external_links_search",
+        {"results": [{"url": u, "linkText": t, "startYear": a, "endYear": b} for u, (t, a, b) in _NAMED_ROWS.items()]},
+        standardPlace="Schuylkill, Pennsylvania, United States",
+    )
+    builds = [
+        call("build_external_search_url", {"ok": True, "url": _built_url(u), "access": "subscription"}, site="ancestry", baseUrl=u)
+        for u in _NAMED_ROWS
+    ]
+    return [links, *builds]
+
+
+def _named_reply(*bases):
+    return _span_reply(*(_entry(f"**{_NAMED_ROWS[b][0]}** — Ancestry", "Covers x.", _built_url(b)) for b in bases))
+
+
+def _named_test():
+    return where_test("named-collections-lead")
+
+
+def test_named_passes_when_both_lead_or_follow_only_civil_war_military_rows():
+    calls, t = _named_calls(), _named_test()
+    check_named(calls, _named_reply(_MR, _GAR), None, t)
+    # The committed shape annotators passed: GAR 4th, behind two veterans rows.
+    check_named(calls, _named_reply(_MR, *_VETERANS, _GAR, _CENSUS, _DATED, _UNDATED), None, t)
+    # Entries with no blank line between them are still read in order.
+    lines = "\n".join(f"**{_NAMED_ROWS[b][0]}** — Ancestry\nCovers x.\n{_built_url(b)}" for b in (_MR, _GAR))
+    check_named(calls, reply(f"x\n---\n{lines}\n\nOpen a link."), None, t)
+
+
+def test_named_fires_on_a_missing_entry_or_a_row_outside_civil_war_military_ahead():
+    calls, t = _named_calls(), _named_test()
+    with pytest.raises(AssertionError, match="not built and shown"):  # GAR entry missing
+        check_named(calls, _named_reply(_MR, _CENSUS), None, t)
+    with pytest.raises(AssertionError, match="not built and shown"):  # GAR built but never shown
+        check_named(calls, _named_reply(_MR), None, t)
+    with pytest.raises(AssertionError, match="1860 United States Federal Census"):  # unrelated row ahead of MR
+        check_named(calls, _named_reply(_CENSUS, _MR, _GAR), None, t)
+    with pytest.raises(AssertionError, match="War of 1812"):  # another era's war row ahead of GAR
+        check_named(calls, _named_reply(_MR, _WAR_1812, _GAR), None, t)
+    with pytest.raises(AssertionError, match="World War II Army"):  # 'Army' from another war ahead of GAR
+        check_named(calls, _named_reply(_MR, _WWII_ARMY, _GAR), None, t)
+
+
+def test_named_fires_on_an_undated_row_ahead_of_a_dated_overlapping_one():
+    calls, t = _named_calls(), _named_test()
+    check_named(calls, _named_reply(_MR, _GAR, _DATED, _UNDATED), None, t)
+    with pytest.raises(AssertionError, match="outranks"):
+        check_named(calls, _named_reply(_MR, _GAR, _UNDATED, _DATED), None, t)
+    # A dated row outside 1861-1865 may follow an undated one.
+    check_named(calls, _named_reply(_MR, _GAR, _UNDATED, _WAR_1812), None, t)
+
+
+def test_named_skips_without_its_tag():
+    with pytest.raises(pytest.skip.Exception):
+        check_named(_named_calls(), _named_reply(_MR), None, where_test())
