@@ -145,7 +145,7 @@ label, heading or field name**, each part separated by a blank line, and nothing
 else:
 
 1. Exactly this sentence: `These are collections FamilySearch lists for that place and period on other sites, each opening with the search filled in.`
-2. One entry per link, exactly this shape and nothing more:
+2. One entry per link, exactly this shape and nothing more. List the entries in the order you built them.
 
    ```
    **<linkText>** — <site name>, <free | needs a subscription>
