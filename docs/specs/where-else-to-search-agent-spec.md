@@ -36,7 +36,8 @@ minute of wall-clock time.
    parallel batch. Each call is Case A, with the row's `url` as `baseUrl`
    (`build-external-search-url-tool-spec.md` §3.2).
 5. **Return.** A two-line caller header, then `---`, then `summary_for_user`:
-   a fixed opening sentence, then each entry in a fixed three-line shape (bold
+   a fixed opening sentence, then each entry, in the order step 4 built them
+   (so the reply keeps step 3's ranking), in a fixed three-line shape (bold
    `linkText` with the site and free/subscription; the span and how it covers
    the search, or "Undated collection."; the link in full), a fixed "that is
    every collection" sentence when there are 1 or 2 entries, then a fixed
