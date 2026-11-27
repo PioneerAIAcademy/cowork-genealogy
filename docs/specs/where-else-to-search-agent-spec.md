@@ -23,12 +23,14 @@ minute of wall-clock time.
    - "what records exist for <place>" goes to `locality-guide`;
    - planning a project's next searches goes to `research-plan`.
 2. **`place_search`** on the place as typed, which yields `standardPlace`.
-3. **One `external_links_search`** with `standardPlace` and the searched years.
+3. **One `external_links_search`** with `standardPlace`, the searched years and, when the
+   search named one, the searched `recordType` (lowercased), which ranks the rows for it.
 4. **Select, then build.** It picks at most 8 rows whose host is one the URL
    builder supports, ranked in this order:
    - `linkText` that names the searched record type or collection;
    - dated rows that overlap the searched years;
-   - the tool's own order.
+   - the tool's own order, which is ranked for the `recordType` it was given
+     (`external-links-search-tool-spec.md`, "Ranking").
 
    It then calls `build_external_search_url` once per selected row, in one
    parallel batch. Each call is Case A, with the row's `url` as `baseUrl`

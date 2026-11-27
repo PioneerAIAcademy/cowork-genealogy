@@ -70,7 +70,7 @@ Otherwise → proceed.
    matching result's `standardPlace`. If no result matches, or several
    unrelated places match and the search gives nothing to choose by, return
    that the place could not be resolved, with the candidates, and stop.
-2. **Fetch the curated list.** One `external_links_search({ projectPath, standardPlace, startYear, endYear })`.
+2. **Fetch the curated list.** One `external_links_search({ projectPath, standardPlace, startYear, endYear, recordType })`, with `recordType` the searched record type, lowercased, when the search named one.
    Never pass `host`. Never call it again, with or without
    years.
 3. **Select at most 8 rows, then build.** Read each row's host from its `url`.

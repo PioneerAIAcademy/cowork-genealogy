@@ -231,13 +231,22 @@ _NAMED_COLLECTIONS = {
     "ancestry:9040": "Pennsylvania Civil War Muster Rolls, 1860-1869",
     "ancestry:61877": "Pennsylvania Grand Army of the Republic Membership Records",
 }
-_CIVIL_WAR_MILITARY = re.compile(r"Civil War|Veteran|Army|Military|Muster", re.I)
+_CIVIL_WAR_MILITARY = re.compile(r"\b(Civil War|Veterans?|Army|Military|Muster)\b", re.I)
 _OTHER_WAR = re.compile(r"World War|WWI|Korea|Vietnam|1812|Revolutionary|Spanish", re.I)
 _NAMED_SEARCH_YEARS = (1861, 1865)
 
 
-def _civil_war_military(title: str) -> bool:
-    return bool(_CIVIL_WAR_MILITARY.search(title)) and not _OTHER_WAR.search(title)
+def _civil_war_military(row: dict) -> bool:
+    """A Civil War military row: a military title naming no other war, and, when
+    dated, a span overlapping the searched 1861-1865."""
+    title = row.get("linkText") or ""
+    if not _CIVIL_WAR_MILITARY.search(title) or _OTHER_WAR.search(title):
+        return False
+    start, end = row.get("startYear"), row.get("endYear")
+    if start is None:
+        return True
+    lo, hi = _NAMED_SEARCH_YEARS
+    return start <= hi and (end if end is not None else start) >= lo
 
 
 def test_named_collections_are_built_and_lead(tool_calls, agent_returns, text_response, test):
@@ -268,14 +277,14 @@ def test_named_collections_are_built_and_lead(tool_calls, agent_returns, text_re
     missing = [name for key, name in _NAMED_COLLECTIONS.items() if key not in order]
     assert not missing, f"required collections not built and shown to the user: {missing}"
     last = max(order.index(key) for key in _NAMED_COLLECTIONS)
-    ahead = [row.get("linkText") or key for key, row in entries[:last] if not _civil_war_military(row.get("linkText") or "")]
+    ahead = [row.get("linkText") or key for key, row in entries[:last] if not _civil_war_military(row)]
     assert not ahead, (
         f"entries outside Civil War military records come before a required collection: {ahead}"
     )
     start, end = _NAMED_SEARCH_YEARS
     undated_seen = None
     for _, row in entries:
-        if _civil_war_military(row.get("linkText") or ""):
+        if _civil_war_military(row):
             continue
         if row.get("startYear") is None:
             undated_seen = undated_seen or row.get("linkText")
@@ -283,6 +292,20 @@ def test_named_collections_are_built_and_lead(tool_calls, agent_returns, text_re
             raise AssertionError(
                 f"undated {undated_seen!r} outranks {row.get('linkText')!r}, a dated row overlapping {start}-{end}"
             )
+
+
+def test_named_collections_search_passes_record_type(tool_calls, test):
+    """ut_where_else_to_search_005 (issue #4839): the delegation names the
+    Military record type, so the `external_links_search` call carries it and the
+    tool returns its rows ranked for it."""
+    if "named-collections-lead" not in test.get("tags", []):
+        pytest.skip("not a named-collections-lead test")
+    searches = [c for c in tool_calls or [] if bare_tool_name(c.get("tool", "")) == "external_links_search"]
+    assert searches, "no external_links_search call"
+    sent = [(c.get("args") or {}).get("recordType") for c in searches]
+    assert all(isinstance(v, str) and v.strip().lower() == "military" for v in sent), (
+        f"external_links_search must carry recordType 'military' from the delegation, got {sent}"
+    )
 
 
 _OPENING = (

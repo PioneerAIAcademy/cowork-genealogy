@@ -416,6 +416,8 @@ _GAR = "https://www.ancestry.com/search/collections/61877/"
 _CENSUS = "https://www.ancestry.com/search/collections/7667"
 _WAR_1812 = "https://www.ancestry.com/search/collections/2394"
 _WWII_ARMY = "https://www.ancestry.com/search/collections/9999"
+_ARMY_1901 = "https://www.ancestry.com/search/collections/8888"
+_VET_SINGULAR = "https://www.ancestry.com/search/collections/7777"
 _UNDATED = "https://www.ancestry.com/search/collections/1265"
 _DATED = "https://www.ancestry.com/search/collections/62116/"
 _VETERANS = ["https://www.ancestry.com/search/collections/62200/", "https://www.ancestry.com/search/collections/1967"]
@@ -427,6 +429,8 @@ _NAMED_ROWS = {
     _CENSUS: ("1860 United States Federal Census", 1860, 1860),
     _WAR_1812: ("Pennsylvania War of 1812 Pensions, 1866-1879", 1866, 1879),
     _WWII_ARMY: ("U.S. World War II Army Enlistment Records, 1938-1946", 1938, 1946),
+    _ARMY_1901: ("U.S. Army Register, 1901-1950", 1901, 1950),
+    _VET_SINGULAR: ("Pennsylvania Veteran Burial Index", None, None),
     _UNDATED: ("Pennsylvania Compiled Census and Census Substitutes Index", None, None),
     _DATED: ("U.S., Newspapers.com Marriage Index, 1800s-1999", 1800, 1999),
 }
@@ -462,6 +466,8 @@ def test_named_passes_when_both_lead_or_follow_only_civil_war_military_rows():
     check_named(calls, _named_reply(_MR, _GAR), None, t)
     # The committed shape annotators passed: GAR 4th, behind two veterans rows.
     check_named(calls, _named_reply(_MR, *_VETERANS, _GAR, _CENSUS, _DATED, _UNDATED), None, t)
+    # An undated veterans row, singular, may lead too.
+    check_named(calls, _named_reply(_VET_SINGULAR, _MR, _GAR), None, t)
     # Entries with no blank line between them are still read in order.
     lines = "\n".join(f"**{_NAMED_ROWS[b][0]}** — Ancestry\nCovers x.\n{_built_url(b)}" for b in (_MR, _GAR))
     check_named(calls, reply(f"x\n---\n{lines}\n\nOpen a link."), None, t)
@@ -479,6 +485,8 @@ def test_named_fires_on_a_missing_entry_or_a_row_outside_civil_war_military_ahea
         check_named(calls, _named_reply(_MR, _WAR_1812, _GAR), None, t)
     with pytest.raises(AssertionError, match="World War II Army"):  # 'Army' from another war ahead of GAR
         check_named(calls, _named_reply(_MR, _WWII_ARMY, _GAR), None, t)
+    with pytest.raises(AssertionError, match="Army Register"):  # an Army row from after the war ahead of GAR
+        check_named(calls, _named_reply(_MR, _ARMY_1901, _GAR), None, t)
 
 
 def test_named_fires_on_an_undated_row_ahead_of_a_dated_overlapping_one():
@@ -493,3 +501,31 @@ def test_named_fires_on_an_undated_row_ahead_of_a_dated_overlapping_one():
 def test_named_skips_without_its_tag():
     with pytest.raises(pytest.skip.Exception):
         check_named(_named_calls(), _named_reply(_MR), None, where_test())
+
+
+check_record_type = v.test_named_collections_search_passes_record_type
+
+
+def _search_with(**args):
+    return call("external_links_search", {"results": []}, standardPlace="Schuylkill, Pennsylvania, United States", **args)
+
+
+def test_record_type_passes_military_in_any_case():
+    t = _named_test()
+    for value in ("military", "Military", " MILITARY "):
+        check_record_type([_search_with(recordType=value)], t)
+    # A Cowork-bridged spelling of the tool counts too.
+    check_record_type([call("external_links_search", {"results": []}, prefix="mcp__Genealogy_Research__", recordType="military")], t)
+
+
+def test_record_type_fires_when_missing_wrong_or_not_a_string():
+    t = _named_test()
+    for bad in ([_search_with()], [_search_with(recordType="census")], [_search_with(recordType=["military"])],
+                [_search_with(recordType="military"), _search_with()], []):
+        with pytest.raises(AssertionError):
+            check_record_type(bad, t)
+
+
+def test_record_type_skips_without_its_tag():
+    with pytest.raises(pytest.skip.Exception):
+        check_record_type([_search_with()], where_test())
