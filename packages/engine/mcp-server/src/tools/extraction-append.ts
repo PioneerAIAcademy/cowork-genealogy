@@ -1017,21 +1017,36 @@ async function recordIdsMode(
   //    a network failure `record_read`'s own retries outlasted is marked so the
   //    summary can say calling again may read it.
   const toRead = outcomes.filter((o) => o.status === "extracted" && !o.logId);
-  await mapWithConcurrency(toRead, READ_CONCURRENCY, async (o) => {
+  type Reading = (typeof outcomes)[number];
+  const passingFailure = new Set<Reading>();
+  const readOne = async (o: Reading) => {
     try {
       const r = await deps.readRecord({ recordId: o.recordId, projectPath: input.projectPath }, principal);
+      passingFailure.delete(o);
       if (!r.staged) {
         o.status = "read_failed";
         o.summary = `${o.recordId}: read, but not staged, so it cannot be extracted: ${r.stagingError ?? "no staging handle returned"}.`;
       } else {
+        o.status = "extracted";
+        o.summary = "";
         o.stagedRef = r.staged.resultsRef;
       }
     } catch (e) {
       o.status = "read_failed";
       o.summary = `${o.recordId}: could not be read: ${describeFetchError(e)}.`;
-      if (isTransientReadError(e)) opts.retryableReads?.add(o.recordId);
+      if (isTransientReadError(e)) passingFailure.add(o);
+      else passingFailure.delete(o);
     }
-  });
+  };
+  await mapWithConcurrency(toRead, READ_CONCURRENCY, readOne);
+  //    A passing failure is read once more, one at a time, once the parallel
+  //    reads are done (thomas-hanrahan-marriage 2026-11-27, log not kept: four
+  //    of nine timed out connecting, the disproving record among them).
+  for (const o of [...passingFailure]) await readOne(o);
+  for (const o of passingFailure) {
+    opts.retryableReads?.add(o.recordId);
+    o.summary += ` Read twice; call extraction_append again with recordIds ['${o.recordId}'] to retry it.`;
+  }
 
   // 3b. Household skip. Step 1 widens an id only by sidecars already logged,
   //     so it cannot see a member of a record extracted under an accepted hint

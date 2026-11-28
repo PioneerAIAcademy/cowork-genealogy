@@ -1447,23 +1447,23 @@ describe("extraction_append: personId extracts and links a person's attachments"
         throw error();
       },
     });
-    const read = async (error: () => Error) => {
+    const read = async (error: () => Error, attempts = 1) => {
       await writeTree([person("I1", { person: ["S1"] })], [S1]);
       const reads: string[] = [];
       const r = await run("I1", failing(error, reads) as any);
-      expect(reads).toHaveLength(1);
+      expect(reads).toHaveLength(attempts);
       expect(r.summary).toMatch(/1 record could not be read \(.*MZGS-1B7.*\)/);
       return r;
     };
 
     it("on the network, names the record, its cause and how to retry it", async () => {
-      const r = await read(blip);
+      const r = await read(blip, 2);
       expect(r.records.find((o: any) => o.status === "read_failed")!.summary).toContain("ECONNRESET");
       expect(r.summary).toContain("call extraction_append again with personId 'I1'");
     });
 
     it("with a 5xx past record_read's retries, says how to retry it", async () => {
-      const r = await read(() => new Error("FamilySearch recapi error: 503"));
+      const r = await read(() => new Error("FamilySearch recapi error: 503"), 2);
       expect(r.summary).toContain("call extraction_append again with personId 'I1'");
     });
 
@@ -1472,6 +1472,47 @@ describe("extraction_append: personId extracts and links a person's attachments"
       expect(r.records.find((o: any) => o.status === "read_failed")?.summary).toContain("404");
       expect(r.summary).not.toContain("call extraction_append again");
       expect(r.summary).toContain("its summary says why, and what, if anything, to do before calling again");
+    });
+
+    // thomas-hanrahan-marriage 2026-11-27 (log not kept): four of nine records in one call
+    // timed out connecting, the disproving 1865 household among them, and
+    // nothing read it again.
+    it("on the network, is read once more after the others and extracted when it answers", async () => {
+      await writeTree([person("I1", {})], []);
+      const reads: string[] = [];
+      const ok = reader([CENSUS()], reads);
+      let first = true;
+      const flaky = {
+        readRecord: async (i: any) => {
+          if (first) {
+            first = false;
+            reads.push(i.recordId);
+            throw blip();
+          }
+          return ok.readRecord(i);
+        },
+      };
+      const r = await runExtractionAppend({ projectPath: dir, recordIds: [url("MZGS-1B7")] } as any, flaky as any, LOCAL);
+      expect(reads).toHaveLength(2);
+      expect(r.records[0].status, JSON.stringify(r.records[0])).toBe("extracted");
+      expect(r.records[0].summary).not.toContain("could not be read");
+    });
+
+    it("by record id, names the call that retries it when the second read fails too", async () => {
+      await writeTree([person("I1", {})], []);
+      const reads: string[] = [];
+      const r = await runExtractionAppend({ projectPath: dir, recordIds: [url("MZGS-1B7")] } as any, failing(blip, reads) as any, LOCAL);
+      expect(reads).toHaveLength(2);
+      expect(r.records[0].status).toBe("read_failed");
+      expect(r.records[0].summary).toContain("call extraction_append again with recordIds ['https://familysearch.org/ark:/61903/1:1:MZGS-1B7']");
+    });
+
+    it("is not read again when the failure is not a passing one", async () => {
+      await writeTree([person("I1", {})], []);
+      const reads: string[] = [];
+      const r = await runExtractionAppend({ projectPath: dir, recordIds: [url("MZGS-1B7")] } as any, failing(() => new Error("FamilySearch API error: 404 Not Found"), reads) as any, LOCAL);
+      expect(reads).toHaveLength(1);
+      expect(r.records[0].summary).not.toContain("call extraction_append again");
     });
 
     // record_read's own 429 says to wait and try again, and its 401 to log in:
@@ -2256,16 +2297,17 @@ describe("research_append: the attachment-link score exemption is code-only", ()
 });
 
 // ─── The lead's acceptance case (issue #3516, 2026-10-29) ───────────────────────
-// thomas-hanrahan-marriage's starting tree attaches the 1880 Saratoga census to
-// every household member (the children New York-born) and two Irish baptisms to
-// Mary and John. Once the job re-finds an Irish baptism for its question, the
+// thomas-hanrahan-marriage's starting tree as captured (before its 2026-11-28
+// hand correction, #4444) attached the 1880 Saratoga census to every household
+// member (the children New York-born) and two Irish baptisms to Mary and John.
+// That merged tree is kept here on purpose; the e2e fixture no longer carries it. Once the job re-finds an Irish baptism for its question, the
 // children's birth places must disagree in `project_context`.
 
 import { projectContext } from "../../src/tools/project-context.js";
 
 describe("person mode on thomas-hanrahan-marriage surfaces the children's birth disagreement", () => {
   const FIX = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "record-extract");
-  const E2E = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..", "eval", "tests", "e2e", "thomas-hanrahan-marriage");
+
   const els = ["hanrahan-census-1880", "hanrahan-baptism-mary", "hanrahan-baptism-john"].map(
     (n) => JSON.parse(readFileSync(join(FIX, `${n}.json`), "utf8")).element,
   );
@@ -2298,10 +2340,10 @@ describe("person mode on thomas-hanrahan-marriage surfaces the children's birth 
   let dir: string;
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "hanrahan-replay-"));
-    const tree = readFileSync(join(E2E, "starting-tree.gedcomx.json"), "utf8");
+    const tree = readFileSync(join(FIX, "hanrahan-merged-tree.gedcomx.json"), "utf8");
     await writeFile(join(dir, "tree.gedcomx.json"), tree, "utf8");
     await writeFile(join(dir, "starting-tree.gedcomx.json"), tree, "utf8");
-    const research = JSON.parse(readFileSync(join(E2E, "starting-research.json"), "utf8"));
+    const research = JSON.parse(readFileSync(join(FIX, "hanrahan-merged-research.json"), "utf8"));
     await writeFile(join(dir, "research.json"), JSON.stringify({ ...research, questions: [QUESTION] }), "utf8");
   });
   afterEach(async () => {

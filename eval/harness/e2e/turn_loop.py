@@ -71,19 +71,21 @@ MAX_REPLIES = 30
 UNATTENDED_CONTINUE = "/research --autonomous Continue."
 
 
-def _reply_state(state: dict | None) -> tuple[int, int, list, int]:
+def _count(value) -> int:
+    return value if isinstance(value, int) and value > 0 else 0
+
+
+def _reply_state(state: dict | None) -> tuple[int, int, list, int, int]:
     state = state if isinstance(state, dict) else {}
-    replies = state.get("replies")
-    rounds = state.get("planning_rounds")
     answered = state.get("answered")
-    touched = state.get("touched_items")
     return (
-        replies if isinstance(replies, int) and replies > 0 else 0,
-        rounds if isinstance(rounds, int) and rounds > 0 else 0,
+        _count(state.get("replies")),
+        _count(state.get("planning_rounds")),
         [tuple(pair) for pair in answered if isinstance(pair, (list, tuple))]
         if isinstance(answered, list)
         else [],
-        touched if isinstance(touched, int) and touched > 0 else 0,
+        _count(state.get("touched_items")),
+        _count(state.get("weighed_conflicts")),
     )
 
 
@@ -93,6 +95,19 @@ def _touched_items_count(boundary, research: dict, question_id) -> int:
     return sum(
         1 for item in boundary.active_plan_items(research, question_id)
         if item.get("status") != "planned"
+    )
+
+
+def _weighed_conflicts_count(research: dict) -> int:
+    """How many conflicts are resolved or carry a weighing -- a count, so a
+    conflict-resolution turn that settles one of several conflicts reads as
+    progress. Bounded by the number of conflicts, so it cannot hold a loop open."""
+    conflicts = research.get("conflicts") if isinstance(research, dict) else None
+    if not isinstance(conflicts, list):
+        return 0
+    return sum(
+        1 for c in conflicts
+        if isinstance(c, dict) and (c.get("status") == "resolved" or c.get("weighing_analysis"))
     )
 
 
@@ -139,11 +154,12 @@ def next_reply(
     no offer, offered `wrap-up` (only the researcher answers that), ran
     proof-conclusion and the question it worked already has a proof summary (or
     `research` could not be read), repeated a (step, offer) pair already answered
-    since the last planning round or since the current question's active-plan
-    items last grew in count, or hit `MAX_REPLIES`. A second planning round's
+    since the last planning round, since the current question's active-plan
+    items last grew in count, or since the count of weighed or resolved conflicts
+    last grew, or hit `MAX_REPLIES`. A second planning round's
     plan offer is answered "Wrap it up.".
     """
-    replies, rounds, answered, touched = _reply_state(state)
+    replies, rounds, answered, touched, weighed = _reply_state(state)
     step = boundary.bare_name(turn_step) if turn_step else ""
     offer = boundary.offer_key(offered_step)
     prev = boundary.bare_name(prev_step) if prev_step else ""
@@ -156,6 +172,7 @@ def next_reply(
                 "planning_rounds": rounds,
                 "answered": [list(pair) for pair in answered],
                 "touched_items": touched,
+                "weighed_conflicts": weighed,
             },
         }
 
@@ -184,9 +201,11 @@ def next_reply(
         current = _touched_items_count(
             boundary, research, question.get("id") if question else None
         )
-        if current > touched:
+        now_weighed = _weighed_conflicts_count(research)
+        if current > touched or now_weighed > weighed:
             answered = []
         touched = current
+        weighed = now_weighed
 
     pair = (step, offer)
     if pair in answered:

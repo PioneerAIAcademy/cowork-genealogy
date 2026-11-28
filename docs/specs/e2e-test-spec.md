@@ -533,7 +533,11 @@ stripped:
   presence mirror (expected findings are extra-tree by definition).
   `make e2e-validate` and the harness's corpus test enforce it too, on
   every push, through `lint_fixture`, and both fail a record-hint
-  fixture with no unstripped tree.
+  fixture with no unstripped tree. A research task assumes the tree is
+  correct (lead, 2026-11-27), so a snapshot that is itself wrong
+  is corrected by hand in both files, which stay identical; the README
+  says what changed and why, and `snapshot --check` drift on those
+  persons is expected (`thomas-hanrahan-marriage`).
 - Findings drafted from an unverified hint record are a **draft
   pending adjudication**: a genealogist must confirm the hint record
   concerns the tree person before the fixture's grades are trusted.

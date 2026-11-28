@@ -178,6 +178,53 @@ def test_a_second_plan_item_s_search_and_link_cycle_gets_a_reply():
     assert third["state"]["touched_items"] == 2
 
 
+def _research_with_conflicts(*conflicts):
+    research = _with_question()
+    research["conflicts"] = [dict(c) for c in conflicts]
+    return research
+
+
+def test_a_second_conflict_weighed_in_its_own_turn_gets_a_reply():
+    """Replays a `thomas-hanrahan-marriage` run of 2026-11-27 (log not kept):
+    conflict-resolution settled c_001 in one turn and offered itself again for
+    c_002. The (step, offer) pair repeats, but a conflict was settled in
+    between, so the run continues."""
+    open_ = {"id": "c_001", "status": "unresolved"}
+    other = {"id": "c_002", "status": "unresolved"}
+    research = _research_with_conflicts(open_, other)
+    first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                       "conflict-resolution", "ok", research=research)
+    assert first["reply"] == UNATTENDED_CONTINUE
+    assert first["state"]["weighed_conflicts"] == 0
+
+    research["conflicts"][0].update(status="resolved", resolution_kind="competitor")
+    second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                        "conflict-resolution", "ok", research=research)
+    assert second["reply"] == UNATTENDED_CONTINUE
+    assert second["state"]["weighed_conflicts"] == 1
+
+
+def test_a_weighing_left_open_counts_as_progress_too():
+    research = _research_with_conflicts({"id": "c_001", "status": "unresolved"})
+    first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                       "conflict-resolution", "ok", research=research)
+    research["conflicts"][0]["weighing_analysis"] = "Weighed; left open for the 1870 census."
+    second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                        "conflict-resolution", "ok", research=research)
+    assert second["reply"] == UNATTENDED_CONTINUE
+
+
+def test_a_conflict_turn_that_settles_nothing_still_ends_the_run():
+    research = _research_with_conflicts(
+        {"id": "c_001", "status": "resolved"}, {"id": "c_002", "status": "unresolved"})
+    first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                       "conflict-resolution", "ok", research=research)
+    assert first["state"]["weighed_conflicts"] == 1
+    second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                        "conflict-resolution", "ok", research=research)
+    assert second["reply"] is None
+
+
 def test_the_first_planning_round_is_allowed():
     out = _reply(prev="research-exhaustiveness", step="research-plan", offer="search-records")
     assert out["reply"] == UNATTENDED_CONTINUE

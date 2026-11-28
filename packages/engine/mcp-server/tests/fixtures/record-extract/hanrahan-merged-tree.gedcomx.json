@@ -12,17 +12,6 @@
           "given": "Thomas",
           "surname": "Hanrahan",
           "type": "BirthName"
-        },
-        {
-          "id": "N1",
-          "given": "Thomam",
-          "surname": "Hanrahan",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
         }
       ],
       "facts": [
@@ -158,17 +147,6 @@
           "given": "Johanna",
           "surname": "Ryan",
           "type": "BirthName"
-        },
-        {
-          "id": "N2",
-          "given": "Johan",
-          "surname": "Ryan",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
         }
       ],
       "facts": [
@@ -503,11 +481,6 @@
       "title": "Thomas Hanrahan, \"United States, Census, 1880\"",
       "citation": "\"United States, Census, 1880\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MZF2-Y55 : Wed Sep 09 10:55:38 UTC 2026), Entry for Thomas Hanrahan and Johannah Hanrahan, 1880.",
       "url": "https://familysearch.org/ark:/61903/1:1:MZF2-Y5B"
-    },
-    {
-      "id": "S1",
-      "title": "Entry for Thomam Hanrahan, \"Ireland, Catholic Parish Registers, 1740-1900\"",
-      "url": "https://www.familysearch.org/ark:/61903/1:2:H3W4-3ZR3"
     }
   ]
 }
