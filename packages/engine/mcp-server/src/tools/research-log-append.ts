@@ -19,20 +19,11 @@
 
 import { join } from "path";
 import { getProjectStore } from "../store/project-store.js";
+import { isToolLoggedRead } from "../utils/tool-logged-read.js";
 import { VALIDATOR_ENUMS } from "../validation/validator.js";
 import { validateIntroduced } from "../validation/introduced-errors.js";
 import { sanitizeTree } from "../validation/tree-sanitize.js";
-import {
-  atomicWriteJson,
-  readProjectJson,
-  formatIssues,
-  withProjectLock,
-  NoProjectError,
-  noProjectResult,
-  isInsideProject,
-  assertInsideProject,
-  projectRelativeRef,
-} from "../utils/project-io.js";
+import { atomicWriteJson, readProjectJson, formatIssues, withProjectLock, isInsideProject, assertInsideProject, projectRelativeRef } from "../utils/project-io.js";
 import {
   checkStagedResults,
   consumeStagedResults,
@@ -50,6 +41,8 @@ import { applyAltNameAutoPair, recordSearchToolSchema } from "./record-search.js
 import { fulltextSearchToolSchema } from "./fulltext-search.js";
 import { coerceJsonArg } from "../utils/coerce-json-arg.js";
 import { arkToBareId } from "../utils/ark.js";
+import { collectSourceRefs } from "../utils/tree-person.js";
+import { yearOf } from "../utils/tree-gap-detect.js";
 import { opensHandOff } from "../utils/awaiting-hand-offs.js";
 import {
   collectionKey,
@@ -59,6 +52,9 @@ import {
   type StoredCollectionUrls,
 } from "../utils/external-collections-store.js";
 import { isHttpUrl, isNonNegativeInteger } from "../utils/search-helpers.js";
+import { collectionAvailability } from "../utils/collection-availability.js";
+import { readCatalog, type CollectionCatalog } from "../utils/collection-catalog.js";
+import type { CollectionCatalogLoader, CollectionCounts } from "../types/collection.js";
 import {
   BRITISH_RELATIONSHIP_COLUMN_FROM,
   HEAD_ONLY_US_CENSUS_YEARS,
@@ -90,7 +86,7 @@ function logWithoutPersistenceWarning(research: any): string | null {
   if (sources.length > 0 || assertions.length > 0) return null;
   const log = Array.isArray(research.log) ? research.log : [];
   const positives = log.filter(
-    (e: any) => e?.outcome === "positive" && !REFERENCE_LOOKUP_TOOLS.has(e?.tool),
+    (e: any) => e?.outcome === "positive" && !REFERENCE_LOOKUP_TOOLS.has(e?.tool) && !isToolLoggedRead(e),
   ).length;
   if (positives < LOG_WITHOUT_PERSISTENCE_WARN_THRESHOLD) return null;
   return (
@@ -134,8 +130,28 @@ const REPORT_REPLY_NEXT =
   "Now return the report you just logged, in full, above the --- line, as your reply — not a note that it was logged. " +
   "Only your final message reaches the caller: anything you wrote before this call is not returned, so write the whole report again; never say it is above.";
 
-function reportReplyNext(tools: unknown[]): { next?: string } {
-  return tools.some((t) => typeof t === "string" && REPORT_TOOLS.has(t)) ? { next: REPORT_REPLY_NEXT } : {};
+/** Report tools whose logged `notes` come back as `replyStart`, to paste rather
+ *  than write again. convert-dates on Haiku reworded its short report between
+ *  the log call and the reply (4 of 51 runs), so the two no longer matched. */
+const REPORT_ECHO_TOOLS = new Set(["convert_dates"]);
+export const REPORT_ECHO_NEXT =
+  "Your reply now starts with `replyStart`, pasted whole and unchanged: it is the report you logged and the --- line. " +
+  "Below it comes the part for the researcher. Write no other version of the report and no other ---.";
+
+/** The log entries this call added, as stored (a note the tool appended included). */
+function appendedEntries(before: { log?: unknown }, after: { log?: unknown }): unknown[] {
+  const was = Array.isArray(before?.log) ? before.log.length : 0;
+  return Array.isArray(after?.log) ? after.log.slice(was) : [];
+}
+
+function reportReplyNext(ops: unknown[]): { next?: string; replyStart?: string } {
+  const logged = ops.filter(
+    (op): op is { tool: string; notes?: unknown } =>
+      !!op && typeof op === "object" && typeof (op as { tool?: unknown }).tool === "string",
+  );
+  if (!logged.some((op) => REPORT_TOOLS.has(op.tool))) return {};
+  const echoed = logged.find((op) => REPORT_ECHO_TOOLS.has(op.tool) && typeof op.notes === "string" && op.notes.trim() !== "");
+  return echoed ? { next: REPORT_ECHO_NEXT, replyStart: `${(echoed.notes as string).trim()}\n\n---` } : { next: REPORT_REPLY_NEXT };
 }
 
 /** Question statuses under which the question is still open: every status but
@@ -208,7 +224,7 @@ function nilEscalationNote(research: any, newEntries: any[]): string | null {
     .filter((id): id is string => typeof id === "string");
   const notes: string[] = [];
   for (const pli of touched) {
-    const entries = log.filter((e) => e?.plan_item_id === pli);
+    const entries = log.filter((e) => e?.plan_item_id === pli && !isToolLoggedRead(e));
     const nils = entries.filter(isNilFsSearch).length;
     if (nils < NIL_ESCALATION_THRESHOLD) continue;
     if (entries.some((e) => e?.outcome === "positive" || e?.outcome === "partial" || e?.tool === "external_site")) {
@@ -272,7 +288,7 @@ function planRationaleNote(research: any, newEntries: any[]): string | null {
   );
   const notes: string[] = [];
   for (const pli of touched) {
-    const entries = log.filter((e) => e?.plan_item_id === pli);
+    const entries = log.filter((e) => e?.plan_item_id === pli && !isToolLoggedRead(e));
     const nils = entries.filter(isNilFsSearch).length;
     if (nils !== newNils.filter((e) => e.plan_item_id === pli).length) continue;
     if (entries.some((e) => e?.outcome === "positive" || e?.outcome === "partial")) continue;
@@ -351,6 +367,8 @@ export type ResearchLogAppendResult =
       planRationale?: string;
       /** `REPORT_REPLY_NEXT`, present only when a report tool was logged. */
       next?: string;
+      /** The logged `notes` of a `REPORT_ECHO_TOOLS` entry and the `---` line, to paste as the reply's start. */
+      replyStart?: string;
     } & ResearchLogAppendOpResult)
   | {
       ok: true;
@@ -361,11 +379,9 @@ export type ResearchLogAppendResult =
       escalationDue?: string;
       planRationale?: string;
       next?: string;
+      replyStart?: string;
     }
-  // `reason: "no_project"` marks the one ok:false that is an answer rather than
-  // a failure (see noProjectResult). Optional field on the existing arm, NOT a
-  // third arm — every `if (!r.ok) r.errors…` keeps narrowing as it does today.
-  | { ok: false; errors: string[]; reason?: "no_project" };
+  | { ok: false; errors: string[] };
 
 /** Raised for expected input problems; turned into `{ ok: false }`. */
 class LogAppendError extends Error {}
@@ -1612,6 +1628,157 @@ async function preflightCensusHedge(op: ResearchLogAppendOp, projectPath: string
   requirePre1880CensusHedge(op.notes, years, columnFrom);
 }
 
+/** A finite whole-number year bound from a staged query, or undefined. */
+function yearBound(value: unknown): number | undefined {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof n === "number" && Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * The residence or any-event year windows a staged `record_search` query sent.
+ * A window with one bound is open on the other side. Birth, death and marriage
+ * windows are never returned: a death search that brings back the subject's
+ * cited census was not looking for it (issue #4667).
+ */
+function residenceOrAnyWindows(query: Record<string, unknown>): Array<[number, number]> {
+  const windows: Array<[number, number]> = [];
+  for (const prefix of ["residenceYear", "anyYear"]) {
+    const from = yearBound(query[`${prefix}From`]);
+    const to = yearBound(query[`${prefix}To`]);
+    if (from === undefined && to === undefined) continue;
+    windows.push([from ?? -Infinity, to ?? Infinity]);
+  }
+  return windows;
+}
+
+/**
+ * Whether a staged query sent a birth, death or marriage year window. Such a
+ * search is for that vital event, so a cited row sharing its collection is not
+ * what it was for: one collection holds many record types and roles, and the
+ * committed e2e runs showed death and marriage searches pinned to a collection
+ * returning the subject's cited records in other roles (as Father, as Other,
+ * a death record on a marriage search), each rightly logged negative.
+ */
+function sentVitalEventWindow(query: Record<string, unknown>): boolean {
+  return ["birthYear", "deathYear", "marriageYear"].some(
+    (p) => yearBound(query[`${p}From`]) !== undefined || yearBound(query[`${p}To`]) !== undefined,
+  );
+}
+
+/**
+ * Whether a cited row sharing the query's collection is what the search was
+ * for. Not under a vital-event window, and not when the query named a
+ * `recordType` other than census: a death or marriage search pinned to a mixed
+ * collection is for that event, whatever years it sent.
+ */
+function collectionArmApplies(query: Record<string, unknown>): boolean {
+  if (sentVitalEventWindow(query)) return false;
+  const recordType = query.recordType;
+  if (recordType === undefined || recordType === null || recordType === "") return true;
+  return String(recordType).trim().toLowerCase() === "census";
+}
+
+/** One staged row that is a record the tree cites on the search's subject. */
+export interface CitedSubjectRow {
+  recordId: string;
+  subjectId: string;
+  sourceIds: string[];
+  /** The row is what the search was for: its collection, or a residence/any window holds one of its event years. */
+  forTheSearch: boolean;
+}
+
+/**
+ * The staged rows of a `record_search` that are records the project tree cites
+ * on the query's raw `subjectId` (person, fact or name level), each marked with
+ * whether it is what the search was for. Empty when the query names no
+ * subject, the subject is not a tree person, or none of its sources has an ARK
+ * url. Exported for `dev/measure-cited-record-negatives.ts`.
+ */
+export function citedSubjectRows(query: unknown, rows: unknown, tree: any): CitedSubjectRow[] {
+  if (query === null || typeof query !== "object" || Array.isArray(query)) return [];
+  const q = query as Record<string, unknown>;
+  const subjectId = q.subjectId;
+  if (typeof subjectId !== "string" || subjectId === "") return [];
+  const persons: any[] = Array.isArray(tree?.persons) ? tree.persons : [];
+  const subject = persons.find((p) => p?.id === subjectId);
+  if (!subject) return [];
+
+  const sourceById = new Map<string, any>();
+  for (const s of Array.isArray(tree?.sources) ? tree.sources : []) {
+    if (typeof s?.id === "string") sourceById.set(s.id, s);
+  }
+  const citedByBareId = new Map<string, string[]>();
+  for (const ref of collectSourceRefs(subject)) {
+    const url = sourceById.get(ref)?.url;
+    if (typeof url !== "string" || url === "") continue;
+    const bare = arkToBareId(url);
+    if (bare === url.trim()) continue; // not an ARK: nothing a record id can equal
+    citedByBareId.set(bare, [...(citedByBareId.get(bare) ?? []), ref]);
+  }
+  if (citedByBareId.size === 0) return [];
+
+  const collectionId = collectionArmApplies(q) ? q.collectionId : undefined;
+  const windows = residenceOrAnyWindows(q);
+  const found: CitedSubjectRow[] = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const r = row as { recordId?: unknown; collectionId?: unknown; events?: unknown } | null;
+    if (typeof r?.recordId !== "string") continue;
+    const sourceIds = citedByBareId.get(arkToBareId(r.recordId));
+    if (!sourceIds) continue;
+    const sameCollection =
+      collectionId !== undefined &&
+      collectionId !== null &&
+      collectionId !== "" &&
+      r.collectionId !== undefined &&
+      r.collectionId !== null &&
+      String(collectionId) === String(r.collectionId);
+    const inWindow =
+      windows.length > 0 &&
+      Array.isArray(r.events) &&
+      r.events.some((e: any) => {
+        const year = yearOf(typeof e?.date === "string" ? e.date : undefined);
+        return year !== null && windows.some(([from, to]) => year >= from && year <= to);
+      });
+    found.push({ recordId: r.recordId, subjectId, sourceIds, forTheSearch: sameCollection || inWindow });
+  }
+  return found;
+}
+
+/**
+ * The refusal for a `record_search` logged `negative` whose staged rows include
+ * a record the project tree already cites on the search's own subject, when
+ * that record is what the search was for (research-log-editor-spec.md, "a
+ * negative search whose rows include a record the tree cites on its subject").
+ * Returns null, allowing the op, unless every condition holds.
+ *
+ * Pure: it reads the envelope `preflightStagedRef` already read and path-checked.
+ * The subject is the staged query's raw `subjectId`, which `stripQueryPlumbing`
+ * deletes. It reads the project tree, never FamilySearch's `attachedToSubject`,
+ * which the staged sidecar does not carry (#1212). Every staged row is judged,
+ * not only the page the caller was shown: the record came back from the search
+ * either way, and the shown page cannot be rebuilt here (#4067).
+ */
+export function citedRecordNegativeError(
+  op: Pick<ResearchLogAppendOp, "tool" | "outcome">,
+  staged: { envelope: { payload?: unknown } } | undefined,
+  tree: any,
+): string | null {
+  // `error` is judged too: a search that staged rows ran, so `error` would carry the same false nil.
+  if (op.tool !== "record_search" || (op.outcome !== "negative" && op.outcome !== "error") || !staged) return null;
+  const payload = staged.envelope?.payload as { query?: unknown; results?: unknown } | undefined;
+  const hit = citedSubjectRows(payload?.query, payload?.results, tree).find((row) => row.forTheSearch);
+  if (!hit) return null;
+  const sources = hit.sourceIds.map((id) => `\`${id}\``).join(", ");
+  return (
+    `this search is logged \`${op.outcome}\`, but it returned \`${hit.recordId}\`, a record the ` +
+    `project tree already cites for its subject \`${hit.subjectId}\` (source ${sources}). It may ` +
+    `not be on the page you were shown: if you have not read it, read it with record_read on ` +
+    `\`${hit.recordId}\`. Log this search \`positive\` or \`partial\`, and report \`${hit.recordId}\` ` +
+    `in your answer as the record the project tree already cites for the subject. A surname or ` +
+    `given name indexed differently does not leave the record unfound.`
+  );
+}
+
 /**
  * The staging producers that echo their own inputs into the staged payload's
  * `query` (`query: echoQuery(input)`), keyed to the input properties of their
@@ -1917,6 +2084,86 @@ export function pinnedNilRetryInvariants(
 }
 
 /**
+ * The collection a FamilySearch name-search URL is pinned to, or undefined
+ * (§8.7). The host is `familysearch.org` or a subdomain; the id comes from
+ * `f.collectionId=<id>` or a `/search/collection/<id>` path. A URL with no `q.*`
+ * search term is a collection's landing page, where a browse starts, and a
+ * `/search/full-text/` URL reads the images themselves: neither is a name search.
+ */
+export function familySearchCollectionIdOf(url: unknown): string | undefined {
+  if (typeof url !== "string") return undefined;
+  let u: URL;
+  try {
+    u = new URL(url.trim());
+  } catch {
+    return undefined;
+  }
+  const host = u.hostname.toLowerCase();
+  if (host !== "familysearch.org" && !host.endsWith(".familysearch.org")) return undefined;
+  if (/\/search\/full-text(?:\/|$)/i.test(u.pathname)) return undefined;
+  if (![...u.searchParams.keys()].some((k) => k.startsWith("q."))) return undefined;
+  const id = (u.searchParams.get("f.collectionId") ?? "").trim() || /\/search\/collection\/(\d+)(?:\/|$)/i.exec(u.pathname)?.[1];
+  return id && /^\d+$/.test(id) ? id : undefined;
+}
+
+/** The collection a log entry's search was pinned to: `query.collectionId` on a
+ *  `record_search` entry (a string or a whole number), else the collection of a
+ *  FamilySearch name-search `urlGenerated`, whatever the entry's `tool` says. */
+export function loggedSearchCollectionId(entry: { tool?: unknown; query?: unknown; urlGenerated?: unknown }): string | undefined {
+  if (canonicalToolName(entry?.tool) === "record_search") {
+    const q = entry.query;
+    if (q !== null && typeof q === "object" && !Array.isArray(q)) {
+      const c = (q as Record<string, unknown>).collectionId;
+      if (typeof c === "string" && /^\d+$/.test(c.trim())) return c.trim();
+      if (typeof c === "number" && Number.isInteger(c) && c > 0) return String(c);
+    }
+  }
+  return familySearchCollectionIdOf(entry?.urlGenerated);
+}
+
+/** Whether an outcome would record a browse-only collection's zero as absence:
+ *  `negative` or `partial`. `positive` and `error` record no absence. */
+const recordsAbsence = (outcome: unknown): boolean => outcome === "negative" || outcome === "partial";
+
+/**
+ * Refuse a `negative` or `partial` entry for a search pinned to a collection
+ * FamilySearch has almost no index for (§8.7): `collectionAvailability`, the one
+ * label `collections_search` and the research plan read, says browse-only. A
+ * name search there finds nothing about most of its records, so its zero is not
+ * evidence of absence. `positive` and `error` pass, as does a collection the
+ * catalog does not list.
+ *
+ * Pure and replayable: it reads the entry's `tool`, `query`, `outcome` and
+ * `urlGenerated`, and the catalog.
+ */
+export function browseOnlyNilInvariants(
+  entry: { tool?: unknown; query?: unknown; outcome?: unknown; urlGenerated?: unknown },
+  catalog: ReadonlyMap<string, CollectionCounts>,
+): string[] {
+  if (!recordsAbsence(entry?.outcome)) return [];
+  const id = loggedSearchCollectionId(entry);
+  if (id === undefined) return [];
+  const counts = catalog.get(id);
+  if (!counts || collectionAvailability(counts.personCount, counts.imageCount) !== "browse-only") return [];
+  const n = (v: number) => v.toLocaleString("en-US");
+  const persons = counts.personCount === 0 ? "no indexed persons" : `only ${n(counts.personCount)} indexed persons`;
+  const images =
+    typeof counts.imageCount === "number" && counts.imageCount > 0 ? ` over ${n(counts.imageCount)} page images` : "";
+  const name =
+    typeof counts.title === "string" && counts.title.trim() !== ""
+      ? `${counts.title.trim()} (collection ${id})`
+      : `Collection ${id}`;
+  return [
+    `${name} has ${persons}${images}: it is browse-only, so a name search there indexes ` +
+      `almost none of its records and finds nothing about the rest. Do not log this search as \`negative\` ` +
+      `or \`partial\`. This stays refused even when batched with an unpinned retry — drop it from the batch. ` +
+      `If you log it at all, use \`outcome: "error"\` with a note that the collection is browse-only (that ` +
+      `also closes an open hand-off for this URL). To search the collection, browse its page images with ` +
+      `search-images (\`image_search\`).`,
+  ];
+}
+
+/**
  * Resolve each op's sent query and zero-hit state (I/O), then refuse a filtered
  * zero-hit fulltext op with no unfiltered sibling (`filteredNilRetryInvariants`)
  * and a pinned zero-hit record_search op with no unpinned sibling
@@ -1937,22 +2184,37 @@ export function pinnedNilRetryInvariants(
  *
  * `checked` holds the staged reads `preflightStagedRef` already made, by op
  * index; an op found there is not read again.
+ *
+ * It also runs the browse-only rule (`browseOnlyNilInvariants`, §8.7) on the same
+ * resolved query, so a staged search is judged by what it sent. `catalog` is
+ * undefined when no loader was given (no check); `"unavailable"` writes the op and
+ * adds one warning to `warnings` for every op the check could not judge. Every
+ * message that fires on an op is returned, browse-only first.
  */
 async function preflightFilteredNilRetry(
   ops: ResearchLogAppendOp[],
   research: any,
   projectPath: string,
   checked: ReadonlyMap<number, StagedCheck> = new Map(),
-): Promise<Array<{ i: number; message: string }>> {
+  catalog?: CollectionCatalog,
+  warnings?: string[],
+): Promise<Array<{ i: number; messages: string[] }>> {
   const resolved = await Promise.all(
     ops.map(async (op, i) => {
+      const outcome = op?.outcome;
+      const urlGenerated = opUrlGenerated(op);
       try {
-        if (op?.tool !== "fulltext_search" && op?.tool !== "record_search") return { tool: op?.tool };
+        // A tool name spelled with a server prefix ("mcp__genealogy__record_search")
+        // skips the two retry rules, as before, but keeps its query for the
+        // browse-only rule, which reads the tool name canonicalized.
+        if (op?.tool !== "fulltext_search" && op?.tool !== "record_search") {
+          return { tool: op?.tool, query: coerceObjectArg(op?.query, "query"), outcome, urlGenerated };
+        }
         // An errored search (fixture_not_found, upstream error) that examined 0
         // is not a filtered nil — the filter never ran, so there is nothing to
         // retry unfiltered. #3592 (this dropped _014, a fixture_not_found error,
         // from the row's true positives).
-        if (op?.outcome === "error") return { tool: op.tool };
+        if (op?.outcome === "error") return { tool: op.tool, outcome, urlGenerated };
         const ref = asNull(op.stagedResultsRef);
         let query: unknown = coerceObjectArg(op.query, "query");
         let zeroHit: boolean;
@@ -1973,19 +2235,60 @@ async function preflightFilteredNilRetry(
           zeroHit =
             examined === 0 && (available === undefined || available === null || available === 0);
         }
-        return { tool: op.tool, query, zeroHit };
+        return { tool: op.tool, query, zeroHit, outcome, urlGenerated };
       } catch {
-        return { tool: op?.tool };
+        return { tool: op?.tool, outcome, urlGenerated };
       }
     }),
   );
-  const firing: Array<{ i: number; message: string }> = [];
+  const firing: Array<{ i: number; messages: string[] }> = [];
+  const unjudged: string[] = [];
   for (let i = 0; i < resolved.length; i++) {
     const ctx = { log: research.log, ops: resolved };
-    const errors = [...filteredNilRetryInvariants(resolved[i], ctx), ...pinnedNilRetryInvariants(resolved[i], ctx)];
-    if (errors.length > 0) firing.push({ i, message: errors[0] });
+    const browseOnly =
+      catalog instanceof Map ? browseOnlyNilInvariants(resolved[i], catalog as ReadonlyMap<string, CollectionCounts>) : [];
+    if (
+      catalog === "unavailable" &&
+      recordsAbsence(resolved[i].outcome)
+    ) {
+      const id = loggedSearchCollectionId(resolved[i]);
+      if (id !== undefined) unjudged.push(`ops[${i}] (collection ${id})`);
+    }
+    const errors = [
+      ...browseOnly,
+      ...filteredNilRetryInvariants(resolved[i], ctx),
+      ...pinnedNilRetryInvariants(resolved[i], ctx),
+    ];
+    if (errors.length > 0) firing.push({ i, messages: errors });
+  }
+  if (unjudged.length > 0) {
+    warnings?.push(
+      `FamilySearch's collection catalog could not be read, so the browse-only check did not run on ` +
+        `${unjudged.join(", ")} and the entry was written. If that collection is browse-only (page images ` +
+        `with almost no index), its zero is not evidence of absence.`,
+    );
   }
   return firing;
+}
+
+/** Whether an op could trip the browse-only rule, judged before the lock from
+ *  what the op itself carries, so the catalog is read only when it might be
+ *  needed. A `record_search` op with a staged ref counts: its query is known only
+ *  from the staged echo. Coerced as the write coerces, so a stringified `query`
+ *  or `externalSite` is seen. */
+function mayNeedBrowseOnlyCheck(op: ResearchLogAppendOp): boolean {
+  if (op === null || typeof op !== "object") return false;
+  if (!recordsAbsence(op.outcome)) return false;
+  const tool = canonicalToolName(op.tool);
+  const ref = asNull(op.stagedResultsRef);
+  if (typeof ref === "string" && ref !== "" && (tool === undefined || tool === "record_search")) return true;
+  let query: unknown;
+  try {
+    query = coerceObjectArg(op.query, "query");
+  } catch {
+    query = undefined;
+  }
+  return loggedSearchCollectionId({ tool: op.tool, query, urlGenerated: opUrlGenerated(op) }) !== undefined;
 }
 
 /** The `urlGenerated` an op would log, trimmed, or undefined. */
@@ -2367,9 +2670,6 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    // NoProjectError is an ANSWER, not a failure — re-raised unchanged so the
-    // outer catch can return noProjectResult().
-    if (e instanceof NoProjectError) throw e;
     throw new LogAppendError(e instanceof Error ? e.message : String(e));
   }
 }
@@ -2673,10 +2973,8 @@ async function applyLogAppendOp(
     warnings.push(
       `${logId}: ${op.tool} reported ${resultsAvailableCoerced} available result(s) but ` +
         `retained none — no results/${logId}.json sidecar was written, and the raw ` +
-        `response is unrecoverable. Pass \`projectPath\` to ${op.tool} so it stages ` +
-        `its response, then hand the returned \`staged.resultsRef\` back here as ` +
-        `\`stagedResultsRef\`. Omit \`projectPath\` only for an exploratory search ` +
-        `you do not intend to log.`,
+        `response is unrecoverable. Hand the \`staged.resultsRef\` that ${op.tool} ` +
+        `returned back here as \`stagedResultsRef\`.`,
     );
   }
 
@@ -2694,8 +2992,20 @@ async function applyLogAppendOp(
   return { logId, performed, resultsRef, returnedCount };
 }
 
+/** How a caller reaches FamilySearch for the browse-only check (§8.7). Bound at
+ *  dispatch (`server.ts`, `record-search.ts`) so this module imports no token
+ *  code. With no `loadCatalog` the check does not run: direct callers and the
+ *  unit eval's mock never reach FamilySearch. */
+export interface ResearchLogAppendOptions {
+  loadCatalog?: CollectionCatalogLoader | null;
+  /** How long the write waits on a cold catalog before writing unchecked.
+   *  Defaults to `CATALOG_READ_BUDGET_MS`. */
+  catalogBudgetMs?: number;
+}
+
 export async function researchLogAppend(
   input: ResearchLogAppendInput,
+  options: ResearchLogAppendOptions = {},
 ): Promise<ResearchLogAppendResult> {
   const { projectPath } = input;
 
@@ -2710,6 +3020,17 @@ export async function researchLogAppend(
       if (op && typeof op === "object") op.notes = unescapeJsonNotes(op.notes);
     }
   }
+
+  // The catalog read starts before the lock, and only when an op could trip the
+  // browse-only rule. It never refuses on its own: every failure, a spent
+  // FamilySearch budget included, reads as "unavailable" and the write goes on.
+  // Awaited here, before the lock, so a cold read never holds every other
+  // writer on this project (and, on the Postgres store, an open transaction).
+  const candidateOps: ResearchLogAppendOp[] = Array.isArray(input.ops) ? input.ops : [input as ResearchLogAppendOp];
+  const catalog: CollectionCatalog | undefined =
+    options.loadCatalog && candidateOps.some(mayNeedBrowseOnlyCheck)
+      ? await readCatalog(options.loadCatalog, { budgetMs: options.catalogBudgetMs, rethrowBudget: false })
+      : undefined;
 
   // Serialize the read-modify-write against every other writer on this project
   // (issue #1715).
@@ -2789,6 +3110,24 @@ export async function researchLogAppend(
         differs.push(`planItemId '${op.planItemId}' (logged '${prior.plan_item_id}')`);
       }
       if (sent(op.outcome) && op.outcome !== prior.outcome) differs.push(`outcome '${op.outcome}' (logged '${prior.outcome}')`);
+      // Issue #4721. `image_transcribe` logs its own read, so a later hand-log
+      // of that page is the same read, whatever outcome or plan item it names.
+      // Refusing it would send the caller to read the page again — the double
+      // read the tool's write exists to end. Its staged file is consumed, so a
+      // note it adds cannot become an entry of its own; the warning carries it
+      // back rather than dropping it behind `ok: true`.
+      const toolWrote =
+        isToolLoggedRead(prior) &&
+        op.writtenBy === undefined &&
+        (!sent(op.tool) || canonicalToolName(op.tool) === "image_transcribe");
+      if (toolWrote) {
+        const note = typeof op.notes === "string" ? op.notes.trim() : "";
+        const extra: string[] = [];
+        if (differs.length > 0) extra.push(`it was logged by image_transcribe itself, so this re-send's ${differs.join(", ")} was not applied`);
+        if (note !== "" && !String(prior.notes ?? "").includes(note)) extra.push(`this note was not stored: "${note}"`);
+        if (extra.length > 0) opWarnings.push(`${ref} is ${found.logId}: ${extra.join("; ")}.`);
+        return found;
+      }
       if (differs.length > 0) {
         // An image_transcribe entry with no ref is refused (`imageToolEntryRefusal`),
         // so a correction to a logged page needs a page of its own, not no ref.
@@ -2934,6 +3273,8 @@ export async function researchLogAppend(
           if (staged) stagedChecks.set(i, staged);
           await preflightCensusHedge(input.ops[i], projectPath);
           await preflightQueryFilterClaims(input.ops[i], projectPath);
+          const cited = citedRecordNegativeError(input.ops[i], staged, tree);
+          if (cited) throw new LogAppendError(cited);
           await checkCollection(input.ops[i]);
         } catch (e) {
           if (e instanceof LogAppendError) {
@@ -2955,9 +3296,19 @@ export async function researchLogAppend(
       // Needs the whole resolved batch (an in-batch unfiltered sibling clears an
       // op), so it runs once over every op after the per-op preflights. Runs only
       // once there is a new op to write (idempotent re-logs short-circuit above).
-      const nilRetryErrors = await preflightFilteredNilRetry(input.ops, research, projectPath, stagedChecks);
+      const nilRetryErrors = await preflightFilteredNilRetry(
+        input.ops,
+        research,
+        projectPath,
+        stagedChecks,
+        catalog,
+        opWarnings,
+      );
       if (nilRetryErrors.length > 0) {
-        return { ok: false, errors: nilRetryErrors.map(({ i, message }) => `ops[${i}]: ${message}`) };
+        return {
+          ok: false,
+          errors: nilRetryErrors.flatMap(({ i, messages }) => messages.map((m) => `ops[${i}]: ${m}`)),
+        };
       }
       const results: ResearchLogAppendOpResult[] = [];
       for (let i = 0; i < input.ops.length; i++) {
@@ -2989,7 +3340,7 @@ export async function researchLogAppend(
         ok: true,
         results,
         ...escalation(),
-        ...reportReplyNext(input.ops.map((op) => op?.tool)),
+        ...reportReplyNext(appendedEntries(beforeResearch, research)),
         filesWritten: ["research.json", ...sidecarsCreated],
         validation: {
           valid: true,
@@ -3031,13 +3382,17 @@ export async function researchLogAppend(
     const singleStaged = await preflightStagedRef(singleOp, projectPath);
     await preflightCensusHedge(singleOp, projectPath);
     await preflightQueryFilterClaims(singleOp, projectPath);
+    const singleCited = citedRecordNegativeError(singleOp, singleStaged, tree);
+    if (singleCited) throw new LogAppendError(singleCited);
     const singleNilRetry = await preflightFilteredNilRetry(
       [singleOp],
       research,
       projectPath,
       singleStaged ? new Map([[0, singleStaged]]) : new Map(),
+      catalog,
+      opWarnings,
     );
-    if (singleNilRetry.length > 0) throw new LogAppendError(singleNilRetry[0].message);
+    if (singleNilRetry.length > 0) return { ok: false, errors: singleNilRetry[0].messages };
     await checkCollection(singleOp);
     let result;
     try {
@@ -3060,12 +3415,6 @@ export async function researchLogAppend(
     // is written. The agent's pre-search note comes first, the escalation after.
     // Only for a tool's own write; a hand-logged entry keeps the agent's note.
     if (typeof singleOp.writtenBy === "string" && singleOp.writtenBy !== "") {
-      // Advisory, exactly as `escalation()` above is, and wrapped for the same
-      // reason it is: the note is a nicety and the write is not, so a failure
-      // computing it must drop the note rather than fail a search that already
-      // succeeded. Without this the throw escapes the outer catch (which
-      // converts only NoProjectError and LogAppendError) and record_search
-      // reports a completed search as a failed tool call.
       try {
         const note = nilEscalationNote(research, research.log.slice(priorLogLength));
         if (note) {
@@ -3093,7 +3442,7 @@ export async function researchLogAppend(
       ok: true,
       ...result,
       ...escalation(),
-      ...reportReplyNext([singleOp.tool]),
+      ...reportReplyNext(appendedEntries(beforeResearch, research)),
       filesWritten: result.resultsRef ? ["research.json", result.resultsRef] : ["research.json"],
       validation: {
         valid: true,
@@ -3101,7 +3450,6 @@ export async function researchLogAppend(
       },
     };
   } catch (e) {
-    if (e instanceof NoProjectError) return noProjectResult();
     if (e instanceof LogAppendError) return { ok: false, errors: [e.message] };
     throw e;
   }

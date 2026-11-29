@@ -46,7 +46,7 @@ import {
   type ExtractDocument,
   type ExtractResult,
 } from "../utils/record-extract.js";
-import { readProjectJson, NoProjectError, noProjectResult } from "../utils/project-io.js";
+import { readProjectJson } from "../utils/project-io.js";
 import {
   listStagedEnvelopes,
   checkStagedResults,
@@ -54,6 +54,8 @@ import {
   locateStagedRef,
   readResultsEnvelope,
   readStagedResults,
+  sidecarHitIds,
+  personaGroups,
   resolveStagedRef,
   splitHitRef,
   STAGING_SUBDIR,
@@ -64,7 +66,7 @@ import { deedFormulaErrors } from "../utils/deed-formula.js";
 import { recordImageReadCap } from "../utils/image-store.js";
 import { waitingPages, pageKey } from "../utils/waiting-pages.js";
 import { extractImageArk } from "./record-read.js";
-import { arkToBareId } from "../utils/ark.js";
+import { RECORD_TOKEN, arkToBareId } from "../utils/ark.js";
 import { selectSubjectPersona } from "../utils/record-persona-select.js";
 import type { SimplifiedGedcomX } from "../types/gedcomx.js";
 import { VALIDATOR_ENUMS } from "../validation/validator.js";
@@ -158,14 +160,10 @@ export async function runExtractionAppend(
       ],
     };
   }
-  // Both documents, before any read or write: a folder that is not a project is
-  // an answer (`reason: "no_project"`), and half a project stays loud, as on
-  // every other writer.
   try {
     await readProjectJson(input.projectPath, "research.json");
     await readProjectJson(input.projectPath, "tree.gedcomx.json");
   } catch (e) {
-    if (e instanceof NoProjectError) return { ...noProjectResult(), records: [] };
     return { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] };
   }
   if (input.recordIds !== undefined) return recordIdsMode(input, deps, principal);
@@ -273,8 +271,6 @@ export interface ExtractionBatchResult {
   ok: boolean;
   records: RecordOutcome[];
   errors?: string[];
-  /** The one `ok: false` that is an answer: `projectPath` is not a project. */
-  reason?: "no_project";
   /** Plan items this call completed, present only when it touched one. */
   planItems?: PlanItemsOutcome;
   /** `personId` mode only: the counts, and one code-written line for the call. */
@@ -441,15 +437,7 @@ async function completePlanItems(
   const listed = async (ref: string, tool: string): Promise<Set<string>> => {
     let ids = sidecarCache.get(ref);
     if (!ids) {
-      ids = new Set<string>();
-      const key = tool === "fulltext_search" ? "id" : "recordId";
-      try {
-        for (const r of (await readStagedResults(projectPath, ref)) as any[]) {
-          if (typeof r?.[key] === "string") ids.add(arkToBareId(r[key]));
-        }
-      } catch {
-        // An unreadable sidecar lists nothing; the item stays as it is.
-      }
+      ids = await sidecarHitIds(projectPath, ref, tool);
       sidecarCache.set(ref, ids);
     }
     return ids;
@@ -486,39 +474,6 @@ async function completePlanItems(
   }
   if (completed.length === 0 && errors.length === 0) return undefined;
   return errors.length > 0 ? { completed, errors } : { completed };
-}
-
-/**
- * Bare record id -> every persona ARK (bare) of the `record_read` sidecar that
- * lists it, itself included. A record is extracted under the ARK of the persona
- * that requested it, so the father in a baptism and the child name the same
- * record by two ids; widening by the sidecar's `persons[].ark` makes them one.
- * An unreadable sidecar adds nothing.
- */
-async function personaGroups(projectPath: string, research: any): Promise<Map<string, Set<string>>> {
-  const groups = new Map<string, Set<string>>();
-  const log: any[] = Array.isArray(research?.log) ? research.log : [];
-  for (const e of log) {
-    if (e?.tool !== "record_read" || typeof e?.results_ref !== "string") continue;
-    let rows: any[];
-    try {
-      rows = (await readStagedResults(projectPath, e.results_ref)) as any[];
-    } catch {
-      continue;
-    }
-    for (const row of rows) {
-      const ids = new Set<string>();
-      if (typeof row?.recordId === "string") ids.add(arkToBareId(row.recordId));
-      for (const person of Array.isArray(row?.gedcomx?.persons) ? row.gedcomx.persons : []) {
-        if (typeof person?.ark === "string") ids.add(arkToBareId(person.ark));
-      }
-      if (ids.size < 2) continue;
-      const merged = new Set<string>(ids);
-      for (const id of ids) for (const x of groups.get(id) ?? []) merged.add(x);
-      for (const id of merged) groups.set(id, merged);
-    }
-  }
-  return groups;
 }
 
 /**
@@ -605,7 +560,6 @@ interface RecordIdsOptions {
  *  composed whole in code (ADR-0006, amended 2026-10-20). */
 export const ATTACHMENT_LINK_SECTIONS: ReadonlySet<string> = new Set(["person_evidence"]);
 
-const RECORD_TOKEN = /1:1:([A-Z0-9]+(?:-[A-Z0-9]+)+)/i;
 
 /**
  * `personId`: the baseline step (lead, 2026-10-19 and 2026-10-20). Extract

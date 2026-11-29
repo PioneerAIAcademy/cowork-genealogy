@@ -10,6 +10,7 @@
     "./contract": "./src/contract.ts",
     "./familysearch-url": "./src/lib/familysearch-url.ts",
     "./status-label": "./src/lib/status-label.ts",
+    "./external-collections": "./src/lib/externalCollections.ts",
     "./styles.css": "./src/styles/global.css"
   },
   "scripts": {

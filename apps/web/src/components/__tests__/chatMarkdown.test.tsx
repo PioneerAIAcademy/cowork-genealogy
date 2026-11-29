@@ -4,7 +4,7 @@ import { render, within } from '@testing-library/react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { joinTextBlocks } from '../chatEvents'
-import { SchemaIdText } from '../SchemaIdText'
+import { chatMarkdownComponents } from '../chatMarkdownComponents'
 
 // Renders through the same <Markdown remarkPlugins={[remarkGfm]}> as the chat
 // bubble (ChatPane.tsx). Guards issue #1458: the global reset zeroes every
@@ -65,24 +65,9 @@ describe('chat markdown rendering (#1458 / #1524)', () => {
 
 const FS = 'https://www.familysearch.org/'
 
-// Mirrors ChatPane's markdown override: string children go through SchemaIdText, parsed
-// nodes (links) pass through untouched. With no project, no `onOpen` is supplied.
-const noProjectComponents = {
-  p: ({ children }: { children?: React.ReactNode }): React.JSX.Element => (
-    <p>
-      {React.Children.map(children, (child) =>
-        typeof child === 'string' ? <SchemaIdText text={child} onOpen={undefined} /> : child
-      )}
-    </p>
-  ),
-  li: ({ children }: { children?: React.ReactNode }): React.JSX.Element => (
-    <li>
-      {React.Children.map(children, (child) =>
-        typeof child === 'string' ? <SchemaIdText text={child} onOpen={undefined} /> : child
-      )}
-    </li>
-  )
-}
+// ChatPane's own overrides, with no project: no `onOpen` is supplied. Using the shared
+// factory (not a copy) is what makes these tests fail when ChatPane drops an override.
+const noProjectComponents = chatMarkdownComponents()
 
 function renderReply(md: string): HTMLElement {
   return render(
@@ -142,6 +127,19 @@ describe('FamilySearch source links in a reply, no project open (#4582)', () => 
     expect(links).toHaveLength(1)
     expect(links[0].textContent).toBe('the record')
     expect(links[0].getAttribute('href')).toBe(`${FS}ark:/61903/3:1:ABCD-1`)
+  })
+
+  it('links an ARK written inside backticks (the model does this ~half the time)', () => {
+    const container = renderReply('Image: `ark:/61903/3:1:ABCD-1`.')
+    const links = within(container).getAllByRole('link')
+    expect(links).toHaveLength(1)
+    expect(links[0].getAttribute('href')).toBe(`${FS}ark:/61903/3:1:ABCD-1`)
+  })
+
+  it('links an ARK written in bold', () => {
+    const container = renderReply('Source: **ark:/61903/3:1:ABCD-2**')
+    const link = within(container).getByRole('link')
+    expect(link.getAttribute('href')).toBe(`${FS}ark:/61903/3:1:ABCD-2`)
   })
 
   it('does not link a bare person ID', () => {

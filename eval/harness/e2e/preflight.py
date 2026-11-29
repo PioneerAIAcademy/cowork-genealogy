@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -649,13 +650,24 @@ def _live_fs_search(entry: Path | str) -> tuple[bool, str]:
         async with stdio_client(params) as (read, write):
             async with ClientSession(read, write) as session:
                 await session.initialize()
-                result = await session.call_tool(
-                    "record_search", {"surname": "Smith"}
-                )
-                text = "\n".join(
-                    c.text for c in result.content if hasattr(c, "text")
-                )
-                return (bool(result.isError), text)
+                # Every tool but a few needs a project (issue #4686): make a
+                # person-less one in a temp folder, which reads nothing from FamilySearch.
+                with tempfile.TemporaryDirectory(prefix="preflight-project-") as project:
+                    created = await session.call_tool(
+                        "project_create",
+                        {"projectPath": project, "objective": "Preflight: is live search working?"},
+                    )
+                    if created.isError:
+                        return (True, "project_create failed: " + ("\n").join(
+                            c.text for c in created.content if hasattr(c, "text")
+                        ))
+                    result = await session.call_tool(
+                        "record_search", {"surname": "Smith", "projectPath": project}
+                    )
+                    text = ("\n").join(
+                        c.text for c in result.content if hasattr(c, "text")
+                    )
+                    return (bool(result.isError), text)
 
     return _run_bounded(
         lambda: asyncio.run(
@@ -716,15 +728,30 @@ def _check_fs_search(
     if "blocked the request" in text:
         return (
             "FAIL",
-            "FamilySearch search is WAF-blocked from this machine or session. "
-            "Nearly every e2e fixture depends on record_search — do not start "
-            "a run.",
+            "FamilySearch's firewall blocked the test search (403). Nearly "
+            "every e2e fixture depends on record_search — do not start a run. "
+            f"The error: {text[:200]}",
         )
     if "session not accepted" in text:
         return (
             "FAIL",
             "FamilySearch session was rejected (401). Re-run `make e2e-login` "
             "(or Login.bat) to refresh the token before running.",
+        )
+    # A 403 without the firewall's errorCode 15 body is FamilySearch refusing
+    # this one search, not this machine being blocked (#4707): WARN, not FAIL.
+    if "refused this record search" in text:
+        return (
+            "WARN",
+            "FamilySearch refused the test search (403, not a firewall block). "
+            "Re-run preflight; if it keeps refusing, read the body in the "
+            f"error: {text[:200]}",
+        )
+    if "record search timed out" in text:
+        return (
+            "WARN",
+            "FamilySearch did not answer the test search before it timed out "
+            "(transient). Re-run preflight or try again shortly.",
         )
     if "did not complete after retries" in text:
         return (

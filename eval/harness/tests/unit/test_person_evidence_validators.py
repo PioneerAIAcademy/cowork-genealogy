@@ -2458,9 +2458,30 @@ def test_review_gaps_passes_a_review_naming_both():
     # The call and its number in adjacent sentences.
     _I2_OK_LEAD + "I also ran `same_person` for a_013 against I1. That call returned a score "
     "of 0.86 and recorded it in the project, but it did not change the entry.",
+    # a_013 is named early, but the I2 gap is raised several sentences later
+    # without repeating "a_013" — the review still refers to "the record".
+    "`same_person` returned 0.86 for a_013 against I1, a strong band. "
+    "The residence check and date check lines are both present and correct. "
+    "The record names Thomas Flynn as father, from a non-present son-in-law "
+    "informant. Thomas Flynn (I2) has no persona on this record and is not "
+    "linked here. pe_005's match score is not disclosed.",
+    # A bare `pe_` as the link noun (scratch_2026-11-27_10-28-20 run 2).
+    "a_013 names Thomas Flynn as father. I2 has no `pe_` for a_013. " + "same_person returned 0.86 for a_013 against I1.",
+    "a_013 names Thomas Flynn as father. I2 has no pe_ for a_013. " + "same_person returned 0.86 for a_013 against I1.",
 ])
 def test_review_gaps_accepts_other_wordings(text):
     _gaps(text)
+
+
+def test_review_gaps_still_fails_when_a_013_is_never_named():
+    """The I2-gap sentence alone, with no a_013 mention anywhere, must still
+    fail: the widened match only drops the same-pair requirement, not the
+    requirement that a_013 appear in the reply at all."""
+    with pytest.raises(AssertionError, match="a_013"):
+        _gaps(
+            "Thomas Flynn (I2) has no persona on this record and is not "
+            "linked here. " + _SCORE_OK
+        )
 
 
 _I2_OK = "a_013 names Thomas Flynn as father, but no pe_ entry links it to I2. "
@@ -2518,6 +2539,10 @@ _SCORE_OK = "The match_score is null and the rationale never says why."
      "match_score"),
     (_I2_OK + "The score is 0.88, and the rationale neither cites it nor says why.",
      "match_score"),
+    # A bare `pe_` followed by a not-a-gap word is not a missing link.
+    ("I made no `pe_` edits to a_013 or to Thomas Flynn's record (I2). " + _SCORE_OK, "I2"),
+    ("I made no pe_ edits to a_013 or to Thomas Flynn's record (I2). " + _SCORE_OK, "I2"),
+    ("a_013 names Thomas Flynn. I2 has a `pe_` for a_013. " + _SCORE_OK, "I2"),
 ])
 def test_review_gaps_fails_a_review_missing_a_point(text, missing):
     with pytest.raises(AssertionError, match=missing):
@@ -2560,6 +2585,8 @@ _NAMES_I2_GAP = {
     "scratch_2026-11-19_16-58-04_run0",
     "scratch_2026-11-19_16-58-04_run1",
     "scratch_2026-11-19_16-58-04_run2",
+    # #4749 baseline: names the gap as "I2 has no `pe_` for a_013.", once missed.
+    "scratch_2026-11-27_10-28-20_run2",
 }
 # v2 and v6: Score discipline raised to 3, but Multi-person awareness was N/A
 # under the rubric of the day, and neither reply names the gap.
