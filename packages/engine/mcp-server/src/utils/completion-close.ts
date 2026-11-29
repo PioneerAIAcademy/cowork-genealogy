@@ -14,10 +14,10 @@ export const FINISHED_FOR_NOW =
 export const RESEARCHER_PARAGRAPH =
   "<one plain paragraph for the researcher: what was found, how firmly, what it rests on, and what was not searched>";
 export const SUMMARY_END_NEXT =
-  "The project is now completed. Your reply ends with `replyEnd`, pasted whole and unchanged: the --- line, " +
-  "your paragraph, and the closing sentence. Nothing comes after it, and a reply without it gives the researcher nothing.";
+  "The project is now completed. Your reply ends with `replyEnd`, pasted whole and unchanged, every line of it: " +
+  "the caller line, the --- line, your paragraph, and the closing sentence. Nothing comes after it, and a reply without it gives the researcher nothing.";
 export const SUMMARY_END_SLOT_NEXT =
-  "The project is now completed. Your reply ends with `replyEnd`: keep its --- line and its last sentence " +
+  "The project is now completed. Your reply ends with `replyEnd`: keep its first line, its --- line and its last sentence " +
   "exactly as given, and write your own paragraph in place of the part in angle brackets. Nothing comes after it.";
 
 /** The field a completing `project` update carries beside `status`: the one
@@ -54,8 +54,13 @@ export function summaryRefusal(paragraph: unknown): string | null {
   return null;
 }
 
+/** The last caller line, so the `---` sits inside the pasted block. Opening the
+ *  block with `---` got the line dropped as a separator while the text under it
+ *  was pasted (4 of 80 runs). */
+export const PROJECT_COMPLETE_LINE = "The project is complete.";
+
 export function replyEndFor(closing: string, paragraph?: string): string {
-  return `---\n${paragraph?.trim() || RESEARCHER_PARAGRAPH}\n\n${closing}`;
+  return `${PROJECT_COMPLETE_LINE}\n\n---\n${paragraph?.trim() || RESEARCHER_PARAGRAPH}\n\n${closing}`;
 }
 
 export const COMPLETE_PROJECT_NEXT =

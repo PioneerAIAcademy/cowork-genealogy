@@ -21,7 +21,7 @@ describe("completionClose", () => {
   it("hands over the closing sentence when this call completed the project", () => {
     const r = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"]);
     expect(r).toEqual({ replyEnd: replyEndFor(FINISHED), next: SUMMARY_END_SLOT_NEXT });
-    expect(r.replyEnd!.split("\n")[0]).toBe("---");
+    expect(r.replyEnd!.split("\n").slice(0, 3)).toEqual(["The project is complete.", "", "---"]);
     expect(r.replyEnd!.endsWith(FINISHED)).toBe(true);
     expect(FINISHED).toMatch(/second opinion/);
     expect(FINISHED).not.toMatch(/proof|GPS|exhaustive/i);
@@ -29,7 +29,7 @@ describe("completionClose", () => {
 
   it("builds the whole ending from the paragraph the completing call sent", () => {
     const r = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"], "  The records show that Thomas Flynn was his father, a well established finding resting on two original records.  ");
-    expect(r.replyEnd).toBe(`---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
+    expect(r.replyEnd).toBe(`The project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
     expect(r.next).toBe(SUMMARY_END_NEXT);
     expect(r.replyEnd).not.toMatch(/</);
   });

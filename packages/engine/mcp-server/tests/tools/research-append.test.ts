@@ -7678,7 +7678,7 @@ describe("research_append (project singleton section)", () => {
       await writeProject();
       const r: any = await researchAppend({ projectPath: dir, ops: [op as any] });
       expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyEnd).toBe(`---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
+      expect(r.replyEnd).toBe(`The project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
       expect(r.next).toMatch(/ends with `replyEnd`, pasted whole and unchanged/);
       const research = await readResearch();
       expect(research.project.status).toBe("completed");
@@ -7692,14 +7692,14 @@ describe("research_append (project singleton section)", () => {
         fields: { status: "completed", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." },
       });
       expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyEnd).toBe(`---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
+      expect(r.replyEnd).toBe(`The project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
     });
 
     it("with no paragraph, returns the ending with a slot to fill", async () => {
       await writeProject();
       const r: any = await complete();
       expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyEnd.split("\n")[0]).toBe("---");
+      expect(r.replyEnd.split("\n")[2]).toBe("---");
       expect(r.replyEnd).toMatch(/<one plain paragraph for the researcher/);
       expect(r.replyEnd.endsWith(FINISHED)).toBe(true);
     });
