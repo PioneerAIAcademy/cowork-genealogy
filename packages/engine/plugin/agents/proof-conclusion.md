@@ -210,8 +210,9 @@ All assertions linked to the question via `extracted_for_question_ids`, their pe
   check `status` for which are already resolved.
 - `research_query({ section: "hypotheses", questionId })` — related
   hypotheses.
-- `research_query({ section: "questions", questionId })` — the question
-  entry itself, including its `search_stop`.
+- `research_query({ section: "questions", questionId, forConclusion: true })` — the question
+  entry itself, including its `search_stop`. `searchDeclared` names a question whose
+  search is declared complete: tier it as research declared exhaustive.
 - `research_query({ section: "timelines", personId })` — the subject's
   timeline, if one exists.
 
@@ -347,7 +348,13 @@ You own the resolution of **the question you actually concluded**: `status: "res
 
 `project.updated` is stamped for you — do **not** set it yourself. Any `research_append` on the `project` section stamps `updated` to today's date and accepts no field except `status` (passing `updated` is rejected).
 
-- If ALL questions are now `resolved`, call `research_append({ section: "project", op: "update", fields: { status: "completed" } })` — the same write stamps `updated`. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
+- If ALL questions are now `resolved`, write your `summary_for_user` paragraph 1 and send it with the completing call, in a call of its own:
+
+  ```
+  research_append({ projectPath, ops: [{ section: "project", op: "update", status: "completed", summary_for_user: "<paragraph 1>" }] })
+  ```
+
+  The same write stamps `updated`, and returns `replyEnd`: the `---` line, your paragraph and the closing sentence. Your reply ends with `replyEnd`, pasted whole and unchanged. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
 - **If the delegation passed `newQuestion: yes`, do not write `completed`.** Call `research_append({ section: "project", op: "update", fields: {} })` instead and say the new question is next.
 - A tier-≥-probable conclusion whose persons gained no tree structure returns a WARNING, not a refusal. Encode it in the tree, then retry.
 - A conclusion whose question has persons with competing parent sets (>2 distinct `ParentChild` parents in the tree) and fewer than two hypotheses for the question is refused — decline, and name hypothesis-tracking as the next step.
@@ -738,13 +745,12 @@ paragraphs of plain prose with **no label, heading or field name**:
    "exhaustive", not even inside a phrase such as "standard of proof" or
    "exhaustive search"; say "the highest standard" or "a thorough search"
    instead.
-2. One sentence: what happens next, in plain language. When this invocation
-   set `project.status` to `completed`, write exactly one of these instead, and
-   nothing else in the paragraph, even when your next-step hint names more
-   work or the delegation asks what happens next. When the question's `search_stop` lists
-   unsearched sources (paragraph 1 names them): "This research is finished for
-   now. If you'd like a second opinion on it, just ask." When it does not:
-   "This research is finished. If you'd like a second opinion on it, just ask."
+2. One sentence: what happens next, in plain language.
+
+When this invocation set `project.status` to `completed`, write neither the `---`
+line nor these paragraphs yourself, even when your next-step hint names more work
+or the delegation asks what happens next: the completing call returned `replyEnd`,
+which holds all three. Paste it whole as the end of your reply.
 
 The caller prints everything after that `---` verbatim and nothing above it.
 No closing essay.

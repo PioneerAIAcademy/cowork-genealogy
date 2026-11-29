@@ -145,7 +145,7 @@ import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
-import { completionClose } from "../utils/completion-close.js";
+import { completionClose, summaryRefusal, SUMMARY_FIELD } from "../utils/completion-close.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
 import { normalizeRegistrationStart, normalizeRowLevels } from "../utils/registration-level.js";
 import { fillRecordTypeRows } from "../utils/locality-record-types.js";
@@ -14206,6 +14206,20 @@ export async function researchAppend(
 
   const isBatch = input.ops !== undefined;
   const opsReceived = isBatch && Array.isArray(input.ops) ? input.ops.length : undefined;
+  // A completing `project` update may carry the researcher's paragraph beside
+  // `status`. It is taken off the op here, never stored, and comes back inside
+  // `replyEnd` (utils/completion-close.ts).
+  let researcherParagraph: string | undefined;
+  for (const op of isBatch && Array.isArray(input.ops) ? input.ops : [input as ResearchAppendOp]) {
+    const fields = op && op.section === "project" ? (op.fields as Record<string, unknown> | undefined) : undefined;
+    if (!fields || typeof fields !== "object" || !Object.prototype.hasOwnProperty.call(fields, SUMMARY_FIELD)) continue;
+    const refusal = summaryRefusal(fields[SUMMARY_FIELD]);
+    if (refusal) {
+      return opsReceived !== undefined ? { ok: false, errors: [refusal], opsReceived } : { ok: false, errors: [refusal] };
+    }
+    researcherParagraph = fields[SUMMARY_FIELD] as string;
+    delete fields[SUMMARY_FIELD];
+  }
   /** `hint` names the op(s) the failure is about; their worked examples are
    *  appended so a rejected call teaches the shape on the spot instead of
    *  depending on the right SKILL.md having been loaded. */
@@ -14741,7 +14755,7 @@ export async function researchAppend(
       "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "replyEnd" | "next"
     > = {};
     if (anyMutation) {
-      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section)));
+      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section), researcherParagraph));
     }
     const guide = localityGuideStatus(
       research,

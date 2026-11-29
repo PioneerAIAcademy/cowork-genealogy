@@ -120,6 +120,9 @@ export interface ResearchQueryInput {
    *  returns `reviewReasons`. Opt-in because the default order is what every
    *  committed run replays against. Ignored for other sections. */
   orderBy?: "review";
+  /** `questions` only: adds `searchDeclared`. Opt-in because every helper reads
+   *  questions and the sentence is written for the one that concludes them. */
+  forConclusion?: boolean;
   /** PLURAL_KEYS: one id, or a list of ids (a JSON-array string is accepted as one). */
   recordId?: string | string[];
   recordRole?: string;
@@ -188,7 +191,7 @@ export type ResearchQueryResult =
        *  assertion linked to one tree person while the tree names the other
        *  party, who has no link to it (§2.7). Absent when there is none. */
       unlinkedParties?: UnlinkedPartyRow[];
-      /** `questions` only: for each question on this page whose stop gate is
+      /** `questions` with `forConclusion: true` only: for each question on this page whose stop gate is
        *  satisfied, one sentence saying so, keyed by question id
        *  (`searchDeclaredNote`). Absent when none is declared. */
       searchDeclared?: Record<string, string>;
@@ -1069,7 +1072,7 @@ export async function researchQuery(input: ResearchQueryInput): Promise<Research
         truncated: end < ordered.length,
       };
       if (page.truncated) page.nextOffset = end;
-      if (section === "questions") {
+      if (section === "questions" && input.forConclusion === true) {
         const declared = Object.fromEntries(
           ordered
             .slice(start, end)
@@ -1258,6 +1261,12 @@ export const researchQuerySchema = {
         description:
           "person_evidence only (not a filter): \"review\" orders the links by consequence " +
           "and adds `reviewReasons` for the links on the page. Omit for stored order.",
+      },
+      forConclusion: {
+        type: "boolean",
+        description:
+          "questions only, for proof-conclusion: true adds `searchDeclared`, one sentence per question " +
+          "whose search research-exhaustiveness has declared complete.",
       },
       offset: {
         type: "number",

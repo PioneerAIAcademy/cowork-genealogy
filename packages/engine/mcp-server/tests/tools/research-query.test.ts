@@ -44,19 +44,22 @@ describe("research_query", () => {
         },
       ],
     });
-    const all = await researchQuery({ projectPath: dir, section: "questions" });
+    const plain = await researchQuery({ projectPath: dir, section: "questions" });
+    expect(plain.ok).toBe(true);
+    expect(plain).not.toHaveProperty("searchDeclared");
+    const all = await researchQuery({ projectPath: dir, section: "questions", forConclusion: true });
     if (!all.ok) throw new Error(all.errors.join("; "));
     expect(Object.keys(all.searchDeclared ?? {})).toEqual(["q_001", "q_004"]);
     expect(all.searchDeclared!.q_001).toMatch(/declared this search complete \(question_answered\), with nothing listed as not reached/);
     expect(all.searchDeclared!.q_001).toMatch(/not a `gap` and not a reason for a lower tier/);
     expect(all.searchDeclared!.q_004).toMatch(/naming 2 source\(s\) as not reached/);
 
-    const open = await researchQuery({ projectPath: dir, section: "questions", questionId: "q_002" });
+    const open = await researchQuery({ projectPath: dir, section: "questions", questionId: "q_002", forConclusion: true });
     if (!open.ok) throw new Error(open.errors.join("; "));
     expect(open).not.toHaveProperty("searchDeclared");
-    const spent = await researchQuery({ projectPath: dir, section: "questions", questionId: "q_003" });
+    const spent = await researchQuery({ projectPath: dir, section: "questions", questionId: "q_003", forConclusion: true });
     expect(spent).not.toHaveProperty("searchDeclared");
-    const other = await researchQuery({ projectPath: dir, section: "plans" });
+    const other = await researchQuery({ projectPath: dir, section: "plans", forConclusion: true });
     expect(other).not.toHaveProperty("searchDeclared");
   });
 

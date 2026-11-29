@@ -7691,6 +7691,64 @@ describe("research_append (project singleton section)", () => {
     expect(research.project.status).toBe("active"); // nothing written
   });
 
+  describe("the completing call hands back the end of the reply (#4913)", () => {
+    const FINISHED = "This research is finished. If you'd like a second opinion on it, just ask.";
+
+    it.each([
+      { section: "project", op: "update", status: "completed", summary_for_user: "Thomas was his father." },
+      { section: "project", op: "update", fields: { status: "completed", summary_for_user: "Thomas was his father." } },
+    ])("returns replyEnd built from summary_for_user and stores none of it: %j", async (op) => {
+      await writeProject();
+      const r: any = await researchAppend({ projectPath: dir, ops: [op as any] });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.replyEnd).toBe(`---\nThomas was his father.\n\n${FINISHED}`);
+      expect(r.next).toMatch(/ends with `replyEnd`, pasted whole and unchanged/);
+      const research = await readResearch();
+      expect(research.project.status).toBe("completed");
+      expect(research.project).not.toHaveProperty("summary_for_user");
+    });
+
+    it("the single-op form carries it too", async () => {
+      await writeProject();
+      const r: any = await researchAppend({
+        projectPath: dir, section: "project", op: "update",
+        fields: { status: "completed", summary_for_user: "Thomas was his father." },
+      });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.replyEnd).toBe(`---\nThomas was his father.\n\n${FINISHED}`);
+    });
+
+    it("with no paragraph, returns the ending with a slot to fill", async () => {
+      await writeProject();
+      const r: any = await complete();
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.replyEnd.split("\n")[0]).toBe("---");
+      expect(r.replyEnd).toMatch(/<one plain paragraph for the researcher/);
+      expect(r.replyEnd.endsWith(FINISHED)).toBe(true);
+    });
+
+    it.each(["It meets the standard of proof.", "An exhaustive search.", "", 7])(
+      "refuses the paragraph %j and writes nothing",
+      async (bad) => {
+        await writeProject();
+        const r = await researchAppend({
+          projectPath: dir,
+          ops: [{ section: "project", op: "update", fields: { status: "completed", summary_for_user: bad } } as any],
+        });
+        expect(r.ok).toBe(false);
+        if (r.ok) return;
+        expect(r.errors.join(" ")).toMatch(/summary_for_user/);
+        expect((await readResearch()).project.status).toBe("active");
+      },
+    );
+
+    it("says nothing on a write that completes nothing", async () => {
+      await writeProject();
+      const r: any = await researchAppend({ projectPath: dir, section: "project", op: "update", fields: { title: "x" } });
+      expect(r).not.toHaveProperty("replyEnd");
+    });
+  });
+
   it("refuses completed while an unresolved conflict blocks a question", async () => {
     await writeProject(withConflict({ ...conflictBase(), blocks_question_ids: ["q_001"] }));
     const r = await complete();

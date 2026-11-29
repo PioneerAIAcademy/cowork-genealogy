@@ -14,17 +14,45 @@ export const FINISHED_FOR_NOW =
 export const RESEARCHER_PARAGRAPH =
   "<one plain paragraph for the researcher: what was found, how firmly, what it rests on, and what was not searched>";
 export const SUMMARY_END_NEXT =
+  "The project is now completed. Your reply ends with `replyEnd`, pasted whole and unchanged: the --- line, " +
+  "your paragraph, and the closing sentence. Nothing comes after it.";
+export const SUMMARY_END_SLOT_NEXT =
   "The project is now completed. Your reply ends with `replyEnd`: keep its --- line and its last sentence " +
   "exactly as given, and write your own paragraph in place of the part in angle brackets. Nothing comes after it.";
 
-export function replyEndFor(closing: string): string {
-  return `---\n${RESEARCHER_PARAGRAPH}\n\n${closing}`;
+/** The field a completing `project` update carries beside `status`: the one
+ *  paragraph for the researcher. Never stored. */
+export const SUMMARY_FIELD = "summary_for_user";
+
+const KEPT_OUT = /\b(proofs?|GPS|exhaustive(?:ly)?)\b/gi;
+
+/** Why the paragraph cannot go to the researcher, or null. */
+export function summaryRefusal(paragraph: unknown): string | null {
+  if (typeof paragraph !== "string" || paragraph.trim() === "") {
+    return `\`${SUMMARY_FIELD}\` must be the one plain paragraph for the researcher, as text.`;
+  }
+  if (/^\s*-{3,}\s*$/m.test(paragraph)) {
+    return `\`${SUMMARY_FIELD}\` is the paragraph alone: leave out the --- line, the tool adds it.`;
+  }
+  const words = [...new Set((paragraph.match(KEPT_OUT) ?? []).map((w) => w.toLowerCase()))];
+  if (words.length > 0) {
+    return (
+      `\`${SUMMARY_FIELD}\` uses ${words.map((w) => `"${w}"`).join(", ")}, kept out of text the researcher reads. ` +
+      'Say "the highest standard" for the standard of proof, "a thorough search" for an exhaustive one, ' +
+      '"well established" for proved, and send the call again.'
+    );
+  }
+  return null;
+}
+
+export function replyEndFor(closing: string, paragraph?: string): string {
+  return `---\n${paragraph?.trim() || RESEARCHER_PARAGRAPH}\n\n${closing}`;
 }
 
 export const COMPLETE_PROJECT_NEXT =
   "Every question is now resolved and the project is still active. Unless the delegation passed " +
-  'newQuestion: yes, send this next, in a call of its own: research_append({ projectPath, section: "project", ' +
-  'op: "update", fields: { status: "completed" } }).';
+  'newQuestion: yes, send this next, in a call of its own: research_append({ projectPath, ops: [{ section: "project", ' +
+  'op: "update", status: "completed", summary_for_user: "<your one plain paragraph for the researcher>" }] }).';
 
 export interface CompletionClose {
   replyEnd?: string;
@@ -54,11 +82,20 @@ function namesUnsearched(research: unknown): boolean {
   });
 }
 
-/** `sections` are the sections this call wrote. */
-export function completionClose(before: unknown, after: unknown, sections: readonly string[]): CompletionClose {
+/** `sections` are the sections this call wrote; `paragraph` the completing
+ *  call's `summary_for_user`, when it sent one. */
+export function completionClose(
+  before: unknown,
+  after: unknown,
+  sections: readonly string[],
+  paragraph?: string,
+): CompletionClose {
   if (status(after) === "completed") {
     if (status(before) === "completed") return {};
-    return { replyEnd: replyEndFor(namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED), next: SUMMARY_END_NEXT };
+    return {
+      replyEnd: replyEndFor(namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED, paragraph),
+      next: paragraph?.trim() ? SUMMARY_END_NEXT : SUMMARY_END_SLOT_NEXT,
+    };
   }
   if (!allResolved(after)) return {};
   const resolvedHere = !allResolved(before) && sections.includes("questions");
