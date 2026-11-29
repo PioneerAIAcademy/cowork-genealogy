@@ -352,7 +352,7 @@ You own the resolution of **the question you actually concluded**: `status: "res
   research_append({ projectPath, ops: [{ section: "project", op: "update", status: "completed", caller_lines: "<your lines for the caller, from the Return contract>", summary_for_user: "<paragraph 1>" }] })
   ```
 
-  The same write stamps `updated`, and returns `reply`: your caller lines, the `---` line, your paragraph and the closing sentence. `reply` is your whole reply: paste it unchanged, with nothing before it and nothing after it. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
+  The same write stamps `updated`, and returns `replyStart`: your caller lines, the `---` line and your paragraph. Your reply starts with `replyStart`, pasted whole and unchanged, and ends with the one sentence the call's `next` gives, as its own paragraph. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
 - **If the delegation passed `newQuestion: yes`, do not write `completed`.** Call `research_append({ section: "project", op: "update", fields: {} })` instead and say the new question is next.
 - A tier-≥-probable conclusion whose persons gained no tree structure returns a WARNING, not a refusal. Encode it in the tree, then retry.
 - A conclusion whose question has persons with competing parent sets (>2 distinct `ParentChild` parents in the tree) and fewer than two hypotheses for the question is refused — decline, and name hypothesis-tracking as the next step.
@@ -749,7 +749,7 @@ paragraphs of plain prose with **no label, heading or field name**:
 
 When this invocation set `project.status` to `completed`, write none of this
 yourself, even when your next-step hint names more work: the completing call
-returned `reply`, which is the whole reply. Paste it unchanged.
+returned `replyStart` and, in `next`, the sentence that ends the reply.
 
 The caller prints everything after that `---` verbatim and nothing above it.
 No closing essay.

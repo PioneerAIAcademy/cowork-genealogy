@@ -7686,16 +7686,17 @@ describe("research_append (project singleton section)", () => {
       expect(research.project).not.toHaveProperty("summary_for_user");
     });
 
-    it("returns the whole reply when caller_lines comes with the paragraph, and stores neither", async () => {
+    it("returns the start of the reply when caller_lines comes with the paragraph, and stores neither", async () => {
       await writeProject();
       const r: any = await researchAppend({
         projectPath: dir,
         ops: [{ section: "project", op: "update", status: "completed", caller_lines: "ps_001 appended at probable.", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." } as any],
       });
       expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.reply).toBe(`ps_001 appended at probable.\n\nThe project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
+      expect(r.replyStart).toBe(`ps_001 appended at probable.\n\nThe project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.`);
       expect(r).not.toHaveProperty("replyEnd");
-      expect(r.next).toMatch(/Your reply is `reply`, pasted whole and unchanged/);
+      expect(r.next).toMatch(/starts with `replyStart`, pasted whole and unchanged/);
+      expect(r.next.endsWith(FINISHED)).toBe(true);
       const research = await readResearch();
       expect(research.project).not.toHaveProperty("caller_lines");
       expect(research.project).not.toHaveProperty("summary_for_user");

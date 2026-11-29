@@ -8644,10 +8644,10 @@ interface SingleSuccess {
    *  paragraph, the closing sentence), present only when this call completed
    *  the project (`utils/completion-close.ts`). */
   replyEnd?: string;
-  /** The whole reply, in place of `replyEnd`, when the completing call sent
-   *  `caller_lines` as well as `summary_for_user`. */
-  reply?: string;
-  /** What to do with `reply` or `replyEnd`, or the completing call still owed. */
+  /** In place of `replyEnd`, when the completing call sent `caller_lines` as
+   *  well as `summary_for_user`: the reply up to its closing sentence. */
+  replyStart?: string;
+  /** What to do with `replyStart` or `replyEnd`, or the completing call still owed. */
   next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
@@ -8677,10 +8677,10 @@ interface BatchSuccess {
    *  paragraph, the closing sentence), present only when this call completed
    *  the project (`utils/completion-close.ts`). */
   replyEnd?: string;
-  /** The whole reply, in place of `replyEnd`, when the completing call sent
-   *  `caller_lines` as well as `summary_for_user`. */
-  reply?: string;
-  /** What to do with `reply` or `replyEnd`, or the completing call still owed. */
+  /** In place of `replyEnd`, when the completing call sent `caller_lines` as
+   *  well as `summary_for_user`: the reply up to its closing sentence. */
+  replyStart?: string;
+  /** What to do with `replyStart` or `replyEnd`, or the completing call still owed. */
   next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
@@ -14825,7 +14825,7 @@ export async function researchAppend(
     };
     const extras: Pick<
       BatchSuccess,
-      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "reply" | "replyEnd" | "next"
+      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "replyStart" | "replyEnd" | "next"
     > = {};
     if (anyMutation) {
       Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section), researcherParagraph, callerLines));

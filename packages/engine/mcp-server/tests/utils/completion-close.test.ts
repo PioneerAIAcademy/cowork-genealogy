@@ -6,7 +6,7 @@ import {
   FINISHED_FOR_NOW,
   callerLinesRefusal,
   replyEndFor,
-  WHOLE_REPLY_NEXT,
+  replyStartNext,
   SUMMARY_END_NEXT,
   SUMMARY_END_SLOT_NEXT,
   summaryRefusal,
@@ -47,16 +47,20 @@ describe("completionClose", () => {
     for (const bad of ["", "   ", null, undefined, 3, ["x"]]) expect(summaryRefusal(bad)).toMatch(/must be the one plain paragraph/);
   });
 
-  it("returns the whole reply when the completing call sent the caller lines too", () => {
+  it("returns the start of the reply when the completing call sent the caller lines too", () => {
     const para = "The records show that Thomas Flynn was his father, a well established finding resting on two original records.";
     const r = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"], para, "  ps_001 appended at probable.\n- Tree: R1 added.  ");
     expect(r).toEqual({
-      reply: `ps_001 appended at probable.\n- Tree: R1 added.\n\nThe project is complete.\n\n---\n${para}\n\n${FINISHED}`,
-      next: WHOLE_REPLY_NEXT,
+      replyStart: `ps_001 appended at probable.\n- Tree: R1 added.\n\nThe project is complete.\n\n---\n${para}`,
+      next: replyStartNext(FINISHED),
     });
+    expect(r.next).toMatch(/starts with `replyStart`, pasted whole and unchanged/);
+    expect(r.next!.endsWith(FINISHED)).toBe(true);
+    const forNow = completionClose(doc("active", [q("resolved", ["1880 census"])]), doc("completed", [q("resolved", ["1880 census"])]), ["project"], para, "ps_001 appended.");
+    expect(forNow.next!.endsWith(FINISHED_FOR_NOW)).toBe(true);
     // Caller lines with no paragraph: the ending with its slot, as before.
     const slot = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"], undefined, "ps_001 appended.");
-    expect(slot).not.toHaveProperty("reply");
+    expect(slot).not.toHaveProperty("replyStart");
     expect(slot.replyEnd).toMatch(/<one plain paragraph/);
     expect(callerLinesRefusal("ps_001 appended.")).toBeNull();
     expect(callerLinesRefusal("a\n---\nb")).toMatch(/leave out the --- line/);

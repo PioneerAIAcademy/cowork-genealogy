@@ -71,8 +71,9 @@ export const COMPLETE_PROJECT_NEXT =
   'op: "update", status: "completed", caller_lines: "<your lines for the caller>", summary_for_user: "<your one plain paragraph for the researcher>" }] }).';
 
 export interface CompletionClose {
-  /** The whole reply, when the completing call sent `caller_lines` too. */
-  reply?: string;
+  /** The reply up to its last sentence, when the completing call sent
+   *  `caller_lines` too: those lines, the `---` line and the paragraph. */
+  replyStart?: string;
   replyEnd?: string;
   next?: string;
 }
@@ -81,9 +82,16 @@ export interface CompletionClose {
  *  the lines for the caller. With both, the tool returns the whole reply. */
 export const CALLER_FIELD = "caller_lines";
 
-export const WHOLE_REPLY_NEXT =
-  "The project is now completed. Your reply is `reply`, pasted whole and unchanged: write nothing before it " +
-  "and nothing after it.";
+/** Pasted text holds at the start of a reply and is dropped at its end: with
+ *  the whole reply handed back, Haiku 5.5 wrote a sign-off in its place ("the
+ *  reply above is the caller-facing text"), 14 of 31 runs. So the tool hands
+ *  back the start, and the one sentence left to write is the closing one. */
+export function replyStartNext(closing: string): string {
+  return (
+    "The project is now completed. Write your reply now: it starts with `replyStart`, pasted whole and unchanged, " +
+    `and then ends with exactly this sentence as its own paragraph, and nothing after it: ${closing}`
+  );
+}
 
 /** Why the caller lines cannot be used, or null. */
 export function callerLinesRefusal(lines: unknown): string | null {
@@ -133,7 +141,11 @@ export function completionClose(
     if (status(before) === "completed" && !(paragraph?.trim() && sections.includes("project"))) return {};
     const replyEnd = replyEndFor(namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED, paragraph);
     if (paragraph?.trim() && callerLines?.trim()) {
-      return { reply: `${callerLines.trim()}\n\n${replyEnd}`, next: WHOLE_REPLY_NEXT };
+      const closing = namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED;
+      return {
+        replyStart: `${callerLines.trim()}\n\n${PROJECT_COMPLETE_LINE}\n\n---\n${paragraph.trim()}`,
+        next: replyStartNext(closing),
+      };
     }
     return { replyEnd, next: paragraph?.trim() ? SUMMARY_END_NEXT : SUMMARY_END_SLOT_NEXT };
   }
