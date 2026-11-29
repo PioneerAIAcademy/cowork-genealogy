@@ -7679,7 +7679,8 @@ describe("research_append (project singleton section)", () => {
       const r: any = await researchAppend({ projectPath: dir, ops: [op as any] });
       expect(r.ok, JSON.stringify(r)).toBe(true);
       expect(r.replyEnd).toBe(`The project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
-      expect(r.next).toMatch(/ends with `replyEnd`, pasted whole and unchanged/);
+      expect(r.next).toMatch(/Write your reply now, after this result/);
+      expect(r.next).toMatch(/then `replyEnd` pasted whole and unchanged/);
       const research = await readResearch();
       expect(research.project.status).toBe("completed");
       expect(research.project).not.toHaveProperty("summary_for_user");

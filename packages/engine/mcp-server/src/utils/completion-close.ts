@@ -14,8 +14,10 @@ export const FINISHED_FOR_NOW =
 export const RESEARCHER_PARAGRAPH =
   "<one plain paragraph for the researcher: what was found, how firmly, what it rests on, and what was not searched>";
 export const SUMMARY_END_NEXT =
-  "The project is now completed. Your reply ends with `replyEnd`, pasted whole and unchanged, every line of it: " +
-  "the caller line, the --- line, your paragraph, and the closing sentence. Nothing comes after it, and a reply without it gives the researcher nothing.";
+  "The project is now completed. Write your reply now, after this result: only the message you write now reaches " +
+  "the caller, and anything you wrote before this call is not returned. It is your caller lines, then `replyEnd` " +
+  "pasted whole and unchanged, every line of it: the caller line, the --- line, your paragraph, and the closing " +
+  "sentence. Nothing comes after it.";
 export const SUMMARY_END_SLOT_NEXT =
   "The project is now completed. Your reply ends with `replyEnd`: keep its first line, its --- line and its last sentence " +
   "exactly as given, and write your own paragraph in place of the part in angle brackets. Nothing comes after it.";

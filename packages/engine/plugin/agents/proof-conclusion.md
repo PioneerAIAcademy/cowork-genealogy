@@ -352,7 +352,7 @@ You own the resolution of **the question you actually concluded**: `status: "res
   research_append({ projectPath, ops: [{ section: "project", op: "update", status: "completed", summary_for_user: "<paragraph 1>" }] })
   ```
 
-  The same write stamps `updated`, and returns `replyEnd`: a caller line, the `---` line, your paragraph and the closing sentence. Your reply ends with `replyEnd`, pasted whole and unchanged, every line of it. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
+  The same write stamps `updated`, and returns `replyEnd`: a caller line, the `---` line, your paragraph and the closing sentence. Write no reply text in the turn that sends this call. After it answers, write the reply: your caller lines, then `replyEnd`, pasted whole and unchanged, every line of it. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
 - **If the delegation passed `newQuestion: yes`, do not write `completed`.** Call `research_append({ section: "project", op: "update", fields: {} })` instead and say the new question is next.
 - A tier-≥-probable conclusion whose persons gained no tree structure returns a WARNING, not a refusal. Encode it in the tree, then retry.
 - A conclusion whose question has persons with competing parent sets (>2 distinct `ParentChild` parents in the tree) and fewer than two hypotheses for the question is refused — decline, and name hypothesis-tracking as the next step.
