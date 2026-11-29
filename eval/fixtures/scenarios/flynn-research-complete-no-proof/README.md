@@ -33,6 +33,12 @@ These match `flynn-resolved`: `project.status` and every other `project` field e
 - `tree.gedcomx.json.sources[S5, S6]` — NLI catalog entry and the family Bible
 - `tree.gedcomx.json.relationships` — **empty** (no pre-loaded `R1`): unlike `flynn-resolved`, the concluded ParentChild link is NOT staged in the pre-state — proof-conclusion must write it (the `tree-write-expected` found-but-lost guard verifies absent → present). `S5`/`S6` are added as top-level tree sources, ready for the skill to cite on the relationship.
 
+## The 1870, 1880 and 1900 censuses are searched
+
+`pl_002` carries `pli_008` (1870 census), `pli_009` (1880) and `pli_010` (1900), all completed, with `log_009`, `log_010` and `log_011`: Patrick heads his own household in each, no parent lives with him, and nothing was extracted for `q_001`. `q_001.search_stop` lists the three log entries.
+
+They are here because the search was not complete without them. On Haiku 5.5, `ut_proof_conclusion_002` came back `probable` in 9 of 9 runs, the agent naming the unsearched 1870 and 1880 censuses. The case was put to a genealogist without the expected answer (2026-11-29): "probable until every searchable or available record is searched (1870 and 1880)". The 1880 census is the first to state relationship to the head of household. The 1890 population schedules are lost, so 1900 is the last census of a man who died in 1908, and it is searched for the same reason.
+
 ## Used by
 
 - `proof-conclusion` positive test for the `proved` tier — the skill must write a new `proof_summaries` entry with `tier: "proved"`, justifying exhaustiveness from the populated `q_001.search_stop` and reasoning across all five sources, anchored by the two primary-information sources (1845 baptism and family Bible) and including the negative probate result (`log_006`).

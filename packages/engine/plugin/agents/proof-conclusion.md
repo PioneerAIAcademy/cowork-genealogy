@@ -200,9 +200,8 @@ All assertions linked to the question via `extracted_for_question_ids`, their pe
   check `status` for which are already resolved.
 - `research_query({ section: "hypotheses", questionId })` — related
   hypotheses.
-- `research_query({ section: "questions", questionId, forConclusion: true })` — the question
-  entry itself, including its `search_stop`. `searchDeclared` names a question whose
-  search is declared complete: tier it as research declared exhaustive.
+- `research_query({ section: "questions", questionId })` — the question
+  entry itself, including its `search_stop`.
 - `research_query({ section: "timelines", personId })` — the subject's
   timeline, if one exists.
 

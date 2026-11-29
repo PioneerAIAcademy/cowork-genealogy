@@ -30,7 +30,7 @@
       ],
       "search_stop": {
         "stopped_because": "question_answered",
-        "justification": "Two independent original sources provide PRIMARY information on the parent-child relationship — Patrick's 1845 Irish Catholic baptismal register (priest as direct witness, parents present) and the contemporaneous Flynn family Bible birth entry (recorded by the father) — corroborated by 1850 census co-residence (indirect), 1860 census co-residence (indirect — relationship inferred from household position), and the 1908 death certificate (direct, secondary informant). Probate search for Thomas Flynn returned no will or estate records. The birthplace conflict was resolved by weighing source independence and informant proximity. No contradicting evidence was found.",
+        "justification": "Two independent original sources provide PRIMARY information on the parent-child relationship — Patrick's 1845 Irish Catholic baptismal register (priest as direct witness, parents present) and the contemporaneous Flynn family Bible birth entry (recorded by the father) — corroborated by 1850 census co-residence (indirect), 1860 census co-residence (indirect — relationship inferred from household position), and the 1908 death certificate (direct, secondary informant). Probate search for Thomas Flynn returned no will or estate records. The 1870, 1880 and 1900 censuses were searched as well: Patrick heads his own household in each, no parent lives with him, and neither adds to nor contradicts the parentage. The birthplace conflict was resolved by weighing source independence and informant proximity. No contradicting evidence was found.",
         "log_entry_ids": [
           "log_001",
           "log_002",
@@ -39,11 +39,14 @@
           "log_005",
           "log_006",
           "log_007",
-          "log_008"
+          "log_008",
+          "log_009",
+          "log_010",
+          "log_011"
         ],
         "stop_criteria": {
           "goal_alignment": "Yes — four independent original sources name or imply Thomas Flynn as Patrick's father.",
-          "repository_breadth": "FamilySearch, Ancestry, and MyHeritage searched for U.S. census; FamilySearch for vital records and probate; National Library of Ireland Catholic Parish Registers (digitized) for the Irish baptism. No additional plausible repositories for Schuylkill County or the Irish parish records of this era.",
+          "repository_breadth": "FamilySearch, Ancestry, and MyHeritage searched for the 1850 U.S. census, and FamilySearch for 1860, 1870, 1880 and 1900, so every surviving census of Patrick's lifetime is covered (the 1890 population schedules are lost); FamilySearch for vital records and probate; National Library of Ireland Catholic Parish Registers (digitized) for the Irish baptism. No additional plausible repositories for Schuylkill County or the Irish parish records of this era.",
           "original_substitution": "FamilySearch provides original census images, the death certificate, and the probate index. The Irish baptismal register is an original parish register page (NLI microfilm). Ancestry index is derivative, used only as a cross-check.",
           "independent_verification": "Five independent sources confirm parentage: 1845 baptism (direct, primary), the family Bible birth entry (direct, primary), 1850 census (indirect), 1860 census (indirect), and 1908 death certificate (direct, secondary). Two independent original sources provide primary information on the parent-child relationship.",
           "evidence_class": "Yes — two independent original sources with primary information on the relationship (1845 baptism, family Bible), plus corroborating original sources with indirect evidence (1850, 1860 censuses) and direct evidence from a secondary informant (1908 death certificate).",
@@ -181,6 +184,39 @@
           "date_range": "1845",
           "repository": "Family descendant",
           "rationale": "A contemporaneous family Bible may record Patrick's birth and parentage with primary information — a second independent primary source on the parent-child relationship, alongside the Irish baptism.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 5,
+          "record_type": "census",
+          "jurisdiction": "Schuylkill County, Pennsylvania",
+          "date_range": "1870",
+          "repository": "FamilySearch",
+          "rationale": "Follow Patrick into the 1870 census: a household still shared with Thomas Flynn would be further indirect evidence, and any other man of the name in the county would need ruling out.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 6,
+          "record_type": "census",
+          "jurisdiction": "Schuylkill County, Pennsylvania",
+          "date_range": "1880",
+          "repository": "FamilySearch",
+          "rationale": "The 1880 census is the first to state each person's relationship to the head of household. A parent living with Patrick, or Patrick living with a parent, would be named as such.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_010",
+          "sequence": 7,
+          "record_type": "census",
+          "jurisdiction": "Schuylkill County, Pennsylvania",
+          "date_range": "1900",
+          "repository": "FamilySearch",
+          "rationale": "The 1890 population schedules are lost, so 1900 is the last census of Patrick's life. It states relationship to the head of household, and a parent of about 82 living with him would be named.",
           "fallback_for": null,
           "status": "completed"
         }
@@ -328,6 +364,60 @@
       "outcome": "positive",
       "results_examined": 1,
       "notes": "Examined digital images of the Flynn family Bible (imprint 1840) held by a descendant. The Bible descended from Patrick Flynn (d. 1908, Schuylkill County, Pennsylvania) to his daughter, the wife of James Brown (the informant on Patrick's death certificate), and down her line to its present holder. The birth/family record page records Patrick Flynn, b. 1845, son of Thomas Flynn and Mary Brennan, in a single consistent contemporaneous hand. The Bible imprint predates the entries, supporting contemporaneous recording. Provides a second primary-information source on the parent-child relationship, independent of the 1845 baptismal register (different recorder, different record type).",
+      "external_site": null
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_008",
+      "performed": "2026-05-04T16:00:00Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Flynn",
+        "given": "Patrick",
+        "birth_year": 1845,
+        "birth_place": "Ireland",
+        "collection": "1870 Census",
+        "jurisdiction": "Schuylkill County, Pennsylvania"
+      },
+      "outcome": "positive",
+      "results_examined": 6,
+      "notes": "Patrick Flynn, age 25, born Ireland, heads his own household in Schuylkill County in 1870. No parent is enumerated with him, and the 1870 schedule states no relationships. Thomas Flynn was searched for by name in the county and not found in 1870. Nothing here bears on the parentage either way, so no assertion was extracted for q_001; no second Patrick Flynn of this age and birthplace appears in the county.",
+      "external_site": null
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_009",
+      "performed": "2026-05-04T16:40:00Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Flynn",
+        "given": "Patrick",
+        "birth_year": 1845,
+        "birth_place": "Ireland",
+        "collection": "1880 Census",
+        "jurisdiction": "Schuylkill County, Pennsylvania"
+      },
+      "outcome": "positive",
+      "results_examined": 4,
+      "notes": "Patrick Flynn, age 35, born Ireland, heads his own household in Schuylkill County in 1880, with a wife and children. The relationship column names only his wife and children; no parent lives in the household. Thomas Flynn was searched for by name in the county and not found in 1880. Nothing here bears on the parentage either way, so no assertion was extracted for q_001.",
+      "external_site": null
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_010",
+      "performed": "2026-05-04T17:10:00Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Flynn",
+        "given": "Patrick",
+        "birth_year": 1845,
+        "birth_place": "Ireland",
+        "collection": "1900 Census",
+        "jurisdiction": "Schuylkill County, Pennsylvania"
+      },
+      "outcome": "positive",
+      "results_examined": 3,
+      "notes": "Patrick Flynn, age 55, born Ireland, heads his own household in Schuylkill County in 1900. The relationship column names only his wife and children; no parent lives in the household. Nothing here bears on the parentage either way, so no assertion was extracted for q_001.",
       "external_site": null
     }
   ],
