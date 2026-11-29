@@ -145,7 +145,7 @@ import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
-import { completionClose, summaryRefusal, SUMMARY_FIELD } from "../utils/completion-close.js";
+import { callerLinesRefusal, completionClose, summaryRefusal, CALLER_FIELD, SUMMARY_FIELD } from "../utils/completion-close.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
 import { normalizeRegistrationStart, normalizeRowLevels } from "../utils/registration-level.js";
 import { fillRecordTypeRows } from "../utils/locality-record-types.js";
@@ -8644,7 +8644,10 @@ interface SingleSuccess {
    *  paragraph, the closing sentence), present only when this call completed
    *  the project (`utils/completion-close.ts`). */
   replyEnd?: string;
-  /** What to do with `replyEnd`, or the completing call still owed. */
+  /** The whole reply, in place of `replyEnd`, when the completing call sent
+   *  `caller_lines` as well as `summary_for_user`. */
+  reply?: string;
+  /** What to do with `reply` or `replyEnd`, or the completing call still owed. */
   next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
@@ -8674,7 +8677,10 @@ interface BatchSuccess {
    *  paragraph, the closing sentence), present only when this call completed
    *  the project (`utils/completion-close.ts`). */
   replyEnd?: string;
-  /** What to do with `replyEnd`, or the completing call still owed. */
+  /** The whole reply, in place of `replyEnd`, when the completing call sent
+   *  `caller_lines` as well as `summary_for_user`. */
+  reply?: string;
+  /** What to do with `reply` or `replyEnd`, or the completing call still owed. */
   next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
@@ -14263,9 +14269,19 @@ export async function researchAppend(
   // `status`. It is taken off the op here, never stored, and comes back inside
   // `replyEnd` (utils/completion-close.ts).
   let researcherParagraph: string | undefined;
+  let callerLines: string | undefined;
   for (const op of isBatch && Array.isArray(input.ops) ? input.ops : [input as ResearchAppendOp]) {
     const fields = op && op.section === "project" ? (op.fields as Record<string, unknown> | undefined) : undefined;
-    if (!fields || typeof fields !== "object" || !Object.prototype.hasOwnProperty.call(fields, SUMMARY_FIELD)) continue;
+    if (!fields || typeof fields !== "object") continue;
+    if (Object.prototype.hasOwnProperty.call(fields, CALLER_FIELD)) {
+      const refusal = callerLinesRefusal(fields[CALLER_FIELD]);
+      if (refusal) {
+        return opsReceived !== undefined ? { ok: false, errors: [refusal], opsReceived } : { ok: false, errors: [refusal] };
+      }
+      callerLines = fields[CALLER_FIELD] as string;
+      delete fields[CALLER_FIELD];
+    }
+    if (!Object.prototype.hasOwnProperty.call(fields, SUMMARY_FIELD)) continue;
     const refusal = summaryRefusal(fields[SUMMARY_FIELD]);
     if (refusal) {
       return opsReceived !== undefined ? { ok: false, errors: [refusal], opsReceived } : { ok: false, errors: [refusal] };
@@ -14809,10 +14825,10 @@ export async function researchAppend(
     };
     const extras: Pick<
       BatchSuccess,
-      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "replyEnd" | "next"
+      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "reply" | "replyEnd" | "next"
     > = {};
     if (anyMutation) {
-      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section), researcherParagraph));
+      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section), researcherParagraph, callerLines));
     }
     const guide = localityGuideStatus(
       research,

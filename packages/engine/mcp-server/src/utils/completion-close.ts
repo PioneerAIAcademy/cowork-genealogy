@@ -68,11 +68,32 @@ export function replyEndFor(closing: string, paragraph?: string): string {
 export const COMPLETE_PROJECT_NEXT =
   "Every question is now resolved and the project is still active. Unless the delegation passed " +
   'newQuestion: yes, send this next, in a call of its own: research_append({ projectPath, ops: [{ section: "project", ' +
-  'op: "update", status: "completed", summary_for_user: "<your one plain paragraph for the researcher>" }] }).';
+  'op: "update", status: "completed", caller_lines: "<your lines for the caller>", summary_for_user: "<your one plain paragraph for the researcher>" }] }).';
 
 export interface CompletionClose {
+  /** The whole reply, when the completing call sent `caller_lines` too. */
+  reply?: string;
   replyEnd?: string;
   next?: string;
+}
+
+/** The field a completing `project` update carries beside `summary_for_user`:
+ *  the lines for the caller. With both, the tool returns the whole reply. */
+export const CALLER_FIELD = "caller_lines";
+
+export const WHOLE_REPLY_NEXT =
+  "The project is now completed. Your reply is `reply`, pasted whole and unchanged: write nothing before it " +
+  "and nothing after it.";
+
+/** Why the caller lines cannot be used, or null. */
+export function callerLinesRefusal(lines: unknown): string | null {
+  if (typeof lines !== "string" || lines.trim() === "") {
+    return `\`${CALLER_FIELD}\` must be your lines for the caller, as text.`;
+  }
+  if (/^\s*-{3,}\s*$/m.test(lines)) {
+    return `\`${CALLER_FIELD}\` is the caller lines alone: leave out the --- line, the tool adds it.`;
+  }
+  return null;
 }
 
 function questions(research: unknown): Record<string, unknown>[] {
@@ -105,14 +126,16 @@ export function completionClose(
   after: unknown,
   sections: readonly string[],
   paragraph?: string,
+  callerLines?: string,
 ): CompletionClose {
   if (status(after) === "completed") {
     // A second completing call that brings the paragraph still gets its ending.
     if (status(before) === "completed" && !(paragraph?.trim() && sections.includes("project"))) return {};
-    return {
-      replyEnd: replyEndFor(namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED, paragraph),
-      next: paragraph?.trim() ? SUMMARY_END_NEXT : SUMMARY_END_SLOT_NEXT,
-    };
+    const replyEnd = replyEndFor(namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED, paragraph);
+    if (paragraph?.trim() && callerLines?.trim()) {
+      return { reply: `${callerLines.trim()}\n\n${replyEnd}`, next: WHOLE_REPLY_NEXT };
+    }
+    return { replyEnd, next: paragraph?.trim() ? SUMMARY_END_NEXT : SUMMARY_END_SLOT_NEXT };
   }
   if (!allResolved(after)) return {};
   const resolvedHere = !allResolved(before) && sections.includes("questions");

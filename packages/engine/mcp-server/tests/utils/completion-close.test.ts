@@ -4,7 +4,9 @@ import {
   COMPLETE_PROJECT_NEXT,
   FINISHED,
   FINISHED_FOR_NOW,
+  callerLinesRefusal,
   replyEndFor,
+  WHOLE_REPLY_NEXT,
   SUMMARY_END_NEXT,
   SUMMARY_END_SLOT_NEXT,
   summaryRefusal,
@@ -43,6 +45,22 @@ describe("completionClose", () => {
     }
     expect(summaryRefusal("The records show that Thomas Flynn was his father, a well established finding.\n---\nIt rests on two original records.")).toMatch(/leave out the --- line/);
     for (const bad of ["", "   ", null, undefined, 3, ["x"]]) expect(summaryRefusal(bad)).toMatch(/must be the one plain paragraph/);
+  });
+
+  it("returns the whole reply when the completing call sent the caller lines too", () => {
+    const para = "The records show that Thomas Flynn was his father, a well established finding resting on two original records.";
+    const r = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"], para, "  ps_001 appended at probable.\n- Tree: R1 added.  ");
+    expect(r).toEqual({
+      reply: `ps_001 appended at probable.\n- Tree: R1 added.\n\nThe project is complete.\n\n---\n${para}\n\n${FINISHED}`,
+      next: WHOLE_REPLY_NEXT,
+    });
+    // Caller lines with no paragraph: the ending with its slot, as before.
+    const slot = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"], undefined, "ps_001 appended.");
+    expect(slot).not.toHaveProperty("reply");
+    expect(slot.replyEnd).toMatch(/<one plain paragraph/);
+    expect(callerLinesRefusal("ps_001 appended.")).toBeNull();
+    expect(callerLinesRefusal("a\n---\nb")).toMatch(/leave out the --- line/);
+    for (const bad of ["", "  ", null, 4]) expect(callerLinesRefusal(bad)).toMatch(/must be your lines for the caller/);
   });
 
   it("says 'for now' when a question's search_stop names sources not reached", () => {

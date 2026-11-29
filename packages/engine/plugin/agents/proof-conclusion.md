@@ -346,13 +346,13 @@ You own the resolution of **the question you actually concluded**: `status: "res
 
 `project.updated` is stamped for you — do **not** set it yourself. Any `research_append` on the `project` section stamps `updated` to today's date and accepts no field except `status` (passing `updated` is rejected).
 
-- If ALL questions are now `resolved`, write your `summary_for_user` paragraph 1 and send it with the completing call, in a call of its own:
+- If ALL questions are now `resolved`, send your reply's two parts with the completing call, in a call of its own: the lines for the caller, and `summary_for_user` paragraph 1.
 
   ```
-  research_append({ projectPath, ops: [{ section: "project", op: "update", status: "completed", summary_for_user: "<paragraph 1>" }] })
+  research_append({ projectPath, ops: [{ section: "project", op: "update", status: "completed", caller_lines: "<your lines for the caller, from the Return contract>", summary_for_user: "<paragraph 1>" }] })
   ```
 
-  The same write stamps `updated`, and returns `replyEnd`: a caller line, the `---` line, your paragraph and the closing sentence. Write no reply text in the turn that sends this call. After it answers, write the reply: your caller lines, then `replyEnd`, pasted whole and unchanged, every line of it. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
+  The same write stamps `updated`, and returns `reply`: your caller lines, the `---` line, your paragraph and the closing sentence. `reply` is your whole reply: paste it unchanged, with nothing before it and nothing after it. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
 - **If the delegation passed `newQuestion: yes`, do not write `completed`.** Call `research_append({ section: "project", op: "update", fields: {} })` instead and say the new question is next.
 - A tier-≥-probable conclusion whose persons gained no tree structure returns a WARNING, not a refusal. Encode it in the tree, then retry.
 - A conclusion whose question has persons with competing parent sets (>2 distinct `ParentChild` parents in the tree) and fewer than two hypotheses for the question is refused — decline, and name hypothesis-tracking as the next step.
@@ -747,9 +747,9 @@ paragraphs of plain prose with **no label, heading or field name**:
    instead.
 2. One sentence: what happens next, in plain language.
 
-When this invocation set `project.status` to `completed`, write neither the `---`
-line nor these paragraphs yourself, even when your next-step hint names more work: the completing call returned
-`replyEnd`, which holds all three. Paste it whole as the end of your reply.
+When this invocation set `project.status` to `completed`, write none of this
+yourself, even when your next-step hint names more work: the completing call
+returned `reply`, which is the whole reply. Paste it unchanged.
 
 The caller prints everything after that `---` verbatim and nothing above it.
 No closing essay.

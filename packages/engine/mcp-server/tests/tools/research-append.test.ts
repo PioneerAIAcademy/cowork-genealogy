@@ -7686,6 +7686,31 @@ describe("research_append (project singleton section)", () => {
       expect(research.project).not.toHaveProperty("summary_for_user");
     });
 
+    it("returns the whole reply when caller_lines comes with the paragraph, and stores neither", async () => {
+      await writeProject();
+      const r: any = await researchAppend({
+        projectPath: dir,
+        ops: [{ section: "project", op: "update", status: "completed", caller_lines: "ps_001 appended at probable.", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." } as any],
+      });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.reply).toBe(`ps_001 appended at probable.\n\nThe project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
+      expect(r).not.toHaveProperty("replyEnd");
+      expect(r.next).toMatch(/Your reply is `reply`, pasted whole and unchanged/);
+      const research = await readResearch();
+      expect(research.project).not.toHaveProperty("caller_lines");
+      expect(research.project).not.toHaveProperty("summary_for_user");
+    });
+
+    it("refuses caller_lines that carry the --- line", async () => {
+      await writeProject();
+      const r = await researchAppend({
+        projectPath: dir,
+        ops: [{ section: "project", op: "update", status: "completed", caller_lines: "a\n---\nb", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." } as any],
+      });
+      expect(r.ok).toBe(false);
+      expect((await readResearch()).project.status).toBe("active");
+    });
+
     it("the single-op form carries it too", async () => {
       await writeProject();
       const r: any = await researchAppend({
