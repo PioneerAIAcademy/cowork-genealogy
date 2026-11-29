@@ -89,7 +89,7 @@ describe("completionClose", () => {
       "questions",
     ]);
     expect(r).toEqual({ next: COMPLETE_PROJECT_NEXT });
-    expect(r.next).toMatch(/status: "completed", summary_for_user: /);
+    expect(r.next).toMatch(/status: "completed", caller_lines: .*summary_for_user: /);
     expect(r.next).toMatch(/newQuestion: yes/);
   });
 
