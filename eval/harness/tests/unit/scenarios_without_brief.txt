@@ -1,17 +1,12 @@
 # Scenarios a unit test reads that have no judge-brief.md yet (issue #2478). The list only shrinks:
 # a new scenario needs a brief, and a scenario that gains one leaves this list. One name per line, in byte order (LC_ALL=C sort).
-anders-unna-marriage-proof
 archion-baiersbronn
 archion-baiersbronn-unplanned
 becker-attachment-links
-becker-attachment-links-question
-bedfordshire-utah-corridor-move
 bride-surname-illegible-cert
-bride-surname-illegible-cert-declared
 caroline-probate-creator-lifespan
 cedillo-death-unestablished-parentage
 census-brannon-family
-census-household-spouse-died-later
 census-mercer-family
 chile-children-place-mismatch
 christian-hole-after-death-residence
@@ -20,7 +15,6 @@ decisive-skip-inaccessible
 disputed-parents-unsourced
 dutch-mother-name-disputed
 dutch-mother-searched-out
-dutch-mother-searched-out-weighed
 elena-pre-register-birth
 empty-project-new-orleans-objective
 england-census-hypothesis
@@ -30,12 +24,6 @@ english-old-style-date-conflict
 extraction-workbench
 feliciana-parish-boundary-split
 flynn-answered-skip-unsound
-flynn-baptism-both-parents-differ
-flynn-baptism-contradicts-birth
-flynn-baptism-mother-named-differently
-flynn-baptism-mother-surname-only
-flynn-baptism-names-mother
-flynn-birthplace-conflict-stated
 flynn-census-exhausted-surveyed
 flynn-competing-fathers
 flynn-couple-marriage
@@ -50,29 +38,19 @@ flynn-identity-geographic
 flynn-identity-geographic-thin
 flynn-impossibility
 flynn-marriage-only-no-child-link
-flynn-marriage-parent-match
 flynn-multi-conflict-timeline-links
 flynn-one-life
-flynn-parentage-disproved
-flynn-parentage-not-proved
 flynn-parentage-open
-flynn-parentage-possible
 flynn-posthumous-residence
 flynn-prior-craft-verdict
-flynn-proof-bare-ids
 flynn-record-search-handoff
-flynn-research-complete-no-proof
 flynn-skip-user-declined
 flynn-skipped-death-cert
-flynn-spouse-stub-marriage
-flynn-stub-needed
 flynn-timeline-links
 flynn-two-lives-links
 flynn-unresolved-conflict
 flynn-unsourced-tree-empty-log
 flynn-young-candidate
-gaetjen-namesake-confident-link
-gaetjen-namesake-tied-marriage
 gallo-jurisdiction-change
 garcia-romero-compound-surname
 germany-call-name-quirk-first-plan
@@ -93,7 +71,6 @@ mid-research-flynn-collections
 mid-research-flynn-hints-item
 mid-research-flynn-hints-waiting
 mid-research-flynn-namesakes
-mid-research-flynn-no-proof
 mid-research-flynn-typo
 mid-research-flynn-unlinked
 mid-research-jackson-nickname
@@ -102,7 +79,6 @@ mullen-price-multiple-marriages
 naveda-fts-parents
 norway-given-name-spelling-quirk-first-plan
 norwegian-patronymic-nil-recovery
-person-a-death-cert-not-indexed
 plan-continue-authorized-in-message
 plan-reads-question-person-profile
 recent-birth-handoff-agent-closed
@@ -111,7 +87,6 @@ recent-birth-sealed
 search-records-thin-subject
 search-records-ugo-stella-thin-subject
 stockburger-children-collection-pin
-sussex-tennessee-unexplained-move
 tallman-ny-state-census
 whitfield-1850-household
 wilkins-first-plan-surveyed
