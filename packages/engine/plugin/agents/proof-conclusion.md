@@ -346,13 +346,7 @@ You own the resolution of **the question you actually concluded**: `status: "res
 
 `project.updated` is stamped for you — do **not** set it yourself. Any `research_append` on the `project` section stamps `updated` to today's date and accepts no field except `status` (passing `updated` is rejected).
 
-- If ALL questions are now `resolved`, send your reply's two parts with the completing call, in a call of its own: the lines for the caller, and `summary_for_user` paragraph 1.
-
-  ```
-  research_append({ projectPath, ops: [{ section: "project", op: "update", status: "completed", caller_lines: "<your lines for the caller, from the Return contract>", summary_for_user: "<paragraph 1>" }] })
-  ```
-
-  The same write stamps `updated`, and returns `replyStart`: your caller lines, the `---` line and your paragraph. Your reply starts with `replyStart`, pasted whole and unchanged, and ends with the one sentence the call's `next` gives, as its own paragraph. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
+- If ALL questions are now `resolved`, call `research_append({ section: "project", op: "update", fields: { status: "completed" } })` — the same write stamps `updated`. That write is refused while a blocking conflict is unresolved, on a pre-call snapshot: settling the conflict in the same batch does not count — settle it, then complete in a later call.
 - **If the delegation passed `newQuestion: yes`, do not write `completed`.** Call `research_append({ section: "project", op: "update", fields: {} })` instead and say the new question is next.
 - A tier-≥-probable conclusion whose persons gained no tree structure returns a WARNING, not a refusal. Encode it in the tree, then retry.
 - A conclusion whose question has persons with competing parent sets (>2 distinct `ParentChild` parents in the tree) and fewer than two hypotheses for the question is refused — decline, and name hypothesis-tracking as the next step.
@@ -745,11 +739,13 @@ paragraphs of plain prose with **no label, heading or field name**:
    "exhaustive", not even inside a phrase such as "standard of proof" or
    "exhaustive search"; say "the highest standard" or "a thorough search"
    instead.
-2. One sentence: what happens next, in plain language.
-
-When this invocation set `project.status` to `completed`, write none of this
-yourself, even when your next-step hint names more work: the completing call
-returned `replyStart` and, in `next`, the sentence that ends the reply.
+2. One sentence: what happens next, in plain language. When this invocation
+   set `project.status` to `completed`, write exactly one of these instead, and
+   nothing else in the paragraph, even when your next-step hint names more
+   work. When the question's `search_stop` lists
+   unsearched sources (paragraph 1 names them): "This research is finished for
+   now. If you'd like a second opinion on it, just ask." When it does not:
+   "This research is finished. If you'd like a second opinion on it, just ask."
 
 The caller prints everything after that `---` verbatim and nothing above it.
 No closing essay.

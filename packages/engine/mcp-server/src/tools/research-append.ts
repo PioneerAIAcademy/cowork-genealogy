@@ -145,7 +145,7 @@ import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
-import { callerLinesRefusal, completionClose, summaryRefusal, CALLER_FIELD, SUMMARY_FIELD } from "../utils/completion-close.js";
+import { completionClose } from "../utils/completion-close.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
 import { normalizeRegistrationStart, normalizeRowLevels } from "../utils/registration-level.js";
 import { fillRecordTypeRows } from "../utils/locality-record-types.js";
@@ -8640,14 +8640,10 @@ interface SingleSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
-  /** The end of the reply (the `---` line, a slot for the researcher's
-   *  paragraph, the closing sentence), present only when this call completed
-   *  the project (`utils/completion-close.ts`). */
-  replyEnd?: string;
-  /** In place of `replyEnd`, when the completing call sent `caller_lines` as
-   *  well as `summary_for_user`: the reply up to its closing sentence. */
-  replyStart?: string;
-  /** What to do with `replyStart` or `replyEnd`, or the completing call still owed. */
+  /** The sentence that ends the researcher's part, present only when this call
+   *  completed the project (`utils/completion-close.ts`). */
+  closingSentence?: string;
+  /** What to do with `closingSentence`, or the completing call still owed. */
   next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
@@ -8673,14 +8669,10 @@ interface BatchSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
-  /** The end of the reply (the `---` line, a slot for the researcher's
-   *  paragraph, the closing sentence), present only when this call completed
-   *  the project (`utils/completion-close.ts`). */
-  replyEnd?: string;
-  /** In place of `replyEnd`, when the completing call sent `caller_lines` as
-   *  well as `summary_for_user`: the reply up to its closing sentence. */
-  replyStart?: string;
-  /** What to do with `replyStart` or `replyEnd`, or the completing call still owed. */
+  /** The sentence that ends the researcher's part, present only when this call
+   *  completed the project (`utils/completion-close.ts`). */
+  closingSentence?: string;
+  /** What to do with `closingSentence`, or the completing call still owed. */
   next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
@@ -14265,30 +14257,6 @@ export async function researchAppend(
 
   const isBatch = input.ops !== undefined;
   const opsReceived = isBatch && Array.isArray(input.ops) ? input.ops.length : undefined;
-  // A completing `project` update may carry the researcher's paragraph beside
-  // `status`. It is taken off the op here, never stored, and comes back inside
-  // `replyEnd` (utils/completion-close.ts).
-  let researcherParagraph: string | undefined;
-  let callerLines: string | undefined;
-  for (const op of isBatch && Array.isArray(input.ops) ? input.ops : [input as ResearchAppendOp]) {
-    const fields = op && op.section === "project" ? (op.fields as Record<string, unknown> | undefined) : undefined;
-    if (!fields || typeof fields !== "object") continue;
-    if (Object.prototype.hasOwnProperty.call(fields, CALLER_FIELD)) {
-      const refusal = callerLinesRefusal(fields[CALLER_FIELD]);
-      if (refusal) {
-        return opsReceived !== undefined ? { ok: false, errors: [refusal], opsReceived } : { ok: false, errors: [refusal] };
-      }
-      callerLines = fields[CALLER_FIELD] as string;
-      delete fields[CALLER_FIELD];
-    }
-    if (!Object.prototype.hasOwnProperty.call(fields, SUMMARY_FIELD)) continue;
-    const refusal = summaryRefusal(fields[SUMMARY_FIELD]);
-    if (refusal) {
-      return opsReceived !== undefined ? { ok: false, errors: [refusal], opsReceived } : { ok: false, errors: [refusal] };
-    }
-    researcherParagraph = fields[SUMMARY_FIELD] as string;
-    delete fields[SUMMARY_FIELD];
-  }
   /** `hint` names the op(s) the failure is about; their worked examples are
    *  appended so a rejected call teaches the shape on the spot instead of
    *  depending on the right SKILL.md having been loaded. */
@@ -14825,10 +14793,10 @@ export async function researchAppend(
     };
     const extras: Pick<
       BatchSuccess,
-      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "replyStart" | "replyEnd" | "next"
+      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "closingSentence" | "next"
     > = {};
     if (anyMutation) {
-      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section), researcherParagraph, callerLines));
+      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section)));
     }
     const guide = localityGuideStatus(
       research,

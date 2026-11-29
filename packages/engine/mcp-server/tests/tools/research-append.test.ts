@@ -7668,88 +7668,32 @@ describe("research_append (project singleton section)", () => {
     expect(research.project.status).toBe("active"); // nothing written
   });
 
-  describe("the completing call hands back the end of the reply (#4913)", () => {
+  describe("the completing call hands back the closing sentence (#4913)", () => {
     const FINISHED = "This research is finished. If you'd like a second opinion on it, just ask.";
 
-    it.each([
-      { section: "project", op: "update", status: "completed", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." },
-      { section: "project", op: "update", fields: { status: "completed", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." } },
-    ])("returns replyEnd built from summary_for_user and stores none of it: %j", async (op) => {
-      await writeProject();
-      const r: any = await researchAppend({ projectPath: dir, ops: [op as any] });
-      expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyEnd).toBe(`The project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
-      expect(r.next).toMatch(/Write your reply now, after this result/);
-      expect(r.next).toMatch(/then `replyEnd` pasted whole and unchanged/);
-      const research = await readResearch();
-      expect(research.project.status).toBe("completed");
-      expect(research.project).not.toHaveProperty("summary_for_user");
-    });
-
-    it("returns the start of the reply when caller_lines comes with the paragraph, and stores neither", async () => {
-      await writeProject();
-      const r: any = await researchAppend({
-        projectPath: dir,
-        ops: [{ section: "project", op: "update", status: "completed", caller_lines: "ps_001 appended at probable.", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." } as any],
-      });
-      expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyStart).toBe(`ps_001 appended at probable.\n\nThe project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.`);
-      expect(r).not.toHaveProperty("replyEnd");
-      expect(r.next).toMatch(/starts with `replyStart`, pasted whole and unchanged/);
-      expect(r.next.endsWith(FINISHED)).toBe(true);
-      const research = await readResearch();
-      expect(research.project).not.toHaveProperty("caller_lines");
-      expect(research.project).not.toHaveProperty("summary_for_user");
-    });
-
-    it("refuses caller_lines that carry the --- line", async () => {
-      await writeProject();
-      const r = await researchAppend({
-        projectPath: dir,
-        ops: [{ section: "project", op: "update", status: "completed", caller_lines: "a\n---\nb", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." } as any],
-      });
-      expect(r.ok).toBe(false);
-      expect((await readResearch()).project.status).toBe("active");
-    });
-
-    it("the single-op form carries it too", async () => {
-      await writeProject();
-      const r: any = await researchAppend({
-        projectPath: dir, section: "project", op: "update",
-        fields: { status: "completed", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." },
-      });
-      expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyEnd).toBe(`The project is complete.\n\n---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
-    });
-
-    it("with no paragraph, returns the ending with a slot to fill", async () => {
+    it("returns closingSentence and says where it goes, single-op and batch", async () => {
       await writeProject();
       const r: any = await complete();
       expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyEnd.split("\n")[2]).toBe("---");
-      expect(r.replyEnd).toMatch(/<one plain paragraph for the researcher/);
-      expect(r.replyEnd.endsWith(FINISHED)).toBe(true);
+      expect(r.closingSentence).toBe(FINISHED);
+      expect(r.next).toMatch(/second paragraph of your researcher's part/);
+      expect((await readResearch()).project.status).toBe("completed");
     });
 
-    it.each(["The records show that Thomas Flynn was his father, and it meets the standard of proof for such a finding.", "placeholder", "", 7])(
-      "refuses the paragraph %j and writes nothing",
-      async (bad) => {
-        await writeProject();
-        const r = await researchAppend({
-          projectPath: dir,
-          ops: [{ section: "project", op: "update", fields: { status: "completed", summary_for_user: bad } } as any],
-        });
-        expect(r.ok).toBe(false);
-        if (r.ok) return;
-        expect(r.errors.join(" ")).toMatch(/summary_for_user/);
-        expect((await readResearch()).project.status).toBe("active");
-      },
-    );
+    it("the batch form carries it too", async () => {
+      await writeProject();
+      const r: any = await researchAppend({
+        projectPath: dir,
+        ops: [{ section: "project", op: "update", fields: { status: "completed" } }],
+      });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.closingSentence).toBe(FINISHED);
+    });
 
     it("says nothing on a write that completes nothing", async () => {
       await writeProject();
       const r: any = await researchAppend({ projectPath: dir, section: "project", op: "update", fields: { title: "x" } });
-      expect(r).not.toHaveProperty("replyEnd");
+      expect(r).not.toHaveProperty("closingSentence");
     });
   });
 
