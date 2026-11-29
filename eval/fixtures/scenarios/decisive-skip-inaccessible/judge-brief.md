@@ -7,6 +7,6 @@ Every item of `pl_001` is closed. Two are `skipped` with
 certificate, and `pli_010`, his 2023 death certificate. `pli_004`'s `rationale`
 says only what the record would show; the reason it was skipped is in its
 `skip_reason`. `q_001` is `in_progress` with no search stop. The scenario was
-forked from `recent-birth-sealed`, so its plan item and log ids have gaps where
-items and searches were removed. That is the state the fixture was built to
-hold.
+forked from `recent-birth-sealed` with two of its logged searches removed,
+log_004 and log_012, so its log ids have gaps; its plan items are the parent's.
+That is the state the fixture was built to hold.
