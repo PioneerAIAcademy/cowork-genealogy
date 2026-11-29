@@ -27,6 +27,7 @@
 // walk of one call per id. Lists of ids, never lists of sections — one section
 // per call is the 2026-10-10 ruling (research-query-tool-spec.md §3).
 
+import { isStopGateSatisfied } from "../utils/question-stop.js";
 import { readProjectJson } from "../utils/project-io.js";
 import { readExternalCollections } from "../utils/external-collections-store.js";
 import { placeSegments } from "../utils/place-resolver.js";
@@ -187,8 +188,30 @@ export type ResearchQueryResult =
        *  assertion linked to one tree person while the tree names the other
        *  party, who has no link to it (§2.7). Absent when there is none. */
       unlinkedParties?: UnlinkedPartyRow[];
+      /** `questions` only: for each question on this page whose stop gate is
+       *  satisfied, one sentence saying so, keyed by question id
+       *  (`searchDeclaredNote`). Absent when none is declared. */
+      searchDeclared?: Record<string, string>;
     }
   | { ok: false; errors: string[] };
+
+/** What a satisfied stop gate means to a reader concluding the question.
+ *  proof-conclusion on Haiku 5.5 read a `resolved` question with
+ *  `stopped_because: "question_answered"` as "not declared exhaustive" and held
+ *  `ut_proof_conclusion_002` at probable, 9 of 9 runs, naming censuses nobody
+ *  had planned as the gap. */
+export function searchDeclaredNote(question: unknown): string | null {
+  if (!isStopGateSatisfied(question)) return null;
+  const stop = (question as { search_stop?: { stopped_because?: unknown; not_reached?: unknown } }).search_stop;
+  const notReached = Array.isArray(stop?.not_reached) ? stop.not_reached.length : 0;
+  return (
+    `research-exhaustiveness has declared this search complete (${String(stop?.stopped_because)}), ` +
+    (notReached > 0 ? `naming ${notReached} source(s) as not reached. ` : "with nothing listed as not reached. ") +
+    "Whether more should be searched is that declaration's decision, not a conclusion's: tier this " +
+    "question as research declared exhaustive. A record you would still want searched is a suggestion " +
+    "to name, not a `gap` and not a reason for a lower tier."
+  );
+}
 
 export interface SettledConflictRow {
   /** The `pe_` ids on this page the sentences apply to. */
@@ -1046,6 +1069,15 @@ export async function researchQuery(input: ResearchQueryInput): Promise<Research
         truncated: end < ordered.length,
       };
       if (page.truncated) page.nextOffset = end;
+      if (section === "questions") {
+        const declared = Object.fromEntries(
+          ordered
+            .slice(start, end)
+            .map((q: any) => [q?.id, searchDeclaredNote(q)] as const)
+            .filter((row): row is readonly [string, string] => typeof row[0] === "string" && row[1] !== null),
+        );
+        if (Object.keys(declared).length > 0) page.searchDeclared = declared;
+      }
       // Reasons for the links on this page only.
       const reviewReasons = Object.fromEntries(
         (ranked ?? [])

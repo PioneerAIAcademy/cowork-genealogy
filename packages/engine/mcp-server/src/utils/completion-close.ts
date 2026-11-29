@@ -1,0 +1,67 @@
+// What a `research_append` success says about closing the project: the closing
+// sentence to paste when this call completed it, or the completing call to send
+// when it resolved the last open question and left the project active.
+//
+// proof-conclusion on Haiku 5.5 skipped this step in 6 of 78 baseline runs: no
+// second-opinion sentence, the project left `active`, or a word kept out of
+// researcher text. The body states all of it; a sentence the tool hands over at
+// the moment it applies is pasted, a rule read 700 lines earlier is not.
+
+export const FINISHED = "This research is finished. If you'd like a second opinion on it, just ask.";
+export const FINISHED_FOR_NOW =
+  "This research is finished for now. If you'd like a second opinion on it, just ask.";
+
+export const RESEARCHER_PARAGRAPH =
+  "<one plain paragraph for the researcher: what was found, how firmly, what it rests on, and what was not searched>";
+export const SUMMARY_END_NEXT =
+  "The project is now completed. Your reply ends with `replyEnd`: keep its --- line and its last sentence " +
+  "exactly as given, and write your own paragraph in place of the part in angle brackets. Nothing comes after it.";
+
+export function replyEndFor(closing: string): string {
+  return `---\n${RESEARCHER_PARAGRAPH}\n\n${closing}`;
+}
+
+export const COMPLETE_PROJECT_NEXT =
+  "Every question is now resolved and the project is still active. Unless the delegation passed " +
+  'newQuestion: yes, send this next, in a call of its own: research_append({ projectPath, section: "project", ' +
+  'op: "update", fields: { status: "completed" } }).';
+
+export interface CompletionClose {
+  replyEnd?: string;
+  next?: string;
+}
+
+function questions(research: unknown): Record<string, unknown>[] {
+  const list = (research as { questions?: unknown } | null | undefined)?.questions;
+  return Array.isArray(list)
+    ? list.filter((q): q is Record<string, unknown> => !!q && typeof q === "object")
+    : [];
+}
+
+function status(research: unknown): unknown {
+  return (research as { project?: { status?: unknown } } | null | undefined)?.project?.status;
+}
+
+function allResolved(research: unknown): boolean {
+  const qs = questions(research);
+  return qs.length > 0 && qs.every((q) => q.status === "resolved");
+}
+
+function namesUnsearched(research: unknown): boolean {
+  return questions(research).some((q) => {
+    const notReached = (q.search_stop as { not_reached?: unknown } | null | undefined)?.not_reached;
+    return Array.isArray(notReached) && notReached.length > 0;
+  });
+}
+
+/** `sections` are the sections this call wrote. */
+export function completionClose(before: unknown, after: unknown, sections: readonly string[]): CompletionClose {
+  if (status(after) === "completed") {
+    if (status(before) === "completed") return {};
+    return { replyEnd: replyEndFor(namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED), next: SUMMARY_END_NEXT };
+  }
+  if (!allResolved(after)) return {};
+  const resolvedHere = !allResolved(before) && sections.includes("questions");
+  const stampedOnly = sections.includes("project");
+  return resolvedHere || stampedOnly ? { next: COMPLETE_PROJECT_NEXT } : {};
+}

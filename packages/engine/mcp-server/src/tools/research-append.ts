@@ -145,6 +145,7 @@ import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
+import { completionClose } from "../utils/completion-close.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
 import { normalizeRegistrationStart, normalizeRowLevels } from "../utils/registration-level.js";
 import { fillRecordTypeRows } from "../utils/locality-record-types.js";
@@ -8638,6 +8639,12 @@ interface SingleSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
+  /** The end of the reply (the `---` line, a slot for the researcher's
+   *  paragraph, the closing sentence), present only when this call completed
+   *  the project (`utils/completion-close.ts`). */
+  replyEnd?: string;
+  /** What to do with `replyEnd`, or the completing call still owed. */
+  next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
 }
@@ -8662,6 +8669,12 @@ interface BatchSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
+  /** The end of the reply (the `---` line, a slot for the researcher's
+   *  paragraph, the closing sentence), present only when this call completed
+   *  the project (`utils/completion-close.ts`). */
+  replyEnd?: string;
+  /** What to do with `replyEnd`, or the completing call still owed. */
+  next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
   /** Set only by `extraction_append`'s EXTRACTOR MODE, which builds its own ops
@@ -14725,8 +14738,11 @@ export async function researchAppend(
     };
     const extras: Pick<
       BatchSuccess,
-      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide"
+      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "replyEnd" | "next"
     > = {};
+    if (anyMutation) {
+      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section)));
+    }
     const guide = localityGuideStatus(
       research,
       applied.flatMap((a) => (a.section === "localities" ? [a.entryId] : [])),

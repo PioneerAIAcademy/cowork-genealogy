@@ -31,6 +31,35 @@ describe("research_query", () => {
     await writeFile(join(dir, "research.json"), JSON.stringify(research, null, 2), "utf-8");
   }
 
+  it("says which questions have a declared search, and nothing for the rest (#4913)", async () => {
+    await writeResearch({
+      questions: [
+        { id: "q_001", status: "resolved", search_stop: { stopped_because: "question_answered" } },
+        { id: "q_002", status: "in_progress" },
+        { id: "q_003", status: "in_progress", search_stop: { stopped_because: "resources_spent" } },
+        {
+          id: "q_004",
+          status: "exhaustive_declared",
+          search_stop: { stopped_because: "nothing_further_reachable", not_reached: ["1880 census", "probate"] },
+        },
+      ],
+    });
+    const all = await researchQuery({ projectPath: dir, section: "questions" });
+    if (!all.ok) throw new Error(all.errors.join("; "));
+    expect(Object.keys(all.searchDeclared ?? {})).toEqual(["q_001", "q_004"]);
+    expect(all.searchDeclared!.q_001).toMatch(/declared this search complete \(question_answered\), with nothing listed as not reached/);
+    expect(all.searchDeclared!.q_001).toMatch(/not a `gap` and not a reason for a lower tier/);
+    expect(all.searchDeclared!.q_004).toMatch(/naming 2 source\(s\) as not reached/);
+
+    const open = await researchQuery({ projectPath: dir, section: "questions", questionId: "q_002" });
+    if (!open.ok) throw new Error(open.errors.join("; "));
+    expect(open).not.toHaveProperty("searchDeclared");
+    const spent = await researchQuery({ projectPath: dir, section: "questions", questionId: "q_003" });
+    expect(spent).not.toHaveProperty("searchDeclared");
+    const other = await researchQuery({ projectPath: dir, section: "plans" });
+    expect(other).not.toHaveProperty("searchDeclared");
+  });
+
   it("filters assertions by recordId + recordRole", async () => {
     await writeResearch({
       assertions: [
