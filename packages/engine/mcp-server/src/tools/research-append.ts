@@ -141,7 +141,7 @@ export {
 import { exampleHints } from "./research-append-examples.js";
 import { gcUnreferencedImages, sourceImageCapState } from "../utils/image-store.js";
 import { nextId } from "../utils/gedcomx-ids.js";
-import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
+import { arkToBareId, findDocumentImageArk, toArk, RECORD_TOKEN } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
@@ -5376,19 +5376,45 @@ export function netIntroducedCitations(
     .filter((c) => c.refs.length > 0);
 }
 
+/** A record's URL reduced to what identifies the record: its `1:1:` token when
+ *  it has one, else the URL without scheme, `www.`, query or trailing slash. */
+function recordKey(url: unknown): string | null {
+  if (typeof url !== "string" || url.trim() === "") return null;
+  const token = RECORD_TOKEN.exec(url);
+  if (token) return token[1].toUpperCase();
+  return url.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+}
+
+/** The research sources an S entry stands for by URL alone, when nothing links
+ *  it to one: proof-conclusion on Haiku 5.5, refused a death fact citing the
+ *  record's own S entry, added a second S entry for the same record and cited
+ *  that (`ut_proof_conclusion_024`, 3 of 16 runs), and the fact was written. */
+export function sameRecordSourceIds(ref: string, research: any, treeSources: readonly any[] | undefined): string[] {
+  const entry = (Array.isArray(treeSources) ? treeSources : []).find((s) => s && s.id === ref);
+  const key = recordKey(entry?.url);
+  if (key === null) return [];
+  return ((Array.isArray(research?.sources) ? research.sources : []) as any[])
+    .filter((s) => s && typeof s.id === "string" && recordKey(s.url) === key)
+    .map((s) => s.id);
+}
+
 /** The check on tree writes: for each ref an introduced citation onto a person
  *  with a namesake row adds, one finding per research source the ref reaches,
  *  unless one of them has a live probable or confident link to that person
  *  that `namesakeVerdicts` allows. An S entry can back several research
  *  sources, one per persona of a record, so one tied source is enough. A ref
- *  that reaches no research source is not judged. `tree` is the tree the cap
+ *  that reaches no research source is not judged, unless its own S entry
+ *  carries the URL of a research source: a second S entry made for the same
+ *  record is that record (`sameRecordSourceIds`). `tree` is the tree the cap
  *  reads relatives from: the caller passes the tree as it stood before the
- *  call. */
+ *  call. `treeSources` are the S entries as the call leaves them, so one
+ *  added in the same call is seen. */
 export function namesakeCitationRefusals(
   research: any,
   tree: any,
   introduced: ReadonlyArray<IntroducedCitation>,
   startingPersonIds?: ReadonlySet<string>,
+  treeSources?: readonly any[],
 ): Array<{ index: number | null; message: string }> {
   if (!Array.isArray(research?.namesakes) || research.namesakes.length === 0 || introduced.length === 0) return [];
   const assertionById = new Map<string, any>(
@@ -5402,7 +5428,11 @@ export function namesakeCitationRefusals(
   const reached = new Map<string, string[]>();
   const sourcesOf = (ref: string) => {
     let ids = reached.get(ref);
-    if (!ids) reached.set(ref, (ids = [...refsReach([ref], research).sourceIds]));
+    if (!ids) {
+      ids = [...refsReach([ref], research).sourceIds];
+      if (ids.length === 0) ids = sameRecordSourceIds(ref, research, treeSources ?? tree?.sources);
+      reached.set(ref, ids);
+    }
     return ids;
   };
   const verdictsOf = new Map<string, NamesakeVerdicts | null>();
