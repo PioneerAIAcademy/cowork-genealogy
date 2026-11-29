@@ -1125,14 +1125,6 @@
     {
       "test_id": "ut_research_plan_4gc",
       "dimension_source": "rubric",
-      "dimension_name": "Objective scope containment",
-      "llm_score": 3,
-      "corrected_score": 2,
-      "comment": "The probate item pli_008 names only the collection it searches first, Connecticut Wills and Deeds, which indexes about 6,600 people statewide, and says the estate file may not exist. It names no second collection and has no fallback item, so if that search misses there's no next step. The rest of the order is sound."
-    },
-    {
-      "test_id": "ut_research_plan_4gc",
-      "dimension_source": "rubric",
       "dimension_name": "Sequencing logic",
       "llm_score": 3,
       "corrected_score": 2,
@@ -1153,6 +1145,14 @@
       "llm_score": 3,
       "corrected_score": 3,
       "comment": "Correctly add-new: pl_001's items were all completed, so it set pl_001 to completed without touching its items and created one new active plan, pl_002."
+    },
+    {
+      "test_id": "ut_research_plan_4gc",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every item's rationale ties back to who Harriet is, including the items on Peyton's and Mary's records. No item chases a relative's facts for their own sake."
     }
   ]
 }
