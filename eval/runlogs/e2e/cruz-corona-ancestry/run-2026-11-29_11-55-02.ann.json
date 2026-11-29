@@ -1,0 +1,20 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "false",
+    "f3": "false",
+    "f4": "false",
+    "f5": "false"
+  },
+  "proof_quality_score": 1,
+  "notes": {
+    "f1": "Mauro's birth (22 Nov 1910, La Union, Montes de Oca, Guerrero) was never recovered. The run searched only Michoacan -- the tree's stated location -- and never searched Guerrero, where the fixture's actual civil registration birth record (ark QGWQ-MCFP) lives. It found a candidate 'Mauro Cruz' in the 1930 Nueva Italia census (ark MP5H-ZCT) with a conflicting 1914 birth year and marked it needs-review, but added no birth fact to the tree.",
+    "f2": "Father (Sostenes Cruz) never identified, searched for, or linked. The run found a plausible-looking 1930 census household (Feliciano Anguiano) in Nueva Italia, extracted 154 assertions from it and a second census record, then ran person-evidence, which correctly refused to link it over an unresolved birthplace conflict (household says Guerrero, tree says Michoacan for Mauro) -- a conflict that was actually pointing toward the right jurisdiction. The agent's own narration said this conflict needed a conflict-resolution pass; that pass was never invoked, and the run ended (natural_end) with the question still open.",
+    "f3": "Mother (Apolinar Corona) never appears anywhere in this run's searches, extractions, or narration. The fixture's second supporting source for this finding (the Erculano Hernandez 1930 census household, ark S3HT-66R3-LH4) was never found -- this run only read the Feliciano Anguiano household, a different one.",
+    "f4": "Paternal grandparents (Jesus Cruz, Donaciana Basurto) absent entirely. The run never identified the father, so there was no path to his parents; neither grandparent name nor the Coahuayutla baptism record the fixture cites appears anywhere in this run.",
+    "f5": "Maternal grandparents (Miguel Corona, Jesus Mercado) absent entirely. The run never identified the mother, so there was no path to her parents; neither name nor the Rufina Cruz birth record the fixture cites appears anywhere in this run."
+  },
+  "annotator": "itacollins333@gmail.com",
+  "findings_hash": "61c97416379af03d0808efd6ffd1148332b4bcff57c7ef1014557045bc1b261a",
+  "blind_bundle_digest": "57ea5fd7e354960bd9e630727683107e7373bd667db0d79d69b2c950fef84b43"
+}
