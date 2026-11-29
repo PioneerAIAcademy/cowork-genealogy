@@ -13,7 +13,7 @@ It also differs from `flynn-resolved` in these ways:
 
 - **The objective and `q_001` say Ireland, not Pennsylvania:** `project.objective` reads "born ca. 1845 in Ireland", and `q_001` reads "(b. ~1845, Ireland, d. 1908, Schuylkill County, PA)", consistent with the resolved birthplace conflict `c_001`. `q_001`'s rationale also names the father as the objective and the mother as a separate downstream question.
 - **The Bible's provenance:** `log_008` and `src_006` (both added here) state that the Bible descended from Patrick Flynn (d. 1908, Schuylkill County) to his daughter, Mrs James Brown (the wife of the death certificate's informant), and down her line to its present holder.
-- **`a_015` is `approximate`:** the Bible gives the birth year only.
+- **`a_015` is `exact`:** the Bible gives 9 March 1845 and the parish (see "The Bible ties Pennsylvania to the baptism").
 - **The plan and `h_001`:** `pl_002` gains item `pli_007` (the family Bible), and `h_001`'s `supporting_assertion_ids` add `a_014` and `a_015`, with its notes rewritten for the five-source, two-primary picture.
 
 These match `flynn-resolved`: `project.status` and every other `project` field except the objective; `q_001.search_stop`'s shape (the same five keys); log entries 1–6, including the negative probate `log_006`; conflict `c_001`; and the other questions, timelines and evaluations. The search_stop text references five sources, two of them with primary information on the relationship.
@@ -38,6 +38,12 @@ These match `flynn-resolved`: `project.status` and every other `project` field e
 `pl_002` carries `pli_008` (1870 census), `pli_009` (1880) and `pli_010` (1900), all completed, with `log_009`, `log_010` and `log_011`: Patrick heads his own household in each, no parent lives with him, and nothing was extracted for `q_001`. `q_001.search_stop` lists the three log entries.
 
 They are here because the search was not complete without them. On Haiku 5.5, `ut_proof_conclusion_002` came back `probable` in 9 of 9 runs, the agent naming the unsearched 1870 and 1880 censuses. The case was put to a genealogist without the expected answer (2026-11-29): "probable until every searchable or available record is searched (1870 and 1880)". The 1880 census is the first to state relationship to the head of household. The 1890 population schedules are lost, so 1900 is the last census of a man who died in 1908, and it is searched for the same reason.
+
+## The Bible ties Pennsylvania to the baptism
+
+With the censuses searched, `ut_proof_conclusion_002` still came back `probable` about 3 runs in 10 on Haiku 5.5, the agent doubting that the Thomas Flynn of the Tipperary baptism is the Thomas Flynn of the Pennsylvania censuses. That was put to the same genealogist without the expected answer (2026-11-29): probable, and proved "once the Bible's details are checked and the parish search turns up no rival Patrick". He asked whether the Bible was printed before 1845, whose hand the entry is in, and whether it gives the mother's maiden name, a date that fits the baptism and a matching parish.
+
+So the project now records each of those. `src_006`, `log_008`, `a_015` and `pe_009`: the Bible (imprint 1840) is headed "Thomas Flynn his Book 1841" in the hand of the entries, and its entry for Patrick gives 9 March 1845, St. Mary's parish, County Tipperary, and both parents, three days before the 12 March 1845 baptism. `a_015` is therefore `exact`, no longer `approximate`. `log_007`: the baptism register was read for 1844 through 1846 and holds no other Patrick Flynn.
 
 ## Used by
 

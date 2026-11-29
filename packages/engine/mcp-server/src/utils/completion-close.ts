@@ -1,7 +1,7 @@
 // What a `research_append` success says about closing the project: the sentence
 // that ends the researcher's part when this call completed it, or the completing
-// call to send when it resolved the last open question and left the project
-// active.
+// call to send when this call resolved the last open question and left the
+// project active.
 //
 // proof-conclusion on Haiku 5.5 skipped this step in 6 of 78 baseline runs: no
 // second-opinion sentence, or the project left `active`. The body states both;
@@ -66,8 +66,9 @@ export function completionClose(before: unknown, after: unknown, sections: reado
     const closingSentence = namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED;
     return { closingSentence, next: closingNext(closingSentence) };
   }
-  if (!allResolved(after)) return {};
-  const resolvedHere = !allResolved(before) && sections.includes("questions");
-  const stampedOnly = sections.includes("project");
-  return resolvedHere || stampedOnly ? { next: COMPLETE_PROJECT_NEXT } : {};
+  // Only on the call that resolves the last open question, which is
+  // proof-conclusion's write. Every agent stamps `project.updated`, and an
+  // agent that may not complete the project must never be told to.
+  if (!allResolved(after) || allResolved(before) || !sections.includes("questions")) return {};
+  return { next: COMPLETE_PROJECT_NEXT };
 }

@@ -47,9 +47,10 @@ describe("completionClose", () => {
     expect(r.next).toMatch(/newQuestion: yes/);
   });
 
-  it("names it again on a project write that left the status alone", () => {
+  it("says nothing to a write that only stamps the project, whoever sends it", () => {
     const d = doc("active", [q("resolved")]);
-    expect(completionClose(d, d, ["project"])).toEqual({ next: COMPLETE_PROJECT_NEXT });
+    expect(completionClose(d, d, ["project"])).toEqual({});
+    expect(completionClose(d, d, ["project", "questions"])).toEqual({});
   });
 
   it("stays silent while a question is open, on an unrelated write, and with no questions", () => {
