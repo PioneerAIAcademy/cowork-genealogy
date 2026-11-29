@@ -15,7 +15,7 @@ export const RESEARCHER_PARAGRAPH =
   "<one plain paragraph for the researcher: what was found, how firmly, what it rests on, and what was not searched>";
 export const SUMMARY_END_NEXT =
   "The project is now completed. Your reply ends with `replyEnd`, pasted whole and unchanged: the --- line, " +
-  "your paragraph, and the closing sentence. Nothing comes after it.";
+  "your paragraph, and the closing sentence. Nothing comes after it, and a reply without it gives the researcher nothing.";
 export const SUMMARY_END_SLOT_NEXT =
   "The project is now completed. Your reply ends with `replyEnd`: keep its --- line and its last sentence " +
   "exactly as given, and write your own paragraph in place of the part in angle brackets. Nothing comes after it.";
@@ -24,12 +24,21 @@ export const SUMMARY_END_SLOT_NEXT =
  *  paragraph for the researcher. Never stored. */
 export const SUMMARY_FIELD = "summary_for_user";
 
+/** Shorter than any real paragraph: a stand-in ("placeholder") was sent once in 60 runs. */
+const MIN_PARAGRAPH = 80;
+
 const KEPT_OUT = /\b(proofs?|GPS|exhaustive(?:ly)?)\b/gi;
 
 /** Why the paragraph cannot go to the researcher, or null. */
 export function summaryRefusal(paragraph: unknown): string | null {
   if (typeof paragraph !== "string" || paragraph.trim() === "") {
     return `\`${SUMMARY_FIELD}\` must be the one plain paragraph for the researcher, as text.`;
+  }
+  if (paragraph.trim().length < MIN_PARAGRAPH) {
+    return (
+      `\`${SUMMARY_FIELD}\` is ${paragraph.trim().length} characters. Send the whole paragraph the researcher will ` +
+      "read: what was found, how firmly, what it rests on, and what was not searched."
+    );
   }
   if (/^\s*-{3,}\s*$/m.test(paragraph)) {
     return `\`${SUMMARY_FIELD}\` is the paragraph alone: leave out the --- line, the tool adds it.`;
@@ -91,7 +100,8 @@ export function completionClose(
   paragraph?: string,
 ): CompletionClose {
   if (status(after) === "completed") {
-    if (status(before) === "completed") return {};
+    // A second completing call that brings the paragraph still gets its ending.
+    if (status(before) === "completed" && !(paragraph?.trim() && sections.includes("project"))) return {};
     return {
       replyEnd: replyEndFor(namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED, paragraph),
       next: paragraph?.trim() ? SUMMARY_END_NEXT : SUMMARY_END_SLOT_NEXT,

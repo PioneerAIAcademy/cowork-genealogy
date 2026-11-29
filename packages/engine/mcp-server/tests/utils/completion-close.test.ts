@@ -28,19 +28,20 @@ describe("completionClose", () => {
   });
 
   it("builds the whole ending from the paragraph the completing call sent", () => {
-    const r = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"], "  Thomas was his father.  ");
-    expect(r.replyEnd).toBe(`---\nThomas was his father.\n\n${FINISHED}`);
+    const r = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"], "  The records show that Thomas Flynn was his father, a well established finding resting on two original records.  ");
+    expect(r.replyEnd).toBe(`---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
     expect(r.next).toBe(SUMMARY_END_NEXT);
     expect(r.replyEnd).not.toMatch(/</);
   });
 
   it("refuses a paragraph the researcher should not read, and accepts a plain one", () => {
-    expect(summaryRefusal("The records show Thomas was his father, a well established finding.")).toBeNull();
-    expect(summaryRefusal("An improvement on the earlier finding.")).toBeNull();
-    for (const bad of ["This meets the standard of proof.", "An Exhaustive search.", "Under the GPS.", "Two proofs agree."]) {
+    expect(summaryRefusal("The records show that Thomas Flynn was his father, a well established finding resting on two original records.")).toBeNull();
+    expect(summaryRefusal("placeholder")).toMatch(/is 11 characters/);
+    expect(summaryRefusal("An improvement on the earlier finding, which rested on one census entry and nothing else that named him.")).toBeNull();
+    for (const bad of ["standard of proof", "an Exhaustive search", "the GPS", "two proofs"].map((w) => `The records show that Thomas Flynn was his father, and this rests on ${w} of the kind described here.`)) {
       expect(summaryRefusal(bad), bad).toMatch(/kept out of text the researcher reads/);
     }
-    expect(summaryRefusal("One.\n---\nTwo.")).toMatch(/leave out the --- line/);
+    expect(summaryRefusal("The records show that Thomas Flynn was his father, a well established finding.\n---\nIt rests on two original records.")).toMatch(/leave out the --- line/);
     for (const bad of ["", "   ", null, undefined, 3, ["x"]]) expect(summaryRefusal(bad)).toMatch(/must be the one plain paragraph/);
   });
 
@@ -51,6 +52,13 @@ describe("completionClose", () => {
     expect(completionClose(doc("active", []), doc("completed", [q("resolved", [])]), ["project"]).replyEnd).toBe(
       replyEndFor(FINISHED),
     );
+  });
+
+  it("a repeat completing call that brings the paragraph still gets its ending", () => {
+    const d = doc("completed", [q("resolved")]);
+    const para = "The records show that Thomas Flynn was his father, a well established finding resting on two original records.";
+    expect(completionClose(d, d, ["project"], para).replyEnd).toBe(replyEndFor(FINISHED, para));
+    expect(completionClose(d, d, ["sources"], para)).toEqual({});
   });
 
   it("says nothing about a project that was already completed", () => {

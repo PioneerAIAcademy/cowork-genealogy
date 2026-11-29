@@ -7672,13 +7672,13 @@ describe("research_append (project singleton section)", () => {
     const FINISHED = "This research is finished. If you'd like a second opinion on it, just ask.";
 
     it.each([
-      { section: "project", op: "update", status: "completed", summary_for_user: "Thomas was his father." },
-      { section: "project", op: "update", fields: { status: "completed", summary_for_user: "Thomas was his father." } },
+      { section: "project", op: "update", status: "completed", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." },
+      { section: "project", op: "update", fields: { status: "completed", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." } },
     ])("returns replyEnd built from summary_for_user and stores none of it: %j", async (op) => {
       await writeProject();
       const r: any = await researchAppend({ projectPath: dir, ops: [op as any] });
       expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyEnd).toBe(`---\nThomas was his father.\n\n${FINISHED}`);
+      expect(r.replyEnd).toBe(`---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
       expect(r.next).toMatch(/ends with `replyEnd`, pasted whole and unchanged/);
       const research = await readResearch();
       expect(research.project.status).toBe("completed");
@@ -7689,10 +7689,10 @@ describe("research_append (project singleton section)", () => {
       await writeProject();
       const r: any = await researchAppend({
         projectPath: dir, section: "project", op: "update",
-        fields: { status: "completed", summary_for_user: "Thomas was his father." },
+        fields: { status: "completed", summary_for_user: "The records show that Thomas Flynn was his father, a well established finding resting on two original records." },
       });
       expect(r.ok, JSON.stringify(r)).toBe(true);
-      expect(r.replyEnd).toBe(`---\nThomas was his father.\n\n${FINISHED}`);
+      expect(r.replyEnd).toBe(`---\nThe records show that Thomas Flynn was his father, a well established finding resting on two original records.\n\n${FINISHED}`);
     });
 
     it("with no paragraph, returns the ending with a slot to fill", async () => {
@@ -7704,7 +7704,7 @@ describe("research_append (project singleton section)", () => {
       expect(r.replyEnd.endsWith(FINISHED)).toBe(true);
     });
 
-    it.each(["It meets the standard of proof.", "An exhaustive search.", "", 7])(
+    it.each(["The records show that Thomas Flynn was his father, and it meets the standard of proof for such a finding.", "placeholder", "", 7])(
       "refuses the paragraph %j and writes nothing",
       async (bad) => {
         await writeProject();

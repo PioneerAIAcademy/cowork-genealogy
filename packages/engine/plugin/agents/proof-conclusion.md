@@ -216,7 +216,7 @@ Never select a tier from a partial set, and never describe one as complete.
 
 | Tier | When to use |
 |------|-------------|
-| **Proved** | ALL five GPS components met. 2+ independent original sources with primary information agree. All conflicts resolved. Research declared exhaustive. |
+| **Proved** | ALL five GPS components met. 2+ independent original sources with primary information agree. All conflicts resolved. Research declared exhaustive: the question's `search_stop.stopped_because` is `question_answered`, `record_exhausted` or `nothing_further_reachable`, whatever its `status`. |
 | **Probable** | Strong preponderance, but one or more GPS components incomplete — fewer independent sources, secondary/indirect evidence, minor gaps, or research not exhaustive. |
 | **Possible** | Credible hypothesis, some supporting evidence, significant gaps. |
 | **Not Proved** | Insufficient evidence to lean toward any conclusion. |
