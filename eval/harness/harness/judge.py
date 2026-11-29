@@ -89,11 +89,15 @@ GRADING_TOOL = {
                 "type": "array",
                 "items": {
                     "type": "object",
-                    "required": ["source", "name", "score", "rationale"],
+                    "required": ["source", "name", "rationale", "score"],
                     "additionalProperties": False,
                     "properties": {
                         "source": {"enum": ["base", "rubric"]},
                         "name": {"type": "string"},
+                        # Rationale before score: the model emits keys in
+                        # schema order, and a score written first is one the
+                        # rationale then argues against (#4833).
+                        "rationale": {"type": "string", "minLength": 20},
                         # Tool Arguments may be null (N/A) when zero MCP
                         # calls happened. Correctness and Completeness
                         # must be 1/2/3 — validated post-hoc in
@@ -104,7 +108,6 @@ GRADING_TOOL = {
                                 {"type": "null"},
                             ]
                         },
-                        "rationale": {"type": "string", "minLength": 20},
                     },
                 },
             }
@@ -657,6 +660,9 @@ _WRITER_NO_REFUSAL_PATH = {
     # `recordSubdivision`/`residencePlace` and the per-year
     # `residenceYearFrom`/`residenceYearTo`.
     "record_search": "no ok:false path; search rubrics grade its executed args",
+    # `image_transcribe` writes only its own page-read log entry (#4721); a refused
+    # append surfaces as `logRefused` on an otherwise ok answer.
+    "image_transcribe": "no ok:false path; a refused log write is `logRefused` on the read",
 }
 
 # Says only what is always true. "it wrote nothing" would be FALSE for

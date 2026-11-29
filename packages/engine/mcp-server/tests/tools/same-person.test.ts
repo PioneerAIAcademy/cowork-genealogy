@@ -366,7 +366,7 @@ describe("samePerson", () => {
         ok: false,
         status: 403,
         statusText: "Forbidden",
-        json: async () => ({ errorCode: "15", description: "This request was blocked by our security service" }),
+        text: async () => JSON.stringify({ errorCode: "15", description: "This request was blocked by our security service" }),
       });
 
       await expect(
@@ -1340,10 +1340,10 @@ describe("samePerson — project-relative arm", () => {
       ).rejects.toThrow(/holds no persona for role 'witness_1'/);
     });
 
-    it("points at the explicit form outside a project", async () => {
+    it("refuses outside a project, with the project refusal", async () => {
       await expect(
         samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL),
-      ).rejects.toThrow(/gedcomx1\/primaryId1\/gedcomx2\/primaryId2/);
+      ).rejects.toThrow(/No project:/);
     });
 
     it("tells matchRelatives apart from 'paired and found nothing' on a projected record", async () => {

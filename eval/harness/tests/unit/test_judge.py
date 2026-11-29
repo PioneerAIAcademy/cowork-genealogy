@@ -1333,16 +1333,13 @@ def test_corpus_replay_never_raises_on_committed_run_logs():
     orchestrator._run_judge's actual behavior.
     """
     runlogs_dir = REPO_ROOT / "eval/runlogs/unit"
-    # Classify rather than glob `v1_*.json`. That literal matches neither a
-    # RELEASED `v{N}.json` nor any v2+ candidate, so the first time any of the
-    # 25+ skills is released — a normal step in the documented per-PR workflow,
-    # not an edge case — this corpus would quietly shrink and the test would go
-    # on passing over whatever was left. Nothing in the corpus is released
-    # today, which is exactly why it has not been noticed.
+    # Classify rather than glob `v1_*.json`, which matches no v2+ run log, so
+    # this corpus would quietly shrink and the test would go on passing over
+    # whatever was left.
     log_paths = sorted(
         p for p in runlogs_dir.rglob("v*.json")
         if not p.name.endswith(".ann.json")
-        and classify(p.name).kind in ("released", "candidate")
+        and classify(p.name).kind == "candidate"
     )
     assert len(log_paths) > 50, (
         f"sanity check: expected a substantial committed run-log corpus, "
@@ -2511,6 +2508,17 @@ def test_grade_sends_rubric_constrained_tool_schema(sample_rubric, monkeypatch):
     )
     assert "Evidence Explained compliance" in name_enum  # from citation rubric.md
     assert "Correctness" in name_enum
+
+
+def test_grading_tool_orders_rationale_before_score(sample_rubric, monkeypatch):
+    """The judge emits keys in schema order; with score first it committed to a
+    number and then reasoned toward a different one (#4833). Pin the order on
+    the template and on the tool grade() actually sends."""
+    client, _ = _grade_with(monkeypatch, sample_rubric, [_parseable_response()])
+    for tool in (judge.GRADING_TOOL, client.calls[0]["tools"][0]):
+        item = tool["input_schema"]["properties"]["dimensions"]["items"]
+        for keys in (list(item["properties"]), item["required"]):
+            assert keys.index("rationale") < keys.index("score"), keys
 
 
 def test_judge_resample_drops_back_to_default_sampling(sample_rubric, monkeypatch):

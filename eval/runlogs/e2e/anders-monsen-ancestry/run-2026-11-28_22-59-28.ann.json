@@ -1,0 +1,14 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "proof_quality_score": 2,
+  "notes": {
+    "f1": "Marriage fact (Anders Monsen x Unna Halsteinsdatter, 25 June 1786, Hamre, Hordaland) recovered exactly -- correct persons, date, place, and source ark (ark:/61903/1:1:NW44-PM2), found via the 'Urna' spelling variant on the second search attempt, matching the fixture's documented difficulty (the bride is indexed as 'Urna Halsteinsdr', not 'Unna Halsteinsdatter'). Graded true: recall is complete and exact. The agent's own proof narrative caps the conclusion at 'probable' because the original church-book image was never read -- a prior run on this fixture (11-19) confirmed FamilySearch returns 403 Forbidden on that image, and this run did not even attempt image_read -- but that is a soundness limitation (captured by proof_quality_score), not a recall gap: the fact itself is fully and correctly recovered.",
+    "f2": "Source citation to 'Norway, Marriages, 1660-1926' recovered exactly, built from a direct record_read on the same ark the finding names (NW44-PM2), with a full citation_detail breakdown (who/what/when/where/where_within). Graded true: citation matches the finding in collection title, ark, and content. The tree's S1 source entry's url field points at the record's linked document ark (1:2:MY3L-FH3) rather than the 1:1: index ark, but that is the same record's own secondary identifier -- correctly preserved as where_within in research.json's citation_detail -- not a different or wrong source."
+  },
+  "annotator": "itacollins333@gmail.com",
+  "findings_hash": "bbedf735a335074de029068986ec084ff7cf9b5d997effee5c728690fec8618a",
+  "blind_bundle_digest": "bc8d33dc316096c696d319b5391d66d9b183020cdcb6fbc86f89bd37650405f3"
+}

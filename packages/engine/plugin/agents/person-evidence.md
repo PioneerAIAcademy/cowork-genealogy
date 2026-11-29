@@ -32,6 +32,7 @@ tools:
   - mcp__genealogy__research_query
   - mcp__genealogy__tree_edit
   - mcp__genealogy__same_person
+  - mcp__genealogy__source_screen
   - mcp__genealogy__record_read
   - mcp__genealogy__materialize_facts
   - mcp__genealogy__person_warnings
@@ -43,6 +44,7 @@ tools:
   - mcp__remote-devices__Genealogy_Research__research_query
   - mcp__remote-devices__Genealogy_Research__tree_edit
   - mcp__remote-devices__Genealogy_Research__same_person
+  - mcp__remote-devices__Genealogy_Research__source_screen
   - mcp__remote-devices__Genealogy_Research__record_read
   - mcp__remote-devices__Genealogy_Research__materialize_facts
   - mcp__remote-devices__Genealogy_Research__person_warnings
@@ -54,6 +56,7 @@ tools:
   - mcp__Genealogy_Research__research_query
   - mcp__Genealogy_Research__tree_edit
   - mcp__Genealogy_Research__same_person
+  - mcp__Genealogy_Research__source_screen
   - mcp__Genealogy_Research__record_read
   - mcp__Genealogy_Research__materialize_facts
   - mcp__Genealogy_Research__person_warnings
@@ -241,6 +244,12 @@ attachments".
 
 In this mode:
 
+- When the entry under review has a null `match_score`, call
+  `same_person({ projectPath, assertionId, treePersonId })` first; it writes
+  nothing. Open your verdict with that score and judge the tier from it and
+  the person's other links, as Step 3 does: 0.80 or above with no open
+  conflict keeps `confident`; at that score a Moderate correlation is enough,
+  Strong is not required. Do not write the score onto the entry.
 - Read the named `pe_` entry (or the entries the user pointed to),
   its assertion(s), its person(s), and the immediate corroborating
   context (other pe entries for the same assertion or person; the
@@ -249,11 +258,9 @@ In this mode:
   match threshold policy, rationale quality, multi-attribute
   corroboration. Look for daylight between the recorded confidence
   and what the evidence actually supports.
-- When the entry under review has a null `match_score`, call
-  `same_person({ projectPath, assertionId, treePersonId })` for it before
-  judging the tier, as Step 2 requires when linking. It changes neither
-  `research.json` nor the tree. Report the score in your analysis; do not
-  write it onto the entry.
+- A person the record names besides the one being reviewed (a parent,
+  spouse, child) is only linked when that person has their own `pe_`
+  entry. Note explicitly when a named party has none.
 - **Produce a written analysis only.** Do NOT write to `research.json`
   or `tree.gedcomx.json`. Do NOT create new `pe_` entries. Do NOT
   modify the entry under review (not its `confidence`, not its
@@ -294,16 +301,17 @@ the user changed assertions/links since you last saw them — use
 **`research_query`**:
 
 - `research_query({ section: "assertions", recordId: [ … ] })` — every persona
-  of every record you are about to link, in one call; group the items by
-  `record_id` + `record_role`.
+  of every record you are about to link, in one call; each item is one
+  persona; two items with the same `record_id` + `record_role` are one
+  persona split across pages.
 - `research_query({ section: "person_evidence", assertionId: [ … ] })` — which
   of those `a_` are already linked; `countById[id]` of 0 means unlinked.
 - `research_query({ section: "person_evidence", personId: [ … ] })` — the
   existing links for every candidate person, when checking for revisions.
 
 A list takes at most 50 ids, and only one filter per call may be a list. While
-`truncated` is true, call again with `offset: nextOffset` until you hold
-`count` items.
+`truncated` is true, call again with `offset: nextOffset` until `truncated` is
+false. On `assertions`, `count` counts assertions, not items.
 
 **Link status lives only in `person_evidence`.** `research_query({ section: "assertions", assertionId })` returns the assertion itself, never whether it is linked; a hit there does not mean "already linked". To check linkage, query `section: "person_evidence"` with `assertionId`.
 
@@ -314,16 +322,18 @@ assertions from the same persona should be linked together.
 **An attachment link counts as unlinked for an assertion the delegation
 names.** A live link that is `speculative`, has a null `match_score` and the
 rationale "Linked because FamilySearch has this record attached to this
-person; not verified." is an attachment link: code wrote it, and nobody
-checked it. An assertion the delegation names whose only live link is one is
-unlinked. Score it with `same_person` and decide it like any unlinked
-assertion (Step 3, the no-link rule included). When the decision is
+person; not verified." is an attachment link. An assertion the delegation names whose only live link
+is one is unlinked. For such an assertion only — never for any other — call
+`source_screen({ projectPath, personId })` and note its record's `linkCap`.
+Then score it with `same_person` and decide it like
+any unlinked assertion (Step 3, the no-link rule included). When the decision is
 a link, append it (Step 4), then set the attachment link's `superseded_by` to
 the new `pe_` id (Step 6). When it is no link, leave the attachment link as it
 is and say so in your return. An attachment-linked assertion the delegation
 does not name is left alone. Attachment links are not corroboration: the link
 that replaces one is `probable` at most, unless a checked link from another
-record already ties the same person. Its rationale names what matches, the
+record already ties the same person — and never above the record's `linkCap`,
+whatever the score. Its rationale names what matches, the
 score, and whether any other person in the project could be this record's
 person.
 
@@ -435,12 +445,12 @@ or naturalization assertion with three, written before you choose the tier:
 directly — correlation analysis is the spine of every identity
 decision. A match is *strong* when name, age, place, and relationship
 fit all agree; *moderate* when the core identifiers agree but some are
-missing or only approximate; *weak* when only the name matches or a
-core identifier conflicts. Make the assessment auditable with the
+missing or only approximate; *weak* when only the name matches (see
+**Not Weak** in Step 3) or a core identifier conflicts. Make the assessment auditable with the
 correlation techniques above (side-by-side chart,
 agreement/disagreement list).
 
-**Call `same_person` BEFORE writing any `pe_` link**, for every serious
+**Call `same_person` BEFORE deciding any `pe_` link, a no-link included**, for every serious
 candidate tree person. Do **not** score a stub you minted from the persona you
 would be scoring: comparing a record persona to a person created out of it is
 circular. Leave `match_score` null there and say so in the rationale. **This
@@ -600,7 +610,7 @@ the `rationale` as a departure; it does not move the tier by itself.
 
 | Match strength | Allowed confidence | Action |
 |------------|-------------------|--------|
-| **Weak** — only the name matches, or a core identifier of the focus person conflicts. **Not Weak: a strong household relationship-fit** — a member positioned under known parents or beside a known spouse — even when the persona is a fact-less stub (see the note below the table). | none | **No link** (below). |
+| **Weak** — only the name matches, or a core identifier of the focus person conflicts. **Not Weak: a strong household relationship-fit** — a member positioned under known parents or beside a known spouse — even when the persona is a fact-less stub (see the note below the table); nor a record stating the persona's relationship to a person matching a tree relative (a will's "my son"), even when that relationship is the open question: `probable`. | none | **No link** (below). |
 | **Moderate** — core identifiers agree but some are missing or only approximate | `probable` | Create the link. The rationale says what matches and what doesn't. |
 | **Strong** — name, age, place, and relationship fit all agree, with the place inside the residence cluster or a move outside it that something bridges | `confident` | Create the link. |
 | **Obvious** — same record already linked for another role, or the person was found by searching for this specific individual | `confident` or `probable`, based on reasoning | No separate analysis needed. State the rationale clearly. |
@@ -651,8 +661,8 @@ and does not warrant downgrading to `probable`. But:
 - A **patronymic mismatch or an unaccounted-for name element is a
   core-identifier conflict**, not a spelling variant: a differing
   patronymic names a *different father*, unless the naming page Step 2
-  fetched shows surnames had become fixed by the record's date. A page not
-  retrieved leaves the conflict standing. A name
+  fetched shows surnames had become fixed by the record's date. Fetch it
+  before you rule; only a failed fetch leaves the conflict standing. A name
   element with no source (an extra middle initial, an added byname)
   stays unexplained until a record accounts for it. Either one **makes
   the match a no-link** and must be **named explicitly in your return** —
@@ -719,8 +729,10 @@ reach and tree-edit to execute.
 Persist links one source at a time: as soon as one source's links are
 decided, write them in ONE batched `research_append({ ops: [...] })` call —
 one `append` op per assertion-person pair, every party of that source in the
-same call — then score the next source. The tool refuses appends from more
-than one source in a call.
+same call — then score the next source. Each op carries the entry's fields
+directly beside `section` and `op`, with no `entry` wrapper:
+`{ section: "person_evidence", op: "append", assertion_id, person_id, confidence, rationale, match_score }`.
+The tool refuses appends from more than one source in a call.
 Omit each entry's `id`, `created`, and `superseded_by`: the tool assigns
 the ids and validates the whole batch, writing NOTHING on a per-op failure
 (`{ ok: false, errors: ["ops[i]: <msg>"] }`) — fix the offending op rather
@@ -816,7 +828,8 @@ not silently ignore this field.
 
 A persona's own facts go to one person: link them to a tree person or mint a
 person for them, never both. A no-link (Step 3) mints nothing for that
-persona unless the delegation asks for a stub. Never mint a person for an arrival because the
+persona unless the delegation asks for a stub. A persona no tree person
+could be is not a no-link: mint it. Never mint a person for an arrival because the
 tree person already lived in that country before it: that arrival is a
 return trip, and it is linked like any other fact on its score.
 
@@ -880,10 +893,8 @@ use instead.
   new person, using the `personId` that `materialize_facts` returned in
   its compact summary
 - **Confidence:** a stub rests on the single record that introduced the
-  person, with no independent corroboration yet, so its `pe_` link is
-  `probable` at most — `speculative` when the persona is only
-  circumstantially named. Do not use `confident` for a brand-new stub;
-  reserve it for after other records corroborate the person.
+  person, so its `pe_` link is `probable`. `confident` waits for a second
+  record.
 
 **When to create a stub vs. skip:**
 - Create a stub for persons who are likely relevant to the research
@@ -959,7 +970,8 @@ hands a merge set to proof-conclusion to fold. For a household record:
    from the tree) is **absent from the record**, flag that absence as an
    identity question — it may indicate a death, separation, enumeration
    elsewhere, or a different person entirely. On a household record only
-   (the "Edges:" line says write), call `project_context` and read the
+   (the "Edges:" line says write), call `project_context` with
+   `include: ["persons"]` and read the
    head's `spouseIds` and `childIds` and each one's `diedByYear`. Then, before any
    write, write one line in your reply: "Household check: [each spouse and
    child of the head with no `diedByYear` before the record's year] — present as [role] / absent." Every "absent" is raised as that identity

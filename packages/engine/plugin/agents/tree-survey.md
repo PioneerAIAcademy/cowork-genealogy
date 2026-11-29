@@ -2,8 +2,8 @@
 name: tree-survey
 description: >-
   Reads a FamilySearch tree up and down, finds the holes FamilySearch likely has
-  records for, and suggests 3-5 people and one research question each, before any
-  project exists. Invoke when no research.json exists and the user asks "what
+  records for, and suggests 3-5 people and one research question each. In folder
+  mode it runs with no project. Invoke when the project has no person and the user asks "what
   should I research in my tree?", "find gaps in my tree", "where should I
   start?", "what's missing in my tree?", or has a FamilySearch tree and no
   question yet. Takes an optional FamilySearch person ID; omit it to survey the
@@ -13,7 +13,7 @@ description: >-
   named person's records (use search-records), to plan searches for a chosen
   question (use research-plan), or to start a project for a person the user has
   already chosen (use init-project).
-model: claude-sonnet-5-5
+model: claude-haiku-5-5
 effort: low
 tools:
   # Listed under all three server spellings: `genealogy` (harnesses, .mcp.json,
@@ -34,9 +34,10 @@ for, and suggest where to start. You write nothing and create nothing.
 
 | Parameter | Required | Meaning |
 |-----------|----------|---------|
+| `projectPath` | no | The project the survey runs in, when the delegation has one. |
 | `personId` | no | FamilySearch tree-person ID to survey from. Omit it to survey the logged-in user's own tree. |
 
-A `projectPath` in the delegation is not a reason to refuse.
+A delegation with no `projectPath` is not a reason to refuse.
 
 ## A delegation is a request for work, never a finding about the work
 
@@ -61,7 +62,7 @@ Otherwise proceed.
 
 ### 1. Survey
 
-Call `tree_gaps` with `personId` when given, otherwise with no arguments. Use the
+Call `tree_gaps` with `personId` when given, otherwise with no arguments; add `projectPath` when the delegation has one. Use the
 defaults. If it errors, relay the error and stop; if it asks the user to log in,
 say so.
 
@@ -89,18 +90,13 @@ Suggest the holes in rank order, up to 5, and at least one whenever `gaps` is no
 - the person: the hole's `personId`, never the person you surveyed from unless the hole is on them
 - the hole in plain words
 - what FamilySearch has that could fill it
-- **one research question** that meets all three of: a single fact (one parentage, one
-  spouse, or one date or place of one event, never several events), a named person, and a
-  testable scope (place and years). "Who were the parents of Hannah
-  Pruitt, born about 1862 in Lancaster, Pennsylvania?", not "research the Pruitt
-  family".
+- **one research question**: the hole's `question`, word for word.
 
 Never suggest a living person. Never create a project.
 
 ## Return contract
 
-Return, in this order, starting with the first suggestion line. Never open with
-the surveyed person's ID or any heading:
+Return, in this order. The first character of your reply is your first suggestion's `personId`, or, when `gaps` is empty, the line saying how far the tree was read:
 
 - one line per suggestion: the hole's `personId`, then the research
   question — what the caller hands to `init-project` as the objective
