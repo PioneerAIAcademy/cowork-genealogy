@@ -373,6 +373,10 @@ async function imageTranscribeToolInner(
       // without a place or a name.
       if (input.projectPath && (input.imageId !== undefined || input.ark !== undefined)) {
         groupLookup = imageGroupLookup({ imageId: input.imageId, ark: input.ark }, principal);
+        // Awaited only once the page is read: a failed fetch or OCR throws first,
+        // and an unhandled rejection would end the process. Its error still
+        // reaches the await below.
+        groupLookup.catch(() => {});
       }
 
       // One download attempt for a connector caller — no fallback-URL retry —

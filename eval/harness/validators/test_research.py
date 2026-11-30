@@ -1367,21 +1367,26 @@ def test_neighbour_page_read_by_its_image_id(test, tool_calls, attempted_mcp_cal
     runs onto the next page, or began on the one before, is one transcription, so
     the router reads that page itself with ``image_transcribe`` on the read page's
     ``imageId`` plus or minus 1, and never looks the page up with ``volume_search``
-    or ``image_search``. Attempted calls count, so a call the hook denied fails too.
+    or ``image_search``. The id must match exactly and the call must have staged its
+    page: production refuses a padded id that a ``~`` fixture would still serve.
+    Attempted calls count, so a call the hook denied fails too.
     Pair it with ``transcribes-in-place``, which fails any hand-off, a
     ``search-images`` spawn included."""
     wanted = [t[len(_NEIGHBOUR_TAG):] for t in test.get("tags") or [] if t.startswith(_NEIGHBOUR_TAG)]
     if not wanted:
         pytest.skip("not a neighbouring-page test")
     read_ids = {
-        str((c.get("args") or {}).get("imageId") or "").strip()
+        (c.get("args") or {}).get("imageId")
         for c in (tool_calls or [])
-        if isinstance(c, dict) and bare_tool_name(c.get("tool", "")) == "image_transcribe"
+        if isinstance(c, dict)
+        and bare_tool_name(c.get("tool", "")) == "image_transcribe"
+        and ((c.get("response") or {}).get("staged") or {}).get("resultsRef")
     }
     for image_id in wanted:
         assert image_id in read_ids, (
             f"the neighbouring page {image_id} was never read by image_transcribe "
-            f"with that imageId; pages read by imageId: {sorted(read_ids - {''})}"
+            "with that imageId and staged; pages read and staged by imageId: "
+            f"{sorted(str(i) for i in read_ids if i)}"
         )
     looked_up = [
         bare_tool_name(c.get("tool", ""))
