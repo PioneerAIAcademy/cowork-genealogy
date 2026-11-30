@@ -38,6 +38,7 @@ import {
   echoQuery,
 } from "../utils/search-helpers.js";
 import { toArk } from "../utils/ark.js";
+import { rootFieldText } from "../utils/record-index-fields.js";
 import {
   stageSearchResults,
   unloggedStagedSearches,
@@ -767,37 +768,13 @@ function pickFactOriginal(
 /**
  * The extraction batch a record came out of, read off the gedcomx ROOT's
  * `fields[]`. Feed it back as `batchNumber` to enumerate the rest of the batch
- * (#1592) — the step that closes the loop `collection-quirks.md` has prescribed
- * since before the input parameter existed.
- *
- * Matched on `labelId` ALONE, never on the `type` URI, and that is the whole
- * reason this is a named function rather than an inline find. The type suffix is
- * spelled BOTH `UdeBatchNbr` and `UdeBatchNumber` depending on the collection —
- * `q.batchNumber=B01883-5` and an English IGI batch return the former, while
- * collection 1494474 (Germany) and `q.batchNumber=8317102` return the latter,
- * with nothing caller-visible to predict it from. `labelId` was
- * `FS_UDE_BATCH_NBR` on every record measured, across both spellings.
- *
- * Keying on one type spelling — which is what issue #1592's own quoted payload
- * would have led to — returns nothing on the collections using the other, and a
- * batch that is present upstream but unread here is indistinguishable from a
- * record that has none, so the miss is silent. Matching type as well as labelId
- * would carry that same risk forward for a third spelling while excluding
- * nothing: no other field in the corpus uses this labelId. See
- * `dev/probe-batch-field.ts`.
- *
- * Reads only the ROOT array. `fields` also appears on persons, names, facts and
- * places, where it carries `PR_AGE` / `Role` and never a batch.
+ * (#1592). Why it matches on `labelId` alone and reads the root only:
+ * `rootFieldText`.
  */
 function extractBatchNumber(
   gedcomx: FSGedcomx | undefined,
 ): string | undefined {
-  for (const field of gedcomx?.fields ?? []) {
-    for (const value of field.values ?? []) {
-      if (value.labelId === "FS_UDE_BATCH_NBR" && value.text) return value.text;
-    }
-  }
-  return undefined;
+  return rootFieldText(gedcomx, "FS_UDE_BATCH_NBR");
 }
 
 /**
