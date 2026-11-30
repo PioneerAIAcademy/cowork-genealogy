@@ -90,4 +90,16 @@ describe("a conflict left unresolved that names a resolution_kind", () => {
       });
     }
   });
+
+  it("is refused on a re-open that keeps the old kind, and accepted when the re-open clears it", async () => {
+    await withScenario(async (dir) => {
+      const resolved = await run(dir, update({ ...weighing, resolution_kind: "competitor", status: "resolved" }));
+      expect(resolved.ok, errors(resolved)).toBe(true);
+      const keeps = await run(dir, update({ status: "unresolved" }));
+      expect(keeps.ok).toBe(false);
+      expect(errors(keeps)).toContain("is left unresolved but names resolution_kind");
+      const clears = await run(dir, update({ status: "unresolved", resolution_kind: null, preferred_assertion_id: null }));
+      expect(clears.ok, errors(clears)).toBe(true);
+    });
+  });
 });

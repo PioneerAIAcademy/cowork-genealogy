@@ -99,16 +99,20 @@ def _touched_items_count(boundary, research: dict, question_id) -> int:
 
 
 def _weighed_conflicts_count(research: dict) -> int:
-    """How many conflicts are resolved or carry a weighing -- a count, so a
-    conflict-resolution turn that settles one of several conflicts reads as
-    progress. Bounded by the number of conflicts, so it cannot hold a loop open."""
+    """How many conflicts are settled (resolved or moot) or analysed -- a count,
+    so a conflict-resolution turn that settles or weighs one of several conflicts
+    reads as progress. Analysed is the engine's own test (`isAnalysed` in
+    question-state.ts): a non-blank independence_analysis. Bounded by the number
+    of conflicts, so it cannot hold a loop open."""
     conflicts = research.get("conflicts") if isinstance(research, dict) else None
     if not isinstance(conflicts, list):
         return 0
-    return sum(
-        1 for c in conflicts
-        if isinstance(c, dict) and (c.get("status") == "resolved" or c.get("weighing_analysis"))
-    )
+
+    def counted(c: dict) -> bool:
+        analysis = c.get("independence_analysis")
+        return c.get("status") in ("resolved", "moot") or (isinstance(analysis, str) and analysis.strip() != "")
+
+    return sum(1 for c in conflicts if isinstance(c, dict) and counted(c))
 
 
 def _last_question_id(research: dict):

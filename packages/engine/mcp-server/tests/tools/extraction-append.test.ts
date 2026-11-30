@@ -558,7 +558,7 @@ describe("extraction_append: recordIds on a captured census", () => {
 
 // ─── recordIds and absences (issues #2937 / #2939, PLAN acceptance checks 1–2) ──
 
-import { runExtractionAppend } from "../../src/tools/extraction-append.js";
+import { runExtractionAppend, READ_AGAIN_DEADLINE_MS } from "../../src/tools/extraction-append.js";
 import { stageSearchResults } from "../../src/utils/results-staging.js";
 import { arkToBareId } from "../../src/utils/ark.js";
 
@@ -1458,7 +1458,9 @@ describe("extraction_append: personId extracts and links a person's attachments"
 
     it("on the network, names the record, its cause and how to retry it", async () => {
       const r = await read(blip, 2);
-      expect(r.records.find((o: any) => o.status === "read_failed")!.summary).toContain("ECONNRESET");
+      const failed = r.records.find((o: any) => o.status === "read_failed")!;
+      expect(failed.summary).toContain("ECONNRESET");
+      expect(failed.summary).not.toContain("recordIds");
       expect(r.summary).toContain("call extraction_append again with personId 'I1'");
     });
 
@@ -1504,7 +1506,48 @@ describe("extraction_append: personId extracts and links a person's attachments"
       const r = await runExtractionAppend({ projectPath: dir, recordIds: [url("MZGS-1B7")] } as any, failing(blip, reads) as any, LOCAL);
       expect(reads).toHaveLength(2);
       expect(r.records[0].status).toBe("read_failed");
-      expect(r.records[0].summary).toContain("call extraction_append again with recordIds ['https://familysearch.org/ark:/61903/1:1:MZGS-1B7']");
+      expect(r.records[0].summary).toContain("Call extraction_append again with recordIds ['https://familysearch.org/ark:/61903/1:1:MZGS-1B7']");
+    });
+
+    // Read again one at a time, four connect timeouts outlast the Cowork bridge's
+    // 60s abort and the call returns nothing.
+    it("is not read again once the call's read-again deadline has passed", async () => {
+      await writeTree([person("I1", {})], []);
+      const reads: string[] = [];
+      let t = 0;
+      const late = {
+        now: () => t,
+        readRecord: async (i: any) => {
+          reads.push(i.recordId);
+          t = READ_AGAIN_DEADLINE_MS;
+          throw blip();
+        },
+      };
+      const r = await runExtractionAppend({ projectPath: dir, recordIds: [url("MZGS-1B7")] } as any, late as any, LOCAL);
+      expect(reads).toHaveLength(1);
+      expect(r.records[0].status).toBe("read_failed");
+      expect(r.records[0].summary).toContain("Call extraction_append again with recordIds");
+    });
+
+    it("gives up a read again still unanswered at the deadline and reports the record failed", async () => {
+      await writeTree([person("I1", {})], []);
+      const reads: string[] = [];
+      let t = 0;
+      const hanging = {
+        now: () => t,
+        readRecord: (i: any) => {
+          reads.push(i.recordId);
+          if (reads.length === 1) {
+            t = READ_AGAIN_DEADLINE_MS - 20;
+            return Promise.reject(blip());
+          }
+          return new Promise(() => {});
+        },
+      };
+      const r = await runExtractionAppend({ projectPath: dir, recordIds: [url("MZGS-1B7")] } as any, hanging as any, LOCAL);
+      expect(reads).toHaveLength(2);
+      expect(r.records[0].status).toBe("read_failed");
+      expect(r.records[0].summary).toContain("Call extraction_append again with recordIds");
     });
 
     it("is not read again when the failure is not a passing one", async () => {

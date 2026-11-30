@@ -208,10 +208,37 @@ def test_a_weighing_left_open_counts_as_progress_too():
     research = _research_with_conflicts({"id": "c_001", "status": "unresolved"})
     first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
                        "conflict-resolution", "ok", research=research)
-    research["conflicts"][0]["weighing_analysis"] = "Weighed; left open for the 1870 census."
+    research["conflicts"][0].update(
+        independence_analysis="Two census enumerators.",
+        weighing_analysis="Weighed; left open for the 1870 census.",
+    )
     second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
                         "conflict-resolution", "ok", research=research)
     assert second["reply"] == UNATTENDED_CONTINUE
+
+
+def test_an_independence_analysis_or_a_move_to_moot_counts_as_progress():
+    """The engine reads a conflict as weighed by its independence_analysis
+    (`isAnalysed`), and moot settles one, so neither may end the run."""
+    for change in ({"independence_analysis": "Different informants."},
+                   {"status": "moot", "resolution_rationale": "Does not bear."}):
+        research = _research_with_conflicts({"id": "c_001", "status": "unresolved"})
+        first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                           "conflict-resolution", "ok", research=research)
+        research["conflicts"][0].update(change)
+        second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                            "conflict-resolution", "ok", research=research)
+        assert second["reply"] == UNATTENDED_CONTINUE, change
+
+
+def test_a_blank_independence_analysis_is_not_progress():
+    research = _research_with_conflicts({"id": "c_001", "status": "unresolved"})
+    first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                       "conflict-resolution", "ok", research=research)
+    research["conflicts"][0]["independence_analysis"] = "   "
+    second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                        "conflict-resolution", "ok", research=research)
+    assert second["reply"] is None
 
 
 def test_a_conflict_turn_that_settles_nothing_still_ends_the_run():

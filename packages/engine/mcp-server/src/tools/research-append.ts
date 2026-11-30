@@ -983,12 +983,17 @@ function citedEvidenceIds(text: string): Set<string> {
  *  resolved, and an update that touches the resolution (status, the kind, the
  *  winner, the value or the rationale). An unrelated edit to a conflict
  *  resolved before this rule existed is not refused. `moot` is untouched:
- *  `conflictInvariants` owns it. No override (ADR-0011, 2026-08-24). */
+ *  `conflictInvariants` owns it. No override (ADR-0011, 2026-08-24).
+ *
+ *  An `unresolved` conflict names no kind, since the kind says how one was
+ *  settled: an append that lands unresolved with one, or an update that sets
+ *  the kind or the status and leaves one in place (re-opening a resolved
+ *  conflict without clearing its kind), is refused. */
 function resolutionKindInvariants(entry: any, op: { op: string; fields?: Record<string, unknown> }): string[] {
   const fields = op.fields ?? {};
   if (entry?.status === "unresolved") {
-    const setsKind = op.op === "append" ? entry.resolution_kind != null : fields.resolution_kind != null;
-    if (!setsKind) return [];
+    if (entry.resolution_kind == null) return [];
+    if (op.op !== "append" && !Object.hasOwn(fields, "resolution_kind") && !Object.hasOwn(fields, "status")) return [];
     return [
       `conflict ${entry.id ?? ""} is left unresolved but names resolution_kind ` +
         `${JSON.stringify(entry.resolution_kind)}, which says how a conflict was settled. To resolve it, add ` +
