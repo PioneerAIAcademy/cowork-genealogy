@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ADVANCE_TIER_NEXT,
   closingNext,
   completionClose,
   COMPLETE_PROJECT_NEXT,
@@ -31,6 +32,32 @@ describe("completionClose", () => {
     expect(completionClose(doc("active", []), doc("completed", [q("resolved", [])]), ["project"]).closingSentence).toBe(
       FINISHED,
     );
+  });
+
+  it.each([
+    ["probable", "gap", true],
+    ["possible", "ceiling", true],
+    ["not_proved", "gap", true],
+    ["proved", "none", false],
+    ["disproved", "none", false],
+    ["not_proved", "conflict", false],
+  ])("asks for the advance-the-tier line on a %s conclusion with shortfall %s: %s", (tier, shortfall, asks) => {
+    const after = { ...doc("completed", [q("resolved")]), proof_summaries: [{ id: "ps_001", tier, shortfall }] };
+    const r = completionClose(doc("active", [q("resolved")]), after, ["project"]);
+    expect(r.next!.endsWith(ADVANCE_TIER_NEXT)).toBe(asks);
+    expect(r.next).toContain(FINISHED);
+    if (asks) expect(r.next).toMatch(/research-plan/);
+  });
+
+  it("ignores a superseded summary when asking for the advance-the-tier line", () => {
+    const after = {
+      ...doc("completed", [q("resolved")]),
+      proof_summaries: [
+        { id: "ps_001", tier: "probable", shortfall: "gap", superseded_by: "ps_002" },
+        { id: "ps_002", tier: "proved", shortfall: "none" },
+      ],
+    };
+    expect(completionClose(doc("active", [q("resolved")]), after, ["project"]).next).toBe(closingNext(FINISHED));
   });
 
   it("says nothing about a project that was already completed", () => {

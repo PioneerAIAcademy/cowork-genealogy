@@ -19,10 +19,19 @@ export const FINISHED = "This research is finished. If you'd like a second opini
 export const FINISHED_FOR_NOW =
   "This research is finished for now. If you'd like a second opinion on it, just ask.";
 
-export function closingNext(closing: string): string {
+// On a completing call the "what would advance the tier" line was left out of
+// the caller lines in 10 of 10 runs of ut_proof_conclusion_rt4: the unsearched
+// records were named, research-plan never was.
+export const ADVANCE_TIER_NEXT =
+  " A conclusion here is below proved: your caller lines, above the --- line, carry one line starting " +
+  "`What would advance the tier:` that names one reasonably obtainable record not yet searched and names " +
+  "research-plan as where that search would be planned.";
+
+export function closingNext(closing: string, belowProved = false): string {
   return (
     "The project is now completed. The second paragraph of your researcher's part, below the --- line, is exactly " +
-    `\`closingSentence\` and nothing else: ${closing}`
+    `\`closingSentence\` and nothing else: ${closing}` +
+    (belowProved ? ADVANCE_TIER_NEXT : "")
   );
 }
 
@@ -59,12 +68,23 @@ function namesUnsearched(research: unknown): boolean {
   });
 }
 
+const ADVANCEABLE = new Set(["probable", "possible", "not_proved"]);
+
+function belowProved(research: unknown): boolean {
+  const list = (research as { proof_summaries?: unknown } | null | undefined)?.proof_summaries;
+  if (!Array.isArray(list)) return false;
+  return list.some((p) => {
+    const ps = p as { tier?: unknown; shortfall?: unknown; superseded_by?: unknown } | null;
+    return !!ps && !ps.superseded_by && ADVANCEABLE.has(ps.tier as string) && ps.shortfall !== "conflict";
+  });
+}
+
 /** `sections` are the sections this call wrote. */
 export function completionClose(before: unknown, after: unknown, sections: readonly string[]): CompletionClose {
   if (status(after) === "completed") {
     if (status(before) === "completed") return {};
     const closingSentence = namesUnsearched(after) ? FINISHED_FOR_NOW : FINISHED;
-    return { closingSentence, next: closingNext(closingSentence) };
+    return { closingSentence, next: closingNext(closingSentence, belowProved(after)) };
   }
   // Only on the call that resolves the last open question, which is
   // proof-conclusion's write. Every agent stamps `project.updated`, and an
