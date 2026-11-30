@@ -414,7 +414,7 @@ export type ProjectContextResult =
       boundedRequest: string;
       /** The first subject's sources attached on FamilySearch when the project was
        *  made, as project_create stored them in the tree. */
-      attachedSources?: { id: string; title: string }[];
+      attachedSources?: string[];
       /** research.researcher_profile.narration_guidance verbatim. Every
        *  agent's Narration line reads it, and no other tool returns it (#3836). */
       narrationGuidance?: string;
@@ -941,7 +941,7 @@ export const projectContextSchema = {
     "which keeps them with one extraction_append({ projectPath, attachWaitingPages: true, " +
     "pageReadings }). " +
     "subject is the first subject as a search agent's subject: block, a doubted given name already " +
-    "searched as its searchAs; attachedSources [{id, title}] are that subject's sources attached on " +
+    "searched as its searchAs; attachedSources are the titles of that subject's sources attached on " +
     "FamilySearch when the project was made. boundedRequest, on this answer and on a no_project one, is " +
     "the rule for routing a researcher message that asks for one thing. subjectPersonIds are the project's subject " +
     "persons (research.project.subject_person_ids). narrationGuidance is " +

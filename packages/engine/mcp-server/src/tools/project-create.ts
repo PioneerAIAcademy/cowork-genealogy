@@ -209,7 +209,7 @@ export interface ProjectCreateSummary {
   relatives: SummaryPerson[];
   /** The subject's attached sources, as project_context's `attachedSources` gives them.
    *  Never trimmed: the setup stop asks the researcher which of them is wrong. */
-  subjectSources: { id: string; title: string }[];
+  subjectSources: string[];
   counts: { persons: number; relationships: number; sources: number; memorySources: number };
   memories: { transcribed: string[]; notTranscribed: string[] };
   /** Tree ids of relatives whose attached sources could not be read; absent when

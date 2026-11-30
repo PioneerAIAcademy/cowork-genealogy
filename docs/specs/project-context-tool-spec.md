@@ -731,8 +731,9 @@ The top-level `subject` is the same block for `subject_person_ids[0]`, parents
 included, for a brief the router writes itself (a bounded record ask has no
 plan item); the router leaves `parents` out on a parentage ask.
 
-`attachedSources [{id, title}]` lists that subject's sources attached on
-FamilySearch when the project was made: `project_create` keeps the read's own
+`attachedSources` lists the titles of that subject's sources attached on
+FamilySearch when the project was made, with no tree id, since the router repeats
+the list to the researcher: `project_create` keeps the read's own
 sources as tree `S2…` and points the person's, names' and facts' refs at them
 (`attachedSources` in `src/utils/search-delegations.ts`). The Family Tree source
 (`S1`, "FamilySearch Family Tree (read from …") is left out, and a source
