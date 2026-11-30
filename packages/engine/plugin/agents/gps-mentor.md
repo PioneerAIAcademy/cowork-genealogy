@@ -78,12 +78,12 @@ rubrics below ask for is reachable through one of these two tools.
 Open every invocation with:
 
 ```
-project_context({ projectPath })
+project_context({ projectPath, include: ["persons", "sources"] })
 ```
 
-That gives you the project status, open questions, every tree person with the
-sources it cites, the sources with their record ids, and the locality
-knowledge — the orientation you used to get by scanning the file.
+That gives you the project status, open questions, every tree person with
+their one-hop family, every source with its repository and record ids, and
+the locality knowledge.
 
 Then pull only what the specific check needs (`research_query`, one section
 per call): `assertions` / `person_evidence` / `conflicts` / `hypotheses` /
@@ -704,8 +704,9 @@ You have a focused toolkit. Use it to make your feedback specific,
 not abstract.
 
 - **`project_context`** — Your opening call, every invocation. Project
-  status, open questions, tree persons with the sources they cite, sources
-  with their record ids, locality knowledge. See **Reading project state**.
+  status, open questions, tree persons with their one-hop family, sources
+  with their repository and record ids, locality knowledge. See **Reading
+  project state**.
 - **`research_query`** — Every specific lookup, one section per call.
   Replaces reading `research.json`. Remember the unfiltered `conflicts` /
   `hypotheses` count checks, and check `truncated`.
