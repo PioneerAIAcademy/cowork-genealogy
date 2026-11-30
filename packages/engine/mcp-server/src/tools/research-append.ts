@@ -144,6 +144,7 @@ import { nextId } from "../utils/gedcomx-ids.js";
 import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
+import { sourceIdsForRecordIds } from "../utils/in-project.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
 import { normalizeRegistrationStart, normalizeRowLevels } from "../utils/registration-level.js";
@@ -13329,29 +13330,6 @@ export const DISPUTES_NOT_CALLERS =
 export interface RetireAssertions {
   recordId: string;
   ids: readonly string[];
-}
-
-/**
- * The ids of the existing sources that already cover any of `bareRecordIds`,
- * read off the assertions that cite them (§3.4.1). Source-reuse detection here
- * passes one record's own id. `extraction_append`'s resend skip passes a wider
- * set: every persona ARK of a `record_read` sidecar that lists the requested id,
- * because a record extracted under one persona's ARK is the same record when
- * another persona's ARK asks for it.
- */
-export function sourceIdsForRecordIds(research: any, bareRecordIds: ReadonlySet<string>): Set<string> {
-  const out = new Set<string>();
-  for (const a of Array.isArray(research?.assertions) ? research.assertions : []) {
-    if (
-      a &&
-      typeof a.record_id === "string" &&
-      typeof a.source_id === "string" &&
-      bareRecordIds.has(arkToBareId(a.record_id))
-    ) {
-      out.add(a.source_id);
-    }
-  }
-  return out;
 }
 
 /** A tool argument as `researchAppend` reads it: one `JSON.parse` of a string that parses,

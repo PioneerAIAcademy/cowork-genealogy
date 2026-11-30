@@ -3797,3 +3797,70 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     });
   });
 });
+
+// Issue #4815: a result the project already cites carries `inProject`.
+describe("recordSearchTool — inProject marks a record the project already cites", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "record-search-in-project-"));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const strangerEntry = (): FSSearchEntry => {
+    const e = structuredClone(lincolnEntry());
+    e.id = "ZZZZ-999";
+    e.content!.gedcomx!.persons![0].identifiers = {
+      "http://gedcomx.org/Persistent": ["https://familysearch.org/ark:/61903/1:1:ZZZZ-999"],
+    };
+    return e;
+  };
+  const twoResults = (): FSSearchResponse => ({ results: 2, index: 0, entries: [lincolnEntry(), strangerEntry()] });
+
+  const writeProject = async (recordId: string | undefined) => {
+    const assertion: Record<string, unknown> = { assertion_id: "a_001", source_id: "src_009" };
+    if (recordId !== undefined) assertion.record_id = recordId;
+    await writeFile(join(dir, "research.json"), JSON.stringify({ log: [], assertions: [assertion] }, null, 2), "utf-8");
+    await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify({ persons: [], relationships: [], sources: [] }), "utf-8");
+  };
+
+  it("marks the cited result with its source id and gives the unrelated one no key", async () => {
+    await writeProject("https://www.familysearch.org/ark:/61903/1:1:QPRC-WPBZ?lang=en");
+    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
+    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
+    const byId = Object.fromEntries(out.results.map((r) => [r.recordId, r]));
+    expect(byId["ark:/61903/1:1:QPRC-WPBZ"].inProject).toBe("src_009");
+    expect(byId["ark:/61903/1:1:ZZZZ-999"]).not.toHaveProperty("inProject");
+  });
+
+  it("never stages the mark: the sidecar rows carry no inProject", async () => {
+    await writeProject("ark:/61903/1:1:QPRC-WPBZ");
+    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
+    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
+    expect(out.results.some((r) => r.inProject === "src_009")).toBe(true);
+    const envelope = JSON.parse(await readFile(join(dir, out.staged!.resultsRef), "utf-8"));
+    expect(envelope.payload.results).toHaveLength(2);
+    for (const row of envelope.payload.results) expect(row).not.toHaveProperty("inProject");
+  });
+
+  it("marks nothing for a source whose assertions carry no record_id, and the search still succeeds", async () => {
+    await writeProject(undefined);
+    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
+    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
+    expect(out.results).toHaveLength(2);
+    for (const r of out.results) expect(r).not.toHaveProperty("inProject");
+  });
+
+  it("marks nothing with no research.json, and nothing without a projectPath", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
+    const bare = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
+    expect(bare.results).toHaveLength(2);
+    for (const r of bare.results) expect(r).not.toHaveProperty("inProject");
+
+    await writeProject("ark:/61903/1:1:QPRC-WPBZ");
+    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
+    const projectless = await recordSearchTool({ surname: "Lincoln" }, LOCAL);
+    for (const r of projectless.results) expect(r).not.toHaveProperty("inProject");
+  });
+});

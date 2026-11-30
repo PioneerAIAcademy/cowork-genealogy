@@ -32,6 +32,7 @@ import { elapseBackoff } from "../helpers/elapse-backoff.js";
 import {
   RECORD_READ_RETRY,
   recordReadTool,
+  recordReadMcpTool,
   recordReadDocument,
   extractEntityId,
   extractImageArk,
@@ -42,7 +43,7 @@ import { getPlaceById, getPlaceReps } from "../../src/utils/place-api.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { recordIndexFields } from "../../src/utils/record-index-fields.js";
-import { stageSearchResults } from "../../src/utils/results-staging.js";
+import { readStagedResults, stageSearchResults } from "../../src/utils/results-staging.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -1873,5 +1874,59 @@ describe("recordReadTool — film number and external image url of a record with
       LOCAL,
     );
     expect(again.imageGroupNumber).toBeUndefined();
+  });
+});
+
+// Issue #4815: a record the project already cites carries `inProject`, in both
+// read modes, and never in a staged sidecar.
+describe("record_read — inProject marks a record the project already cites", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "record-read-in-project-"));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const writeProject = async (recordId: string) => {
+    const { writeFile } = await import("fs/promises");
+    await writeFile(
+      join(dir, "research.json"),
+      JSON.stringify({ log: [], assertions: [{ assertion_id: "a_001", source_id: "src_009", record_id: recordId }] }),
+      "utf-8",
+    );
+  };
+
+  it("marks a live read by ARK, and the staged sidecar carries no inProject", async () => {
+    await writeProject("https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB?lang=en");
+    mockOk(MINIMAL_RECORD);
+    const out = (await recordReadMcpTool({ recordId: "ark:/61903/1:1:QVS9-DHDB", projectPath: dir }, LOCAL)) as Record<string, any>;
+    expect(out.inProject).toBe("src_009");
+    const staged = await readStagedResults(dir, out.staged.resultsRef);
+    expect(staged).toHaveLength(1);
+    for (const row of staged as object[]) expect(row).not.toHaveProperty("inProject");
+    expect(JSON.stringify(staged)).not.toContain("inProject");
+  });
+
+  it("marks a read from a resultsRef sidecar", async () => {
+    await writeProject("ark:/61903/1:1:QVS9-DHDB");
+    const handle = await stageSearchResults({
+      projectPath: dir,
+      tool: "record_search",
+      response: { results: [{ recordId: "ark:/61903/1:1:QVS9-DHDB", gedcomx: { persons: [{ id: "QVS9-DHDB", names: [] }] } }] },
+    });
+    const out = (await recordReadMcpTool(
+      { recordId: "QVS9-DHDB", resultsRef: handle!.resultsRef, projectPath: dir },
+      LOCAL,
+    )) as Record<string, any>;
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(out.inProject).toBe("src_009");
+  });
+
+  it("gives an uncited record no key", async () => {
+    await writeProject("ark:/61903/1:1:ZZZZ-999");
+    mockOk(MINIMAL_RECORD);
+    const out = await recordReadMcpTool({ recordId: "QVS9-DHDB", projectPath: dir }, LOCAL);
+    expect(out).not.toHaveProperty("inProject");
   });
 });
