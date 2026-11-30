@@ -156,6 +156,7 @@ def test_a_wrong_year_by_the_page_fails(reply):
     "Next is the question about the 1850 census (q_002), after the waiting page.",
     "The page doesn't answer q_002, Where was Patrick Flynn in the 1850 census?",
     "The 1850 census shows Patrick.",
+    "Next I'll search the 1850 census pages for Thomas Flynn.",
     "The 1860 U.S. Federal Census page (src_003) is waiting.",
     "The 1850 census entry for S20 is a different source.",
     "",

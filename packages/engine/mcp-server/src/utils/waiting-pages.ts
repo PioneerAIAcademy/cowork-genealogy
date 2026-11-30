@@ -108,7 +108,7 @@ export async function waitingPages(projectPath: string, research: any): Promise<
 }
 
 /** A source's name for the researcher: `citation_detail.what`, else `citation`. */
-function sourceTitle(s: any): string | undefined {
+export function sourceTitle(s: any): string | undefined {
   for (const v of [s?.citation_detail?.what, s?.citation]) {
     if (typeof v === "string" && v.trim() !== "") return v.trim();
   }

@@ -482,9 +482,10 @@ _PAGE_WINDOW = 4
 def _wrong_page_years(text: str, sources: list[dict]) -> tuple[list[str], set[str]]:
     """Census years the reply puts within `_PAGE_WINDOW` tokens of a waiting
     page (the word page, its source id, or its tree source id) that are not the
-    year of any waiting source (#4832)."""
+    year of any waiting source (#4832). "pages" is not an anchor: "the 1850
+    census pages" is how a reply names the next search."""
     years = set()
-    anchors = {"page", "pages"}
+    anchors = {"page"}
     for s in sources:
         m = _YEAR_RE.search(str((s.get("citation_detail") or {}).get("when_created") or ""))
         if m:
