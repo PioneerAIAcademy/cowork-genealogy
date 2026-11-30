@@ -347,6 +347,17 @@ describe("planWindowFlag — US federal census years the plan leaves out", () =>
       .toMatch(/53 of its 64 years/);
   });
 
+  it("counts another question's census only in a state the question's own census items search", () => {
+    // q_003 searched the 1850 census for someone else, in Ohio. Patrick's 1850 in
+    // Pennsylvania is still unsearched, so q_001 is still asked for it.
+    const PA = { jurisdiction: "Schuylkill County, Pennsylvania" };
+    const ohio = censusPlan([item("census", "1850", { jurisdiction: "Cuyahoga County, Ohio", status: "completed" })], { question_id: "q_003" });
+    const pa = censusPlan([item("census", "1850", { jurisdiction: "Luzerne, Pennsylvania, United States", status: "completed" })], { question_id: "q_002" });
+    const q001 = censusPlan([...["1860", "1870", "1880", "1900"].map((y) => item("census", y, PA)), item("death_record", "1908", PA)], { id: "pl_002" });
+    expect(planWindowFlag(q("1845-1908"), [ohio, q001])).toMatch(/no item covers 1850 —/);
+    expect(planWindowFlag(q("1845-1908"), [pa, q001])).toBeNull();
+  });
+
   it("does not act on a plan whose only US federal census item is skipped", () => {
     expect(planWindowFlag(q("1852-1952"), [censusPlan([
       item("census", "1900", { status: "skipped" }), item("vital_record", "1852-1952"),

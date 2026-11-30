@@ -1083,10 +1083,13 @@ table's place reading puts in the United States), the same warning also names ea
 US federal census year inside the window that no US federal census item's
 `date_range` covers ("no item covers 1920, 1930"), with or without the span
 warning. A `skipped` census item covers its years here, because its `skip_reason`
-states why that census cannot hold the record. So does a `completed` census item on
-another question's live plan: that census was already searched, and without it a
-parentage question following a census-placement question was told to plan the census
-its sibling had searched. That reading applies to the census years only; the span
+states why that census cannot hold the record. So does a `completed` US federal census
+item on another question's live plan, when it searched a state one of this question's
+census items searches: that census was already searched, and without it a parentage
+question following a census-placement question was told to plan the census its sibling
+had searched. States are compared, not counties, because the agent writes one county
+several ways. A plan names no person, so a same-state search for someone else still
+counts. That reading applies to the census years only; the span
 warning still reads the question's own items. It never names 1890 (almost every
 schedule burned) or a year after 1950 (not yet released). Pinned in
 `tests/tools/plan-item-plausibility.test.ts`. Advisory like the span warning.
