@@ -1345,7 +1345,7 @@ async function treeWriteWarnings(
 }
 
 /** The `primary` rule (Decision 34): a fact the call left `primary` that no live
- *  affirmed claim at `probable` or better covers. Warns until Stage 1c. */
+ *  affirmed claim at `probable` or better covers. Refuses or warns by its mode. */
 function primaryRuleOutcome(beforeTree: SimplifiedGedcomX, afterTree: SimplifiedGedcomX, research: any): { errors: string[]; warnings: string[] } {
   const mode = ruleMode("primary-claimed");
   const out = { errors: [] as string[], warnings: [] as string[] };

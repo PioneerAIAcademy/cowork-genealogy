@@ -14499,7 +14499,7 @@ export async function researchAppend(
 
     // #3032 Stage 1b: the claim rules, once per batch against the final in-batch
     // summaries, so a later op that revises a disproved claim or adds the Couple
-    // claim is seen. Warn mode until Stage 1c.
+    // claim is seen. A rule in refuse mode refuses the whole batch.
     const claimRules = claimRuleOutcome(ops, applied, research, beforeResearch, beforeTree);
     if (claimRules.errors.length > 0) return fail(claimRules.errors);
 

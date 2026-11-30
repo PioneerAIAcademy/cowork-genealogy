@@ -2,15 +2,18 @@
 // Stage 1b) over every committed e2e final project: how often a completed run
 // would have warned on completion, and why.
 //
-//   npx tsx dev/replay-owed-findings.ts [--verbose]
+//   npx tsx dev/replay-owed-findings.ts [--since <iso>] [--verbose]
 //
+// --since keeps only runs whose run-<ts> (UTC) is on or after that instant, so
+// encode's fire rate can be read over post-Stage-1b runs alone.
 // Reports, over runs whose final research says project.status "completed":
 //   - how many carry a blocking item (conclude, hypothesis), by kind;
 //   - encode's fire rate over the runs whose summaries carry claims, and how many
 //     of those encode items sit on a question already resolved (a join miss there
 //     sends the router back to proof-conclusion for a finished question);
 //   - the advisory kinds, for scale.
-// Exit is always 0: a rate for a human to read, not a gate.
+// Exit is always 0: a rate for a human to read, not a gate (2 on an unreadable
+// --since).
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -19,8 +22,22 @@ import { owedFindings } from "../src/utils/owed-findings.js";
 const repo = join(import.meta.dirname, "..", "..", "..", "..");
 const root = join(repo, "eval", "runlogs", "e2e");
 const verbose = process.argv.includes("--verbose");
+const sinceAt = process.argv.indexOf("--since");
+const sinceRaw = sinceAt === -1 ? undefined : process.argv[sinceAt + 1];
+const since = sinceAt === -1 ? -Infinity : sinceRaw === undefined ? NaN : Date.parse(sinceRaw);
+if (Number.isNaN(since)) {
+  console.error(`--since: not an ISO date-time: ${JSON.stringify(sinceRaw)} (e.g. 2026-11-30T15:27Z)`);
+  process.exit(2);
+}
+
+/** A run stem's UTC start, from its run-YYYY-MM-DD_HH-MM-SS name, or NaN. */
+function runTime(stem: string): number {
+  const m = /^run-(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})$/.exec(stem);
+  return m ? Date.parse(`${m[1]}T${m[2]}:${m[3]}:${m[4]}Z`) : NaN;
+}
 
 let finals = 0;
+let beforeSince = 0;
 let completed = 0;
 let withBlocking = 0;
 let withClaims = 0;
@@ -39,8 +56,12 @@ for (const slug of readdirSync(root).sort()) {
     continue;
   }
   for (const f of files.filter((x) => x.endsWith(".final-research.json")).sort()) {
-    finals++;
     const stem = f.slice(0, -".final-research.json".length);
+    if (sinceAt !== -1 && !(runTime(stem) >= since)) {
+      beforeSince++;
+      continue;
+    }
+    finals++;
     const research = JSON.parse(readFileSync(join(dir, f), "utf-8"));
     if (research?.project?.status !== "completed") continue;
     completed++;
@@ -70,6 +91,7 @@ for (const slug of readdirSync(root).sort()) {
 }
 
 const fmt = (m: Map<string, number>) => [...m].map(([k, v]) => `${k} ${v}`).join(", ") || "none";
+if (sinceAt !== -1) console.log(`since ${new Date(since).toISOString()}: ${beforeSince} earlier final project(s) skipped`);
 console.log(`final projects: ${finals}; completed: ${completed}`);
 console.log(`completed runs carrying a blocking item: ${withBlocking} of ${completed} (${fmt(blockingByKind)})`);
 console.log(`completed runs whose summaries carry claims: ${withClaims}; with an encode item: ${encodeRuns}; encode items: ${encodeItems}, ${encodeOnResolved} on a resolved question`);

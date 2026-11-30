@@ -2736,16 +2736,18 @@ puts it there. Rejected: a body line telling the agent to escape quotes, which a
 cheaper model follows less often; and a repair step in the engine, which never sees a
 call Claude Code refused.
 
-### 5.15 The claim rules (warn mode until Stage 1c)
+### 5.15 The claim rules
 
 Rules 1, 2 and 4-12 of `docs/plan/conclusion-tree.md` § "Stage 1b". Each is decided from the
 documents alone, lives in `src/validation/claim-rules.ts`, and reads which tree object a claim is about through
-`src/utils/claim-join.ts` (Decision 31's one join). Each is staged in `src/validation/rule-modes.ts` at `"warn"`: a
-finding comes back as a warning prefixed `Will be refused: proof_summaries <id>: `, and nothing is refused until a
-rule's line there flips to `"refuse"` (Stage 1c), when the same finding refuses the whole batch.
+`src/utils/claim-join.ts` (Decision 31's one join). Each is staged in `src/validation/rule-modes.ts` at `"refuse"`: a
+finding refuses the whole batch, nothing is written, and the error reads `proof_summaries <id>: <finding>`. A rule
+whose line there reads `"warn"` writes instead, and its finding comes back as a warning prefixed
+`Will be refused: proof_summaries <id>: `.
 
 **When they run.** Once per call, after every op has applied and the batch's other refusals have run, before
-anything is written: for each summary an op appended or whose `tier`, `claims` or `supporting_assertion_ids` it set
+the document is validated or anything is written, so a claim-rule refusal comes back before a schema error in the
+same op: for each summary an op appended or whose `tier`, `claims` or `supporting_assertion_ids` it set
 (a narrative-only edit of a legacy summary never runs them), and, for rule 11, each question an op set
 `status: "resolved"` or `resolved: true`. They read the final in-batch summaries (so a later op that adds a Couple
 claim or revises a disproved one is seen), the pre-call assertions and links (a batch may not supply a link and

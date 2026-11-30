@@ -1,7 +1,7 @@
 // The claim rules of issue #3032 Stage 1b (docs/plan/conclusion-tree.md,
 // "research_append preconditions", rules 1, 2 and 4-12). Each is decided from
-// the documents alone. They land in warn mode (rule-modes.ts) and refuse from
-// Stage 1c. Rule 3, the disproof floor, shipped refusing in Stage 1a.
+// the documents alone. Each refuses or warns by its mode in rule-modes.ts. Rule 3,
+// the disproof floor, refuses outright.
 //
 // Read discipline, as every proof gate in research_append: assertions and
 // person_evidence come from the PRE-CALL research (a batch may not supply a link

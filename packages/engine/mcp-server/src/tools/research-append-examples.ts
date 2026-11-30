@@ -185,7 +185,7 @@ const EXAMPLES: Record<string, string> = {
   // match it.
   //
   // It carries a claim: a summary at possible or better states the object it
-  // concludes (issue #3032 Decision 27); research_append's claim rules warn on
+  // concludes (issue #3032 Decision 27); research_append's claim rules refuse
   // one without.
   //
   // `shortfall` is "ceiling" here and not "gap" because this example's own

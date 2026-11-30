@@ -264,6 +264,19 @@ function liveLinks(...assertionIds: string[]): Record<string, unknown>[] {
   }));
 }
 
+/** A claim the claim rules accept at `tier`: a Birth fact on `personId`, citing
+ *  `assertionId`, which the fixture links to that person (rule 7). A summary at
+ *  possible or better carries one (rule 5), so a test about another rule gives
+ *  its summary this one. */
+function groundedClaim(tier: string, assertionId = "a_001", personId = "I1"): Record<string, unknown> {
+  return {
+    claim: "birth",
+    proof_tier: tier,
+    supporting_assertion_ids: [assertionId],
+    fact: { subject: personId, fact_type: "Birth" },
+  };
+}
+
 /** Record the `same_person` score that #1731 step 3 now requires.
  *
  *  A `person_evidence` append for a REACHABLE persona is refused without one,
@@ -4513,7 +4526,8 @@ describe("research_append (Phase 3)", () => {
       const research = phase3Research();
       research.person_evidence = [];
       await writeProject(research);
-      const r = await appendSummary(summaryWith("not_proved", [{ ...nameClaim("name", "probable", "gap"), polarity: "denied" }]));
+      // At possible: a denial at probable or better must be grounded (rule 7), and nothing here is linked.
+      const r = await appendSummary(summaryWith("not_proved", [{ ...nameClaim("name", "possible", "gap"), polarity: "denied" }]));
       expect(errorsOf(r) ?? []).toEqual([]);
     });
 
@@ -4559,19 +4573,21 @@ describe("research_append (Phase 3)", () => {
       ...extra,
     });
     const linked = () => phase3Research();
+    // At possible or better a summary with no claims is refused by rule 5 before the
+    // document is validated, so the shapes of "none" are shown at not_proved.
 
     it("an append with claims: null is refused, nothing is written, and the error says to omit it", async () => {
       await writeProject(linked());
       const before = await readFile(join(dir, "research.json"), "utf-8");
       const r = await researchAppend({
-        projectPath: dir, section: "proof_summaries", op: "append", entry: summary({ claims: null }),
+        projectPath: dir, section: "proof_summaries", op: "append", entry: summary({ tier: "not_proved", claims: null }),
       } as never);
       expect(r.ok).toBe(false);
       expect((errorsOf(r) ?? []).join("\n")).toContain("'claims' is null — omit the field");
       expect(await readFile(join(dir, "research.json"), "utf-8")).toBe(before);
 
       const omitted = await researchAppend({
-        projectPath: dir, section: "proof_summaries", op: "append", entry: summary({}),
+        projectPath: dir, section: "proof_summaries", op: "append", entry: summary({ tier: "not_proved" }),
       } as never);
       expect(errorsOf(omitted) ?? []).toEqual([]);
       expect(omitted.ok).toBe(true);
@@ -4591,7 +4607,7 @@ describe("research_append (Phase 3)", () => {
 
     it("an update with claims: [] clears the claims of a summary that holds them", async () => {
       const research = linked();
-      research.proof_summaries.push({ id: "ps_001", ...summary({ claims: [nameClaim] }) });
+      research.proof_summaries.push({ id: "ps_001", ...summary({ tier: "not_proved", claims: [nameClaim] }) });
       await writeProject(research);
       const r = await researchAppend({
         projectPath: dir, section: "proof_summaries", op: "update", entryId: "ps_001", fields: { claims: [] },
@@ -4621,6 +4637,7 @@ describe("research_append (Phase 3)", () => {
           resolved_conflict_ids: [],
           exhaustive_search_summary: "Searched census + vitals",
           narrative_markdown: "## Conclusion\n...",
+          claims: [groundedClaim(tier)],
         },
       } as never);
 
@@ -4800,6 +4817,7 @@ describe("research_append (Phase 3)", () => {
           resolved_conflict_ids: [],
           exhaustive_search_summary: "s",
           narrative_markdown: "## C\n...",
+          claims: [groundedClaim("probable")],
         },
       } as never);
       expect(r.ok).toBe(false);
@@ -4818,6 +4836,12 @@ describe("research_append (Phase 3)", () => {
     const treeWithParent = {
       ...baseTree,
       persons: [...baseTree.persons, { id: "I2", gender: "Male", names: [{ id: "N2", given: "Jim", surname: "Smith" }] }],
+    };
+    // a_001 is linked to I2 as well, so the parentage claim is grounded (rule 7).
+    const linkedToBoth = () => {
+      const r = phase3Research();
+      r.person_evidence.push({ ...liveLinks("a_001")[0], id: "pe_002", person_id: "I2" });
+      return r;
     };
     const relationshipClaim = (proofTier = "probable") => ({
       claim: "parentage",
@@ -4849,7 +4873,7 @@ describe("research_append (Phase 3)", () => {
         },
       } as never);
     const refusal = async (claims: unknown[], tier?: string) => {
-      await writeProject(undefined, treeWithParent);
+      await writeProject(linkedToBoth(), treeWithParent);
       const before = await readFile(join(dir, "research.json"), "utf-8");
       const r = await appendWith(claims, tier);
       expect(r.ok).toBe(false);
@@ -4866,7 +4890,7 @@ describe("research_append (Phase 3)", () => {
     });
 
     it("a fact claim is accepted, and is persisted with its claims", async () => {
-      await writeProject(undefined, treeWithParent);
+      await writeProject(linkedToBoth(), treeWithParent);
       const claims = [relationshipClaim(), factClaim({ fact: { subject: "I1", fact_type: "Birth", place: "Boston" } })];
       const r = await appendWith(claims, "probable");
       expect(errorsOf(r) ?? []).toEqual([]);
@@ -4920,7 +4944,7 @@ describe("research_append (Phase 3)", () => {
     );
 
     it("a valid relationship claim is still accepted, and is persisted with its claims", async () => {
-      await writeProject(undefined, treeWithParent);
+      await writeProject(linkedToBoth(), treeWithParent);
       const r = await appendWith([relationshipClaim("probable")], "probable");
       expect(errorsOf(r) ?? []).toEqual([]);
       expect(r.ok).toBe(true);
@@ -4947,15 +4971,16 @@ describe("research_append (Phase 3)", () => {
       r.assertions.push(pageReading(more));
       return r;
     };
-    const proof = (narrative: string, tier = "probable") => ({
+    const proof = (narrative: string, tier = "probable", cited = ["a_001"]) => ({
       question_id: "q_001",
       tier,
       vehicle: "summary",
       shortfall: tier === "not_proved" ? "gap" : "gap",
-      supporting_assertion_ids: ["a_001"],
+      supporting_assertion_ids: cited,
       resolved_conflict_ids: [],
       exhaustive_search_summary: "Searched census + vitals",
       narrative_markdown: narrative,
+      claims: [groundedClaim(tier, cited[0])],
     });
     const appendProof = (narrative: string, tier?: string) =>
       researchAppend({ projectPath: dir, section: "proof_summaries", op: "append", entry: proof(narrative, tier) } as never);
@@ -5011,7 +5036,7 @@ describe("research_append (Phase 3)", () => {
       await writeProject(withResearcherReading());
       const r = await researchAppend({
         projectPath: dir, section: "proof_summaries", op: "append",
-        entry: { ...proof("John was born in 1851, as the researcher reads the page."), supporting_assertion_ids: ["a_051"] },
+        entry: proof("John was born in 1851, as the researcher reads the page.", "probable", ["a_051"]),
       } as never);
       expect((errorsOf(r) ?? []).join(" ")).not.toMatch(/reads differently/);
     });
@@ -5030,7 +5055,7 @@ describe("research_append (Phase 3)", () => {
       r0.person_evidence = liveLinks("a_060");
       await writeProject(r0);
       const r = await researchAppend({
-        projectPath: dir, section: "proof_summaries", op: "append", entry: { ...proof("Born 1850."), supporting_assertion_ids: ["a_060"] },
+        projectPath: dir, section: "proof_summaries", op: "append", entry: proof("Born 1850.", "probable", ["a_060"]),
       } as never);
       expect((errorsOf(r) ?? []).join(" ")).toMatch(RULE);
     });
@@ -5083,6 +5108,7 @@ describe("research_append (Phase 3)", () => {
       resolved_conflict_ids: [],
       exhaustive_search_summary: "Searched census + vitals",
       narrative_markdown: narrative,
+      claims: [groundedClaim("probable")],
     });
     const appendNarrative = (vehicle: string, narrative: string) =>
       researchAppend({
@@ -5262,7 +5288,7 @@ describe("research_append (Phase 3)", () => {
 
       it("an unrelated edit to a summary already over budget is silent", async () => {
         await writeProject(seeded());
-        for (const fields of [{ exhaustive_search_summary: "Searched census, vitals, wills" }, { shortfall: "ceiling" }, { tier: "possible" }]) {
+        for (const fields of [{ exhaustive_search_summary: "Searched census, vitals, wills" }, { shortfall: "ceiling" }, { tier: "possible", claims: [groundedClaim("possible")] }]) {
           const r = await update(fields);
           expect(errorsOf(r) ?? [], JSON.stringify(fields)).toEqual([]);
           expect(budgetWarning(r), JSON.stringify(fields)).toEqual([]);
@@ -5308,6 +5334,7 @@ describe("research_append (Phase 3)", () => {
       resolved_conflict_ids: [],
       exhaustive_search_summary: "Searched census + vitals",
       narrative_markdown: narrative,
+      claims: [groundedClaim("probable")],
     });
     const append = (narrative: unknown) =>
       researchAppend({ projectPath: dir, section: "proof_summaries", op: "append", entry: entry(narrative) } as never);
@@ -5434,6 +5461,7 @@ describe("research_append (Phase 3)", () => {
         resolved_conflict_ids: [],
         exhaustive_search_summary: "Searched census + vitals",
         narrative_markdown: "## Conclusion\n...",
+        claims: [groundedClaim("probable")],
       },
     });
     expect(r.ok && singleOk(r).entryId).toBe("ps_001");
@@ -5445,6 +5473,7 @@ describe("research_append (Phase 3)", () => {
       question_id: "q_001", tier, vehicle: "summary", shortfall: "gap",
       supporting_assertion_ids: supporting, resolved_conflict_ids: [],
       exhaustive_search_summary: "census", narrative_markdown: "## C\n...",
+      claims: [groundedClaim(tier, supporting[0])],
     });
     const unlinked = () => {
       const r = phase3Research();
@@ -5537,6 +5566,7 @@ describe("research_append (Phase 3)", () => {
       question_id: "q_001", tier, vehicle: "summary", shortfall: "gap",
       supporting_assertion_ids: supporting, resolved_conflict_ids: [],
       exhaustive_search_summary: "census", narrative_markdown: "## C\n...",
+      claims: [groundedClaim(tier, supporting[0])],
     });
     const project = async (assertions: Record<string, unknown>[], linkedIds: string[] = []) => {
       const state = phase3Research();
@@ -5816,6 +5846,7 @@ describe("research_append (Phase 3)", () => {
             resolved_conflict_ids: [],
             exhaustive_search_summary: "Searched census + vitals",
             narrative_markdown: "## Conclusion\n...",
+            claims: [groundedClaim("probable")],
           },
         },
         {
@@ -6280,6 +6311,7 @@ describe("research_append (Phase 3)", () => {
       resolved_conflict_ids: [],
       exhaustive_search_summary: "census + vitals",
       narrative_markdown: "## Conclusion\n...",
+      claims: supporting.length > 0 ? [groundedClaim(tier, supporting[0])] : [],
     });
 
     it.each(["possible", "probable"])(
@@ -6491,6 +6523,7 @@ describe("research_append (Phase 3)", () => {
         entryId: "ps_001",
         fields: {
           tier: "not_proved",
+          claims: [groundedClaim("not_proved", "a_004")],
           narrative_markdown: "## Conclusion\nidentity unsettled",
           exhaustive_search_summary: "census + vitals",
         },
@@ -6632,6 +6665,7 @@ describe("research_append (Phase 3)", () => {
       resolved_conflict_ids: [],
       exhaustive_search_summary: "census",
       narrative_markdown: "## Conclusion\n...",
+      claims: [groundedClaim(tier, "a_004")],
     });
 
     it("refuses a second append, and names the id to update instead", async () => {
@@ -6946,7 +6980,7 @@ describe("research_append (Phase 3)", () => {
 
       it.each([["null", null], ["empty", []]])("treats a %s edits beside an ordinary update as absent", async (_label, edits) => {
         await writeProject(withText(withSearchedSince("2026-10-09T09:00:00Z")));
-        const r = await editPs001(edits, { fields: { tier: "possible" } });
+        const r = await editPs001(edits, { fields: { tier: "possible", claims: [groundedClaim("possible", "a_004")] } });
         expect(r.ok, `refused: ${JSON.stringify((r as any).errors)}`).toBe(true);
         const r2 = await researchAppend({
           projectPath: dir, ops: [{ section: "questions", op: "update", entryId: "q_001", fields: { status: "open" }, edits }],
@@ -7345,6 +7379,7 @@ describe("research_append (Phase 3)", () => {
         resolved_conflict_ids: [],
         exhaustive_search_summary: "Searched census + vitals",
         narrative_markdown: "## Conclusion\n...",
+        claims: [groundedClaim("proved")],
       },
     });
     expect(r.ok && singleOk(r).entryId).toBe("ps_001");
@@ -7943,6 +7978,7 @@ describe("research_append (project singleton section)", () => {
       ...summary(),
       tier: "possible",
       shortfall: "gap",
+      claims: [groundedClaim("possible")],
     };
     const r = await researchAppend({
       projectPath: dir,
@@ -14756,9 +14792,12 @@ describe("research_append — worked examples are themselves valid", () => {
     // A fresh project per case so examples never depend on each other.
     const fixture = exampleFixture();
     // The proof example cites a_013; a proof above not_proved needs one of its
-    // supporting assertions linked. Only here, so the person_evidence example
-    // still appends the project's first link.
-    if (section === "proof_summaries") fixture.person_evidence = liveLinks("a_013");
+    // supporting assertions linked, and its father claim names I2, so a_025 is
+    // linked to I2 (rule 7). Only here, so the person_evidence example still
+    // appends the project's first link.
+    if (section === "proof_summaries") {
+      fixture.person_evidence = [...liveLinks("a_013"), { ...liveLinks("a_025")[0], id: "pe_002", person_id: "I2" }];
+    }
     // Step mode's gate (E) refuses a new question while another is still open,
     // and the fixture seeds q_002/q_003 open as foreign keys the other examples
     // reference. Only the `questions` example appends one, so only it needs them
@@ -18556,6 +18595,7 @@ describe("research_append — a conflict resolved in prose must reach conflicts[
     resolved_conflict_ids,
     exhaustive_search_summary: "census and vital records",
     narrative_markdown: "## Conclusion\n...",
+    claims: [groundedClaim("probable", "a_004")],
   });
 
   const resolvedConflict = {
@@ -18698,7 +18738,7 @@ describe("research_append — a conflict resolved in prose must reach conflicts[
       projectPath: dir,
       section: "proof_summaries",
       op: "append",
-      entry: { ...summary(), tier: "not_proved" },
+      entry: { ...summary(), tier: "not_proved", claims: [groundedClaim("not_proved", "a_004")] },
     });
     expect(r.ok, JSON.stringify(errorsOf(r))).toBe(true);
   });
