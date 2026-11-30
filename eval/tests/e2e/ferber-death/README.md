@@ -21,8 +21,11 @@ in Ohio; died 11 March 1903 in Cincinnati, Hamilton County, Ohio.
 Retained as search anchors: his parents Gerhard Ferber and Eva
 (Engermann) Ferber; his wife Emma Becker; his son Charles Hubert
 Ferber; his 1890 marriage record; the 1870 and 1900 censuses; and the
-Cincinnati city-directory entries (which place him alive in the city
-through the early 1900s). His birth fact (December 1869) is retained.
+Cincinnati city-directory entries. His own facts stop at 1900: the
+1904–1910 directory entries ("Entry for Emma Ferber and Wm") name "Wm"
+only as Emma's spouse, with no facts of his own, so they do not place
+him alive after his 1903 death. His birth fact (December 1869) is
+retained.
 
 ## Expected difficulty
 
