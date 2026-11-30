@@ -477,6 +477,20 @@ describe("wikiPlacePageTool — a sub-national home page (issue #2486 item B)", 
     );
   });
 
+  it("a Places outage on a county is a fault, not a routine answer (#4865)", async () => {
+    mockGetPlaceById.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
+    mockStandardPlaceToPlaceId.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
+    mockFetch.mockResolvedValueOnce(searchResponse(["Schuylkill County, Pennsylvania Genealogy"]));
+
+    const fault = await wikiPlacePageTool({ standardPlace: SCHUYLKILL, section: "home" }, LOCAL).catch(
+      (e: unknown) => e,
+    );
+    expect(fault).toBeInstanceOf(Error);
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    expect((fault as Error).message).toMatch(/503/);
+    expect(mockStandardPlaceToPlaceId).toHaveBeenCalledWith(SCHUYLKILL, {}, { raiseFault: true });
+  });
+
   it("keeps diacritics in the slug", async () => {
     mockGetPlaceById.mockResolvedValueOnce(placeOfType("Lutheran Parish"));
     mockFetch

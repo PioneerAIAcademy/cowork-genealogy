@@ -193,7 +193,7 @@ async function homeByTitle(
   let placeType: Promise<string | null> | undefined;
   let placeNames: Promise<string[]> | undefined;
   const namesOf = () =>
-    (placeNames ??= standardPlaceToPlaceId(standardPlace).then((id) =>
+    (placeNames ??= standardPlaceToPlaceId(standardPlace, {}, { raiseFault: true }).then((id) =>
       id ? getPlaceCandidateNames(id, {}, { anyLanguage: true }) : [],
     ));
   const tryLeaf = async (leaf: string): Promise<WikiPlacePageResult | null> => {
