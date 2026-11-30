@@ -5,7 +5,7 @@ import { join } from "path";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { tmpdir } from "os";
-import { familySearchCollectionIdOf, researchLogAppend, unescapeJsonNotes } from "../../src/tools/research-log-append.js";
+import { dropLeakedJsonTail, familySearchCollectionIdOf, researchLogAppend, unescapeJsonNotes } from "../../src/tools/research-log-append.js";
 import { markFsRefusal } from "../../src/utils/fs-budget.js";
 import type { CollectionCounts } from "../../src/types/collection.js";
 import { stageSearchResults, STAGING_SUBDIR } from "../../src/utils/results-staging.js";
@@ -3224,6 +3224,90 @@ describe("research_log_append — wholly JSON-escaped notes are decoded (#3414)"
     const r = await append(note);
     expect(r.ok).toBe(true);
     expect(await storedNotes()).toEqual([note]);
+  });
+
+  describe("dropLeakedJsonTail", () => {
+    it.each([
+      ['a `","` after the hedge (survey-surname d1)', `${TABLE}\n${HEDGE}","`, `${TABLE}\n${HEDGE}`],
+      ['a `">` after the hedge', `${TABLE}\n${HEDGE}">`, `${TABLE}\n${HEDGE}`],
+      ['a `"}`', 'Image: https://www.familysearch.org/ark:/61903/1:2:M46J-482."}', "Image: https://www.familysearch.org/ark:/61903/1:2:M46J-482."],
+      ['a `"}]`', 'Nothing found."}]', "Nothing found."],
+      ['a `"},`', 'Nothing found."},', "Nothing found."],
+      ['a `",`', 'Nothing found.",', "Nothing found."],
+      ['a `", "` with spaces', 'Nothing found.", "', "Nothing found."],
+      ["the closing quote after a full stop", 'Full-text search or image browsing required."', "Full-text search or image browsing required."],
+      ["the closing quote after a full stop, then a newline", 'Full-text search required."\n', "Full-text search required."],
+      ["a leak followed by whitespace and a newline", `Nothing found.","  \n`, "Nothing found."],
+      ["whitespace between the text and the leak", 'Nothing found. ","', "Nothing found."],
+      ['a table whose quotes are paired', `| John "Jack" Smith |\n${HEDGE}","`, `| John "Jack" Smith |\n${HEDGE}`],
+      ["two quotes with a backslash before each", String.raw`said \"no\"` + '.","', String.raw`said \"no\".`],
+      // The trade: one stray quote before a quoted closing sentence makes the count even.
+      ["a closing quote after an inch mark earlier in the note (known trade)", 'Height 5 ft 11". The register reads "born at Leeds."', 'Height 5 ft 11". The register reads "born at Leeds.'],
+    ])("drops %s", (_label, input, want) => {
+      expect(dropLeakedJsonTail(input)).toBe(want);
+    });
+
+    it.each([
+      ["an inch mark", 'Edmund Dixon, height recorded as 5 ft 11"'],
+      ["a quote the note opened, after a full stop", 'The record does not supply a locality more specific than "Prussia."'],
+      ["a quote the note opened, then a comma", 'He was known as "Jack",'],
+      ['a quote the note opened, then `">`', 'See <a href="https://x.org">'],
+      ['a bracket after a quote', 'Surname indexed as [sic "Dixen"]'],
+      ["a quote after a letter", "Image saved as images/scan.jpg\""],
+      ["a `,\"` with no quote before the comma", 'Nothing found,"'],
+      ["the leak and nothing else", '","'],
+      ["one quote with a backslash before it, then the leak", String.raw`said \"no` + '.","'],
+      ["a `\",\"` in the middle", 'The index splits on "," between names, then stops.'],
+      ["no quote at all", "Amos Whitfield, b. 1817, Georgia."],
+      ["the empty string", ""],
+    ])("leaves %s unchanged", (_label, input) => {
+      expect(dropLeakedJsonTail(input)).toBe(input);
+    });
+
+    it("passes null and undefined through", () => {
+      expect(dropLeakedJsonTail(null)).toBeNull();
+      expect(dropLeakedJsonTail(undefined)).toBeUndefined();
+    });
+  });
+
+  it('stores the table without the leaked `","` after the hedge, from a single call', async () => {
+    const r = await append(`${TABLE}\n${HEDGE}","`);
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${TABLE}\n${HEDGE}`]);
+  });
+
+  it('stores the table without the leaked `">` after the hedge, from a single call', async () => {
+    const r = await append(`${TABLE}\n${HEDGE}">`);
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${TABLE}\n${HEDGE}`]);
+  });
+
+  it("drops each op's leaked tail in a batch, and leaves an inch mark", async () => {
+    const op = (notes: string) => ({
+      tool: "record_search",
+      query: { surname: "Whitfield" },
+      outcome: "positive",
+      resultsExamined: 2,
+      notes,
+    });
+    const r = await researchLogAppend({
+      projectPath: dir,
+      ops: [op('Plain note."}'), op('Edmund Dixon, height 5 ft 11"')],
+    });
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual(["Plain note.", 'Edmund Dixon, height 5 ft 11"']);
+  });
+
+  it('decodes a JSON-escaped table and drops its leaked `","`', async () => {
+    const r = await append(escaped(`${TABLE}\n${HEDGE}`) + '","');
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${TABLE}\n${HEDGE}`]);
+  });
+
+  it('decodes a JSON-escaped table whose `","` was escaped with it, then drops it', async () => {
+    const r = await append(escaped(`${TABLE}\n${HEDGE}","`));
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${TABLE}\n${HEDGE}`]);
   });
 });
 

@@ -2666,6 +2666,35 @@ export function unescapeJsonNotes(notes: string | null | undefined): string | nu
   return out;
 }
 
+/** A closing quote, then JSON or tag structure: `","`, `",`, `"}`, `"}]`, `">`. */
+const LEAKED_JSON_TAIL = /"\s*[,}>][\s",}\]>]*$/;
+/** A closing quote straight after a full stop: `stated."`. */
+const LEAKED_QUOTE_AFTER_STOP = /(?<=\.)"$/;
+
+/**
+ * Drop the notes string's own closing quote, and anything typed after it, when
+ * the model wrote them into the value: `stated.","` and `stated.">`
+ * (survey-surname on Haiku low, e1486c4db and PR #3953), `relationship."}`,
+ * `required."`. Only when the text before that quote holds an even number of
+ * quotes (a backslash before one does not discount it), so the quote cannot
+ * close one the note opened, and is not blank. A quote after anything but a full stop or a delimiter is kept:
+ * `5 ft 11"` is an inch mark.
+ */
+export function dropLeakedJsonTail(notes: string | null | undefined): string | null | undefined {
+  if (typeof notes !== "string") return notes;
+  const end = notes.trimEnd();
+  const tail = LEAKED_JSON_TAIL.exec(end) ?? LEAKED_QUOTE_AFTER_STOP.exec(end);
+  if (!tail) return notes;
+  const body = end.slice(0, tail.index).trimEnd();
+  if (body === "" || (body.match(/"/g)?.length ?? 0) % 2 !== 0) return notes;
+  return body;
+}
+
+/** Every repair a `notes` value gets before any check reads it. */
+function repairNotes(notes: string | null | undefined): string | null | undefined {
+  return dropLeakedJsonTail(unescapeJsonNotes(notes));
+}
+
 async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
@@ -3012,12 +3041,12 @@ export async function researchLogAppend(
   // Recover a batch `ops` array the model serialized as a JSON string (see
   // coerceJsonArg) before any shape checks.
   input.ops = coerceJsonArg(input.ops) as ResearchLogAppendOp[] | undefined;
-  // Repair JSON-escaped notes before any check reads them, so the gates judge
-  // the text that is stored.
-  input.notes = unescapeJsonNotes(input.notes);
+  // Repair JSON-escaped notes and a leaked closing quote before any check reads
+  // them, so the gates judge the text that is stored.
+  input.notes = repairNotes(input.notes);
   if (Array.isArray(input.ops)) {
     for (const op of input.ops) {
-      if (op && typeof op === "object") op.notes = unescapeJsonNotes(op.notes);
+      if (op && typeof op === "object") op.notes = repairNotes(op.notes);
     }
   }
 
