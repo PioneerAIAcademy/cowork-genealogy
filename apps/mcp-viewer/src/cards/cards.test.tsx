@@ -5,7 +5,8 @@ import { leftoverIds } from '../rules/id-check'
 import { cardView } from './kit/view'
 import { CARDS, cardFor, cardKind } from './registry'
 import { SearchCard } from './SearchCard'
-import { COMPOUND_DOC, FLYNN_DOC, FLYNN_PARENT_CONFLICT, FLYNN_WITH_HYPOTHESES, FLYNN_WITH_STATED_CONFLICT, MCANDREW_DOC, RETIRED_SOURCE, status } from './test-views'
+import { planItemsOf } from '../file/case-model'
+import { COMPOUND_DOC, FLYNN_DOC, FLYNN_PARENT_CONFLICT, FLYNN_WITH_HYPOTHESES, FLYNN_WITH_PLAN, FLYNN_WITH_STATED_CONFLICT, MCANDREW_DOC, RETIRED_PLAN_PLACE, RETIRED_SOURCE, status } from './test-views'
 
 afterEach(cleanup)
 
@@ -300,6 +301,98 @@ describe('the hypothesis card', () => {
     const doc = FLYNN_WITH_HYPOTHESES()
     doc.derived!.questions = [status('q_001', 'critiqued'), status('q_002', 'evidence-gathered', { nextStep: 'hypothesis-tracking: q_002' })]
     expect(drawn(doc, { show: 'hypothesis', questionId: 'q_002' }).text).toContain('Weigh the competing sets of parents.')
+  })
+})
+
+describe('the plan card', () => {
+  const lines = (container: HTMLElement, label: string) => {
+    const point = [...container.querySelectorAll('.point')].find((p) => p.querySelector('dt')?.textContent === label)
+    return point ? [...point.querySelectorAll('li')].map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim()) : []
+  }
+
+  it('names the open searches in sequence order, then counts the rest, the places and the fallbacks', () => {
+    const card = drawn(FLYNN_WITH_PLAN(), { show: 'plan', questionId: 'q_001' })
+    expect(card.title).toBe('Planning the searches')
+    expect(lines(card.container, 'Searches, in order')).toEqual([
+      'Probate, Schuylkill County, Pennsylvania, 1870-1890, FamilySearch',
+      'Church, Schuylkill County, Pennsylvania, 1850-1870, FamilySearch',
+      'Land, Luzerne County, Pennsylvania, 1860-1880, county courthouse',
+      'Newspaper, Pottsville, Schuylkill, Pennsylvania, 1908, Ancestry'
+    ])
+    expect(card.text).toContain('1 more in the case file.')
+    expect(card.text).not.toContain('Cemetery')
+    expect(lines(card.container, 'Places')).toEqual([
+      'Schuylkill County, Pennsylvania',
+      'Luzerne County, Pennsylvania',
+      'Pottsville, Schuylkill, Pennsylvania'
+    ])
+    expect(card.text).toContain('2 more searches wait, each to run only if the search it backs up finds nothing.')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('leaves out the completed searches and a completed fallback', () => {
+    const card = drawn(FLYNN_WITH_PLAN(), { show: 'plan', questionId: 'q_001' })
+    expect(card.text).not.toContain('1860, FamilySearch')
+    expect(card.text).not.toContain('Vital record')
+    expect(card.text).not.toContain('3 more searches wait')
+  })
+
+  it('a superseded plan shows nowhere', () => {
+    const doc = FLYNN_WITH_PLAN()
+    expect(doc.research!.plans!.some((p) => p.status === 'superseded' && p.items[0].jurisdiction === RETIRED_PLAN_PLACE)).toBe(true)
+    const card = drawn(doc, { show: 'plan', questionId: 'q_001' })
+    expect(card.text).not.toContain(RETIRED_PLAN_PLACE)
+    expect(card.text).not.toContain('Military')
+  })
+
+  it('the case file still lists every plan, superseded ones included', () => {
+    const doc = FLYNN_WITH_PLAN()
+    const question = doc.research!.questions!.find((q) => q.id === 'q_001')!
+    expect(planItemsOf(doc.research!, question).map((i) => i.id)).toContain('pli_090')
+    expect(planItemsOf(doc.research!, question, { activeOnly: true }).map((i) => i.id)).not.toContain('pli_090')
+  })
+
+  it('latest on a planned question draws the plan card', () => {
+    expect(drawn(FLYNN_WITH_PLAN(), { show: 'latest', questionId: 'q_001' }).title).toBe('Planning the searches')
+  })
+
+  it('a question with no active plan says so in one line', () => {
+    const card = drawn(FLYNN_WITH_PLAN(), { show: 'plan', questionId: 'q_002' })
+    expect(card.text).toContain('No searches are planned for this question.')
+    expect(card.text).not.toContain('Searches, in order')
+    expect(card.text).not.toContain('Fallbacks')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('an active plan with nothing left to run says so, and still counts the fallbacks waiting', () => {
+    const doc = FLYNN_WITH_PLAN()
+    for (const item of doc.research!.plans!.find((p) => p.id === 'pl_002')!.items) {
+      if (!item.fallback_for) item.status = 'completed'
+    }
+    const card = drawn(doc, { show: 'plan', questionId: 'q_001' })
+    expect(card.text).toContain('Every planned search has run.')
+    expect(card.text).not.toContain('Places')
+    expect(card.text).toContain('2 more searches wait')
+    for (const item of doc.research!.plans!.find((p) => p.id === 'pl_002')!.items) item.status = 'completed'
+    cleanup()
+    const none = drawn(doc, { show: 'plan', questionId: 'q_001' })
+    expect(none.text).toContain('Every planned search has run.')
+    expect(none.text).not.toContain('Fallbacks')
+    expect(leftoverIds(none.text)).toEqual([])
+  })
+
+  it('one fallback reads in the singular, and one place as Where', () => {
+    const doc = FLYNN_WITH_PLAN()
+    const plan = doc.research!.plans!.find((p) => p.id === 'pl_002')!
+    plan.items = plan.items.filter((i) => ['pli_004', 'pli_010', 'pli_014'].includes(i.id)) as typeof plan.items
+    const card = drawn(doc, { show: 'plan', questionId: 'q_001' })
+    expect(card.text).toContain('1 more search waits, to run only if the search it backs up finds nothing.')
+    expect(lines(card.container, 'Where')).toEqual(['Schuylkill County, Pennsylvania'])
+    expect(card.text).not.toContain('more in the case file')
+  })
+
+  it('names the next step in words', () => {
+    expect(drawn(FLYNN_WITH_PLAN(), { show: 'plan', questionId: 'q_001' }).text).toContain("Search FamilySearch's records.")
   })
 })
 

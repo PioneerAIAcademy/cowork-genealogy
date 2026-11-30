@@ -50,9 +50,11 @@ export function currentQuestion(research: ResearchDocument, questionId: unknown)
 
 export type CardKind = Exclude<Show, 'latest' | 'file'>
 
-/** The card `latest` shows, from the current question's state. Planned shows setup until the plan card. */
+/** The card `latest` shows, from the current question's state. */
 export function latestKind(status: DerivedQuestion | null): CardKind {
   switch (status?.state) {
+    case 'planned':
+      return 'plan'
     case 'searching':
       return 'search'
     case 'evidence-gathered':

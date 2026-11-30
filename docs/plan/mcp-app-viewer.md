@@ -633,8 +633,8 @@ project.
 
 Built on the tool server after the fold, on Postgres and MinIO behind sign-in.
 
-- The **setup, search and conclusion cards**, plus `latest`; until the plan card,
-  planned shows setup. Evidence-gathered shows the link card (M2, issue #4573). The conclusion card's action is
+- The **setup, search and conclusion cards**, plus `latest`. Planned shows the plan
+  card (M2). Evidence-gathered shows the link card (M2, issue #4573). The conclusion card's action is
   "Open the case file". It gains "Compare with FamilySearch" in M3, as one line that
   opens that page, and `latest` shows the same line under whatever card it draws: "This
   research found 2 new relatives and 3 new facts that aren't on FamilySearch yet", each

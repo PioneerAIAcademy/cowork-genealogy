@@ -315,9 +315,11 @@ export function hypothesesOf(research: ResearchDocument, question: Question): Hy
   return list(research.hypotheses).filter((h) => strings(h.related_question_ids).includes(question.id))
 }
 
-export function planItemsOf(research: ResearchDocument, question: Question): PlanItem[] {
+/** A question's plan items in `sequence` order, across every plan; `activeOnly` keeps the
+ *  `status: "active"` plan's alone (a plan is retired by its status, not `superseded_by`). */
+export function planItemsOf(research: ResearchDocument, question: Question, { activeOnly = false } = {}): PlanItem[] {
   return list(research.plans)
-    .filter((p) => p.question_id === question.id)
+    .filter((p) => p.question_id === question.id && (!activeOnly || p.status === 'active'))
     .flatMap((p) => list(p.items as unknown as PlanItem[]))
     .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
 }

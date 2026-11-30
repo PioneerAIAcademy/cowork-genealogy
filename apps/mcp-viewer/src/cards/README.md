@@ -42,4 +42,6 @@ make viewer PROJECT=releases/mcp-viewer-sweep/projects/<end state>
 - `make viewer PROJECT=<folder>` shows it, and the PR carries a screenshot in light and in
   dark;
 - the id check (`leftoverIds`) passes on its rendered text in its tests;
-- no retired row (`superseded_by` set) shows on it: plant one in its test.
+- no retired row (`superseded_by` set) shows on it: plant one in its test;
+- no row retired by its status rather than `superseded_by` (a `superseded` plan) shows on
+  it either: plant one beside the live one.

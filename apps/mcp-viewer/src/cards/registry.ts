@@ -3,6 +3,7 @@ import { ConclusionCard } from './ConclusionCard'
 import { HypothesisCard } from './HypothesisCard'
 import { latestKind, type CardKind, type CardView } from './kit/view'
 import { LinkCard } from './LinkCard'
+import { PlanCard } from './PlanCard'
 import { SearchCard } from './SearchCard'
 import { SetupCard } from './SetupCard'
 
@@ -19,6 +20,7 @@ export interface CardProps {
 /** The built step cards. A new card's PR adds its entry here; until then its step draws `latest`. */
 export const CARDS: Partial<Record<CardKind, ComponentType<CardProps>>> = {
   setup: SetupCard,
+  plan: PlanCard,
   search: SearchCard,
   link: LinkCard,
   hypothesis: HypothesisCard,
