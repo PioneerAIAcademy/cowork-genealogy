@@ -447,6 +447,7 @@ it searches (`applyAltNameAutoPair`), so a log naming that half is true.
 | an `external_site` op's `urlGenerated` names a collection whose key is not in `external-collections.json`, and either the url is not in the log or the op opens a new hand-off (`partial`, `captureReceived: false`) | input error, raised in the preflight pass so a batch names every refused op; write nothing. The message names the fix: a site-wide search, a stored url from `research_query`, or — with nothing stored or the file unreadable — `external_links_search` first |
 | `notes` (single-entry, or any op's) arrives JSON-escaped: no real newline once leading and trailing whitespace is ignored, at least two literal `\n`, and at least one literal `\n` that opens a table row (`\|`) or heading (`#`) | decoded, then handled as if sent decoded, with no warning. It decodes only `\n \r \t \" \\ \/ \uXXXX`; any other backslash (`\|`, `\*`, `\'`) is kept as sent. A second pass runs if the result still looks escaped, and no more than two. A trailing `"` is dropped first when it is the only unescaped quote in the note, since it is the escaped string's own closing quote. The decode runs before every precondition and before persistence, so the census check (§8.2) and validation judge the stored text. `unescapeJsonNotes` |
 | `notes` (single-entry, or any op's) ends in a full stop, optional whitespace, a `"`, then nothing but `"`, `,`, `}`, `]`, `>` and whitespace, and the text up to that full stop holds an even number of the double quotation marks that pair with the straight one (`"`, `“`, `”`, `„`, `‟`; a backslash before one does not discount it; guillemets, which pair only with each other and double as separators, single marks and primes are not counted) | everything after the full stop is dropped, then handled as if sent so, with no warning. It is the model writing the JSON string's own closing quote, and what follows it, into the value: survey-surname's table on Haiku low ended `stated.","` and, once before, `stated.">`, which fails its suite's check that the table ends with the hedge, and other agents' logged notes end `required."` or `relationship."}`. The even count keeps a quote the note opened (`than "Prussia."`, `reads “born at Leeds."`, `reads „born at Leeds."`); a quote after anything but a full stop is kept (`5 ft 11"`, `5 ft 11",`, `{"surname":"Smith"}`, `[sic "Dixen"]`). The cost: an odd number of stray counted marks earlier in the note (an inch mark, a ditto written `"` or `„`) makes a quoted closing sentence lose its closing quote and keeps a real leak in place, and a quotation opened with a guillemet and closed with a straight quote loses its closing quote. It runs after the JSON-escape decode above, so a leak escaped with the table is dropped too, and before every precondition. `dropLeakedJsonTail` |
+| `notes` (single-entry, or any op's) holds a markdown table written with no rule row: a block of two or more consecutive rows of two or more pipe-separated cells (outer pipes optional; a list item, a blockquote, a heading, indented code and any line between two code-fence lines (` ``` ` or `~~~`, toggled on and off) are not rows), no rule row anywhere in it, a second row no wider than the first, and both rows starting with a pipe or neither | a rule row, `| --- |` for each cell of the first row, indented and line-ended like it, is inserted after the first row, then handled as if sent so, with no warning. survey-surname wrote its six-column header straight onto the data rows on Haiku low and, once, on medium, which renders as text and fails its suite's check that each table has a header over a rule row. The cost: two consecutive plain lines whose pipe counts meet those terms become a two-row table; a pipe caption glued directly onto an unframed table reads as its header; and a malformed rule row (em dashes, `=`, no `-`) stays as a data row under the added one. It runs after the two repairs above and before every precondition. `addMissingTableRule` |
 
 ### 8.1 Non-blocking warnings (never fail the op)
 
@@ -1342,6 +1343,21 @@ logged. The replay over the committed run logs is in
   the empty string. The known costs are pinned (a stray ditto written `"` or `„`, both
   ways; an inch mark before a quoted closing sentence; a guillemet closed by a
   straight quote), and three long delimiter runs are read in linear time.
+- **A table with no rule row (§8)**: a rule row is added under a header written
+  straight onto its rows, framed or unframed, indented (the rule indented the same),
+  starting the note, in each of two tables, in a two-column table, over rows that
+  leave the last cell off, with CRLF line ends, with an escaped pipe in a cell, in
+  d6's two failing notes as logged, under an indented header over unindented rows,
+  under a pipe caption glued onto an unframed table (the known cost), and in a
+  JSON-escaped framed table, and is stored so
+  through a single call. Left unchanged: a table with its rule row (framed,
+  colon-aligned or unframed), a rule row lower down, a one-row block, a wider second
+  row, pipe text on one line or with a wider second line, bullet and numbered items,
+  a blockquoted table with or without its rule row, fenced, indented and
+  tab-indented code, a heading holding a pipe, a prose line glued above a framed
+  table,
+  single-cell rows, no pipe, and the empty string. A long `|-` line is read in linear
+  time.
 - **An image entry with no image call behind it (§8)**: refused, with nothing
   written: an `image_transcribe` entry with no staged ref (singly, in a batch where
   the sibling's staged file is kept, with the ref `null` or `"null"`, under a

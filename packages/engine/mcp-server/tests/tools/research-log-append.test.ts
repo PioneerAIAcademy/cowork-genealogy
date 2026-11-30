@@ -5,7 +5,7 @@ import { join } from "path";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { tmpdir } from "os";
-import { dropLeakedJsonTail, familySearchCollectionIdOf, researchLogAppend, unescapeJsonNotes } from "../../src/tools/research-log-append.js";
+import { addMissingTableRule, dropLeakedJsonTail, familySearchCollectionIdOf, researchLogAppend, unescapeJsonNotes } from "../../src/tools/research-log-append.js";
 import { markFsRefusal } from "../../src/utils/fs-budget.js";
 import type { CollectionCounts } from "../../src/types/collection.js";
 import { stageSearchResults, STAGING_SUBDIR } from "../../src/utils/results-staging.js";
@@ -3310,6 +3310,84 @@ describe("research_log_append — wholly JSON-escaped notes are decoded (#3414)"
       expect(dropLeakedJsonTail(input)).toBe(input);
       expect(Date.now() - started).toBeLessThan(1_000);
     });
+  });
+
+  describe("addMissingTableRule", () => {
+    const HEAD = "| Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out |";
+    const RULE = "| --- | --- | --- | --- | --- | --- |";
+    const ROW_A = "| 1850 | Au Sable, Clinton | Joseph Tollman | Polly; Harvey; Lucinda | ark:/61903/1:2:XTLM-AS1850 | no |";
+    const ROW_B = "| 1850 | Peru, Clinton | Nathan Tollman | Abigail | ark:/61903/1:2:XTLM-PE1850 | no |";
+
+    it.each([
+      ["a header written straight onto its rows (survey-surname d6)", `Tollman, Clinton County, 1850.\n\n${HEAD}\n${ROW_A}\n${ROW_B}\n\n${HEDGE}`, `Tollman, Clinton County, 1850.\n\n${HEAD}\n${RULE}\n${ROW_A}\n${ROW_B}\n\n${HEDGE}`],
+      ["a note that starts with the header", `${HEAD}\n${ROW_A}`, `${HEAD}\n${RULE}\n${ROW_A}`],
+      ["two such tables", `## 1850\n${HEAD}\n${ROW_A}\n\n## 1860\n${HEAD}\n${ROW_B}`, `## 1850\n${HEAD}\n${RULE}\n${ROW_A}\n\n## 1860\n${HEAD}\n${RULE}\n${ROW_B}`],
+      ["indented rows, with the rule indented like the header", `  ${HEAD}\n  ${ROW_A}`, `  ${HEAD}\n  ${RULE}\n  ${ROW_A}`],
+      ["an indented header over unindented rows", "  | Name | Age |\n| Amos | 33 |", "  | Name | Age |\n  | --- | --- |\n| Amos | 33 |"],
+      // The cost: a pipe caption glued onto an unframed table reads as its header.
+      ["a pipe caption glued above an unframed table (known cost)", "Sources: FamilySearch | Ancestry\nName | Age\nAmos | 33", "Sources: FamilySearch | Ancestry\n| --- | --- |\nName | Age\nAmos | 33"],
+      ["a note with CRLF line ends", "| Name | Age |\r\n| Amos | 33 |\r\n", "| Name | Age |\r\n| --- | --- |\r\n| Amos | 33 |\r\n"],
+      ["a cell holding an escaped pipe", "| a \\| b | c |\n| d | e |", "| a \\| b | c |\n| --- | --- |\n| d | e |"],
+      ["d6 run 0 as the agent logged it on Haiku low", "Tollman household survey, Clinton County, New York, 1850 census (United States Census, 1850; collection 1401638). 2 households, 6 people.\n\nCensus year 1850 — Au Sable, Clinton (2 people in one dwelling? no: 4 people)\n| Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out |\n| 1850 | Au Sable, Clinton | Joseph Tollman, b. 1798, Vermont | Polly, b. 1802, Vermont; Harvey, b. 1829, New York; Lucinda, b. 1834, New York | ark:/61903/1:2:XTLM-AS1850 | — |\n| 1850 | Peru, Clinton | Nathan Tollman, b. 1824, New York | Abigail, b. 1826, New York | ark:/61903/1:2:XTLM-PE1850 | — |\n\nCensuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.", "Tollman household survey, Clinton County, New York, 1850 census (United States Census, 1850; collection 1401638). 2 households, 6 people.\n\nCensus year 1850 — Au Sable, Clinton (2 people in one dwelling? no: 4 people)\n| Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out |\n| --- | --- | --- | --- | --- | --- |\n| 1850 | Au Sable, Clinton | Joseph Tollman, b. 1798, Vermont | Polly, b. 1802, Vermont; Harvey, b. 1829, New York; Lucinda, b. 1834, New York | ark:/61903/1:2:XTLM-AS1850 | — |\n| 1850 | Peru, Clinton | Nathan Tollman, b. 1824, New York | Abigail, b. 1826, New York | ark:/61903/1:2:XTLM-PE1850 | — |\n\nCensuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated."],
+      ["d6 run 2 as the agent logged it on Haiku low", "Census year 1850, United States Census, 1850 (collection 1401638). Clinton County, New York. 2 households.\n\nCensus year | Place as indexed | Head of household | Members | Record ARK | Ruled out\n1850 | Au Sable, Clinton | Joseph Tollman, 1798, Vermont | Polly Tollman, 1802, Vermont; Harvey Tollman, 1829, New York; Lucinda Tollman, 1834, New York | ark:/61903/1:2:XTLM-AS1850 |\n1850 | Peru, Clinton | Nathan Tollman, 1824, New York | Abigail Tollman, 1826, New York | ark:/61903/1:2:XTLM-PE1850 |\n\nCensuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.", "Census year 1850, United States Census, 1850 (collection 1401638). Clinton County, New York. 2 households.\n\nCensus year | Place as indexed | Head of household | Members | Record ARK | Ruled out\n| --- | --- | --- | --- | --- | --- |\n1850 | Au Sable, Clinton | Joseph Tollman, 1798, Vermont | Polly Tollman, 1802, Vermont; Harvey Tollman, 1829, New York; Lucinda Tollman, 1834, New York | ark:/61903/1:2:XTLM-AS1850 |\n1850 | Peru, Clinton | Nathan Tollman, 1824, New York | Abigail Tollman, 1826, New York | ark:/61903/1:2:XTLM-PE1850 |\n\nCensuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated."],
+      ["a two-column table", "| Name | Age |\n| Amos | 33 |", "| Name | Age |\n| --- | --- |\n| Amos | 33 |"],
+      ["an unframed table (survey-surname d6)", `Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out\n1850 | Au Sable, Clinton | Joseph Tollman | Polly | ark:/61903/1:2:XTLM-AS1850 | no\n\n${HEDGE}`, `Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out\n| --- | --- | --- | --- | --- | --- |\n1850 | Au Sable, Clinton | Joseph Tollman | Polly | ark:/61903/1:2:XTLM-AS1850 | no\n\n${HEDGE}`],
+      ["unframed rows", "Name | Age\nAmos | 33", "Name | Age\n| --- | --- |\nAmos | 33"],
+      ["rows that leave the last cell off (survey-surname d6)", "Census year | Place as indexed | Ruled out\n1850 | Peru, Clinton |\n1850 | Au Sable, Clinton |", "Census year | Place as indexed | Ruled out\n| --- | --- | --- |\n1850 | Peru, Clinton |\n1850 | Au Sable, Clinton |"],
+    ])("adds the rule row to %s", (_label, input, want) => {
+      expect(addMissingTableRule(input)).toBe(want);
+    });
+
+    it.each([
+      ["a table with its rule row", `${HEAD}\n${RULE}\n${ROW_A}`],
+      ["a table with a colon-aligned rule row", `| Name | Age |\n|:---|---:|\n| Amos | 33 |`],
+      ["a block with a rule row lower down", `${HEAD}\n${ROW_A}\n${RULE}\n${ROW_B}`],
+      ["a one-row pipe block", `Columns: ${HEAD}\n\n${HEAD}\n\nNothing found.`],
+      ["a second row wider than the first", `| Name | Age |\n| Amos | 33 | Georgia |`],
+      ["pipe text on one line", "Searched a | b, then c | d."],
+      ["an unframed table with its rule row", "Name | Age\n--- | ---\nAmos | 33"],
+      ["pipe text whose second line is wider", "Searched Ohio | Indiana.\nThen Kentucky | Tennessee | Virginia."],
+      ["a table inside a blockquote, with its rule row", "> | Name | Age |\n> | --- | --- |\n> | Amos | 33 |"],
+      ["a table inside a blockquote, without one", "> | Name | Age |\n> | Amos | 33 |"],
+      ["a fenced code block holding pipes", "Query:\n```\nname=Amos | place=Ohio\nname=Nancy | place=Kentucky\n```"],
+      ["an indented code block holding pipes", "Query:\n\n    name=Amos | place=Ohio\n    name=Nancy | place=Kentucky\n"],
+      ["a tab-indented code block holding pipes", "Query:\n\n\tname=Amos | place=Ohio\n\tname=Nancy | place=Kentucky\n"],
+      ["a heading holding a pipe", "## Ohio | Indiana\nKentucky | Tennessee"],
+      ["a prose line glued above a framed table", "See: a | b | c\n| Name | Age |\n| Amos | 33 |"],
+      ["a bullet list whose items hold pipes", "- hypothesis-tracking: emigrated 1845 | 1852\n- research-plan: pull the manifest | the index"],
+      ["a numbered list whose items hold pipes", "1. Ohio | Indiana\n2. Kentucky | Tennessee"],
+      ["a single cell between pipes", "| note |\n| more |"],
+      ["no pipe at all", "Amos Whitfield, b. 1817, Georgia."],
+      ["the empty string", ""],
+    ])("leaves %s unchanged", (_label, input) => {
+      expect(addMissingTableRule(input)).toBe(input);
+    });
+
+    it("reads a long run of `|-` on two lines in linear time", () => {
+      const started = Date.now();
+      expect(typeof addMissingTableRule(("|-".repeat(50_000) + "x\n").repeat(2))).toBe("string");
+      expect(Date.now() - started).toBeLessThan(1_000);
+    });
+
+    it("passes null and undefined through", () => {
+      expect(addMissingTableRule(null)).toBeNull();
+      expect(addMissingTableRule(undefined)).toBeUndefined();
+    });
+  });
+
+  it("stores a table whose header had no rule row with one added, from a single call", async () => {
+    const head = "| Name | Age | Born |";
+    const r = await append(`${head}\n| Amos Whitfield | 33 | Georgia |\n\n1850 US census, Pike County: Amos Whitfield household.\n${HEDGE}`);
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${head}\n| --- | --- | --- |\n| Amos Whitfield | 33 | Georgia |\n\n1850 US census, Pike County: Amos Whitfield household.\n${HEDGE}`]);
+  });
+
+  it("decodes a JSON-escaped table whose header had no rule row, then adds it", async () => {
+    const head = "| Name | Age | Born |";
+    const body = `${head}\n| Amos Whitfield | 33 | Georgia |\n| Nancy Whitfield | 30 | Kentucky |\n${HEDGE}`;
+    const r = await append(escaped(body));
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([body.replace(`${head}\n`, `${head}\n| --- | --- | --- |\n`)]);
   });
 
   it('stores the table without the leaked `","` after the hedge, from a single call', async () => {

@@ -1601,8 +1601,9 @@ export function stagedPayloadColumnFrom(tool: string, rows: readonly unknown[]):
 /**
  * Run the census check for one op BEFORE any op is applied, so a refusal is
  * reported before any op writes a sidecar. `notes` is read as researchLogAppend
- * left it (JSON-escaped tables already decoded, #3414, and a leaked closing
- * quote dropped); only `stagedResultsRef` gets the "null"-string mapping.
+ * left it (JSON-escaped tables already decoded, #3414, a leaked closing quote
+ * dropped and a missing table rule row added); only `stagedResultsRef` gets the
+ * "null"-string mapping.
  */
 async function preflightCensusHedge(op: ResearchLogAppendOp, projectPath: string): Promise<void> {
   if (op.notes === undefined || op.notes === null) return;
@@ -2699,9 +2700,70 @@ export function dropLeakedJsonTail(notes: string | null | undefined): string | n
   return body;
 }
 
+/**
+ * A markdown table's rule row, framed or not: `| --- | :--: |`, `--- | ---`. The
+ * first class has no `-`, so a long line is read in linear time.
+ */
+const isTableRuleRow = (line: string): boolean => line.includes("|") && /^[\s|:]*-[\s|:-]*$/.test(line);
+
+/** A line that cannot be a table row: a list item, a blockquote, a heading, or indented code. */
+const NOT_A_ROW = /^(?:\s*(?:[-*+]|\d+[.)])\s|\s*>|\s*#{1,6}(?:\s|$)| {4}|\t)/;
+
+/** The opening or closing line of a fenced code block. */
+const CODE_FENCE = /^\s*(?:```|~~~)/;
+
+/**
+ * The number of pipe-separated cells in a table row (outer pipes optional), or 0
+ * for a line with fewer than two or one that cannot be a row.
+ */
+function pipeCells(line: string): number {
+  let row = line.trim();
+  if (!row.includes("|") || NOT_A_ROW.test(line)) return 0;
+  if (row.startsWith("|")) row = row.slice(1);
+  if (row.endsWith("|")) row = row.slice(0, -1);
+  const cells = row.split(/(?<!\\)\|/).length;
+  return cells >= 2 ? cells : 0;
+}
+
+/**
+ * Add the rule row a markdown table needs under its header when the model left
+ * it out: survey-surname on Haiku low wrote its six-column header straight onto
+ * the data rows, framed by pipes or not, which renders as text. Only a block of
+ * consecutive rows of two or more pipe-separated cells, none of them between two
+ * code-fence lines, with no rule row anywhere in it, two or more rows, a second
+ * row no wider than the first, and both rows starting with a pipe or neither,
+ * gets one after its first row, indented and line-ended like it.
+ */
+export function addMissingTableRule(notes: string | null | undefined): string | null | undefined {
+  if (typeof notes !== "string" || !notes.includes("|")) return notes;
+  const lines = notes.split("\n");
+  let fenced = false;
+  const cellsOf = lines.map((line) => {
+    if (CODE_FENCE.test(line)) {
+      fenced = !fenced;
+      return 0;
+    }
+    return fenced ? 0 : pipeCells(line);
+  });
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    out.push(lines[i]);
+    const cells = cellsOf[i];
+    if (cells === 0 || (i > 0 && cellsOf[i - 1] > 0)) continue;
+    let end = i;
+    while (end + 1 < lines.length && cellsOf[end + 1] > 0) end++;
+    if (end === i || cellsOf[i + 1] > cells) continue;
+    if (lines[i].trim().startsWith("|") !== lines[i + 1].trim().startsWith("|")) continue;
+    if (lines.slice(i, end + 1).some(isTableRuleRow)) continue;
+    const indent = /^ */.exec(lines[i])![0];
+    out.push(indent + "|" + " --- |".repeat(cells) + (lines[i].endsWith("\r") ? "\r" : ""));
+  }
+  return out.length === lines.length ? notes : out.join("\n");
+}
+
 /** Every repair a `notes` value gets before any check reads it. */
 function repairNotes(notes: string | null | undefined): string | null | undefined {
-  return dropLeakedJsonTail(unescapeJsonNotes(notes));
+  return addMissingTableRule(dropLeakedJsonTail(unescapeJsonNotes(notes)));
 }
 
 async function readJson(projectPath: string, filename: string): Promise<any> {
@@ -3050,8 +3112,8 @@ export async function researchLogAppend(
   // Recover a batch `ops` array the model serialized as a JSON string (see
   // coerceJsonArg) before any shape checks.
   input.ops = coerceJsonArg(input.ops) as ResearchLogAppendOp[] | undefined;
-  // Repair JSON-escaped notes and a leaked closing quote before any check reads
-  // them, so the gates judge the text that is stored.
+  // Repair JSON-escaped notes, a leaked closing quote and a table's missing rule
+  // row before any check reads them, so the gates judge the text that is stored.
   input.notes = repairNotes(input.notes);
   if (Array.isArray(input.ops)) {
     for (const op of input.ops) {
