@@ -428,6 +428,49 @@ describe("research_log_append", () => {
     expect(await exists(handle!.resultsRef)).toBe(false); // consumed
   });
 
+  describe("an image_search browse logged negative after reading nothing (#2182)", () => {
+    // The anders-monsen log_007 shape: 615 images listed, every page read refused
+    // with 403, and the browse logged `negative`.
+    const browse = (over: Record<string, unknown>) => ({
+      projectPath: dir,
+      tool: "image_search",
+      query: { imageGroupNumber: "8679417" },
+      outcome: "negative",
+      resultsExamined: 0,
+      resultsAvailable: 615,
+      planItemId: null,
+      ...over,
+    });
+
+    it("refuses it, naming error and partial, and writes nothing", async () => {
+      await writeProject(baseResearch());
+      for (const over of [{}, { resultsExamined: "0", resultsAvailable: "615" }, { tool: "mcp__genealogy__image_search" }]) {
+        const result = await researchLogAppend(browse(over) as any);
+        expect(result.ok, JSON.stringify(over)).toBe(false);
+        const message = result.ok ? "" : result.errors[0];
+        expect(message).toMatch(/read 0 of the volume's 615 images/);
+        expect(message).toMatch(/outcome: "error"/);
+        expect(message).toMatch(/outcome: "partial"/);
+        expect(message).toMatch(/set `resultsExamined` to the number of pages read/);
+      }
+      expect((await readJson("research.json")).log).toEqual([]);
+    });
+
+    it("accepts the same browse as error or partial, a targeted negative, and an empty volume", async () => {
+      await writeProject(baseResearch());
+      for (const over of [
+        { outcome: "error" },
+        { outcome: "partial" },
+        { resultsExamined: 20, resultsAvailable: 790 },
+        { resultsAvailable: 0 },
+        { resultsAvailable: null },
+      ]) {
+        const result = await researchLogAppend(browse(over) as any);
+        expect(result.ok, `${JSON.stringify(over)}: ${JSON.stringify((result as any).errors)}`).toBe(true);
+      }
+    });
+  });
+
   describe("an image-tool entry with no image call behind it (#4581)", () => {
     // The log_113 shape: the main thread read an uploaded crop itself with `Read`
     // and logged that reading as an image_transcribe call that never happened.
