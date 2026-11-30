@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { makeLocalProject } from "../helpers/seed-project.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -594,9 +595,9 @@ describe("recordReadTool — sidecar mode (resultsRef)", () => {
       tool: "record_search",
       response: stagedResponse(),
     });
-    await expect(
-      recordReadTool({ recordId: "NOPE-99", resultsRef: handle!.resultsRef, projectPath: dir }, LOCAL),
-    ).rejects.toThrow(/not found in staged results/);
+    const routine = await recordReadTool({ recordId: "NOPE-99", resultsRef: handle!.resultsRef, projectPath: dir }, LOCAL).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch(/not found in staged results/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -1744,5 +1745,134 @@ describe("record_read compacts its answer at the MCP boundary only (#4415)", () 
         .sort();
     expect(importers("compactRecordReadAnswer")).toEqual(["tools/record-read.ts"]);
     expect(importers("recordReadMcpTool")).toEqual(["server.ts"]);
+  });
+});
+
+// ─── imageGroupNumber / externalImageUrl (issue #4678) ─────────────────────
+
+describe("recordReadTool — film number and external image url of a record with no imageArk (#4678)", () => {
+  // Raw recapi body recorded live 2026-11-17: root FS_DIGITAL_FILM_NBR =
+  // 005155907, persona FS_FILM_NBR = 0017145 (the old microfilm number), and a
+  // 3:1: page-image source sd_da1.
+  const PERU = JSON.parse(
+    readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), "../fixtures/image-index/peru-records.json"),
+      { encoding: "utf-8" },
+    ),
+  )["1TVW-1PV"] as GedcomX & { fields?: Array<{ type?: string }> };
+  const PERSONA = "XHPP-F3V";
+
+  const peru = (opts: { image?: boolean; rootFilm?: boolean } = {}): GedcomX => {
+    const body = structuredClone(PERU);
+    if (opts.image === false) {
+      body.sourceDescriptions = body.sourceDescriptions?.filter((sd) => sd.id !== "sd_da1");
+    }
+    if (opts.rootFilm === false) {
+      body.fields = body.fields?.filter((f) => !f.type?.endsWith("/DigitalFilmNbr"));
+    }
+    return body;
+  };
+
+  const withSource = (resourceType: string | undefined, about: string): GedcomX => ({
+    ...structuredClone(MINIMAL_RECORD),
+    sourceDescriptions: [
+      {
+        id: "src_r_1",
+        resourceType: "http://gedcomx.org/Record",
+        titles: [{ value: "Utah, Mormon Pioneer Overland Travel" }],
+        about: "https://www.familysearch.org/ark:/61903/1:2:QQQQ-QQQ",
+      },
+      { id: "sd_da1", ...(resourceType ? { resourceType } : {}), about },
+    ],
+  });
+  const CHURCH_HISTORY = "https://history.churchofjesuschrist.org/chd/individual/20437";
+
+  let dir: string;
+  beforeEach(async () => {
+    dir = (await makeLocalProject()).dir;
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("gives the root FS_DIGITAL_FILM_NBR as imageGroupNumber when the record has no page image", async () => {
+    mockOk(peru({ image: false }));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageArk).toBeUndefined();
+    expect(result.imageGroupNumber).toBe("005155907");
+  });
+
+  it("gives no imageGroupNumber when the record has a page image", async () => {
+    mockOk(peru());
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageArk).toBe("ark:/61903/3:1:33SQ-GYY1-B2G");
+    expect(result.imageGroupNumber).toBeUndefined();
+  });
+
+  it("never reads the persona's FS_FILM_NBR as the film", async () => {
+    mockOk(peru({ image: false, rootFilm: false }));
+    const result = await recordReadTool({ recordId: PERSONA }, LOCAL);
+    expect(result.imageGroupNumber).toBeUndefined();
+    expect(JSON.stringify(result)).not.toContain("0017145");
+  });
+
+  it("gives an off-FamilySearch DigitalArtifact url as externalImageUrl", async () => {
+    mockOk(withSource("http://gedcomx.org/DigitalArtifact", CHURCH_HISTORY));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.imageArk).toBeUndefined();
+    expect(result.externalImageUrl).toBe(CHURCH_HISTORY);
+  });
+
+  it.each([
+    ["a DigitalArtifact on familysearch.org", "http://gedcomx.org/DigitalArtifact", "https://www.familysearch.org/search/film/005470638"],
+    ["a DigitalArtifact on a bare familysearch.org host", "http://gedcomx.org/DigitalArtifact", "https://familysearch.org/x/1"],
+    ["a source of another type off FamilySearch", "http://gedcomx.org/Record", CHURCH_HISTORY],
+    ["a source with no resource type", undefined, CHURCH_HISTORY],
+    ["a DigitalArtifact whose url is not http(s)", "http://gedcomx.org/DigitalArtifact", "ftp://history.churchofjesuschrist.org/x"],
+  ])("gives no externalImageUrl for %s", async (_label, resourceType, about) => {
+    mockOk(withSource(resourceType, about));
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.externalImageUrl).toBeUndefined();
+  });
+
+  it("gives no externalImageUrl when the record also has a page image", async () => {
+    const body = withSource("http://gedcomx.org/DigitalArtifact", CHURCH_HISTORY);
+    body.sourceDescriptions!.push({
+      id: "sd_da2",
+      resourceType: "http://gedcomx.org/DigitalArtifact",
+      about: "https://www.familysearch.org/ark:/61903/3:1:9Q97-YSRZ-GWP",
+    });
+    mockOk(body);
+    const result = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
+    expect(result.imageArk).toBe("ark:/61903/3:1:9Q97-YSRZ-GWP");
+    expect(result.externalImageUrl).toBeUndefined();
+  });
+
+  it("the compacted record_read answer keeps both fields", async () => {
+    mockOk(peru({ image: false }));
+    const film = await callTool("record_read", { recordId: PERSONA, projectPath: dir });
+    expect(film.isError).toBe(false);
+    expect(JSON.parse(film.text).imageGroupNumber).toBe("005155907");
+
+    mockOk(withSource("http://gedcomx.org/DigitalArtifact", CHURCH_HISTORY));
+    const ext = await callTool("record_read", { recordId: "QVS9-DHDB", projectPath: dir });
+    expect(ext.isError).toBe(false);
+    expect(JSON.parse(ext.text).externalImageUrl).toBe(CHURCH_HISTORY);
+  });
+
+  it("rides on the live answer only: not staged, and not on a sidecar read", async () => {
+    mockOk(peru({ image: false }));
+    const live = await recordReadTool({ recordId: PERSONA, projectPath: dir }, LOCAL);
+    expect(live.imageGroupNumber).toBe("005155907");
+
+    const { readFile } = await import("fs/promises");
+    const envelope = JSON.parse(await readFile(join(dir, live.staged!.resultsRef), "utf8"));
+    expect(envelope.payload.results[0].gedcomx.imageGroupNumber).toBeUndefined();
+
+    const again = await recordReadTool(
+      { recordId: PERSONA, resultsRef: live.staged!.resultsRef, projectPath: dir },
+      LOCAL,
+    );
+    expect(again.imageGroupNumber).toBeUndefined();
   });
 });

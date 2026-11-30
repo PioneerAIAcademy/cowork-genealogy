@@ -380,9 +380,11 @@ hint is a message aid over model-written text, so a reading it cannot see as pag
 simply gets no hint. Its cost: a summary
 naming only its image group, or describing its pages in prose or as a space-separated
 run, gets no such hint. The text never suggests
-`image_read`, and offers `image_search` only to a browse: both are unchecked, so naming
-one to a single-page reading or an upload would teach the model to log the same
-reading under it. One page in a group, or one page however many were claimed, is not a
+`image_read`, and offers `image_search` only to a browse: neither checks that a call
+stands behind the entry, so naming one to a single-page reading or an upload would
+teach the model to log the same reading under it. (`image_search` is checked for one
+thing only: a browse logged `negative` after reading 0 of a non-empty volume is refused,
+`research-log-editor-spec.md` §8.) One page in a group, or one page however many were claimed, is not a
 browse: a page count never decides it. A failed call that claims a page examined is also
 told the failed-call shape, and one whose tool was named in a variant spelling is told
 to name it `image_transcribe`, since the staged file's tool is compared exactly.

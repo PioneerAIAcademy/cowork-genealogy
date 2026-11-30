@@ -21,6 +21,7 @@ import {
   fetchPage,
   legacyNotice,
 } from "../utils/wiki-page-fetch.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 export { COLLECTION_NOTICE_MAX_CHARS, COLLECTION_NOTICE_MAX_PAGES, collectionPageSlugs, legacyNotice };
 
@@ -90,7 +91,7 @@ export async function wikiReadTool(input: WikiReadInput, principal: Principal): 
   }
 
   if (response.status === 404) {
-    throw new Error(await notFoundMessage(slug, baseUrl));
+    throw new RoutineAnswer(await notFoundMessage(slug, baseUrl));
   }
 
   if (!response.ok) {

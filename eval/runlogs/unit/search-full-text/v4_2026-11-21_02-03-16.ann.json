@@ -281,6 +281,118 @@
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
+    },
+    {
+      "test_id": "ut_search_full_text_002",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked every search result and log entry: all eight searches came back empty, the log records them as they ran, and nothing was made up. The coverage-gap remark is worded as a likelihood, not a fact."
+    },
+    {
+      "test_id": "ut_search_full_text_002",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "The test asks for at least one way to widen the search and lists \"different collection\" as one. The reply suggests the indexed record search, Ancestry, the county courthouse or image browse, plus Thomas Flynn's probate (pli_006), so nothing required was left out."
+    },
+    {
+      "test_id": "ut_search_full_text_002",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every search call matched its expected fixture with the right name and fields, and the log writes saved without errors."
+    },
+    {
+      "test_id": "ut_search_full_text_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Query construction",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The queries use + and quoted phrases correctly, switch from keywords to the name field after empty results, and repeat the year-filtered search without the filter, as the rubric asks."
+    },
+    {
+      "test_id": "ut_search_full_text_002",
+      "dimension_source": "rubric",
+      "dimension_name": "FAN awareness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "This was a direct search for Patrick himself, and the test says that passes when the search runs correctly, which it did."
+    },
+    {
+      "test_id": "ut_search_full_text_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Negative result handling",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All eight empty searches are logged with the exact query, the filters used (or none), zero examined, and a note that the empty result isn't proof of absence. That's enough to support a later exhaustive-search claim."
+    },
+    {
+      "test_id": "ut_search_full_text_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every search came back empty, so there were no results to sort, and the rubric scores that a pass."
+    },
+    {
+      "test_id": "ut_search_full_text_013",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every name, date and the \"Francisco y Valentina\" line in the reply matches the three transcripts the agent read, and it correctly says the link to the subject isn't proved yet. The only slip is the header saying 4 searches when 3 ran, which changes nothing."
+    },
+    {
+      "test_id": "ut_search_full_text_013",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "It searched the plural \"Navedas\" form but never searched or even named the \"de la Somarriba\" form, and the test says both register forms are required. Everything else asked for was done, so 2."
+    },
+    {
+      "test_id": "ut_search_full_text_013",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All the searches, wiki reads and transcript reads used correct arguments, and none scoped to a collection id. One log entry was first sent without the project path and was fixed on the next try, which counts as a clean recovery."
+    },
+    {
+      "test_id": "ut_search_full_text_013",
+      "dimension_source": "rubric",
+      "dimension_name": "FAN awareness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "This was a direct search for the subject's parents and it ran correctly, so the rubric gives a pass without any FAN pivot."
+    },
+    {
+      "test_id": "ut_search_full_text_013",
+      "dimension_source": "rubric",
+      "dimension_name": "Query construction",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "It led with the co-occurrence query +Naveda +Somarriba with facets on, never used the adjacent phrase, and never scoped to a collection id. The missing \"de la\" form is scored once, under Completeness."
+    },
+    {
+      "test_id": "ut_search_full_text_013",
+      "dimension_source": "rubric",
+      "dimension_name": "Negative result handling",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All three searches returned 3 hits each, so there was no nil result to grade, and the rubric gives a pass."
+    },
+    {
+      "test_id": "ut_search_full_text_013",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "It sorted the three hits from their stub fields, read all three transcripts with sidecar_read, and checked that place and date fit while noting Francisco's birth date isn't given."
     }
   ]
 }
