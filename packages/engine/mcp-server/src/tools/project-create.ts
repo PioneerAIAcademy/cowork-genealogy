@@ -58,9 +58,12 @@ import {
   fileExists,
   findNestingAncestor,
   formatIssues,
+  ProjectReadFault,
   readProjectJson,
   withProjectLock,
 } from "../utils/project-io.js";
+import { markFault, RoutineAnswer } from "../tool-result.js";
+import { NoBoundProjectError } from "../store/project-store.js";
 import { isDeepStrictEqual } from "node:util";
 import { validateParsed } from "../validation/validator.js";
 import { validateIntroduced } from "../validation/introduced-errors.js";
@@ -579,7 +582,11 @@ export async function runProjectCreate(
     });
   } catch (e) {
     if (e instanceof ProjectCreateError) return { ok: false, errors: [e.message] };
-    return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
+    const result: ProjectCreateResult = { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
+    // A person FamilySearch does not hold (404/410), or a call naming no project the store
+    // can serve, is a refusal. Anything else could not be answered: a fault (#4865).
+    if (e instanceof RoutineAnswer || e instanceof NoBoundProjectError) return result;
+    return markFault(result);
   }
 }
 
@@ -833,6 +840,7 @@ async function fillRelativeSources(
     try {
       return await readProjectJson(projectPath, ref);
     } catch (e) {
+      if (e instanceof ProjectReadFault) throw e;
       throw new ProjectCreateError(
         `fillRelativeSources adds to an existing project, and ${projectPath} has none it can read ` +
           `(${e instanceof Error ? e.message : String(e)}). Create the project with personId first.`,

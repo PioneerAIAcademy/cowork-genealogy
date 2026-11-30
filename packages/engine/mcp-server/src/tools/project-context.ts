@@ -17,7 +17,7 @@ import {
   EXTERNAL_COLLECTIONS_SECTION,
   disagreementsInScope,
 } from "./research-query.js";
-import { readProjectJson, NoProjectError, NO_PROJECT_MESSAGE_CONTEXT } from "../utils/project-io.js";
+import { readProjectJson, NoProjectError, NO_PROJECT_MESSAGE_CONTEXT, faultIfProjectRead } from "../utils/project-io.js";
 import { readExternalCollections } from "../utils/external-collections-store.js";
 import { isNationalCollectionTitle, localityNationalCountry } from "../utils/collection-scope.js";
 import { collectionAvailability, type CollectionAvailability } from "../utils/collection-availability.js";
@@ -518,7 +518,7 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     if (e instanceof NoProjectError) {
       return { ok: false, reason: "no_project" as const, errors: [NO_PROJECT_MESSAGE_CONTEXT], boundedRequest: BOUNDED_REQUEST_RULE, buildId };
     }
-    return { ok: false, errors: [e instanceof Error ? e.message : String(e)], buildId };
+    return faultIfProjectRead(e, { ok: false, errors: [e instanceof Error ? e.message : String(e)], buildId });
   }
 
   // Open questions: everything not yet resolved (open / in_progress /

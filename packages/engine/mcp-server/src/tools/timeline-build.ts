@@ -11,7 +11,7 @@ import type {
   TimelineBuildInput,
   TimelineBuildResult,
 } from "../types/timeline-build.js";
-import { readProjectJson } from "../utils/project-io.js";
+import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
 import { findAnchor, isAttachmentLink } from "../utils/tree-person.js";
 import { stdDate } from "../utils/date-standardize.js";
 import {
@@ -559,7 +559,7 @@ export async function timelineBuild(
     research = await readProjectJson(input?.projectPath as string, RESEARCH_FILE);
     tree = (await readProjectJson(input.projectPath, TREE_FILE)) as SimplifiedGedcomX;
   } catch (e) {
-    return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
+    return faultIfProjectRead(e, { ok: false, errors: [e instanceof Error ? e.message : String(e)] });
   }
   const personId = typeof input.personId === "string" ? input.personId.trim() : "";
   if (!personId) return { ok: false, errors: ["personId must be a tree person id or a FamilySearch id."] };
@@ -589,7 +589,7 @@ export async function timelineBuild(
       try {
         research = await readProjectJson(input.projectPath, RESEARCH_FILE);
       } catch (e) {
-        return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
+        return faultIfProjectRead(e, { ok: false, errors: [e instanceof Error ? e.message : String(e)] });
       }
     }
     mine = personTimelines(research, persons, anchorId);

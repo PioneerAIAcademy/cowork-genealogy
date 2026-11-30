@@ -228,9 +228,15 @@ export function createServer(principal: Principal): Server {
     // manage projects or sign-in refuses a call with no project and names the two
     // calls that start one. The two connector-only view tools were dispatched
     // above, outside this gate on purpose: they resolve the project themselves.
-    const noProject = ADVERTISED_TOOLS.has(request.params.name)
-      ? await projectGateRefusal(request.params.name, request.params.arguments)
-      : null;
+    // A store that fails while the gate classifies is a fault, not "no project" (#4865).
+    let noProject: string | null;
+    try {
+      noProject = ADVERTISED_TOOLS.has(request.params.name)
+        ? await projectGateRefusal(request.params.name, request.params.arguments)
+        : null;
+    } catch (error) {
+      return thrownToolResult(error);
+    }
     if (noProject !== null) {
       return markRefusal({
         content: [{ type: "text" as const, text: JSON.stringify({ error: noProject }) }],

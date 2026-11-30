@@ -131,25 +131,39 @@ export function writerToolResult(result: OkFalseResult): McpToolResult {
   };
   if (result?.ok === false && result?.reason !== "no_project") {
     envelope.isError = true;
-    markRefusal(envelope);
+    if (!faults.has(result)) markRefusal(envelope);
   }
   return envelope;
 }
 
 /**
+ * `ok: false` results a tool RETURNS for a fault — it could not answer (a
+ * FamilySearch 5xx, a store outage, a corrupt project file) — rather than for a
+ * rule the call broke. The body is the tool's usual `{ ok: false, errors }`; the
+ * tag only stops `writerToolResult` marking it a refusal, so a connector caller
+ * keeps `isError` on it. Every other surface already keeps `isError` on both.
+ * A copy or spread of the result drops the tag and falls back to a refusal.
+ */
+const faults = new WeakSet<object>();
+
+export function markFault<T extends object>(result: T): T {
+  faults.add(result);
+  return result;
+}
+
+/**
  * The envelopes a connector caller gets as REFUSALS: the tool did nothing and
  * said why. Three makers tag one: `writerToolResult`, for any `ok: false` a
- * listed tool RETURNS, and the dispatcher's unknown-argument and no-project
- * guards. The tag rides on the envelope and is never read back out of its text,
- * so a thrown error's `{ error }` and an `ok: false` that is a tool's answer
- * (`merge_warnings`) are never taken for one.
+ * listed tool RETURNS that is not tagged a fault (`markFault`), and the
+ * dispatcher's unknown-argument and no-project guards. The tag rides on the
+ * envelope and is never read back out of its text, so a thrown error's
+ * `{ error }` and an `ok: false` that is a tool's answer (`merge_warnings`) are
+ * never taken for one.
  *
- * A returned `ok: false` is usually a rule the call broke (reword the note,
- * check the id, sign in again), but a tool may return a fault the same way.
- * `project_create` returns every failed FamilySearch read as its refusal, a 5xx
- * as much as a mistyped id (`project-create-tool-spec.md`, "Refusals"), and
- * several tools return a failed project read so. Nothing here can tell the two
- * apart, so the note below claims only what holds for both: nothing was written.
+ * A returned fault the tool did not tag (`research_append`, `research_log_append`,
+ * `tree_edit`, `materialize_facts` rewrap a failed project read and lose its
+ * identity) still reads as a refusal, so the note below claims only what holds
+ * for both: nothing was written.
  */
 const refusals = new WeakSet<object>();
 
