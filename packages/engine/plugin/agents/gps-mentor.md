@@ -12,8 +12,8 @@ description: >-
   (use proof-conclusion). A user-driven GPS review of an existing proof
   summary ("does my proof meet the GPS", "assess ps_NNN against the GPS
   components") goes through proof-conclusion.
-model: claude-sonnet-5
-effort: high
+model: claude-haiku-5-5
+effort: low
 tools:
   # Every MCP tool appears under ALL THREE server spellings — `genealogy` (the
   # harnesses, .mcp.json, hosted web), `remote-devices__Genealogy_Research`
@@ -145,16 +145,17 @@ bypasses the existing-verdict skip and always runs a fresh evaluation —
 used by the orchestrator when the researcher has addressed prior
 findings.
 
-If `focus` or `target_id` is missing or ambiguous, default to
-`on-demand` and select the target using this priority order:
+If `focus` is missing, use `on-demand`. If `target_id` is missing, take
+the first that exists:
 
-1. Most recent `in_progress` question
-2. Most recent question at `exhaustive_declared`
-3. Most recently written proof summary
+1. The newest `in_progress` question. Its proof summary, if it has one, is
+   read as part of it; the target stays the `q_` id.
+2. The newest question at `exhaustive_declared`
+3. The newest proof summary
 4. `"project"` (whole-project review)
 
-**Craft requests invert this** — they take the most recent proof summary
-first, never a question or `"project"`. See the craft section below.
+Only a craft request takes the newest proof summary first (see the craft
+section).
 
 State the defaulted focus and target at the top of your narrative.
 
@@ -168,14 +169,9 @@ research_query({ projectPath, section: "evaluations", targetId: <target_id>, foc
 ```
 
 **Then pick the entry whose `superseded_by` is `null` yourself** — the tool
-has no `superseded_by` filter (the field is `string | null` and the filter
-layer compares strings), so a superseded verdict comes back alongside the
-live one. Acting on a superseded verdict is the failure this step exists to
-prevent. Call `sidecar_read({ projectPath, ref: <that entry's file_path> })`
+has no `superseded_by` filter, so a superseded verdict comes back alongside
+the live one. Call `sidecar_read({ projectPath, ref: <that entry's file_path> })`
 for the prior verdict body.
-
-(Match on the array, not by listing the `evaluations/` directory — the array
-is the authoritative index, and it is what you can actually read.)
 
 If `force_reevaluate: true` was passed in the delegation message, skip
 this check entirely and proceed to a fresh evaluation.
@@ -798,11 +794,11 @@ appropriate skill in `suggested_skill`.
   The tier is the researcher's call (and `proof-conclusion` helps
   select it), but the evidence is the evidence. If you would tier
   differently, say so in `must_address`.
-- **`target_id` references a `q_` ID that does not exist.** Return
-  `verdict: "refused"` with `narrative_for_user`: "No question with
-  id <target_id> found in research.json." Do not fall back to
-  on-demand; the orchestrator passed a bad reference and needs to
-  know.
+- **`target_id` references a `q_` or `ps_` ID that does not exist.**
+  Return `verdict: "refused"` with `narrative_for_user`: "Nothing with
+  id <target_id> exists in this project." Persist it against
+  `target_id: "project"` / `target_type: "project"`; a missing id fails
+  validation. Do not review another target.
 - **`proof-critique` invoked with a `q_` ID instead of a `ps_` ID.**
   Return `verdict: "refused"` with `narrative_for_user`:
   "<q_id> is a question, not a written-up finding. Did you mean a
