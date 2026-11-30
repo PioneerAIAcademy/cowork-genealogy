@@ -26,10 +26,14 @@ export const FINISHED_FOR_NOW =
 // On a completing call the "what would advance the tier" line was left out of
 // the caller lines in 10 of 10 runs of ut_proof_conclusion_rt4: the unsearched
 // records were named, research-plan never was. Asked for at the end of `next`
-// it was written in 6 of 10; it leads `next` for that reason.
+// it was written in 6 of 10; it leads `next` for that reason. Asked for as "a
+// caller line" it displaced the closing sentence below the --- line in a
+// committed run (ut_proof_conclusion_n9f); it is asked for as the reply's first
+// line for that reason.
 export const ADVANCE_TIER_NEXT =
-  "A conclusion here is below proved. Your caller lines, above the --- line, include this line, filled in: " +
-  "`What would advance the tier: <one reasonably obtainable record not yet searched>, a search research-plan would plan.` ";
+  "A conclusion here is below proved. Start your reply with this line, filled in: " +
+  "`What would advance the tier: <one reasonably obtainable record not yet searched>, a search research-plan would plan.` " +
+  "It is a caller line and never goes below the --- line. ";
 
 export function closingNext(closing: string, belowProved = false): string {
   return (
