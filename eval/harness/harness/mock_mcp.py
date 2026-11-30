@@ -769,8 +769,8 @@ def _mark_in_project(tool_name: str, args: dict[str, Any], response: dict[str, A
     or `record_read` answer, through the compiled `markSearchResultsInProject` /
     `markRecordReadInProject`, with the call's own `projectPath` and `recordId`.
 
-    Called after staging and compaction, as production marks, so no sidecar
-    carries it. `store=True` (the default) because it READS project state: under
+    Called after staging, as production marks, so no sidecar carries it: for
+    record_search last, for record_read before compaction. `store=True` (the default) because it READS project state: under
     `--store pg` the prelude binds the store the rest of the run uses. Returns
     the answer unchanged, with a warning, when the build predates it or node
     fails: a harness fault must not read as the record not being in the project.
@@ -2370,6 +2370,17 @@ def create_mock_server(
             if _name == "record_read" and isinstance(response, dict) and "indexFields" in response:
                 response = {k: v for k, v in response.items() if k != "indexFields"}
 
+            # The inProject mark (issue #4815), after staging and BEFORE compaction,
+            # as production's `recordReadMcpTool` adds it: compaction cuts personas
+            # past the first 100, which the household match needs.
+            if (
+                _name == "record_read"
+                and isinstance(response, dict)
+                and "error" not in response
+                and str(args.get("projectPath") or "").strip()
+            ):
+                response = _mark_in_project("record_read", dict(args), response)
+
             # Production's server compacts every record_read answer at the MCP
             # boundary (#4415): after staging, so the sidecar stays full, and with
             # the agent's own `recordId`. The extraction_append records map below
@@ -2381,16 +2392,6 @@ def create_mock_server(
                 and isinstance(response.get("persons"), list)
             ):
                 response = _compact_record_read(response, str(args.get("recordId") or ""))
-
-            # The inProject mark (issue #4815), after staging and compaction, as
-            # production's `recordReadMcpTool` adds it.
-            if (
-                _name == "record_read"
-                and isinstance(response, dict)
-                and "error" not in response
-                and str(args.get("projectPath") or "").strip()
-            ):
-                response = _mark_in_project("record_read", dict(args), response)
 
             # Production's image_transcribe stages the page and returns its ref,
             # not the text (#2490): `staged` + `digest`, `transcription` dropped.

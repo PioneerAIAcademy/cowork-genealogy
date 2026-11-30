@@ -2,8 +2,10 @@
 // (issue #4815). `record_search` and `record_read` mark a record a project source
 // already cites with `inProject: "<src id>"`, so the agent reads the project's
 // assertions instead of searching for, reading or extracting it again.
-// `extraction_append` decides `already_extracted` with the same `citingSources`,
-// so the mark and that status cannot disagree.
+// `extraction_append` decides `already_extracted` with the same `citingSources`.
+// `record_read` also widens by the household its own answer lists, which
+// `extraction_append` has not read when it decides, so a read can mark a record
+// `extraction_append` would read again; both name the same source.
 //
 // The mark is a fact about the project at the moment of the call. It is added
 // after staging, on copies, and never reaches a `results/` sidecar, which records
@@ -140,14 +142,46 @@ export type ProjectSourceLookup = (recordId: string, sameRecord?: readonly strin
 const NO_LOOKUP: ProjectSourceLookup = async () => undefined;
 
 /**
+ * How long the lookup waits for `personaGroups`, which reads every logged
+ * `record_read` sidecar, before it gives up on that widening. The mark is
+ * advice on a search or read that has already answered, so it must not hold the
+ * call up: past the budget, a record still matches on its own id and on the
+ * household the caller passes, and only matches through a logged sidecar are
+ * missed. Measured 2026-11-30 over the 261 committed e2e projects: logged
+ * `record_read` sidecars median 0, p90 5, max 28.
+ */
+export const PERSONA_GROUPS_BUDGET_MS = 3000;
+
+async function personaGroupsWithin(
+  projectPath: string,
+  research: any,
+  budgetMs: number,
+): Promise<Map<string, Set<string>>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<Map<string, Set<string>>>((resolve) => {
+    timer = setTimeout(() => resolve(new Map()), budgetMs);
+  });
+  const read = personaGroups(projectPath, research).catch(() => new Map<string, Set<string>>());
+  try {
+    return await Promise.race([read, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Reads research.json and the persona groups ONCE and returns a lookup for any
  * number of records. Best-effort, like staging: no project, no research.json, no
  * assertion with a `record_id`, or any read failure gives a lookup that marks
  * nothing, and never throws. The pick among several sources is the first, as
  * `extraction_append` reports it. `sameRecord` widens by persona ARKs the caller
- * already knows share the record (a `record_read` answer's household).
+ * already knows share the record (a `record_read` answer's household). The
+ * persona groups are read within `groupsBudgetMs` (`PERSONA_GROUPS_BUDGET_MS`).
  */
-export async function projectSourceLookup(projectPath: unknown): Promise<ProjectSourceLookup> {
+export async function projectSourceLookup(
+  projectPath: unknown,
+  groupsBudgetMs: number = PERSONA_GROUPS_BUDGET_MS,
+): Promise<ProjectSourceLookup> {
   if (typeof projectPath !== "string" || projectPath.trim() === "") return NO_LOOKUP;
   try {
     const research = await readProjectJson(projectPath, "research.json");
@@ -155,7 +189,7 @@ export async function projectSourceLookup(projectPath: unknown): Promise<Project
     if (!assertions.some((a) => typeof a?.record_id === "string" && typeof a?.source_id === "string")) {
       return NO_LOOKUP;
     }
-    const groups = await personaGroups(projectPath, research);
+    const groups = await personaGroupsWithin(projectPath, research, groupsBudgetMs);
     const citedLogIds = new Set(assertions.map((a) => a?.log_entry_id));
     return async (recordId, sameRecord = []) => {
       if (typeof recordId !== "string" || recordId.trim() === "") return undefined;
@@ -205,8 +239,8 @@ export async function markSearchResultsInProject<A extends { results?: unknown }
  * `answer` with `inProject: "<src id>"` when the project already cites
  * `recordId` (the caller's own id), widened by the household persona ARKs the
  * answer itself lists. Copied, never mutated; no key on a miss.
- * Called by `record_read`'s MCP entry after staging and compaction, and by the
- * eval harness on a canned answer.
+ * Called by `record_read`'s MCP entry after staging and BEFORE compaction, which
+ * cuts personas past the first 100, and by the eval harness on a canned answer.
  */
 export async function markRecordReadInProject<A extends object>(
   projectPath: unknown,

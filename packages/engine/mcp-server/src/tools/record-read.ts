@@ -134,9 +134,10 @@ export async function recordReadMcpTool(
   input: RecordReadInput,
   principal: Principal,
 ): Promise<CompactRecordReadAnswer | RecordReadResult> {
-  const answer = compactRecordReadAnswer(await recordReadTool(input, principal), input.recordId);
-  // Issue #4815: after staging and compaction, so no sidecar carries it.
-  return await markRecordReadInProject(input.projectPath, answer, input.recordId);
+  // Issue #4815: marked after staging, so no sidecar carries it, and before
+  // compaction, which cuts personas the household match needs.
+  const marked = await markRecordReadInProject(input.projectPath, await recordReadTool(input, principal), input.recordId);
+  return compactRecordReadAnswer(marked, input.recordId);
 }
 
 
