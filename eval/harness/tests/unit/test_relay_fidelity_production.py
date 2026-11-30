@@ -62,6 +62,15 @@ def test_counts_are_exactly_the_hand_count():
         "exact": 2,
         "normalized": 2,
         "dropped": 3,
+        # The eight v8 logs carry no session-start entry, so each is one turn; the
+        # turn cases live in `relay_fidelity_e2e_turns/`.
+        "logs_no_turn_marker": 8,
+        "logs_turns_mismatch": 0,
+        "link_returns": 0,
+        "link_returns_no_url": 0,
+        "links_total": 0,
+        "links_survived": 0,
+        "links_outside_tail": 0,
     }
 
 
@@ -293,3 +302,89 @@ def test_an_untagged_assistant_entry_is_not_credited_to_the_relay(tmp_path):
     (tmp_path / "beta" / src.name).write_text(json.dumps(log), encoding="utf-8")
     c = rfr.compute_production_counts(tmp_path, cutoff=None, agents_root=AGENTS)
     assert c["exact"] == 0 and c["eligible"] == 0, c
+
+
+# ── the window runs to the end of the turn (issue #4660 item 3) ───────────────────────
+#
+# `tests/fixtures/relay_fidelity_e2e_turns/<slug>/`, one case per slug, generated with a
+# session-start harness entry at each turn's start, as the orchestrator writes one per
+# `system:init`. Its own root, because the counts are corpus-wide and a slug under
+# `relay_fidelity_e2e/` would move the hand count above.
+
+TURNS = HERE.parent / "fixtures" / "relay_fidelity_e2e_turns"
+
+
+def turn_counts(slug: str) -> dict:
+    return rfr.compute_production_counts(TURNS, cutoff=None, agents_root=AGENTS, test_slug=slug)
+
+
+def test_a_batch_relayed_at_the_end_of_the_turn_is_credited():
+    """Two calls of a parallel batch, relayed together after the second returns. Scored only
+    up to the next Agent call, the first saw no relay text at all."""
+    c = turn_counts("batch")
+    assert (c["eligible"], c["exact"], c["dropped"], c["no_main_narration_for_call"]) == (2, 2, 0, 0), c
+
+
+def test_a_batch_whose_closing_text_drops_one_return_scores_the_drop():
+    c = turn_counts("drop")
+    assert (c["eligible"], c["exact"], c["dropped"], c["no_main_narration_for_call"]) == (2, 1, 1, 0), c
+
+
+def test_words_said_in_the_next_turn_are_not_credited():
+    """The tail is said only after the next session start, and no Agent call comes between,
+    so a next-Agent window credits it. The turn ended on "Searching."."""
+    c = turn_counts("nextturn")
+    assert (c["eligible"], c["exact"], c["dropped"]) == (1, 0, 1), c
+
+
+def test_a_turns_closing_text_belongs_to_that_turn_by_list_order():
+    """The closing text and the next session start share `tool_calls_before`; the text comes
+    first in the narration, so it is the ending turn's."""
+    c = turn_counts("listorder")
+    assert (c["eligible"], c["exact"], c["dropped"]) == (1, 1, 0), c
+
+
+def test_one_relay_does_not_credit_two_calls_with_the_same_tail():
+    """Two calls in one turn return byte-identical tails and the turn relays it once: one is
+    relayed, one dropped. A turn-sized window alone would credit both."""
+    c = turn_counts("sametail")
+    assert (c["eligible"], c["exact"], c["normalized"], c["dropped"]) == (2, 1, 1, 1), c
+
+
+def test_link_survival_scores_the_tail_urls_whole():
+    """The tail carries a markdown link, a URL ending a sentence and a URL that is the prefix
+    of a longer one; the body above the `---` carries a fourth. The relay shows the first two
+    bare and only the LONGER form of the third."""
+    c = turn_counts("links")
+    assert {k: c[k] for k in ("link_returns", "link_returns_no_url", "links_total",
+                              "links_survived", "links_outside_tail")} == {
+        "link_returns": 2, "link_returns_no_url": 1, "links_total": 3,
+        "links_survived": 2, "links_outside_tail": 1}, c
+
+
+def test_every_turn_fixture_call_lands_in_exactly_one_line():
+    c = rfr.compute_production_counts(TURNS, cutoff=None, agents_root=AGENTS)
+    assert c["logs_no_turn_marker"] == 0 and c["logs_turns_mismatch"] == 0, c
+    assert "UNACCOUNTED" not in rfr.format_production_report(c)
+
+
+def test_a_log_whose_turns_disagree_with_usage_per_turn_is_reported(tmp_path):
+    """One session start but two `usage.per_turn` rows: the turns would merge silently, so
+    the log is counted. A non-step run has no `per_turn` key and is not."""
+    import json
+
+    src = TURNS / "batch" / "run-2026-11-30_10-00-00.json"
+    log = json.loads(src.read_text(encoding="utf-8"))
+    log["usage"] = {"step_mode": "unattended", "per_turn": [{}, {}]}
+    (tmp_path / "merged").mkdir()
+    (tmp_path / "merged" / src.name).write_text(json.dumps(log), encoding="utf-8")
+    c = rfr.compute_production_counts(tmp_path, cutoff=None, agents_root=AGENTS)
+    assert c["logs_turns_mismatch"] == 1, c
+    assert "turns != usage.per_turn     1" in rfr.format_production_report(c)
+
+
+def test_two_calls_with_the_same_tail_each_relayed_are_both_credited():
+    """Relayed once between the calls and once after the second. Scored front to back, the
+    first call would use the occurrence only the second's window holds."""
+    c = turn_counts("sametail_both")
+    assert (c["eligible"], c["exact"], c["dropped"]) == (2, 2, 0), c

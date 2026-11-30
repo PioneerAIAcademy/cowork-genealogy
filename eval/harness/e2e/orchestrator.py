@@ -3261,12 +3261,10 @@ async def _run_agent(
     # token counts but a null cost, and must not be compared against a clean run's
     # `total_cost_usd`.
     # Step mode: the run's figures are the SUM over its turns, not the last
-    # turn's ResultMessage (lead, 2026-10-26). This also sidesteps
-    # `result_message_covers_last_query_only`, which cannot see the problem here:
-    # it counts `system:init` rows, and a persistent session is ONE CLI process
-    # emitting ONE init however many turns it serves. So a multi-turn step run
-    # would read to every report as a clean single-query run carrying the last
-    # turn's cost.
+    # turn's ResultMessage (lead, 2026-10-26). Each turn emits its own
+    # `system:init`, so `result_message_covers_last_query_only` would read a
+    # many-turn step run as multi-query; it does not flag one whose inits match
+    # its `per_turn` rows, because these summed figures cover the whole run.
     if _step_turns:
         _accumulated = accumulate_usage(_step_turns)
         if _accumulated:

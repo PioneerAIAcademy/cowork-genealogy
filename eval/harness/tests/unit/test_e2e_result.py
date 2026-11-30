@@ -999,3 +999,25 @@ def test_external_collection_keys_reach_the_result_file(tmp_path: Path):
         timestamp="2026-10-12_10-00-00",
     )
     assert json.loads(paths["result"].read_text(encoding="utf-8"))["external_collection_keys"] == keys
+
+
+def test_a_step_run_with_one_init_per_turn_is_not_flagged():
+    """Step mode emits a `system:init` per turn and sums its figures over the turns
+    (`turn_loop.accumulate_usage`), so they cover the whole run. Measured on the committed
+    step-mode logs: every one has as many inits as `per_turn` rows."""
+    usage = {
+        "num_turns": 9,
+        "per_turn": [{}, {}, {}],
+        "timeline": [_init_row(5), [2.0, "assistant"], _init_row(5), _init_row(5)],
+    }
+    assert result_message_covers_last_query_only(usage) is False
+
+
+def test_a_step_run_with_a_stall_resume_is_still_flagged():
+    """A resume adds an init the turns do not account for."""
+    usage = {
+        "num_turns": 9,
+        "per_turn": [{}, {}],
+        "timeline": [_init_row(5), _init_row(5), _init_row(5)],
+    }
+    assert result_message_covers_last_query_only(usage) is True

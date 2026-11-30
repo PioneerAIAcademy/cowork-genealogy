@@ -959,7 +959,9 @@ unit-relay-fidelity: ## How much of an agent's return survives the main thread's
 .PHONY: e2e-relay-fidelity
 e2e-relay-fidelity: ## How much of a subagent's return survives the relay on a REAL route — offline report over committed e2e run logs: make e2e-relay-fidelity [TEST=<slug>] [SINCE=14|all|YYYY-MM-DD]
 	# The production counterpart of unit-relay-fidelity above, which measures
-	# the harness dispatcher. Windowed to 14 days like every aggregating e2e
+	# the harness dispatcher. A return is scored against the main thread's words
+	# up to the end of its turn, and search-external-sites links are counted
+	# whole. Windowed to 14 days like every aggregating e2e
 	# reader; SINCE=all opts out. Reports its denominators: a log below
 	# harness_schema_version 8 records an Agent return cut at 500 chars and a
 	# narration with no `thread` tag, so it is unscorable rather than clean.
