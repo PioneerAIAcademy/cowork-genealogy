@@ -32,5 +32,12 @@
       "tool_calls_before": 1,
       "text": "Hello again."
     }
-  ]
+  ],
+  "usage": {
+    "step_mode": "unattended",
+    "per_turn": [
+      {},
+      {}
+    ]
+  }
 }

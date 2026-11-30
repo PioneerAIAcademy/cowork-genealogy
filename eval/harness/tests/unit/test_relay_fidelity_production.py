@@ -380,7 +380,7 @@ def test_a_log_whose_turns_disagree_with_usage_per_turn_is_reported(tmp_path):
     (tmp_path / "merged" / src.name).write_text(json.dumps(log), encoding="utf-8")
     c = rfr.compute_production_counts(tmp_path, cutoff=None, agents_root=AGENTS)
     assert c["logs_turns_mismatch"] == 1, c
-    assert "turns != usage.per_turn     1" in rfr.format_production_report(c)
+    assert "starts != per_turn rows     1" in rfr.format_production_report(c)
 
 
 def test_two_calls_with_the_same_tail_each_relayed_are_both_credited():
@@ -388,3 +388,23 @@ def test_two_calls_with_the_same_tail_each_relayed_are_both_credited():
     first call would use the occurrence only the second's window holds."""
     c = turn_counts("sametail_both")
     assert (c["eligible"], c["exact"], c["dropped"]) == (2, 2, 0), c
+
+
+def test_a_tail_relayed_across_two_messages_is_credited():
+    """The relay is matched against the turn's text joined, not one message at a time."""
+    c = turn_counts("split")
+    assert (c["eligible"], c["exact"], c["dropped"]) == (1, 1, 0), c
+
+
+def test_a_non_step_run_is_one_turn_through_a_resume():
+    """A second init in a run with no `per_turn` rows is a resume, not a turn the
+    researcher saw end, so a relay after it still credits the call before it."""
+    c = turn_counts("resume")
+    assert (c["eligible"], c["exact"], c["dropped"], c["logs_turns_mismatch"]) == (1, 1, 0, 0), c
+
+
+def test_one_shown_link_credits_one_return_and_an_escaped_amp_counts():
+    """Two returns carry the same URL and the turn shows it once, with `&amp;` for `&`
+    (which the chat renders as `&`): one of the two survives."""
+    c = turn_counts("linkclaim")
+    assert (c["links_total"], c["links_survived"]) == (2, 1), c

@@ -28,5 +28,11 @@
       "tool_calls_before": 2,
       "text": "Your searches:\n\nhttps://www.findagrave.com/memorial/search?firstname=Thomas&lastname=Hagell\nhttps://billiongraves.com/search/results?given_names=Thomas&family_names=Hagell\nhttps://www.ancestry.com/search/?name=Thomas_Hagell&birth=1850"
     }
-  ]
+  ],
+  "usage": {
+    "step_mode": "unattended",
+    "per_turn": [
+      {}
+    ]
+  }
 }

@@ -390,12 +390,16 @@ def compute_production_counts(
         # message and so no tag, and treating untagged as main would fold a
         # subagent's own words into the relay it is being compared against.
         #
-        # Each entry carries its TURN: the number of session-start harness entries
-        # before it in list order. The orchestrator writes one per `system:init`,
-        # which a step-mode run emits once per turn (as many as `usage.per_turn`
-        # rows on every committed v8+ log, 2026-11-30); a non-step run has one, so
-        # its one turn is the whole run. List order, not `tool_calls_before`: a
-        # turn's closing text and the next turn's session start share it.
+        # In a step-mode run (one with `usage.per_turn` rows) each entry carries
+        # its TURN: the number of session-start harness entries before it in list
+        # order. The orchestrator writes one per `system:init`, which a step-mode
+        # run emits once per turn (as many as `per_turn` rows on every committed
+        # v8+ log, 2026-11-30). List order, not `tool_calls_before`: a turn's
+        # closing text and the next turn's session start share it. A non-step run
+        # is one turn, the whole run: an init there is a stall resume or a
+        # re-init, not a turn the researcher saw end.
+        per_turn = (data.get("usage") or {}).get("per_turn")
+        step = isinstance(per_turn, list) and bool(per_turn)
         turns = 0
         narration: list[tuple[int, dict[str, Any]]] = []
         starts: list[int] = []
@@ -404,16 +408,16 @@ def compute_production_counts(
                 turns += 1
                 starts.append(_tcb(n))
             elif n.get("kind") == "assistant" and n.get("thread") == "main":
-                narration.append((turns, n))
+                narration.append((turns if step else 0, n))
         if not any((n.get("text") or "").strip() for _, n in narration):
             out["logs_no_narration"] += 1
         if not starts:
             out["logs_no_turn_marker"] += 1
-        per_turn = (data.get("usage") or {}).get("per_turn")
-        if isinstance(per_turn, list) and per_turn and len(per_turn) != len(starts):
-            # A CLI that stopped emitting one init per turn would merge turns
-            # here silently; say so instead.
+        if step and len(per_turn) != len(starts):
+            # A CLI that stopped emitting one init per turn would merge or split
+            # turns here silently; say so instead.
             out["logs_turns_mismatch"] += 1
+        turn_starts = starts if step else []
 
         # Positioned, not pooled. Only prose emitted AFTER this Agent call and
         # before its turn ends can be a relay OF it. `tool_calls_before` is a
@@ -433,19 +437,19 @@ def compute_production_counts(
         # dropped call would be credited by a later call's relay of the same tail.
         # So calls are scored latest first, and each claims one occurrence of its
         # tail that no later call of the turn has claimed.
-        call_turn = {idx: sum(1 for s in starts if s <= idx) for idx in agent_idx}
+        call_turn = {idx: sum(1 for s in turn_starts if s <= idx) for idx in agent_idx}
         claimed_exact: dict[tuple[int, str], int] = {}
         claimed_norm: dict[tuple[int, str], int] = {}
+        claimed_links: dict[tuple[int, str], int] = {}
         for idx in reversed(agent_idx):
             call = calls[idx]
             out["agent_calls"] += 1
-            window = [
+            relay = " ".join(
                 n.get("text") or ""
                 for turn, n in narration
                 if turn == call_turn[idx] and _tcb(n) > idx
-            ]
-            relay = " ".join(window)
-            _count_links(out, call, relay)
+            )
+            _count_links(out, call, relay, call_turn[idx], claimed_links)
 
             # FIRST, as the unit arm does: an errored spawn's text is the
             # harness's own denial, not the agent's. Charging the relay for a
@@ -495,12 +499,12 @@ def compute_production_counts(
             out["eligible"] += 1
             exact_key = (call_turn[idx], tail.strip())
             norm_key = (call_turn[idx], normalize(tail))
-            if sum(t.count(exact_key[1]) for t in window) > claimed_exact.get(exact_key, 0):
+            if relay.count(exact_key[1]) > claimed_exact.get(exact_key, 0):
                 claimed_exact[exact_key] = claimed_exact.get(exact_key, 0) + 1
                 claimed_norm[norm_key] = claimed_norm.get(norm_key, 0) + 1
                 out["exact"] += 1
                 out["normalized"] += 1
-            elif sum(normalize(t).count(norm_key[1]) for t in window) > claimed_norm.get(norm_key, 0):
+            elif normalize(relay).count(norm_key[1]) > claimed_norm.get(norm_key, 0):
                 claimed_norm[norm_key] = claimed_norm.get(norm_key, 0) + 1
                 out["normalized"] += 1
             else:
@@ -534,25 +538,38 @@ _URL = re.compile(r"https?://[^\s<>\[\]`\"]+", re.I)
 
 
 def _url_key(url: str) -> str:
-    """Trailing sentence punctuation, a closing quote or `*`, and a `)` the URL never
-    opened, dropped. Nothing decoded: a URL is compared whole and as written."""
+    """An HTML-escaped `&amp;` read as `&` (the chat renders it so), the scheme
+    lower-cased, and trailing sentence punctuation, a closing quote or `*`, and a
+    `)` the URL never opened, dropped. Nothing decoded: `%26` and `&` stay apart."""
+    url = url.replace("&amp;", "&")
     while True:
         trimmed = url.rstrip(".,;:!?'*")
         if trimmed.endswith(")") and trimmed.count(")") > trimmed.count("("):
             trimmed = trimmed[:-1]
         if trimmed == url:
-            return url
+            break
         url = trimmed
+    scheme, sep, rest = url.partition("://")
+    return f"{scheme.lower()}{sep}{rest}"
 
 
-def _urls(text: str) -> set[str]:
-    return {_url_key(u) for u in _URL.findall(text)}
+def _url_list(text: str) -> list[str]:
+    return [_url_key(u) for u in _URL.findall(text)]
 
 
-def _count_links(out: dict[str, Any], call: dict[str, Any], relay: str) -> None:
+def _count_links(
+    out: dict[str, Any],
+    call: dict[str, Any],
+    relay: str,
+    turn: int,
+    claimed: dict[tuple[int, str], int],
+) -> None:
     """Link survival for a search-external-sites return: how many of the URLs after
     its final rule (the researcher's part) the turn's main-thread text shows whole.
-    URLs above the rule are counted, not scored: the relay is not asked to carry them."""
+    URLs above the rule are counted, not scored: the relay is not asked to carry them.
+    As with the tails, one URL shown once credits one return of the turn (calls are
+    visited latest first). A turn with no main-thread text after the call shows none
+    of its links, and they count as not shown: that is what this measures."""
     agent = ((call.get("args") or {}).get("subagent_type") or "").split(":")[-1]
     if agent != LINK_AGENT or call.get("is_error"):
         return
@@ -560,13 +577,16 @@ def _count_links(out: dict[str, Any], call: dict[str, Any], relay: str) -> None:
     if raw is None or TRUNCATION_MARKER in raw:
         return
     out["link_returns"] += 1
-    tail = tail_after_final_rule(raw)
-    scored = _urls(tail)
+    scored = set(_url_list(tail_after_final_rule(raw)))
     if not scored:
         out["link_returns_no_url"] += 1
-    out["links_outside_tail"] += len(_urls(raw) - scored)
+    out["links_outside_tail"] += len(set(_url_list(raw)) - scored)
     out["links_total"] += len(scored)
-    out["links_survived"] += len(scored & _urls(relay))
+    shown = _url_list(relay)
+    for url in scored:
+        if shown.count(url) > claimed.get((turn, url), 0):
+            claimed[(turn, url)] = claimed.get((turn, url), 0) + 1
+            out["links_survived"] += 1
 
 
 def _is_agent_call(tool: Any) -> bool:
@@ -661,7 +681,7 @@ def format_production_report(c: dict[str, Any]) -> str:
         f"    below schema v{MIN_PRODUCTION_SCHEMA_VERSION} (unscorable)    {c['logs_too_old_schema']}",
         f"    no main-thread narration    {c['logs_no_narration']}",
         f"    no session start (one turn) {c['logs_no_turn_marker']}",
-        f"    turns != usage.per_turn     {c['logs_turns_mismatch']}",
+        f"    starts != per_turn rows     {c['logs_turns_mismatch']}",
         f"  Agent calls                   {c['agent_calls']}",
         f"    errored spawn               {c['excluded_is_error']}",
         f"    agent declares no summary   {c['excluded_non_conforming']}",

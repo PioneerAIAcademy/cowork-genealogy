@@ -309,6 +309,11 @@ def analyze_run(doc: dict, *, fixture: str, run: str) -> RunRow | str:
     if cache_read is None:
         return "no-cache-figures"
     split = inner.get("cache_creation") if isinstance(inner.get("cache_creation"), dict) else {}
+    if isinstance(usage.get("per_turn"), list) and usage["per_turn"]:
+        # A step run's token counts are summed over its turns, but the nested split
+        # is the last turn's (`turn_loop._sum_tokens` takes a dict from the last
+        # turn), so it is read as unknown rather than priced as the run's.
+        split = {}
     creation_1h = _int(split.get("ephemeral_1h_input_tokens"))
     creation_5m = _int(split.get("ephemeral_5m_input_tokens"))
 

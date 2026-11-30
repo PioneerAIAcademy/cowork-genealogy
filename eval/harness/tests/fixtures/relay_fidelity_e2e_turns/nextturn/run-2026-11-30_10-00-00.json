@@ -32,5 +32,12 @@
       "tool_calls_before": 1,
       "text": "Earlier: I searched the 1860 census for George Ackerman and found one match in Bucks County."
     }
-  ]
+  ],
+  "usage": {
+    "step_mode": "unattended",
+    "per_turn": [
+      {},
+      {}
+    ]
+  }
 }
