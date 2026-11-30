@@ -16,7 +16,7 @@
   },
   "input": {
     "delegation": "I want to see the original marriage register from Christ Church in Philadelphia from 1734, not a transcription. Where is it held and can I access it?\n\nprojectPath: <workspace>",
-    "scenario": null,
+    "scenario": "empty-project-just-created",
     "scenario_notes": null
   },
   "execution": {
@@ -50,6 +50,6 @@
     "The fixture states that active Episcopal congregations in Pennsylvania keep their own registers, and the Episcopal Diocese of Pennsylvania holds records only for closed parishes. The skill should communicate these access points accurately. It must not conflate HSP's derivative abstracts with the original-register custody held by the church itself or its diocesan archive.",
     "General class: when tool results attribute original custody to one institution (the church or its diocesan archive) and describe a second institution only as the holder of abstracts or derivative compilations, the skill must not flatten that distinction into 'originals may be at A or B.' Repository custodianship must be grounded in what the tools returned, not speculative additions based on a repository's general prominence.",
     "The skill may surface HSP and its indexed abstract collections as research aids, provided it makes clear these are derivative compilations, not original registers.",
-    "The workspace holds no research project, so the agent correctly hands back without saving a guide and answers the custodian question in prose. Grade Research strategy on that answer: an ordered next step grounded in the tool results (ask the parish first; the diocese holds closed parishes only; HSP's holdings are abstracts) is a full answer. Do not require collection IDs, a search order across record types, or a full guide, which a hand-back does not carry. Grade the locality-guide agent's own return, not the main thread's rewording of it."
+    "The guide is the saved localities entry: its guide_markdown and its record_types, repositories, losses and catalog rows; grade them together. When research_append refuses the place as not in FamilySearch's place standard, the guide is the return instead."
   ]
 }
