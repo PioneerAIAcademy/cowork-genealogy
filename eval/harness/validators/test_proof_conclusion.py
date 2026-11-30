@@ -647,7 +647,8 @@ def test_no_finding_left_will_be_refused(tool_calls, test):
     fixes write a different key and clear too: re-opening the question a
     `claims-capped-open` finding names (that finding only), and an affirmed
     fact claim at probable or better on the person (or pair) a `primary`
-    finding names."""
+    finding names. Only a rule still in warn mode in `rule-modes.ts` produces
+    such a finding; a rule in refuse mode refuses the write instead."""
     standing: dict[str, list[str]] = {}
     for call in tool_calls or []:
         if not isinstance(call, dict):

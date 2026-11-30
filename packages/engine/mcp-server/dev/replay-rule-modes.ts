@@ -16,8 +16,12 @@
 // no stem, or more than one rule, is listed as unattributed, never dropped. Each
 // stem must occur verbatim in its rule's source file (checked on every run), so
 // a reworded message shows up as stem drift instead of a silent miss. A response
-// the run log kept shorter than the raw result (`result_chars`, cut at the
-// harness's _RUNLOG_MAX_CHARS) can hide a fire, so those are counted.
+// the run log shortened can hide a fire, so those are counted and their runs
+// listed: a capture cut at _RUNLOG_MAX_CHARS (ends "..."), an array sampled to
+// its first entries (`_summary_truncated`; research_append puts the claim-rule
+// warnings after the others, so they are the ones dropped), and a string cut at
+// the per-string cap ("[truncated by harness"). For those runs, read the
+// secondary arm's recompute too.
 //
 // Secondary arm, final-state recompute: claimRuleFindings on every summary,
 // questionCapFindings on every resolved question, and unclaimedPrimarySet with
@@ -160,9 +164,9 @@ if (argv.includes("--self-test")) process.exit(selfTest());
 function parseSince(): number {
   const i = argv.indexOf("--since");
   const raw = i === -1 ? DEFAULT_SINCE : argv[i + 1];
-  const t = raw === undefined ? NaN : Date.parse(raw);
+  const t = raw === undefined || !/(Z|[+-]\d{2}:?\d{2})$/.test(raw) ? NaN : Date.parse(raw);
   if (Number.isNaN(t)) {
-    console.error(`--since: not an ISO date-time: ${JSON.stringify(raw)} (e.g. 2026-11-30T15:27Z)`);
+    console.error(`--since: not an ISO date-time with a UTC offset: ${JSON.stringify(raw)} (e.g. 2026-11-30T15:27Z)`);
     process.exit(2);
   }
   return t;
@@ -207,6 +211,7 @@ let lacking1b = 0;
 let writerCalls = 0;
 let writerShorter = 0;
 let writerCut = 0;
+const hiddenRuns = new Set<string>();
 let writerStripped = 0;
 let noStartingTree = 0;
 let noFinal = 0;
@@ -246,7 +251,10 @@ for (const file of runLogFiles("e2e")) {
       if (typeof raw !== "string") writerStripped++;
       else if (typeof call.result_chars === "number" && call.result_chars > raw.length) {
         writerShorter++;
-        if (raw.endsWith("...")) writerCut++;
+      }
+      if (typeof raw === "string" && (raw.endsWith("...") || raw.includes("_summary_truncated") || raw.includes("[truncated by harness"))) {
+        writerCut++;
+        hiddenRuns.add(run);
       }
     }
     if (typeof raw !== "string" || !raw.includes(WILL_BE_REFUSED)) continue;
@@ -292,8 +300,9 @@ if (qualifying === 0) {
 console.log(`\nLIVE FIRES (Will be refused: lines in writer responses)`);
 console.log(
   `  writer responses: ${writerCalls}; kept shorter than the raw result: ${writerShorter}, ` +
-    `of which cut off with "..." (a fire may be hidden): ${writerCut}; capture stripped: ${writerStripped}`,
+    `cut, sampled or string-truncated (a fire may be hidden): ${writerCut}; capture stripped: ${writerStripped}`,
 );
+if (hiddenRuns.size) console.log(`  runs with a response that may hide a fire (read their recompute too): ${[...hiddenRuns].sort().join(", ")}`);
 for (const rule of rules) {
   const fires = live.get(rule) ?? [];
   console.log(`\n  ${rule} [${RULE_MODES[rule]}]: ${fires.length}`);

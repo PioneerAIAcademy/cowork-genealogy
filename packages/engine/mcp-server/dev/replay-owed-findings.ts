@@ -24,9 +24,9 @@ const root = join(repo, "eval", "runlogs", "e2e");
 const verbose = process.argv.includes("--verbose");
 const sinceAt = process.argv.indexOf("--since");
 const sinceRaw = sinceAt === -1 ? undefined : process.argv[sinceAt + 1];
-const since = sinceAt === -1 ? -Infinity : sinceRaw === undefined ? NaN : Date.parse(sinceRaw);
+const since = sinceAt === -1 ? -Infinity : sinceRaw === undefined || !/(Z|[+-]\d{2}:?\d{2})$/.test(sinceRaw) ? NaN : Date.parse(sinceRaw);
 if (Number.isNaN(since)) {
-  console.error(`--since: not an ISO date-time: ${JSON.stringify(sinceRaw)} (e.g. 2026-11-30T15:27Z)`);
+  console.error(`--since: not an ISO date-time with a UTC offset: ${JSON.stringify(sinceRaw)} (e.g. 2026-11-30T15:27Z)`);
   process.exit(2);
 }
 
