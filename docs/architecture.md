@@ -295,10 +295,8 @@ how to word it:
 > **mentor gate** as a refusal — since removed, with gps-mentor off the default
 > `/research` path — and the **tree-encoding gate** as a warning on
 > `opWarnings`: owed findings (an `encode` item for a likely claim no tree object
-> carries) plus, for a summary with no claims, a diff of the final tree against a
-> write-once `starting-tree.gedcomx.json` baseline. It ships warn-only rather than as a
-> refusal per the 2026-08-24 no-override ruling (a shape-match gate cannot
-> hard-block correct work when a wrong refusal has no override). **If you are
+> carries). It ships warn-only rather than as a refusal per the 2026-08-24
+> no-override ruling until Stage 1c measures its fire rate. **If you are
 > adding a new cross-turn invariant, do not add it as prose.** If it cannot be
 > anchored, say so in the PR and explain why.
 
@@ -564,9 +562,9 @@ agents.**
 | Surface | Honored where | Today |
 |---|---|---|
 | **Main thread** `model` + `effort` | hosted alpha and beta, both harnesses — not Cowork | `packages/engine/plugin/main-thread.json`: `claude-sonnet-4-6` at `medium`. Read by `apps/server/app/agent/main_thread.py` (the alpha's runner and control plane, the beta worker) and `eval/harness/harness/main_thread.py` (both harnesses), and passed as `ClaudeAgentOptions(model=, effort=)`, the `--model` / `--effort` flags. Nothing else sets either: no `fly.toml` key, no environment variable, no per-project model. The control-plane image copies the file (`deploy/Dockerfile`); the Cowork zip leaves it out |
-| **Agent `model:`** | Cowork, hosted, both harnesses | every agent names one (`tests/packaging/agent-model-effort.test.ts`). `gps-mentor`, `research-exhaustiveness`, `locality-guide` → `claude-sonnet-5`; `tree-survey`, `where-else-to-search`, `init-project`, `evaluate-search-results`, `proof-conclusion`, `search-records` → `claude-sonnet-5-5`; `research-plan`, `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `survey-surname`, `search-images`, `translation`, `search-hints`, `hypothesis-tracking`, `citation`, `timeline`, `record-structurer`, `conflict-resolution`, `search-full-text`, `check-warnings`, `question-selection`, `source-evaluation`, `person-evidence`, `search-external-sites`, `convert-dates`, `tree-edit` → `claude-haiku-5-5`; every other agent → `claude-sonnet-4-6` |
+| **Agent `model:`** | Cowork, hosted, both harnesses | every agent names one (`tests/packaging/agent-model-effort.test.ts`). `tree-survey`, `where-else-to-search`, `init-project`, `evaluate-search-results`, `proof-conclusion`, `historical-context` → `claude-sonnet-5-5`; `research-plan`, `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `survey-surname`, `search-images`, `translation`, `search-hints`, `hypothesis-tracking`, `citation`, `timeline`, `record-structurer`, `conflict-resolution`, `search-full-text`, `check-warnings`, `question-selection`, `source-evaluation`, `person-evidence`, `search-external-sites`, `convert-dates`, `tree-edit`, `research-exhaustiveness`, `locality-guide`, `search-records`, `gps-mentor` → `claude-haiku-5-5` |
 | **Skill `model:` / `effort:`** | nowhere | a skill cannot set either, and none declares one |
-| **Agent `effort:`** | Cowork, hosted, both harnesses — Cowork and Claude Code verified live 2026-08-25 | every agent names one. `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `tree-survey`, `init-project`, `where-else-to-search`, `translation`, `tree-edit`, `hypothesis-tracking`, `search-external-sites`, `timeline`, `record-structurer`, `conflict-resolution`, `convert-dates`, `check-warnings`, `evaluate-search-results`, `locality-guide`, `research-plan`, `search-records`, `source-evaluation`, `person-evidence`, `search-full-text` → `low`; `survey-surname`, `search-images`, `search-hints`, `citation`, `research-exhaustiveness`, `proof-conclusion`, `question-selection` → `medium`; every other agent → `high`. It outranks the session's `--effort` and a `.claude/settings.json` `effortLevel` (CLI 2.1.308, `apps/server/dev/probe_effort_capture.py`, 2026-11-03) |
+| **Agent `effort:`** | Cowork, hosted, both harnesses — Cowork and Claude Code verified live 2026-08-25 | every agent names one. `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `tree-survey`, `init-project`, `where-else-to-search`, `translation`, `tree-edit`, `hypothesis-tracking`, `search-external-sites`, `timeline`, `record-structurer`, `conflict-resolution`, `convert-dates`, `check-warnings`, `evaluate-search-results`, `locality-guide`, `research-plan`, `search-records`, `source-evaluation`, `person-evidence`, `search-full-text`, `search-hints`, `research-exhaustiveness`, `question-selection`, `survey-surname`, `gps-mentor` → `low`; `search-images`, `citation`, `proof-conclusion` → `medium`; every other agent → `high`. It outranks the session's `--effort` and a `.claude/settings.json` `effortLevel` (CLI 2.1.308, `apps/server/dev/probe_effort_capture.py`, 2026-11-03) |
 | **Per-spawn effort** (CLI 2.1.294+) | the `Agent` call's own `effort` field, which outranks the agent's `effort:` | nothing sets it, and the model set it on none of ~7,000 recorded spawns (committed e2e and unit run logs, and medium and low runs, 2026-11-03). The alpha logs a per-turn count of spawns that carry one; `api_calls.effort` records each request's `output_config.effort`, and `make alpha-costs` splits the by-agent table on it |
 
 > **A skill cannot set its model or effort.** To route a step to a different
@@ -916,8 +914,9 @@ There **is** an orchestrator, and it is a skill:
    earlier change deliberately deleted — and it was ruled out and removed.
 4. **Completion is gated once in the router, once in the tool.** Before
    `project.status = "completed"` is written via `research_append`, the router
-   checks the **tree-encoding gate** — every tier-≥-probable conclusion must be
-   encoded in `tree.gedcomx.json` — and the tool refuses while a blocking conflict
+   checks the **tree-encoding gate** — no owed `encode` item, an affirmed claim at
+   `probable` or better with no tree object (`project_context.owedFindings`) — and
+   the tool refuses while a blocking conflict
    is unresolved. No `proof-critique` verdict is required: gps-mentor is off the
    default path, and `proof-conclusion`'s completing summary tells the user they
    can ask for a second opinion. **`proof-conclusion` owns that write** — ruled 2026-09-01 and applied to `research/SKILL.md` when

@@ -3889,3 +3889,18 @@ def test_record_search_for_someone_else_under_the_subject_id_matches_a_fixture(t
     })
 
     assert call_log[-1]["matched"]["kind"] == "predicate"
+
+
+@pytest.mark.requires_engine_build
+def test_tree_gaps_holes_carry_the_compiled_question(tmp_path):
+    """The mock runs production's `withQuestions` on a canned tree_gaps answer:
+    each hole gets its single-fact question, placed right after `detail`."""
+    server, call_log, tools_by_name = create_mock_server(["tree-gaps-child-gap"], FIXTURES_DIR, workspace=tmp_path)
+    body = _extract_response_dict(_invoke(tools_by_name, "tree_gaps", {"personId": "TGAP-ROT"}))
+    (hole,) = body["gaps"]
+    assert hole["question"] == (
+        "Who were the children born to Edmund Ashby and Clara Weis in "
+        "Dayton, Montgomery, Ohio, United States between 1881 and 1886?"
+    )
+    keys = list(hole)
+    assert keys[keys.index("detail") + 1] == "question"

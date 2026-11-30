@@ -47,6 +47,7 @@ import {
   type ExtractResult,
 } from "../utils/record-extract.js";
 import { readProjectJson } from "../utils/project-io.js";
+import { preferredDisplayName } from "../utils/name-helpers.js";
 import {
   listStagedEnvelopes,
   checkStagedResults,
@@ -54,6 +55,8 @@ import {
   locateStagedRef,
   readResultsEnvelope,
   readStagedResults,
+  sidecarHitIds,
+  personaGroups,
   resolveStagedRef,
   splitHitRef,
   STAGING_SUBDIR,
@@ -435,15 +438,7 @@ async function completePlanItems(
   const listed = async (ref: string, tool: string): Promise<Set<string>> => {
     let ids = sidecarCache.get(ref);
     if (!ids) {
-      ids = new Set<string>();
-      const key = tool === "fulltext_search" ? "id" : "recordId";
-      try {
-        for (const r of (await readStagedResults(projectPath, ref)) as any[]) {
-          if (typeof r?.[key] === "string") ids.add(arkToBareId(r[key]));
-        }
-      } catch {
-        // An unreadable sidecar lists nothing; the item stays as it is.
-      }
+      ids = await sidecarHitIds(projectPath, ref, tool);
       sidecarCache.set(ref, ids);
     }
     return ids;
@@ -480,39 +475,6 @@ async function completePlanItems(
   }
   if (completed.length === 0 && errors.length === 0) return undefined;
   return errors.length > 0 ? { completed, errors } : { completed };
-}
-
-/**
- * Bare record id -> every persona ARK (bare) of the `record_read` sidecar that
- * lists it, itself included. A record is extracted under the ARK of the persona
- * that requested it, so the father in a baptism and the child name the same
- * record by two ids; widening by the sidecar's `persons[].ark` makes them one.
- * An unreadable sidecar adds nothing.
- */
-async function personaGroups(projectPath: string, research: any): Promise<Map<string, Set<string>>> {
-  const groups = new Map<string, Set<string>>();
-  const log: any[] = Array.isArray(research?.log) ? research.log : [];
-  for (const e of log) {
-    if (e?.tool !== "record_read" || typeof e?.results_ref !== "string") continue;
-    let rows: any[];
-    try {
-      rows = (await readStagedResults(projectPath, e.results_ref)) as any[];
-    } catch {
-      continue;
-    }
-    for (const row of rows) {
-      const ids = new Set<string>();
-      if (typeof row?.recordId === "string") ids.add(arkToBareId(row.recordId));
-      for (const person of Array.isArray(row?.gedcomx?.persons) ? row.gedcomx.persons : []) {
-        if (typeof person?.ark === "string") ids.add(arkToBareId(person.ark));
-      }
-      if (ids.size < 2) continue;
-      const merged = new Set<string>(ids);
-      for (const id of ids) for (const x of groups.get(id) ?? []) merged.add(x);
-      for (const id of merged) groups.set(id, merged);
-    }
-  }
-  return groups;
 }
 
 /**
@@ -691,6 +653,8 @@ async function personIdMode(
   const relationshipOnly = [...viaRelationship.keys()].filter((b) => !sourceIdByBare.has(b));
   const skippedNote =
     skipped > 0 ? ` ${skipped} attached source${skipped === 1 ? " is" : "s are"} not indexed records; not extracted.` : "";
+  const treePersons = new Map((Array.isArray(tree?.persons) ? tree.persons : []).map((p: any) => [p?.id, p]));
+  const nameOf = (id: string): string => preferredDisplayName(treePersons.get(id)) ?? "an unnamed person";
   if (sourceIdByBare.size === 0 && relationshipOnly.length === 0) {
     return {
       ok: true,
@@ -698,7 +662,7 @@ async function personIdMode(
       extracted: 0,
       linked: 0,
       skipped,
-      summary: `${person.id}: no attached indexed record exists on the person or the person's relationships, so nothing was extracted or linked.${skippedNote}`,
+      summary: `${nameOf(person.id)}: no attached indexed record exists on the person or the person's relationships, so nothing was extracted or linked.${skippedNote}`,
     };
   }
 
@@ -896,13 +860,13 @@ async function personIdMode(
   const extracted = extraction.records.filter((o) => o.status === "extracted").length;
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const parts = [
-    `${person.id}: ${plural(sourceIdByBare.size, "attached indexed record", "attached indexed records")}` +
+    `${nameOf(person.id)}: ${plural(sourceIdByBare.size, "attached indexed record", "attached indexed records")}` +
       (relationshipOnly.length > 0 ? ` and ${relationshipOnly.length} more on the person's relationships` : ""),
     `${extracted} extracted`,
     `${plural(linked, "assertion", "assertions")} linked as unverified attachments`,
   ];
   const others = Object.entries(linkedPersons);
-  if (others.length > 0) parts.push(`of them ${others.map(([id, n]) => `${n} to ${id}`).join(", ")}`);
+  if (others.length > 0) parts.push(`of them ${others.map(([id, n]) => `${n} to ${nameOf(id)}`).join(", ")}`);
   if (alreadyLinked > 0) parts.push(`${plural(alreadyLinked, "persona", "personas")} left as linked already`);
   if (unlinkable > 0) parts.push(`${plural(unlinkable, "record", "records")} extracted but not linked (no persona to link)`);
   if (ambiguous > 0) parts.push(`${plural(ambiguous, "persona", "personas")} not linked, because their claims conflict`);
@@ -920,7 +884,7 @@ async function personIdMode(
     parts.push(
       `${plural(passing.length, "record", "records")} could not be read (${passing.join(", ")}), so nothing from ` +
         `${them(passing.length)} extracted or linked: call extraction_append again with ` +
-        `personId '${person.id}' to retry ${passing.length === 1 ? "it" : "them"}; what this call wrote is not written twice`,
+        `the same personId to retry ${passing.length === 1 ? "it" : "them"}; what this call wrote is not written twice`,
     );
   }
   if (lasting.length > 0) {

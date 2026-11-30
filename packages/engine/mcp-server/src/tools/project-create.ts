@@ -121,7 +121,10 @@ export const HOUSE_RESEARCHER_PROFILE = {
   experience_level: "novice",
   narration_guidance:
     "Plain language for someone who has never done genealogy. No identifiers, file names, " +
-    "tool names or field names. Never write GPS, proof, proved or exhaustive: say genealogy " +
+    "tool names or field names, and never a tree or source id. Name people by name; the one " +
+    "identifier you may add is the FamilySearch ID of a person, copied from the data, and only " +
+    "when two people could be confused, when the person is not yet in the project tree, or when " +
+    "the user asks. Never write GPS, proof, proved or exhaustive: say genealogy " +
     "standards; call an answer a conclusion when it is well established and a finding " +
     "otherwise; say what we searched and what we could not reach. Never sound surer than the " +
     "evidence was rated: say the records show it for a well established fact or relationship, " +
@@ -206,7 +209,7 @@ export interface ProjectCreateSummary {
   relatives: SummaryPerson[];
   /** The subject's attached sources, as project_context's `attachedSources` gives them.
    *  Never trimmed: the setup stop asks the researcher which of them is wrong. */
-  subjectSources: { id: string; title: string }[];
+  subjectSources: string[];
   counts: { persons: number; relationships: number; sources: number; memorySources: number };
   memories: { transcribed: string[]; notTranscribed: string[] };
   /** Tree ids of relatives whose attached sources could not be read; absent when
@@ -334,11 +337,11 @@ export async function runProjectCreate(
     }
     const pid = noPerson ? "" : (input.personId as string).trim();
 
-    // The opening tree, copied write-once alongside the two live documents. The
-    // tree-encoding completion gate (issue #1490) diffs the final tree against
-    // this baseline to tell a conclusion this session encoded from a fact that
-    // was already seeded. research_append loads only the CURRENT tree, so without
-    // a persisted baseline it cannot make that distinction. Written from the same
+    // The opening tree, copied write-once alongside the two live documents.
+    // Decision 7's import test reads it to tell an import from anything this
+    // project found, and tree_diff diffs the final tree against it for the
+    // viewer. research_append loads only the CURRENT tree, so without a persisted
+    // baseline neither could make that distinction. Written from the same
     // final tree, in the same atomic write, so the baseline is the opening tree
     // exactly and never diverges.
 
@@ -675,17 +678,20 @@ function relationTo(
 /**
  * `text` with each mention of the subject by FamilySearch ID — bare, or as
  * "FamilySearch ID <id>" / "person ID <id>" / "ID <id>" — replaced by `name`.
- * A mention in parentheses is an annotation beside a name and is kept, and so
- * is everything when the read gave no name.
+ * A mention right after `name` itself is dropped with the space or comma before
+ * it, so the name is not written twice. A mention in parentheses is an
+ * annotation beside a name and is kept, and so is everything when the read gave
+ * no name.
  */
 export function nameForId(text: string, ids: string[], name: string): string {
   if (!name || name === "Unknown" || ids.length === 0) return text;
-  const alt = ids.map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
-  const re = new RegExp(
-    `(\\(\\s*)?(?<![A-Za-z0-9-])(?:FamilySearch\\s+)?(?:person\\s+)?(?:ID:?\\s+)?(?:${alt})(?![A-Za-z0-9-])`,
-    "gi",
-  );
-  return text.replace(re, (match, paren: string | undefined) => (paren !== undefined ? match : name));
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const mention = `(?<![A-Za-z0-9-])(?:FamilySearch\\s+)?(?:person\\s+)?(?:ID:?\\s+)?(?:${ids.map(escape).join("|")})(?![A-Za-z0-9-])`;
+  const afterName = new RegExp(`(?<![A-Za-z])(${escape(name)})[\\s,]+${mention}`, "gi");
+  const re = new RegExp(`(\\(\\s*)?${mention}`, "gi");
+  return text
+    .replace(afterName, "$1")
+    .replace(re, (match, paren: string | undefined) => (paren !== undefined ? match : name));
 }
 
 /** A fact as one short line: its date and place, whichever it has. */
