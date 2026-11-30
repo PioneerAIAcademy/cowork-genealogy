@@ -29,6 +29,7 @@ import {
   type WikiSearchHelp,
   type WikiTopicPage,
 } from "../types/wikiPage.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 const FS_WIKI_BASE = "https://www.familysearch.org/en/wiki";
 
@@ -443,7 +444,7 @@ async function readPlacePage(
   }
 
   const hit = await findPlacePage(standardPlace, section, baseUrl);
-  if (!hit) throw new Error(`No wiki page found for "${standardPlace}".`);
+  if (!hit) throw new RoutineAnswer(`No wiki page found for "${standardPlace}".`);
   // `url` is `${FS_WIKI_BASE}/${slug}` wherever `findPlacePage` builds one.
   resolvedPages.set(key, { slug: hit.url.slice(FS_WIKI_BASE.length + 1), placeName: hit.placeName });
   return hit;

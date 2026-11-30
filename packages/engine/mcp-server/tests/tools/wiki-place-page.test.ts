@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const mockGetPlaceCandidateNames = vi.hoisted(() => vi.fn());
@@ -203,9 +204,9 @@ describe("wikiPlacePageTool — home section", () => {
   it("throws when every candidate 404s", async () => {
     mockFetch.mockResolvedValue(NOT_FOUND);
 
-    await expect(
-      wikiPlacePageTool({ standardPlace: "Nowhere", section: "home" }, LOCAL)
-    ).rejects.toThrow(/No wiki page found for "Nowhere"/);
+    const routine = await wikiPlacePageTool({ standardPlace: "Nowhere", section: "home" }, LOCAL).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch(/No wiki page found for "Nowhere"/);
   });
 
   it("rejects an empty/whitespace standardPlace without touching the server", async () => {

@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   configureFsBudget,
@@ -1134,7 +1135,20 @@ describe("rank_search_matches", () => {
         stagedResultsRef: `${STAGING_SUBDIR}/missing.json`,
         subjectId: SUBJECT_ID,
       }, LOCAL),
-    ).rejects.toThrow(/does not exist or is invalid JSON/);
+    ).rejects.toThrow(RoutineAnswer);
+  });
+
+  it("a staged file that is not JSON is a fault, not a routine answer", async () => {
+    await writeTree();
+    await mkdir(join(dir, STAGING_SUBDIR), { recursive: true });
+    await writeFile(join(dir, STAGING_SUBDIR, "broken.json"), "{not json", "utf8");
+    const call = rankSearchMatches({
+      projectPath: dir,
+      stagedResultsRef: `${STAGING_SUBDIR}/broken.json`,
+      subjectId: SUBJECT_ID,
+    }, LOCAL);
+    await expect(call).rejects.toThrow(/is invalid JSON/);
+    await expect(call).rejects.not.toThrow(RoutineAnswer);
   });
 
   it("rejects an envelope with no payload.results array", async () => {

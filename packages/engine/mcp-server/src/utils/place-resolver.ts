@@ -1561,7 +1561,7 @@ export function ambiguousPlaceError(
 export type PlaceIdResolution =
   | { kind: "resolved"; placeId: string }
   | { kind: "ambiguous"; candidates: string[] }
-  | { kind: "unresolved" };
+  | { kind: "unresolved"; fault?: unknown };
 
 /** One human-readable line per DISTINCT placeId, capped. The type qualifier is
  *  what separates the real pairs: Virginia has both a Franklin County and an
@@ -1607,7 +1607,7 @@ export async function resolveStandardPlaceToPlaceId(
     entries = await getSearchEntries(searchName, opts.contextName);
   } catch (err) {
     if (isFsBudgetExhausted(err)) throw err;
-    return { kind: "unresolved" };
+    return { kind: "unresolved", fault: err };
   }
 
   // target must use the bare name so exact-match filtering works for both

@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { mkdtemp, rm, writeFile, readdir, readFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -1325,9 +1326,41 @@ describe("samePerson — project-relative arm", () => {
 
     it("says so when the assertion does not exist", async () => {
       await project();
-      await expect(
-        samePerson({ projectPath: dir, assertionId: "a_nope", treePersonId: "I1" }, LOCAL),
-      ).rejects.toThrow(/no assertion 'a_nope'/);
+      const routine = await samePerson({ projectPath: dir, assertionId: "a_nope", treePersonId: "I1" }, LOCAL).catch(
+        (e: unknown) => e,
+      );
+      expect(routine).toBeInstanceOf(RoutineAnswer);
+      expect((routine as Error).message).toMatch(/no assertion 'a_nope'/);
+    });
+
+    // #4865: "could not be fetched and holds no projectable assertions" is an
+    // answer only when record_read itself answered; a failed read is a fault.
+    describe("a record with nothing to project", () => {
+      const unprojectable = () => {
+        const r = research();
+        for (const a of r.assertions) delete a.record_role;
+        return r;
+      };
+
+      it("is a routine answer when record_read answered", async () => {
+        await project(unprojectable());
+        recordReadMock.mockRejectedValue(new RoutineAnswer("record 'X' was not found in staged results"));
+        const routine = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(
+          (e: unknown) => e,
+        );
+        expect((routine as Error).message).toMatch(/could not be fetched and holds no projectable/);
+        expect(routine).toBeInstanceOf(RoutineAnswer);
+      });
+
+      it("is a fault when record_read failed", async () => {
+        await project(unprojectable());
+        recordReadMock.mockRejectedValue(new Error("FamilySearch record API error: 503"));
+        const fault = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(
+          (e: unknown) => e,
+        );
+        expect((fault as Error).message).toMatch(/could not be fetched and holds no projectable/);
+        expect(fault).not.toBeInstanceOf(RoutineAnswer);
+      });
     });
 
     it("says so when the record holds no persona for the requested role", async () => {
