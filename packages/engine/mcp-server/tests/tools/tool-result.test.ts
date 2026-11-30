@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
   CONNECTOR_REFUSAL_NOTE,
+  CONNECTOR_ROUTINE_NOTE,
+  RoutineAnswer,
+  thrownToolResult,
   connectorToolResult,
   markRefusal,
   writerToolResult,
@@ -68,6 +71,43 @@ describe("connectorToolResult — a refusal is not an error in front of a chat u
       expect(connectorToolResult(envelope)).toBe(envelope);
     },
   );
+});
+
+describe("thrownToolResult — a raised routine answer (#4865)", () => {
+  const text = (out: { content: Array<{ text: string }> }) => out.content[0].text;
+
+  it("builds the envelope the catch arms built before, for a fault and a routine answer alike", () => {
+    for (const error of [new Error("Wikipedia API error: 503"), new RoutineAnswer("No wiki page found for \"X\".")]) {
+      expect(thrownToolResult(error)).toEqual({
+        content: [{ type: "text", text: JSON.stringify({ error: error.message }) }],
+        isError: true,
+      });
+    }
+    expect(thrownToolResult("not an Error")).toEqual({
+      content: [{ type: "text", text: JSON.stringify({ error: "Unknown error" }) }],
+      isError: true,
+    });
+  });
+
+  it("gives a connector caller a routine answer under the routine note, never the refusal note", () => {
+    const out = connectorToolResult(thrownToolResult(new RoutineAnswer("No wiki page found for \"X\".")));
+    expect("isError" in out).toBe(false);
+    const body = JSON.parse(text(out));
+    expect(Object.keys(body)[0]).toBe("answer");
+    expect(body).toEqual({ answer: CONNECTOR_ROUTINE_NOTE, error: 'No wiki page found for "X".' });
+    expect(body.refused).toBeUndefined();
+  });
+
+  it("never gives a refusal the routine note", () => {
+    const body = JSON.parse(text(connectorToolResult(writerToolResult({ ok: false, errors: ["bad"] } as { ok: false; errors: string[] }))));
+    expect(body.refused).toBe(CONNECTOR_REFUSAL_NOTE);
+    expect(body.answer).toBeUndefined();
+  });
+
+  it("leaves a fault an error for a connector caller", () => {
+    const fault = thrownToolResult(new Error("FamilySearch request timed out"));
+    expect(connectorToolResult(fault)).toBe(fault);
+  });
 });
 
 describe("writerToolResult", () => {

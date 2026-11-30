@@ -708,6 +708,11 @@ Architecturally:
   rejected, is the only such tool today. A connector caller is the one exception to
   the mark: its copy of a refusal carries a `refused` note and no `isError`
   (`connectorToolResult`), because a chat host draws `isError` as a red error box.
+  The same holds for a routine answer a tool *raises*: throw `RoutineAnswer`
+  (`src/tool-result.ts`) when the tool answered about its input or subject (no
+  page found, a cap reached), and a plain `Error` when it could not answer (a
+  timeout, an unreachable service, an ended session); a connector caller gets
+  the first under an `answer` note, and every surface keeps `isError` on the second.
 - **If your tool reads the project files** — list `projectPath` in `required`
   (it is added for you in `src/tool-schemas.ts` unless the tool is one of the
   six in `src/utils/project-gate.ts`): `server.ts` refuses a call with no
