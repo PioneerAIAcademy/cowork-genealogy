@@ -600,15 +600,15 @@ merged. Or the check sits in `calculateNonFinalWarnings`, which
 | `earliestChildBirthToBirthMale14` | implausible | Father had a child at age 14 or younger | As above, male-gated |
 | `earliestChildBirthToBirthFemale14` | implausible | Mother was age 14 or younger at a child's birth | As above, female-gated |
 | `earliestChildEventToBirth12` | implausible | A biological child with no dated birth-like fact has an event (read as late as its date allows) before this person turned 12; one warning per child. A child with a birth-like fact is `earliestChildBirthToBirth12`'s | A wrong date, or a wrong parent-child link |
-| `latestChildBirthToBirth75` | implausible | A biological child was born 75 to 79 years after this person's birth, at year level; from 80 `latestChildBirthToBirth80` fires instead | A wrong date or a generation skipped in the link |
-| `latestChildBirthToBirth80` | implausible | A child was born 80 or more years after this person's birth | Wrong date or a generation skipped in the link |
-| `latestChildBirthToBirthFemale45` | implausible | Mother was age 45 or older at a child's birth | Wrong date or wrong mother attribution |
+| `latestChildBirthToBirth75` | implausible | A biological child was born 75 to 79 years after this person's birth, at year level; from 80 `latestChildBirthToBirth80` fires instead (§ The late-christening fix) | A wrong date or a generation skipped in the link |
+| `latestChildBirthToBirth80` | implausible | A child was born 80 or more years after this person's birth (§ The late-christening fix) | Wrong date or a generation skipped in the link |
+| `latestChildBirthToBirthFemale45` | implausible | Mother was age 45 or older at a child's birth (§ The late-christening fix) | Wrong date or wrong mother attribution |
 | `earliestChildMarriageToBirth30` | implausible | A child married before this person reached age 30 | Very young parenthood, or a wrong date/link |
-| `latestChildBirthToMarriage35` | implausible | A child was born 35 or more years after this person's latest marriage | A record from a later, unrecorded union, or a wrong date |
-| `childMarriageToMarriage15` | implausible | A child married within 15 years of this person's earliest marriage (implies very young parenthood) | Wrong date or wrong link |
+| `latestChildBirthToMarriage35` | implausible | A child was born 35 or more years after this person's latest marriage (§ The late-christening fix) | A record from a later, unrecorded union, or a wrong date |
+| `childMarriageToMarriage15` | implausible | A child married within 15 years of this person's earliest marriage (implies very young parenthood); a child born more than a year before that marriage is skipped (§ The late-christening fix) | Wrong date or wrong link |
 | `hasDeathAfterChildBirth90` | implausible | Died more than 90 years after the earliest child's birth | Wrong death date or wrong child attribution |
 | `hasChildDeathAfterParentBirth200` | implausible | Died more than 200 years after the earliest parent's birth | Merged generations or a wrong date |
-| `childBirthRange40` | implausible | The span between earliest and latest child's birth is 40 or more years | Children of two different people merged onto one parent |
+| `childBirthRange40` | implausible | The span between earliest and latest child's birth is 40 or more years. The latest is the latest birth read, a child's Christening or Baptism ignored when that child has a dated Birth (§ The late-christening fix) | Children of two different people merged onto one parent |
 
 #### Marriage timing (`implausible`)
 
@@ -631,10 +631,10 @@ merged. Or the check sits in `calculateNonFinalWarnings`, which
 | `birthLikeRangeGreaterThan8` | implausible | Merge-mode only: the merged record's birth-like facts span more than 8 years, with no shared marriage date | As above, at the looser birth-like tolerance |
 | `hasCloseChildBirthsIgnoreSimilarChildren` | implausible | Two of this person's children (that are not already flagged as similar) have Birth dates suspiciously close together | Two records of one child attached as two children |
 | `hasCloseChildChristenings6_30` | implausible | Merge-mode only: two of this person's children whose names are similar have Christening/Baptism dates 2 to 180 days apart | Two records of one child attached as two children, on christening dates |
-| `similarChildren` | implausible | Two children look like the same individual recorded twice (similar names and dates) | One child duplicated under two records |
-| `similarChildrenConflictingDates` | implausible | Two children have similar names but conflicting dates | Same child recorded twice with a date discrepancy |
-| `similarSpouses` | implausible | Two spouses look like the same individual recorded twice | One spouse duplicated |
-| `similarSpousesConflictingDates` | implausible | Two spouses have similar names but conflicting dates | Same spouse recorded twice with a date discrepancy |
+| `similarChildren` | implausible | Two children look like the same individual recorded twice (similar names and dates) (§ The late-christening fix) | One child duplicated under two records |
+| `similarChildrenConflictingDates` | implausible | Two children have similar names but conflicting dates (§ The late-christening fix) | Same child recorded twice with a date discrepancy |
+| `similarSpouses` | implausible | Two spouses look like the same individual recorded twice (§ The late-christening fix) | One spouse duplicated |
+| `similarSpousesConflictingDates` | implausible | Two spouses have similar names but conflicting dates (§ The late-christening fix) | Same spouse recorded twice with a date discrepancy |
 | `hasDissimilarSpousesWithSameMarriageYear` | implausible | Two spouses share a marriage year but have dissimilar names | Two marriage records conflated, or a mis-transcribed name |
 | `hasInterleavedChildrenIgnoreSimilarSpouses` | implausible | A child whose biological parents are this person and one spouse is born, on every reading of the Birth dates, between two children of this person and another spouse; a pair `similarSpouses` or `similarSpousesConflictingDates` reports is skipped. One warning per spouse pair (§ Interleaved children by two spouses) | One spouse recorded twice in a pair neither similar-spouse tag reports (a nickname, a maiden and a married surname, a distant spelling, or a similar-named pair after the first of its kind), two people merged into one, a spouse attached to the wrong person, or a spouse's child by an earlier partner linked as this person's own; a plural marriage can also cause it |
 | `hasLateChristening18` | implausible | A Christening, Baptism or BaptismRegistration begins 18 or more years after the latest possible Birth | An adult baptism, or another date filed as a christening |
@@ -742,6 +742,31 @@ often several siblings on one day and sometimes as adults. So:
   Christening `1820` no longer fires it. The case this gives up — an event 1 to
   2 years before a recorded Birth with a christening 3 or more years after the
   event — sits inside `hasEventBeforeBirth365_2`'s own 2-year tolerance.
+- Every check that reads a child's LATEST birth sets aside that child's
+  Christening, Baptism or BaptismRegistration when the child has a dated Birth:
+  `latestChildBirthToBirth75`, `latestChildBirthToBirth80`,
+  `latestChildBirthToBirthFemale45`, `latestChildBirthToMarriage35`,
+  `childBirthRange40`, their relatives forms, and the prior-union skip of
+  `childMarriageToMarriage15`. The child a warning names and cites is chosen the
+  same way. Children born `22 Aug 1806` and `4 Mar 1818`, the second baptised
+  `6 Jun 1850`, no longer raise `childBirthRange40`; with no dated Birth on the
+  second child the baptism is still read, as its proxy. An open-ended Birth
+  (`Aft 1800`) does not count here: the christening is then the only latest
+  bound the birth has, and it stays. The decision is made per child, so one
+  child's Birth never removes a sibling's baptism. The pair comparisons behind
+  `similarChildren`, `similarChildrenConflictingDates`, `similarSpouses` and
+  `similarSpousesConflictingDates` set the christening aside only when BOTH
+  persons have such a Birth: a son born 1818 and baptised 1850 no longer
+  overlaps a brother of a similar name born 1830, so the two are not reported as
+  one child recorded twice, while a duplicate entered from the 1850 baptism
+  alone still meets that baptism on the son's record and is still reported. A
+  pair of similarly named spouses moves between the two spouse tags; both gate,
+  so whether a write is refused does not change.
+  Reads of an EARLIEST birth are unchanged: a christening after the birth cannot
+  move them, and one dated before its child's Birth is
+  `hasChristeningBeforeBirth`'s question. Moving that side as well would remove
+  the real `childBirthRange40` in `patrick-hoban-spouse`, where a child born
+  `1 May 1875` carries a Baptism dated `10 May 1816`.
 - A christening 18 or more years after the latest possible Birth raises
   `hasLateChristening18` instead (`implausible`, gate-exempt). In that sample
   these were real adult baptisms or other dates misfiled as christenings: a
@@ -758,6 +783,17 @@ christening or baptism after a dated Birth (born 1857, baptised 1868; born
 `1935` on a person born `16 Jan 1940`, and `hasEventBeforeBirth365_2` still
 flags it. `hasLateChristening18` fires 4 times, each a christening 20 to 44
 years after the birth.
+
+Measured 2026-11-30 at `f7e6d6473` (before) and `cdea605d3` (after) over the
+261 committed e2e final trees (2,632 persons; `mckee-birth-1904` throws on both
+sides and is left out), with `npx tsx dev/measure-parentage-gate-rate.ts --fires`: `childBirthRange40` fell from 6 fires to 5,
+`latestChildBirthToMarriage35` from 1 to 0 and
+`relativesLatestChildBirthToMarriage35` from 13 to 0. No tag gained a fire, and
+none of the four similar-person tags moved. Every removed fire is one family in
+`jens-nielsen`: Jens Nielsen, married `5 Jan 1849`, whose son Jens Peter was
+born `24 Jun 1864`, christened `31 Dec 1892` and baptised `3 Jul 1897`, and so
+was read as born in 1897. Read from the Birth, the children span 1846 to 1880.
+The 13 relatives fires are that one parent seen from each of his 13 children.
 
 **How the impossibility checks read a date.** The date-reading checks below
 (`hasDeathBeforeBirth`, `hasChildBornBeforeParent`, `hasMarriageBeforeBirth`,
@@ -1369,6 +1405,13 @@ Grep for `calculateWarnings` when sizing the blast radius.
   moves refusals from **106** (measured at ca2a92571) **to 118** (measured at 7c17dbb9c)
   edges, two distinct warnings, one each in `jimmie-jewel-neal` and
   `victoriano-macatangay-parents` (§ Interleaved children by two spouses).
+  Re-measured 2026-11-30 (261 trees, 2839 edges): reading a child's latest birth
+  without a christening that follows its dated Birth (§ The late-christening fix)
+  moves refusals from **138** (measured at f7e6d6473) **to 137** (measured at
+  cdea605d3) edges, 84
+  distinct warnings to 83. The edge no longer refused links Jens Peter Nielsen,
+  born 1864 and baptised 1897, to his own father in `jens-nielsen`; it was
+  refused for `childBirthRange40`. No refusal was added.
 
   Measured over the committed e2e final trees at a36651a33, 203 trees and 2266
   ParentChild edges: gating parentage edges unexempted refuses **419 of 2266** (18.5%) — 559
