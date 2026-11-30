@@ -8,7 +8,8 @@
  *     nothing the project holds but its birth year (`namesakeCandidateRefusals`):
  *     not a precise birth date, a birthplace in another country or state, a link
  *     of the person, in their own entry and not as a parent, informant, witness
- *     or sponsor, to another record of the candidate's own collection, or a
+ *     or sponsor (a census entry as the head's parent or parent-in-law is her
+ *     own), to another record of the candidate's own collection, or a
  *     parent on the candidate's record unrelated to the person's tree parent of
  *     the same role.
  *
@@ -148,6 +149,11 @@ const genderOf = (p: any): string | null =>
 /** Record roles that name a person as a parent, informant, witness or sponsor of
  *  another person's record, not in an entry of their own. */
 const NOT_OWN_ENTRY_ROLE = /^(father|mother|parent|informant|witness|godparent|sponsor)/;
+
+/** A household member's stated relation to its head ("Mother", "Father-in-law"),
+ *  numbered as the extractor writes it: on a record that also lists a head, the
+ *  person's own entry in a census. */
+const HOUSEHOLD_RELATION_ROLE = /^(father|mother|parent)(_in_law)?_\d+$/;
 
 /** Dice cutoff for two given names to be the same name (MobWarnings' DICE_CUTOFF). */
 const GIVEN_NAME_DICE = 0.66;
@@ -449,7 +455,10 @@ async function loggedCollections(projectPath: string, research: any): Promise<Ma
  *  found elsewhere in the same record set is what makes the candidate someone
  *  else. A link to a record of another collection says nothing about who the
  *  candidate was, and nor does one naming the subject as a parent, informant,
- *  witness or sponsor of someone else's record (`NOT_OWN_ENTRY_ROLE`). */
+ *  witness or sponsor of someone else's record (`NOT_OWN_ENTRY_ROLE`). A
+ *  numbered parent relation (`HOUSEHOLD_RELATION_ROLE`) on a record that also
+ *  lists a head is the person's own census entry as the head's parent or
+ *  parent-in-law, and counts. */
 function linkedToAnotherRecord(
   research: any,
   personId: string,
@@ -457,10 +466,20 @@ function linkedToAnotherRecord(
   collectionId: string | null,
   collectionOf: Map<string, string>,
 ): boolean {
+  const headed = new Set(
+    arr(research?.assertions)
+      .filter((a) => typeof a?.record_id === "string" && /^head(_|$)/.test(String(a?.record_role ?? "").toLowerCase()))
+      .map((a) => arkToBareId(a.record_id)),
+  );
   const recordOf = new Map<string, string>(
     arr(research?.assertions)
       .filter((a) => typeof a?.id === "string" && typeof a?.record_id === "string")
-      .filter((a) => typeof a?.record_role !== "string" || !NOT_OWN_ENTRY_ROLE.test(a.record_role.toLowerCase()))
+      .filter((a) => {
+        if (typeof a?.record_role !== "string") return true;
+        const role = a.record_role.toLowerCase();
+        if (!NOT_OWN_ENTRY_ROLE.test(role)) return true;
+        return HOUSEHOLD_RELATION_ROLE.test(role) && headed.has(arkToBareId(a.record_id));
+      })
       .map((a) => [a.id, arkToBareId(a.record_id)]),
   );
   return arr(research?.person_evidence).some((pe) => {
@@ -523,7 +542,8 @@ export interface NamesakeCandidateRefusal {
  * birthplace names another country, US state or Canadian province than the
  * person's tree birth, when the project links the person `probable` or
  * `confident`, in an entry of their own and not as a parent, informant, witness
- * or sponsor, to another record of the candidate's own collection (the subject is
+ * or sponsor (a census entry as the head's parent or parent-in-law is her own),
+ * to another record of the candidate's own collection (the subject is
  * found elsewhere in the same record set), or when the candidate's own record
  * names a parent whose given name is unrelated to the person's tree parent of the
  * same role (the record is of another family). Otherwise the
@@ -575,7 +595,8 @@ export async function namesakeCandidateRefusals(
         "report it as needs-review, the subject or a relative, naming the disagreement and the record that " +
         "would settle it; do not call it probably or likely someone else. A row may " +
         `name it once '${personId}' is linked probable or confident, in an entry of their own and not as a ` +
-        "parent, informant, witness or sponsor, to another record of the same collection, when its birth " +
+        "parent, informant, witness or sponsor (a census entry as the head's parent or parent-in-law is " +
+        "their own), to another record of the same collection, when its birth " +
         "date is a full day-month-year date, when its birthplace names another country or state than " +
         `'${personId}''s, or when its record names a parent unrelated to '${personId}''s tree parent of ` +
         "the same role.",

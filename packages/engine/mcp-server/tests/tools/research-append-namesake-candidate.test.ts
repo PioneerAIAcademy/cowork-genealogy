@@ -302,6 +302,34 @@ describe("namesakeCandidateRefusals: when a row may name a candidate", () => {
         expect(await judge(await linkedAs(role))).toHaveLength(1);
       },
     );
+
+    /** `linkedAs(role)` with OWN_1870 also listing a head of household. */
+    const linkedBesideHead = async (role: string) => {
+      const r: any = await linkedAs(role);
+      r.assertions.push({ id: "a_002", record_id: OWN_1870, record_role: "head_of_household" });
+      return r;
+    };
+
+    it.each(["mother_1", "mother_in_law_1", "father_1", "father_in_law_1", "parent_1"])(
+      "beside a head, a census entry as the head's %s is her own and releases the row",
+      async (role) => {
+        expect(await judge(await linkedBesideHead(role))).toEqual([]);
+      },
+    );
+
+    it.each(["father_of_head", "mother", "father", "informant", "witness_1"])(
+      "beside a head, a link naming her as %s does not",
+      async (role) => {
+        expect(await judge(await linkedBesideHead(role))).toHaveLength(1);
+      },
+    );
+
+    it.each(["father_1", "mother_in_law_1"])(
+      "on a record with no head, a link naming her as %s does not",
+      async (role) => {
+        expect(await judge(await linkedAs(role))).toHaveLength(1);
+      },
+    );
   });
 
   it("allows it when the candidate's birth date is a full day-month-year date", async () => {

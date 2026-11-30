@@ -626,7 +626,13 @@ refused. A link to a record of another collection says nothing about who the
 candidate was; nor does a link whose `record_role` names the person as a parent,
 informant, witness, godparent or sponsor of someone else's record
 (`/^(father|mother|parent|informant|witness|godparent|sponsor)/`, lower-cased;
-`grandmother` and `head_of_household` are entries of the person's own); and one
+`grandmother` and `head_of_household` are entries of the person's own). A census
+entry as the head's parent or parent-in-law is her own: a numbered parent
+relation (`/^(father|mother|parent)(_in_law)?_\d+$/`, as the extractor writes a
+stated "Mother" or "Father-in-law", `mother_1`, `father_in_law_1`) counts on a
+record that also lists a head (a `record_role` starting `head`), and on a record
+with no head, such as a probate's stated `father_1`, stays a parent's role;
+`father_of_head` and the other `_of_` roles stay a parent's everywhere. And one
 no logged search returned has no collection to compare. A record a row named before the call is no candidate, so a
 standing row is never refused (`research-append-tool-spec.md`, the namesake
 candidate row). A namesake is what releases a candidate from the range refusal,
