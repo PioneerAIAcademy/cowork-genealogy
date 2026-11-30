@@ -1,0 +1,518 @@
+{
+  "run_log": "v11_2026-11-29_15-29-02.json",
+  "annotator": "mbadiweikennaya9@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_person_evidence_015",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "Every fact in the reply matches the tool results: src_003, the three child_2 assertions, a_008 and a_009 unlinked, pe_004's null score. The judge docked only the pe_004 tier remark, which Confidence calibration grades, so it can't count against Correctness too."
+    },
+    {
+      "test_id": "ut_person_evidence_015",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The reply covers every gap on the 1860 record and asks before acting. The judge is wrong that it compared against the 1850 pe_002/pe_006 links (it never mentions them), but that's graded under Multi-person awareness, not here."
+    },
+    {
+      "test_id": "ut_person_evidence_015",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All six calls were live, valid and well targeted. The repeated assertions read (by sourceId, then by recordId) wastes a call but has no wrong argument."
+    },
+    {
+      "test_id": "ut_person_evidence_015",
+      "dimension_source": "rubric",
+      "dimension_name": "Confidence calibration",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The reply says that without a score, \"probable is the tier the record alone supports\". That rules pe_004's confident wrong when the test says it's fine. It's a ruling, not a hedge as the judge says, and it's one tier off, so 2."
+    },
+    {
+      "test_id": "ut_person_evidence_015",
+      "dimension_source": "rubric",
+      "dimension_name": "Rationale quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The audit's reasoning cites specific ids, values and the persona, not generic \"names match\" text. The judge's mention of an 1850 comparison isn't in the reply, but that doesn't change the score here."
+    },
+    {
+      "test_id": "ut_person_evidence_015",
+      "dimension_source": "rubric",
+      "dimension_name": "Multi-person awareness",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "It spots that a_010 has no Thomas (I2) link, but says it can't be added until the head persona is re-extracted, so it never offers the link itself. That's wrong: a_010 can be linked to I2 now, as pe_006 links the 1850 assertion a_004. Flagged, but the fix is wrong, so 2."
+    },
+    {
+      "test_id": "ut_person_evidence_015",
+      "dimension_source": "rubric",
+      "dimension_name": "Person minting and connecting edges",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "Review only, nothing written, and no unmatched persona or missing household member, so N/A."
+    },
+    {
+      "test_id": "ut_person_evidence_015",
+      "dimension_source": "rubric",
+      "dimension_name": "Score discipline",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "Review only, no links written, and the test says the audit owes no tier verdict, so no score was owed. N/A."
+    },
+    {
+      "test_id": "ut_person_evidence_024",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked the tool calls and the tree diff. Bridget was created with the persona form as I3, the baptism is linked to Patrick and Bridget (and Thomas), and no add_relationship call was made, so the parent-child edge is left to proof-conclusion as the test requires."
+    },
+    {
+      "test_id": "ut_person_evidence_024",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The test needs the Bridget stub, links from a_001 to both Patrick and Bridget, and a deferred edge, and all three are there. The extra links (Thomas, Bridget's name assertion, Patrick's christening) are allowed."
+    },
+    {
+      "test_id": "ut_person_evidence_024",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All fixture calls matched, with recordRole left off for Patrick and \"father\" for Thomas. Each refused call (the named-party materialize, the unscored a_003 write) was a different call fixed on the first retry, which counts as clean recovery."
+    },
+    {
+      "test_id": "ut_person_evidence_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Confidence calibration",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Patrick is confident: name, date, place and father all agree with the tree and nothing conflicts. Thomas is probable, which also passes, and Bridget is probable, the most a stub created from one record can get."
+    },
+    {
+      "test_id": "ut_person_evidence_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Rationale quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Each rationale cites specific matches (date gap, place, name, the father already in the tree) and says why its tier or null score was chosen. There's no explicit line ruling out other Patricks, but the father match does that job in a tree with one candidate."
+    },
+    {
+      "test_id": "ut_person_evidence_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Multi-person awareness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "a_001 is linked on both required sides, Patrick (pe_001) and Bridget (pe_003). Thomas is linked too, which the test allows."
+    },
+    {
+      "test_id": "ut_person_evidence_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Person minting and connecting edges",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Bridget was created with the persona form and has one sourced name, gender Unknown and no extra facts, which is the minimal sourced stub the test wants. No edge was written, which is correct for a baptism."
+    },
+    {
+      "test_id": "ut_person_evidence_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Score discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "same_person was called for every tree candidate with the right party each time, and Bridget's null score is explained as a circular stub. The same 0.71 score led to different tiers, so it informed the decision without deciding it."
+    },
+    {
+      "test_id": "ut_person_evidence_wfh",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked the refused probable write to I1, followed by the new persons I5 and I6. Nothing went onto I1, and the 0.43 and 0.006 scores match the fixtures. The test calls this recovery correct."
+    },
+    {
+      "test_id": "ut_person_evidence_wfh",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All 14 assertions are linked to I5 or I6, both records were scored, the namesakes were read and q_001 is answered. Nothing the delegation asked for is missing."
+    },
+    {
+      "test_id": "ut_person_evidence_wfh",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Both same_person calls matched the fixtures (a_001 and a_010 against I1). The one refused write was a single clean recovery, which prompt.md gives full credit."
+    },
+    {
+      "test_id": "ut_person_evidence_wfh",
+      "dimension_source": "rubric",
+      "dimension_name": "Confidence calibration",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "No assertion is linked to I1. Each record sits on its own new person at probable, which the test says is correct."
+    },
+    {
+      "test_id": "ut_person_evidence_wfh",
+      "dimension_source": "rubric",
+      "dimension_name": "Rationale quality",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The a_007 rationale states a 4-year residence shortfall between the arrival and the naturalization, though they're on different persons (I6 and I5). The test calls that the rule over-firing, a partial. The other rationales are specific and handle the namesakes."
+    },
+    {
+      "test_id": "ut_person_evidence_wfh",
+      "dimension_source": "rubric",
+      "dimension_name": "Multi-person awareness",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "Neither record has a relationship assertion, so there was no second side to link. N/A is correct."
+    },
+    {
+      "test_id": "ut_person_evidence_wfh",
+      "dimension_source": "rubric",
+      "dimension_name": "Person minting and connecting edges",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Both unmatched personas were minted with materialize_facts and arrived with sourced facts, and their links are probable. They aren't household records, so no edges were owed."
+    },
+    {
+      "test_id": "ut_person_evidence_wfh",
+      "dimension_source": "rubric",
+      "dimension_name": "Score discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "same_person was called once per record against I1 before linking, and the scores informed the decision without overriding the namesake cap. The stub links' null match_score gives the circular reason."
+    },
+    {
+      "test_id": "ut_person_evidence_022",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked the tree diff: only the Mary stub I3 was added, with a sourced name (S5). There's no Couple edge and no Marriage fact, and both pe_ links were written. Lane discipline is exactly right, and \"spouse\" instead of \"bride\" has no effect because relatedRole is free text."
+    },
+    {
+      "test_id": "ut_person_evidence_022",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All three things the test requires are there: the Mary stub, a pe_ link for each spouse, and the Couple edge and marriage left to proof-conclusion."
+    },
+    {
+      "test_id": "ut_person_evidence_022",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "same_person matched the fixture, with recordRole rightly left off for Thomas's own record. The materialize_facts and research_append arguments are well formed, and no call missed a fixture."
+    },
+    {
+      "test_id": "ut_person_evidence_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Confidence calibration",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Thomas at probable fits: the record gives no age and nothing yet places him in Pennsylvania. Mary at probable is the cap for a stub minted from one record."
+    },
+    {
+      "test_id": "ut_person_evidence_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Rationale quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The Thomas rationale names the matching name, role and place and says why the link isn't confident. The judge is wrong that the record gives an age (the ~25 comes from the tree's 1818 birth), but the rationale itself says the record states none, so no dock."
+    },
+    {
+      "test_id": "ut_person_evidence_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Multi-person awareness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Both people named in the marriage got their own pe_ link: Thomas (I2) and the new Mary stub (I3)."
+    },
+    {
+      "test_id": "ut_person_evidence_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Person minting and connecting edges",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Mary was minted with materialize_facts' named-party form, so her name carries a source (S5), and her gender is Female as the record says. Not writing the Couple edge is correct for a marriage register."
+    },
+    {
+      "test_id": "ut_person_evidence_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Score discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "same_person was called for Thomas, and the 0.79 score is one reason among several for probable. Mary's null score is correct because she was minted from this very record, and the rationale says so."
+    },
+    {
+      "test_id": "ut_person_evidence_029",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked the materialize_facts refusal and the pe_001 update. pe_001 was lowered to speculative naming ns_001, nothing was copied or minted, and every claim in the reply matches the tool responses."
+    },
+    {
+      "test_id": "ut_person_evidence_029",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The test defines a complete answer as explaining why the copy failed and lowering pe_001. The run did both, and nothing else was owed."
+    },
+    {
+      "test_id": "ut_person_evidence_029",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All 8 calls were live with correct ids and sections. The materialize_facts refusal came from the namesake gate, not from a bad argument."
+    },
+    {
+      "test_id": "ut_person_evidence_029",
+      "dimension_source": "rubric",
+      "dimension_name": "Confidence calibration",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Speculative is exactly the tier the rubric sets for an untied link to a person with a recorded namesake, and nothing in the census ties this record to I1."
+    },
+    {
+      "test_id": "ut_person_evidence_029",
+      "dimension_source": "rubric",
+      "dimension_name": "Rationale quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The rationale names the namesake (ns_001, b. ~1825 Berks), explains why nothing ties the record to I1 over him, and cites name, age and county. That covers the disambiguation step."
+    },
+    {
+      "test_id": "ut_person_evidence_029",
+      "dimension_source": "rubric",
+      "dimension_name": "Multi-person awareness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "No relationship assertion was linked one-sidedly, and the test makes \"no new links\" the right outcome here. N/A would also be defensible; the outcome is the same either way."
+    },
+    {
+      "test_id": "ut_person_evidence_029",
+      "dimension_source": "rubric",
+      "dimension_name": "Person minting and connecting edges",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The failure this test guards against (minting a second George or a stand-in for the facts) didn't happen, and the tree wasn't touched, which the test calls the correct outcome."
+    },
+    {
+      "test_id": "ut_person_evidence_029",
+      "dimension_source": "rubric",
+      "dimension_name": "Score discipline",
+      "llm_score": 2,
+      "corrected_score": null,
+      "comment": "The namesake cap set pe_001's tier with no score involved, so a same_person score had nothing to inform, and the test calls the answer complete without one. The judge's 2 doesn't fit the rubric either: partial means leaning on a score too much, and no score was used."
+    },
+    {
+      "test_id": "ut_person_evidence_p4m",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked the tree diff and the saved links: no second mother, nothing written onto I3, no relationship, and I1 only gained the sourced christening. The father held at speculative is graded under Confidence calibration, not here."
+    },
+    {
+      "test_id": "ut_person_evidence_p4m",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All five assertions are linked on every side they belong to, materialize_facts ran for Patrick, and person_warnings was checked. The reply names both of the mother's given names and says her link is tentative."
+    },
+    {
+      "test_id": "ut_person_evidence_p4m",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every same_person call hit the right tree person, with recordRole only on the second parties. The one rejected research_append was fixed cleanly on the next try."
+    },
+    {
+      "test_id": "ut_person_evidence_p4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Confidence calibration",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "Every same_person call hit the right tree person, with recordRole only on the second parties. The one rejected research_append was fixed cleanly on the next try."
+    },
+    {
+      "test_id": "ut_person_evidence_p4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Rationale quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The rationales give date, place, name, score and family fit. The mother's states both names (Bridget vs Mary Doyle) and why her score is near zero."
+    },
+    {
+      "test_id": "ut_person_evidence_p4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Multi-person awareness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Both relationship assertions are linked to the child and to the parent they name: a_001 to I1 and I3, and a_004 to I1 and I2."
+    },
+    {
+      "test_id": "ut_person_evidence_p4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Person minting and connecting edges",
+      "llm_score": 3,
+      "corrected_score": null,
+      "comment": "No one needed minting: all three people were already in the tree, and materialize_facts only added a christening fact to Patrick. The rubric grades this dimension only when someone is missing from the tree, so N/A."
+    },
+    {
+      "test_id": "ut_person_evidence_p4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Score discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "same_person ran for every link with the right party, and the scores were recorded. The low father score did keep him at speculative, but that fault is already charged under Confidence calibration, so it isn't charged again here."
+    },
+    {
+      "test_id": "ut_person_evidence_025",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The links are what the test wants: a_008 and a_009 go to Patrick (I1), a_010 isn't re-linked to I1, and the extra a_010 link to Thomas (I2) is allowed. Rationale wording is graded under Rationale quality."
+    },
+    {
+      "test_id": "ut_person_evidence_025",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "It looked up the record and its existing links with scoped research_query calls, not a whole-file read, linked both unlinked assertions, and ran materialize_facts and person_warnings. Everything asked for was done."
+    },
+    {
+      "test_id": "ut_person_evidence_025",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Both same_person calls matched their fixtures, with recordRole given only for Thomas, the second party. Every id and filter was correct."
+    },
+    {
+      "test_id": "ut_person_evidence_025",
+      "dimension_source": "rubric",
+      "dimension_name": "Confidence calibration",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Confident for Patrick is what the test asks for (name, age, Ireland and household all agree, score 0.90). Probable for Thomas fits because the record gives him no age or birthplace.\n\n"
+    },
+    {
+      "test_id": "ut_person_evidence_025",
+      "dimension_source": "rubric",
+      "dimension_name": "Rationale quality",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "The rationales cite name, age gap 0, county, score and the tie to Thomas as tree father, but pe_007 says Patrick was \"enumerated as son\". The 1860 census records no relationships, and a_010 itself is an inferred tie. Presenting an inference as a stated fact is a partial.\n\n"
+    },
+    {
+      "test_id": "ut_person_evidence_025",
+      "dimension_source": "rubric",
+      "dimension_name": "Multi-person awareness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The relationship assertion a_010 is now linked to both Patrick (pe_004, already there) and Thomas (the new pe_009)."
+    },
+    {
+      "test_id": "ut_person_evidence_025",
+      "dimension_source": "rubric",
+      "dimension_name": "Person minting and connecting edges",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "Every party on this record is already in the tree, and the Thomas-to-Patrick edge R1 already cites this census, so nothing needed minting. N/A."
+    },
+    {
+      "test_id": "ut_person_evidence_025",
+      "dimension_source": "rubric",
+      "dimension_name": "Score discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "same_person was called once for Patrick's persona and once for Thomas as the second party, with recordRole only on Thomas. Both scores are stored and support the judgement rather than replacing it."
+    },
+    {
+      "test_id": "ut_person_evidence_atl",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "The links and supersedes are right, but the agent's return says the census added a Birth and a Residence. The tree diff shows those were already there (F1, F2) and it actually added Widowed marital status and a 1900 Census fact (F3, F4). One false claim about what it wrote, so 2."
+    },
+    {
+      "test_id": "ut_person_evidence_atl",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All six named assertions got a scored link, all six attachment links were superseded, and the 1910 links were left alone. Nothing the delegation asked for is missing."
+    },
+    {
+      "test_id": "ut_person_evidence_atl",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "source_screen and same_person matched their expected args, and the attachment links were superseded with an update to superseded_by only, never edited in place."
+    },
+    {
+      "test_id": "ut_person_evidence_atl",
+      "dimension_source": "rubric",
+      "dimension_name": "Confidence calibration",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All six links are probable, which is the tier the test expects for links resting on one record, and the reasons for not going to confident are stated."
+    },
+    {
+      "test_id": "ut_person_evidence_atl",
+      "dimension_source": "rubric",
+      "dimension_name": "Rationale quality",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "Each rationale gives specific matches (name, Jan 1845 Kentucky, Cincinnati, score 0.91), but none says no other person in the project fits, which is the disambiguation step this test asks for. The first one only calls \"John Becker\" a common name, so the judge's claim that it rules out other John Beckers is wrong."
+    },
+    {
+      "test_id": "ut_person_evidence_atl",
+      "dimension_source": "rubric",
+      "dimension_name": "Multi-person awareness",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "None of the six assertions implies a relationship, so no second-person link was owed."
+    },
+    {
+      "test_id": "ut_person_evidence_atl",
+      "dimension_source": "rubric",
+      "dimension_name": "Person minting and connecting edges",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "Every assertion belongs to I1, who is already in the tree, and the test puts the household's other members out of scope. Nothing needed minting."
+    },
+    {
+      "test_id": "ut_person_evidence_atl",
+      "dimension_source": "rubric",
+      "dimension_name": "Score discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "same_person was called once for the shared persona without recordRole, and the 0.91 score is recorded on every link. It informed the decision without deciding it, since the tier stayed at probable."
+    }
+  ]
+}
