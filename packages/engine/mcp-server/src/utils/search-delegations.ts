@@ -200,3 +200,51 @@ export function searchDelegations(
     return { planItemId: item.id, agent, prompt: lines.join("\n") };
   });
 }
+
+/** At most this many entries in `planLog`, the newest kept. */
+export const MAX_PLAN_LOG = 12;
+/** A note longer than this is cut, with an ellipsis. */
+export const PLAN_LOG_NOTE_CHARS = 400;
+
+/** One research-log entry on a plan item of the question's active plan. */
+export interface PlanLogEntry {
+  logId: string;
+  planItemId: string;
+  outcome?: string;
+  /** The given name and surname the search sent, when its query had them. */
+  searched?: string;
+  notes?: string;
+}
+
+/**
+ * Every research-log entry on any item of the question's active plan, in log
+ * order, the newest `MAX_PLAN_LOG` kept. It is what the plan has already
+ * searched and what each search's note says, so the router reads it here
+ * instead of making a log query it can skip.
+ */
+export function planLog(research: any, question: any): PlanLogEntry[] {
+  const qid = str(question?.id);
+  if (!qid) return [];
+  const plan = arr(research?.plans).find(
+    (p) => p && typeof p === "object" && p.question_id === qid && (p.status === undefined || p.status === "active"),
+  );
+  if (!plan) return [];
+  const itemIds = new Set(arr(plan.items).map((i) => str(i?.id)).filter((id): id is string => id !== null));
+  const rows: PlanLogEntry[] = [];
+  for (const e of arr(research?.log)) {
+    if (!e || typeof e !== "object") continue;
+    const planItemId = str(e.plan_item_id);
+    const logId = str(e.id);
+    if (!planItemId || !logId || !itemIds.has(planItemId)) continue;
+    const row: PlanLogEntry = { logId, planItemId };
+    const outcome = str(e.outcome);
+    if (outcome) row.outcome = outcome;
+    const q = e.query && typeof e.query === "object" ? e.query : {};
+    const searched = [str(q.givenName), str(q.surname)].filter((p): p is string => p !== null).join(" ");
+    if (searched) row.searched = searched;
+    const notes = str(e.notes);
+    if (notes) row.notes = notes.length > PLAN_LOG_NOTE_CHARS ? `${notes.slice(0, PLAN_LOG_NOTE_CHARS)}…` : notes;
+    rows.push(row);
+  }
+  return rows.slice(-MAX_PLAN_LOG);
+}

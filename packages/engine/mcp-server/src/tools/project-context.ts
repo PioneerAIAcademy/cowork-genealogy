@@ -44,7 +44,14 @@ import { owedFindings, type OwedFinding } from "../utils/owed-findings.js";
 import { conclusionStatus, type StatusRow } from "../utils/conclusion-status.js";
 import { readStartingTree } from "../utils/starting-tree.js";
 import { familyReadPersonIds } from "../utils/import-baseline.js";
-import { attachedSources, searchDelegations, subjectBlock, type SearchDelegation } from "../utils/search-delegations.js";
+import {
+  attachedSources,
+  planLog,
+  searchDelegations,
+  subjectBlock,
+  type PlanLogEntry,
+  type SearchDelegation,
+} from "../utils/search-delegations.js";
 import { stepSpawn, type StepSpawn } from "../utils/step-spawn.js";
 import { historicalContextSpawn, type HistoricalContextSpawn } from "../utils/historical-context-spawn.js";
 
@@ -261,6 +268,9 @@ export type ProjectContextQuestionStatus = Pick<QuestionStatus, "id" | "state" |
   /** When `nextStep` is a search: one spawn per open item of the active plan,
    *  its agent and the prompt to send it as it is. */
   searches?: SearchDelegation[];
+  /** When `nextStep` is a search: the research-log entries on the active
+   *  plan's items, what was searched and each note. */
+  planLog?: PlanLogEntry[];
   /** When `nextStep` names conflict-resolution, person-evidence,
    *  hypothesis-tracking, research-exhaustiveness or proof-conclusion: the agent
    *  and the prompt to send it as it is. */
@@ -711,12 +721,13 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
   );
   const questionStatuses = questionStates(research, tree, attachedBirthPairs).map((status) => {
     const { id, ...rest } = status;
-    const searches =
-      typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep)
-        ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
-        : [];
+    const isSearch = typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep);
+    const searches = isSearch
+      ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
+      : [];
+    const logRows = isSearch ? planLog(research, questionById.get(id)) : [];
     const spawn = stepSpawn(input.projectPath, research, status);
-    return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, ...(spawn ? { spawn } : {}) }, [
+    return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, planLog: logRows, ...(spawn ? { spawn } : {}) }, [
       "nextStep",
     ]) as ProjectContextQuestionStatus;
   });
@@ -926,11 +937,13 @@ export const projectContextSchema = {
     "{country: [same rows]} — the localities' country-wide collections for the United States, " +
     "Canada and Mexico, once per country and left out of each locality's collections; and questionStatuses " +
     "[{id, question, state, nextStep, openConflictIds, storedStatus, unregisteredDisagreements, " +
-    "competingParentSets, searches}] — per question, resolved ones included, its text (truncated) and how far it " +
+    "competingParentSets, searches, planLog}] — per question, resolved ones included, its text (truncated) and how far it " +
     "has got (framed / planned / searching / evidence-gathered / concluded / critiqued — " +
     "critiqued means an on-demand gps-mentor review exists and is never a step to take), " +
     "what it is waiting on; searches [{planItemId, agent, prompt}], present when nextStep is a search, " +
     "is the search step written out: spawn each agent with its prompt as the whole delegation; " +
+    "planLog [{logId, planItemId, outcome, searched, notes}], present beside searches, is the research log " +
+    "on the active plan's items — what has already been searched, under which name, and each note; " +
     "spawn {agent, prompt}, present when nextStep names conflict-resolution, person-evidence, " +
     "hypothesis-tracking, research-exhaustiveness or proof-conclusion, is that step written out the same way; " +
     "and storedStatus, the question's own questions[].status " +

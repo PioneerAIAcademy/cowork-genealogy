@@ -1,6 +1,14 @@
 import { describe, it, expect } from "vitest";
 
-import { attachedSources, searchDelegations, subjectBlock, MAX_SEARCH_SPAWNS } from "../../src/utils/search-delegations.js";
+import {
+  attachedSources,
+  planLog,
+  searchDelegations,
+  subjectBlock,
+  MAX_PLAN_LOG,
+  MAX_SEARCH_SPAWNS,
+  PLAN_LOG_NOTE_CHARS,
+} from "../../src/utils/search-delegations.js";
 
 const TREE = {
   persons: [
@@ -207,5 +215,59 @@ describe("searchDelegations", () => {
   it("returns nothing for a question with no active plan", () => {
     const r = { ...research([item("pli_001", 1)]), plans: [] };
     expect(searchDelegations("/p", r, TREE, r.questions[0], new Set())).toEqual([]);
+  });
+});
+
+describe("planLog", () => {
+  const q = { id: "q_001" };
+  const entry = (id: string, planItemId: string, extra: Record<string, unknown> = {}) => ({
+    id,
+    plan_item_id: planItemId,
+    outcome: "negative",
+    query: { givenName: "Charles", surname: "Renhard", recordType: "census" },
+    notes: `note for ${id}`,
+    ...extra,
+  });
+
+  it("lists every log entry on the active plan's items, completed ones included, in log order", () => {
+    const r = research(
+      [item("pli_001", 1, { status: "completed" }), item("pli_002", 2)],
+      undefined,
+      [entry("log_001", "pli_001"), entry("log_002", "pli_001", { query: { givenName: "Charls", surname: "Renhard" } }), entry("log_003", "pli_002")],
+    );
+    expect(planLog(r, q)).toEqual([
+      { logId: "log_001", planItemId: "pli_001", outcome: "negative", searched: "Charles Renhard", notes: "note for log_001" },
+      { logId: "log_002", planItemId: "pli_001", outcome: "negative", searched: "Charls Renhard", notes: "note for log_002" },
+      { logId: "log_003", planItemId: "pli_002", outcome: "negative", searched: "Charles Renhard", notes: "note for log_003" },
+    ]);
+  });
+
+  it("leaves out entries on a superseded plan's items, on no plan item, and with no id", () => {
+    const r = research([item("pli_001", 1)], undefined, [
+      entry("log_001", "pli_900"),
+      { id: "log_002", notes: "ad hoc" },
+      entry("", "pli_001"),
+      entry("log_004", "pli_001"),
+    ]);
+    expect(planLog(r, q).map((e) => e.logId)).toEqual(["log_004"]);
+  });
+
+  it("keeps the newest MAX_PLAN_LOG entries and cuts a long note", () => {
+    const log = Array.from({ length: MAX_PLAN_LOG + 3 }, (_, i) => entry(`log_${100 + i}`, "pli_001"));
+    log[log.length - 1].notes = "x".repeat(PLAN_LOG_NOTE_CHARS + 50);
+    const rows = planLog(research([item("pli_001", 1)], undefined, log), q);
+    expect(rows).toHaveLength(MAX_PLAN_LOG);
+    expect(rows[0].logId).toBe("log_103");
+    expect(rows.at(-1)!.notes).toBe(`${"x".repeat(PLAN_LOG_NOTE_CHARS)}…`);
+  });
+
+  it("omits searched and notes when the entry has neither", () => {
+    const r = research([item("pli_001", 1)], undefined, [{ id: "log_001", plan_item_id: "pli_001", outcome: "positive" }]);
+    expect(planLog(r, q)).toEqual([{ logId: "log_001", planItemId: "pli_001", outcome: "positive" }]);
+  });
+
+  it("is empty with no active plan or no question id", () => {
+    expect(planLog({ plans: [], log: [entry("log_001", "pli_001")] }, q)).toEqual([]);
+    expect(planLog(research([item("pli_001", 1)], undefined, [entry("log_001", "pli_001")]), {})).toEqual([]);
   });
 });

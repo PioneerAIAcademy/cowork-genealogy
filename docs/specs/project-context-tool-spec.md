@@ -676,7 +676,7 @@ within two runs.
 When a row's `nextStep` starts `search-records`, `search-hints` or
 `search-external-sites`, the row carries `searches`: one entry per open item of
 the question's active plan, lowest `sequence` first, at most four
-(`src/utils/search-delegations.ts`). Each names the agent and the prompt the
+(`src/utils/search-delegations.ts`), and `planLog` (§2.2.2). Each names the agent and the prompt the
 router sends it unchanged:
 
 ```
@@ -716,6 +716,25 @@ subject: {"subjectId","names","birth","death","parents"}
 Why a tool writes it: on Haiku 5.5 low the router wrote the delegation as prose,
 dropped the subject block or sent one spawn for two items in four research
 tests. Every field is in the project documents (ADR-0011's first question).
+
+### 2.2.2 `planLog` — what the plan has already searched
+
+Beside `searches`, the row carries `planLog`: every research-log entry whose
+`plan_item_id` is an item of the question's active plan, completed items
+included, in log order, the newest twelve kept
+(`planLog` in `src/utils/search-delegations.ts`). Each is
+`{logId, planItemId, outcome, searched, notes}`: `searched` is the query's
+`givenName` and `surname` when it had them, and a note over 400 characters is
+cut with an ellipsis. Entries on a superseded plan, with no plan item, or with
+no id are left out.
+
+Why a tool supplies it: research/SKILL.md had the router read the log with
+`research_query` before routing, both to report what was already searched and
+to find a note that infers a kinship no record states. On Haiku 5.5 low the
+router skipped that read in most runs, then said it could not tell whether a
+census already logged three times had been searched (ut_research_fl1), or
+routed past an unregistered brother premise (ut_research_fbp). The log is in
+the project documents, so the answer carries it.
 
 The top-level `subject` is the same block for `subject_person_ids[0]`, parents
 included, for a brief the router writes itself (a bounded record ask has no
