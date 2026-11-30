@@ -1651,12 +1651,17 @@ export async function resolveStandardPlaceToPlaceId(
  * only `wiki-place-page.ts` calls this — as a fallback for alternate-name
  * resolution, not an error surface. A thin wrapper rather than a parallel
  * copy, per CLAUDE.md § Code reuse.
+ *
+ * `raiseFault` rethrows a Places API failure instead of answering null, for a
+ * caller whose "nothing found" would otherwise hide an outage (#4865).
  */
 export async function standardPlaceToPlaceId(
   standardPlace: string,
   opts: ResolveOpts = {},
+  { raiseFault = false }: { raiseFault?: boolean } = {},
 ): Promise<string | null> {
   const resolution = await resolveStandardPlaceToPlaceId(standardPlace, opts);
+  if (raiseFault && resolution.kind === "unresolved" && resolution.fault !== undefined) throw resolution.fault;
   return resolution.kind === "resolved" ? resolution.placeId : null;
 }
 

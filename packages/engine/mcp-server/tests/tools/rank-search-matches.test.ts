@@ -1138,6 +1138,18 @@ describe("rank_search_matches", () => {
     ).rejects.toThrow(RoutineAnswer);
   });
 
+  it("a staged ref that cannot be read (not a clean miss) is a fault, not a routine answer", async () => {
+    await writeTree();
+    await mkdir(join(dir, STAGING_SUBDIR, "a-directory.json"), { recursive: true });
+    const fault = await rankSearchMatches({
+      projectPath: dir,
+      stagedResultsRef: `${STAGING_SUBDIR}/a-directory.json`,
+      subjectId: SUBJECT_ID,
+    }, LOCAL).catch((e: unknown) => e);
+    expect((fault as Error).message).toMatch(/could not be read/);
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
+  });
+
   it("a staged file that is not JSON is a fault, not a routine answer", async () => {
     await writeTree();
     await mkdir(join(dir, STAGING_SUBDIR), { recursive: true });

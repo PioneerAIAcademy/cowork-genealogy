@@ -186,6 +186,18 @@ describe("wikiPlacePageTool — home section", () => {
     );
   });
 
+  it("a failed place lookup in the name-variant fallback is a fault, not a routine answer (#4865)", async () => {
+    mockStandardPlaceToPlaceId.mockRejectedValueOnce(new Error("Places API error: 503"));
+    mockFetch.mockResolvedValue(NOT_FOUND);
+
+    const fault = await wikiPlacePageTool({ standardPlace: "Old Name", section: "home" }, LOCAL).catch(
+      (e: unknown) => e,
+    );
+    expect((fault as Error).message).toMatch(/place lookup for its other names failed \(Places API error: 503\)/);
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    expect(mockStandardPlaceToPlaceId).toHaveBeenCalledWith("Old Name", {}, { raiseFault: true });
+  });
+
   it("tries additional name variants from the places API when the leaf misses", async () => {
     mockStandardPlaceToPlaceId.mockResolvedValueOnce("1927089");
     mockGetPlaceCandidateNames.mockResolvedValueOnce(["Czechia"]);

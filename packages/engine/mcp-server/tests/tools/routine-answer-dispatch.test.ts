@@ -1,17 +1,17 @@
 import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // #4865: a routine answer a tool RAISES reaches a connector caller as an
 // ordinary result under the routine note; every other surface keeps `isError`,
-// and a fault keeps it everywhere. Driven through `createServer` itself, so a
-// catch arm that stops routing through `thrownToolResult` fails here.
-const upstream = vi.hoisted(() => ({ respond: (_url: string): Response => new Response("{}", { status: 503 }) }));
+// and a fault keeps it everywhere. Driven through `createServer` itself, on the
+// wikipedia_search arm; the static check at the end covers every other arm.
+const upstream = vi.hoisted(() => ({ respond: (_url: string): Response | Promise<Response> => new Response("{}", { status: 503 }) }));
 
 vi.mock("../../src/utils/http.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/utils/http.js")>();
-  const fake = async (url: string | URL): Promise<Response> => upstream.respond(String(url));
+  const fake = async (url: string | URL): Promise<Response> => await upstream.respond(String(url));
   return { ...actual, fetchWithRetry: fake, fetchWithTimeout: fake };
 });
 
@@ -78,6 +78,26 @@ describe("a raised routine answer (#4865)", () => {
     const { isError, body } = await call(connector, "Abraham Lincoln");
     expect(isError).toBe(true);
     expect(body).toEqual({ error: "Wikipedia API error: 503" });
+  });
+
+  it.each([
+    ["an unreachable service", () => Promise.reject(new TypeError("fetch failed"))],
+    ["a timeout", () => Promise.reject(new Error("Request to en.wikipedia.org timed out after 10000ms"))],
+  ])("%s keeps isError for a connector caller", async (_label, respond) => {
+    upstream.respond = respond;
+    const { isError, body } = await call(connector, "Abraham Lincoln");
+    expect(isError).toBe(true);
+    expect(body.answer).toBeUndefined();
+  });
+
+  it("every dispatcher catch arm but the view arm returns thrownToolResult(error)", async () => {
+    const source = await readFile(new URL("../../src/server.ts", import.meta.url), "utf-8");
+    const arms = [...source.matchAll(/\}\s*catch\s*\(\s*(\w+)\s*\)\s*\{\s*(?:\/\/[^\n]*\n\s*)*([^\n]*)/g)];
+    expect(arms.length).toBeGreaterThan(50);
+    const off = arms
+      .map(([, name, first]) => ({ name, first: first.trim() }))
+      .filter(({ name, first }) => first !== `return thrownToolResult(${name});` && first !== `return connectorViewFailure(${name});`);
+    expect(off).toEqual([]);
   });
 
   it("the routine note does not invite a retry, and differs from the refusal note", () => {

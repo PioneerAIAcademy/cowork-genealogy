@@ -331,15 +331,18 @@ async function samePersonFromProject(
 
   // ── the tree side ──
   const tree = (await readProject(projectPath, "tree.gedcomx.json")) as SimplifiedGedcomX;
-  let mob: Mob;
-  try {
-    mob = new Mob(tree, treePersonId);
-  } catch {
+  // A malformed tree is a fault; only a well-formed tree without the person is an answer.
+  const persons: unknown = (tree as { persons?: unknown } | null)?.persons;
+  if (tree === null || typeof tree !== "object" || (persons !== undefined && !Array.isArray(persons))) {
+    throw new Error("same_person: tree.gedcomx.json is malformed (persons is not a list), so it cannot be read.");
+  }
+  if (!(tree.persons ?? []).some((p) => p?.id === treePersonId)) {
     throw new SamePersonInputError(
       `same_person: tree person '${treePersonId}' is not in tree.gedcomx.json. ` +
         "Score against a person that exists, or create it first.",
     );
   }
+  const mob = new Mob(tree, treePersonId);
   const gedcomx2 = withoutRecordSourced(mob.matchSubset().gedcomx, research, recordId);
   const wholeTree = withoutRecordSourced(tree, research, recordId);
 

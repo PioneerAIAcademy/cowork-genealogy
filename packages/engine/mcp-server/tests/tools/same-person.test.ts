@@ -1333,6 +1333,34 @@ describe("samePerson — project-relative arm", () => {
       expect((routine as Error).message).toMatch(/no assertion 'a_nope'/);
     });
 
+    it("a corrupt research.json is a fault, not a routine answer (#4865)", async () => {
+      await project();
+      await writeFile(join(dir, "research.json"), "{not json", "utf-8");
+      const fault = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(
+        (e: unknown) => e,
+      );
+      expect((fault as Error).message).toMatch(/research\.json is not valid JSON/);
+      expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    });
+
+    it("a tree whose persons is not a list is a fault, not 'person not in tree' (#4865)", async () => {
+      await project();
+      await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify({ persons: {} }), "utf-8");
+      const fault = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(
+        (e: unknown) => e,
+      );
+      expect((fault as Error).message).toMatch(/tree\.gedcomx\.json is malformed/);
+      expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    });
+
+    it("a missing tree person is a routine answer", async () => {
+      await project();
+      const routine = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I99" }, LOCAL).catch(
+        (e: unknown) => e,
+      );
+      expect(routine).toBeInstanceOf(RoutineAnswer);
+    });
+
     // #4865: "could not be fetched and holds no projectable assertions" is an
     // answer only when record_read itself answered; a failed read is a fault.
     describe("a record with nothing to project", () => {

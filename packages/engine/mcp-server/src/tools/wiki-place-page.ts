@@ -268,7 +268,13 @@ export async function findPlacePage(
   // 3) Fallback: the places API's alternate name variants, for a country or
   //    state whose canonical wiki name differs from the leaf.
   if (countryOrState) {
-    const placeId = await standardPlaceToPlaceId(standardPlace);
+    // A failed lookup is a fault: the page may exist under a name it would have given.
+    const placeId = await standardPlaceToPlaceId(standardPlace, {}, { raiseFault: true }).catch((e: unknown) => {
+      throw new Error(
+        `No wiki page found for "${standardPlace}" by its own name, and the place lookup for its ` +
+          `other names failed (${e instanceof Error ? e.message : String(e)}).`,
+      );
+    });
     if (placeId) {
       const variants = (await getPlaceCandidateNames(placeId)).filter((n) => n !== leaf);
       const hit = await tryNames(variants, slugsFor, baseUrl, standardPlace);
