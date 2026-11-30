@@ -75,7 +75,12 @@ def _count(value) -> int:
     return value if isinstance(value, int) and value > 0 else 0
 
 
-def _reply_state(state: dict | None) -> tuple[int, int, list, int, int]:
+#: The progress counters `next_reply` keeps between turns. Growth in any one
+#: clears the answered pairs; `plan_items` also tells a re-plan from a disposal.
+_PROGRESS_KEYS = ("touched_items", "closed_items", "logged", "weighed_conflicts", "plan_items")
+
+
+def _reply_state(state: dict | None) -> tuple[int, int, list, dict[str, int]]:
     state = state if isinstance(state, dict) else {}
     answered = state.get("answered")
     return (
@@ -84,8 +89,7 @@ def _reply_state(state: dict | None) -> tuple[int, int, list, int, int]:
         [tuple(pair) for pair in answered if isinstance(pair, (list, tuple))]
         if isinstance(answered, list)
         else [],
-        _count(state.get("touched_items")),
-        _count(state.get("weighed_conflicts")),
+        {key: _count(state.get(key)) for key in _PROGRESS_KEYS},
     )
 
 
@@ -96,6 +100,42 @@ def _touched_items_count(boundary, research: dict, question_id) -> int:
         1 for item in boundary.active_plan_items(research, question_id)
         if item.get("status") != "planned"
     )
+
+
+def _closed_items_count(boundary, research: dict, question_id) -> int:
+    """How many of the current question's ACTIVE plan items are `completed` or
+    `skipped`. An item searched in one turn and closed in a later one moves only
+    this count. Bounded by the number of items."""
+    return sum(
+        1 for item in boundary.active_plan_items(research, question_id)
+        if item.get("status") in ("completed", "skipped")
+    )
+
+
+def _logged_count(boundary, research: dict, question_id) -> int:
+    """How many log entries name an item of the current question's ACTIVE plan.
+    A turn that searches the rest of an item already `in_progress` (the second
+    collection a plan item names, or the engine sending the search back to an
+    item with a partial entry) moves only this count."""
+    log = research.get("log") if isinstance(research, dict) else None
+    if not isinstance(log, list):
+        return 0
+    item_ids = {item.get("id") for item in boundary.active_plan_items(research, question_id)}
+    return sum(
+        1 for entry in log
+        if isinstance(entry, dict) and entry.get("plan_item_id") in item_ids
+    )
+
+
+def _plan_items_count(research: dict) -> int:
+    """Every plan item on every plan, whatever its status. It grows only when a
+    plan or an item is added, which is what a re-plan or a conflict's evidence
+    round does and a disposal does not."""
+    plans = research.get("plans") if isinstance(research, dict) else None
+    return sum(
+        len(plan["items"]) for plan in plans
+        if isinstance(plan, dict) and isinstance(plan.get("items"), list)
+    ) if isinstance(plans, list) else 0
 
 
 def _weighed_conflicts_count(research: dict) -> int:
@@ -158,15 +198,30 @@ def next_reply(
     no offer, offered `wrap-up` (only the researcher answers that), ran
     proof-conclusion and the question it worked already has a proof summary (or
     `research` could not be read), repeated a (step, offer) pair already answered
-    since the last planning round, since the current question's active-plan
-    items last grew in count, or since the count of weighed or resolved conflicts
-    last grew, or hit `MAX_REPLIES`. A second planning round's
-    plan offer is answered "Wrap it up.".
+    since the last planning round or since the run last made progress, or hit
+    `MAX_REPLIES`. Progress is growth in any of: the current question's
+    active-plan items no longer `planned`, those `completed` or `skipped`, the
+    log entries naming one of them, and the weighed or settled conflicts. A
+    planning round is a research-plan turn outside setup that added plan items;
+    a second one ends the run, and the plan offer after one is answered "Wrap it
+    up.".
     """
-    replies, rounds, answered, touched, weighed = _reply_state(state)
+    replies, rounds, answered, marks = _reply_state(state)
     step = boundary.bare_name(turn_step) if turn_step else ""
     offer = boundary.offer_key(offered_step)
     prev = boundary.bare_name(prev_step) if prev_step else ""
+
+    now = None
+    if research is not None:
+        question = boundary.current_question(research)
+        qid = question.get("id") if question else None
+        now = {
+            "touched_items": _touched_items_count(boundary, research, qid),
+            "closed_items": _closed_items_count(boundary, research, qid),
+            "logged": _logged_count(boundary, research, qid),
+            "weighed_conflicts": _weighed_conflicts_count(research),
+            "plan_items": _plan_items_count(research),
+        }
 
     def done(reply):
         return {
@@ -175,8 +230,7 @@ def next_reply(
                 "replies": replies + (1 if reply else 0),
                 "planning_rounds": rounds,
                 "answered": [list(pair) for pair in answered],
-                "touched_items": touched,
-                "weighed_conflicts": weighed,
+                **marks,
             },
         }
 
@@ -193,23 +247,20 @@ def next_reply(
         return done(None)
 
     # A planning round bounds both loops: a second "not exhaustive" round and a
-    # conflict's second evidence round.
-    if step == "research-plan" and prev and prev not in _planning_exempt(boundary):
+    # conflict's second evidence round. Both add plan items; a disposal, which
+    # only closes items, is not a round.
+    replanned = now is None or now["plan_items"] > marks["plan_items"]
+    if step == "research-plan" and prev and prev not in _planning_exempt(boundary) and replanned:
         if rounds >= 1:
             return done(None)
         rounds += 1
         answered = []
 
-    if research is not None:
-        question = boundary.current_question(research)
-        current = _touched_items_count(
-            boundary, research, question.get("id") if question else None
-        )
-        now_weighed = _weighed_conflicts_count(research)
-        if current > touched or now_weighed > weighed:
+    if now is not None:
+        grew = any(now[key] > marks[key] for key in _PROGRESS_KEYS if key != "plan_items")
+        if grew:
             answered = []
-        touched = current
-        weighed = now_weighed
+        marks = now
 
     pair = (step, offer)
     if pair in answered:
