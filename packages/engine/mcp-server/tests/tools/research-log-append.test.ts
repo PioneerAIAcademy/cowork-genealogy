@@ -3238,18 +3238,27 @@ describe("research_log_append — wholly JSON-escaped notes are decoded (#3414)"
       ["the closing quote after a full stop", 'Full-text search or image browsing required."', "Full-text search or image browsing required."],
       ["the closing quote after a full stop, then a newline", 'Full-text search required."\n', "Full-text search required."],
       ["a leak followed by whitespace and a newline", `Nothing found.","  \n`, "Nothing found."],
-      ["whitespace between the text and the leak", 'Nothing found. ","', "Nothing found."],
-      ['a table whose quotes are paired', `| John "Jack" Smith |\n${HEDGE}","`, `| John "Jack" Smith |\n${HEDGE}`],
+      ["whitespace between the full stop and the quote", 'Nothing found. ","', "Nothing found."],
+      ["whitespace between the quote and the brace", 'Nothing found." }', "Nothing found."],
+      ["a doubled closing quote", 'Nothing found."","', "Nothing found."],
+      ["a quote after a newline", `${HEDGE}\n"`, HEDGE],
+      ["a table whose quotes are paired", `| John "Jack" Smith |\n${HEDGE}","`, `| John "Jack" Smith |\n${HEDGE}`],
       ["two quotes with a backslash before each", String.raw`said \"no\"` + '.","', String.raw`said \"no\".`],
-      // The trade: one stray quote before a quoted closing sentence makes the count even.
-      ["a closing quote after an inch mark earlier in the note (known trade)", 'Height 5 ft 11". The register reads "born at Leeds."', 'Height 5 ft 11". The register reads "born at Leeds.'],
+      // The cost: one stray quote before a quoted closing sentence makes the count even.
+      ["a closing quote after an inch mark earlier in the note (known cost)", 'Height 5 ft 11". The register reads "born at Leeds."', 'Height 5 ft 11". The register reads "born at Leeds.'],
     ])("drops %s", (_label, input, want) => {
       expect(dropLeakedJsonTail(input)).toBe(want);
     });
 
     it.each([
       ["an inch mark", 'Edmund Dixon, height recorded as 5 ft 11"'],
+      ["an inch mark, then a comma", 'Height 5 ft 11",'],
+      ["inch marks in a list", 'Ages: 10", 12", 14",'],
+      ["an inch mark, then a brace", "dims {h: 5'11\"}"],
+      ["a quoted value that ends the note, after an inch mark", 'Height 5 ft 11". Query: {"surname":"Smith"}'],
       ["a quote the note opened, after a full stop", 'The record does not supply a locality more specific than "Prussia."'],
+      ["a curly opening quote closed by a straight one", "The register reads “born at Leeds.\""],
+      ["a curly pair, then a quote the note opened", "Called “Jack”. The register reads \"born at Leeds.\""],
       ["a quote the note opened, then a comma", 'He was known as "Jack",'],
       ['a quote the note opened, then `">`', 'See <a href="https://x.org">'],
       ['a bracket after a quote', 'Surname indexed as [sic "Dixen"]'],
@@ -3257,6 +3266,7 @@ describe("research_log_append — wholly JSON-escaped notes are decoded (#3414)"
       ["a `,\"` with no quote before the comma", 'Nothing found,"'],
       ["the leak and nothing else", '","'],
       ["one quote with a backslash before it, then the leak", String.raw`said \"no` + '.","'],
+      ["a leak with a backslash before its quote", String.raw`Not stated.\",\"`],
       ["a `\",\"` in the middle", 'The index splits on "," between names, then stops.'],
       ["no quote at all", "Amos Whitfield, b. 1817, Georgia."],
       ["the empty string", ""],
@@ -3267,6 +3277,16 @@ describe("research_log_append — wholly JSON-escaped notes are decoded (#3414)"
     it("passes null and undefined through", () => {
       expect(dropLeakedJsonTail(null)).toBeNull();
       expect(dropLeakedJsonTail(undefined)).toBeUndefined();
+    });
+
+    it.each([
+      ["a long run of `\",` after no full stop", '",'.repeat(50_000) + "x"],
+      ["a long run of `.\"`", '."'.repeat(50_000) + "x"],
+      ["one full stop, then a long run of `\",`", "." + '",'.repeat(50_000) + "x"],
+    ])("reads %s in linear time", (_label, input) => {
+      const started = Date.now();
+      expect(dropLeakedJsonTail(input)).toBe(input);
+      expect(Date.now() - started).toBeLessThan(1_000);
     });
   });
 

@@ -1601,8 +1601,8 @@ export function stagedPayloadColumnFrom(tool: string, rows: readonly unknown[]):
 /**
  * Run the census check for one op BEFORE any op is applied, so a refusal is
  * reported before any op writes a sidecar. `notes` is read as researchLogAppend
- * left it (JSON-escaped tables already decoded, #3414); only `stagedResultsRef`
- * gets the "null"-string mapping.
+ * left it (JSON-escaped tables already decoded, #3414, and a leaked closing
+ * quote dropped); only `stagedResultsRef` gets the "null"-string mapping.
  */
 async function preflightCensusHedge(op: ResearchLogAppendOp, projectPath: string): Promise<void> {
   if (op.notes === undefined || op.notes === null) return;
@@ -2666,27 +2666,31 @@ export function unescapeJsonNotes(notes: string | null | undefined): string | nu
   return out;
 }
 
-/** A closing quote, then JSON or tag structure: `","`, `",`, `"}`, `"}]`, `">`. */
-const LEAKED_JSON_TAIL = /"\s*[,}>][\s",}\]>]*$/;
-/** A closing quote straight after a full stop: `stated."`. */
-const LEAKED_QUOTE_AFTER_STOP = /(?<=\.)"$/;
+/**
+ * A full stop, then the notes string's own closing quote and anything typed
+ * after it: `stated."`, `stated.","`, `stated.">`, `stated."}]`, `stated."","`.
+ * It starts only at a full stop and its tail class has none, so it is linear.
+ */
+const LEAKED_TAIL_AFTER_STOP = /\.\s*"[\s",}\]>]*$/;
+/** Quote marks, straight and curly, for the even-count check. */
+const QUOTE_MARK = /["\u201C\u201D]/g;
 
 /**
- * Drop the notes string's own closing quote, and anything typed after it, when
- * the model wrote them into the value: `stated.","` and `stated.">`
- * (survey-surname on Haiku low, e1486c4db and PR #3953), `relationship."}`,
- * `required."`. Only when the text before that quote holds an even number of
- * quotes (a backslash before one does not discount it), so the quote cannot
- * close one the note opened, and is not blank. A quote after anything but a full stop or a delimiter is kept:
- * `5 ft 11"` is an inch mark.
+ * Drop the notes string's own closing quote, and anything typed after it,
+ * when the model wrote them into the value after the note's last full stop:
+ * survey-surname's table on Haiku low ended `stated.","` and, once before,
+ * `stated.">`, and other agents' logged notes end `required."` or
+ * `relationship."}`. Only when the text up to that full stop holds an even
+ * number of quote marks (a backslash before one does not discount it), so the
+ * quote cannot close one the note opened. A quote after anything else is kept:
+ * `5 ft 11"` and `5 ft 11",` are inch marks.
  */
 export function dropLeakedJsonTail(notes: string | null | undefined): string | null | undefined {
   if (typeof notes !== "string") return notes;
-  const end = notes.trimEnd();
-  const tail = LEAKED_JSON_TAIL.exec(end) ?? LEAKED_QUOTE_AFTER_STOP.exec(end);
+  const tail = LEAKED_TAIL_AFTER_STOP.exec(notes);
   if (!tail) return notes;
-  const body = end.slice(0, tail.index).trimEnd();
-  if (body === "" || (body.match(/"/g)?.length ?? 0) % 2 !== 0) return notes;
+  const body = notes.slice(0, tail.index + 1);
+  if ((body.match(QUOTE_MARK)?.length ?? 0) % 2 !== 0) return notes;
   return body;
 }
 
