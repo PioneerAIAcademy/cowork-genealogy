@@ -872,10 +872,11 @@ carries the agent's links, so the host posts only the ones it dropped; posting e
 showed each link twice. URLs are compared whole, never as substrings (a search whose URL
 is the start of a shown one is still posted). Nothing is decoded, so `%26` and `&` stay
 different URLs: both sides have the scheme lower-cased and a space or control character
-percent-encoded as the link paragraph encodes it, a URL in the text has an HTML `&amp;`
-read as `&` and its trailing sentence punctuation dropped and ends at a `*` (markdown
-bold), and a logged URL is never trimmed and gets `https://` when it has no scheme. So a
-wildcard search the text shows is posted again: twice, never lost. A link waits for the
+percent-encoded as the link paragraph encodes it, a URL in the text keeps an apostrophe,
+parenthesis or `*` inside it, has an HTML `&amp;` read as `&`, and drops trailing sentence
+punctuation, a closing quote or `*` (markdown bold) and a `)` it never opened, and a
+logged URL is never trimmed and gets `https://` when it has no scheme. So a search URL
+that ends in its own `*` is posted again. A link waits for the
 end of its turn, which holds one step (an `--autonomous` run too), so at most the length
 of the search batch that opened it. Each paragraph gives the site's host name, one sentence, and the URL as a markdown
 autolink (a control character, space, `<` or `>` percent-encoded, and `https://` added
@@ -888,8 +889,8 @@ counts nothing as open, so a link may be posted twice but is never skipped. A li
 returned (the researcher pressed Stop mid-search) is posted the same way. A turn that
 ends early posts its links on the way out: an alpha turn whose stream fails or ends with
 no result, before its error, and a worker attempt that raises anywhere before its close
-(a failed stream, a resume re-query, the close's own read, a lost grant lock), before it
-raises. An alpha turn that could not finish its post (cancelled from outside, when no
+(a failed stream, a resume re-query, a lost grant lock, a shutdown's cancel), before it
+raises, and a worker close whose own read fails reads once more for them. An alpha turn that could not finish its post (cancelled from outside, when no
 event can be yielded, or whose read failed at the post) hands the rows it had seen to
 the next turn in memory, and that turn posts the rest, even when it makes no search
 call. Each row is posted at most once per turn; a link sent again

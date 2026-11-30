@@ -147,14 +147,18 @@ def _shown_after(text: str, *urls: str) -> list[str]:
      ("Search https://www.ancestry.com/search/?name=Hag*", "https://www.ancestry.com/search/?name=Hag*"),
      ("Search https://x.com/s?q=Smith&Jones", "https://x.com/s?q=Smith%26Jones"),
      ("Search https://x.com/s?q=Smith%26Jones", "https://x.com/s?q=Smith&Jones"),
-     ("Search https://x.com/s?a=1&para=2", "https://x.com/s?a=1¶=2")],
+     ("Search https://x.com/s?a=1&para=2", "https://x.com/s?a=1¶=2"),
+     ("Search https://www.ancestry.com/search/?name=Mary_O'Brien&birth=1850",
+      "https://www.ancestry.com/search/?name=Mary_O"),
+     ("Search https://x.com/s?place=Utah(Territory)", "https://x.com/s?place=Utah")],
 )
 def test_a_url_only_part_of_which_was_shown_is_posted(shown, logged):
     """/code-review: matching by substring dropped a search whose URL is the start of one
     the reply showed, and a bare host named in prose. URLs are compared whole. Fresh-session
     review: trimming `*` from the logged URL merged a wildcard search into the plain one,
-    and decoding merged `%26` (one parameter) into `&` (two). A wildcard URL the reply did
-    show is cut at its `*` and posted again: twice, never lost."""
+    and decoding merged `%26` (one parameter) into `&` (two). A URL cut short at an
+    apostrophe or a parenthesis hid a different, shorter one; a URL that ends in its own `*`
+    loses it to the bold trim and is posted again."""
     assert _shown_after(shown, logged) == [cp.hand_off_link_text(logged)]
 
 
@@ -166,7 +170,14 @@ def test_a_url_only_part_of_which_was_shown_is_posted(shown, logged):
      ("https://x.com/s?name=Thomas%20Hagell", "https://x.com/s?name=Thomas Hagell"),
      ("HTTPS://x.com/s?q=1", "https://x.com/s?q=1"),
      ("Open https://www.ancestry.com/search/?q=1", "www.ancestry.com/search/?q=1"),
-     ("(see https://x.com/s?q=1)", "https://x.com/s?q=1")],
+     ("(see https://x.com/s?q=1)", "https://x.com/s?q=1"),
+     ("Open this search:\nhttps://www.ancestry.com/search/?name=Mary_O'Brien&birth=1850",
+      "https://www.ancestry.com/search/?name=Mary_O'Brien&birth=1850"),
+     ("[News](https://www.newspapers.com/search/results/?keyword=Hagell+(shooting))",
+      "https://www.newspapers.com/search/results/?keyword=Hagell+(shooting)"),
+     ("Open https://www.ancestry.com/search/?name=Smi*&birth=1850.",
+      "https://www.ancestry.com/search/?name=Smi*&birth=1850"),
+     ("Open 'https://x.com/s?q=1'.", "https://x.com/s?q=1")],
 )
 def test_a_url_the_reply_showed_in_another_spelling_is_not_posted_again(shown, logged):
     """Trailing punctuation, bold, `&amp;`, percent-escapes, an upper-case scheme, and the
@@ -654,6 +665,31 @@ def test_a_completion_summary_that_carries_the_link_is_not_doubled(tmp_path):
         done(),
     ], summary=summary)
     assert [e["text"] for e in events if e["kind"] == "text"] == [summary]
+
+
+@pytest.mark.parametrize("unseen", ["subagent text", "main-thread thinking"])
+def test_text_the_researcher_never_sees_does_not_count_as_shown(tmp_path, unseen):
+    """PR review: subagent prose never reaches the web chat, but the search agent's own
+    final text carries every link, and thinking is not shown either. Counting either as
+    shown would lose the link again when the relay drops it."""
+    from claude_agent_sdk import AssistantMessage, TextBlock, ThinkingBlock
+
+    call, _calls, result, _said, done = _messages()
+    _write_log(tmp_path)
+    if unseen == "subagent text":
+        message = AssistantMessage(content=[TextBlock(text=f"---\nOpen this search:\n{URL_A}")],
+                                   model="m", parent_tool_use_id="toolu_1")
+    else:
+        message = AssistantMessage(content=[ThinkingBlock(thinking=f"I'll relay {URL_A}", signature="s")],
+                                   model="m")
+    events = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+        message,
+        result("toolu_1"),
+        done(),
+    ])
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
 
 
 def test_a_write_that_lands_before_the_host_reads_the_call_is_still_posted(tmp_path):

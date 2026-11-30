@@ -2945,11 +2945,18 @@ async def _run_turn(
             # Issue #4660: every link the turn opened is posted here, once, from the close's
             # own read, unless the main thread's text or the completion summary below
             # carries it; also one whose delegation never returned (the patron pressed Stop
-            # mid-search). Only in a turn that delegated, and never from a down store
-            # (close_context then gives None).
+            # mid-search). Only in a turn that delegated, and never from a down store.
             links.will_show(terminal.get("completion_summary"))
-            if links.seeded and research is not None and boundary is not None:
-                for link_text in links.new_texts(boundary.awaiting_hand_offs(research)):
+            link_research = research
+            if link_research is None and links.seeded and boundary is not None and not attempt["store_down"]:
+                # `close_context` never raises, so its failed read would skip this post: read
+                # once more, never marking the store down over a link (the close goes on).
+                try:
+                    link_research = read_research(conn, project_id)
+                except Exception as exc:  # noqa: BLE001 - a finished turn never fails over a link
+                    log(ev="hand_off_read_failed", turn_id=turn_id, error=f"{type(exc).__name__}: {exc}")
+            if links.seeded and link_research is not None and boundary is not None:
+                for link_text in links.new_texts(boundary.awaiting_hand_offs(link_research)):
                     write_event(conn, session_id, {"kind": "text", "text": link_text},
                                 TRANSIENT_KINDS, counters)
 
@@ -3064,9 +3071,9 @@ async def _run_turn(
             )
         except Superseded:
             raise  # a newer claim owns the turn and its chat
-        except Exception:
+        except BaseException:
             # Issue #4660: links post at the close, so an attempt that raises before it (a
-            # failed stream, a resume re-query, the close's own read, a lost grant lock)
+            # failed stream, a resume re-query, a lost grant lock, a shutdown's cancel)
             # posts them here; after the close's post this posts nothing.
             post_open_links()
             raise

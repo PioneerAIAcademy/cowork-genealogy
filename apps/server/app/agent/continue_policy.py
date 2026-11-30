@@ -379,8 +379,13 @@ def hand_off_link_text(url: str) -> str:
     if not web:
         # One line: a newline would end the code span, and a blank line the paragraph.
         return f"{head}\n`{_CONTROL.sub(' ', url).replace('`', '')}`"
-    href = "".join(quote(c, safe="") if c <= " " or c in "<>\x7f" else c for c in url)
-    return f"{head}\n<{href}>"
+    return f"{head}\n<{_encode_unsafe(url)}>"
+
+
+def _encode_unsafe(text: str) -> str:
+    """What an autolink cannot hold (an ASCII control character, space, `<`, `>`)
+    percent-encoded; ``hand_off_link_text`` and ``_url_canon`` share it so the two agree."""
+    return "".join(quote(c, safe="") if c <= " " or c in "<>\x7f" else c for c in text)
 
 
 class HandOffLinks:
@@ -390,8 +395,7 @@ class HandOffLinks:
     ``seed`` records the hand-offs already open before the turn's first call that can open
     one (``seed_hand_offs``), which an earlier turn handed out; it reads only the first
     time, so a turn with no such call never reads research.json. ``new_texts`` returns a paragraph for each row opened since,
-    once: a parallel second return that re-sees the first's rows posts only its own, and
-    the turn-end sweep posts only what no return did. A link sent again is logged under a
+    once, at the end of the turn. A link sent again is logged under a
     new id and so is posted again. Before ``seed`` it posts nothing; a seed whose read
     failed seeds empty (``seed_hand_offs``).
 
@@ -461,11 +465,11 @@ class HandOffLinks:
         return out
 
 
-# A web URL in the main thread's text: stops at whitespace, an angle bracket, a parenthesis
-# or square bracket (markdown's `[..](..)` and `<..>`), a backtick, a quote or `*` (markdown
-# bold). A URL that itself holds one of those, such as a wildcard search, is cut short,
-# fails to match, and is posted: twice, never lost.
-_SHOWN_URL = re.compile(r"https?://[^\s<>()\[\]`\"'*]+", re.I)
+# A web URL in the main thread's text: stops at whitespace, an angle or square bracket
+# (markdown's `<..>` and `[..](..)`), a backtick or a double quote. An apostrophe
+# (O'Brien), a parenthesis or a `*` inside it is kept, as the URL builder leaves them
+# unencoded; `_shown_url_key` drops what ends the URL in prose.
+_SHOWN_URL = re.compile(r"https?://[^\s<>\[\]`\"]+", re.I)
 
 
 def _url_canon(url: str) -> str:
@@ -473,14 +477,21 @@ def _url_canon(url: str) -> str:
     character, space, `<`, `>`) encoded the same way. Nothing is decoded, so `%26` and `&`
     stay different URLs."""
     scheme, _, rest = url.partition("://")
-    rest = "".join(quote(c, safe="") if c <= " " or c in "<>\x7f" else c for c in rest)
-    return f"{scheme.lower()}://{rest}"
+    return f"{scheme.lower()}://{_encode_unsafe(rest)}"
 
 
 def _shown_url_key(url: str) -> str:
-    """A URL found in the main thread's text: an HTML-escaped `&amp;` read as `&`, and the
-    sentence punctuation that ends it in prose dropped."""
-    return _url_canon(url.replace("&amp;", "&").rstrip(".,;:!?"))
+    """A URL found in the main thread's text: an HTML-escaped `&amp;` read as `&`, and what
+    ends it in prose dropped: sentence punctuation, a closing quote or `*` (markdown bold),
+    and a `)` it never opened (a markdown link's, or a parenthesis around it)."""
+    url = url.replace("&amp;", "&")
+    while True:
+        trimmed = url.rstrip(".,;:!?'*")
+        if trimmed.endswith(")") and trimmed.count(")") > trimmed.count("("):
+            trimmed = trimmed[:-1]
+        if trimmed == url:
+            return _url_canon(url)
+        url = trimmed
 
 
 def _logged_url_key(url: str) -> str:
