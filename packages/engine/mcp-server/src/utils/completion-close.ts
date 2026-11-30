@@ -8,6 +8,10 @@
 // a sentence the tool hands over at the moment it applies is used, a rule read
 // 700 lines earlier is not.
 //
+// The same reply names the three words kept out of the researcher's part: on a
+// conclusion below proved, `exhaustive` reached it in 6 of 60 completing runs
+// (ut_proof_conclusion_rt4, _d7g), echoing "research is not declared exhaustive".
+//
 // The tool hands over that one sentence and nothing more. Three larger
 // hand-overs were measured and taken out: the ending as a template, the ending
 // built from a paragraph the agent sent, and the whole reply, each with the
@@ -21,17 +25,18 @@ export const FINISHED_FOR_NOW =
 
 // On a completing call the "what would advance the tier" line was left out of
 // the caller lines in 10 of 10 runs of ut_proof_conclusion_rt4: the unsearched
-// records were named, research-plan never was.
+// records were named, research-plan never was. Asked for at the end of `next`
+// it was written in 6 of 10; it leads `next` for that reason.
 export const ADVANCE_TIER_NEXT =
-  " A conclusion here is below proved: your caller lines, above the --- line, carry one line starting " +
-  "`What would advance the tier:` that names one reasonably obtainable record not yet searched and names " +
-  "research-plan as where that search would be planned.";
+  "A conclusion here is below proved. Your caller lines, above the --- line, include this line, filled in: " +
+  "`What would advance the tier: <one reasonably obtainable record not yet searched>, a search research-plan would plan.` ";
 
 export function closingNext(closing: string, belowProved = false): string {
   return (
-    "The project is now completed. The second paragraph of your researcher's part, below the --- line, is exactly " +
-    `\`closingSentence\` and nothing else: ${closing}` +
-    (belowProved ? ADVANCE_TIER_NEXT : "")
+    (belowProved ? ADVANCE_TIER_NEXT : "") +
+    "The project is now completed. Below the --- line, never write the words proof, GPS or exhaustive: say " +
+    "`a thorough search` and `not every record was searched`. The second paragraph of your researcher's part, below the --- line, is exactly " +
+    `\`closingSentence\` and nothing else: ${closing}`
   );
 }
 

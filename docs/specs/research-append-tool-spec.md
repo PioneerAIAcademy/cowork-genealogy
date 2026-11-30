@@ -340,6 +340,15 @@ paragraph the agent sent, and the whole reply) were measured and removed,
 because the agent then dropped the `---` line it otherwise writes itself
 (kept in 44 of 51 baseline runs, and in 43 of 78, 17 of 31 and 21 of 29).
 
+The completing call's `next` carries two more things. It names the three words
+kept out of the researcher's part (proof, GPS, exhaustive): `exhaustive` reached
+it in 6 of 60 completing runs of `ut_proof_conclusion_rt4` and `_d7g`, and in 0
+of 20 with the sentence. And when a current proof summary is `probable`,
+`possible` or `not_proved` with a `shortfall` other than `conflict`, it opens
+with the caller line to write, `What would advance the tier: <record>, a search
+research-plan would plan.` Without it `_rt4` named research-plan in 0 of 10
+runs; asked for at the end of `next`, 6 of 10; leading it, 15 of 20.
+
 Semantics — heterogeneous ops chosen over a homogeneous `entries` array because the
 skills' natural unit of work (one record / household / plan) spans multiple sections,
 and the single-call form already dispatches per-op on `section`, so heterogeneity is

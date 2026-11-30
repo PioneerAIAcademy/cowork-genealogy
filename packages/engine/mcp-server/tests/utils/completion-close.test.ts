@@ -20,6 +20,7 @@ describe("completionClose", () => {
     const r = completionClose(doc("active", [q("resolved")]), doc("completed", [q("resolved")]), ["project"]);
     expect(r).toEqual({ closingSentence: FINISHED, next: closingNext(FINISHED) });
     expect(r.next!.endsWith(FINISHED)).toBe(true);
+    expect(r.next).toMatch(/never write the words proof, GPS or exhaustive/);
     expect(FINISHED).toMatch(/second opinion/);
     expect(FINISHED).not.toMatch(/proof|GPS|exhaustive/i);
     expect(FINISHED_FOR_NOW).not.toMatch(/proof|GPS|exhaustive/i);
@@ -44,8 +45,8 @@ describe("completionClose", () => {
   ])("asks for the advance-the-tier line on a %s conclusion with shortfall %s: %s", (tier, shortfall, asks) => {
     const after = { ...doc("completed", [q("resolved")]), proof_summaries: [{ id: "ps_001", tier, shortfall }] };
     const r = completionClose(doc("active", [q("resolved")]), after, ["project"]);
-    expect(r.next!.endsWith(ADVANCE_TIER_NEXT)).toBe(asks);
-    expect(r.next).toContain(FINISHED);
+    expect(r.next!.startsWith(ADVANCE_TIER_NEXT)).toBe(asks);
+    expect(r.next!.endsWith(FINISHED)).toBe(true);
     if (asks) expect(r.next).toMatch(/research-plan/);
   });
 
