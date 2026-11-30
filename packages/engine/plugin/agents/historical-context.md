@@ -15,8 +15,8 @@ description: >-
   search-records), wants to translate a non-English record (use translation),
   wants to convert a date between calendar systems (use convert-dates), or wants
   to formally resolve conflicting evidence (use conflict-resolution).
-model: claude-sonnet-5-5
-effort: high
+model: claude-haiku-5-5
+effort: low
 tools:
   # Listed under all three server spellings: `genealogy` (harnesses, .mcp.json,
   # hosted web), `remote-devices__Genealogy_Research` (bridged), and
@@ -206,6 +206,7 @@ tool:
 ```
 wiki_search({ query: "German immigration Pennsylvania 1840s", includeText: true })  // FamilySearch wiki
 wiki_read({ url: "<specific FamilySearch wiki page URL>" })       // FamilySearch wiki
+wiki_read({ url: "https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration" })  // any US immigration question
 wikipedia_search({ query: "History of Schuylkill County Pennsylvania" })  // Wikipedia
 place_search({ placeName: "Schuylkill County, Pennsylvania" })
 place_population({ standardPlace: "Schuylkill, Pennsylvania, United States", startYear: 1840, endYear: 1880 })
@@ -228,8 +229,8 @@ periods, and from works describing customs, governance, laws, and regulations
 (BCG standard 41).
 
 **Fetch jurisdiction-specific wiki pages by constructed URL — never restate their
-contents from memory.** When the question involves these topics, add the relevant
-`wiki_read` calls to the parallel batch in this step:
+contents from memory.** When the question involves these topics, add a
+`wiki_read` call for every page below that applies, not a selection, to the parallel batch in this step:
 
 - For US state formation questions: `https://www.familysearch.org/en/wiki/{State},_United_States_Genealogy`
   (e.g. `https://www.familysearch.org/en/wiki/West_Virginia,_United_States_Genealogy`,
@@ -244,15 +245,17 @@ contents from memory.** When the question involves these topics, add the relevan
   `https://www.familysearch.org/en/wiki/England_Civil_Registration`) or
   `https://www.familysearch.org/en/wiki/{State}_Vital_Records`
   (e.g. `https://www.familysearch.org/en/wiki/Utah_Vital_Records`)
-- For US immigration, emigration, or passenger-manifest questions (1820 onward): `https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration`
+- For any question about immigration to the United States, an ancestor who immigrated to or was born abroad and lived there (1820 onward), or any passenger-manifest question: `https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration`
 - For Canadian passenger list questions (pre-1865): `https://www.familysearch.org/en/wiki/Canada_Emigration_and_Immigration`
 - For English parish and church records: `https://www.familysearch.org/en/wiki/England_Church_Records`
 - For US county formation / parent-county questions: `https://www.familysearch.org/en/wiki/{County}_County,_{State}_Genealogy`
   (e.g. `https://www.familysearch.org/en/wiki/Montgomery_County,_Ohio_Genealogy`)
-- For European boundary changes after WWI or WWII: `https://www.familysearch.org/en/wiki/{Country}_Genealogy`
+- For European boundary changes after WWI or WWII, and for the home country of an immigrant ancestor: `https://www.familysearch.org/en/wiki/{Country}_Genealogy`
   (e.g. `https://www.familysearch.org/en/wiki/Germany_Genealogy`,
   `https://www.familysearch.org/en/wiki/Austria_Genealogy`,
   `https://www.familysearch.org/en/wiki/Poland_Genealogy`)
+
+Read only a page listed above or a `source_url` a `wiki_search` returned; never invent a page name.
 
 On a constructed URL that 404s or a page that returns only generic content, record
 and report the gap; do not fill it from memory. Do not drop any call — parallelize,
