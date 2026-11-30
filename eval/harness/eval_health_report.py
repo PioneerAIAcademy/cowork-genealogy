@@ -9,6 +9,21 @@ happen less than 10% of the time for a test passing 95% of its runs: 2 fails for
 5–10 logs, 3 for 11–20. It is consistently partial when at least half its first
 runs are `partial`. Fewer than 5 first runs says nothing either way.
 
+Each first run is scored with the human corrections in its log's sibling
+`<log>.ann.json` (issue #4834), but only where the judge scores decide the
+outcome: a single run (a fail-retried entry's corrections score the modal run,
+not `runs[0]`), validators not failed, `dimensions_gate_outcome` not false, and
+the lowest raw score (3 pass, 2 partial, 1 fail) equal to the stored outcome.
+There the outcome is the lowest corrected score, with a `null` skipped.
+Everywhere else the stored outcome stands, since recomputing a routing-failed
+negative or a validator fail from its scores would turn it into a pass.
+
+A test is listed only when its newest first run is also non-pass; otherwise it
+goes under PASSED ON THE NEWEST LOG. A snapshot or model filter was measured
+instead (2026-11-26): under keep-5 retention the newest skill or agent body
+matches only its own log in 26 of 33 suites, and the model set changed inside
+the window in 30 of 33, so either filter would leave no test at 5 logs.
+
 Not a gate. The lead runs it weekly and files an issue for each test it lists.
 
 CLI (from eval/harness/):
@@ -53,20 +68,83 @@ class TestHealth:
     fails: int = 0
     partials: int = 0
     newest_fail: str | None = None
+    newest: str | None = None
     partial_dims: Counter = field(default_factory=Counter)
 
-    def below_bar(self) -> bool:
+    def _fails_listed(self) -> bool:
         return self.n >= MIN_LOGS and self.fails >= fail_threshold(self.n)
 
-    def mostly_partial(self) -> bool:
+    def _partials_listed(self) -> bool:
         return self.n >= MIN_LOGS and 2 * self.partials >= self.n
+
+    def below_bar(self) -> bool:
+        return self._fails_listed() and self.newest != "pass"
+
+    def mostly_partial(self) -> bool:
+        return self._partials_listed() and self.newest != "pass"
+
+    def passed_newest(self) -> bool:
+        return (self._fails_listed() or self._partials_listed()) and self.newest == "pass"
+
+
+Corrections = dict[tuple[str, str, str], "int | None"]
+SCORE_OUTCOME = {3: "pass", 2: "partial", 1: "fail"}
+
+
+def load_corrections(log_path: Path) -> Corrections:
+    """The sibling `<log>.ann.json` corrections, keyed (test_id, source, name)."""
+    ann_path = Path(str(log_path)[:-len(".json")] + ".ann.json")
+    corrections: Corrections = {}
+    if ann_path.exists():
+        try:
+            ann = json.loads(ann_path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            ann = {}
+        for c in (ann.get("corrections") if isinstance(ann, dict) else None) or []:
+            corrections[(c.get("test_id"), c.get("dimension_source"),
+                         c.get("dimension_name"))] = c.get("corrected_score")
+    return corrections
+
+
+def _lowest(scores: list[Any]) -> str | None:
+    kept = [s for s in scores if s in SCORE_OUTCOME]
+    return SCORE_OUTCOME[min(kept)] if kept else None
+
+
+def first_run_outcome(test: dict[str, Any], corrections: Corrections
+                      ) -> tuple[str, list[str]] | None:
+    """The test's first-run outcome and the dimensions it scored 2, with
+    corrections laid over the scores where the scores decide the outcome."""
+    runs = test.get("runs") or []
+    if not runs:
+        return None
+    first = runs[0]
+    raw = first.get("outcome")
+    if raw not in ("pass", "partial", "fail"):
+        return None
+    dims = (first.get("judge") or {}).get("dimensions") or []
+    gated = (
+        len(runs) == 1
+        and (first.get("validators") or {}).get("passed") is not False
+        and test.get("dimensions_gate_outcome") is not False
+        and _lowest([d.get("score") for d in dims]) == raw
+    )
+    if not gated:
+        return raw, [d.get("name", "?") for d in dims if d.get("score") == 2]
+    tid = test.get("test_id")
+    scored: list[tuple[str, Any]] = []
+    for d in dims:
+        key = (tid, d.get("source"), d.get("name"))
+        scored.append((d.get("name", "?"), corrections[key] if key in corrections else d.get("score")))
+    return (_lowest([s for _, s in scored]) or raw), [n for n, s in scored if s == 2]
 
 
 def load_logs(skill_dir: Path) -> list[dict[str, Any]]:
     """Every committed full-skill log in a suite, oldest first.
 
     Ordered by the envelope's `timestamp`. A log whose timestamp is already
-    kept is the same run committed twice and counts once.
+    kept is the same run committed twice and counts once. Each kept log
+    carries its `.ann.json` corrections under `"_corrections"`.
     """
     logs: dict[str, dict[str, Any]] = {}
     for p in sorted(skill_dir.glob("v*.json")):
@@ -78,6 +156,7 @@ def load_logs(skill_dir: Path) -> list[dict[str, Any]]:
             continue
         ts = str(log.get("timestamp") or "")
         if ts and ts not in logs:
+            log["_corrections"] = load_corrections(p)
             logs[ts] = log
     return [logs[ts] for ts in sorted(logs)]
 
@@ -85,24 +164,21 @@ def load_logs(skill_dir: Path) -> list[dict[str, Any]]:
 def analyze(skill: str, logs: list[dict[str, Any]]) -> list[TestHealth]:
     by_id: dict[str, TestHealth] = {}
     for log in logs:
+        corrections = log.get("_corrections") or {}
         for t in log.get("tests") or []:
-            runs = t.get("runs") or []
-            if not runs:
+            scored = first_run_outcome(t, corrections)
+            if scored is None:
                 continue
-            first = runs[0]
-            outcome = first.get("outcome")
-            if outcome not in ("pass", "partial", "fail"):
-                continue
+            outcome, twos = scored
             h = by_id.setdefault(t.get("test_id", "?"), TestHealth(skill, t.get("test_id", "?")))
             h.n += 1
+            h.newest = outcome
             if outcome == "fail":
                 h.fails += 1
                 h.newest_fail = str(log.get("timestamp") or "")[:10]
             elif outcome == "partial":
                 h.partials += 1
-                for d in (first.get("judge") or {}).get("dimensions") or []:
-                    if d.get("score") == 2:
-                        h.partial_dims[d.get("name", "?")] += 1
+                h.partial_dims.update(twos)
     return list(by_id.values())
 
 
@@ -157,6 +233,14 @@ def render(suites: list[tuple[str, int, list[dict[str, Any]]]], health: list[Tes
         out.append(
             f"  {h.skill:<24} {h.test_id:<34} {h.partials:>2}/{h.n:<2} partial  "
             f"scored 2: {dims}  {lookup(h.test_id)}"
+        )
+
+    passed = [h for h in health if h.passed_newest()]
+    out += ["", f"PASSED ON THE NEWEST LOG ({len(passed)})"]
+    for h in passed:
+        out.append(
+            f"  {h.skill:<24} {h.test_id:<34} {h.fails:>2}/{h.n:<2} fail, "
+            f"{h.partials:>2}/{h.n:<2} partial"
         )
 
     thin = [h for h in health if h.n < MIN_LOGS]
