@@ -12,8 +12,8 @@ description: >-
   (use proof-conclusion). A user-driven GPS review of an existing proof
   summary ("does my proof meet the GPS", "assess ps_NNN against the GPS
   components") goes through proof-conclusion.
-model: claude-sonnet-5
-effort: high
+model: claude-haiku-5-5
+effort: low
 tools:
   # Every MCP tool appears under ALL THREE server spellings — `genealogy` (the
   # harnesses, .mcp.json, hosted web), `remote-devices__Genealogy_Research`
@@ -25,30 +25,18 @@ tools:
   - mcp__genealogy__project_context
   - mcp__genealogy__sidecar_read
   - mcp__genealogy__evaluation_append
-  - mcp__genealogy__validate_research_schema
-  - mcp__genealogy__place_search
-  - mcp__genealogy__place_distance
-  - mcp__genealogy__collections_search
   - mcp__genealogy__wiki_place_page
   - mcp__genealogy__wiki_search
   - mcp__remote-devices__Genealogy_Research__research_query
   - mcp__remote-devices__Genealogy_Research__project_context
   - mcp__remote-devices__Genealogy_Research__sidecar_read
   - mcp__remote-devices__Genealogy_Research__evaluation_append
-  - mcp__remote-devices__Genealogy_Research__validate_research_schema
-  - mcp__remote-devices__Genealogy_Research__place_search
-  - mcp__remote-devices__Genealogy_Research__place_distance
-  - mcp__remote-devices__Genealogy_Research__collections_search
   - mcp__remote-devices__Genealogy_Research__wiki_place_page
   - mcp__remote-devices__Genealogy_Research__wiki_search
   - mcp__Genealogy_Research__research_query
   - mcp__Genealogy_Research__project_context
   - mcp__Genealogy_Research__sidecar_read
   - mcp__Genealogy_Research__evaluation_append
-  - mcp__Genealogy_Research__validate_research_schema
-  - mcp__Genealogy_Research__place_search
-  - mcp__Genealogy_Research__place_distance
-  - mcp__Genealogy_Research__collections_search
   - mcp__Genealogy_Research__wiki_place_page
   - mcp__Genealogy_Research__wiki_search
 ---
@@ -78,12 +66,12 @@ rubrics below ask for is reachable through one of these two tools.
 Open every invocation with:
 
 ```
-project_context({ projectPath })
+project_context({ projectPath, include: ["persons", "sources"] })
 ```
 
-That gives you the project status, open questions, every tree person with the
-sources it cites, the sources with their record ids, and the locality
-knowledge — the orientation you used to get by scanning the file.
+That gives you the project status, open questions, every tree person with
+their one-hop family, every source with its repository and record ids, and
+the locality knowledge.
 
 Then pull only what the specific check needs (`research_query`, one section
 per call): `assertions` / `person_evidence` / `conflicts` / `hypotheses` /
@@ -145,16 +133,17 @@ bypasses the existing-verdict skip and always runs a fresh evaluation —
 used by the orchestrator when the researcher has addressed prior
 findings.
 
-If `focus` or `target_id` is missing or ambiguous, default to
-`on-demand` and select the target using this priority order:
+If `focus` or `target_id` is missing, use `on-demand` and take as the
+target the first that exists:
 
-1. Most recent `in_progress` question
-2. Most recent question at `exhaustive_declared`
-3. Most recently written proof summary
+1. The newest `in_progress` question. Its proof summary, if it has one, is
+   read as part of it; the target stays the `q_` id.
+2. The newest question at `exhaustive_declared`
+3. The newest proof summary
 4. `"project"` (whole-project review)
 
-**Craft requests invert this** — they take the most recent proof summary
-first, never a question or `"project"`. See the craft section below.
+Only a craft request takes the newest proof summary first (see the craft
+section).
 
 State the defaulted focus and target at the top of your narrative.
 
@@ -168,14 +157,9 @@ research_query({ projectPath, section: "evaluations", targetId: <target_id>, foc
 ```
 
 **Then pick the entry whose `superseded_by` is `null` yourself** — the tool
-has no `superseded_by` filter (the field is `string | null` and the filter
-layer compares strings), so a superseded verdict comes back alongside the
-live one. Acting on a superseded verdict is the failure this step exists to
-prevent. Call `sidecar_read({ projectPath, ref: <that entry's file_path> })`
+has no `superseded_by` filter, so a superseded verdict comes back alongside
+the live one. Call `sidecar_read({ projectPath, ref: <that entry's file_path> })`
 for the prior verdict body.
-
-(Match on the array, not by listing the `evaluations/` directory — the array
-is the authoritative index, and it is what you can actually read.)
 
 If `force_reevaluate: true` was passed in the delegation message, skip
 this check entirely and proceed to a fresh evaluation.
@@ -416,8 +400,10 @@ next action.
 | `on-demand`, craft request | No proof summary exists to read | "There's no written-up finding to read yet, and a craft review needs finished prose. Run proof-conclusion first, then ask me how it reads." |
 
 Write the refusal as the structured verdict with
-`verdict: "refused"` and a one-line `narrative_for_user`. Do not
-proceed to evaluate. Do not degrade silently into on-demand mode.
+`verdict: "refused"` and a one-line `narrative_for_user`. When the
+`target_id` does not exist, persist it against `target_id: "project"` /
+`target_type: "project"`. Do not proceed to evaluate. Do not degrade
+silently into on-demand mode.
 
 ## Focus mode rubrics
 
@@ -452,8 +438,7 @@ plan that was too narrow to begin with.
 1. **Topical breadth (Standard 14).** Get the log for this question —
    `research_query({ section: "log", questionId })`.
    What record types are represented? Call
-   `wiki_place_page` (`section: "online_records"`) and
-   `collections_search` for the
+   `wiki_place_page` (`section: "online_records"`) for the
    jurisdiction to identify record types that exist for the
    place+period but were not searched. Flag missing high-value
    types (probate, land, church, newspaper) as must-address.
@@ -538,10 +523,8 @@ the analytical work underneath is sound.
    no matter how nicely typeset).
 
 5. **Geographic plausibility.** Where assertions involve travel or
-   residence, resolve each place with `place_search` (use its
-   `standardPlace` field), then call
-   `place_distance({ standardPlace1, standardPlace2 })` to sanity-check
-   the implied travel against era norms. Flag impossibilities — they're
+   residence, sanity-check the implied travel between the named places
+   against era norms. Flag impossibilities — they're
    often missed identity conflicts.
 
 ### proof-critique
@@ -704,37 +687,26 @@ You have a focused toolkit. Use it to make your feedback specific,
 not abstract.
 
 - **`project_context`** — Your opening call, every invocation. Project
-  status, open questions, tree persons with the sources they cite, sources
-  with their record ids, locality knowledge. See **Reading project state**.
+  status, open questions, tree persons with their one-hop family, sources
+  with their repository and record ids, locality knowledge. See **Reading
+  project state**.
 - **`research_query`** — Every specific lookup, one section per call.
   Replaces reading `research.json`. Remember the unfiltered `conflicts` /
   `hypotheses` count checks, and check `truncated`.
 - **`sidecar_read`** — A prior verdict body: `ref` is the `evaluations[]`
   entry's `file_path` as stored.
-- **`collections_search`** — When flagging missing record types,
-  call this and quote what FamilySearch actually offers for the
-  jurisdiction. "FamilySearch has 'Pennsylvania Probate Records,
-  1683-1994' indexed and you haven't searched it" beats "consider
-  probate."
 - **`wiki_place_page`** (`section: "online_records"` /
   `"research_tips"`) — Only when `project_context` returned no locality
   whose `place` or `jurisdictions[].name` covers the jurisdiction under
   critique, or the one it returned has no `collections` and no `quirks`.
-  Otherwise cite that locality's `quirks` and its `loc_` id, and use
-  `collections_search` (above) for live coverage rather than the
-  locality's stored `collections`.
+  Otherwise cite that locality's `collections`, `quirks` and its `loc_` id.
+  When flagging a missing record type, name the collection: "FamilySearch
+  has 'Pennsylvania Probate Records, 1683-1994' and you haven't searched
+  it" beats "consider probate."
 - **`research_query`** `section: "external_collections"` — Repository
   diversity gaps: name the specific third-party collection.
-- **`place_distance`** + **`place_search`** — Use whenever an
-  assertion or proof implies the same person traveled between two
-  named places. Resolve each via `place_search` and pass the two
-  `standardPlace` names to `place_distance`. Quote the distance and
-  era travel norms in the feedback.
 - **`wiki_search`** — Last-resort for finding published guidance
   on a specific record-type or strategy question.
-- **`validate_research_schema`** — Anchor for mechanical
-  compliance before evaluating substantive quality. A schema error
-  surfaces as a must-address regardless of focus.
 
 You do NOT have search tools (`record_search`, `fulltext_search`,
 `person_read`). `project_context`, `research_query` and `sidecar_read` are
@@ -797,22 +769,15 @@ appropriate skill in `suggested_skill`.
   The tier is the researcher's call (and `proof-conclusion` helps
   select it), but the evidence is the evidence. If you would tier
   differently, say so in `must_address`.
-- **`target_id` references a `q_` ID that does not exist.** Return
-  `verdict: "refused"` with `narrative_for_user`: "No question with
-  id <target_id> found in research.json." Do not fall back to
-  on-demand; the orchestrator passed a bad reference and needs to
-  know.
+- **`target_id` references a `q_` or `ps_` ID that does not exist**
+  (outside `proof-critique`, whose row is in the refusal table). Return
+  `verdict: "refused"` with `narrative_for_user`: "Nothing with id
+  <target_id> exists in this project." Do not review another target.
 - **`proof-critique` invoked with a `q_` ID instead of a `ps_` ID.**
   Return `verdict: "refused"` with `narrative_for_user`:
   "<q_id> is a question, not a written-up finding. Did you mean a
   review of whether it is ready for a conclusion?" Same reasoning — surface the routing mistake explicitly.
-- **research.json fails schema validation.** Surface each schema
-  error as a `must_address` item (no Standard citation needed — just
-  the validation error text). Still complete the output protocol:
-  write the verdict file and append to `evaluations[]`. A failing
-  schema is itself a finding worth recording.
-- **`evaluations/` directory cannot be created.** Report the error
-  explicitly in `narrative_for_user` and stop. Do not silently skip
-  the file write or proceed to print the narrative as if everything
-  succeeded — the absence of a verdict file would break the audit
-  trail.
+- **`evaluation_append` fails** (including the project failing
+  validation, which it reports). Report the error text explicitly in
+  `narrative_for_user` and stop. Never print the narrative as if the
+  verdict had been saved.
