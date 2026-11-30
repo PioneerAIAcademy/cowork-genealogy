@@ -861,11 +861,24 @@ says the researcher already has the link, and the router never raises it again. 
 held only when the main thread relayed the agent's report, and in the Hagell alpha
 session it rewrote every report and no logged link reached the chat. So on both hosted
 web planes (`real_agent.py`, the alpha, and the prototype worker) the host posts the link
-itself: when a main-thread call that can open a hand-off returns — an `Agent`/`Task`
-delegation, or `research_log_append`, which the main thread may call itself
-(`continue_policy.opens_hand_offs`) — every row of this rule whose `log[].id` was not
-open when the turn's first such call began is written to the chat as its own paragraph
-of the turn's reply: the site's host name, one sentence, and the URL as a markdown
+itself: at the end of a turn that made a main-thread call able to open a hand-off — an
+`Agent`/`Task` delegation, or `research_log_append`, which the main thread may call
+itself (`continue_policy.opens_hand_offs`) — every row of this rule whose `log[].id` was
+not open when the turn's first such call began, and whose URL neither the main thread's
+own text that turn nor the completion summary shown after it already contains, is
+written to the chat as its own paragraph of the turn's reply, before a completion summary
+or an offer line. The verbatim relay (`research/SKILL.md`, "One step per turn") usually
+carries the agent's links, so the host posts only the ones it dropped; posting every row
+showed each link twice. URLs are compared whole, never as substrings (a search whose URL
+is the start of a shown one is still posted). Nothing is decoded, so `%26` and `&` stay
+different URLs: both sides have the scheme lower-cased and a space or control character
+percent-encoded as the link paragraph encodes it, a URL in the text keeps an apostrophe,
+parenthesis or `*` inside it, has an HTML `&amp;` read as `&`, and drops trailing sentence
+punctuation, a closing quote or `*` (markdown bold) and a `)` it never opened, and a
+logged URL is never trimmed and gets `https://` when it has no scheme. So a search URL
+that ends in its own `*` is posted again. A link waits for the
+end of its turn, which holds one step (an `--autonomous` run too), so at most the length
+of the search batch that opened it. Each paragraph gives the site's host name, one sentence, and the URL as a markdown
 autolink (a control character, space, `<` or `>` percent-encoded, and `https://` added
 to a bare host name that starts `www.` or ends in a common top-level domain; only an
 http(s) URL is a link, and anything else is shown as code, on one line).
@@ -873,27 +886,34 @@ http(s) URL is a link, and anything else is shown as code, on one line).
 before the tool does: by the time the host reads the call off the message stream, a fast
 `research_log_append` may already have written its row. If that read fails, the turn
 counts nothing as open, so a link may be posted twice but is never skipped. A link logged by a call that never
-returned (the researcher pressed Stop mid-search) is posted at the end of the turn, and
-a worker attempt that lost its grant lock posts its links before it raises. Each row is
-posted once per turn; a link sent again opens a new row and is posted again. The rule
-is `step_boundary.awaiting_hand_offs`, the Python mirror of `awaitingUserHandOffs`, held
-to it row for row by `test_awaiting_hand_offs_parity.py`; the trigger is
-`continue_policy.hand_off_texts`, shared by both planes. A turn with no such call reads
+returned (the researcher pressed Stop mid-search) is posted the same way. A turn that
+ends early posts its links on the way out: an alpha turn whose stream fails or ends with
+no result, before its error, and a worker attempt that raises anywhere before its close
+(a failed stream, a resume re-query, a lost grant lock, a shutdown's cancel), before it
+raises, and a worker close whose own read fails reads once more for them. An alpha turn that could not finish its post (cancelled from outside, when no
+event can be yielded, or whose read failed at the post) hands the rows it had seen to
+the next turn in memory, and that turn posts the rest, even when it makes no search
+call. Each row is posted at most once per turn; a link sent again
+opens a new row and is posted again, unless that turn's text already shows it. The rule is
+`step_boundary.awaiting_hand_offs`, the Python mirror of `awaitingUserHandOffs`, held to
+it row for row by `test_awaiting_hand_offs_parity.py`; the tracker is
+`continue_policy.HandOffLinks`, shared by both planes. A turn with no such call reads
 nothing for this.
 
 - **Not covered here:** the connector's chat, where `show_project` lists
   `awaitingUser`, and Cowork and Desktop, which still rely on the relay.
-- **A turn that never reached its end** posts nothing for a call that had not
-  returned, and those rows read as handed over: a process that died, and a worker
-  attempt ended by the store going down, a newer claim superseding it, or a failed
-  transcript write. Catching those would need a stored "shown" flag, which the ruling
+- **A turn that cannot write the chat at its end** posts nothing, and its rows read as
+  handed over: a process that died (the next turn's in-memory carry dies with it), and a
+  worker attempt ended by the store going down or by a newer claim superseding it.
+  Catching those would need a stored "shown" flag, which the ruling
   rejected: a schema change, set by the same relay that fails.
 - **A link logged after its turn ended** is read as open-before by the next turn and
   never posted. Both planes force every delegation to the foreground
   (`continue_policy.foreground_rewrite`), so a search agent does not outlive its turn;
   what is left is an agent the CLI backgrounded in spite of that.
-- The main thread may repeat a link the host already posted. A duplicate is accepted
-  over a drop.
+- A URL the main thread changed (a parameter dropped or reordered) is a different link,
+  so the host posts the logged one as well. When the two cannot be told apart, a
+  duplicate is accepted over a drop.
 
 ### 2.4 `externalCollections` — counts of the stored curated collections
 
