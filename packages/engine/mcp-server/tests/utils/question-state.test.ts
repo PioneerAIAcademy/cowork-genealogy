@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { questionStatus, questionStates } from "../../src/utils/question-state.js";
+import { preferredDisplayName } from "../../src/utils/name-helpers.js";
 import { ATTACHMENT_LINK_RATIONALE, countsForProofGate, isAttachmentLink } from "../../src/utils/tree-person.js";
 import { unlinkedProofInvariants } from "../../src/tools/research-append.js";
 
@@ -1685,5 +1686,30 @@ describe("questionStatus — no next step names a tree id", () => {
     const read = (f: string): any => JSON.parse(readFileSync(join(SCENARIOS, scenario, f), "utf-8"));
     const steps = questionStates(read("research.json"), read("tree.gedcomx.json")).map((q) => q.nextStep ?? "");
     for (const step of steps) expect(step).not.toMatch(/\b[FINRS]\d+\b/);
+  });
+
+  it.each([
+    ["research-unregistered-census-conflicts", "unregistered disagreement: "],
+    ["research-competing-parent-sets-no-hypotheses", "competing parent sets: "],
+    ["unregistered-sibling-premise-scopes-searches", "unlinked kin: "],
+    ["flynn-household-skeleton", "reaches the project subject ("],
+  ])("%s names each person as the names map gives", (scenario, step) => {
+    const read = (f: string): any => JSON.parse(readFileSync(join(SCENARIOS, scenario, f), "utf-8"));
+    const tree = read("tree.gedcomx.json");
+    const names = new Map<string, string | null>(tree.persons.map((p: any) => [p.id, `Shown${p.id.slice(1)}`]));
+    const next = questionStates(read("research.json"), tree, undefined, names)[0].nextStep ?? "";
+    expect(next).toContain(step);
+    expect(next).toMatch(/Shown\d/);
+    for (const p of tree.persons) {
+      const preferred = preferredDisplayName(p);
+      if (preferred) expect(next).not.toContain(preferred);
+    }
+  });
+
+  it("names the identity step's person as the names map gives", () => {
+    const tree = { persons: [{ id: "I1", names: [{ id: "N1", given: "Bridget", surname: "Flynn" }] }] };
+    const pair = { personId: "I1", a: { id: "a_1", place: "Cork" }, b: { id: "a_2", place: "Kerry" } };
+    const next = questionStatus(doc(), question(), tree, [pair], undefined, new Map([["I1", "Flynn"]])).nextStep ?? "";
+    expect(next).toContain("identity: Flynn's attached births");
   });
 });

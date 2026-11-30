@@ -1813,6 +1813,7 @@ describe("extraction_append: personId extracts and links a person's attachments"
     expect(r.ok).toBe(true);
     expect(reads).toEqual([]);
     expect(r.summary).toMatch(/no attached indexed record/);
+    expect(r.summary).not.toMatch(/\bI\d+\b/);
   });
 
   it("counts a source that is not an indexed record as skipped", async () => {
