@@ -39,6 +39,20 @@ export interface RecordReadAnswerFields {
   /** FamilySearch viewer URL for the page image, built from `imageArk`.
    *  Present only when `imageArk` is present (issue #2854). */
   viewerUrl?: string;
+  /** The film the record's page is on: the text of the raw record's ROOT
+   *  `fields[]` value labelled `FS_DIGITAL_FILM_NBR` (e.g. `"005470638"`), an
+   *  image group number `image_search` takes. Never the persona's
+   *  `FS_FILM_NBR`, the old microfilm number, which `image_search` cannot take.
+   *  Live reads only, and only when `imageArk` is absent: with a page image the
+   *  page itself is readable, and a film number beside it invites a browse.
+   *  Absent on a sidecar read and never staged (issue #4678). */
+  imageGroupNumber?: string;
+  /** The url of the record's first `DigitalArtifact*` source on an http(s)
+   *  host other than familysearch.org: its page image on another site (a
+   *  Church History Database page for the Utah pioneer overland records). No
+   *  image tool can read it; the researcher opens or saves it. Same rules as
+   *  `imageGroupNumber`: live reads only, only without `imageArk`. */
+  externalImageUrl?: string;
   /** Persona id → the birth years its stated age implies, as standard range
    *  text ("Bet 1838 and 1839"): the record's event year less the age, less
    *  one, to the event year less the age. Computed by `birthDecision`, the one

@@ -10,7 +10,7 @@ import {
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
 import { readStagedResults, stageSearchResults } from "../utils/results-staging.js";
-import { recordIndexFields } from "../utils/record-index-fields.js";
+import { recordIndexFields, rootFieldText } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
 import { extractImageContextQuery } from "../utils/fs-image-fetch.js";
@@ -53,6 +53,11 @@ export const recordReadSchema = {
     "`imageArk` field (a 3:1:/3:2: document-image ARK) for use with " +
     "image_read or image_transcribe — do not construct an image ARK from " +
     "the record ARK. " +
+    "A record with no `imageArk` may instead carry `imageGroupNumber`, the " +
+    "film its page is on (pass it to image_search; the page within it is not " +
+    "known, so it is a browse), and/or `externalImageUrl`, the page on another " +
+    "site, which no image tool can read: give it to the researcher to open or " +
+    "save. Both are absent when `imageArk` is present. " +
     "A top-level `birthRanges` maps a persona id to the birth years its " +
     "stated age implies (\"Bet 1838 and 1839\"): the record's event year less " +
     "the age, less one, to the event year less the age. FamilySearch's bare " +
@@ -215,10 +220,17 @@ export async function recordReadTool(
   // Off the RAW body's index fields, which carry the age `toSimplified` drops.
   const indexFields = recordIndexFields(body);
   const birthRanges = birthRangesFor(simplified, indexFields);
+  // Only without a page image, and only here on the live read (never staged,
+  // so never on a sidecar read): with `imageArk` the page itself is readable,
+  // and a film number beside it invites a browse of the whole film.
+  const imageGroupNumber = imageArk ? undefined : rootFieldText(body, "FS_DIGITAL_FILM_NBR");
+  const externalImageUrl = imageArk ? undefined : extractExternalImageUrl(simplified);
   const withImageArk: RecordReadResult = {
     ...simplified,
     ...(imageArk ? { imageArk } : {}),
     ...(viewerUrl ? { viewerUrl } : {}),
+    ...(imageGroupNumber ? { imageGroupNumber } : {}),
+    ...(externalImageUrl ? { externalImageUrl } : {}),
     ...(birthRanges ? { birthRanges } : {}),
   };
 
@@ -328,6 +340,29 @@ export function extractImageArk(
   for (const sd of sources) {
     const ark = arkFrom(sd);
     if (ark) return ark;
+  }
+  return undefined;
+}
+
+// The url of the first `DigitalArtifact*` source hosted off familysearch.org:
+// the record's page image on another site (a Church History Database page for
+// the Utah pioneer overland records, feedback #4619). No image tool can fetch
+// it; it is for the researcher to open. Unlike extractImageArk, `resource_type`
+// is REQUIRED here: this runs on a live read only, where every source carries
+// it, and it keeps the Person/Record/Collection urls out.
+export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefined {
+  for (const sd of doc.sources ?? []) {
+    if (!sd.url || !sd.resource_type?.startsWith("DigitalArtifact")) continue;
+    let parsed: URL;
+    try {
+      parsed = new URL(sd.url);
+    } catch {
+      continue;
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") continue;
+    const host = parsed.hostname.toLowerCase();
+    if (host === "familysearch.org" || host.endsWith(".familysearch.org")) continue;
+    return sd.url;
   }
   return undefined;
 }
