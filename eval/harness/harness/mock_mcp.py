@@ -447,8 +447,9 @@ UNLOGGED_SEARCHES_NOTE = (
 START_PROJECT_RULE = (
     "Every activity needs a project. For an activity with no person in it (a page read, a record "
     "set's names, a surname survey), call project_create with the researcher's request as "
-    "objective and no personId. For research on a named person, start init-project with the "
-    "FamilySearch person ID; with no ID, ask for it and create nothing."
+    "objective and no personId. Anything about one named person (one record or event of theirs, "
+    "their family, or research on them) is research on that person: start init-project with "
+    "their FamilySearch person ID; with no ID, ask for it and create nothing."
 )
 NO_PROJECT_REFUSAL = f"No project: {START_PROJECT_RULE} Then pass its projectPath."
 
