@@ -100,7 +100,10 @@ function parseRange(value: string): [number, number] | null {
  * When the live items include a US federal census item, it also names each US federal
  * census year inside the window that no US federal census item's `date_range` covers
  * ("no item covers 1920"). A skipped census item covers its years here: its
- * `skip_reason` is the stated reason that census cannot hold the record. 1890 is never
+ * `skip_reason` is the stated reason that census cannot hold the record. A completed
+ * US federal census item on another question's live plan covers its years too, when it
+ * searched a state one of this question's census items searches: that census was
+ * already searched, and the note would otherwise ask for it again. 1890 is never
  * named (its schedules almost all burned), nor any year after 1950 (not yet released).
  * Both notes, when both fire, come back as one string.
  */
@@ -119,7 +122,22 @@ export function planWindowFlag(question: any, plans: any[]): string | null {
   }
   const live = dated.filter((d) => d.item?.status !== "skipped");
   if (live.length === 0) return null;
-  const notes = [spanNote(question.id, window, live), censusYearsNote(question.id, window, live, dated)];
+  const censusState = (item: any) => resolveCensusPlace(String(item?.jurisdiction ?? "")).at(-2);
+  const ownStates = new Set(dated.filter((d) => isUsFederalCensusItem(d.item)).map((d) => censusState(d.item)));
+  const searchedElsewhere: DatedItem[] = [];
+  for (const plan of plans ?? []) {
+    if (plan?.question_id === question.id || plan?.status === "superseded") continue;
+    for (const item of Array.isArray(plan?.items) ? plan.items : []) {
+      if (item?.status !== "completed" || typeof item?.date_range !== "string") continue;
+      if (!isUsFederalCensusItem(item) || !ownStates.has(censusState(item))) continue;
+      const r = parseRange(item.date_range);
+      if (r && r[0] <= r[1]) searchedElsewhere.push({ item, range: r });
+    }
+  }
+  const notes = [
+    spanNote(question.id, window, live),
+    censusYearsNote(question.id, window, live, [...dated, ...searchedElsewhere]),
+  ];
   return notes.filter(Boolean).join(" ") || null;
 }
 
