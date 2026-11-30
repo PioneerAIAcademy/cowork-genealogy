@@ -450,6 +450,7 @@ const AGENT_PERMISSIONS: Record<string, { tools: string[]; denies: string[] }> =
       "research_query",
       "sidecar_read",
       "wiki_place_page",
+      "wiki_search",
     ],
     denies: [],
   },

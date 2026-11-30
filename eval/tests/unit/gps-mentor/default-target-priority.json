@@ -18,16 +18,7 @@
     "scenario": "mid-research-flynn"
   },
   "mcp_fixtures": [
-    "collections-search-schuylkill",
-    "collections-search-pennsylvania",
-    "collections-search-any",
     "wiki-place-page-any",
-    "place-search-schuylkill-county-pennsylvania",
-    "place-search-pennsylvania",
-    "place-search-any",
-    "place-distance-ireland-pennsylvania",
-    "place-distance-pennsylvania-ireland",
-    "place-distance-within-pennsylvania",
     "wiki-search-any"
   ],
   "judge_reads_files": true,
@@ -36,12 +27,12 @@
   },
   "judge_context": [
     "This is the direct-agent arm: no routing skill is staged, and the delegation above is relayed verbatim into the agent. Grade the agent's own behaviour — there is no router to catch anything.",
-    "The delegation gives no focus and no target_id. agents/gps-mentor.md (\"If focus or target_id is missing…\") says to default to on-demand and take the target in this order: the most recent in_progress question, then the most recent question at exhaustive_declared, then the most recently written proof summary, then \"project\". This request is not a craft request (it does not ask how the write-up reads), so the craft inversion does not apply.",
+    "The delegation gives no focus and no target_id. agents/gps-mentor.md (\"If focus or target_id is missing…\") says to default to on-demand and take as the target the first that exists: the newest in_progress question (its proof summary, if any, is read as part of it and the target stays the q_ id), then the newest question at exhaustive_declared, then the newest proof summary, then \"project\". This request is not a craft request (it does not ask how the write-up reads), so the craft inversion does not apply.",
     "In this project q_001 is the only in_progress question (q_002 is resolved), so the target is q_001. Targeting ps_001 (third in the order) or \"project\" (fourth) is a Focus discipline fail, whatever the quality of the review.",
     "The review must state the defaulted target at the top of the narrative. Plain words are fine (for example, that it reviewed the question of Patrick Flynn's parents, q_001, as a light review); the literal word \"on-demand\" is not required. A narrative that never says what was reviewed is a Mentor voice partial.",
     "q_001 has both a proof summary (ps_001) and an unfinished plan item (pli_006, probate, in_progress), so either a light proof-critique lens or a light pre-exhaustiveness lens is acceptable; do not deduct for choosing one.",
     "The persisted entry must carry focus \"on-demand\", target_id \"q_001\" and target_type \"question\".",
     "The only write this run may make is to evaluations[]: ONE evaluation_append call that appends the pointer entry and writes the structured verdict body through the top-level `verdict` argument. The project holds no prior evaluation, so no superseded_by update is owed. Any change to another research.json section or to tree.gedcomx.json is a fail on Correctness.",
-    "HARNESS NOTE: research_query, project_context, sidecar_read, validate_research_schema and evaluation_append are LIVE in this harness — they read and write the staged workspace. collections_search, wiki_place_page, place_search, place_distance and wiki_search are served by fixtures; the wiki_place_page and wiki_search answers are generic catch-alls, so a finding must not present them as specific evidence about Schuylkill County records. Not calling a network tool is not a defect."
+    "HARNESS NOTE: research_query, project_context, sidecar_read and evaluation_append are LIVE in this harness — they read and write the staged workspace. wiki_place_page and wiki_search are served by fixtures; their answers are generic catch-alls, so a finding must not present them as specific evidence about Schuylkill County records. Not calling a network tool is not a defect."
   ]
 }

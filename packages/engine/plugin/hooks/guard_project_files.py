@@ -220,6 +220,7 @@ AGENT_ONLY_TOOLS = {
         "timeline",
     ),
     "wiki_search": (
+        "gps-mentor",
         "historical-context",
         "locality-guide",
         "search-familysearch-wiki",

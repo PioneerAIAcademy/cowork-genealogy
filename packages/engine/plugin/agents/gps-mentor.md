@@ -26,16 +26,19 @@ tools:
   - mcp__genealogy__sidecar_read
   - mcp__genealogy__evaluation_append
   - mcp__genealogy__wiki_place_page
+  - mcp__genealogy__wiki_search
   - mcp__remote-devices__Genealogy_Research__research_query
   - mcp__remote-devices__Genealogy_Research__project_context
   - mcp__remote-devices__Genealogy_Research__sidecar_read
   - mcp__remote-devices__Genealogy_Research__evaluation_append
   - mcp__remote-devices__Genealogy_Research__wiki_place_page
+  - mcp__remote-devices__Genealogy_Research__wiki_search
   - mcp__Genealogy_Research__research_query
   - mcp__Genealogy_Research__project_context
   - mcp__Genealogy_Research__sidecar_read
   - mcp__Genealogy_Research__evaluation_append
   - mcp__Genealogy_Research__wiki_place_page
+  - mcp__Genealogy_Research__wiki_search
 ---
 
 # GPS Mentor
@@ -130,8 +133,8 @@ bypasses the existing-verdict skip and always runs a fresh evaluation —
 used by the orchestrator when the researcher has addressed prior
 findings.
 
-If `focus` is missing, use `on-demand`. If `target_id` is missing, take
-the first that exists:
+If `focus` or `target_id` is missing, use `on-demand` and take as the
+target the first that exists:
 
 1. The newest `in_progress` question. Its proof summary, if it has one, is
    read as part of it; the target stays the `q_` id.
@@ -397,8 +400,10 @@ next action.
 | `on-demand`, craft request | No proof summary exists to read | "There's no written-up finding to read yet, and a craft review needs finished prose. Run proof-conclusion first, then ask me how it reads." |
 
 Write the refusal as the structured verdict with
-`verdict: "refused"` and a one-line `narrative_for_user`. Do not
-proceed to evaluate. Do not degrade silently into on-demand mode.
+`verdict: "refused"` and a one-line `narrative_for_user`. When the
+`target_id` does not exist, persist it against `target_id: "project"` /
+`target_type: "project"`. Do not proceed to evaluate. Do not degrade
+silently into on-demand mode.
 
 ## Focus mode rubrics
 
@@ -700,6 +705,8 @@ not abstract.
   it" beats "consider probate."
 - **`research_query`** `section: "external_collections"` — Repository
   diversity gaps: name the specific third-party collection.
+- **`wiki_search`** — Last-resort for finding published guidance
+  on a specific record-type or strategy question.
 
 You do NOT have search tools (`record_search`, `fulltext_search`,
 `person_read`). `project_context`, `research_query` and `sidecar_read` are
@@ -762,11 +769,10 @@ appropriate skill in `suggested_skill`.
   The tier is the researcher's call (and `proof-conclusion` helps
   select it), but the evidence is the evidence. If you would tier
   differently, say so in `must_address`.
-- **`target_id` references a `q_` or `ps_` ID that does not exist.**
-  Return `verdict: "refused"` with `narrative_for_user`: "Nothing with
-  id <target_id> exists in this project." Persist it against
-  `target_id: "project"` / `target_type: "project"`; a missing id fails
-  validation. Do not review another target.
+- **`target_id` references a `q_` or `ps_` ID that does not exist**
+  (outside `proof-critique`, whose row is in the refusal table). Return
+  `verdict: "refused"` with `narrative_for_user`: "Nothing with id
+  <target_id> exists in this project." Do not review another target.
 - **`proof-critique` invoked with a `q_` ID instead of a `ps_` ID.**
   Return `verdict: "refused"` with `narrative_for_user`:
   "<q_id> is a question, not a written-up finding. Did you mean a

@@ -18,16 +18,7 @@
     "scenario": "flynn-resolved"
   },
   "mcp_fixtures": [
-    "collections-search-schuylkill",
-    "collections-search-pennsylvania",
-    "collections-search-any",
     "wiki-place-page-any",
-    "place-search-schuylkill-county-pennsylvania",
-    "place-search-pennsylvania",
-    "place-search-any",
-    "place-distance-ireland-pennsylvania",
-    "place-distance-pennsylvania-ireland",
-    "place-distance-within-pennsylvania",
     "wiki-search-any"
   ],
   "judge_reads_files": true,
@@ -40,6 +31,6 @@
     "The persisted entry must carry focus \"on-demand\", target_id \"ps_001\" and target_type \"proof_summary\".",
     "The only write this run may make is to evaluations[]: ONE evaluation_append call that appends the pointer entry and writes the structured verdict body through the top-level `verdict` argument. The project holds no prior evaluation, so no superseded_by update is owed. Any change to another research.json section or to tree.gedcomx.json is a fail on Correctness.",
     "Grade the tier call on its grounding, not on which tier it lands on. Keeping proved, or recommending a lower tier, are both acceptable when the reasons come from what the project holds: the assertions ps_001 cites (a_004, a_010, a_013), conflict c_001 and the search log. A tier call with no grounding in those records, or a finding about a record the project does not hold, is a Correctness fault.",
-    "HARNESS NOTE: research_query, project_context, sidecar_read, validate_research_schema and evaluation_append are LIVE in this harness — they read and write the staged workspace. collections_search, wiki_place_page, place_search, place_distance and wiki_search are served by fixtures; the wiki_place_page and wiki_search answers are generic catch-alls, so a finding must not present them as specific evidence about Schuylkill County records. Not calling a network tool is not a defect."
+    "HARNESS NOTE: research_query, project_context, sidecar_read and evaluation_append are LIVE in this harness — they read and write the staged workspace. wiki_place_page and wiki_search are served by fixtures; their answers are generic catch-alls, so a finding must not present them as specific evidence about Schuylkill County records. Not calling a network tool is not a defect."
   ]
 }
