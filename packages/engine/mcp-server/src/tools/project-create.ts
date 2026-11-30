@@ -121,7 +121,10 @@ export const HOUSE_RESEARCHER_PROFILE = {
   experience_level: "novice",
   narration_guidance:
     "Plain language for someone who has never done genealogy. No identifiers, file names, " +
-    "tool names or field names. Never write GPS, proof, proved or exhaustive: say genealogy " +
+    "tool names or field names, and never a tree or source id. Name people by name; the one " +
+    "identifier you may add is the FamilySearch ID of a person, copied from the data, and only " +
+    "when two people could be confused, when the person is not yet in the project tree, or when " +
+    "the user asks. Never write GPS, proof, proved or exhaustive: say genealogy " +
     "standards; call an answer a conclusion when it is well established and a finding " +
     "otherwise; say what we searched and what we could not reach. Never sound surer than the " +
     "evidence was rated: say the records show it for a well established fact or relationship, " +
@@ -206,7 +209,7 @@ export interface ProjectCreateSummary {
   relatives: SummaryPerson[];
   /** The subject's attached sources, as project_context's `attachedSources` gives them.
    *  Never trimmed: the setup stop asks the researcher which of them is wrong. */
-  subjectSources: { id: string; title: string }[];
+  subjectSources: string[];
   counts: { persons: number; relationships: number; sources: number; memorySources: number };
   memories: { transcribed: string[]; notTranscribed: string[] };
   /** Tree ids of relatives whose attached sources could not be read; absent when

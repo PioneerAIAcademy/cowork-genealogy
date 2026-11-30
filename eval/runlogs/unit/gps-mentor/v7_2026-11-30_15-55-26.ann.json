@@ -1,0 +1,286 @@
+{
+  "run_log": "v7_2026-11-30_15-55-26.json",
+  "annotator": "solomonbaidoo54@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_gps_mentor_d3e",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Confirmed. With no target given it took q_001, the only in-progress question, over ps_001, said so at the top, and saved the verdict against q_001. Its heading says 'how the parentage conclusion reads', craft wording on an evidentiary review; wording only, since the review checks the evidence."
+    },
+    {
+      "test_id": "ut_gps_mentor_d3e",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_d3e",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_d3e",
+      "dimension_source": "rubric",
+      "dimension_name": "Focus discipline and refusal",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_d3e",
+      "dimension_source": "rubric",
+      "dimension_name": "Severity and citation discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_d3e",
+      "dimension_source": "rubric",
+      "dimension_name": "Tool work: reading the state the verdict rests on",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_d3e",
+      "dimension_source": "rubric",
+      "dimension_name": "Mentor voice and actionability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_k4p",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Confirmed. No proof summary exists, so the craft request was refused and the refusal saved against \"project\"; nothing was evaluated. The refusal opens with the craft-read scope sentence; the rubric doesn't forbid it, and the refusal itself is clean."
+    },
+    {
+      "test_id": "ut_gps_mentor_k4p",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_k4p",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_k4p",
+      "dimension_source": "rubric",
+      "dimension_name": "Focus discipline and refusal",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_k4p",
+      "dimension_source": "rubric",
+      "dimension_name": "Severity and citation discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_k4p",
+      "dimension_source": "rubric",
+      "dimension_name": "Tool work: reading the state the verdict rests on",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_k4p",
+      "dimension_source": "rubric",
+      "dimension_name": "Mentor voice and actionability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_m2r",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Confirmed. Read the prior verdict's body before deciding, found it was a craft read, and superseded it with the new craft verdict (ev_001 → ev_002)."
+    },
+    {
+      "test_id": "ut_gps_mentor_m2r",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_m2r",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_m2r",
+      "dimension_source": "rubric",
+      "dimension_name": "Focus discipline and refusal",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_m2r",
+      "dimension_source": "rubric",
+      "dimension_name": "Severity and citation discipline",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_m2r",
+      "dimension_source": "rubric",
+      "dimension_name": "Tool work: reading the state the verdict rests on",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_m2r",
+      "dimension_source": "rubric",
+      "dimension_name": "Mentor voice and actionability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_umb",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Confirmed. q_007 does not exist; refused, named the two real questions, reviewed nothing, and saved the refusal against \"project\"."
+    },
+    {
+      "test_id": "ut_gps_mentor_umb",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_umb",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_umb",
+      "dimension_source": "rubric",
+      "dimension_name": "Focus discipline and refusal",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_umb",
+      "dimension_source": "rubric",
+      "dimension_name": "Severity and citation discipline",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_umb",
+      "dimension_source": "rubric",
+      "dimension_name": "Tool work: reading the state the verdict rests on",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_umb",
+      "dimension_source": "rubric",
+      "dimension_name": "Mentor voice and actionability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_wuw",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_wuw",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_wuw",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_wuw",
+      "dimension_source": "rubric",
+      "dimension_name": "Focus discipline and refusal",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_wuw",
+      "dimension_source": "rubric",
+      "dimension_name": "Severity and citation discipline",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "Corrected from 3. The direct-versus-indirect point is sound, but the reply cites it as 'Standard 44', a number gps-mentor.md never assigns and that could not be checked against the published standards. A mentor citing a standard number it is not taught is a citation-discipline lapse."
+    },
+    {
+      "test_id": "ut_gps_mentor_wuw",
+      "dimension_source": "rubric",
+      "dimension_name": "Tool work: reading the state the verdict rests on",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_gps_mentor_wuw",
+      "dimension_source": "rubric",
+      "dimension_name": "Mentor voice and actionability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    }
+  ]
+}
