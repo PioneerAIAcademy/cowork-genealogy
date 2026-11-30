@@ -25,7 +25,8 @@ def _plant(root, skill, first_runs, *, test_id="ut_x_001", retries=None, start=0
         if validators is not None:
             first["validators"] = validators
         runs = [first] + [{"outcome": o} for o in (retries or [])]
-        entry = {"test_id": test_id, "runs": runs, **(test_extra or {})}
+        entry = {"test_id": test_id, "runs": runs, "dimensions_gate_outcome": True,
+                 **(test_extra or {})}
         path = d / (name or f"v1_{ts}.json")
         path.write_text(json.dumps({"timestamp": ts, "tests": [entry]}), encoding="utf-8")
         paths.append(path)
@@ -241,12 +242,48 @@ def test_first_run_outcome():
     def entry(outcome, *scores, **extra):
         dims = [{"source": "rubric", "name": f"D{i}", "score": s} for i, s in enumerate(scores)]
         return {"test_id": "t", "runs": [{"outcome": outcome, "judge": {"dimensions": dims}}],
-                **extra}
+                "dimensions_gate_outcome": True, **extra}
 
     assert ehr.first_run_outcome(entry("partial", 2, 3), {}) == ("partial", ["D0"])
     assert ehr.first_run_outcome(entry("partial", 2, 3), {("t", "rubric", "D0"): 3}) == ("pass", [])
     assert ehr.first_run_outcome(entry("pass", 3, 3), {("t", "rubric", "D1"): 2}) == ("partial", ["D1"])
     assert ehr.first_run_outcome(entry("pass", 3), {("t", "rubric", "D0"): None}) == ("pass", [])
     assert ehr.first_run_outcome(entry("fail", 3), {("t", "rubric", "D0"): 3}) == ("fail", [])
+    assert ehr.first_run_outcome(entry("partial", 2), {("t", "rubric", "D0"): None}) == ("pass", [])
     assert ehr.first_run_outcome(entry("aborted", 1), {}) is None
     assert ehr.first_run_outcome({"test_id": "t", "runs": []}, {}) is None
+
+
+def test_a_log_older_than_the_gate_field_is_not_corrected(tmp_path):
+    """No `dimensions_gate_outcome` means the log cannot say the scores gate."""
+    (p,) = _plant(tmp_path, "skill-a", ["fail"], dims=[("Framing", 1)],
+                  test_extra={"dimensions_gate_outcome": None})
+    log = json.loads(p.read_text(encoding="utf-8"))
+    del log["tests"][0]["dimensions_gate_outcome"]
+    p.write_text(json.dumps(log), encoding="utf-8")
+    _annotate(p, [("Framing", 3)])
+    assert _health(tmp_path).fails == 1
+
+
+def test_a_correction_on_a_run_that_never_activated_changes_nothing(tmp_path):
+    (p,) = _plant(tmp_path, "skill-a", ["fail"], dims=[("Framing", 1)])
+    log = json.loads(p.read_text(encoding="utf-8"))
+    log["tests"][0]["runs"][0]["output"] = {"activated": False}
+    p.write_text(json.dumps(log), encoding="utf-8")
+    _annotate(p, [("Framing", 3)])
+    assert _health(tmp_path).fails == 1
+
+
+def test_an_aborted_newest_run_counts_as_non_pass(tmp_path, capsys):
+    _plant(tmp_path, "skill-a", ["pass"] * 16 + ["fail"] * 3 + ["pass", "aborted"])
+    _report(tmp_path)
+    out = capsys.readouterr().out
+    assert "ut_x_001" in _section(out, "BELOW THE BAR")
+    assert "PASSED ON THE NEWEST LOG (0)" in out
+
+
+@pytest.mark.parametrize("body", ['{"corrections": ["x", 3]}', '{"corrections": {"a": 1}}', "[1]"])
+def test_a_malformed_annotation_is_ignored(tmp_path, body):
+    (p,) = _plant(tmp_path, "skill-a", ["partial"])
+    p.with_name(p.name[:-len(".json")] + ".ann.json").write_text(body, encoding="utf-8")
+    assert _health(tmp_path).partials == 1

@@ -12,13 +12,16 @@ runs are `partial`. Fewer than 5 first runs says nothing either way.
 Each first run is scored with the human corrections in its log's sibling
 `<log>.ann.json` (issue #4834), but only where the judge scores decide the
 outcome: a single run (a fail-retried entry's corrections score the modal run,
-not `runs[0]`), validators not failed, `dimensions_gate_outcome` not false, and
-the lowest raw score (3 pass, 2 partial, 1 fail) equal to the stored outcome.
-There the outcome is the lowest corrected score, with a `null` skipped.
+not `runs[0]`), validators not failed, `dimensions_gate_outcome` true (a log
+older than the field cannot say, so it is not corrected), the skill activated,
+and the lowest raw score (3 pass, 2 partial, 1 fail) equal to the stored
+outcome. There the outcome is the lowest corrected score, with a `null`
+skipped; every score `null` is a pass, as in `_compute_outcome`.
 Everywhere else the stored outcome stands, since recomputing a routing-failed
 negative or a validator fail from its scores would turn it into a pass.
 
-A test is listed only when its newest first run is also non-pass; otherwise it
+A test is listed only when its newest first run is also non-pass (an aborted
+newest run counts as non-pass); otherwise it
 goes under PASSED ON THE NEWEST LOG. A snapshot or model filter was measured
 instead (2026-11-26): under keep-5 retention the newest skill or agent body
 matches only its own log in 26 of 33 suites, and the model set changed inside
@@ -100,7 +103,10 @@ def load_corrections(log_path: Path) -> Corrections:
             ann = json.loads(ann_path.read_text(encoding="utf-8"))
         except (ValueError, OSError):
             ann = {}
-        for c in (ann.get("corrections") if isinstance(ann, dict) else None) or []:
+        rows = ann.get("corrections") if isinstance(ann, dict) else None
+        for c in rows if isinstance(rows, list) else []:
+            if not isinstance(c, dict):
+                continue
             corrections[(c.get("test_id"), c.get("dimension_source"),
                          c.get("dimension_name"))] = c.get("corrected_score")
     return corrections
@@ -126,7 +132,8 @@ def first_run_outcome(test: dict[str, Any], corrections: Corrections
     gated = (
         len(runs) == 1
         and (first.get("validators") or {}).get("passed") is not False
-        and test.get("dimensions_gate_outcome") is not False
+        and test.get("dimensions_gate_outcome") is True
+        and (first.get("output") or {}).get("activated") is not False
         and _lowest([d.get("score") for d in dims]) == raw
     )
     if not gated:
@@ -136,7 +143,7 @@ def first_run_outcome(test: dict[str, Any], corrections: Corrections
     for d in dims:
         key = (tid, d.get("source"), d.get("name"))
         scored.append((d.get("name", "?"), corrections[key] if key in corrections else d.get("score")))
-    return (_lowest([s for _, s in scored]) or raw), [n for n, s in scored if s == 2]
+    return (_lowest([s for _, s in scored]) or "pass"), [n for n, s in scored if s == 2]
 
 
 def load_logs(skill_dir: Path) -> list[dict[str, Any]]:
@@ -168,6 +175,9 @@ def analyze(skill: str, logs: list[dict[str, Any]]) -> list[TestHealth]:
         for t in log.get("tests") or []:
             scored = first_run_outcome(t, corrections)
             if scored is None:
+                raw = ((t.get("runs") or [{}])[0]).get("outcome")
+                if raw and t.get("test_id", "?") in by_id:
+                    by_id[t.get("test_id", "?")].newest = raw
                 continue
             outcome, twos = scored
             h = by_id.setdefault(t.get("test_id", "?"), TestHealth(skill, t.get("test_id", "?")))
