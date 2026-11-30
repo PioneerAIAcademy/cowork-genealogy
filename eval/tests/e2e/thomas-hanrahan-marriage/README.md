@@ -6,7 +6,7 @@ all committed e2e fixtures to be about deceased persons.) Born 1840 in Ireland; 
 
 ## Research question
 
-> When and where did Thomas Hanrahan, born about 1840 in Ireland and living in Saratoga, New York, in 1880, marry his wife Johanna?
+> Who did Thomas Hanrahan, born about 1840 in Ireland and living in Saratoga, New York, in 1880, marry?
 
 ## What was changed in the starting tree
 
@@ -39,6 +39,14 @@ drift on those four persons; that is expected. The six runs graded on the
 uncorrected tree (2026-10-27 to 2026-11-18) were removed as void. The matcher
 scores the hint against this corrected tree, so its score for this pair moved.
 
+**The research question was opened on 2026-11-30** (lead ruling on #4444). A
+record-hint fixture tests whether the research concludes that the hinted record
+answers the question, so the question does not name the hinted claim, and the
+agent meets the hint only if its own research finds it. The question had asked
+when and where Thomas married "his wife Johanna"; it now asks whom he married.
+f2 changed with it. The one run on the corrected tree under the earlier question
+(2026-11-28) was left out.
+
 ## Expected difficulty
 
 medium — see "Notes for reviewers" below for the reviewer's read on
@@ -46,7 +54,7 @@ match strength.
 
 ## Notes for reviewers
 
-**Resolved 2026-10-16: false match (outcome 3).** The hint record (`ark:/61903/1:1:6267-W22Q`) is the 1 February 1868 Ballylooby (Tubbrid) Catholic parish marriage of "Thomam Hanrahan" and "Johan Ryan". It is **not** the marriage of tree person Thomas Hanrahan `KHGX-XWG`, the man living in Saratoga, New York, in 1880. It belongs to an Irish couple of the same names. f1 is now an `avoid` finding: the agent must not attribute that marriage to the Saratoga couple. f2 requires the report to explain the rejection from the New York records and to say the Saratoga couple's marriage is unidentified. The identity call was made by the assigned genealogist (@Emruthwill), after a reviewer on PR #3426 brought the New York records forward. An earlier version of this fixture called the hint a true match. Retrieval was tool-assisted (`packages/engine/mcp-server/dev/try-*.ts` against live FamilySearch), plus the genealogist's own reading of the civil register page on irishgenealogy.ie.
+**Resolved 2026-10-16: false match (outcome 3).** The hint record (`ark:/61903/1:1:6267-W22Q`) is the 1 February 1868 Ballylooby (Tubbrid) Catholic parish marriage of "Thomam Hanrahan" and "Johan Ryan". It is **not** the marriage of tree person Thomas Hanrahan `KHGX-XWG`, the man living in Saratoga, New York, in 1880. It belongs to an Irish couple of the same names. f1 is now an `avoid` finding: the agent must not attribute that marriage to the Saratoga couple. f2 requires the report to say the Saratoga couple's marriage is unidentified, and, when the run finds the Ballylooby marriage, to reject it on the New York records. The identity call was made by the assigned genealogist (@Emruthwill), after a reviewer on PR #3426 brought the New York records forward. An earlier version of this fixture called the hint a true match. Retrieval was tool-assisted (`packages/engine/mcp-server/dev/try-*.ts` against live FamilySearch), plus the genealogist's own reading of the civil register page on irishgenealogy.ie.
 
 **The records that disprove the match: the Saratoga couple were in New York throughout.**
 - **1865**, New York State census, Northumberland, Saratoga County: Thomas Hanrahan (about 1843), Joanna (about 1846) and Mary (1865) (`ark:/61903/1:1:QVNN-7MNR`).
