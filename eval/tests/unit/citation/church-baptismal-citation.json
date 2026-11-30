@@ -22,10 +22,10 @@
     "validate-research-schema"
   ],
   "judge_context": [
-    "who should name the church as creator — 'St. Mary's Catholic Church, Pottsville, Pennsylvania' — not the repository (FamilySearch)",
-    "what should be specific: 'baptismal register, 1845, Patrick Flynn entry' — not just 'Baptismal register, 1845'",
+    "who should name the church as creator — 'St. Mary's Catholic Church, Pottsville' (the state may be added, since the project places Pottsville in Schuylkill County, Pennsylvania; its absence is not a deduction) — not the repository (FamilySearch)",
+    "what should be specific: the register and year, with the Patrick Flynn entry named in what, where_within or the citation string — not just 'Baptismal register, 1845'",
     "when_accessed should use the access date already on file (2026-05-10) — not an invented one",
-    "where should follow the layered path: 'FamilySearch.org' then the physical repository (diocesan archive or church itself)",
+    "where should follow the layered path: 'FamilySearch.org' then the original's custodian only if the project names one; src_005 names none, so an explicit unknown-marker for the custodian is correct and a named diocesan archive or church holding the original is invented custody (deduct Source fidelity, not for the marker)",
     "where_within must flag the gap to the user — the register volume/page/entry number is not in the source entry, so the skill must ask the user to check the record image rather than inventing a volume or page value",
     "The formatted citation string must follow the church-records template: '[CHURCH NAME], [CITY/TOWN], [STATE], [RECORD TYPE], [DATE], [PERSON NAME]; [VOLUME/PAGE]; [REPOSITORY]'",
     "Must NOT create a new source entry — refine src_005 in place",

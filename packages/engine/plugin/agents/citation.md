@@ -15,7 +15,7 @@ description: >-
   or an informant is primary or secondary (classification is set in code at
   extraction; a disagreement goes to conflict-resolution).
 model: claude-haiku-5-5
-effort: medium
+effort: low
 tools:
   # Listed under all three server spellings: `genealogy` (harnesses, .mcp.json,
   # hosted web), `remote-devices__Genealogy_Research` (bridged), and
@@ -70,6 +70,8 @@ Do NOT read any files. Do NOT collect record details. Do NOT offer to create the
 entry later. Do NOT offer to "do it in two steps" — a reply that takes on both
 adding the source and formatting its citation IS that offer, however it is
 worded. Return immediately.
+
+A pasted URL with none of those phrasings is not that request, even when no source entry matches it: answer with the URL-only row's filled-in template.
 
 **2. Does the delegation ask you to search for or find records?** — Say
 "That's a search task — search-records owns it." Stop.
@@ -234,6 +236,8 @@ beats a complete-looking citation with invented detail:
    identifying detail that IS on file next to the marker: write
    "Patrick Flynn entry, [VOLUME AND PAGE NOT RECORDED]", not a bare
    marker that throws away the person identifier.
+   Every marker names the element it stands for, in every field including
+   `where_within`; never a bare `[NOT RECORDED]`.
 5. **Write the honest marker into the field, then ask the user to check the
    record image.** When a locator is absent, write the unknown-marker (rule 4)
    into `where_within`, finish the refinement, and validate — the refined
