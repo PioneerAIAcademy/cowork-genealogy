@@ -12,7 +12,10 @@ function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`
 }
 
+const STANDING_WORDS: Record<string, string> = { active: 'still being tested', supported: 'supported so far' }
+
 function support(row: HypothesisRow): string {
+  if (row.supporting === 0 && row.contradicting === 0) return 'No records cited for or against it yet.'
   return `Supported by ${plural(row.supporting, 'record', 'records')}, contradicted by ${plural(row.contradicting, 'record', 'records')}.`
 }
 
@@ -34,7 +37,7 @@ export function HypothesisCard({ view, heightLimit, actions = [] }: CardProps) {
           <ul className="people">
             {standing.slice(0, NAMED).map((row) => (
               <li key={row.id}>
-                <Prose text={row.claim} index={index} /> ({statusLabel(row.status)}): {support(row)}
+                <Prose text={row.claim} index={index} /> ({STANDING_WORDS[row.status] ?? statusLabel(row.status)}): {support(row)}
               </li>
             ))}
           </ul>

@@ -208,8 +208,8 @@ describe('the hypothesis card', () => {
     const card = drawn(FLYNN_WITH_HYPOTHESES(), { show: 'hypothesis', questionId: 'q_002' })
     expect(card.title).toBe('Sorting out the competing identities')
     expect(rows(card.container)).toEqual([
-      'Patrick Flynn was the son of Thomas Flynn. (active): Supported by 2 records, contradicted by 1 record.',
-      'Patrick Flynn was the son of Timothy Flynn. (supported): Supported by 1 record, contradicted by 0 records.',
+      'Patrick Flynn was the son of Thomas Flynn. (still being tested): Supported by 2 records, contradicted by 1 record.',
+      'Patrick Flynn was the son of Timothy Flynn. (supported so far): Supported by 1 record, contradicted by 0 records.',
       'Patrick Flynn was the son of Michael Flynn.Michael Flynn died before Patrick was born.Supported by 0 records, contradicted by 1 record.'
     ])
     expect(card.text).toContain('Still standing')
@@ -236,7 +236,16 @@ describe('the hypothesis card', () => {
     const doc = FLYNN_WITH_HYPOTHESES()
     doc.research!.hypotheses![0].ruled_out = true
     const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
-    expect(rows(card.container)[0]).toContain('(active)')
+    expect(rows(card.container)[0]).toContain('(still being tested)')
+  })
+
+  it('a hypothesis with no records cited either way says so instead of two zeros', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    Object.assign(doc.research!.hypotheses![1], { supporting_assertion_ids: [], contradicting_assertion_ids: [] })
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(rows(card.container)[1]).toBe('Patrick Flynn was the son of Timothy Flynn. (supported so far): No records cited for or against it yet.')
+    expect(card.text).not.toContain('Supported by 0 records, contradicted by 0 records')
+    expect(leftoverIds(card.text)).toEqual([])
   })
 
   it('names three hypotheses per point and counts the rest', () => {
