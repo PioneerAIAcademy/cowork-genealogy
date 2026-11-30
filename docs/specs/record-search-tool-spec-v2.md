@@ -786,7 +786,8 @@ one call per nil.
 **What is written.** `tool: "record_search"`, the call's own arguments as `query`
 with plumbing stripped (`projectPath`, `subjectId`, `planItemId`, `note` are not
 filters and never reach it), `outcome: "negative"`, `results_examined: 0`, the
-agent's `note` as `notes`, and `written_by: "record_search"`.
+agent's `note` as `notes` (repaired as any `notes` is, `research-log-editor-spec.md` §8),
+and `written_by: "record_search"`.
 
 **The after-the-result note is the tool's too.** A nil's `notes` is the agent's
 pre-search note followed by the escalation text when the write produces one. The
