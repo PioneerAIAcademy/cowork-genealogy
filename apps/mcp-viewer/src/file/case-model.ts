@@ -267,15 +267,41 @@ export function reviewerNotes(body: unknown): ReviewerNotes | null {
   return { narrative: null, items }
 }
 
-export type Overturn = { level: 'high'; text: string } | { level: 'low' } | null
+export type Overturn = { level: 'high' | 'low'; text: string; before: string } | null
 
-/** A recorded overturn risk, read as the engine reads it. */
+/** A recorded overturn risk. A low verdict is read as the engine reads it
+ *  (anchored); a high one is read wherever the marker falls. See below. */
 export function overturnRisk(justification: unknown): Overturn {
   if (typeof justification !== 'string') return null
-  const match = /^\s*overturn risk:\s*(high|low)\b(.*)$/is.exec(justification)
+  // The marker is read WHEREVER it falls, not only at the start, and whatever
+  // precedes it is kept in `before` rather than discarded.
+  //
+  // Measured 2026-11-29 over every committed end state: of 16 `resources_spent`
+  // stops, 4 record `Overturn risk: high` after an opening sentence ("Wrapped up
+  // by the researcher with the question open. Overturn risk: high — …"). An
+  // anchored read returned null for those, and since `justification` reaches the
+  // case file ONLY through this function, their text showed nowhere at all. So
+  // widening loses nothing and recovers four high risks on the decline the
+  // researcher actually chooses at.
+  //
+  // `\b` still rejects the trap: "Overturn risk: lowish? no — high" is null,
+  // because `low` is not on a word boundary and `high` does not follow the
+  // marker.
+  const match = /^([\s\S]*?)overturn risk:\s*(high|low)\b([\s\S]*)$/i.exec(justification)
   if (!match) return null
-  if (match[1].toLowerCase() === 'low') return { level: 'low' }
-  return { level: 'high', text: match[2].replace(/^\s*[-–—:.,;]\s*/, '').trim() }
+  // A LOW verdict needs the anchor, because the engine's `lowOverturnRisk`
+  // (`packages/engine/mcp-server/src/utils/question-state.ts:596`) is anchored
+  // and only an anchored low makes concluding the default. Reading an unanchored
+  // low as a verdict here would print "Unlikely to change the answer." beside a
+  // Next line of "Plan the searches." A HIGH is safe to read anywhere: the engine
+  // routes every non-low stop to research-plan, so "could change the answer" and
+  // "search more" agree. An unanchored low falls through to null, and the caller
+  // shows the justification itself — so its text is still never lost.
+  if (match[2].toLowerCase() === 'low' && match[1].trim() !== '') return null
+  // `low` carries its text too: a low decline's justification runs to ~1,100
+  // characters of reasoning, and dropping it left a card saying one sentence.
+  const text = match[3].replace(/^\s*[-–—:.,;]\s*/, '').trim()
+  return { level: match[2].toLowerCase() === 'low' ? 'low' : 'high', text, before: match[1].trim() }
 }
 
 const LEAD_KINDS: Record<string, string> = {

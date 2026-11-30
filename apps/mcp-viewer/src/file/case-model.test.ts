@@ -122,9 +122,33 @@ describe('the reviewer and the leads', () => {
   it('reads overturn risk as the engine does, trap included', () => {
     expect(overturnRisk('Overturn risk: high — the 1860 schedule could name another child.')).toEqual({
       level: 'high',
-      text: 'the 1860 schedule could name another child.'
+      text: 'the 1860 schedule could name another child.',
+      before: ''
     })
-    expect(overturnRisk('Overturn risk: low. Nothing left.')).toEqual({ level: 'low' })
+    expect(overturnRisk('Overturn risk: low. Nothing left.')).toEqual({
+      level: 'low',
+      text: 'Nothing left.',
+      before: ''
+    })
+    // The marker is read wherever it falls, and the sentence before it is kept.
+    // 4 of the 16 committed `resources_spent` stops are this shape, and an
+    // anchored read showed them nothing — the justification reaches the page
+    // only through this function.
+    expect(
+      overturnRisk('Wrapped up by the researcher with the question open. Overturn risk: high — the Hamre registers.')
+    ).toEqual({
+      level: 'high',
+      text: 'the Hamre registers.',
+      before: 'Wrapped up by the researcher with the question open.'
+    })
+    // A LOW verdict needs the anchor, to stay with the engine's lowOverturnRisk
+    // (question-state.ts:596). Reading an unanchored low as a verdict would put
+    // "Unlikely to change the answer." beside a Next of "Plan the searches."
+    // Null here means the caller shows the justification, so no text is lost.
+    expect(overturnRisk('Wrapped up at the researcher request. Overturn risk: low, nothing left.')).toBeNull()
+
+    // The trap still rejects: `low` is not on a word boundary, and `high` does
+    // not follow the marker.
     expect(overturnRisk('Overturn risk: lowish? no — high')).toBeNull()
     expect(overturnRisk('Every census was read.')).toBeNull()
   })

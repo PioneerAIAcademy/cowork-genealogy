@@ -47,3 +47,29 @@ export function moreInFile(count: number): string | null {
   if (count <= 0) return null
   return count === 1 ? '1 more in the case file.' : `${count} more in the case file.`
 }
+
+/**
+ * Why searching stopped, in words. `packages/viewer-ui`'s `stoppedBecauseLabel`
+ * is private to a component, so it cannot be imported; this is the card's own.
+ * The three gate values are one outcome, and the two non-gate values are each
+ * their own: `blocked_by_conflict` must not read as the declined choice, since
+ * its next step is resolving a conflict, not searching more.
+ */
+const STOPPED_BECAUSE_WORDS: Record<string, string> = {
+  question_answered: 'Declared exhaustive: the question is answered',
+  record_exhausted: 'Declared exhaustive: the records are exhausted',
+  nothing_further_reachable: 'Declared exhaustive: nothing further is reachable',
+  resources_spent: 'Stopped with sources left unsearched \u2014 the choice is yours',
+  blocked_by_conflict: 'Stopped: a conflict blocks a confident answer'
+}
+
+export function stoppedBecauseWords(value: unknown): string | null {
+  return typeof value === 'string' ? (STOPPED_BECAUSE_WORDS[value] ?? null) : null
+}
+
+/** The three stop-gate values, which alone permit `exhaustive_declared`. */
+const DECLARED = new Set(['question_answered', 'record_exhausted', 'nothing_further_reachable'])
+
+export function isDeclaredExhaustive(value: unknown): boolean {
+  return typeof value === 'string' && DECLARED.has(value)
+}
