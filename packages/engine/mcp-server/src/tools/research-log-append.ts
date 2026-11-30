@@ -2519,6 +2519,36 @@ export function imageToolEntryRefusal(
 }
 
 /**
+ * The refusal for a `historical_context` overview that read pages and lists none
+ * (issue #4844). The agent's rule is to end the overview with a "Sources
+ * consulted" list; a cheaper model leaves it out, and the judge's Citation
+ * completeness fails the run. The overview entry's `notes` holds the full text
+ * the agent returns, so the list can be checked here, where the agent is still
+ * writing it. An entry that examined no page, or that failed, needs no list.
+ * Exported for the tests.
+ */
+export function historicalContextSourcesRefusal(
+  op: Pick<ResearchLogAppendOp, "tool" | "outcome" | "resultsExamined" | "notes">,
+): string | null {
+  if (canonicalToolName(op.tool) !== "historical_context") return null;
+  if (op.outcome === "error" || op.outcome === "negative") return null;
+  const examined = Number(coerceJsonArg(op.resultsExamined));
+  if (!(examined > 0)) return null;
+  const notes = typeof op.notes === "string" ? op.notes : "";
+  if (notes.trim() === "" || /sources\s+consulted/i.test(notes)) return null;
+  return (
+    "this `historical_context` overview examined pages but its `notes` has no \"Sources consulted\" list. " +
+    "Add the list directly above the Search implications block, one bullet per wiki or Wikipedia page " +
+    "you used, each title linked to its `source_url` or `url`, use the same text in your return, and re-send."
+  );
+}
+
+function preflightHistoricalContextSources(op: ResearchLogAppendOp): void {
+  const refusal = historicalContextSourcesRefusal(op);
+  if (refusal !== null) throw new LogAppendError(refusal);
+}
+
+/**
  * Refuse an op `imageToolEntryRefusal` refuses. Runs before the other
  * preflights, so a mislabelled op is not first asked to fill fields for an
  * entry it must relabel. It needs no filled `tool`: it fires only with no
@@ -3268,6 +3298,7 @@ export async function researchLogAppend(
             continue;
           }
           preflightImageToolEntry(input.ops[i]);
+          preflightHistoricalContextSources(input.ops[i]);
           await preflightRequiredFields(input.ops[i], projectPath);
           const staged = await preflightStagedRef(input.ops[i], projectPath);
           if (staged) stagedChecks.set(i, staged);
@@ -3378,6 +3409,7 @@ export async function researchLogAppend(
       return { ok: true, ...prior, filesWritten: [], validation: { valid: true, warnings: opWarnings } };
     }
     preflightImageToolEntry(singleOp);
+    preflightHistoricalContextSources(singleOp);
     await preflightRequiredFields(singleOp, projectPath);
     const singleStaged = await preflightStagedRef(singleOp, projectPath);
     await preflightCensusHedge(singleOp, projectPath);

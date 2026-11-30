@@ -428,6 +428,54 @@ describe("research_log_append", () => {
     expect(await exists(handle!.resultsRef)).toBe(false); // consumed
   });
 
+  describe("a historical_context overview that read pages and lists no sources (#4844)", () => {
+    const overview = (notes: string | null, extra: Record<string, unknown> = {}) => ({
+      tool: "historical_context",
+      query: { topic: "Irish migration", places: ["Schuylkill, Pennsylvania"] },
+      outcome: "positive",
+      resultsExamined: 2,
+      planItemId: null,
+      notes,
+      ...extra,
+    });
+    const errorsOf = (result: Awaited<ReturnType<typeof researchLogAppend>>) =>
+      result.ok ? [] : result.errors;
+    const withList = [
+      "The Famine drove emigration.",
+      "### Sources consulted",
+      "- [United States Emigration and Immigration](https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration)",
+      "### Search implications",
+      "none",
+    ].join("\n\n");
+
+    it("refuses an overview that examined pages and has no Sources consulted list", async () => {
+      await writeProject(baseResearch());
+      const result = await researchLogAppend({ projectPath: dir, ...overview("The Famine drove emigration. Search implications: none.") });
+      expect(result.ok).toBe(false);
+      expect(errorsOf(result)[0]).toMatch(/no "Sources consulted" list/);
+      expect((await readJson("research.json")).log).toEqual([]);
+    });
+
+    it("accepts the same overview with the list, in any case", async () => {
+      await writeProject(baseResearch());
+      const result = await researchLogAppend({ projectPath: dir, ...overview(withList.replace("Sources consulted", "SOURCES  consulted")) });
+      expect(result.ok).toBe(true);
+    });
+
+    it("accepts an overview that examined no page, or that is an error entry", async () => {
+      await writeProject(baseResearch());
+      expect((await researchLogAppend({ projectPath: dir, ...overview("No tool result.", { resultsExamined: 0 }) })).ok).toBe(true);
+      expect((await researchLogAppend({ projectPath: dir, ...overview("lookup failed", { outcome: "error" }) })).ok).toBe(true);
+    });
+
+    it("refuses it inside a batch before any op is applied", async () => {
+      await writeProject(baseResearch());
+      const result = await researchLogAppend({ projectPath: dir, ops: [overview("The Famine drove emigration.") as any] });
+      expect(result.ok).toBe(false);
+      expect((await readJson("research.json")).log).toEqual([]);
+    });
+  });
+
   describe("an image-tool entry with no image call behind it (#4581)", () => {
     // The log_113 shape: the main thread read an uploaded crop itself with `Read`
     // and logged that reading as an image_transcribe call that never happened.
