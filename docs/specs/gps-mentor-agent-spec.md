@@ -213,7 +213,7 @@ what protects the mentor now is the same three-spelling insurance that protects
 every other MCP-only agent.
 
 **Model requirement:** `claude-haiku-5-5` at effort `low`, moved from `claude-sonnet-5` at
-`high` by `/floor-agent` (issue #4843): the full gps-mentor unit suite runs with no failed test
+`high` by `/floor-agent`: the full gps-mentor unit suite runs with no failed test
 at that setting. Pin both explicitly in the agent frontmatter (Cowork honors an agent's
 `model:` and `effort:`) rather than inheriting the session's; do not raise either without a
 suite run that fails at the current setting.
