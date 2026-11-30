@@ -2,10 +2,9 @@
 // (issue #4815). `record_search` and `record_read` mark a record a project source
 // already cites with `inProject: "<src id>"`, so the agent reads the project's
 // assertions instead of searching for, reading or extracting it again.
-// `extraction_append` decides `already_extracted` with the same `citingSources`.
-// `record_read` also widens by the household its own answer lists, which
-// `extraction_append` has not read when it decides, so a read can mark a record
-// `extraction_append` would read again; both name the same source.
+// `extraction_append` decides `already_extracted` with the same `citingSources`,
+// so the two agree, except that past `PERSONA_GROUPS_BUDGET_MS` a record matched
+// only through a logged sidecar goes unmarked.
 //
 // The mark is a fact about the project at the moment of the call. It is added
 // after staging, on copies, and never reaches a `results/` sidecar, which records
@@ -137,7 +136,7 @@ export async function citingSources(
 
 /** A record id (and, optionally, other persona ARKs of the same record) -> the
  *  project source already covering it, or undefined. */
-export type ProjectSourceLookup = (recordId: string, sameRecord?: readonly string[]) => Promise<string | undefined>;
+export type ProjectSourceLookup = (recordId: string) => Promise<string | undefined>;
 
 const NO_LOOKUP: ProjectSourceLookup = async () => undefined;
 
@@ -145,9 +144,9 @@ const NO_LOOKUP: ProjectSourceLookup = async () => undefined;
  * How long the lookup waits for `personaGroups`, which reads every logged
  * `record_read` sidecar, before it gives up on that widening. The mark is
  * advice on a search or read that has already answered, so it must not hold the
- * call up: past the budget, a record still matches on its own id and on the
- * household the caller passes, and only matches through a logged sidecar are
- * missed. Measured 2026-11-30 over the 261 committed e2e projects: logged
+ * call up: past the budget, a record still matches on its own id, and only
+ * matches through a logged sidecar are missed. The sweep is not cancelled: it
+ * only reads, and its result is discarded. Measured 2026-11-30 over the 261 committed e2e projects: logged
  * `record_read` sidecars median 0, p90 5, max 28.
  */
 export const PERSONA_GROUPS_BUDGET_MS = 3000;
@@ -174,9 +173,7 @@ async function personaGroupsWithin(
  * number of records. Best-effort, like staging: no project, no research.json, no
  * assertion with a `record_id`, or any read failure gives a lookup that marks
  * nothing, and never throws. The pick among several sources is the first, as
- * `extraction_append` reports it. `sameRecord` widens by persona ARKs the caller
- * already knows share the record (a `record_read` answer's household). The
- * persona groups are read within `groupsBudgetMs` (`PERSONA_GROUPS_BUDGET_MS`).
+ * `extraction_append` reports it. The persona groups are read within `groupsBudgetMs` (`PERSONA_GROUPS_BUDGET_MS`).
  */
 export async function projectSourceLookup(
   projectPath: unknown,
@@ -191,13 +188,10 @@ export async function projectSourceLookup(
     }
     const groups = await personaGroupsWithin(projectPath, research, groupsBudgetMs);
     const citedLogIds = new Set(assertions.map((a) => a?.log_entry_id));
-    return async (recordId, sameRecord = []) => {
+    return async (recordId) => {
       if (typeof recordId !== "string" || recordId.trim() === "") return undefined;
       const bare = arkToBareId(recordId);
-      const widened = new Set<string>();
-      for (const id of [bare, ...sameRecord.filter((x) => typeof x === "string").map(arkToBareId)]) {
-        for (const x of groups.get(id) ?? [id]) widened.add(x);
-      }
+      const widened = groups.get(bare) ?? new Set([bare]);
       try {
         const [first] = await citingSources(projectPath, research, bare, widened, citedLogIds);
         return first;
@@ -237,10 +231,9 @@ export async function markSearchResultsInProject<A extends { results?: unknown }
 
 /**
  * `answer` with `inProject: "<src id>"` when the project already cites
- * `recordId` (the caller's own id), widened by the household persona ARKs the
- * answer itself lists. Copied, never mutated; no key on a miss.
- * Called by `record_read`'s MCP entry after staging and BEFORE compaction, which
- * cuts personas past the first 100, and by the eval harness on a canned answer.
+ * `recordId` (the caller's own id). Copied, never mutated; no key on a miss.
+ * Called by `record_read`'s MCP entry after staging, and by the eval harness on
+ * a canned answer.
  */
 export async function markRecordReadInProject<A extends object>(
   projectPath: unknown,
@@ -248,8 +241,6 @@ export async function markRecordReadInProject<A extends object>(
   recordId: unknown,
 ): Promise<A> {
   if (!answer || typeof answer !== "object" || typeof recordId !== "string") return answer;
-  const persons: unknown[] = Array.isArray((answer as any).persons) ? (answer as any).persons : [];
-  const household = persons.map((p: any) => p?.ark).filter((a): a is string => typeof a === "string");
-  const src = await (await projectSourceLookup(projectPath))(recordId, household);
+  const src = await (await projectSourceLookup(projectPath))(recordId);
   return src ? { ...answer, inProject: src } : answer;
 }

@@ -38,8 +38,8 @@ export interface RecordReadAnswerFields {
   imageArk?: string;
   /** The project source that already cites this record (issue #4815): an
    *  assertion's `record_id` names the requested id or another persona ARK of
-   *  the same household (`citingSources`). Read its assertions in
-   *  `project_context` rather than extracting it again. Absent on a miss or
+   *  the same household (`citingSources`). Read its assertions with
+   *  `research_query` (`sourceId`) rather than extracting it again. Absent on a miss or
    *  with no `projectPath`. Added after staging, so never staged. */
   inProject?: string;
   /** FamilySearch viewer URL for the page image, built from `imageArk`.

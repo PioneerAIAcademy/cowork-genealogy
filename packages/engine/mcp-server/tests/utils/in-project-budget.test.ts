@@ -26,12 +26,11 @@ afterEach(async () => {
 });
 
 describe("projectSourceLookup under a persona-group read that never finishes", () => {
-  it("answers within the budget, still marking a record on its own id and on the household passed in", async () => {
+  it("answers within the budget, still marking a record on its own id", async () => {
     const started = Date.now();
     const lookup = await projectSourceLookup(dir, 50);
     expect(Date.now() - started).toBeLessThan(PERSONA_GROUPS_BUDGET_MS);
     expect(await lookup("MHB7-S1J")).toBe("src_009");
-    expect(await lookup("MHB7-S2K", ["ark:/61903/1:1:MHB7-S1J"])).toBe("src_009");
     expect(await lookup("MHB7-S2K")).toBeUndefined();
   });
 });

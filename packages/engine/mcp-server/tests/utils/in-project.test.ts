@@ -53,7 +53,7 @@ async function logHousehold(): Promise<Record<string, unknown>> {
       ],
     },
   });
-  return { log_id: "log_001", tool: "record_read", results_ref: staged!.resultsRef };
+  return { id: "log_001", tool: "record_read", query: { recordId: `ark:/61903/1:1:${FATHER}` }, results_ref: staged!.resultsRef };
 }
 
 describe("projectSourceLookup", () => {
@@ -90,10 +90,20 @@ describe("projectSourceLookup", () => {
     expect(await lookup(`ark:/61903/1:1:${FATHER}`)).toBe("src_009");
   });
 
-  it("widens by persona ARKs the caller passes as the same record", async () => {
-    await writeResearch({ log: [], assertions: [citing(`ark:/61903/1:1:${FATHER}`)] });
+  it("does not mark a household member whose own logged read nothing cites, as extraction_append extracts it", async () => {
+    const sonRead = await stageSearchResults({
+      projectPath: dir,
+      tool: "record_read",
+      response: {
+        query: { recordId: `ark:/61903/1:1:${SON}` },
+        results: [{ recordId: `ark:/61903/1:1:${SON}`, gedcomx: { persons: [{ id: SON, ark: `ark:/61903/1:1:${SON}` }] } }],
+      },
+    });
+    const own = { id: "log_003", tool: "record_read", query: { recordId: `ark:/61903/1:1:${SON}` }, results_ref: sonRead!.resultsRef };
+    await writeResearch({ log: [await logHousehold(), own], assertions: [citing(`ark:/61903/1:1:${FATHER}`)] });
     const lookup = await projectSourceLookup(dir);
-    expect(await lookup(SON, [`ark:/61903/1:1:${FATHER}`])).toBe("src_009");
+    expect(await lookup(`ark:/61903/1:1:${SON}`)).toBeUndefined();
+    expect(await lookup(`ark:/61903/1:1:${FATHER}`)).toBe("src_009");
   });
 
   it("does not mark a different persona when no sidecar links it", async () => {
@@ -171,7 +181,7 @@ describe("markRecordReadInProject", () => {
     expect(answer).not.toHaveProperty("inProject");
     expect(await markRecordReadInProject(dir, answer, STRANGER)).toBe(answer);
     const household = { persons: [{ id: SON, ark: `ark:/61903/1:1:${SON}` }, { id: FATHER, ark: `ark:/61903/1:1:${FATHER}` }] };
-    expect((await markRecordReadInProject(dir, household, SON) as any).inProject).toBe("src_009");
+    expect(await markRecordReadInProject(dir, household, SON)).toBe(household);
     expect(await markRecordReadInProject(undefined, answer, FATHER)).toBe(answer);
   });
 });

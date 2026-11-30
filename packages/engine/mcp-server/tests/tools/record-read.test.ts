@@ -1923,26 +1923,6 @@ describe("record_read — inProject marks a record the project already cites", (
     expect(out.inProject).toBe("src_009");
   });
 
-  it("marks a read whose household member past the persona cap is the one the project cites", async () => {
-    const persons = Array.from({ length: 120 }, (_, i) => {
-      const id = `HH${String(i + 1).padStart(2, "0")}-AAA`;
-      return { id, ark: `ark:/61903/1:1:${id}`, names: [{ given: `P${i + 1}`, surname: "Big" }], facts: [] };
-    });
-    await writeProject("ark:/61903/1:1:HH120-AAA");
-    const handle = await stageSearchResults({
-      projectPath: dir,
-      tool: "record_search",
-      response: { results: [{ recordId: "ark:/61903/1:1:HH03-AAA", gedcomx: { persons } }] },
-    });
-    const out = (await recordReadMcpTool(
-      { recordId: "HH03-AAA", resultsRef: handle!.resultsRef, projectPath: dir },
-      LOCAL,
-    )) as Record<string, any>;
-    expect(out.personsOmitted).toBeGreaterThan(0);
-    expect(out.persons.some((p: any) => p.id === "HH120-AAA")).toBe(false);
-    expect(out.inProject).toBe("src_009");
-  });
-
   it("gives an uncited record no key", async () => {
     await writeProject("ark:/61903/1:1:ZZZZ-999");
     mockOk(MINIMAL_RECORD);

@@ -1785,7 +1785,7 @@ export const recordSearchToolSchema = {
     "percent of the right one. Read a county-level total as saying almost " +
     "nothing about whether the records are in that county. Whether an `*Exact` " +
     "place still descends to CHILD localities is NOT established. " +
-    "A result with `inProject` is already that project source: read its assertions in project_context instead of searching for or extracting it again.",
+    "A result with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of searching for or extracting it again.",
   // The `*Exact` descriptions below state only what is specific to each
   // parameter; the rule they share lives in the tool-level description above and
   // is deliberately not repeated per parameter. They cover the effect on the

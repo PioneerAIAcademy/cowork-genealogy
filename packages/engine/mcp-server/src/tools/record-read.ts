@@ -77,7 +77,7 @@ export const recordReadSchema = {
     "(`staged.resultsRef`) for research_log_append and extraction_append; no " +
     "read returns it uncompacted. Pass the answer as merge_warnings' " +
     "`candidateGedcomx` as it is. " +
-    "A record with `inProject` is already that project source: read its assertions in project_context instead of extracting it again. " +
+    "A record with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of extracting it again. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -134,8 +134,7 @@ export async function recordReadMcpTool(
   input: RecordReadInput,
   principal: Principal,
 ): Promise<CompactRecordReadAnswer | RecordReadResult> {
-  // Issue #4815: marked after staging, so no sidecar carries it, and before
-  // compaction, which cuts personas the household match needs.
+  // Issue #4815: marked after staging, so no sidecar carries it.
   const marked = await markRecordReadInProject(input.projectPath, await recordReadTool(input, principal), input.recordId);
   return compactRecordReadAnswer(marked, input.recordId);
 }
