@@ -2535,33 +2535,70 @@ export function imageToolEntryRefusal(
   return null;
 }
 
+/** The lookups a "Sources consulted" list is made of: the wiki and Wikipedia tools. */
+const SOURCE_LOOKUP_TOOLS = new Set(["wiki_search", "wiki_read", "wikipedia_search"]);
+
+/** The list as a heading or bold label at a line start, so the summary paragraph that opens
+ *  "The sources consulted show" (the agent's own required text) does not stand in for it. */
+const SOURCES_CONSULTED_LIST = /^\s{0,3}(?:#{1,6}\s*|\*\*|__)?sources\s+consulted\b/im;
+
 /**
- * The refusal for a `historical_context` overview that read pages and lists none
- * (issue #4844). The agent's rule is to end the overview with a "Sources
- * consulted" list; a cheaper model leaves it out, and the judge's Citation
- * completeness fails the run. The overview entry's `notes` holds the full text
- * the agent returns, so the list can be checked here, where the agent is still
- * writing it. An entry that examined no page, or that failed, needs no list.
+ * The refusal for a `historical_context` overview that read wiki pages and lists none. The
+ * agent's rule is to end the overview with a "Sources consulted" list when it called a wiki or
+ * Wikipedia tool; a cheaper model leaves it out, and the judge's Citation completeness fails the
+ * run. The overview entry's `notes` holds the full text the agent returns, so the list can be
+ * checked here, where the agent is still writing it. `wikiLookupLogged` says a wiki or Wikipedia
+ * lookup stands behind the overview: an overview built from `place_search` or `place_population`
+ * alone has no page to list. An entry that failed, examined nothing, or has no such lookup passes.
  * Exported for the tests.
  */
 export function historicalContextSourcesRefusal(
   op: Pick<ResearchLogAppendOp, "tool" | "outcome" | "resultsExamined" | "notes">,
+  wikiLookupLogged: boolean,
 ): string | null {
   if (canonicalToolName(op.tool) !== "historical_context") return null;
   if (op.outcome === "error" || op.outcome === "negative") return null;
   const examined = Number(coerceJsonArg(op.resultsExamined));
-  if (!(examined > 0)) return null;
+  if (!(examined > 0) || !wikiLookupLogged) return null;
   const notes = typeof op.notes === "string" ? op.notes : "";
-  if (notes.trim() === "" || /sources\s+consulted/i.test(notes)) return null;
+  if (SOURCES_CONSULTED_LIST.test(notes)) return null;
   return (
-    "this `historical_context` overview examined pages but its `notes` has no \"Sources consulted\" list. " +
-    "Add the list directly above the Search implications block, one bullet per wiki or Wikipedia page " +
-    "you used, each title linked to its `source_url` or `url`, use the same text in your return, and re-send."
+    "this `historical_context` overview read wiki or Wikipedia pages but its `notes` has no " +
+    "\"Sources consulted\" list. Add the list directly above the Search implications block, one bullet " +
+    "per wiki or Wikipedia page you used, each title linked to its `source_url` or `url`, use the " +
+    "same text in your return, and re-send."
   );
 }
 
-function preflightHistoricalContextSources(op: ResearchLogAppendOp): void {
-  const refusal = historicalContextSourcesRefusal(op);
+/** Whether a wiki or Wikipedia lookup stands behind an overview: one in this call's batch, or one
+ *  logged since the last overview in research.json (the agent logs its lookups in the call before). */
+async function wikiLookupBehindOverview(
+  projectPath: string,
+  batch: ReadonlyArray<ResearchLogAppendOp>,
+): Promise<boolean> {
+  if (batch.some((o) => SOURCE_LOOKUP_TOOLS.has(canonicalToolName(o.tool) ?? ""))) return true;
+  let log: any[] = [];
+  try {
+    const research = await readProjectJson(projectPath, "research.json");
+    log = Array.isArray(research?.log) ? research.log : [];
+  } catch {
+    return false;
+  }
+  for (let i = log.length - 1; i >= 0; i--) {
+    const tool = canonicalToolName(log[i]?.tool) ?? "";
+    if (tool === "historical_context") return false;
+    if (SOURCE_LOOKUP_TOOLS.has(tool)) return true;
+  }
+  return false;
+}
+
+async function preflightHistoricalContextSources(
+  op: ResearchLogAppendOp,
+  projectPath: string,
+  batch: ReadonlyArray<ResearchLogAppendOp>,
+): Promise<void> {
+  if (canonicalToolName(op.tool) !== "historical_context") return;
+  const refusal = historicalContextSourcesRefusal(op, await wikiLookupBehindOverview(projectPath, batch));
   if (refusal !== null) throw new LogAppendError(refusal);
 }
 
@@ -3414,7 +3451,7 @@ export async function researchLogAppend(
             continue;
           }
           preflightImageToolEntry(input.ops[i]);
-          preflightHistoricalContextSources(input.ops[i]);
+          await preflightHistoricalContextSources(input.ops[i], projectPath, input.ops);
           await preflightRequiredFields(input.ops[i], projectPath);
           const staged = await preflightStagedRef(input.ops[i], projectPath);
           if (staged) stagedChecks.set(i, staged);
@@ -3525,7 +3562,7 @@ export async function researchLogAppend(
       return { ok: true, ...prior, filesWritten: [], validation: { valid: true, warnings: opWarnings } };
     }
     preflightImageToolEntry(singleOp);
-    preflightHistoricalContextSources(singleOp);
+    await preflightHistoricalContextSources(singleOp, projectPath, [singleOp]);
     await preflightRequiredFields(singleOp, projectPath);
     const singleStaged = await preflightStagedRef(singleOp, projectPath);
     await preflightCensusHedge(singleOp, projectPath);

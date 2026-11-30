@@ -206,7 +206,7 @@ tool:
 ```
 wiki_search({ query: "German immigration Pennsylvania 1840s", includeText: true })  // FamilySearch wiki
 wiki_read({ url: "<specific FamilySearch wiki page URL>" })       // FamilySearch wiki
-wiki_read({ url: "https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration" })  // any US immigration question
+wiki_read({ url: "https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration" })  // FamilySearch wiki, any US immigrant
 wikipedia_search({ query: "History of Schuylkill County Pennsylvania" })  // Wikipedia
 place_search({ placeName: "Schuylkill County, Pennsylvania" })
 place_population({ standardPlace: "Schuylkill, Pennsylvania, United States", startYear: 1840, endYear: 1880 })
@@ -230,7 +230,7 @@ periods, and from works describing customs, governance, laws, and regulations
 
 **Fetch jurisdiction-specific wiki pages by constructed URL — never restate their
 contents from memory.** When the question involves these topics, add a
-`wiki_read` call for every page below that applies, not a selection, to the parallel batch in this step:
+`wiki_read` call for every page below that applies to the parallel batch in this step:
 
 - For US state formation questions: `https://www.familysearch.org/en/wiki/{State},_United_States_Genealogy`
   (e.g. `https://www.familysearch.org/en/wiki/West_Virginia,_United_States_Genealogy`,

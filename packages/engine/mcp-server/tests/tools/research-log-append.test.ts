@@ -428,8 +428,8 @@ describe("research_log_append", () => {
     expect(await exists(handle!.resultsRef)).toBe(false); // consumed
   });
 
-  describe("a historical_context overview that read pages and lists no sources (#4844)", () => {
-    const overview = (notes: string | null, extra: Record<string, unknown> = {}) => ({
+  describe("a historical_context overview that read wiki pages and lists no sources", () => {
+    const overview = (notes: string | null | undefined, extra: Record<string, unknown> = {}) => ({
       tool: "historical_context",
       query: { topic: "Irish migration", places: ["Schuylkill, Pennsylvania"] },
       outcome: "positive",
@@ -438,41 +438,100 @@ describe("research_log_append", () => {
       notes,
       ...extra,
     });
+    const wikiLookup = {
+      tool: "wiki_search",
+      query: { query: "Irish immigration Pennsylvania" },
+      outcome: "positive",
+      resultsExamined: 1,
+      planItemId: null,
+      notes: null,
+    };
+    const placeLookup = {
+      tool: "place_search",
+      query: { placeName: "Schuylkill County, Pennsylvania" },
+      outcome: "positive",
+      resultsExamined: 1,
+      planItemId: null,
+      notes: null,
+    };
     const errorsOf = (result: Awaited<ReturnType<typeof researchLogAppend>>) =>
       result.ok ? [] : result.errors;
-    const withList = [
-      "The Famine drove emigration.",
-      "### Sources consulted",
-      "- [United States Emigration and Immigration](https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration)",
-      "### Search implications",
-      "none",
-    ].join("\n\n");
+    const list = "- [United States Emigration and Immigration](https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration)";
+    const withList = (heading: string) =>
+      ["The Famine drove emigration.", heading, list, "### Search implications", "none"].join("\n\n");
+    // The agent's own required closing paragraph: it says "sources consulted" with no list behind it.
+    const summaryOnly =
+      "The Famine drove emigration.\n\n### Search implications\n\nnone\n\n---\n\nThe sources consulted show that Irish families reached Philadelphia.";
 
-    it("refuses an overview that examined pages and has no Sources consulted list", async () => {
+    it("refuses an overview that read a wiki page and has no Sources consulted list", async () => {
       await writeProject(baseResearch());
-      const result = await researchLogAppend({ projectPath: dir, ...overview("The Famine drove emigration. Search implications: none.") });
+      const result = await researchLogAppend({
+        projectPath: dir,
+        ops: [wikiLookup as any, overview("The Famine drove emigration. Search implications: none.") as any],
+      });
       expect(result.ok).toBe(false);
       expect(errorsOf(result)[0]).toMatch(/no "Sources consulted" list/);
       expect((await readJson("research.json")).log).toEqual([]);
     });
 
-    it("accepts the same overview with the list, in any case", async () => {
+    it("refuses it when only the summary paragraph says 'The sources consulted show'", async () => {
       await writeProject(baseResearch());
-      const result = await researchLogAppend({ projectPath: dir, ...overview(withList.replace("Sources consulted", "SOURCES  consulted")) });
+      const result = await researchLogAppend({ projectPath: dir, ops: [wikiLookup as any, overview(summaryOnly) as any] });
+      expect(result.ok).toBe(false);
+      expect(errorsOf(result)[0]).toMatch(/no "Sources consulted" list/);
+    });
+
+    it.each([null, undefined, ""])("refuses it when notes is %p", async (notes) => {
+      await writeProject(baseResearch());
+      const result = await researchLogAppend({ projectPath: dir, ops: [wikiLookup as any, overview(notes) as any] });
+      expect(result.ok).toBe(false);
+    });
+
+    it.each(["### Sources consulted", "## SOURCES  consulted", "**Sources consulted**", "Sources consulted:"])(
+      "accepts the list under %p",
+      async (heading) => {
+        await writeProject(baseResearch());
+        const result = await researchLogAppend({ projectPath: dir, ops: [wikiLookup as any, overview(withList(heading)) as any] });
+        expect(result.ok, JSON.stringify(errorsOf(result))).toBe(true);
+      },
+    );
+
+    it("accepts a list followed by the summary paragraph", async () => {
+      await writeProject(baseResearch());
+      const notes = withList("### Sources consulted") + "\n\n---\n\nThe sources consulted show that Irish families reached Philadelphia.";
+      const result = await researchLogAppend({ projectPath: dir, ops: [wikiLookup as any, overview(notes) as any] });
       expect(result.ok).toBe(true);
+    });
+
+    it("accepts a place-only overview with no list: no wiki page was read", async () => {
+      await writeProject(baseResearch());
+      const result = await researchLogAppend({
+        projectPath: dir,
+        ops: [placeLookup as any, overview("Schuylkill was formed in 1811.") as any],
+      });
+      expect(result.ok, JSON.stringify(errorsOf(result))).toBe(true);
+    });
+
+    it("sees a wiki lookup logged by an earlier call, as the agent logs its lookups first", async () => {
+      await writeProject(baseResearch());
+      expect((await researchLogAppend({ projectPath: dir, ops: [wikiLookup as any] })).ok).toBe(true);
+      const refused = await researchLogAppend({ projectPath: dir, ...overview("The Famine drove emigration.") });
+      expect(refused.ok).toBe(false);
+      const accepted = await researchLogAppend({ projectPath: dir, ...overview(withList("### Sources consulted")) });
+      expect(accepted.ok).toBe(true);
+    });
+
+    it("does not count a wiki lookup that came before the previous overview", async () => {
+      await writeProject(baseResearch());
+      expect((await researchLogAppend({ projectPath: dir, ops: [wikiLookup as any, overview(withList("### Sources consulted")) as any] })).ok).toBe(true);
+      const result = await researchLogAppend({ projectPath: dir, ...overview("A later place-only answer.") });
+      expect(result.ok, JSON.stringify(errorsOf(result))).toBe(true);
     });
 
     it("accepts an overview that examined no page, or that is an error entry", async () => {
       await writeProject(baseResearch());
-      expect((await researchLogAppend({ projectPath: dir, ...overview("No tool result.", { resultsExamined: 0 }) })).ok).toBe(true);
-      expect((await researchLogAppend({ projectPath: dir, ...overview("lookup failed", { outcome: "error" }) })).ok).toBe(true);
-    });
-
-    it("refuses it inside a batch before any op is applied", async () => {
-      await writeProject(baseResearch());
-      const result = await researchLogAppend({ projectPath: dir, ops: [overview("The Famine drove emigration.") as any] });
-      expect(result.ok).toBe(false);
-      expect((await readJson("research.json")).log).toEqual([]);
+      expect((await researchLogAppend({ projectPath: dir, ops: [wikiLookup as any, overview("No tool result.", { resultsExamined: 0 }) as any] })).ok).toBe(true);
+      expect((await researchLogAppend({ projectPath: dir, ops: [wikiLookup as any, overview("lookup failed", { outcome: "error" }) as any] })).ok).toBe(true);
     });
   });
 
