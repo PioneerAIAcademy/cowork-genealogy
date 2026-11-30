@@ -628,7 +628,11 @@ Order items for efficient discovery (BCG Standard 15):
    speak to this question, don't manufacture one
 7. **Prioritize the objective's target record** — when the objective explicitly
    requests a particular record type and provides the jurisdiction needed to
-   search for it, that record is the first research target. Do not prioritize
+   search for it, that record is the first research target. So is a document
+   the user says they hold when the objective's facts come from it: it is
+   unread until its record is retrieved, so its retrieval is item 1, it is
+   never skipped as already in the user's possession, and no search for a
+   fact taken from it comes before it. Do not prioritize
    indirect sources whose primary purpose is to re-establish information the
    objective already supplies. Corroborating and supporting records remain in
    the plan, but normally follow the target record rather than acting as a
