@@ -40,6 +40,7 @@ import { isLiveAssertion, questionAssertions } from "./assertion-liveness.js";
 import { awaitingUploadItemIds, closesHandOff, externalSiteOf } from "./awaiting-hand-offs.js";
 import { routesToFamilySearch } from "./plan-item-plausibility.js";
 import { isToolLoggedRead } from "./tool-logged-read.js";
+import { isSearchDue } from "./search-due.js";
 
 export type QuestionState =
   | "framed"
@@ -131,9 +132,9 @@ function searchStepFor(item: any): string {
  *  arrived. */
 function nextUnexecutedItem(research: any, plans: any[]): any | null {
   const waitingOnUpload = awaitingUploadItemIds(research?.log);
-  const searchedOut = searchedOutItemIds(research, plans);
+  const all = plans.flatMap((p) => arr(p?.items));
   const items = openItems(plans)
-    .filter((i) => !waitingOnUpload.has(i?.id) && !searchedOut.has(i?.id))
+    .filter((i) => !waitingOnUpload.has(i?.id) && isSearchDue(i, all, research?.log))
     .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0));
   return items[0] ?? null;
 }
@@ -988,11 +989,13 @@ export function questionStatus(
     // stay uncited for good, so the check would hold the question on extraction.
     // Planned items are searched or disposed of before the gate (lead, #3546);
     // the search is offered first so a still-needed item is not skipped by default.
-    // `in_progress` items are not disposable here (#3516 owns their closure), and
-    // an item waiting only on the researcher's upload is left alone.
+    // An `in_progress` item is not searched again here; once nothing is planned,
+    // the searched-out ones go to disposal. An item waiting only on the
+    // researcher's upload is left alone.
     const waitingOnUpload = awaitingUploadItemIds(research?.log);
+    const all = plans.flatMap((p) => arr(p?.items));
     const planned = openItems(plans)
-      .filter((i) => i?.status === "planned" && !waitingOnUpload.has(i?.id))
+      .filter((i) => i?.status === "planned" && !waitingOnUpload.has(i?.id) && isSearchDue(i, all, research?.log))
       .sort((x, y) => (Number(x?.sequence) || 0) - (Number(y?.sequence) || 0));
     // A supported hypothesis on this question, with nothing left to search and no
     // summary yet: concluding it is the next step (Decision 33's `hypothesis`).
@@ -1003,7 +1006,9 @@ export function questionStatus(
     if (supported.length > 0) {
       nextStep = supported[0].nextStep;
     } else if (planned.length === 0) {
-      nextStep = "research-exhaustiveness, then proof-conclusion";
+      // Searched-out items are disposed of before the gate, as on the searching
+      // path (lead, 2026-11-26): the declaration is refused while one is open.
+      nextStep = searchSpentStep(research, plans);
     } else {
       const lane = searchStepFor(planned[0]);
       const search = lane === "search-records" ? `${lane} — next item ${planned[0].id}` : lane;

@@ -490,12 +490,17 @@ capture has not come back does not count, because it is an open hand-off. Otherw
 the lowest-sequence `planned` or `in_progress` item on a plan that is still active
 decides, skipping any item that waits only on the researcher's upload — the same
 skip the rest of this ladder applies, so a question whose only open item is waiting
-names no search — and any `in_progress` item (not `fs_hints`) whose own log entries
-are all `negative`. search-records leaves an item `in_progress` after a search that
-found nothing, for re-planning; picking it again re-ran the same searches turn after
-turn (kenneth-quass-death, 2026-11-26: one item nine times). The same picker names the
+names no search — any `in_progress` item (not `fs_hints`) already searched, and a
+fallback whose primary has not come back empty. An item is searched when it owns a log
+entry other than a page read the tool logged, and the latest is not an `error` (an
+errored search is due again). search-records leaves an item `in_progress` after it
+searches, whatever it found, for extraction or re-planning; picking it again re-ran the
+same searches turn after turn (kenneth-quass-death, 2026-11-26: one item nine times;
+thomas-hanrahan-marriage, 2026-11-30: four searched items took every search slot). This
+"due for a search" rule is `src/utils/search-due.ts`, shared with `searches` (§2.2.1),
+so the step named and the spawns handed out agree. The same picker names the
 search for a conflict that wants new evidence. Once nothing is left to search, a
-question holding such items reports `research-plan — dispose of <ids> (searched,
+question holding `in_progress` items whose own entries are all `negative` reports `research-plan — dispose of <ids> (searched,
 nothing found), then research-exhaustiveness and proof-conclusion`: research-plan's
 Dispose mode closes each as `completed`, because every gate reads `in_progress` as
 unfinished work (the declaration, `hasOpenWork`, the unsettled-conflict ending, the
@@ -505,14 +510,15 @@ Any other repository reports `search-external-sites — <item id> (<repository>)
 the routing table's own split for that row. With no such item left, the question
 reports `research-exhaustiveness`.
 
-A question at `evidence-gathered` reports `research-exhaustiveness` only when no
-item on its active plan is `planned`. With planned items it reports
+A question at `evidence-gathered` with no `planned` item due for a search reports what
+the dispatch arm reports once nothing is left: the disposal of its searched-out items
+first, then `research-exhaustiveness, then proof-conclusion`. With planned items due it reports
 `<search lane> — next item <id>, or research-plan — dispose of <ids> if the
 evidence already answers the question` (the external lane keeps its own form,
 `search-external-sites — <id> (<repo>)`, and an `fs_hints` item reads
 `search-hints — <id>`): the search is offered first so a still-needed item is not
-skipped by default. `in_progress` items, and a planned item waiting only on the
-researcher's upload, do not change it. Over the
+skipped by default. An `in_progress` item, a planned item waiting only on the
+researcher's upload, and a planned fallback not yet due do not change it. Over the
 corpus on 2026-11-02 (every scenario, unit-test state and e2e final state, 484
 question entries) this moves 13 entries off `research-exhaustiveness`: 3 scenarios
 and 10 e2e final states. An uncited entry does not move it back to extraction: agents log an
@@ -675,9 +681,11 @@ subject: {"subjectId","names","birth","death","parents"}
   name search. A plan written before the markers has none, and the router reads
   a browse-only item's rationale itself (research/SKILL.md, the browse row).
 - **Left out:** an item waiting on the researcher's upload (`awaitingUser`), an
-  item in `exhaustedImageGroups`, and a fallback whose primary is still open or
+  item in `exhaustedImageGroups`, an `in_progress` item already searched, and a
+  fallback whose primary is `planned`, is `in_progress` and not yet searched, or
   found something. A fallback runs once every entry its primary logged is
-  `negative`.
+  `negative`. "Searched" and "due" are `src/utils/search-due.ts`, the rule
+  `nextStep` uses (§2.2).
 - **A hints item at the head of the plan goes alone**, with a `personId:` line
   read from its rationale and no subject: its verdicts can save the searches
   behind it.

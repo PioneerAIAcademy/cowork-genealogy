@@ -172,6 +172,40 @@ describe("searchDelegations", () => {
     expect(searchDelegations("/p", onlyReads, TREE, onlyReads.questions[0], new Set())).toEqual([]);
   });
 
+  it("does not hand out again an in_progress item already searched, so a planned item behind it runs", () => {
+    // thomas-hanrahan-marriage 2026-11-30_19-28-40: four searched items filled the
+    // four slots and the planned item behind them never ran.
+    const searched = ["pli_003", "pli_004", "pli_006", "pli_008"];
+    const items = [
+      ...searched.map((id) => item(id, Number(id.slice(-1)), { status: "in_progress" })),
+      item("pli_009", 9),
+    ];
+    const log = searched.map((id, n) => ({ id: `log_${n}`, plan_item_id: id, outcome: n % 2 ? "partial" : "negative" }));
+    const r = research(items, undefined, log);
+    expect(searchDelegations("/p", r, TREE, r.questions[0], new Set()).map((d) => d.planItemId)).toEqual(["pli_009"]);
+  });
+
+  it("hands out again an in_progress item never searched, or whose latest search errored", () => {
+    const r = research(
+      [item("pli_001", 1, { status: "in_progress" }), item("pli_002", 2, { status: "in_progress" })],
+      undefined,
+      [
+        { id: "log_001", plan_item_id: "pli_002", outcome: "negative" },
+        { id: "log_002", plan_item_id: "pli_002", outcome: "error" },
+      ],
+    );
+    expect(searchDelegations("/p", r, TREE, r.questions[0], new Set()).map((d) => d.planItemId)).toEqual(["pli_001", "pli_002"]);
+  });
+
+  it("runs a fallback once its primary has been searched with nothing found, while the primary is still in_progress", () => {
+    const primary = item("pli_001", 1, { status: "in_progress" });
+    const fallback = item("pli_002", 2, { fallback_for: "pli_001" });
+    const nil = research([primary, fallback], undefined, [{ id: "log_001", plan_item_id: "pli_001", outcome: "negative" }]);
+    expect(searchDelegations("/p", nil, TREE, nil.questions[0], new Set()).map((d) => d.planItemId)).toEqual(["pli_002"]);
+    const partial = research([primary, fallback], undefined, [{ id: "log_001", plan_item_id: "pli_001", outcome: "partial" }]);
+    expect(searchDelegations("/p", partial, TREE, partial.questions[0], new Set())).toEqual([]);
+  });
+
   it("searches a given name no linked record carries by its searchAs form and says so", () => {
     const r = research([item("pli_001", 1)]);
     const [d] = searchDelegations("/p", r, TREE, r.questions[0], new Set(), { given: "Patrick", searchAs: "P*" });

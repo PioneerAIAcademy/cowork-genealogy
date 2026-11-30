@@ -338,6 +338,38 @@ describe("questionStatus — the state ladder", () => {
       expect(s.nextStep).toBe("research-exhaustiveness, then proof-conclusion");
     });
 
+    it("with nothing planned, an in_progress item searched with nothing found is disposed of before the gate", () => {
+      const s = questionStatus(
+        evidence(
+          [{ id: "pli_1", sequence: 1, status: "in_progress", repository: "FamilySearch" }],
+          "active",
+          [{ id: "log_1", plan_item_id: "pli_1", outcome: "negative" }],
+        ),
+        question(),
+      );
+      expect(s.nextStep).toBe(
+        "research-plan — dispose of pli_1 (searched, nothing found), then research-exhaustiveness and proof-conclusion",
+      );
+    });
+
+    it("does not name a planned fallback whose primary found something", () => {
+      // thomas-hanrahan-marriage 2026-11-30_19-28-40: nextStep named pli_005 while
+      // the delegations, which honour the fallback, handed out nothing.
+      const items = [
+        { id: "pli_4", sequence: 4, status: "in_progress", repository: "FamilySearch" },
+        { id: "pli_5", sequence: 5, status: "planned", repository: "FamilySearch", fallback_for: "pli_4" },
+        { id: "pli_6", sequence: 6, status: "planned", repository: "FamilySearch" },
+      ];
+      const found = [{ id: "log_1", plan_item_id: "pli_4", outcome: "partial" }];
+      expect(questionStatus(evidence(items, "active", found), question()).nextStep).toBe(
+        "search-records — next item pli_6, or research-plan — dispose of pli_6 if the evidence already answers the question",
+      );
+      const empty = [{ id: "log_1", plan_item_id: "pli_4", outcome: "negative" }];
+      expect(questionStatus(evidence(items, "active", empty), question()).nextStep).toBe(
+        "search-records — next item pli_5, or research-plan — dispose of pli_5, pli_6 if the evidence already answers the question",
+      );
+    });
+
     it("a planned item on a superseded plan does not count", () => {
       const s = questionStatus(evidence([{ id: "pli_1", sequence: 1, status: "planned", repository: "FamilySearch" }], "superseded"), question());
       expect(s.nextStep).toBe("research-exhaustiveness, then proof-conclusion");
