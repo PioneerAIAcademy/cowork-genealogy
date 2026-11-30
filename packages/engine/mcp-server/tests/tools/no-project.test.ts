@@ -428,6 +428,8 @@ const PROJECT_MODULES = new Set([
  * - `rank_search_matches`: reads project context optionally for scoring.
  * - `person_quality`: reads tree optionally for quality scoring.
  * - `image_read`: saves source image optionally when inside a project.
+ * - `image_search`: reads research.json only to add browseNeedsLog; the
+ *   listing works without a project.
  * - `project_create`: writes project files, but it creates them rather than
  *   reading existing ones.
  * - `volume_bisect`: imports browse-budget which classifies the project path
@@ -449,6 +451,7 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "rank_search_matches",
   "person_quality",
   "image_read",
+  "image_search",
   "project_create",
   "volume_bisect",
   "wiki_place_page",

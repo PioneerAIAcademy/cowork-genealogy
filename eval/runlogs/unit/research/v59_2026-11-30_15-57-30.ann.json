@@ -1,14 +1,22 @@
 {
-  "run_log": "v59_2026-11-26_20-24-11.json",
-  "annotator": "dallan@quass.org",
+  "run_log": "v59_2026-11-30_15-57-30.json",
+  "annotator": "Francisbucci2@gmail.com",
   "corrections": [
     {
       "test_id": "ut_research_005",
       "dimension_source": "base",
       "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_005",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
       "llm_score": 2,
       "corrected_score": 2,
-      "comment": "investigate partials later"
+      "comment": "judge is correct"
     },
     {
       "test_id": "ut_research_005",
@@ -19,15 +27,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_b4i",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_b4i",
+      "test_id": "ut_research_hvy",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -35,23 +35,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_b4i",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_tlb",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_tlb",
+      "test_id": "ut_research_hvy",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -59,60 +43,20 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_tlb",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_005",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 1,
-      "corrected_score": 1,
-      "comment": "not a failure"
-    },
-    {
-      "test_id": "ut_research_fsr",
+      "test_id": "ut_research_hvy",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 2,
       "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_fsr",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_fsr",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
+      "comment": "well graded "
     },
     {
       "test_id": "ut_research_rpn",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 1,
-      "corrected_score": 1,
-      "comment": "negative"
-    },
-    {
-      "test_id": "ut_research_rpn",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 1,
-      "corrected_score": 1,
-      "comment": "negative"
+      "corrected_score": 3,
+      "comment": "passed  after multiple try "
     },
     {
       "test_id": "ut_research_rpn",
@@ -123,47 +67,15 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_iv2",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_iv2",
+      "test_id": "ut_research_rpn",
       "dimension_source": "base",
       "dimension_name": "Completeness",
-      "llm_score": 3,
+      "llm_score": 1,
       "corrected_score": 3,
-      "comment": null
+      "comment": "passed  after multiple try "
     },
     {
-      "test_id": "ut_research_iv2",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_004",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_004",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_004",
+      "test_id": "ut_research_wp1",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -173,21 +85,53 @@
     {
       "test_id": "ut_research_wp1",
       "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
     },
     {
       "test_id": "ut_research_wp1",
       "dimension_source": "base",
-      "dimension_name": "Completeness",
+      "dimension_name": "Correctness",
       "llm_score": 2,
       "corrected_score": 2,
-      "comment": "investigate partials later"
+      "comment": "correct "
     },
     {
-      "test_id": "ut_research_wp1",
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 3,
+      "comment": "passed  after multiple try "
+    },
+    {
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 3,
+      "comment": "passed  after multiple try "
+    },
+    {
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "passed  after multiple try "
+    },
+    {
+      "test_id": "ut_research_025",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_025",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -200,39 +144,7 @@
       "dimension_name": "Correctness",
       "llm_score": 2,
       "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_025",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_025",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_fl1",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_fl1",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
+      "comment": "correct "
     },
     {
       "test_id": "ut_research_fl1",
@@ -243,23 +155,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_r2",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_r2",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_r2",
+      "test_id": "ut_research_vr1",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -267,15 +163,55 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_030",
+      "test_id": "ut_research_vr1",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_vr1",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "correct "
+    },
+    {
+      "test_id": "ut_research_vf1",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_vf1",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 2,
       "corrected_score": 2,
-      "comment": "investigate partials later"
+      "comment": "judge is right"
     },
     {
-      "test_id": "ut_research_030",
+      "test_id": "ut_research_vf1",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "grading correct "
+    },
+    {
+      "test_id": "ut_research_9k4",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_9k4",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -283,9 +219,9 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_030",
+      "test_id": "ut_research_9k4",
       "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
+      "dimension_name": "Correctness",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
@@ -315,15 +251,15 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_tsi",
+      "test_id": "ut_research_027",
       "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 3,
-      "corrected_score": 3,
+      "dimension_name": "Tool Arguments",
+      "llm_score": null,
+      "corrected_score": null,
       "comment": null
     },
     {
-      "test_id": "ut_research_tsi",
+      "test_id": "ut_research_027",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -331,15 +267,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_tsi",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_sr1",
+      "test_id": "ut_research_027",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -347,7 +275,15 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_sr1",
+      "test_id": "ut_research_029",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_029",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -355,7 +291,15 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_sr1",
+      "test_id": "ut_research_029",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_001",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -363,7 +307,23 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_up1",
+      "test_id": "ut_research_001",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "passed  after multiple try "
+    },
+    {
+      "test_id": "ut_research_001",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "passed  after multiple try "
+    },
+    {
+      "test_id": "ut_research_030",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -371,44 +331,36 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_up1",
+      "test_id": "ut_research_030",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_030",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_fl1",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "Checked the reply against the test's grading note, which asks it to name the spellings searched. It says the 1901 census was already searched and found nothing, which is true, but it does not name the three spellings (Charles Renhard, Charls Renhard, Charles Rennard). It does not ask me to search FamilySearch myself, so not a 1. Agree with 2."
+    },
+    {
+      "test_id": "ut_research_fl1",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 2,
       "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_up1",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_research_gm4",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_gm4",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": "investigate partials later"
-    },
-    {
-      "test_id": "ut_research_gm4",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
+      "comment": "Agree with 2. The reply covers the main point and offers a next step, but it leaves out the three spellings already searched, which the research log shows plainly. Not penalized for the next step it offers, as the grading note says."
     }
   ]
 }
