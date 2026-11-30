@@ -247,6 +247,7 @@ describe('the hypothesis card', () => {
     const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
     expect(card.text).toContain('2 more in the case file.')
     expect(card.text).not.toContain('Claim number 6.')
+    expect(leftoverIds(card.text)).toEqual([])
   })
 
   it('competing parents with no hypotheses: one flat list, never paired', () => {
@@ -273,6 +274,7 @@ describe('the hypothesis card', () => {
     const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
     expect(card.text).toContain('Still standing')
     expect(card.text).toContain('Competing parents in the tree')
+    expect(leftoverIds(card.text)).toEqual([])
   })
 
   it('a question with neither says so in one line', () => {
@@ -281,6 +283,7 @@ describe('the hypothesis card', () => {
     const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
     expect(card.text).toContain('No competing identities set out for this question yet.')
     expect(card.text).not.toContain('Still standing')
+    expect(leftoverIds(card.text)).toEqual([])
   })
 
   it('names the next step in words', () => {
