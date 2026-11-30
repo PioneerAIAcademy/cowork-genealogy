@@ -57,7 +57,12 @@
 import http, { type IncomingHttpHeaders, type RequestListener } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { bearerPrincipal, connectorPrincipal, type Principal } from "./auth/principal.js";
+import {
+  bearerPrincipal,
+  connectorPrincipal,
+  type FamilySearchStatus,
+  type Principal,
+} from "./auth/principal.js";
 import type { AppConfig } from "./types/auth.js";
 import { allToolSchemas } from "./tool-schemas.js";
 import { createServer } from "./server.js";
@@ -612,13 +617,21 @@ export function toolNameOf(body: unknown): string {
  * later 200 erase a 401 from partway through, and because those requests run
  * concurrently, which status survived would be a race rather than a fact.
  * This line is how an operator sees that a user's FamilySearch session has
- * ended, so the refusal is the part worth keeping.
+ * ended, so the refusal is the part worth keeping. A `"timeout"` is a failure
+ * like any 4xx or 5xx.
  */
-export function keptFamilySearchStatus(current: number | null, next: number): number {
+export function keptFamilySearchStatus(
+  current: FamilySearchStatus | null,
+  next: FamilySearchStatus,
+): FamilySearchStatus {
   if (current === null) return next;
   // A failure already recorded stands; a first failure replaces a success.
-  if (current >= 400) return current;
-  return next >= 400 ? next : current;
+  if (isFailedStatus(current)) return current;
+  return isFailedStatus(next) ? next : current;
+}
+
+function isFailedStatus(status: FamilySearchStatus): boolean {
+  return status === "timeout" || status >= 400;
 }
 
 /** `<issuer>/.well-known/oauth-protected-resource/mcp`, the URL a 401 names. */
@@ -725,8 +738,8 @@ async function handleMcpPost(
    *  token is looked up by again if the call waits; unset on the worker path. */
   let capUserId: string | undefined;
   let capTokenSha256 = "";
-  let familySearchStatus: number | null = null;
-  const recordFamilySearchStatus = (status: number): void => {
+  let familySearchStatus: FamilySearchStatus | null = null;
+  const recordFamilySearchStatus = (status: FamilySearchStatus): void => {
     familySearchStatus = keptFamilySearchStatus(familySearchStatus, status);
   };
 

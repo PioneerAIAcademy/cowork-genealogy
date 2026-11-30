@@ -1177,6 +1177,11 @@ describe("tool server over Streamable HTTP", () => {
       expect(keptFamilySearchStatus(200, 401)).toBe(401);
       // Among successes the first still stands; only a failure displaces one.
       expect(keptFamilySearchStatus(200, 204)).toBe(200);
+      // A timeout is a failure: it displaces a success and is never displaced.
+      expect(keptFamilySearchStatus(200, "timeout")).toBe("timeout");
+      expect(keptFamilySearchStatus("timeout", 200)).toBe("timeout");
+      expect(keptFamilySearchStatus("timeout", 403)).toBe("timeout");
+      expect(keptFamilySearchStatus(403, "timeout")).toBe(403);
     });
 
     it("never hands the operator's per-person credentials to a connector caller", () => {

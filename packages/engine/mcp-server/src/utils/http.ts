@@ -108,7 +108,8 @@ function timeoutError(message: string): Error {
 function guardBodyReads(
   response: Response,
   url: string | URL,
-  timeoutMs: number
+  timeoutMs: number,
+  onTimeout: (() => void) | undefined
 ): Response {
   for (const name of BODY_READERS) {
     const original = (response as unknown as Record<string, unknown>)[name];
@@ -124,6 +125,7 @@ function guardBodyReads(
           );
         } catch (err) {
           if (isTimeout(err)) {
+            notifyTimeout(onTimeout);
             throw timeoutError(
               `Request to ${url} timed out after ${timeoutMs}ms while reading the response body.`
             );
@@ -136,10 +138,26 @@ function guardBodyReads(
   return response;
 }
 
+/** Runs a caller's timeout hook, which is a logging detail: one that throws
+ *  must not replace the timeout error the caller is about to get. */
+function notifyTimeout(onTimeout: (() => void) | undefined): void {
+  try {
+    onTimeout?.();
+  } catch {
+    // Deliberately swallowed; see above.
+  }
+}
+
+/**
+ * `onTimeout` is called when this request times out, whether waiting for the
+ * response or while reading its body, just before the timeout error is thrown.
+ * `fsFetch` uses it to log a FamilySearch call that never answered.
+ */
 export async function fetchWithTimeout(
   url: string | URL,
   init: RequestInit = {},
-  timeoutMs: number = DEFAULT_FETCH_TIMEOUT_MS
+  timeoutMs: number = DEFAULT_FETCH_TIMEOUT_MS,
+  onTimeout?: () => void
 ): Promise<Response> {
   // Before any network I/O, so a refused call never reaches the wire. Here and
   // not in `fsFetch`, because many FamilySearch calls never pass through it
@@ -158,11 +176,12 @@ export async function fetchWithTimeout(
     });
   } catch (err) {
     if (isTimeout(err)) {
+      notifyTimeout(onTimeout);
       throw timeoutError(`Request to ${url} timed out after ${timeoutMs}ms.`);
     }
     throw err;
   }
-  return guardBodyReads(response, url, timeoutMs);
+  return guardBodyReads(response, url, timeoutMs, onTimeout);
 }
 
 // Node's global `fetch` rejects with `TypeError: fetch failed` and hangs the
@@ -242,6 +261,9 @@ export interface RetryBudgetOptions {
    * a connector user's 429 pause here (issue #3999).
    */
   onRetryableResponse?: (status: number, retryAfterMs: number | null) => void;
+  /** Passed to every attempt's `fetchWithTimeout`: called each time one times
+   *  out, a retried attempt included. */
+  onTimeout?: () => void;
   /**
    * Awaited before every attempt, the first included, with how long it may
    * wait in ms (`pauseWaitAllowance`: inside the budget left, and leaving the
@@ -299,6 +321,7 @@ export async function fetchWithRetry(
     budgetMs = DEFAULT_RETRY_BUDGET_MS,
     baseMs = 200,
     onRetryableResponse,
+    onTimeout,
     beforeAttempt,
   } = retryOpts;
   const deadline = Date.now() + budgetMs;
@@ -329,7 +352,7 @@ export async function fetchWithRetry(
         attempt === 0
           ? Math.max(0, Math.min(timeoutMs, span - waited))
           : Math.min(timeoutMs, Math.max(0, deadline - Date.now()));
-      response = await fetchWithTimeout(url, init, attemptTimeout);
+      response = await fetchWithTimeout(url, init, attemptTimeout, onTimeout);
     } catch (err) {
       // A spent budget is a LOCAL refusal, not a transport failure: nothing
       // reached the upstream, and retrying spends the next three attempts on
