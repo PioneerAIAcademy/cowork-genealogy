@@ -1,4 +1,4 @@
-import type { Hypothesis } from '@genealogy/schema'
+import type { Hypothesis, Question } from '@genealogy/schema'
 import type { ResearchDocument } from '../../contract'
 import { hypothesesOf } from '../../file/case-model'
 import { isLive, list, strings } from './view'
@@ -44,8 +44,8 @@ function rowOf(research: ResearchDocument, h: Hypothesis): HypothesisRow {
 }
 
 /** The question's hypotheses grouped by `status`, the closed enum, never by the `ruled_out` boolean. */
-export function questionHypotheses(research: ResearchDocument, question: { id: string } | null): QuestionHypotheses {
-  const rows = question ? hypothesesOf(research, question as Parameters<typeof hypothesesOf>[1]).map((h) => rowOf(research, h)) : []
+export function questionHypotheses(research: ResearchDocument, question: Question | null): QuestionHypotheses {
+  const rows = question ? hypothesesOf(research, question).map((h) => rowOf(research, h)) : []
   return {
     standing: rows.filter((row) => row.status === 'active' || row.status === 'supported'),
     ruledOut: rows.filter((row) => row.status === 'ruled_out')

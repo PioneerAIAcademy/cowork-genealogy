@@ -221,14 +221,15 @@ describe('the hypothesis card', () => {
     const doc = FLYNN_WITH_HYPOTHESES()
     const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
     // h_002 cites two assertions from one record: "1 record". h_001 also cites a retired one and an unknown id.
-    expect(card.text).toContain('Supported by 1 record, contradicted by 0 records')
-    expect(card.text).toContain('Supported by 2 records')
+    expect(rows(card.container)[0]).toContain('Supported by 2 records, contradicted by 1 record')
+    expect(rows(card.container)[1]).toContain('Supported by 1 record, contradicted by 0 records')
     expect(doc.research!.hypotheses![0].supporting_assertion_ids).toContain('a_090')
     expect(doc.research!.assertions!.find((a) => a.source_id === RETIRED_SOURCE)).toBeTruthy()
-    // Drop the live record a_006: only the retired and unknown ids remain beyond src_001, so 1 record.
+    // Leave h_001 only the retired and the unknown ids: neither is a live record, so none support it.
     doc.research!.hypotheses![0].supporting_assertion_ids = ['a_090', 'a_999']
     cleanup()
-    expect(drawn(doc, { show: 'hypothesis', questionId: 'q_002' }).text).toContain('Supported by 0 records, contradicted by 1 record')
+    const again = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(rows(again.container)[0]).toContain('Supported by 0 records, contradicted by 1 record')
   })
 
   it('groups by status: a stale ruled_out flag on an active hypothesis still draws as standing', () => {
