@@ -361,7 +361,10 @@ message.
    or its `searches`, call `research_query({ projectPath, section: "log" })`
    and scan every entry's `notes` field for a note that states or implies a
    kinship inferred from a shared surname, place, era or given name between
-   people that no record in the project links, hedged or flat. If one
+   people that no record in the project links, hedged or flat. The note
+   must name the relationship (brother, son, wife, parents, cousins,
+   relatives); one that says only that people share a dwelling or that
+   family structure is inferred, not stated, does not count. If one
    exists and `hypotheses`
    has no entry for that relationship, the one step this turn is
    `@plugin:hypothesis-tracking`, naming the people and the inferred
