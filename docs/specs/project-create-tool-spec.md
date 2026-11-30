@@ -237,10 +237,9 @@ A stub is linked by the relative's tree id, and its edge is cited to a
 **The 2026-09-29 rule is retired.** That ruling merged stubs into the create so
 they sat in `starting-tree.gedcomx.json` from the start. It was retired by lead
 ruling 2026-10-20, and the cost is accepted: a stub added after the create is
-absent from that baseline, so `treeEncodingCompletionWarnings` (the completion
-check's legacy arm, which reads claim-less summaries) counts it, and the
-relative it links to, as structure gained this session (`tree-diff.ts`,
-`personsWithNewStructure`), and that warning cannot fire for them. A `subjectPersonIds` PID is matched trimmed and case-insensitively, and the
+absent from that baseline, so `tree_diff` reports it, and the relative it links
+to, as structure gained this session (`personsWithNewStructure`), and Decision 7's
+import test does not read it as an import. A `subjectPersonIds` PID is matched trimmed and case-insensitively, and the
 requested id of a merged person names the same person.
 
 **A place left unstandardized is reported, never silent.** Once the fill has
@@ -267,8 +266,8 @@ keeps every FamilySearch-supplied value; only the warning is new.
 has them), `objective` and `title` as stored, `relatives` (each other person's `id`, `name`, and `relationship` to
 the subject — `spouse`; `father` / `mother` for a parent recorded Male / Female,
 `parent` when the sex is unknown; `child`, `sibling`, or `relative`), `subjectSources` (the subject's
-attached sources as `{id, title}`, exactly as `project_context`'s `attachedSources` lists them,
-the Family Tree source left out, and never trimmed: init-project lists them as `S<n>: <title>` at
+attached sources' titles, with no tree id, exactly as `project_context`'s `attachedSources` lists them,
+the Family Tree source left out, and never trimmed: init-project lists them by title, never by id, at
 the setup stop, which asks the researcher whether any is wrong), `counts` (`persons`,
 `relationships`, `sources`, `memorySources`), `memories` (the titles of the
 subject's memories that were and were not transcribed), `relativeSourcesSkipped`

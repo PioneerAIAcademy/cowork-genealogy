@@ -1,9 +1,9 @@
 {
-  "run_log": "v19_2026-10-21_13-41-52.json",
-  "annotator": "okeziepascal2@gmail.com",
+  "run_log": "v21_2026-11-30_12-33-56.json",
+  "annotator": "Francisbucci2@gmail.com",
   "corrections": [
     {
-      "test_id": "ut_init_project_011",
+      "test_id": "ut_init_project_q7b",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -11,7 +11,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_011",
+      "test_id": "ut_init_project_q7b",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -19,7 +19,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_011",
+      "test_id": "ut_init_project_q7b",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -27,7 +27,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_011",
+      "test_id": "ut_init_project_q7b",
       "dimension_source": "rubric",
       "dimension_name": "Stub & tree fidelity",
       "llm_score": 3,
@@ -35,7 +35,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_011",
+      "test_id": "ut_init_project_q7b",
       "dimension_source": "rubric",
       "dimension_name": "Project section seeding & schema validity",
       "llm_score": 3,
@@ -43,7 +43,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_011",
+      "test_id": "ut_init_project_q7b",
       "dimension_source": "rubric",
       "dimension_name": "Researcher profile",
       "llm_score": 3,
@@ -51,7 +51,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_011",
+      "test_id": "ut_init_project_q7b",
       "dimension_source": "rubric",
       "dimension_name": "Place standardization",
       "llm_score": 3,
@@ -59,15 +59,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_011",
-      "dimension_source": "rubric",
-      "dimension_name": "Known-holdings capture",
-      "llm_score": null,
-      "corrected_score": null,
-      "comment": null
-    },
-    {
-      "test_id": "ut_init_project_005",
+      "test_id": "ut_init_project_k8d",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -75,7 +67,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_005",
+      "test_id": "ut_init_project_k8d",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -83,7 +75,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_005",
+      "test_id": "ut_init_project_k8d",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -91,7 +83,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_005",
+      "test_id": "ut_init_project_k8d",
       "dimension_source": "rubric",
       "dimension_name": "Stub & tree fidelity",
       "llm_score": 3,
@@ -99,7 +91,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_005",
+      "test_id": "ut_init_project_k8d",
       "dimension_source": "rubric",
       "dimension_name": "Project section seeding & schema validity",
       "llm_score": 3,
@@ -107,7 +99,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_005",
+      "test_id": "ut_init_project_k8d",
       "dimension_source": "rubric",
       "dimension_name": "Researcher profile",
       "llm_score": 3,
@@ -115,7 +107,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_005",
+      "test_id": "ut_init_project_k8d",
       "dimension_source": "rubric",
       "dimension_name": "Place standardization",
       "llm_score": 3,
@@ -123,15 +115,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_005",
-      "dimension_source": "rubric",
-      "dimension_name": "Known-holdings capture",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_init_project_004",
+      "test_id": "ut_init_project_008",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -139,63 +123,55 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_004",
+      "test_id": "ut_init_project_008",
       "dimension_source": "base",
       "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "corrrect"
+    },
+    {
+      "test_id": "ut_init_project_008",
+      "dimension_source": "rubric",
+      "dimension_name": "Stub & tree fidelity",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_init_project_004",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": null,
-      "corrected_score": null,
-      "comment": null
-    },
-    {
-      "test_id": "ut_init_project_004",
-      "dimension_source": "rubric",
-      "dimension_name": "Stub & tree fidelity",
-      "llm_score": null,
-      "corrected_score": null,
-      "comment": null
-    },
-    {
-      "test_id": "ut_init_project_004",
+      "test_id": "ut_init_project_008",
       "dimension_source": "rubric",
       "dimension_name": "Project section seeding & schema validity",
-      "llm_score": null,
-      "corrected_score": null,
+      "llm_score": 3,
+      "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_init_project_004",
+      "test_id": "ut_init_project_008",
       "dimension_source": "rubric",
       "dimension_name": "Researcher profile",
-      "llm_score": null,
-      "corrected_score": null,
+      "llm_score": 3,
+      "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_init_project_004",
+      "test_id": "ut_init_project_008",
       "dimension_source": "rubric",
       "dimension_name": "Place standardization",
-      "llm_score": null,
-      "corrected_score": null,
+      "llm_score": 3,
+      "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_init_project_004",
-      "dimension_source": "rubric",
-      "dimension_name": "Known-holdings capture",
-      "llm_score": null,
-      "corrected_score": null,
+      "test_id": "ut_init_project_008",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_init_project_001",
+      "test_id": "ut_init_project_013",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -203,7 +179,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_001",
+      "test_id": "ut_init_project_013",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -211,7 +187,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_001",
+      "test_id": "ut_init_project_013",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -219,7 +195,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_001",
+      "test_id": "ut_init_project_013",
       "dimension_source": "rubric",
       "dimension_name": "Stub & tree fidelity",
       "llm_score": 3,
@@ -227,7 +203,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_001",
+      "test_id": "ut_init_project_013",
       "dimension_source": "rubric",
       "dimension_name": "Project section seeding & schema validity",
       "llm_score": 3,
@@ -235,7 +211,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_001",
+      "test_id": "ut_init_project_013",
       "dimension_source": "rubric",
       "dimension_name": "Researcher profile",
       "llm_score": 3,
@@ -243,7 +219,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_001",
+      "test_id": "ut_init_project_013",
       "dimension_source": "rubric",
       "dimension_name": "Place standardization",
       "llm_score": 3,
@@ -251,15 +227,55 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_001",
+      "test_id": "ut_init_project_014",
       "dimension_source": "rubric",
-      "dimension_name": "Known-holdings capture",
-      "llm_score": null,
-      "corrected_score": null,
+      "dimension_name": "Place standardization",
+      "llm_score": 3,
+      "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_init_project_010",
+      "test_id": "ut_init_project_014",
+      "dimension_source": "rubric",
+      "dimension_name": "Researcher profile",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_init_project_014",
+      "dimension_source": "rubric",
+      "dimension_name": "Project section seeding & schema validity",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_init_project_014",
+      "dimension_source": "rubric",
+      "dimension_name": "Stub & tree fidelity",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_init_project_014",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_init_project_014",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_init_project_014",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -267,7 +283,15 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_010",
+      "test_id": "ut_init_project_j4n",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_init_project_j4n",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -275,7 +299,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_010",
+      "test_id": "ut_init_project_j4n",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -283,7 +307,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_010",
+      "test_id": "ut_init_project_j4n",
       "dimension_source": "rubric",
       "dimension_name": "Stub & tree fidelity",
       "llm_score": 3,
@@ -291,7 +315,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_010",
+      "test_id": "ut_init_project_j4n",
       "dimension_source": "rubric",
       "dimension_name": "Project section seeding & schema validity",
       "llm_score": 3,
@@ -299,7 +323,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_010",
+      "test_id": "ut_init_project_j4n",
       "dimension_source": "rubric",
       "dimension_name": "Researcher profile",
       "llm_score": 3,
@@ -307,19 +331,11 @@
       "comment": null
     },
     {
-      "test_id": "ut_init_project_010",
+      "test_id": "ut_init_project_j4n",
       "dimension_source": "rubric",
       "dimension_name": "Place standardization",
       "llm_score": 3,
       "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_init_project_010",
-      "dimension_source": "rubric",
-      "dimension_name": "Known-holdings capture",
-      "llm_score": null,
-      "corrected_score": null,
       "comment": null
     }
   ]
