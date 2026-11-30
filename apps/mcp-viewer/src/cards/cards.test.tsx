@@ -5,7 +5,7 @@ import { leftoverIds } from '../rules/id-check'
 import { cardView } from './kit/view'
 import { CARDS, cardFor, cardKind } from './registry'
 import { SearchCard } from './SearchCard'
-import { COMPOUND_DOC, FLYNN_DOC, FLYNN_PARENT_CONFLICT, FLYNN_WITH_STATED_CONFLICT, MCANDREW_DOC, status } from './test-views'
+import { COMPOUND_DOC, FLYNN_DOC, FLYNN_PARENT_CONFLICT, FLYNN_WITH_HYPOTHESES, FLYNN_WITH_STATED_CONFLICT, MCANDREW_DOC, RETIRED_SOURCE, status } from './test-views'
 
 afterEach(cleanup)
 
@@ -198,6 +198,95 @@ describe('the link card', () => {
     const doc = COMPOUND_DOC()
     doc.research!.person_evidence = []
     expect(drawn(doc, { show: 'link' }).text).toContain('No records linked yet.')
+  })
+})
+
+describe('the hypothesis card', () => {
+  const rows = (container: HTMLElement) => [...container.querySelectorAll('.people li')].map((li) => li.textContent)
+
+  it('active, supported and ruled out each read in words; the ruled-out one gives its reason', () => {
+    const card = drawn(FLYNN_WITH_HYPOTHESES(), { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.title).toBe('Sorting out the competing identities')
+    expect(rows(card.container)).toEqual([
+      'Patrick Flynn was the son of Thomas Flynn. (active): Supported by 2 records, contradicted by 1 record.',
+      'Patrick Flynn was the son of Timothy Flynn. (supported): Supported by 1 record, contradicted by 0 records.',
+      'Patrick Flynn was the son of Michael Flynn.Michael Flynn died before Patrick was born.'
+    ])
+    expect(card.text).toContain('Still standing')
+    expect(card.text).toContain('Ruled out')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('counts records, not assertions, and leaves out a superseded or missing assertion', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    // h_002 cites two assertions from one record: "1 record". h_001 also cites a retired one and an unknown id.
+    expect(card.text).toContain('Supported by 1 record, contradicted by 0 records')
+    expect(card.text).toContain('Supported by 2 records')
+    expect(doc.research!.hypotheses![0].supporting_assertion_ids).toContain('a_090')
+    expect(doc.research!.assertions!.find((a) => a.source_id === RETIRED_SOURCE)).toBeTruthy()
+    // Drop the live record a_006: only the retired and unknown ids remain beyond src_001, so 1 record.
+    doc.research!.hypotheses![0].supporting_assertion_ids = ['a_090', 'a_999']
+    cleanup()
+    expect(drawn(doc, { show: 'hypothesis', questionId: 'q_002' }).text).toContain('Supported by 0 records, contradicted by 1 record')
+  })
+
+  it('groups by status: a stale ruled_out flag on an active hypothesis still draws as standing', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    doc.research!.hypotheses![0].ruled_out = true
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(rows(card.container)[0]).toContain('(active)')
+  })
+
+  it('names three hypotheses per point and counts the rest', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    const standing = doc.research!.hypotheses![0]
+    doc.research!.hypotheses!.push(
+      ...[4, 5, 6].map((n) => ({ ...standing, id: `h_00${n}`, claim: `Claim number ${n}.` }))
+    )
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.text).toContain('2 more in the case file.')
+    expect(card.text).not.toContain('Claim number 6.')
+  })
+
+  it('competing parents with no hypotheses: one flat list, never paired', () => {
+    const doc = FLYNN_DOC()
+    doc.research!.hypotheses = []
+    doc.derived!.questions = [
+      status('q_001', 'critiqued'),
+      status('q_002', 'evidence-gathered', { competingParentSets: [{ personId: 'I1', parentIds: ['I2', 'I3', 'I4'] }] })
+    ]
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.text).toContain('has 3 parents in the tree:')
+    expect(rows(card.container)).toHaveLength(3)
+    expect(card.text).not.toContain('No competing identities')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('competing parents with one hypothesis shows both points', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    doc.research!.hypotheses = doc.research!.hypotheses!.slice(0, 1)
+    doc.derived!.questions = [
+      status('q_001', 'critiqued'),
+      status('q_002', 'evidence-gathered', { competingParentSets: [{ personId: 'I1', parentIds: ['I2', 'I3', 'I4'] }] })
+    ]
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.text).toContain('Still standing')
+    expect(card.text).toContain('Competing parents in the tree')
+  })
+
+  it('a question with neither says so in one line', () => {
+    const doc = FLYNN_DOC()
+    doc.research!.hypotheses = []
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.text).toContain('No competing identities set out for this question yet.')
+    expect(card.text).not.toContain('Still standing')
+  })
+
+  it('names the next step in words', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    doc.derived!.questions = [status('q_001', 'critiqued'), status('q_002', 'evidence-gathered', { nextStep: 'hypothesis-tracking: q_002' })]
+    expect(drawn(doc, { show: 'hypothesis', questionId: 'q_002' }).text).toContain('Weigh the competing sets of parents.')
   })
 })
 
