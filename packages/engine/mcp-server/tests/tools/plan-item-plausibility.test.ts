@@ -317,6 +317,36 @@ describe("planWindowFlag — US federal census years the plan leaves out", () =>
     expect(msg?.match(/no item covers ([\d, ]+) —/)?.[1]).toBe("1910");
   });
 
+  it("counts a census year another question's plan already searched (the flynn-first-plan-surveyed shape)", () => {
+    // q_002's pl_001 searched the 1850 census on three sites; q_001's new plan
+    // starts at 1860. Asking q_001 for 1850 again would re-plan a done search.
+    const SCHUYLKILL = { jurisdiction: "Schuylkill County, Pennsylvania" };
+    const done = censusPlan(
+      ["pli_001", "pli_002", "pli_003"].map((id) => item("census", "1850", { ...SCHUYLKILL, id, status: "completed" })),
+      { question_id: "q_002", status: "completed" },
+    );
+    const q001 = censusPlan(
+      [...["1860", "1870", "1880", "1900"].map((y) => item("census", y, SCHUYLKILL)), item("death_record", "1908", SCHUYLKILL)],
+      { id: "pl_002" },
+    );
+    expect(planWindowFlag(q("1845-1908"), [done, q001])).toBeNull();
+    expect(planWindowFlag(q("1845-1908"), [q001])).toMatch(/no item covers 1850 —/);
+  });
+
+  it("counts only a completed item on another question's live plan", () => {
+    const q001 = censusPlan([item("census", "1860-1880"), item("census", "1900")], { id: "pl_009" });
+    for (const [status, planStatus] of [["planned", "active"], ["skipped", "active"], ["in_progress", "active"], ["completed", "superseded"]]) {
+      const other = censusPlan([item("census", "1850", { status })], { question_id: "q_002", status: planStatus });
+      expect(planWindowFlag(q("1845-1908"), [other, q001]), `${status}/${planStatus}`).toMatch(/no item covers 1850 —/);
+    }
+  });
+
+  it("never lets another question's search silence its span note", () => {
+    const other = censusPlan([item("census", "1850-1950", { status: "completed" })], { question_id: "q_002" });
+    expect(planWindowFlag(q("1845-1908"), [other, censusPlan([item("census", "1850"), item("census", "1860")])]))
+      .toMatch(/53 of its 64 years/);
+  });
+
   it("does not act on a plan whose only US federal census item is skipped", () => {
     expect(planWindowFlag(q("1852-1952"), [censusPlan([
       item("census", "1900", { status: "skipped" }), item("vital_record", "1852-1952"),
