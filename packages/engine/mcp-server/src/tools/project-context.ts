@@ -23,7 +23,7 @@ import { isNationalCollectionTitle, localityNationalCountry } from "../utils/col
 import { collectionAvailability, type CollectionAvailability } from "../utils/collection-availability.js";
 import { readBuildInfo } from "../utils/build-info.js";
 import { isLiveAssertion } from "../utils/assertion-liveness.js";
-import { preferredName } from "../utils/name-helpers.js";
+import { preferredDisplayName, preferredName } from "../utils/name-helpers.js";
 import { treePidOfArk } from "../utils/ark.js";
 import { levenshteinDistance, normalizeString } from "../utils/string-similarity.js";
 import { lookupNameFamily } from "../utils/name-variants.js";
@@ -49,6 +49,24 @@ import { stepSpawn, type StepSpawn } from "../utils/step-spawn.js";
 import { historicalContextSpawn, type HistoricalContextSpawn } from "../utils/historical-context-spawn.js";
 
 const QUESTION_TRUNCATE_AT = 140;
+
+export const BOUNDED_REQUEST_RULE =
+  "For the research router only; an agent it spawned ignores this and does its own task. A researcher " +
+  "message asking for one thing (one record such as a birth, marriage, death or census entry, or when or " +
+  "where one event happened; a person's children or siblings, or whether they are complete; a " +
+  "transcription; a letter; a review of attached sources) is a bounded request. A message that asks to " +
+  "research something else instead of the project's current question is not one: it is a different question " +
+  "(research/SKILL.md, \"A genuinely different question\"). A bounded request's owning agent runs in " +
+  "this turn, after init-project when there is no project yet, and the turn never runs question-selection. " +
+  "A bounded request that asks for more than one thing runs only the first one's agent this turn and names " +
+  "the rest. For a record, or for a person's children or siblings, that agent is search-records, and its turn ends " +
+  "on search-records' \"Continue with …?\" offer. For a review of attached sources that agent is " +
+  "source-evaluation, which reads them: the router reads none of them itself, and its turn ends on that " +
+  "review and an offer of the next step. A requested record that " +
+  "attachedSources already lists is not searched for: read it with person_read and name it. A children or " +
+  "siblings ask starts from what is attached: the brief tells search-records to read each census attached to " +
+  "the person with record_read before any search (tree_query gives each source's url, which record_read takes " +
+  "as recordId) and to name the household each shows.";
 
 /** The closed set of lists `include` may name. A list, not `includeX` booleans,
  *  because the conclusion tree (#3032) adds to it (lead, 2026-11-09).
@@ -392,9 +410,11 @@ export type ProjectContextResult =
       /** The first subject as a search agent's `subject:` block: names (a doubted
        *  given name as its searchAs), birth, death and up to two parents. */
       subject?: Record<string, unknown>;
+      /** BOUNDED_REQUEST_RULE: the router's rule for a researcher message that asks for one thing. */
+      boundedRequest: string;
       /** The first subject's sources attached on FamilySearch when the project was
        *  made, as project_create stored them in the tree. */
-      attachedSources?: { id: string; title: string }[];
+      attachedSources?: string[];
       /** research.researcher_profile.narration_guidance verbatim. Every
        *  agent's Narration line reads it, and no other tool returns it (#3836). */
       narrationGuidance?: string;
@@ -457,22 +477,11 @@ export type ProjectContextResult =
   // `reason: "no_project"` marks the one ok:false that is an answer rather than
   // a failure (project_context runs with no project). Optional field on the existing arm, NOT a
   // third arm — every `if (!r.ok) r.errors…` keeps narrowing as it does today.
-  | { ok: false; errors: string[]; reason?: "no_project"; buildId: string };
+  | { ok: false; errors: string[]; reason?: "no_project"; boundedRequest?: string; buildId: string };
 
 function truncateQuestion(text: string): string {
   if (text.length <= QUESTION_TRUNCATE_AT) return text;
   return `${text.slice(0, QUESTION_TRUNCATE_AT - 1)}…`;
-}
-
-/** Preferred names entry (first entry when none is flagged) as "given surname". */
-export function preferredDisplayName(person: any): string | null {
-  const names = Array.isArray(person?.names) ? person.names.filter((n: any) => n && typeof n === "object") : [];
-  const preferred = preferredName(names);
-  if (preferred === undefined) return null;
-  const parts = [preferred.given, preferred.surname].filter(
-    (p: unknown): p is string => typeof p === "string" && p.trim() !== "",
-  );
-  return parts.length > 0 ? parts.join(" ") : null;
 }
 
 export async function projectContext(input: ProjectContextInput, principal: Principal): Promise<ProjectContextResult> {
@@ -507,7 +516,7 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     // before answering must not surface a path error to a user who simply is
     // not in a project.
     if (e instanceof NoProjectError) {
-      return { ok: false, reason: "no_project" as const, errors: [NO_PROJECT_MESSAGE_CONTEXT], buildId };
+      return { ok: false, reason: "no_project" as const, errors: [NO_PROJECT_MESSAGE_CONTEXT], boundedRequest: BOUNDED_REQUEST_RULE, buildId };
     }
     return { ok: false, errors: [e instanceof Error ? e.message : String(e)], buildId };
   }
@@ -689,13 +698,14 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       .filter((q: any) => q && typeof q === "object" && typeof q.id === "string")
       .map((q: any) => [q.id, q]),
   );
-  const questionStatuses = questionStates(research, tree, attachedBirthPairs).map((status) => {
+  const shownNames = new Map(persons.map((p) => [p.id, p.name ?? null]));
+  const questionStatuses = questionStates(research, tree, attachedBirthPairs, shownNames).map((status) => {
     const { id, ...rest } = status;
     const searches =
       typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep)
         ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
         : [];
-    const spawn = stepSpawn(input.projectPath, research, status);
+    const spawn = stepSpawn(input.projectPath, research, status, tree, attachedBirthPairs.get(id) ?? []);
     return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, ...(spawn ? { spawn } : {}) }, [
       "nextStep",
     ]) as ProjectContextQuestionStatus;
@@ -757,6 +767,7 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     buildId,
     projectStatus,
     objective,
+    boundedRequest: BOUNDED_REQUEST_RULE,
     subjectPersonIds: (Array.isArray(research?.project?.subject_person_ids) ? research.project.subject_person_ids : []).filter(
       (id: unknown): id is string => typeof id === "string",
     ),
@@ -930,8 +941,9 @@ export const projectContextSchema = {
     "which keeps them with one extraction_append({ projectPath, attachWaitingPages: true, " +
     "pageReadings }). " +
     "subject is the first subject as a search agent's subject: block, a doubted given name already " +
-    "searched as its searchAs; attachedSources [{id, title}] are that subject's sources attached on " +
-    "FamilySearch when the project was made. subjectPersonIds are the project's subject " +
+    "searched as its searchAs; attachedSources are the titles of that subject's sources attached on " +
+    "FamilySearch when the project was made. boundedRequest, on this answer and on a no_project one, is " +
+    "the rule for routing a researcher message that asks for one thing. subjectPersonIds are the project's subject " +
     "persons (research.project.subject_person_ids). narrationGuidance is " +
     "researcher_profile.narration_guidance verbatim: the narration " +
     "style every skill applies; subscriptions is researcher_profile.subscriptions. " +

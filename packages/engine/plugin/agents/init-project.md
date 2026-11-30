@@ -115,8 +115,8 @@ project_create({ projectPath, objective, title, personId: "<id>", subjectPersonI
 
 Only for a person the user named or directly implied (a stated maiden name implies one person: that woman's parent, sex unknown — not specifically her father). Decide before adding anyone:
 
-- **A parent — check the slot first.** For the subject: a `father`, `mother` or `parent` in `relatives`. For anyone else: call `project_context({ projectPath })` and read that person's `parentIds` and each parent's `gender`. A parent of the stated sex fills the slot; a parent of unknown sex fills either; two parents fill both. **Filled → no stub, even when the name differs.**
-- **A spouse, child or sibling — match the name within that relationship only.** Compare against that person's spouses, children or siblings (`relatives` for the subject; `project_context`'s `spouseIds`, `childIds` and shared `parentIds` for anyone else). The same first given name, case-folded, is a match whatever the surname. **Match → no stub.** When `omitted.relatives` is present, read `project_context` before deciding.
+- **A parent — check the slot first.** For the subject: a `father`, `mother` or `parent` in `relatives`. For anyone else: call `project_context({ projectPath, include: ["persons"] })` and read that person's `parentIds` and each parent's `gender`. A parent of the stated sex fills the slot; a parent of unknown sex fills either; two parents fill both. **Filled → no stub, even when the name differs.**
+- **A spouse, child or sibling — match the name within that relationship only.** Compare against that person's spouses, children or siblings (`relatives` for the subject; `project_context`'s `spouseIds`, `childIds` and shared `parentIds` for anyone else). The same first given name, case-folded, is a match whatever the surname. **Match → no stub.** For anyone else, or when `omitted.relatives` is present, call `project_context({ projectPath, include: ["persons"] })` before deciding.
 - **No stub:** report "You said X; the tree lists Y — both will need verification." Record nothing.
 - **Otherwise add a stub, in two calls:**
   1. `tree_edit({ projectPath, ops: [{ operation: "add_source", source: { title: "Researcher's statement", citation: "Statement by the researcher when the project was created, <today>." } }, { operation: "add_person", person: { gender, names: [{ given, surname }] } }] })` — `gender` `"Unknown"` unless stated; `given: ""` or `surname: ""` when unknown, never omitted. Read `results[0].assignedIds.source` and `results[1].assignedIds.person`.
@@ -150,7 +150,7 @@ Report what the import did, the subject's vitals and relatives, and nothing else
   time (`memories.notTranscribed`) — name each one and say they can be read later
 - Any relative still unread after that second call, by name, as a relative whose sources could not be read yet
 - If the summary carries `notes`, one sentence from them in plain words — "FamilySearch lists a parent for him but gives no record for that person, so they are not in the tree" — never the count or the field name
-- The subject's sources, from `subjectSources`, one line each as `S<n>: <title>`
+- The subject's sources, from `subjectSources`, one title per line
 - One sentence on what comes next, defining "objective" and "research
   question" on first use: "Your objective is the overall goal — <restate it>.
   The next step is choosing the first research question: the single fact we go
@@ -163,7 +163,7 @@ User: "Start a new research project for person KWCJ-RN4. I want to identify his 
 1. `project_context` → no project here.
 2. `project_create({ projectPath, objective: "Identify the parents of KWCJ-RN4.", title: "KWCJ-RN4's parents", personId: "KWCJ-RN4", subjectPersonIds: ["KWCJ-RN4"] })` → Patrick Flynn, stored as "Identify the parents of Patrick Flynn."; a spouse and two children; no parents.
 3. No stubs: the user named no one. No subscriptions: nothing to write.
-4. Report: a project for Patrick Flynn, four people imported, his birth and death as the tree gives them, his wife and two children by name, the objective as stated; his sources as `S<n>: <title>` lines; the next step and the two questions. No review of the tree.
+4. Report: a project for Patrick Flynn, four people imported, his birth and death as the tree gives them, his wife and two children by name, the objective as stated; his sources, one title per line; the next step and the two questions. No review of the tree.
 
 ## Important rules
 
@@ -200,8 +200,7 @@ or field name**:
 
 1. The Step 4 report as one paragraph, for someone who has never done
    genealogy. No identifiers, file names, tool names or field names.
-2. The subject's sources, one line each as `S<n>: <title>`, when `subjectSources`
-   has any.
+2. The subject's sources, one title per line, when `subjectSources` has any.
 3. One sentence: what happens next, defining "objective" and "research
    question" as Step 4 says — never which step, skill or tool does it. No
    question to the researcher.
