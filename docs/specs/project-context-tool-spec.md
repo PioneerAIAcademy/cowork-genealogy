@@ -779,7 +779,9 @@ the project's current question is not one: it is a different question, which
 `research/SKILL.md` handles under "A genuinely different question" (offer to wrap the
 current one up). Without that sentence the when-or-where example took "I want to find
 out where Patrick Flynn is buried instead", on a project with a question in progress,
-for a record ask and ran search-records (`ut_research_dq1`, 2026-11-27). Its owning agent runs in the
+for a record ask and ran search-records (`ut_research_dq1`, 2026-11-27). The sentence leads, before the
+examples, with that message as its own example: placed after them, the Sonnet 5.5 router still took it
+for a when-or-where ask in 2 of 3 runs (2026-11-30). Its owning agent runs in the
 same turn, after init-project in a folder with no project, and that turn never runs
 question-selection. A bounded request that asks for more than one thing runs only the
 first one's agent and names the rest, as `research/SKILL.md` says. For a record, or
