@@ -21,12 +21,14 @@ vi.mock("../../src/utils/fs-image-fetch.js", async (importOriginal) => {
   return { ...actual, fetchFsImageBytes: fetchFsImageBytesMock };
 });
 
-// The image-group place lookup asks FamilySearch over the stubbed fetch; it is
-// stubbed itself so it never takes an OpenRouter response. No place by default.
-const imageGroupPlaceMock = vi.hoisted(() => vi.fn());
+// The image-group lookup (the page's image name and its place) asks FamilySearch
+// over the stubbed fetch; it is stubbed itself so it never takes an OpenRouter
+// response. No name and no place by default.
+const imageGroupLookupMock = vi.hoisted(() => vi.fn());
+const imageNameMock = vi.hoisted(() => vi.fn());
 vi.mock("../../src/utils/image-group.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/utils/image-group.js")>();
-  return { ...actual, imageGroupPlace: imageGroupPlaceMock };
+  return { ...actual, imageGroupLookup: imageGroupLookupMock, imageName: imageNameMock };
 });
 
 // A transparent spy on runOcr (issue #3996's connector time-budget tests):
@@ -156,8 +158,10 @@ beforeEach(() => {
     contentType: "image/jpeg",
     sizeBytes: 3,
   });
-  imageGroupPlaceMock.mockReset();
-  imageGroupPlaceMock.mockResolvedValue(null);
+  imageGroupLookupMock.mockReset();
+  imageGroupLookupMock.mockResolvedValue({ imageId: null, place: null });
+  imageNameMock.mockReset();
+  imageNameMock.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -1553,15 +1557,15 @@ describe("imageTranscribeTool — staging producer (#2489 via #2048)", () => {
     const result = await transcribe({ imageId: "004884748_02613" }, LOCAL);
     expect(result.staged).toBeUndefined();
     expect(result.digest).toBeUndefined();
-    expect(imageGroupPlaceMock, "no staged page, so no place to look up").not.toHaveBeenCalled();
+    expect(imageGroupLookupMock, "no staged page, so no place to look up").not.toHaveBeenCalled();
   });
 
   it("saves a FamilySearch page's image-group place on the staged source, and keeps it out of the query", async () => {
-    imageGroupPlaceMock.mockResolvedValue("Trumbull, Ohio, United States");
+    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Trumbull, Ohio, United States" });
     mockOpenRouterOk("Deed of sale");
     mockOpenRouterOk("NOT FOUND"); // the found check for lookingFor
     const result = await transcribe({ imageId: "004884748_02613", projectPath: dir, lookingFor: "Mays" }, LOCAL);
-    expect(imageGroupPlaceMock).toHaveBeenCalledWith({ imageId: "004884748_02613", ark: undefined }, LOCAL);
+    expect(imageGroupLookupMock).toHaveBeenCalledWith({ imageId: "004884748_02613", ark: undefined }, LOCAL);
     const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
     expect(envelope.payload.results[0].source).toEqual({
       imageId: "004884748_02613",
@@ -1571,13 +1575,13 @@ describe("imageTranscribeTool — staging producer (#2489 via #2048)", () => {
   });
 
   it("looks up an ark's image-group place by the ark it read", async () => {
-    imageGroupPlaceMock.mockResolvedValue("Trumbull, Ohio, United States");
+    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Trumbull, Ohio, United States" });
     mockOpenRouterOk("Deed of sale");
     const result = await transcribe(
       { imageArk: "https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3P?i=4&cc=1", projectPath: dir },
       LOCAL,
     );
-    expect(imageGroupPlaceMock).toHaveBeenCalledWith(
+    expect(imageGroupLookupMock).toHaveBeenCalledWith(
       { imageId: undefined, ark: "https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3P?i=4&cc=1" },
       LOCAL,
     );
@@ -1589,14 +1593,14 @@ describe("imageTranscribeTool — staging producer (#2489 via #2048)", () => {
     // The lookup settles when the OCR request goes out, or after a second.
     let settledBy: string | undefined;
     let release: (by: string) => void = () => {};
-    imageGroupPlaceMock.mockImplementation(
+    imageGroupLookupMock.mockImplementation(
       () =>
-        new Promise<string>((resolve) => {
+        new Promise<{ imageId: null; place: string }>((resolve) => {
           const timer = setTimeout(() => release("the timer"), 1_000);
           release = (by) => {
             clearTimeout(timer);
             settledBy ??= by;
-            resolve("Trumbull, Ohio, United States");
+            resolve({ imageId: null, place: "Trumbull, Ohio, United States" });
           };
         }),
     );
@@ -1619,13 +1623,13 @@ describe("imageTranscribeTool — staging producer (#2489 via #2048)", () => {
   it("stages no place when the lookup finds none", async () => {
     mockOpenRouterOk("Deed of sale");
     const result = await transcribe({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect(imageGroupPlaceMock).toHaveBeenCalledTimes(1);
+    expect(imageGroupLookupMock).toHaveBeenCalledTimes(1);
     const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
     expect(envelope.payload.results[0].source).toEqual({ imageId: "004884748_02613" });
   });
 
   it("looks up no place for an uploaded file or a memory", async () => {
-    imageGroupPlaceMock.mockResolvedValue("Trumbull, Ohio, United States");
+    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Trumbull, Ohio, United States" });
     await writeFile(join(dir, "uploads", "scan.jpg"), JPEG);
     mockOpenRouterOk("an upload");
     const upload = await transcribe({ file: "uploads/scan.jpg", projectPath: dir }, LOCAL);
@@ -1634,7 +1638,7 @@ describe("imageTranscribeTool — staging producer (#2489 via #2048)", () => {
       { memoryArtifactUrl: "https://sg30p0.familysearch.org/ark:/61903/3:1:ABCD/v2/12345/dist.jpg?ctx=x", projectPath: dir },
       LOCAL,
     );
-    expect(imageGroupPlaceMock).not.toHaveBeenCalled();
+    expect(imageGroupLookupMock).not.toHaveBeenCalled();
     for (const r of [upload, memory]) {
       const envelope = JSON.parse(await readFile(join(dir, r.staged!.resultsRef), "utf8"));
       expect(envelope.payload.results[0].source).not.toHaveProperty("place");
@@ -1786,8 +1790,10 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
       LOCAL,
     );
     if ("ok" in staged || "ok" in inline) throw new Error("unexpected no-project answer");
-    expect(Object.keys(staged).sort()).toEqual(["digest", "found", "imageRef", "logId", "readingNote", "staged", "viewerUrl"]);
-    expect(Object.keys(inline).sort()).toEqual(["found", "transcription", "viewerUrl"]);
+    expect(Object.keys(staged).sort()).toEqual(["digest", "found", "imageId", "imageRef", "logId", "readingNote", "staged", "viewerUrl"]);
+    expect(Object.keys(inline).sort()).toEqual(["found", "imageId", "transcription", "viewerUrl"]);
+    expect(staged.imageId).toBe("004884748_02613");
+    expect(inline.imageId).toBe("004884748_02613");
   });
 
   it("cuts a no-project page over the bound at a line boundary, saying so, keeping found and setting no truncated", async () => {
@@ -2275,11 +2281,11 @@ describe("imageTranscribeMcpTool — a page the project already read is not read
   });
 
   it("keeps the place the first read looked up, without asking again", async () => {
-    imageGroupPlaceMock.mockResolvedValue("Trumbull, Ohio, United States");
+    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Trumbull, Ohio, United States" });
     mockOpenRouterOk("a whole page");
     await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
     const second = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    expect(imageGroupPlaceMock).toHaveBeenCalledTimes(1);
+    expect(imageGroupLookupMock).toHaveBeenCalledTimes(1);
     expect((await stored(second.logId!)).source.place).toBe("Trumbull, Ohio, United States");
   });
 
@@ -2359,5 +2365,73 @@ describe("imageTranscribeMcpTool — a page the project already read is not read
     const replaced = await imageTranscribeMcpTool({ file: "uploads/will.jpg", projectPath: dir }, LOCAL);
     expect(replaced).not.toHaveProperty("reusedFrom");
     expect(runOcrSpy).toHaveBeenCalledTimes(2);
+  });
+});
+
+// Issue #4677: the answer names the page read, at the top level, so the page
+// before or after it can be read by that name plus or minus 1. `metadata` never
+// crosses the MCP boundary (`compactImageTranscribeAnswer`), so it cannot carry it.
+describe("imageTranscribeMcpTool — names the page read (#4677)", () => {
+  let dir: string;
+  const ARK = "ark:/61903/3:1:33SQ-GRNT-CQ2";
+  beforeEach(async () => {
+    dir = await makeProject();
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("returns an ark read's image name at the top level, from the one lookup", async () => {
+    imageGroupLookupMock.mockResolvedValue({ imageId: "004971593_00933", place: "Kentucky, United States" });
+    mockOpenRouterOk("Sheet 15A");
+    const answer = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
+    expect(answer.imageId).toBe("004971593_00933");
+    expect(answer).not.toHaveProperty("metadata");
+    expect(imageGroupLookupMock).toHaveBeenCalledTimes(1);
+    expect(imageNameMock).not.toHaveBeenCalled();
+  });
+
+  it("returns an imageId read's own id, whatever the lookup gives", async () => {
+    mockOpenRouterOk("Sheet 15B");
+    const answer = await imageTranscribeMcpTool({ imageId: "004971593_00934", projectPath: dir }, LOCAL);
+    expect(answer.imageId).toBe("004971593_00934");
+  });
+
+  it("gives no imageId when the ark's lookup names no image, and still stages the place", async () => {
+    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Kentucky, United States" });
+    mockOpenRouterOk("Sheet 15A");
+    const answer = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
+    expect(answer).not.toHaveProperty("imageId");
+    expect(answer.staged).toBeTruthy();
+  });
+
+  it("names the page on a reused read, asking for the name alone", async () => {
+    imageGroupLookupMock.mockResolvedValue({ imageId: "004971593_00933", place: "Kentucky, United States" });
+    imageNameMock.mockResolvedValue("004971593_00933");
+    mockOpenRouterOk("Sheet 15A");
+    await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
+    const again = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
+    expect(again.reusedFrom).toBeTruthy();
+    expect(again.imageId).toBe("004971593_00933");
+    expect(imageGroupLookupMock).toHaveBeenCalledTimes(1);
+    expect(imageNameMock).toHaveBeenCalledWith({ ark: ARK }, LOCAL);
+  });
+
+  it("still answers a reused read when its name lookup throws, a spent budget included", async () => {
+    mockOpenRouterOk("Sheet 15A");
+    await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
+    imageNameMock.mockRejectedValue(new Error("FamilySearch request budget spent"));
+    const again = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
+    expect(again.reusedFrom).toBeTruthy();
+    expect(again).not.toHaveProperty("imageId");
+  });
+
+  it("names no page for an uploaded file, and looks nothing up", async () => {
+    await writeFile(join(dir, "uploads", "scan.jpg"), JPEG);
+    mockOpenRouterOk("an upload");
+    const upload = await imageTranscribeMcpTool({ file: "uploads/scan.jpg", projectPath: dir }, LOCAL);
+    expect(upload).not.toHaveProperty("imageId");
+    expect(imageGroupLookupMock).not.toHaveBeenCalled();
+    expect(imageNameMock).not.toHaveBeenCalled();
   });
 });

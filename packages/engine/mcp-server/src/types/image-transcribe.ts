@@ -50,6 +50,12 @@ export interface ImageTranscribeToolResponse {
    *  only when staging failed; inline, it is cut at
    *  `INLINE_TRANSCRIPTION_MAX_CHARS` and `truncationNotice` says so. */
   transcription?: string;
+  /** The FamilySearch image read, as `<film>_<image number>` ("004971593_00933"),
+   *  so the page before or after it is that image number minus or plus 1. An
+   *  `imageId` input is returned as given; an `ark` read in a project gives the
+   *  name its resolver answers, absent when that lookup gives none. Never present
+   *  for a `file` or a memory (issue #4677). */
+  imageId?: string;
   /** FamilySearch viewer URL for the image that was transcribed. Present for
    *  imageId and ark inputs; absent for file and memoryArtifactUrl (issue #2854). */
   viewerUrl?: string;
