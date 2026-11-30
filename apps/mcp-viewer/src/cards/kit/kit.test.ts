@@ -72,6 +72,16 @@ describe("the question's links", () => {
     research.namesakes = [namesake('I9'), namesake('I7')]
     expect(ruledOut(research, 'q_002', questionLinks(research, 'q_002'))).toEqual({ rejected: 1, namesakes: 1 })
   })
+
+  it('with no question, counts no namesakes from searches — the link card shows no links (#4582)', () => {
+    // The no-question search card shows the whole log, but ruledOut must not: with no
+    // question it shows no links, so sweeping every search's namesakes in would miscount.
+    const research = {
+      log: [{ id: 'log_001', plan_item_id: null, tool: 'record_search', outcome: 'negative', external_site: null }],
+      namesakes: [{ id: 'ns_001', person_id: 'I9', name: 'X', place: 'Y', record_ids: [], log_entry_ids: ['log_001'], created: '2026-11-16' }]
+    } as unknown as ResearchDocument
+    expect(ruledOut(research, undefined, [])).toEqual({ rejected: 0, namesakes: 0 })
+  })
 })
 
 describe('latest', () => {
