@@ -35,8 +35,10 @@ import {
 import {
   CHRISTENING_LIKE_TYPES,
   DAYS_IN_YEARS,
+  birthReadExclusions,
   birthReading,
   datedFacts,
+  personHasDatedBirth,
   deathReading,
   type GenerousRange,
 } from "../utils/impossible-date-range.js";
@@ -57,7 +59,6 @@ import {
   isPerfectStandardDate,
   latestDayOfPersonFacts,
   latestDayOfSelfFacts,
-  latestYearOfChildFacts,
   latestYearOfPersonFacts,
   latestYearOfSelfFacts,
   latestYearOfFacts,
@@ -392,7 +393,7 @@ export function hasEventBeforeBirth(mob: Mob, days: number): boolean {
   // than 2 years after the birth, so a late christening is ordinary, and one
   // 18+ years late raises `hasLateChristening18` instead. With no dated Birth
   // the christening stays in, as the birth's proxy.
-  const ignore = hasDatedBirth(mob) ? CHRISTENING_LIKE_TYPES : null;
+  const ignore = personHasDatedBirth(mob.getPerson()) ? CHRISTENING_LIKE_TYPES : null;
   const latestBirthRead = latestDayOfSelfFacts(mob, BIRTHLIKE_FACT_TYPES, ignore, 0, "min");
   const earliestEventRead = earliestDayOfSelfFacts(mob, null, null, 0, "max");
   if (latestBirthRead === null || earliestEventRead === null) return false;
@@ -568,15 +569,54 @@ export function hasEarlyMarriage(mob: Mob, years: number): boolean {
 }
 
 /**
+ * The latest year a person's birth is read from: their birth-like facts, less
+ * the christening-like ones when they have a Birth with a latest day
+ * (`birthReadExclusions`; an open-ended `Aft 1800` Birth leaves the christening
+ * as the only latest bound, so it stays).
+ *
+ * KNOWING DIVERGENCE FROM THE JAVA PORT — do not "restore" the Java math.
+ * Java takes the latest year across every child's whole birth-like family, so a
+ * child born 1818 and baptised 1850 reads as born 1850. That stretched one
+ * family's children to "40 or more years" and raised `childBirthRange40` three
+ * times on a tester's family (issue #4937), and the same read inflates every
+ * check that takes a child's latest birth. It is the rule `hasEventBeforeBirth`
+ * applies to the person's own birth (issue #4287), applied per child: a child's
+ * christening is set aside only when THAT child has a dated Birth, so a child
+ * known only from a baptism still counts, by the baptism. The similar-person
+ * reads compare two persons, so there both must have a Birth
+ * (`pairBirthReadExclusions`). Every read of a child's latest birth goes
+ * through here or `birthReadExclusions`
+ * (`latestChildBirthToBirth`, `childBirthLikeRange`,
+ * `latestChildBirthToMarriage`, `latestBiologicalChildBirthToBirth`,
+ * `childWithLatestBirthRead`, `childMarriageToMarriage`, and the similar-person
+ * reads in `utils/date-comparison.ts`). Reads of an EARLIEST birth are
+ * unchanged: a christening after the birth cannot move the earliest year.
+ */
+function latestBirthReadYear(person: SimplifiedPerson): number | null {
+  return latestYearOfPersonFacts(person, BIRTHLIKE_FACT_TYPES, birthReadExclusions(person));
+}
+
+/** The latest `latestBirthReadYear` across the anchor's children, or null. */
+function latestChildBirthReadYear(mob: Mob): number | null {
+  let latest: number | null = null;
+  for (const child of mob.getChildren()) {
+    const y = latestBirthReadYear(child);
+    if (y !== null && (latest === null || y > latest)) latest = y;
+  }
+  return latest;
+}
+
+/**
  * Java MobWarnings.latestChildBirthToBirth (warnings.java:1734).
  *
  * Returns true when the gap (latestChildBirthYear − latestBirthYear) is
  * greater than or equal to `cutoff`. Java calls this with cutoff = 80
  * under the tag `latestChildBirthToBirth80` — a child born 80+ years
- * after the parent's birth is biologically implausible.
+ * after the parent's birth is biologically implausible. The child's birth is
+ * read by `latestBirthReadYear` (a knowing divergence, see there).
  */
 export function latestChildBirthToBirth(mob: Mob, cutoff: number): boolean {
-  const latestChildBirth = latestYearOfChildFacts(mob, BIRTHLIKE_FACT_TYPES);
+  const latestChildBirth = latestChildBirthReadYear(mob);
   const latestBirth = latestYearOfSelfFacts(mob, BIRTHLIKE_FACT_TYPES);
   if (latestChildBirth === null || latestBirth === null) return false;
   return latestChildBirth - latestBirth >= cutoff;
@@ -739,10 +779,16 @@ export function missingFactsAndRelatives(mob: Mob): boolean {
  * across all children is `>= cutoff` years. Java calls this at cutoff = 40
  * under the tag `childBirthRange40` — a 40+ year span between earliest and
  * latest child births is implausible for a single mother.
+ *
+ * The latest side reads each child through `latestBirthReadYear`, which sets
+ * aside a christening that follows that child's dated Birth (KNOWING
+ * DIVERGENCE FROM THE JAVA PORT, issue #4937; see that function). The earliest
+ * side keeps Java's read: a late christening cannot move it, and one dated
+ * BEFORE the child's Birth is `hasChristeningBeforeBirth`'s question.
  */
 export function childBirthLikeRange(mob: Mob, cutoff: number): boolean {
   const earliest = earliestYearOfChildFacts(mob, BIRTHLIKE_FACT_TYPES);
-  const latest = latestYearOfChildFacts(mob, BIRTHLIKE_FACT_TYPES);
+  const latest = latestChildBirthReadYear(mob);
   if (earliest === null || latest === null) return false;
   return latest - earliest >= cutoff;
 }
@@ -774,9 +820,10 @@ export function earliestChildMarriageToBirth(mob: Mob, years: number): boolean {
  * `>= cutoff`. Java calls this at cutoff = 35 under the tag
  * `latestChildBirthToMarriage35` — a child born 35+ years after the
  * anchor's latest marriage suggests a record error or wrong relationship.
+ * The child's birth is read by `latestBirthReadYear` (a knowing divergence).
  */
 export function latestChildBirthToMarriage(mob: Mob, cutoff: number): boolean {
-  const latestChildBirth = latestYearOfChildFacts(mob, BIRTHLIKE_FACT_TYPES);
+  const latestChildBirth = latestChildBirthReadYear(mob);
   const latestMarriage = latestYearOfSelfFacts(mob, MARRIAGELIKE_FACT_TYPES);
   if (latestChildBirth === null || latestMarriage === null) return false;
   return latestChildBirth - latestMarriage >= cutoff;
@@ -1044,6 +1091,11 @@ export function hasDeathBeforeChildBirthLike(mob: Mob, days: number): boolean {
  * intent: if a child marries within 15 years of the parent's first marriage,
  * the parent must have had that child very young — biologically possible but
  * worth flagging.
+ *
+ * The skip reads the child's latest birth without a christening that follows
+ * the child's dated Birth (`birthReadExclusions`, issue #4937): baptised after
+ * the parent's marriage, a child born years before it is still from a prior
+ * relationship, and Java's read let that baptism keep the child in.
  */
 export function childMarriageToMarriage(mob: Mob, cutoff: number): boolean {
   const earliestMarriage = earliestYearOfSelfFacts(
@@ -1059,6 +1111,7 @@ export function childMarriageToMarriage(mob: Mob, cutoff: number): boolean {
     const latestChildBirthDay = latestDayOfPersonFacts(
       child,
       BIRTHLIKE_FACT_TYPES,
+      birthReadExclusions(child),
     );
     if (
       latestChildBirthDay !== null &&
@@ -1430,15 +1483,14 @@ function childWithEarliestYear(
   return best;
 }
 
-/** Child with the latest fact year in `types` (the one a latest-* check keyed on). */
-function childWithLatestYear(
-  mob: Mob,
-  types: ReadonlySet<string>,
-): SimplifiedPerson | undefined {
+/** Child with the latest `latestBirthReadYear` (the one a latest-birth check
+ *  keyed on), so a warning names the child that tripped it and not a sibling
+ *  whose christening came later. */
+function childWithLatestBirthRead(mob: Mob): SimplifiedPerson | undefined {
   let best: SimplifiedPerson | undefined;
   let bestYear: number | null = null;
   for (const c of mob.getChildren()) {
-    const y = latestYearOfPersonFacts(c, types);
+    const y = latestBirthReadYear(c);
     if (y === null) continue;
     if (bestYear === null || y > bestYear) {
       bestYear = y;
@@ -1748,7 +1800,7 @@ function checkHasEarlyMarriage14(mob: Mob): PersonWarning | null {
 
 function checkLatestChildBirthToBirth80(mob: Mob): PersonWarning | null {
   if (!latestChildBirthToBirth(mob, 80)) return null;
-  const child = childWithLatestYear(mob, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(mob);
   const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -1822,7 +1874,7 @@ function checkLatestChildBirthToBirthFemale45(
 ): PersonWarning | null {
   if (mob.getGender() !== "Female") return null;
   if (!latestChildBirthToBirth(mob, 45)) return null;
-  const child = childWithLatestYear(mob, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(mob);
   const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -1898,7 +1950,7 @@ function checkChildBirthRange40(mob: Mob): PersonWarning | null {
   // contributing children's birth-like facts. Two relatives, so relatedPersonId
   // is left unset.
   const earliest = childWithEarliestYear(mob, BIRTHLIKE_FACT_TYPES);
-  const latest = childWithLatestYear(mob, BIRTHLIKE_FACT_TYPES);
+  const latest = childWithLatestBirthRead(mob);
   return {
     scoreType: COHERENCE,
     issueType: CHILD_BIRTH_RANGE_40,
@@ -1939,7 +1991,7 @@ function checkLatestChildBirthToMarriage35(
   mob: Mob,
 ): PersonWarning | null {
   if (!latestChildBirthToMarriage(mob, 35)) return null;
-  const child = childWithLatestYear(mob, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(mob);
   const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -2433,7 +2485,7 @@ function checkFemaleRelativesLatestChildBirthToBirth45(
   const females = relativeMobs.filter((r) => r.getGender() === "Female");
   const rel = females.find((r) => latestChildBirthToBirth(r, 45));
   if (!rel) return null;
-  const child = childWithLatestYear(rel, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(rel);
   const c = relativeMobContribution(rel, BIRTHLIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -2686,7 +2738,7 @@ function checkRelativesChildBirthRange40(
   const rel = relativeMobs.find((r) => childBirthLikeRange(r, 40));
   if (!rel) return null;
   const earliest = childWithEarliestYear(rel, BIRTHLIKE_FACT_TYPES);
-  const latest = childWithLatestYear(rel, BIRTHLIKE_FACT_TYPES);
+  const latest = childWithLatestBirthRead(rel);
   return {
     scoreType: COHERENCE,
     issueType: RELATIVES_CHILD_BIRTH_RANGE_40,
@@ -3398,7 +3450,7 @@ function checkRelativesLatestChildBirthToMarriage35(
 ): PersonWarning | null {
   const rel = relativeMobs.find((r) => latestChildBirthToMarriage(r, 35));
   if (!rel) return null;
-  const child = childWithLatestYear(rel, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(rel);
   const c = relativeMobContribution(rel, MARRIAGELIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -3422,7 +3474,7 @@ function checkRelativesLatestChildBirthToBirth80(
 ): PersonWarning | null {
   const rel = relativeMobs.find((r) => latestChildBirthToBirth(r, 80));
   if (!rel) return null;
-  const child = childWithLatestYear(rel, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(rel);
   const c = relativeMobContribution(rel, BIRTHLIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -3765,15 +3817,6 @@ function checkHasPlaceStandardOtherCountry(mob: Mob): PersonWarning | null {
 // Each check fires only when the dates cannot be right on any reading of them
 // (`utils/impossible-date-range.ts`). Biological links only: step, adoptive,
 // foster and guardian edges skip the parent checks (`isNonBiologicalSubtype`).
-
-/** True when the anchor has a Birth fact whose date can be read. */
-function hasDatedBirth(mob: Mob): boolean {
-  return mob.getFacts().some((f) => {
-    if (f.type !== "Birth") return false;
-    const std = getStandardDate(f);
-    return std !== null && getDayRange(std) !== null;
-  });
-}
 
 /** True when there is a dated Birth and every dated christening-like fact
  *  can fall on or after it. False when there is no christening to compare. */
@@ -4168,13 +4211,14 @@ function checkEarliestChildEventToBirth12Estimated(mob: Mob): PersonWarning[] {
 }
 
 /** A biological child born when the parent was 75 to 79, at year level, the
- *  way `latestChildBirthToBirth80` reads. From 80 that tag takes over. */
+ *  way `latestChildBirthToBirth80` reads, the child's birth through
+ *  `latestBirthReadYear`. From 80 that tag takes over. */
 export function latestBiologicalChildBirthToBirth(mob: Mob): { gap: number; child: SimplifiedPerson } | null {
   const selfBirth = latestYearOfSelfFacts(mob, BIRTHLIKE_FACT_TYPES);
   if (selfBirth === null) return null;
   let best: { gap: number; child: SimplifiedPerson } | null = null;
   for (const child of biologicalChildren(mob)) {
-    const y = latestYearOfPersonFacts(child, BIRTHLIKE_FACT_TYPES);
+    const y = latestBirthReadYear(child);
     if (y === null) continue;
     const gap = y - selfBirth;
     if (best === null || gap > best.gap) best = { gap, child };

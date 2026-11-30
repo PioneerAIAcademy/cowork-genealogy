@@ -144,6 +144,44 @@ export function birthReading(person: SimplifiedPerson): BirthReading | null {
   };
 }
 
+/** True when the person has a Birth fact with a readable date. */
+export function personHasDatedBirth(person: SimplifiedPerson): boolean {
+  return rangesOf(person.facts ?? [], BIRTH_ONLY).length > 0;
+}
+
+/** True when the person has a Birth fact whose date has a latest day: a dated
+ *  Birth that is not open-ended like `Aft 1800`. */
+function personHasBoundedBirth(person: SimplifiedPerson): boolean {
+  return rangesOf(person.facts ?? [], BIRTH_ONLY).some((b) => Number.isFinite(b.range.max));
+}
+
+/**
+ * The fact types not read as this person's birth by a check that takes the
+ * person's LATEST birth-like date: the christening-like types when the person
+ * has a Birth with a latest day, since a christening after the birth is
+ * ordinary (13.7% of a 1,187-person sample were christened more than 2 years
+ * after it, issues #4287 and #4937). None otherwise: with no Birth the
+ * christening is the birth's proxy, and after an open-ended Birth (`Aft 1800`)
+ * it is the only latest bound the birth has. Pass it as the `antiFactTypes` of
+ * that one person's read.
+ */
+export function birthReadExclusions(person: SimplifiedPerson): ReadonlySet<string> | null {
+  return personHasBoundedBirth(person) ? CHRISTENING_LIKE_TYPES : null;
+}
+
+/**
+ * `birthReadExclusions` for one side of a comparison between two persons: the
+ * christening is set aside only when BOTH have a Birth with a latest day. A
+ * duplicate entered from the baptism alone carries only that christening, and
+ * setting aside the other record's copy of it would read one person as two.
+ */
+export function pairBirthReadExclusions(
+  person: SimplifiedPerson,
+  other: SimplifiedPerson,
+): ReadonlySet<string> | null {
+  return personHasBoundedBirth(person) && personHasBoundedBirth(other) ? CHRISTENING_LIKE_TYPES : null;
+}
+
 export interface DeathReading {
   /** The latest day the death can have happened. */
   upper: number;

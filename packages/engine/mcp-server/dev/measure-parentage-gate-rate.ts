@@ -27,6 +27,16 @@
  * added -- a pre-existing warning the write is then refused for. The
  * difference between the two runs is that false-refusal count, and the flag
  * has to exist for the figure to be evidence rather than an assertion.
+ *
+ *   npx tsx dev/measure-parentage-gate-rate.ts --fires              # per-tag fire counts
+ *   npx tsx dev/measure-parentage-gate-rate.ts --fires-of=<tag>     # who one tag fires on
+ *
+ * `--fires` answers a different question over the same corpus: how often each
+ * tag fires, not how often a write is refused. It runs `calculateWarnings` in
+ * final mode, as `person_warnings` does, on every person of every tree, and
+ * counts each warning once. A change to a check is measured by running it on
+ * `main` and on the branch and comparing the two tables (the late-christening
+ * fixes, issues #4287 and #4937). A tree that throws is named, not counted.
  */
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -36,12 +46,47 @@ import {
   computeTouchedPersonIds,
   GATE_EXEMPT_TYPES,
 } from "../src/validation/introduced-warnings.js";
+import { calculateWarnings } from "../src/tools/person-warnings.js";
+import { Mob } from "../src/utils/mob.js";
 import type { SimplifiedGedcomX } from "../src/types/gedcomx.js";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 const E2E = join(REPO, "eval", "runlogs", "e2e");
 const IGNORE_EXEMPTIONS = process.argv.includes("--all");
 const NO_WIDEN_HOP = process.argv.includes("--no-widen-hop");
+const FIRES_OF = process.argv.find((a) => a.startsWith("--fires-of="))?.slice("--fires-of=".length);
+const FIRES = process.argv.includes("--fires") || FIRES_OF !== undefined;
+
+/** Per-tag fire counts over every person, or the persons one tag fires on. */
+function reportFires(corpus: Array<{ slug: string; file: string; tree: SimplifiedGedcomX }>): void {
+  const fires = new Map<string, number>();
+  const threw: string[] = [];
+  let persons = 0;
+  for (const { slug, file, tree } of corpus) {
+    const ids = (tree.persons ?? []).map((p) => p.id).filter((id): id is string => typeof id === "string");
+    try {
+      for (const id of ids) {
+        const mob = new Mob(tree, id);
+        persons++;
+        for (const w of calculateWarnings(mob, mob, mob, true)) {
+          fires.set(w.issueType, (fires.get(w.issueType) ?? 0) + 1);
+          if (w.issueType === FIRES_OF) console.log(`${slug}/${file}\t${id}\t${w.relatedPersonId ?? ""}`);
+        }
+      }
+    } catch (e) {
+      threw.push(`${slug}/${file}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  if (FIRES_OF !== undefined) return;
+  console.log(`committed e2e final trees : ${corpus.length}` + (unreadable ? ` (+${unreadable} unreadable, excluded)` : ""));
+  console.log(`persons                   : ${persons}`);
+  console.log(`trees that threw          : ${threw.length}`);
+  for (const t of threw) console.log(`   ${t}`);
+  console.log("fires by tag:");
+  for (const [t, n] of [...fires].sort((a, b) => a[0].localeCompare(b[0]))) {
+    console.log(`   ${String(n).padStart(5)}  ${t}`);
+  }
+}
 
 function finalTrees(): Array<{ slug: string; file: string; tree: SimplifiedGedcomX }> {
   const out: Array<{ slug: string; file: string; tree: SimplifiedGedcomX }> = [];
@@ -82,6 +127,10 @@ let instances = 0;
 let unreadable = 0;
 
 const corpus = finalTrees();
+if (FIRES) {
+  reportFires(corpus);
+  process.exit(0);
+}
 for (const { slug, file, tree } of corpus) {
   const rels = Array.isArray(tree.relationships) ? tree.relationships : [];
   for (const r of rels) {

@@ -20,11 +20,34 @@
 import type { SimplifiedFact, SimplifiedPerson } from "../types/gedcomx.js";
 import { earliestYear, getDayRange } from "./date-helpers.js";
 import { getStandardDate, isPerfectStandardDate } from "./fact-helpers.js";
+import { pairBirthReadExclusions } from "./impossible-date-range.js";
 import { BIRTHLIKE_FACT_TYPES, DEATHLIKE_FACT_TYPES } from "./mob.js";
 import { normalizeString } from "./string-similarity.js";
 
 /** Java fudge-days constant used by most overlapping/conflicting checks. */
 const DEFAULT_IMPERFECT_FUDGE_DAYS = 365;
+
+/**
+ * The latest day `person`'s birth is read as, when compared with `other`, for
+ * the two pair comparisons below.
+ *
+ * KNOWING DIVERGENCE FROM THE JAVA PORT — do not "restore" the Java math.
+ * Java takes the latest day of the whole birth-like family, so a child born
+ * 1818 and baptised 1850 reads as born as late as 1850. That window then covers
+ * a similarly named sibling born 1830, the two no longer conflict, and
+ * `similarChildren` calls two real children one person recorded twice (issue
+ * #4937). When both persons have a Birth with a latest day, a christening is
+ * not read as either one's birth (`pairBirthReadExclusions`), the rule
+ * `person_warnings` applies to every latest-birth read. When either has none,
+ * both keep their christenings, so a duplicate entered from a baptism alone
+ * still meets the same baptism on the other record. The earliest read keeps
+ * Java's family: a later christening cannot move it.
+ */
+function latestBirthReadDay(person: SimplifiedPerson, other: SimplifiedPerson, fudge: number): number | null {
+  return getLatest(
+    getPersonEventDayRanges(person, BIRTHLIKE_FACT_TYPES, pairBirthReadExclusions(person, other), false, fudge),
+  );
+}
 
 /**
  * Collect every standardized date string from the person's facts that
@@ -106,6 +129,8 @@ export function getLatest(days: readonly number[]): number | null {
  *   3. One person's lifespan brackets the other person's birth (with > 30 day gap)
  *   4. One person's lifespan brackets the other person's death (with > 30 day gap)
  *   5. Same as #4 but mirrored
+ *
+ * A person's latest birth is `latestBirthReadDay` (a knowing divergence).
  */
 export function hasOverlappingDates(
   person1: SimplifiedPerson,
@@ -125,8 +150,8 @@ export function hasOverlappingDates(
   const p1Death = getPersonEventDayRanges(person1, deathOnly, null, true, fudge);
   const p2Death = getPersonEventDayRanges(person2, deathOnly, null, true, fudge);
 
-  const p1LatestBirthlike = getLatest(p1Birthlike);
-  const p2LatestBirthlike = getLatest(p2Birthlike);
+  const p1LatestBirthlike = latestBirthReadDay(person1, person2, fudge);
+  const p2LatestBirthlike = latestBirthReadDay(person2, person1, fudge);
   const p1EarliestBirthlike = getEarliest(p1Birthlike);
   const p2EarliestBirthlike = getEarliest(p2Birthlike);
   const p1EarliestBirth = getEarliest(p1Birth);
@@ -195,6 +220,8 @@ export function hasOverlappingDates(
  *   - Birthlike windows don't overlap (with 30-day tolerance)
  *   - Deathlike windows don't overlap (30-day tolerance)
  *   - Exact birth/christening/death/burial dates differ by > 30 days
+ *
+ * A person's latest birth is `latestBirthReadDay` (a knowing divergence).
  */
 export function hasConflictingDates(
   person1: SimplifiedPerson,
@@ -207,8 +234,8 @@ export function hasConflictingDates(
   const p1Deathlike = getPersonEventDayRanges(person1, DEATHLIKE_FACT_TYPES, null, false, fudge);
   const p2Deathlike = getPersonEventDayRanges(person2, DEATHLIKE_FACT_TYPES, null, false, fudge);
 
-  const p1LatestBirthlike = getLatest(p1Birthlike);
-  const p2LatestBirthlike = getLatest(p2Birthlike);
+  const p1LatestBirthlike = latestBirthReadDay(person1, person2, fudge);
+  const p2LatestBirthlike = latestBirthReadDay(person2, person1, fudge);
   const p1EarliestBirthlike = getEarliest(p1Birthlike);
   const p2EarliestBirthlike = getEarliest(p2Birthlike);
   const p1EarliestDeathlike = getEarliest(p1Deathlike);
