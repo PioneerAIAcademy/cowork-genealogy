@@ -957,7 +957,7 @@ unit-relay-fidelity: ## How much of an agent's return survives the main thread's
 	cd eval/harness && uv run python scripts/relay_fidelity_report.py
 
 .PHONY: e2e-relay-fidelity
-e2e-relay-fidelity: ## How much of a subagent's return survives the relay on a REAL route — offline report over committed e2e run logs: make e2e-relay-fidelity [TEST=<slug>] [SINCE=14|all|YYYY-MM-DD]
+e2e-relay-fidelity: ## How much of a subagent's return survives the relay on a REAL route, scored to the end of its turn, plus search-external-sites link survival — offline report over committed e2e run logs: make e2e-relay-fidelity [TEST=<slug>] [SINCE=14|all|YYYY-MM-DD]
 	# The production counterpart of unit-relay-fidelity above, which measures
 	# the harness dispatcher. A return is scored against the main thread's words
 	# up to the end of its turn, and search-external-sites links are counted
