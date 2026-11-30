@@ -446,7 +446,7 @@ it searches (`applyAltNameAutoPair`), so a log naming that half is true.
 | an op logged `negative` or `partial` whose search was pinned to a collection `collectionAvailability` calls browse-only — `query.collectionId` on a `record_search` op, or the collection of a FamilySearch name-search `externalSite.urlGenerated` (a `q.*` term present; not a landing page or a full-text URL) | input error; write nothing. The message names the collection, its counts, `outcome: "error"` with a note as the only way to log it, and search-images. When §8.5 also fires, both messages. Fails open: no catalog, a spent budget or a slow read writes the op with a warning. See §8.7 |
 | an `external_site` op's `urlGenerated` names a collection whose key is not in `external-collections.json`, and either the url is not in the log or the op opens a new hand-off (`partial`, `captureReceived: false`) | input error, raised in the preflight pass so a batch names every refused op; write nothing. The message names the fix: a site-wide search, a stored url from `research_query`, or — with nothing stored or the file unreadable — `external_links_search` first |
 | `notes` (single-entry, or any op's) arrives JSON-escaped: no real newline once leading and trailing whitespace is ignored, at least two literal `\n`, and at least one literal `\n` that opens a table row (`\|`) or heading (`#`) | decoded, then handled as if sent decoded, with no warning. It decodes only `\n \r \t \" \\ \/ \uXXXX`; any other backslash (`\|`, `\*`, `\'`) is kept as sent. A second pass runs if the result still looks escaped, and no more than two. A trailing `"` is dropped first when it is the only unescaped quote in the note, since it is the escaped string's own closing quote. The decode runs before every precondition and before persistence, so the census check (§8.2) and validation judge the stored text. `unescapeJsonNotes` |
-| `notes` (single-entry, or any op's) ends in a full stop, optional whitespace, a `"`, then nothing but `"`, `,`, `}`, `]`, `>` and whitespace, and the text up to that full stop holds an even number of quote marks (`"`, `“`, `”`, a backslash before one not discounting it) | everything after the full stop is dropped, then handled as if sent so, with no warning. It is the model writing the JSON string's own closing quote, and what follows it, into the value: survey-surname's table on Haiku low ended `stated.","` and, once before, `stated.">`, which fails its suite's check that the table ends with the hedge, and other agents' logged notes end `required."` or `relationship."}`. The even count keeps a quote the note opened (`than "Prussia."`, `reads “born at Leeds."`); a quote after anything but a full stop is kept (`5 ft 11"`, `5 ft 11",`, `{"surname":"Smith"}`, `[sic "Dixen"]`). The cost: a note whose one stray quote (an inch mark, a ditto) comes before a quoted closing sentence loses that sentence's closing quote. It runs after the JSON-escape decode above, so a leak escaped with the table is dropped too, and before every precondition. `dropLeakedJsonTail` |
+| `notes` (single-entry, or any op's) ends in a full stop, optional whitespace, a `"`, then nothing but `"`, `,`, `}`, `]`, `>` and whitespace, and the text up to that full stop holds an even number of the double quotation marks that pair with the straight one (`"`, `“`, `”`, `„`, `‟`; a backslash before one does not discount it; guillemets, which pair only with each other and double as separators, single marks and primes are not counted) | everything after the full stop is dropped, then handled as if sent so, with no warning. It is the model writing the JSON string's own closing quote, and what follows it, into the value: survey-surname's table on Haiku low ended `stated.","` and, once before, `stated.">`, which fails its suite's check that the table ends with the hedge, and other agents' logged notes end `required."` or `relationship."}`. The even count keeps a quote the note opened (`than "Prussia."`, `reads “born at Leeds."`, `reads „born at Leeds."`); a quote after anything but a full stop is kept (`5 ft 11"`, `5 ft 11",`, `{"surname":"Smith"}`, `[sic "Dixen"]`). The cost: an odd number of stray counted marks earlier in the note (an inch mark, a ditto written `"` or `„`) makes a quoted closing sentence lose its closing quote and keeps a real leak in place, and a quotation opened with a guillemet and closed with a straight quote loses its closing quote. It runs after the JSON-escape decode above, so a leak escaped with the table is dropped too, and before every precondition. `dropLeakedJsonTail` |
 
 ### 8.1 Non-blocking warnings (never fail the op)
 
@@ -1328,16 +1328,20 @@ logged. The replay over the committed run logs is in
   escaped table passes and an unhedged one is refused, with or without a
   trailing real newline.
 - **A leaked closing quote in notes (§8)**: dropped, singly and in a batch, after a
-  full stop: `","`, `">`, `"}`, `"}]`, `"},`, `",`, `", "`, a bare `"` (also
-  before a newline), a doubled `"","`, a quote after a newline, whitespace before
-  the quote or between it and the delimiter, a table whose quotes pair, and a
-  JSON-escaped table with the leak outside or inside the escaping. Left unchanged:
-  an inch mark (alone, before `,` or `}`, or in a list), a quoted value ending the
-  note after an inch mark, a quote the note opened (straight or curly), a quote
-  after a letter or before `]` or `>`, `,"`, a note that is only `","`, one
-  quote with a backslash before it, a leak with a backslash before its quote,
-  `","` mid-note and the empty string. The known cost is pinned too, and three
-  long delimiter runs are read in linear time.
+  full stop: `","`, `">`, `"}`, `"}]`, `"},`, `",`, `", "`, a bare `"` (also before a
+  newline), a doubled `"","`, a quote after a newline, whitespace before the quote
+  or between it and the delimiter, a table whose quotes pair, a leak after a
+  `„...“` pair, a guillemet pair, a lone `»` or `›` separator, paragraphs each opened
+  with `«`, apostrophes and other single marks, and a JSON-escaped table with the
+  leak outside or inside the escaping. Left unchanged: an inch mark (alone, before
+  `,` or `}`, or in a list), a quoted value ending the note after an inch mark, a
+  quote the note opened with `"`, `“`, `”`, `„` or `‟` (also after a curly or low
+  pair, or a lone `»` separator), a prime before a quoted closing sentence, a quote
+  after a letter or before `]` or `>`, `,"`, a note that is only `","`, one quote with
+  a backslash before it, a leak with a backslash before its quote, `","` mid-note and
+  the empty string. The known costs are pinned (a stray ditto written `"` or `„`, both
+  ways; an inch mark before a quoted closing sentence; a guillemet closed by a
+  straight quote), and three long delimiter runs are read in linear time.
 - **An image entry with no image call behind it (§8)**: refused, with nothing
   written: an `image_transcribe` entry with no staged ref (singly, in a batch where
   the sibling's staged file is kept, with the ref `null` or `"null"`, under a

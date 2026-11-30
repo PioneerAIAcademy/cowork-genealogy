@@ -2672,8 +2672,13 @@ export function unescapeJsonNotes(notes: string | null | undefined): string | nu
  * It starts only at a full stop and its tail class has none, so it is linear.
  */
 const LEAKED_TAIL_AFTER_STOP = /\.\s*"[\s",}\]>]*$/;
-/** Quote marks, straight and curly, for the even-count check. */
-const QUOTE_MARK = /["\u201C\u201D]/g;
+/**
+ * The double quotation marks that pair with the straight one, for the even-count
+ * check: `"`, `“`, `”`, `„`, `‟`. Guillemets pair only with each other and double
+ * as separators and arrows, single marks double as apostrophes, and primes are
+ * inch marks, so none of those is counted.
+ */
+const QUOTE_MARK = /["\u201C\u201D\u201E\u201F]/g;
 
 /**
  * Drop the notes string's own closing quote, and anything typed after it,
