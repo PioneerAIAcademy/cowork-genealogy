@@ -210,7 +210,7 @@ describe('the hypothesis card', () => {
     expect(rows(card.container)).toEqual([
       'Patrick Flynn was the son of Thomas Flynn. (active): Supported by 2 records, contradicted by 1 record.',
       'Patrick Flynn was the son of Timothy Flynn. (supported): Supported by 1 record, contradicted by 0 records.',
-      'Patrick Flynn was the son of Michael Flynn.Michael Flynn died before Patrick was born.'
+      'Patrick Flynn was the son of Michael Flynn.Michael Flynn died before Patrick was born.Supported by 0 records, contradicted by 1 record.'
     ])
     expect(card.text).toContain('Still standing')
     expect(card.text).toContain('Ruled out')
@@ -258,7 +258,7 @@ describe('the hypothesis card', () => {
       status('q_002', 'evidence-gathered', { competingParentSets: [{ personId: 'I1', parentIds: ['I2', 'I3', 'I4'] }] })
     ]
     const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
-    expect(card.text).toContain('has 3 parents in the tree:')
+    expect(card.text).toContain('has 3 parents in the tree, and the tree does not say which go together:')
     expect(rows(card.container)).toHaveLength(3)
     expect(card.text).not.toContain('No competing identities')
     expect(leftoverIds(card.text)).toEqual([])

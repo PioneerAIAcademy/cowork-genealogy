@@ -53,6 +53,7 @@ export function HypothesisCard({ view, heightLimit, actions = [] }: CardProps) {
               <li key={row.id}>
                 <Prose text={row.claim} index={index} />
                 {row.ruledOutReason && <Prose text={row.ruledOutReason} index={index} />}
+                <p>{support(row)}</p>
               </li>
             ))}
           </ul>
@@ -69,7 +70,7 @@ export function HypothesisCard({ view, heightLimit, actions = [] }: CardProps) {
           {parents.slice(0, NAMED).map((set) => (
             <div key={set.personId}>
               <p>
-                <FieldName id={set.personId} index={index} /> has {set.parentIds.length} parents in the tree:
+                <FieldName id={set.personId} index={index} /> has {set.parentIds.length} parents in the tree, and the tree does not say which go together:
               </p>
               <ul className="people">
                 {set.parentIds.map((id) => (
