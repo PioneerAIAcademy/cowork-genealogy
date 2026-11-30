@@ -779,6 +779,17 @@ describe("image_search — browseNeedsLog (issue #2068)", () => {
     expect(bare).not.toHaveProperty("browseNeedsLog");
   });
 
+  it("on the item route, names the item's own group and counts a log that names it", async () => {
+    await seed([]);
+    serveFilm(filmGroups());
+    const first = await imageSearchTool({ imageGroupNumber: "004528134", item: 4, projectPath: dir }, LOCAL);
+    expect(first.browseNeedsLog).toContain('query.imageGroupNumber: "004528134_004_G4"');
+    await seed([{ id: "log_001", tool: "image_search", query: { imageGroupNumber: "004528134_004_G4" } }]);
+    serveFilm(filmGroups());
+    const logged = await imageSearchTool({ imageGroupNumber: "004528134", item: 4, projectPath: dir }, LOCAL);
+    expect(logged).not.toHaveProperty("browseNeedsLog");
+  });
+
   it("keeps the note when research.json cannot be read", async () => {
     mockFetch.mockResolvedValueOnce(okChildren());
     const r = await imageSearchTool({ imageGroupNumber: GROUP, projectPath: dir }, LOCAL);
