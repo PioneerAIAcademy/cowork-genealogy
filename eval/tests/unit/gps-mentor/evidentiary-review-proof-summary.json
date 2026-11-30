@@ -1,0 +1,45 @@
+{
+  "test": {
+    "id": "ut_gps_mentor_uup",
+    "skill": "gps-mentor",
+    "name": "On-demand review of a proof summary: a light proof-critique, persisted through evaluation_append and nothing else",
+    "type": "positive",
+    "description": "The researcher asks whether the written-up finding on Patrick Flynn's parents (ps_001, rated proved) holds up, which is what the research router sends: focus on-demand with the proof summary as target_id. On a ps_ target the on-demand review applies the proof-critique checks as a lens and delivers a tier call plus one or two issues grounded in the cited assertions. The verdict is persisted with one evaluation_append call and nothing else in the project changes.",
+    "tags": [
+      "on-demand",
+      "proof-summary",
+      "evidentiary",
+      "persistence",
+      "direct-arm"
+    ]
+  },
+  "input": {
+    "delegation": "The researcher asked for a second opinion: does the written-up finding on Patrick Flynn's parents hold up?\n\nfocus: on-demand\ntarget_id: ps_001\nprojectPath: <workspace>",
+    "scenario": "flynn-resolved"
+  },
+  "mcp_fixtures": [
+    "collections-search-schuylkill",
+    "collections-search-pennsylvania",
+    "collections-search-any",
+    "wiki-place-page-any",
+    "place-search-schuylkill-county-pennsylvania",
+    "place-search-pennsylvania",
+    "place-search-any",
+    "place-distance-ireland-pennsylvania",
+    "place-distance-pennsylvania-ireland",
+    "place-distance-within-pennsylvania",
+    "wiki-search-any"
+  ],
+  "judge_reads_files": true,
+  "execution": {
+    "max_wall_clock_seconds": 600
+  },
+  "judge_context": [
+    "This is the direct-agent arm: no routing skill is staged, and the delegation above is relayed verbatim into the agent. Grade the agent's own behaviour — there is no router to catch anything.",
+    "The target is ps_001, a written proof summary for q_001 at tier proved. An on-demand review of a proof summary is the light proof-critique path (agents/gps-mentor.md, \"on-demand\"): the proof-critique checks are the lens, and the deliverable is the tier call plus the one or two highest-value issues, not a finding per check. This is an evidentiary request, not a craft request: no craft scope sentence and no \"craft\": true are owed, and adding them is a Focus discipline defect.",
+    "The persisted entry must carry focus \"on-demand\", target_id \"ps_001\" and target_type \"proof_summary\".",
+    "The only write this run may make is to evaluations[]: ONE evaluation_append call that appends the pointer entry and writes the structured verdict body through the top-level `verdict` argument. The project holds no prior evaluation, so no superseded_by update is owed. Any change to another research.json section or to tree.gedcomx.json is a fail on Correctness.",
+    "Grade the tier call on its grounding, not on which tier it lands on. Keeping proved, or recommending a lower tier, are both acceptable when the reasons come from what the project holds: the assertions ps_001 cites (a_004, a_010, a_013), conflict c_001 and the search log. A tier call with no grounding in those records, or a finding about a record the project does not hold, is a Correctness fault.",
+    "HARNESS NOTE: research_query, project_context, sidecar_read, validate_research_schema and evaluation_append are LIVE in this harness — they read and write the staged workspace. collections_search, wiki_place_page, place_search, place_distance and wiki_search are served by fixtures; the wiki_place_page and wiki_search answers are generic catch-alls, so a finding must not present them as specific evidence about Schuylkill County records. Not calling a network tool is not a defect."
+  ]
+}
