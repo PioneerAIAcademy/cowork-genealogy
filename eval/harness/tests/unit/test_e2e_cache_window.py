@@ -273,15 +273,3 @@ def test_table_and_summary_render_one_row_per_run():
     assert "Corpus write TTL, from the 5m/1h split: 1 1h --" in summary
     assert "Reference only, vs. the subscription-run corpus" in summary
     assert "Net over" not in summary
-
-
-def test_a_step_runs_last_turn_split_is_read_as_unknown():
-    """A step run's token counts are summed over its turns, but `cache_creation` is the
-    last turn's alone, so it is not priced as the run's split."""
-    doc = _doc(timeline=[[1.0, "system:init"], [2.0, "assistant"]])
-    doc["usage"]["per_turn"] = [{}]
-    doc["usage"].setdefault("usage", {})["cache_read_input_tokens"] = 100
-    doc["usage"]["usage"]["cache_creation"] = {"ephemeral_1h_input_tokens": 5, "ephemeral_5m_input_tokens": 0}
-    row = analyze_run(doc, fixture="fx", run="r")
-    assert not isinstance(row, str), row
-    assert row.write_ttl == "no-split" and row.write_price_delta is None

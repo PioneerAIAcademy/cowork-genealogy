@@ -602,8 +602,6 @@ def result_message_covers_last_query_only(usage: Any) -> bool:
     `usage.timeline`, and a run gets a second one from a stall-resume or from a
     background subagent's `task_notification` followed by a fresh `system:init`.
     Compaction emits `system:compact_boundary`, so a long run is still one query.
-    A step-mode run emits one init per turn but is not flagged when the inits match
-    its `usage.per_turn` rows: its figures are summed over the turns.
 
     On a flagged run `usage.usage`, `num_turns` and `duration_ms` describe the last
     query only. `total_cost_usd` and `duration_api_ms` are per CLI process: they span
@@ -629,12 +627,6 @@ def result_message_covers_last_query_only(usage: Any) -> bool:
         for row in timeline
         if isinstance(row, list) and len(row) > 1 and row[1] == "system:init"
     )
-    per_turn = usage.get("per_turn")
-    if isinstance(per_turn, list) and per_turn and inits == len(per_turn):
-        # A step-mode run emits one `system:init` per turn, and its top-level
-        # figures are the sum over turns (`turn_loop.accumulate_usage`), so they
-        # cover the whole run. A stall resume adds an init and is still flagged.
-        return False
     return inits > 1
 
 

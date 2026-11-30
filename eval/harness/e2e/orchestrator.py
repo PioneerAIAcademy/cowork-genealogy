@@ -3262,9 +3262,12 @@ async def _run_agent(
     # `total_cost_usd`.
     # Step mode: the run's figures are the SUM over its turns, not the last
     # turn's ResultMessage (lead, 2026-10-26). Each turn emits its own
-    # `system:init`, so `result_message_covers_last_query_only` would read a
-    # many-turn step run as multi-query; it does not flag one whose inits match
-    # its `per_turn` rows, because these summed figures cover the whole run.
+    # `system:init`, so `result_message_covers_last_query_only` flags every
+    # many-turn step run as multi-query, and the reports that skip flagged runs
+    # leave it out. That exclusion is what keeps them honest: on the 26 committed
+    # step runs (2026-11-30) the summed token block priced by
+    # `pricing.estimate_cost_usd` comes to a median 0.52x of `total_cost_usd`
+    # (0.16x to 30x), against 0.83x on non-step runs.
     if _step_turns:
         _accumulated = accumulate_usage(_step_turns)
         if _accumulated:
