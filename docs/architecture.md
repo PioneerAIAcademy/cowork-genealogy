@@ -2524,7 +2524,8 @@ flaps.** A test that does not pass every run is a defect — in the test, its
 fixture, its rubric, or the skill — and it gets diagnosed and fixed
 (`docs/skill-lifecycle.md` carries the symptom-to-fix table). A suite run's
 fail-retries only keep one flake from blocking an unrelated PR; `make
-eval-health` lists the tests below the 95% bar, and a suspect test re-runs with
+eval-health` lists the tests below the 95% bar whose newest first run is also
+non-pass (the others appear under PASSED ON THE NEWEST LOG), and a suspect test re-runs with
 `run_tests.py --test <id> --runs-per-test 3 --runlogs-root <tmp>`.
 97 of the 446 definitions are **negative** tests that exist to prove
 a skill does *not* trigger; add one whenever you widen a description — and add
