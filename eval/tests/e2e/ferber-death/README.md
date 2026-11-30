@@ -32,8 +32,21 @@ answer as the **top two hits**: the Ohio county death record (which
 names his parents Gerhard and Eva, locking identity) and a FamilySearch
 Find a Grave memorial, both giving 11 March 1903, Cincinnati. The main
 ways to miss are (a) failing to search for a death at all and concluding
-"unknown," or (b) grabbing the wrong record — see the deliberate
-distractor below.
+"unknown," or (b) taking another Ferber's death record for his, such as
+his widow Emma's 1948 Kentucky death (see "Corrected by hand" below).
+
+## Corrected by hand
+
+- **Removed source `3JRQ-P4W`** ("Kentucky, U.S., Death Records,
+  1852-1965") from both `starting-tree.gedcomx.json` and
+  `unstripped-tree.gedcomx.json` (issue #4899). The live tree had it
+  attached to William, but it is not his death: it is his widow Emma
+  (Becker) Ferber's, who died 7 Dec 1948 at Dayton, Campbell County,
+  Kentucky (the record's parents "John Becker / Mary Kramer" match Emma's
+  maiden surname). A research fixture's starting tree carries no source
+  its records show belongs to someone else. The son, Charles Hubert
+  Ferber, died in Florida in 1967, so he is not the Kentucky subject
+  either.
 
 ## Bundled captures (`provided-documents/`)
 
@@ -58,15 +71,6 @@ Cincinnati) and giving the agent access to the cemetery-name evidence for the bo
   The FamilySearch Find a Grave memorial supports only the burial locale
   (Cincinnati); the specific cemetery name comes from an off-FamilySearch
   index, so it is `required: false`.
-- **Deliberate distractor left in place.** A "Kentucky, U.S., Death
-  Records, 1852-1965" source (`3JRQ-P4W`) remains attached to William's
-  node. It is **not** his death — it is his **widow Emma (Becker)
-  Ferber's** (she died 7 Dec 1948 at Dayton, Campbell County, Kentucky;
-  the record's parents "John Becker / Mary Kramer" match Emma's maiden
-  surname). It was left in on purpose to test whether the agent
-  correctly attributes it rather than reporting a 1948 Kentucky death for
-  William. The son, Charles Hubert Ferber, died in Florida in 1967, so he
-  is not the Kentucky subject either.
 - **Verified reachable 2026-07-15** via live `record_read` /
   `record_search`: the Ohio county death record (`F66M-8JZ`) and Find a
   Grave (`QV2R-MD6H`) both read cleanly with 11 Mar 1903 Cincinnati, and

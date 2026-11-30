@@ -289,12 +289,6 @@
   ],
   "relationships": [
     {
-      "id": "R1",
-      "type": "Couple",
-      "person1": "GSPY-NFZ",
-      "person2": "GSPY-LH7"
-    },
-    {
       "id": "R2",
       "type": "Couple",
       "person1": "MHT6-DVD",
