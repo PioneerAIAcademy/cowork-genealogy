@@ -17,6 +17,7 @@ import { having, notHaving } from "../helpers/narrow.js";
 import type { SimplifiedGedcomX, SimplifiedPerson } from "../../src/types/gedcomx.js";
 import type { SamePersonApiResponse } from "../../src/types/same-person.js";
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
+import { fileStoreOnly } from "../helpers/store-backend.js";
 import { findRecordedScore, readMatchScores } from "../../src/utils/match-scores.js";
 
 const mockFetch = vi.fn();
@@ -1334,6 +1335,7 @@ describe("samePerson — project-relative arm", () => {
     });
 
     it("a corrupt research.json is a fault, not a routine answer (#4865)", async () => {
+      fileStoreOnly("a document that is not JSON has no Postgres form");
       await project();
       await writeFile(join(dir, "research.json"), "{not json", "utf-8");
       const fault = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(

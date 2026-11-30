@@ -42,6 +42,7 @@ import {
   STAGING_SUBDIR,
 } from "../../src/utils/results-staging.js";
 import type { FamilySearchMatch } from "../../src/types/same-person.js";
+import { fileStoreOnly } from "../helpers/store-backend.js";
 
 const getValidTokenMock = vi.mocked(getValidToken);
 const scorePairMock = vi.mocked(scorePair);
@@ -1139,6 +1140,7 @@ describe("rank_search_matches", () => {
   });
 
   it("a staged ref that cannot be read (not a clean miss) is a fault, not a routine answer", async () => {
+    fileStoreOnly("a directory where a file was expected has no Postgres form");
     await writeTree();
     await mkdir(join(dir, STAGING_SUBDIR, "a-directory.json"), { recursive: true });
     const fault = await rankSearchMatches({
