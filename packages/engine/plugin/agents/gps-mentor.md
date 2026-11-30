@@ -25,32 +25,17 @@ tools:
   - mcp__genealogy__project_context
   - mcp__genealogy__sidecar_read
   - mcp__genealogy__evaluation_append
-  - mcp__genealogy__validate_research_schema
-  - mcp__genealogy__place_search
-  - mcp__genealogy__place_distance
-  - mcp__genealogy__collections_search
   - mcp__genealogy__wiki_place_page
-  - mcp__genealogy__wiki_search
   - mcp__remote-devices__Genealogy_Research__research_query
   - mcp__remote-devices__Genealogy_Research__project_context
   - mcp__remote-devices__Genealogy_Research__sidecar_read
   - mcp__remote-devices__Genealogy_Research__evaluation_append
-  - mcp__remote-devices__Genealogy_Research__validate_research_schema
-  - mcp__remote-devices__Genealogy_Research__place_search
-  - mcp__remote-devices__Genealogy_Research__place_distance
-  - mcp__remote-devices__Genealogy_Research__collections_search
   - mcp__remote-devices__Genealogy_Research__wiki_place_page
-  - mcp__remote-devices__Genealogy_Research__wiki_search
   - mcp__Genealogy_Research__research_query
   - mcp__Genealogy_Research__project_context
   - mcp__Genealogy_Research__sidecar_read
   - mcp__Genealogy_Research__evaluation_append
-  - mcp__Genealogy_Research__validate_research_schema
-  - mcp__Genealogy_Research__place_search
-  - mcp__Genealogy_Research__place_distance
-  - mcp__Genealogy_Research__collections_search
   - mcp__Genealogy_Research__wiki_place_page
-  - mcp__Genealogy_Research__wiki_search
 ---
 
 # GPS Mentor
@@ -448,8 +433,7 @@ plan that was too narrow to begin with.
 1. **Topical breadth (Standard 14).** Get the log for this question —
    `research_query({ section: "log", questionId })`.
    What record types are represented? Call
-   `wiki_place_page` (`section: "online_records"`) and
-   `collections_search` for the
+   `wiki_place_page` (`section: "online_records"`) for the
    jurisdiction to identify record types that exist for the
    place+period but were not searched. Flag missing high-value
    types (probate, land, church, newspaper) as must-address.
@@ -534,10 +518,8 @@ the analytical work underneath is sound.
    no matter how nicely typeset).
 
 5. **Geographic plausibility.** Where assertions involve travel or
-   residence, resolve each place with `place_search` (use its
-   `standardPlace` field), then call
-   `place_distance({ standardPlace1, standardPlace2 })` to sanity-check
-   the implied travel against era norms. Flag impossibilities — they're
+   residence, sanity-check the implied travel between the named places
+   against era norms. Flag impossibilities — they're
    often missed identity conflicts.
 
 ### proof-critique
@@ -708,30 +690,16 @@ not abstract.
   `hypotheses` count checks, and check `truncated`.
 - **`sidecar_read`** — A prior verdict body: `ref` is the `evaluations[]`
   entry's `file_path` as stored.
-- **`collections_search`** — When flagging missing record types,
-  call this and quote what FamilySearch actually offers for the
-  jurisdiction. "FamilySearch has 'Pennsylvania Probate Records,
-  1683-1994' indexed and you haven't searched it" beats "consider
-  probate."
 - **`wiki_place_page`** (`section: "online_records"` /
   `"research_tips"`) — Only when `project_context` returned no locality
   whose `place` or `jurisdictions[].name` covers the jurisdiction under
   critique, or the one it returned has no `collections` and no `quirks`.
-  Otherwise cite that locality's `quirks` and its `loc_` id, and use
-  `collections_search` (above) for live coverage rather than the
-  locality's stored `collections`.
+  Otherwise cite that locality's `collections`, `quirks` and its `loc_` id.
+  When flagging a missing record type, name the collection: "FamilySearch
+  has 'Pennsylvania Probate Records, 1683-1994' and you haven't searched
+  it" beats "consider probate."
 - **`research_query`** `section: "external_collections"` — Repository
   diversity gaps: name the specific third-party collection.
-- **`place_distance`** + **`place_search`** — Use whenever an
-  assertion or proof implies the same person traveled between two
-  named places. Resolve each via `place_search` and pass the two
-  `standardPlace` names to `place_distance`. Quote the distance and
-  era travel norms in the feedback.
-- **`wiki_search`** — Last-resort for finding published guidance
-  on a specific record-type or strategy question.
-- **`validate_research_schema`** — Anchor for mechanical
-  compliance before evaluating substantive quality. A schema error
-  surfaces as a must-address regardless of focus.
 
 You do NOT have search tools (`record_search`, `fulltext_search`,
 `person_read`). `project_context`, `research_query` and `sidecar_read` are
@@ -803,13 +771,7 @@ appropriate skill in `suggested_skill`.
   Return `verdict: "refused"` with `narrative_for_user`:
   "<q_id> is a question, not a written-up finding. Did you mean a
   review of whether it is ready for a conclusion?" Same reasoning — surface the routing mistake explicitly.
-- **research.json fails schema validation.** Surface each schema
-  error as a `must_address` item (no Standard citation needed — just
-  the validation error text). Still complete the output protocol:
-  write the verdict file and append to `evaluations[]`. A failing
-  schema is itself a finding worth recording.
-- **`evaluations/` directory cannot be created.** Report the error
-  explicitly in `narrative_for_user` and stop. Do not silently skip
-  the file write or proceed to print the narrative as if everything
-  succeeded — the absence of a verdict file would break the audit
-  trail.
+- **`evaluation_append` fails** (including the project failing
+  validation, which it reports). Report the error text explicitly in
+  `narrative_for_user` and stop. Never print the narrative as if the
+  verdict had been saved.

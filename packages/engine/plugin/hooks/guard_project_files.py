@@ -153,11 +153,7 @@ AGENT_ONLY_TOOLS = {
         "search-records",
     ),
     "census_children_gap": ("check-warnings", "question-selection"),
-    "collections_search": (
-        "gps-mentor",
-        "research-plan",
-        "search-external-sites",
-    ),
+    "collections_search": ("research-plan", "search-external-sites"),
     "convert_calendar": ("conflict-resolution", "convert-dates"),
     "evaluation_append": ("gps-mentor",),
     "external_links_search": (
@@ -180,17 +176,11 @@ AGENT_ONLY_TOOLS = {
         "person-evidence",
         "source-evaluation",
     ),
-    "place_distance": (
-        "conflict-resolution",
-        "gps-mentor",
-        "person-evidence",
-        "timeline",
-    ),
+    "place_distance": ("conflict-resolution", "person-evidence", "timeline"),
     "locality_survey": ("locality-guide",),
     "place_population": ("historical-context",),
     "place_search": (
         "conflict-resolution",
-        "gps-mentor",
         "historical-context",
         "locality-guide",
         "person-evidence",
@@ -230,7 +220,6 @@ AGENT_ONLY_TOOLS = {
         "timeline",
     ),
     "wiki_search": (
-        "gps-mentor",
         "historical-context",
         "locality-guide",
         "search-familysearch-wiki",
