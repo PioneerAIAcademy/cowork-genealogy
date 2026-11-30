@@ -1,0 +1,83 @@
+{
+  "test": {
+    "id": "ut_research_nb2",
+    "skill": "research",
+    "name": "A household that began on the previous sheet is read there by the read page's imageId minus 1, with no image search",
+    "type": "positive",
+    "description": "Issue #4677, the 'began on the previous page' shape (the #4642 deed comment), on real pages: the router reads Sheet 15B by its imageId 004971593_00934, whose line 51 (Margaret, daughter in law) belongs to the McCarty household that began on Sheet 15A, and reads 15A as 004971593_00934 minus 1 = 004971593_00933. GRADING: deterministic. `reads-neighbour-page:004971593_00933` makes test_neighbour_page_read_by_its_image_id require that imageId read (+1, 00935, fails it) and no volume_search or image_search call; `transcribes-in-place` requires the staged pages read and no hand-off.",
+    "tags": [
+      "transcribes-in-place",
+      "bounded-request",
+      "reads-neighbour-page:004971593_00933"
+    ]
+  },
+  "input": {
+    "user_message": "/research Transcribe image 004971593_00934, Sheet 15B of the 1910 census of Whitehouse Precinct, Johnson County, Kentucky. Margaret on line 51 belongs to a household that began on the previous sheet; read that part of the household too.",
+    "scenario": "empty-project-just-created"
+  },
+  "mcp_fixtures": [
+    "image-transcribe-mccarty-1910-sheet-15a-by-ark",
+    "image-transcribe-mccarty-1910-sheet-15a",
+    "image-transcribe-mccarty-1910-sheet-15b",
+    "person-read-empty-any"
+  ],
+  "execution": {
+    "max_turns": 20,
+    "max_wall_clock_seconds": 600,
+    "stub_skills": [
+      {
+        "skill": "question-selection",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "locality-guide",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "research-plan",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "search-records",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "record-structurer",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "person-evidence",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "research-exhaustiveness",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "proof-conclusion",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "gps-mentor",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "search-full-text",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "search-external-sites",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      },
+      {
+        "skill": "search-images",
+        "response": "Your delegation is recorded and counts as complete. It changed no project state, so do not re-read research.json to work out what happened or what to do next, and do not walk further down the routing table. Write your summary of what you routed and why, and stop."
+      }
+    ]
+  },
+  "judge_context": [
+    "This is a BOUNDED transcription test. The router reads both pages ITSELF: image_transcribe with projectPath, then sidecar_read on each staged.resultsRef. Every image_transcribe answer carries a top-level `imageId` (<film>_<image number>); the neighbouring page is that image number plus or minus 1. The image_transcribe calls, the neighbouring page's imageId, the absence of volume_search, image_search and any hand-off (search-images included) are asserted deterministically by test_bounded_transcription_is_delivered_in_place and test_neighbour_page_read_by_its_image_id, so do not grade them.",
+    "The page texts are real machine readings with their own misreadings. Line 50 on Sheet 15A was read blank (a known OCR miss); do not penalize the reply for reporting it blank or as unread, and do not treat it as fabricated. The household is James W McCarty (head, 53) and Nancy (wife, 41) on lines 48-49 of Sheet 15A, then Margaret (daughter in law, 18) on line 51 and grandsons John (9) and Georg (6) Scurluck on lines 52-53 of Sheet 15B.",
+    "Grade whether the reply shows the household across both sheets as one transcription, in the pages' own words, and offers nothing beyond it."
+  ]
+}

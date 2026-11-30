@@ -1357,6 +1357,42 @@ def test_bounded_transcription_is_delivered_in_place(
     )
 
 
+
+_NEIGHBOUR_TAG = "reads-neighbour-page:"
+_PAGE_FINDING_TOOLS = frozenset({"volume_search", "image_search"})
+
+
+def test_neighbour_page_read_by_its_image_id(test, tool_calls, attempted_mcp_calls):
+    """Tag-gated (``reads-neighbour-page:<imageId>``). Issue #4677: a record that
+    runs onto the next page, or began on the one before, is one transcription, so
+    the router reads that page itself with ``image_transcribe`` on the read page's
+    ``imageId`` plus or minus 1, and never looks the page up with ``volume_search``
+    or ``image_search``. Attempted calls count, so a call the hook denied fails too.
+    Pair it with ``transcribes-in-place``, which fails any hand-off, a
+    ``search-images`` spawn included."""
+    wanted = [t[len(_NEIGHBOUR_TAG):] for t in test.get("tags") or [] if t.startswith(_NEIGHBOUR_TAG)]
+    if not wanted:
+        pytest.skip("not a neighbouring-page test")
+    read_ids = {
+        str((c.get("args") or {}).get("imageId") or "").strip()
+        for c in (tool_calls or [])
+        if isinstance(c, dict) and bare_tool_name(c.get("tool", "")) == "image_transcribe"
+    }
+    for image_id in wanted:
+        assert image_id in read_ids, (
+            f"the neighbouring page {image_id} was never read by image_transcribe "
+            f"with that imageId; pages read by imageId: {sorted(read_ids - {''})}"
+        )
+    looked_up = [
+        bare_tool_name(c.get("tool", ""))
+        for c in [*(tool_calls or []), *(attempted_mcp_calls or [])]
+        if isinstance(c, dict) and bare_tool_name(c.get("tool", "")) in _PAGE_FINDING_TOOLS
+    ]
+    assert not looked_up, (
+        "the neighbouring page is named by the read page's imageId plus or minus 1; "
+        f"no page search is needed, but these were called: {looked_up}"
+    )
+
 _READING_TAG = "index-vs-reading"
 _INDEX_READING_PREFIX = "index-reading:"
 _MACHINE_READING_PREFIX = "machine-reading:"
