@@ -1,0 +1,35 @@
+{
+  "tool": "wiki_search",
+  "description": "FamilySearch Wiki search about Irish immigration to Pennsylvania; second result is a verbatim passage of the live United_States_Emigration_and_Immigration page (probed 2026-09-22), the page an Irish-immigration search returns beside the state page",
+  "args": {
+    "query": "~Irish immigration"
+  },
+  "response": {
+    "query": "Irish immigration to Pennsylvania",
+    "total_chunks_searched": 14832,
+    "results": [
+      {
+        "rank": 1,
+        "relevance_score": 0.87,
+        "chunk_text": "Irish immigrants began arriving in large numbers at the port of Philadelphia in the 1840s, driven by the Great Famine. Many settled in the anthracite coal regions of northeastern Pennsylvania, particularly Schuylkill, Luzerne, and Carbon counties, where they found work in the mines. Parish registers from Catholic churches in these communities are key genealogical sources for tracing Irish immigrant families.",
+        "page_title": "Pennsylvania, Irish Immigration",
+        "section_heading": "Settlement Patterns",
+        "source_url": "https://www.familysearch.org/en/wiki/Pennsylvania,_Irish_Immigration"
+      },
+      {
+        "rank": 2,
+        "relevance_score": 0.81,
+        "chunk_text": "The Steerage Act of 1819 (effective 1820) required ship captains to file a passenger manifest with U.S. Customs upon arrival. These lists are the primary federal source for immigration records from 1820 through 1891.",
+        "page_title": "United States Emigration and Immigration",
+        "section_heading": "Customs Passenger Lists (1820–1891)",
+        "source_url": "https://www.familysearch.org/en/wiki/United_States_Emigration_and_Immigration#Customs_Passenger_Lists_(1820–1891)"
+      }
+    ],
+    "query_time_ms": 342,
+    "timing": {
+      "embed_ms": 45,
+      "search_ms": 187,
+      "rerank_ms": 110
+    }
+  }
+}
