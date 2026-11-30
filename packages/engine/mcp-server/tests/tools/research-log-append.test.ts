@@ -5,7 +5,7 @@ import { join } from "path";
 import { readFileSync } from "fs";
 import { fileURLToPath } from "url";
 import { tmpdir } from "os";
-import { familySearchCollectionIdOf, researchLogAppend, unescapeJsonNotes } from "../../src/tools/research-log-append.js";
+import { addMissingTableRule, dropLeakedJsonTail, familySearchCollectionIdOf, researchLogAppend, unescapeJsonNotes } from "../../src/tools/research-log-append.js";
 import { markFsRefusal } from "../../src/utils/fs-budget.js";
 import type { CollectionCounts } from "../../src/types/collection.js";
 import { stageSearchResults, STAGING_SUBDIR } from "../../src/utils/results-staging.js";
@@ -426,6 +426,49 @@ describe("research_log_append", () => {
     expect(sidecar.returned_count).toBe(1);
     expect(sidecar.payload.results).toEqual([element]);
     expect(await exists(handle!.resultsRef)).toBe(false); // consumed
+  });
+
+  describe("an image_search browse logged negative after reading nothing (#2182)", () => {
+    // The anders-monsen log_007 shape: 615 images listed, every page read refused
+    // with 403, and the browse logged `negative`.
+    const browse = (over: Record<string, unknown>) => ({
+      projectPath: dir,
+      tool: "image_search",
+      query: { imageGroupNumber: "8679417" },
+      outcome: "negative",
+      resultsExamined: 0,
+      resultsAvailable: 615,
+      planItemId: null,
+      ...over,
+    });
+
+    it("refuses it, naming error and partial, and writes nothing", async () => {
+      await writeProject(baseResearch());
+      for (const over of [{}, { resultsExamined: "0", resultsAvailable: "615" }, { tool: "mcp__genealogy__image_search" }]) {
+        const result = await researchLogAppend(browse(over) as any);
+        expect(result.ok, JSON.stringify(over)).toBe(false);
+        const message = result.ok ? "" : result.errors[0];
+        expect(message).toMatch(/read 0 of the volume's 615 images/);
+        expect(message).toMatch(/outcome: "error"/);
+        expect(message).toMatch(/outcome: "partial"/);
+        expect(message).toMatch(/set `resultsExamined` to the number of pages read/);
+      }
+      expect((await readJson("research.json")).log).toEqual([]);
+    });
+
+    it("accepts the same browse as error or partial, a targeted negative, and an empty volume", async () => {
+      await writeProject(baseResearch());
+      for (const over of [
+        { outcome: "error" },
+        { outcome: "partial" },
+        { resultsExamined: 20, resultsAvailable: 790 },
+        { resultsAvailable: 0 },
+        { resultsAvailable: null },
+      ]) {
+        const result = await researchLogAppend(browse(over) as any);
+        expect(result.ok, `${JSON.stringify(over)}: ${JSON.stringify((result as any).errors)}`).toBe(true);
+      }
+    });
   });
 
   describe("an image-tool entry with no image call behind it (#4581)", () => {
@@ -3224,6 +3267,210 @@ describe("research_log_append — wholly JSON-escaped notes are decoded (#3414)"
     const r = await append(note);
     expect(r.ok).toBe(true);
     expect(await storedNotes()).toEqual([note]);
+  });
+
+  describe("dropLeakedJsonTail", () => {
+    it.each([
+      ['a `","` after the hedge (survey-surname d1)', `${TABLE}\n${HEDGE}","`, `${TABLE}\n${HEDGE}`],
+      ['a `">` after the hedge', `${TABLE}\n${HEDGE}">`, `${TABLE}\n${HEDGE}`],
+      ['a `"}`', 'Image: https://www.familysearch.org/ark:/61903/1:2:M46J-482."}', "Image: https://www.familysearch.org/ark:/61903/1:2:M46J-482."],
+      ['a `"}]`', 'Nothing found."}]', "Nothing found."],
+      ['a `"},`', 'Nothing found."},', "Nothing found."],
+      ['a `",`', 'Nothing found.",', "Nothing found."],
+      ['a `", "` with spaces', 'Nothing found.", "', "Nothing found."],
+      ["the closing quote after a full stop", 'Full-text search or image browsing required."', "Full-text search or image browsing required."],
+      ["the closing quote after a full stop, then a newline", 'Full-text search required."\n', "Full-text search required."],
+      ["a leak followed by whitespace and a newline", `Nothing found.","  \n`, "Nothing found."],
+      ["whitespace between the full stop and the quote", 'Nothing found. ","', "Nothing found."],
+      ["whitespace between the quote and the brace", 'Nothing found." }', "Nothing found."],
+      ["a doubled closing quote", 'Nothing found."","', "Nothing found."],
+      ["a quote after a newline", `${HEDGE}\n"`, HEDGE],
+      ["a table whose quotes are paired", `| John "Jack" Smith |\n${HEDGE}","`, `| John "Jack" Smith |\n${HEDGE}`],
+      ["a leak after a low-opened pair", 'Occupation „sjálfs sín“. Nothing else found.","', "Occupation „sjálfs sín“. Nothing else found."],
+      ["a leak after a guillemet pair", 'Profession « cultivateur ». Nothing else found.","', "Profession « cultivateur ». Nothing else found."],
+      ["a leak after a reversed guillemet pair", 'Er wohnte in »Berlin«. Nothing else found.","', "Er wohnte in »Berlin«. Nothing else found."],
+      ["a leak after a lone » used as a separator", 'Searched England » Yorkshire. Nothing found.","', "Searched England » Yorkshire. Nothing found."],
+      ["a leak after an apostrophe", "Surname O'Brien. Nothing found.\",\"", "Surname O'Brien. Nothing found."],
+      ["a leak after a curly apostrophe", 'Surname O’Brien. Nothing found.","', "Surname O’Brien. Nothing found."],
+      ["a leak after a leading apostrophe written ‘", '‘Twas recorded so. Nothing found.","', "‘Twas recorded so. Nothing found."],
+      ["a leak after a single low pair", 'Er hieß ‚Hans‘. Nothing found.","', "Er hieß ‚Hans‘. Nothing found."],
+      ["a leak after a single guillemet pair", 'Called ‹Bauer›. Nothing found.","', "Called ‹Bauer›. Nothing found."],
+      ["a leak after a lone › used as a separator", 'Searched England › Yorkshire. Nothing found.","', "Searched England › Yorkshire. Nothing found."],
+      ["a closing quote after one stray „ ditto (known cost)", '| 2 | „ |\nThe register reads "born at Leeds."', '| 2 | „ |\nThe register reads "born at Leeds.'],
+      ["a leak after paragraphs each opened with «", '« Le père est cultivateur.\n« La mère est ménagère. »\nRien d\'autre.","', "« Le père est cultivateur.\n« La mère est ménagère. »\nRien d'autre."],
+      // The cost: guillemets pair only with each other, so one closed by a straight quote loses it.
+      ["a quote opened with « and closed straight (known cost)", 'The register reads «born at Leeds."', "The register reads «born at Leeds."],
+      ["two quotes with a backslash before each", String.raw`said \"no\"` + '.","', String.raw`said \"no\".`],
+      // The cost: one stray quote before a quoted closing sentence makes the count even.
+      ["a closing quote after an inch mark earlier in the note (known cost)", 'Height 5 ft 11". The register reads "born at Leeds."', 'Height 5 ft 11". The register reads "born at Leeds.'],
+    ])("drops %s", (_label, input, want) => {
+      expect(dropLeakedJsonTail(input)).toBe(want);
+    });
+
+    it.each([
+      ["an inch mark", 'Edmund Dixon, height recorded as 5 ft 11"'],
+      ["an inch mark, then a comma", 'Height 5 ft 11",'],
+      ["inch marks in a list", 'Ages: 10", 12", 14",'],
+      ["an inch mark, then a brace", "dims {h: 5'11\"}"],
+      ["a quoted value that ends the note, after an inch mark", 'Height 5 ft 11". Query: {"surname":"Smith"}'],
+      ["a quote the note opened, after a full stop", 'The record does not supply a locality more specific than "Prussia."'],
+      ["a curly opening quote closed by a straight one", "The register reads “born at Leeds.\""],
+      ["a curly pair, then a quote the note opened", "Called “Jack”. The register reads \"born at Leeds.\""],
+      ["a low-opened pair, then a quote the note opened", 'Occupation „sjálfs sín“. The register reads "born at Leeds."'],
+      ["a quote the note opened with ”", 'The register reads ”born at Leeds."'],
+      ["a lone » used as a separator, then a quote the note opened", 'Searched England » Yorkshire. The register reads "born at Leeds."'],
+      ["a quote the note opened with „", 'The register reads „born at Leeds."'],
+      ["a quote the note opened with ‟", 'The register reads ‟born at Leeds."'],
+      ["a prime before a quoted closing sentence", 'Height 5 ft 11″. The register reads "born at Leeds."'],
+      ["a leak after one stray „ ditto (known cost)", '| 2 | Anna | „ |\nNothing else stated.","'],
+      ["a leak after one stray ditto quote (known cost)", '| 2 | Anna | " |\nNothing else stated.","'],
+      ["a quote the note opened, then a comma", 'He was known as "Jack",'],
+      ['a quote the note opened, then `">`', 'See <a href="https://x.org">'],
+      ['a bracket after a quote', 'Surname indexed as [sic "Dixen"]'],
+      ["a quote after a letter", "Image saved as images/scan.jpg\""],
+      ["a `,\"` with no quote before the comma", 'Nothing found,"'],
+      ["the leak and nothing else", '","'],
+      ["one quote with a backslash before it, then the leak", String.raw`said \"no` + '.","'],
+      ["a leak with a backslash before its quote", String.raw`Not stated.\",\"`],
+      ["a `\",\"` in the middle", 'The index splits on "," between names, then stops.'],
+      ["no quote at all", "Amos Whitfield, b. 1817, Georgia."],
+      ["the empty string", ""],
+    ])("leaves %s unchanged", (_label, input) => {
+      expect(dropLeakedJsonTail(input)).toBe(input);
+    });
+
+    it("passes null and undefined through", () => {
+      expect(dropLeakedJsonTail(null)).toBeNull();
+      expect(dropLeakedJsonTail(undefined)).toBeUndefined();
+    });
+
+    it.each([
+      ["a long run of `\",` after no full stop", '",'.repeat(50_000) + "x"],
+      ["a long run of `.\"`", '."'.repeat(50_000) + "x"],
+      ["one full stop, then a long run of `\",`", "." + '",'.repeat(50_000) + "x"],
+    ])("reads %s in linear time", (_label, input) => {
+      const started = Date.now();
+      expect(dropLeakedJsonTail(input)).toBe(input);
+      expect(Date.now() - started).toBeLessThan(1_000);
+    });
+  });
+
+  describe("addMissingTableRule", () => {
+    const HEAD = "| Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out |";
+    const RULE = "| --- | --- | --- | --- | --- | --- |";
+    const ROW_A = "| 1850 | Au Sable, Clinton | Joseph Tollman | Polly; Harvey; Lucinda | ark:/61903/1:2:XTLM-AS1850 | no |";
+    const ROW_B = "| 1850 | Peru, Clinton | Nathan Tollman | Abigail | ark:/61903/1:2:XTLM-PE1850 | no |";
+
+    it.each([
+      ["a header written straight onto its rows (survey-surname d6)", `Tollman, Clinton County, 1850.\n\n${HEAD}\n${ROW_A}\n${ROW_B}\n\n${HEDGE}`, `Tollman, Clinton County, 1850.\n\n${HEAD}\n${RULE}\n${ROW_A}\n${ROW_B}\n\n${HEDGE}`],
+      ["a note that starts with the header", `${HEAD}\n${ROW_A}`, `${HEAD}\n${RULE}\n${ROW_A}`],
+      ["two such tables", `## 1850\n${HEAD}\n${ROW_A}\n\n## 1860\n${HEAD}\n${ROW_B}`, `## 1850\n${HEAD}\n${RULE}\n${ROW_A}\n\n## 1860\n${HEAD}\n${RULE}\n${ROW_B}`],
+      ["indented rows, with the rule indented like the header", `  ${HEAD}\n  ${ROW_A}`, `  ${HEAD}\n  ${RULE}\n  ${ROW_A}`],
+      ["an indented header over unindented rows", "  | Name | Age |\n| Amos | 33 |", "  | Name | Age |\n  | --- | --- |\n| Amos | 33 |"],
+      // The cost: a pipe caption glued onto an unframed table reads as its header.
+      ["a pipe caption glued above an unframed table (known cost)", "Sources: FamilySearch | Ancestry\nName | Age\nAmos | 33", "Sources: FamilySearch | Ancestry\n| --- | --- |\nName | Age\nAmos | 33"],
+      ["a note with CRLF line ends", "| Name | Age |\r\n| Amos | 33 |\r\n", "| Name | Age |\r\n| --- | --- |\r\n| Amos | 33 |\r\n"],
+      ["a cell holding an escaped pipe", "| a \\| b | c |\n| d | e |", "| a \\| b | c |\n| --- | --- |\n| d | e |"],
+      ["d6 run 0 as the agent logged it on Haiku low", "Tollman household survey, Clinton County, New York, 1850 census (United States Census, 1850; collection 1401638). 2 households, 6 people.\n\nCensus year 1850 — Au Sable, Clinton (2 people in one dwelling? no: 4 people)\n| Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out |\n| 1850 | Au Sable, Clinton | Joseph Tollman, b. 1798, Vermont | Polly, b. 1802, Vermont; Harvey, b. 1829, New York; Lucinda, b. 1834, New York | ark:/61903/1:2:XTLM-AS1850 | — |\n| 1850 | Peru, Clinton | Nathan Tollman, b. 1824, New York | Abigail, b. 1826, New York | ark:/61903/1:2:XTLM-PE1850 | — |\n\nCensuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.", "Tollman household survey, Clinton County, New York, 1850 census (United States Census, 1850; collection 1401638). 2 households, 6 people.\n\nCensus year 1850 — Au Sable, Clinton (2 people in one dwelling? no: 4 people)\n| Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out |\n| --- | --- | --- | --- | --- | --- |\n| 1850 | Au Sable, Clinton | Joseph Tollman, b. 1798, Vermont | Polly, b. 1802, Vermont; Harvey, b. 1829, New York; Lucinda, b. 1834, New York | ark:/61903/1:2:XTLM-AS1850 | — |\n| 1850 | Peru, Clinton | Nathan Tollman, b. 1824, New York | Abigail, b. 1826, New York | ark:/61903/1:2:XTLM-PE1850 | — |\n\nCensuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated."],
+      ["d6 run 2 as the agent logged it on Haiku low", "Census year 1850, United States Census, 1850 (collection 1401638). Clinton County, New York. 2 households.\n\nCensus year | Place as indexed | Head of household | Members | Record ARK | Ruled out\n1850 | Au Sable, Clinton | Joseph Tollman, 1798, Vermont | Polly Tollman, 1802, Vermont; Harvey Tollman, 1829, New York; Lucinda Tollman, 1834, New York | ark:/61903/1:2:XTLM-AS1850 |\n1850 | Peru, Clinton | Nathan Tollman, 1824, New York | Abigail Tollman, 1826, New York | ark:/61903/1:2:XTLM-PE1850 |\n\nCensuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.", "Census year 1850, United States Census, 1850 (collection 1401638). Clinton County, New York. 2 households.\n\nCensus year | Place as indexed | Head of household | Members | Record ARK | Ruled out\n| --- | --- | --- | --- | --- | --- |\n1850 | Au Sable, Clinton | Joseph Tollman, 1798, Vermont | Polly Tollman, 1802, Vermont; Harvey Tollman, 1829, New York; Lucinda Tollman, 1834, New York | ark:/61903/1:2:XTLM-AS1850 |\n1850 | Peru, Clinton | Nathan Tollman, 1824, New York | Abigail Tollman, 1826, New York | ark:/61903/1:2:XTLM-PE1850 |\n\nCensuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated."],
+      ["a two-column table", "| Name | Age |\n| Amos | 33 |", "| Name | Age |\n| --- | --- |\n| Amos | 33 |"],
+      ["an unframed table (survey-surname d6)", `Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out\n1850 | Au Sable, Clinton | Joseph Tollman | Polly | ark:/61903/1:2:XTLM-AS1850 | no\n\n${HEDGE}`, `Census year | Place as indexed | Head of household | Members | Record ARK | Ruled out\n| --- | --- | --- | --- | --- | --- |\n1850 | Au Sable, Clinton | Joseph Tollman | Polly | ark:/61903/1:2:XTLM-AS1850 | no\n\n${HEDGE}`],
+      ["unframed rows", "Name | Age\nAmos | 33", "Name | Age\n| --- | --- |\nAmos | 33"],
+      ["rows that leave the last cell off (survey-surname d6)", "Census year | Place as indexed | Ruled out\n1850 | Peru, Clinton |\n1850 | Au Sable, Clinton |", "Census year | Place as indexed | Ruled out\n| --- | --- | --- |\n1850 | Peru, Clinton |\n1850 | Au Sable, Clinton |"],
+    ])("adds the rule row to %s", (_label, input, want) => {
+      expect(addMissingTableRule(input)).toBe(want);
+    });
+
+    it.each([
+      ["a table with its rule row", `${HEAD}\n${RULE}\n${ROW_A}`],
+      ["a table with a colon-aligned rule row", `| Name | Age |\n|:---|---:|\n| Amos | 33 |`],
+      ["a block with a rule row lower down", `${HEAD}\n${ROW_A}\n${RULE}\n${ROW_B}`],
+      ["a one-row pipe block", `Columns: ${HEAD}\n\n${HEAD}\n\nNothing found.`],
+      ["a second row wider than the first", `| Name | Age |\n| Amos | 33 | Georgia |`],
+      ["pipe text on one line", "Searched a | b, then c | d."],
+      ["an unframed table with its rule row", "Name | Age\n--- | ---\nAmos | 33"],
+      ["pipe text whose second line is wider", "Searched Ohio | Indiana.\nThen Kentucky | Tennessee | Virginia."],
+      ["a table inside a blockquote, with its rule row", "> | Name | Age |\n> | --- | --- |\n> | Amos | 33 |"],
+      ["a table inside a blockquote, without one", "> | Name | Age |\n> | Amos | 33 |"],
+      ["a fenced code block holding pipes", "Query:\n```\nname=Amos | place=Ohio\nname=Nancy | place=Kentucky\n```"],
+      ["an indented code block holding pipes", "Query:\n\n    name=Amos | place=Ohio\n    name=Nancy | place=Kentucky\n"],
+      ["a tab-indented code block holding pipes", "Query:\n\n\tname=Amos | place=Ohio\n\tname=Nancy | place=Kentucky\n"],
+      ["a heading holding a pipe", "## Ohio | Indiana\nKentucky | Tennessee"],
+      ["a prose line glued above a framed table", "See: a | b | c\n| Name | Age |\n| Amos | 33 |"],
+      ["a bullet list whose items hold pipes", "- hypothesis-tracking: emigrated 1845 | 1852\n- research-plan: pull the manifest | the index"],
+      ["a numbered list whose items hold pipes", "1. Ohio | Indiana\n2. Kentucky | Tennessee"],
+      ["a single cell between pipes", "| note |\n| more |"],
+      ["no pipe at all", "Amos Whitfield, b. 1817, Georgia."],
+      ["the empty string", ""],
+    ])("leaves %s unchanged", (_label, input) => {
+      expect(addMissingTableRule(input)).toBe(input);
+    });
+
+    it("reads a long run of `|-` on two lines in linear time", () => {
+      const started = Date.now();
+      expect(typeof addMissingTableRule(("|-".repeat(50_000) + "x\n").repeat(2))).toBe("string");
+      expect(Date.now() - started).toBeLessThan(1_000);
+    });
+
+    it("passes null and undefined through", () => {
+      expect(addMissingTableRule(null)).toBeNull();
+      expect(addMissingTableRule(undefined)).toBeUndefined();
+    });
+  });
+
+  it("stores a table whose header had no rule row with one added, from a single call", async () => {
+    const head = "| Name | Age | Born |";
+    const r = await append(`${head}\n| Amos Whitfield | 33 | Georgia |\n\n1850 US census, Pike County: Amos Whitfield household.\n${HEDGE}`);
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${head}\n| --- | --- | --- |\n| Amos Whitfield | 33 | Georgia |\n\n1850 US census, Pike County: Amos Whitfield household.\n${HEDGE}`]);
+  });
+
+  it("decodes a JSON-escaped table whose header had no rule row, then adds it", async () => {
+    const head = "| Name | Age | Born |";
+    const body = `${head}\n| Amos Whitfield | 33 | Georgia |\n| Nancy Whitfield | 30 | Kentucky |\n${HEDGE}`;
+    const r = await append(escaped(body));
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([body.replace(`${head}\n`, `${head}\n| --- | --- | --- |\n`)]);
+  });
+
+  it('stores the table without the leaked `","` after the hedge, from a single call', async () => {
+    const r = await append(`${TABLE}\n${HEDGE}","`);
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${TABLE}\n${HEDGE}`]);
+  });
+
+  it('stores the table without the leaked `">` after the hedge, from a single call', async () => {
+    const r = await append(`${TABLE}\n${HEDGE}">`);
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${TABLE}\n${HEDGE}`]);
+  });
+
+  it("drops each op's leaked tail in a batch, and leaves an inch mark", async () => {
+    const op = (notes: string) => ({
+      tool: "record_search",
+      query: { surname: "Whitfield" },
+      outcome: "positive",
+      resultsExamined: 2,
+      notes,
+    });
+    const r = await researchLogAppend({
+      projectPath: dir,
+      ops: [op('Plain note."}'), op('Edmund Dixon, height 5 ft 11"')],
+    });
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual(["Plain note.", 'Edmund Dixon, height 5 ft 11"']);
+  });
+
+  it('decodes a JSON-escaped table and drops its leaked `","`', async () => {
+    const r = await append(escaped(`${TABLE}\n${HEDGE}`) + '","');
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${TABLE}\n${HEDGE}`]);
+  });
+
+  it('decodes a JSON-escaped table whose `","` was escaped with it, then drops it', async () => {
+    const r = await append(escaped(`${TABLE}\n${HEDGE}","`));
+    expect(r.ok).toBe(true);
+    expect(await storedNotes()).toEqual([`${TABLE}\n${HEDGE}`]);
   });
 });
 
