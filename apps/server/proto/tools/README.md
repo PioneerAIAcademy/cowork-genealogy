@@ -114,12 +114,6 @@ a call that switched it (a 429 on it still pauses the user).
 A call's `fs_status` is its first failing FamilySearch status, or its first status when
 none failed. A request that timed out, waiting for the answer or reading its body, records
 `timeout`, which counts as a failure; `-` means no FamilySearch request was made.
-Every FamilySearch 403 whose body a tool reads (`readForbidden` in
-`src/utils/fs-forbidden.ts`: record and full-text search, external links, source
-attachments, and the matcher behind `same_person` and ranking) writes one more line, `ev=fs_forbidden path=<url path>
-firewall=<true|false> incident_id=<id> error_code=<code> x_iinfo=<header>`, with `-` for
-any value it lacks. Give FamilySearch the `incident_id` and the line's time to find out
-why its firewall refused the request.
 
 The door reads each request body once, capped at **1 MiB**, and answers 413 past
 it. The cap binds the worker's writes too, because the body must be read to
