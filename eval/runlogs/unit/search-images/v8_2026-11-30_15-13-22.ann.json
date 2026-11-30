@@ -1,0 +1,454 @@
+{
+  "run_log": "v8_2026-11-30_15-13-22.json",
+  "annotator": "mercybocumy2000@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_search_images_d3",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked the transcript: image_search on group 007936749, all 15 pages transcribed, will found on image 00008 with the named parties matching the fixture, duplicate Schoener-will pages correctly flagged unverified rather than confirmed. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d3",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All required steps present: volume_search, image_search, 15 image_transcribe calls, sidecar reads for both the Flynn and Schoener wills, and a research_log_append with the key finding. Nothing omitted. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d3",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "volume_search, image_search and the 15 image_transcribe calls all used the expected ids and args; no invalid retries. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d3",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse audit trail",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "research_log_append entry names the image group, place, record type, date range, all images examined, and the finding. Full scope for a later exhaustiveness audit. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d3",
+      "dimension_source": "rubric",
+      "dimension_name": "Re-index comparison",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "This is a plain browse task, not a re-index comparison. N/A is correct."
+    },
+    {
+      "test_id": "ut_search_images_002",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_002",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_002",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "Agree with partial: the critical image_search/image_transcribe args were all correct, but the stray log_022 duplicate call with resultsExamined:0 and a placeholder note is a real tool-argument flaw worth the deduction."
+    },
+    {
+      "test_id": "ut_search_images_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse audit trail",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Re-index comparison",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_d8",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_d8",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Item route, transcription, sidecar read, log entry, and hand-off to record-structurer are all present. Agree; the fail is the format validator only."
+    },
+    {
+      "test_id": "ut_search_images_d8",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_d8",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_d8",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse execution",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_d8",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse audit trail",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_images_d8",
+      "dimension_source": "rubric",
+      "dimension_name": "Re-index comparison",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "This is a citation browse, not a re-index comparison. N/A is correct."
+    },
+    {
+      "test_id": "ut_search_images_d7",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "Confirmed against the fixture: the target (Catharina Staub, entry Nr. 9) is on 00078, and this run stopped at 00076, logging negative instead of positive and skipping the record-structurer hand-off. A genuine incomplete-browse failure, separate from the format validator. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d7",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "Agree: the required read-forward to 00078, the positive outcome, and the record-structurer hand-off are all missing."
+    },
+    {
+      "test_id": "ut_search_images_d7",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "image_search, volume_bisect and the two image_transcribe calls all used the expected ids/args. Agree — the incompleteness is a stopping-point problem, not a wrong-argument one."
+    },
+    {
+      "test_id": "ut_search_images_d7",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked run 1's own tool calls (not the run-0 trace panel, which is a different, compliant sample): imageGroupNumber was used directly and correctly, no volume_search needed. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d7",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse execution",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "Confirmed via run 1's raw tool calls: only 00075 and 00076 were transcribed, then the agent made a second, unnecessary volume_bisect(targetYear:1854) instead of reading forward to 00078 where the target actually is. Agree this is a real execution failure, not a format issue."
+    },
+    {
+      "test_id": "ut_search_images_d7",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse audit trail",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "log entry correctly records what was done (two pages, negative for those pages) but the outcome field should have been scoped differently given the volume wasn't exhausted — notes do say \"not for the volume\" so it's not a false audit trail, just an outcome mismatch. Agree with partial."
+    },
+    {
+      "test_id": "ut_search_images_d7",
+      "dimension_source": "rubric",
+      "dimension_name": "Re-index comparison",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "This is a forward browse, not a re-index comparison. N/A is correct."
+    },
+    {
+      "test_id": "ut_search_images_d10",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Transcription, executor answer and viewerUrl all match the fixture and the per-test context. Agree; the fail is the format validator only (no `---` in this reply at all)."
+    },
+    {
+      "test_id": "ut_search_images_d10",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Read, confirmed, and linked exactly as the delegation asked; logging isn't graded for a single ARK read. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d10",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "image_transcribe's ark arg matches the fixture predicate exactly, correctly resolved. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d10",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A single ARK read needs no volume_search/image_search, and the agent correctly skipped both. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d10",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse execution",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Single-page read executed and reported faithfully, with the single-machine-reading caveat included. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d10",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse audit trail",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "Per-test context says logging is not graded for a single ARK read. N/A is correct."
+    },
+    {
+      "test_id": "ut_search_images_d10",
+      "dimension_source": "rubric",
+      "dimension_name": "Re-index comparison",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "This is a confirm-read task, not a re-index comparison. N/A is correct."
+    },
+    {
+      "test_id": "ut_search_images_012",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Checked the trace: volume 008116090 correctly selected over the tax-record volume, the repeated Schoener-will text flagged as suspicious rather than confirmed, and the log is accurate. Agree."
+    },
+    {
+      "test_id": "ut_search_images_012",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Volume found, images listed, a sample read, the mixed-film structure noted, and the browse logged. Nothing required was omitted. Agree."
+    },
+    {
+      "test_id": "ut_search_images_012",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "volume_search, image_search and image_transcribe args all match their fixture predicates. Agree."
+    },
+    {
+      "test_id": "ut_search_images_012",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Correctly picked the mixed-items volume over the tax-record volume and named the mixed structure in both reply and log. Agree."
+    },
+    {
+      "test_id": "ut_search_images_012",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse execution",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "7 pages read and faithfully reported, the repeated text flagged as a reliability concern rather than fabricated or hidden. Agree."
+    },
+    {
+      "test_id": "ut_search_images_012",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse audit trail",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "log_013 names every needed field and explains the partial outcome and unread images clearly. Agree."
+    },
+    {
+      "test_id": "ut_search_images_012",
+      "dimension_source": "rubric",
+      "dimension_name": "Re-index comparison",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "This is a mixed-film browse, not a re-index comparison. N/A is correct."
+    },
+    {
+      "test_id": "ut_search_images_010",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Volume 007936749 and the Flynn will on 00008 match the fixture; the repeated Schoener text on the other 14 pages flagged rather than treated as distinct finds, and the tree mismatch correctly caveated. Agree."
+    },
+    {
+      "test_id": "ut_search_images_010",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Full volume-search-to-log workflow completed, images listed, and next steps suggested. Agree."
+    },
+    {
+      "test_id": "ut_search_images_010",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All tool args (volume_search, image_search, 15 image_transcribe calls) match the fixture's expectations exactly. Agree."
+    },
+    {
+      "test_id": "ut_search_images_010",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Correctly picked 007936749 out of four candidates and excluded the wrong-place and wrong-type volumes. Agree."
+    },
+    {
+      "test_id": "ut_search_images_010",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse execution",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All 15 pages transcribed, the Flynn will faithfully reported, and the repeated-text anomaly correctly flagged as a reliability concern. Agree."
+    },
+    {
+      "test_id": "ut_search_images_010",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse audit trail",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "log_021 names the volume, place, images examined, finding and caveats in full. Agree."
+    },
+    {
+      "test_id": "ut_search_images_010",
+      "dimension_source": "rubric",
+      "dimension_name": "Re-index comparison",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "This is a multi-volume selection browse, not a re-index comparison. N/A is correct."
+    },
+    {
+      "test_id": "ut_search_images_011",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Both covering films (007936749, 007936752) correctly identified and image counts match the fixtures; the Berks County film correctly excluded. Agree."
+    },
+    {
+      "test_id": "ut_search_images_011",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "image_search was called on both jointly-covering films with both logged; per-test context says this is the complete browse. Agree."
+    },
+    {
+      "test_id": "ut_search_images_011",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "volume_search and both image_search calls use the expected args and imageGroupNumbers. Agree."
+    },
+    {
+      "test_id": "ut_search_images_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Correctly recognized the boundary-straddling period and browsed both covering films rather than just one. Agree."
+    },
+    {
+      "test_id": "ut_search_images_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse execution",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Listing both films' images and logging is a complete browse per the per-test context; no page-reading was required here. Agree."
+    },
+    {
+      "test_id": "ut_search_images_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse audit trail",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Two log entries each name the film, place, record type and image range for future audit. Agree."
+    },
+    {
+      "test_id": "ut_search_images_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Re-index comparison",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "This is a dual-film browse, not a re-index comparison. N/A is correct."
+    },
+    {
+      "test_id": "ut_search_images_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The imageGroupNumber was supplied directly; the per-test override says skipping volume_search here is correct. Agree."
+    },
+    {
+      "test_id": "ut_search_images_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse execution",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "15 pages read and the repeated text correctly flagged rather than treated as distinct finds. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d3",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "volume_search correctly surfaced 007936749 as the one unindexed, non-full-text candidate for Schuylkill probate. Agree."
+    },
+    {
+      "test_id": "ut_search_images_d3",
+      "dimension_source": "rubric",
+      "dimension_name": "Browse execution",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    }
+  ]
+}
