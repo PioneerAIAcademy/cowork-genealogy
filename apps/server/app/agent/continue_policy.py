@@ -16,7 +16,6 @@ can lift the predicates into a clean namespace without importing ``claude_agent_
 
 from __future__ import annotations
 
-import html
 import json
 import math
 import os
@@ -24,7 +23,7 @@ import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, urlsplit
 
 # turns.outcome, and what a reader is told for each (PR #2870 items 1b, 1c, 1e).
 #
@@ -401,12 +400,27 @@ class HandOffLinks:
     as shown and not posted: the verbatim relay (`research/SKILL.md`, "One step per turn")
     carries an agent's links, and posting them again showed each link twice (feedback
     #4900). So a link sent again is posted again unless this turn's text shows it. URLs are
-    compared whole (``_url_key``), never as substrings, so a search whose URL is the start of
-    another's is still posted when only the longer one was shown."""
+    compared whole (``_shown_url_key``, ``_logged_url_key``), never as substrings, so a
+    search whose URL is the start of another's is still posted when only the longer one
+    was shown."""
 
-    def __init__(self) -> None:
+    def __init__(self, carry: set[str] | None = None) -> None:
         self.seen: set[str] | None = None
         self.shown: list[str] = []
+        # The ids a previous turn had already seen when that turn never finished its
+        # end-of-turn post (``carry_for_next``): only those count as handed out at this
+        # turn's seed, so the rows that turn opened and never posted are posted now.
+        self.carry = carry
+        # Set once an end-of-turn post read the project, so its rows were dealt with.
+        self.finished = False
+
+    def carry_for_next(self) -> set[str] | None:
+        """What the next turn inherits: None after a finished post; this turn's ``seen``
+        when it seeded but never finished (cancelled mid-turn, or the post's read failed);
+        and its own inheritance, unchanged, when it never seeded."""
+        if self.finished:
+            return None
+        return self.seen if self.seen is not None else self.carry
 
     def note(self, message: Any, event: Mapping[str, Any]) -> None:
         """Record one ``map_message`` event if it is the main thread's (no
@@ -428,39 +442,54 @@ class HandOffLinks:
 
     def seed(self, rows: list[Mapping[str, Any]]) -> None:
         if self.seen is None:
-            self.seen = {str(r.get("log_id")) for r in rows}
+            ids = {str(r.get("log_id")) for r in rows}
+            self.seen = ids if self.carry is None else ids & self.carry
 
     def new_texts(self, rows: list[Mapping[str, Any]]) -> list[str]:
         if self.seen is None:
             return []
-        shown = {_url_key(u) for u in _SHOWN_URL.findall("\n".join(self.shown))}
+        shown = {_shown_url_key(u) for u in _SHOWN_URL.findall("\n".join(self.shown))}
         out: list[str] = []
         for row in rows:
             log_id, url = row.get("log_id"), row.get("url_generated")
             if not isinstance(log_id, str) or not isinstance(url, str) or log_id in self.seen:
                 continue
             self.seen.add(log_id)
-            if url.strip() and _url_key(url) in shown:
+            if url.strip() and _logged_url_key(url) in shown:
                 continue
             out.append(hand_off_link_text(url))
         return out
 
 
 # A web URL in the main thread's text: stops at whitespace, an angle bracket, a parenthesis
-# or square bracket (markdown's `[..](..)` and `<..>`), a backtick or a quote. A URL that
-# itself holds one of those is cut short, fails to match, and is posted: twice, never lost.
-_SHOWN_URL = re.compile(r"https?://[^\s<>()\[\]`\"']+", re.I)
+# or square bracket (markdown's `[..](..)` and `<..>`), a backtick, a quote or `*` (markdown
+# bold). A URL that itself holds one of those, such as a wildcard search, is cut short,
+# fails to match, and is posted: twice, never lost.
+_SHOWN_URL = re.compile(r"https?://[^\s<>()\[\]`\"'*]+", re.I)
 
 
-def _url_key(url: str) -> str:
-    """One URL as ``HandOffLinks.new_texts`` compares it: `&amp;` and percent-escapes
-    decoded, trailing sentence punctuation dropped, the scheme lower-cased, and `https://`
-    added to a logged URL with none, as ``hand_off_link_text`` adds it."""
-    key = unquote(html.unescape(url.strip())).rstrip(".,;:!?*")
-    if not _WEB_URL.match(key):
-        key = "https://" + key.lstrip("/")
-    scheme, _, rest = key.partition("://")
+def _url_canon(url: str) -> str:
+    """The scheme lower-cased, and what ``hand_off_link_text`` percent-encodes (a control
+    character, space, `<`, `>`) encoded the same way. Nothing is decoded, so `%26` and `&`
+    stay different URLs."""
+    scheme, _, rest = url.partition("://")
+    rest = "".join(quote(c, safe="") if c <= " " or c in "<>\x7f" else c for c in rest)
     return f"{scheme.lower()}://{rest}"
+
+
+def _shown_url_key(url: str) -> str:
+    """A URL found in the main thread's text: an HTML-escaped `&amp;` read as `&`, and the
+    sentence punctuation that ends it in prose dropped."""
+    return _url_canon(url.replace("&amp;", "&").rstrip(".,;:!?"))
+
+
+def _logged_url_key(url: str) -> str:
+    """A logged ``url_generated``, never trimmed: `https://` added when it has no scheme,
+    as ``hand_off_link_text`` adds it."""
+    url = url.strip()
+    if not _WEB_URL.match(url):
+        url = "https://" + url.lstrip("/")
+    return _url_canon(url)
 
 
 # The MCP tools that can log a hand-off, by bare name. `research_log_append` is on the

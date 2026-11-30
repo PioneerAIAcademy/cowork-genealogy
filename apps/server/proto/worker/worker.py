@@ -2749,6 +2749,20 @@ async def _run_turn(
                     store_unavailable()
                 return None
 
+        def post_open_links() -> None:
+            """Issue #4660: post the links this attempt opened that no text carried, before
+            it ends without a close: the redelivery seeds afresh and would read them as
+            already open. Never from a down store (`open_hand_offs` reads nothing then), at
+            most once per row (`HandOffLinks.new_texts`), and never raises over a link."""
+            if not links.seeded:
+                return
+            try:
+                for link_text in links.new_texts(open_hand_offs() or []):
+                    write_event(conn, session_id, {"kind": "text", "text": link_text},
+                                TRANSIENT_KINDS, counters)
+            except Exception as exc:  # noqa: BLE001 - the attempt's own error wins
+                log(ev="hand_off_post_failed", turn_id=turn_id, error=f"{type(exc).__name__}: {exc}")
+
         def research_now() -> dict[str, Any] | None:
             """The project just after the call, for the halt; never from a down store, and a
             read that finds it down records it so nothing asks again (U23)."""
@@ -2880,31 +2894,9 @@ async def _run_turn(
                     )
                 return pass_result
 
-            def post_open_links() -> None:
-                """Issue #4660: post the links this attempt opened that no text carried,
-                before it ends without a close: the redelivery seeds afresh and would read
-                them as already open. Never from a down store (`open_hand_offs` reads
-                nothing then), and never raises over a link."""
-                if not links.seeded:
-                    return
-                try:
-                    for link_text in links.new_texts(open_hand_offs() or []):
-                        write_event(conn, session_id, {"kind": "text", "text": link_text},
-                                    TRANSIENT_KINDS, counters)
-                except Exception as exc:  # noqa: BLE001 - the attempt's own error wins
-                    log(ev="hand_off_post_failed", turn_id=turn_id, error=f"{type(exc).__name__}: {exc}")
-
             for index, prompt in enumerate(attempt_prompts(text, resume)):
                 await client.query(prompt)
-                try:
-                    result = await receive(require_init=index == 0)
-                except Superseded:
-                    raise  # a newer claim owns the turn and its chat
-                except Exception:
-                    # Links post at the close, so a stream that fails first (an `is_error`
-                    # result, no result at all, a failed transcript append) posts them here.
-                    post_open_links()
-                    raise
+                result = await receive(require_init=index == 0)
                 # U6: before any later store write -- a re-query, the bump, complete().
                 if terminal["reason"] == SUPERSEDED:
                     raise Superseded(f"turn {turn_id}: claim epoch {turn['claim_epoch']} superseded")
@@ -3070,6 +3062,14 @@ async def _run_turn(
                 # U6: a newer claim raises Superseded here and closes nothing.
                 claim_epoch=turn["claim_epoch"],
             )
+        except Superseded:
+            raise  # a newer claim owns the turn and its chat
+        except Exception:
+            # Issue #4660: links post at the close, so an attempt that raises before it (a
+            # failed stream, a resume re-query, the close's own read, a lost grant lock)
+            # posts them here; after the close's post this posts nothing.
+            post_open_links()
+            raise
         finally:
             await client.disconnect()
     finally:

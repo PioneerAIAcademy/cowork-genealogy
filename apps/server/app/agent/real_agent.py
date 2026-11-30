@@ -1716,12 +1716,19 @@ class RealAgent:
     def _hand_off_events(self, links: HandOffLinks) -> list[dict]:
         """Issue #4660: the end-of-turn post of each search link a main-thread call opened
         that the main thread's own text did not already carry (``HandOffLinks.new_texts``,
-        shared with the worker). Only in a turn that made a call able to open one, so any
-        other turn reads nothing. Never raises."""
-        if not links.seeded:
+        shared with the worker). Only in a turn that made a call able to open one, or that
+        inherits rows an earlier turn never posted (``HandOffLinks.carry``), so any other
+        turn reads nothing. A read that fails leaves the post unfinished, and the next turn
+        inherits it. Never raises."""
+        if not links.seeded and links.carry is None:
             return []
         try:
-            texts = links.new_texts(self._open_hand_offs() or [])
+            rows = self._open_hand_offs()
+            if rows is None:
+                return []
+            links.seed(rows)  # a no-op once seeded; an inheriting turn seeds here
+            texts = links.new_texts(rows)
+            links.finished = True
         except Exception as exc:  # noqa: BLE001 - never fail a turn over a link
             _log(f"[agent] hand-off post failed: {type(exc).__name__}: {exc}")
             return []
@@ -1761,14 +1768,20 @@ class RealAgent:
             yield _event("error", text=classification)
             return
         links: HandOffLinks | None = None
+        result_posted = False
         try:
             # The per-turn hook state, BEFORE the query: the SDK's reader can run this
             # turn's first PreToolUse while `client.query` is still awaited, and its writes
             # (the step gate, `status_before`, the hand-off seed) must land in this turn's
             # state, not be cleared after or go to the previous turn's tracker.
             self._begin_turn_hook_state(text)
-            # Per turn; the PreToolUse seed (`_seed_hand_offs`) reads it off the agent.
-            links = self._hand_off_links = HandOffLinks()
+            # Per turn; the PreToolUse seed (`_seed_hand_offs`) reads it off the agent. A
+            # previous turn cancelled before its end-of-turn post (Stop when `interrupt()`
+            # failed: no event can be yielded then) hands its rows on, so this turn posts
+            # them. In memory only, never a stored flag (the ruling rejected one).
+            previous = getattr(self, "_hand_off_links", None)
+            links = self._hand_off_links = HandOffLinks(
+                carry=previous.carry_for_next() if previous is not None else None)
             await client.query(text)
             self._stream_dirty = True
             # Whether an errored AssistantMessage has already told the user about
@@ -1899,6 +1912,7 @@ class RealAgent:
                     hook_counter = getattr(self, "_hook_counter", None)
                     if hook_counter:
                         links.will_show(hook_counter.get("completion_summary"))
+                    result_posted = True
                     for link_ev in self._hand_off_events(links):
                         yield link_ev
                     # A completion halt ended the turn on the agent's summary, which the
@@ -1918,15 +1932,17 @@ class RealAgent:
                     )
                     break  # turn complete; the runner emits turn_done
             # Issue #4660: a stream that ended with no ResultMessage posts the turn's links
-            # here; after the result's own post this posts nothing (each row posts once).
-            for link_ev in self._hand_off_events(links):
-                yield link_ev
+            # here. Never after the result's own post: a link must not land after the offer
+            # line, and a post whose read failed there is the next turn's to finish.
+            if not result_posted:
+                for link_ev in self._hand_off_events(links):
+                    yield link_ev
         except Exception as exc:
             classification = classify(exc)
             log_operator("receive_loop", classification, exc=exc)
             # Issue #4660: links post at the turn's end, so a turn that fails mid-stream
             # posts the ones it opened here; the next turn's seed would count them as shown.
-            if links is not None:
+            if links is not None and not result_posted:
                 for link_ev in self._hand_off_events(links):
                     yield link_ev
             yield _event("error", text=classification)

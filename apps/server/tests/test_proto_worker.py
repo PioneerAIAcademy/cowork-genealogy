@@ -6640,6 +6640,27 @@ def test_a_worker_stream_that_fails_still_posts_its_link(turn_env, monkeypatch, 
     assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
 
 
+def test_a_worker_attempt_that_raises_before_its_close_still_posts_its_link(turn_env, monkeypatch):
+    """Fresh-session review: an error outside the stream (here the close's own read, as a
+    resume re-query could) used to skip both posts; the attempt posts before raising."""
+    research = {"project": {"status": "active"}, "log": []}
+    monkeypatch.setattr(worker, "read_research", lambda conn, project_id: research)
+
+    def close_fails(*args, **kwargs):
+        raise RuntimeError("the close could not read the project")
+
+    monkeypatch.setattr(worker, "close_context", close_fails)
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), _result(num_turns=2),
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    with pytest.raises(RuntimeError, match="close could not read"):
+        asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
 def test_the_worker_does_not_post_a_link_the_relay_carried(turn_env, monkeypatch):
     """Feedback #4900 on the worker: the verbatim relay carried the link, so the host posts
     nothing, and the link appears exactly once."""

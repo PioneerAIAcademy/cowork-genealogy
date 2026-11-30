@@ -870,9 +870,14 @@ written to the chat as its own paragraph of the turn's reply, before a completio
 or an offer line. The verbatim relay (`research/SKILL.md`, "One step per turn") usually
 carries the agent's links, so the host posts only the ones it dropped; posting every row
 showed each link twice. URLs are compared whole, never as substrings (a search whose URL
-is the start of a shown one is still posted), after decoding `&amp;` and percent-escapes,
-dropping trailing sentence punctuation, lower-casing the scheme and adding `https://` to a
-logged URL with none. Each paragraph gives the site's host name, one sentence, and the URL as a markdown
+is the start of a shown one is still posted). Nothing is decoded, so `%26` and `&` stay
+different URLs: both sides have the scheme lower-cased and a space or control character
+percent-encoded as the link paragraph encodes it, a URL in the text has an HTML `&amp;`
+read as `&` and its trailing sentence punctuation dropped and ends at a `*` (markdown
+bold), and a logged URL is never trimmed and gets `https://` when it has no scheme. So a
+wildcard search the text shows is posted again: twice, never lost. A link waits for the
+end of its turn, which holds one step (an `--autonomous` run too), so at most the length
+of the search batch that opened it. Each paragraph gives the site's host name, one sentence, and the URL as a markdown
 autolink (a control character, space, `<` or `>` percent-encoded, and `https://` added
 to a bare host name that starts `www.` or ends in a common top-level domain; only an
 http(s) URL is a link, and anything else is shown as code, on one line).
@@ -882,8 +887,12 @@ before the tool does: by the time the host reads the call off the message stream
 counts nothing as open, so a link may be posted twice but is never skipped. A link logged by a call that never
 returned (the researcher pressed Stop mid-search) is posted the same way. A turn that
 ends early posts its links on the way out: an alpha turn whose stream fails or ends with
-no result, before its error, and a worker attempt whose stream fails or that lost its
-grant lock, before it raises. Each row is posted at most once per turn; a link sent again
+no result, before its error, and a worker attempt that raises anywhere before its close
+(a failed stream, a resume re-query, the close's own read, a lost grant lock), before it
+raises. An alpha turn that could not finish its post (cancelled from outside, when no
+event can be yielded, or whose read failed at the post) hands the rows it had seen to
+the next turn in memory, and that turn posts the rest, even when it makes no search
+call. Each row is posted at most once per turn; a link sent again
 opens a new row and is posted again, unless that turn's text already shows it. The rule is
 `step_boundary.awaiting_hand_offs`, the Python mirror of `awaitingUserHandOffs`, held to
 it row for row by `test_awaiting_hand_offs_parity.py`; the tracker is
@@ -893,9 +902,9 @@ nothing for this.
 - **Not covered here:** the connector's chat, where `show_project` lists
   `awaitingUser`, and Cowork and Desktop, which still rely on the relay.
 - **A turn that cannot write the chat at its end** posts nothing, and its rows read as
-  handed over: a process that died, an alpha turn cancelled from outside (no event can be
-  yielded then), and a worker attempt ended by the store going down or by a newer claim
-  superseding it. Catching those would need a stored "shown" flag, which the ruling
+  handed over: a process that died (the next turn's in-memory carry dies with it), and a
+  worker attempt ended by the store going down or by a newer claim superseding it.
+  Catching those would need a stored "shown" flag, which the ruling
   rejected: a schema change, set by the same relay that fails.
 - **A link logged after its turn ended** is read as open-before by the next turn and
   never posted. Both planes force every delegation to the foreground

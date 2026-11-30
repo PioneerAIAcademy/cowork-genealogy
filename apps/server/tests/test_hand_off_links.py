@@ -142,11 +142,19 @@ def _shown_after(text: str, *urls: str) -> list[str]:
     [("Searched https://x.com/search?q=smith&loc=ohio", "https://x.com/search?q=smith"),
      ("I searched ancestry.com for him.", "ancestry.com"),
      ("I searched ancestry.com for him.", "https://ancestry.com"),
-     ("[Ancestry](https://www.ancestry.com/search/?name=A)", "https://www.ancestry.com/search/?name=AB")],
+     ("[Ancestry](https://www.ancestry.com/search/?name=A)", "https://www.ancestry.com/search/?name=AB"),
+     ("Search https://www.ancestry.com/search/?name=Hag", "https://www.ancestry.com/search/?name=Hag*"),
+     ("Search https://www.ancestry.com/search/?name=Hag*", "https://www.ancestry.com/search/?name=Hag*"),
+     ("Search https://x.com/s?q=Smith&Jones", "https://x.com/s?q=Smith%26Jones"),
+     ("Search https://x.com/s?q=Smith%26Jones", "https://x.com/s?q=Smith&Jones"),
+     ("Search https://x.com/s?a=1&para=2", "https://x.com/s?a=1¶=2")],
 )
 def test_a_url_only_part_of_which_was_shown_is_posted(shown, logged):
     """/code-review: matching by substring dropped a search whose URL is the start of one
-    the reply showed, and a bare host named in prose. URLs are compared whole."""
+    the reply showed, and a bare host named in prose. URLs are compared whole. Fresh-session
+    review: trimming `*` from the logged URL merged a wildcard search into the plain one,
+    and decoding merged `%26` (one parameter) into `&` (two). A wildcard URL the reply did
+    show is cut at its `*` and posted again: twice, never lost."""
     assert _shown_after(shown, logged) == [cp.hand_off_link_text(logged)]
 
 
@@ -210,13 +218,14 @@ class _Pre:
         self.use_id, self.name = use_id, name
 
 
-def _run(tmp_path: Path, script: list, *, summary: str | None = None) -> list[dict]:
+def _run(tmp_path: Path, script: list, *, summary: str | None = None, agent=None) -> list[dict]:
     """One turn. `script` holds SDK messages and zero-argument callables; a callable runs at
     its place in the stream, which is how a subagent's write lands between its Agent call and
-    the call's result."""
+    the call's result. Pass `agent` to run a second turn on the same agent."""
     from _fakes import ReplayFakeClient, attach, turn_events
 
-    agent = real_agent.RealAgent(tmp_path)
+    if agent is None:
+        agent = real_agent.RealAgent(tmp_path)
     agent._hook_counter = {"tool_calls": 0}
 
     class Scripted(ReplayFakeClient):
@@ -347,6 +356,78 @@ def test_a_stream_that_ends_with_no_result_still_posts_its_link(tmp_path):
     assert _links(events) == [cp.hand_off_link_text(URL_A)]
 
 
+def test_a_turn_cancelled_before_its_post_hands_its_link_to_the_next_turn(tmp_path):
+    """Fresh-session review: Stop when `interrupt()` fails cancels the turn task, and a
+    cancelled generator can yield nothing, so its link is not posted. The next turn, even
+    one that makes no search call, inherits the rows and posts it."""
+    call, _calls, result, said, done = _messages()
+    _write_log(tmp_path)
+    agent = real_agent.RealAgent(tmp_path)
+
+    def cancelled():
+        raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        _run(tmp_path, [
+            call("toolu_1"),
+            lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+            result("toolu_1"),
+            cancelled,
+        ], agent=agent)
+    events = _run(tmp_path, [said("Where were we?"), done()], agent=agent)
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
+    third = _run(tmp_path, [said("Hello again."), done()], agent=agent)
+    assert _links(third) == [], "posted once, then finished"
+
+
+def test_a_link_open_before_a_cancelled_turn_is_not_posted_by_the_next(tmp_path):
+    """The carry holds what the cancelled turn had already seen, so a link an earlier turn
+    handed out stays handed out."""
+    call, _calls, result, said, done = _messages()
+    _write_log(tmp_path, _hand_off("log_001", URL_C, site="billiongraves"))
+    agent = real_agent.RealAgent(tmp_path)
+
+    def cancelled():
+        raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        _run(tmp_path, [
+            call("toolu_1"),
+            lambda: _write_log(tmp_path, _hand_off("log_001", URL_C, site="billiongraves"),
+                               _hand_off("log_041", URL_A)),
+            result("toolu_1"),
+            cancelled,
+        ], agent=agent)
+    events = _run(tmp_path, [said("Where were we?"), done()], agent=agent)
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
+
+
+def test_a_failed_read_at_the_result_posts_next_turn_not_after_the_offer(tmp_path, monkeypatch):
+    """Fresh-session review: the result's post must not be retried after the loop, where a
+    link would land after the offer line. A post whose read failed is the next turn's."""
+    call, _calls, result, said, done = _messages()
+    _write_log(tmp_path)
+    agent = real_agent.RealAgent(tmp_path)
+    real_read = agent._open_hand_offs
+    reads = {"n": 0}
+
+    def flaky():
+        reads["n"] += 1
+        return None if reads["n"] == 2 else real_read()  # 1: the seed, 2: the result's post
+
+    monkeypatch.setattr(agent, "_open_hand_offs", flaky)
+    first = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+        result("toolu_1"),
+        done(),
+    ], agent=agent)
+    assert _links(first) == []
+    assert reads["n"] == 2, "no second read after the loop"
+    events = _run(tmp_path, [said("Continue."), done()], agent=agent)
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
+
+
 def test_two_links_from_one_return_are_two_paragraphs_in_log_order(tmp_path):
     call, _calls, result, _said, done = _messages()
     _write_log(tmp_path)
@@ -376,7 +457,10 @@ def test_a_parallel_batch_posts_each_link_once(tmp_path):
     assert _links(events) == [cp.hand_off_link_text(URL_A), cp.hand_off_link_text(URL_B)]
     kinds = [e["kind"] for e in events]
     last_result = max(i for i, k in enumerate(kinds) if k == "tool_result")
-    assert kinds.index("text") > last_result, "posted at the turn's end, not at a return"
+    at = [i for i, e in enumerate(events) if e.get("text") in (cp.hand_off_link_text(URL_A),
+                                                                 cp.hand_off_link_text(URL_B))]
+    assert min(at) > last_result, "posted at the turn's end, not at a return"
+    assert at == list(range(at[0], at[0] + 2)), "together, in log order"
 
 
 def test_a_link_sent_again_under_a_new_id_is_posted_again(tmp_path):
