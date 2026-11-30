@@ -708,6 +708,11 @@ Architecturally:
   rejected, is the only such tool today. A connector caller is the one exception to
   the mark: its copy of a refusal carries a `refused` note and no `isError`
   (`connectorToolResult`), because a chat host draws `isError` as a red error box.
+  The same holds for a routine answer a tool *raises*: throw `RoutineAnswer`
+  (`src/tool-result.ts`) when the tool answered about its input or subject (no
+  page found, a cap reached), and a plain `Error` when it could not answer (a
+  timeout, an unreachable service, an ended session); a connector caller gets
+  the first under an `answer` note, and every surface keeps `isError` on the second.
 - **If your tool reads the project files** — list `projectPath` in `required`
   (it is added for you in `src/tool-schemas.ts` unless the tool is one of the
   six in `src/utils/project-gate.ts`): `server.ts` refuses a call with no
@@ -2519,7 +2524,8 @@ flaps.** A test that does not pass every run is a defect — in the test, its
 fixture, its rubric, or the skill — and it gets diagnosed and fixed
 (`docs/skill-lifecycle.md` carries the symptom-to-fix table). A suite run's
 fail-retries only keep one flake from blocking an unrelated PR; `make
-eval-health` lists the tests below the 95% bar, and a suspect test re-runs with
+eval-health` lists the tests below the 95% bar whose newest first run is also
+non-pass (the others appear under PASSED ON THE NEWEST LOG), and a suspect test re-runs with
 `run_tests.py --test <id> --runs-per-test 3 --runlogs-root <tmp>`.
 97 of the 446 definitions are **negative** tests that exist to prove
 a skill does *not* trigger; add one whenever you widen a description — and add
