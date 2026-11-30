@@ -15,7 +15,7 @@
     "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "hard",
-  "notes": "Record-hint fixture (filtered-list-samples-2.csv row 9, hint-samples.csv row 332, flags adds_son/adds_daughter/adds_marriage, confidence 3). Adjudicated 2026-09-16: false match. The 1911 Rochdale census Robert Brierley (b. 1866) is a different man from tree person Robert Lord (GSPY-NFZ, b. 1858) — 8-year birth gap, different father (Robert Brierley vs Abel Brierley), and Robert Lord found separately in 1901 as Single (ark:/61903/1:1:X9LD-V5K). Starting tree corrected by hand (issue #4899): removed couple R1, which made Ellen GSPY-LH7 (almost certainly his sister) Robert's wife. See README, Corrected by hand.",
+  "notes": "Record-hint fixture (filtered-list-samples-2.csv row 9, hint-samples.csv row 332, flags adds_son/adds_daughter/adds_marriage, confidence 3). Adjudicated 2026-09-16: false match. The 1911 Rochdale census Robert Brierley (b. 1866) is a different man from tree person Robert Lord (GSPY-NFZ, b. 1858) — 8-year birth gap, different father (Robert Brierley vs Abel Brierley), and Robert Lord found separately in 1901 as Single (ark:/61903/1:1:X9LD-V5K). Starting tree corrected by hand (issue #4899): removed couple R1, which made Ellen GSPY-LH7 (almost certainly his sister) Robert's wife, and removed Ellen herself, since unlinked she reads as the 1911 wife Ellen and no attached source states her relationship. See README, Corrected by hand.",
   "hint": {
     "persona_ark": "ark:/61903/1:1:X4M4-HG9",
     "identity": "different"

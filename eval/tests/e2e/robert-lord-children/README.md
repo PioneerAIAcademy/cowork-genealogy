@@ -33,9 +33,15 @@ Made 2026-11-30 (issue #4899), identically in both tree files.
   almost certainly Robert's sister, not his wife. Robert is enumerated
   Single in 1891, 1901 and 1911. No wife was written in: the records name
   none. The tree held no parent link making Ellen the mother of any child.
-- **Left in, unsettled:** Ellen `GSPY-LH7` herself, now linked to nobody.
-  The 1891 census places her in the household but does not state her
-  relationship to Robert, so no sibling or parent link was written in.
+- **Removed Ellen `GSPY-LH7` herself** (genealogist ruling, 2026-11-30).
+  Unlinked, an "Ellen, b. 1870" beside a question about a 1911 Robert with
+  a wife Ellen is a distractor: the first run on the corrected tree read
+  her as Robert's wife. No source in the starting tree is attached to her,
+  and its one source, Robert's 1891 census entry (`7CPQ-4Y7`, persona
+  `Q191-WN2`), lists "Ellen Lord, 21" only among the other people on the
+  record, with no relationship stated. So nothing attests that she is
+  Abel `MHT6-DVD`'s daughter, and no link to Abel or Alice was written in.
+  She had no relationships left to remove.
 
 The `researcher_question` asks whether the 1911 Rochdale Robert Brierley,
 with *his* wife Ellen (née Mayo), is Robert Lord. It does not repeat the
@@ -58,7 +64,7 @@ match strength.
 
 4. **Wife's maiden name.** Ellen Brierley in 1911 was born Ellen Mayo, married Robert Brierley in 1893. No marriage of a Robert Lord to any Ellen was found in the Rochdale area.
 
-The earlier draft's apparent match on the wife's name was spurious: the tree's GSPY-LH7 (Ellen Lord, b. 1870, Single, Cotton Weaver) appears in the 1891 census in the same household as Robert Lord and his brother James — almost certainly Robert's sister, not his wife. The couple link R1 in the live tree is a tree error, removed from the starting tree by hand (see "Corrected by hand").
+The earlier draft's apparent match on the wife's name was spurious: the live tree's GSPY-LH7 (Ellen Lord, b. 1870, Single, Cotton Weaver) appears in the 1891 census in the same household as Robert Lord and his brother James — almost certainly Robert's sister, not his wife. The couple link R1 in the live tree is a tree error; R1 and Ellen were removed from the starting tree by hand (see "Corrected by hand").
 
 **Searched empty:** England and Wales, Marriage Registration Index, 1837-2005 — no marriage of Robert Lord or Robert Brierley to an Ellen with maiden name Lord or Brierley in Rochdale, 1890–1896. That search tested the R1 couple link. With R1 removed, `f2` no longer requires it: `f2` asks for the documented negative conclusion, reached by any sound route from the records (changed 2026-11-30, issue #4899).
 

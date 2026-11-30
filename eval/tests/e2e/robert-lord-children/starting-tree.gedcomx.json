@@ -251,40 +251,6 @@
           "value": "Beerseller"
         }
       ]
-    },
-    {
-      "id": "GSPY-LH7",
-      "gender": "Female",
-      "living": false,
-      "names": [
-        {
-          "id": "N4",
-          "given": "Ellen",
-          "surname": ""
-        }
-      ],
-      "facts": [
-        {
-          "id": "eade5ed5-5946-46b0-bc9f-a0c01f5ef795",
-          "type": "Birth",
-          "date": "1870",
-          "standard_date": "1870",
-          "place": "Lancashire, England, United Kingdom",
-          "standard_place": "Lancashire, England, United Kingdom"
-        },
-        {
-          "id": "6909c403-d71b-41f6-912b-4037fa3502bf",
-          "type": "Residence",
-          "date": "1891",
-          "standard_date": "1891",
-          "place": "Rochdale St Chad, Lancashire, England, United Kingdom",
-          "standard_place": "Spotland, Lancashire, England, United Kingdom"
-        },
-        {
-          "id": "530f2351-cceb-488c-9e77-b160d075011c",
-          "type": "Death"
-        }
-      ]
     }
   ],
   "relationships": [
