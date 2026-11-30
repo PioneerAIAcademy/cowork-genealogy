@@ -243,7 +243,7 @@ from proto.worker.options import (  # noqa: E402
     wants_status_before,
 )
 from app.agent.continue_policy import (  # noqa: E402
-    HandOffLinks, hand_off_texts, seed_hand_offs, wants_hand_off_seed)
+    HandOffLinks, seed_hand_offs, wants_hand_off_seed)
 from proto import grants  # noqa: E402
 from proto import turn_message  # noqa: E402  (the queue body, shared with the web tier)
 from proto import migrate  # noqa: E402
@@ -2730,12 +2730,12 @@ async def _run_turn(
                     store_unavailable()
             return reply
 
-        # Issue #4660: the host posts each search link a main-thread call opened, as the
-        # alpha does (`continue_policy.hand_off_texts`). Read on the turn's first such call
-        # and at each of its results, never otherwise, and never from a down store; the
-        # turn-end sweep reuses the close's own read. A store error on this read is U23's
-        # like any other: it marks the store down and the attempt is redelivered, since
-        # the turn's next write would meet the same store.
+        # Issue #4660: the host posts each search link a main-thread call opened and the
+        # main thread's own text did not carry, as the alpha does (`HandOffLinks`). Read at
+        # the turn's first such call (the seed) and at the turn's end, never otherwise, and
+        # never from a down store; the close's sweep reuses the close's own read. A store
+        # error on this read is U23's like any other: it marks the store down and the
+        # attempt is redelivered, since the turn's next write would meet the same store.
         links = HandOffLinks()
 
         def open_hand_offs() -> list[dict[str, Any]] | None:
@@ -2853,17 +2853,9 @@ async def _run_turn(
                         if event.get("kind") == "text" and not getattr(msg, "parent_tool_use_id", None):
                             terminal.pop("completion_summary", None)
                         write_event(conn, session_id, event, TRANSIENT_KINDS, counters)
-                        # After the reset above, never through it: the host's words, not
-                        # the model going on past a completion halt.
-                        try:
-                            link_texts = hand_off_texts(links, msg, event, open_hand_offs)
-                        except Exception as exc:  # noqa: BLE001 - never fail a turn over a link
-                            log(ev="hand_off_post_failed", turn_id=turn_id,
-                                error=f"{type(exc).__name__}: {exc}")
-                            link_texts = []
-                        for link_text in link_texts:
-                            write_event(conn, session_id, {"kind": "text", "text": link_text},
-                                        TRANSIENT_KINDS, counters)
+                        # Issue #4660: the main thread's text, so the end-of-turn post skips
+                        # a link the verbatim relay already carried (feedback #4900).
+                        links.note(msg, event)
                     for denied_id in hook_denied_tool_use_ids(msg):
                         denied_tool = mark_hook_denied(conn, turn_id, denied_id)
                         if denied_tool is not None:
@@ -2888,9 +2880,31 @@ async def _run_turn(
                     )
                 return pass_result
 
+            def post_open_links() -> None:
+                """Issue #4660: post the links this attempt opened that no text carried,
+                before it ends without a close: the redelivery seeds afresh and would read
+                them as already open. Never from a down store (`open_hand_offs` reads
+                nothing then), and never raises over a link."""
+                if not links.seeded:
+                    return
+                try:
+                    for link_text in links.new_texts(open_hand_offs() or []):
+                        write_event(conn, session_id, {"kind": "text", "text": link_text},
+                                    TRANSIENT_KINDS, counters)
+                except Exception as exc:  # noqa: BLE001 - the attempt's own error wins
+                    log(ev="hand_off_post_failed", turn_id=turn_id, error=f"{type(exc).__name__}: {exc}")
+
             for index, prompt in enumerate(attempt_prompts(text, resume)):
                 await client.query(prompt)
-                result = await receive(require_init=index == 0)
+                try:
+                    result = await receive(require_init=index == 0)
+                except Superseded:
+                    raise  # a newer claim owns the turn and its chat
+                except Exception:
+                    # Links post at the close, so a stream that fails first (an `is_error`
+                    # result, no result at all, a failed transcript append) posts them here.
+                    post_open_links()
+                    raise
                 # U6: before any later store write -- a re-query, the bump, complete().
                 if terminal["reason"] == SUPERSEDED:
                     raise Superseded(f"turn {turn_id}: claim epoch {turn['claim_epoch']} superseded")
@@ -2926,10 +2940,7 @@ async def _run_turn(
                 # this attempt still owns the turn (a newer claim halts as `Superseded`),
                 # and the redelivery starts only after it raises, so the write is unscoped
                 # like every event it streamed.
-                if links.seeded:
-                    for link_text in links.new_texts(open_hand_offs() or []):
-                        write_event(conn, session_id, {"kind": "text", "text": link_text},
-                                    TRANSIENT_KINDS, counters)
+                post_open_links()
                 raise GrantLockLost(f"the grant lock of {held.user_id} was lost mid-attempt")
 
             # Section A: research.json and the turn's offer line, read once and used
@@ -2939,9 +2950,12 @@ async def _run_turn(
             research, offered = close_context(conn, boundary, project_id,
                                               getattr(result, "result", None), log)
 
-            # Issue #4660: a link whose delegation never returned (the patron pressed Stop
-            # mid-search) is posted here, once, from the close's own read. Only in a turn
-            # that delegated, and never from a down store (close_context then gives None).
+            # Issue #4660: every link the turn opened is posted here, once, from the close's
+            # own read, unless the main thread's text or the completion summary below
+            # carries it; also one whose delegation never returned (the patron pressed Stop
+            # mid-search). Only in a turn that delegated, and never from a down store
+            # (close_context then gives None).
+            links.will_show(terminal.get("completion_summary"))
             if links.seeded and research is not None and boundary is not None:
                 for link_text in links.new_texts(boundary.awaiting_hand_offs(research)):
                     write_event(conn, session_id, {"kind": "text", "text": link_text},

@@ -16,6 +16,7 @@ can lift the predicates into a clean namespace without importing ``claude_agent_
 
 from __future__ import annotations
 
+import html
 import json
 import math
 import os
@@ -23,7 +24,7 @@ import re
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 # turns.outcome, and what a reader is told for each (PR #2870 items 1b, 1c, 1e).
 #
@@ -393,10 +394,33 @@ class HandOffLinks:
     once: a parallel second return that re-sees the first's rows posts only its own, and
     the turn-end sweep posts only what no return did. A link sent again is logged under a
     new id and so is posted again. Before ``seed`` it posts nothing; a seed whose read
-    failed seeds empty (``seed_hand_offs``)."""
+    failed seeds empty (``seed_hand_offs``).
+
+    ``note`` records the main thread's own text as the turn streams. The planes post only
+    at the end of the turn, and a row whose URL that text already shows, whole, is counted
+    as shown and not posted: the verbatim relay (`research/SKILL.md`, "One step per turn")
+    carries an agent's links, and posting them again showed each link twice (feedback
+    #4900). So a link sent again is posted again unless this turn's text shows it. URLs are
+    compared whole (``_url_key``), never as substrings, so a search whose URL is the start of
+    another's is still posted when only the longer one was shown."""
 
     def __init__(self) -> None:
         self.seen: set[str] | None = None
+        self.shown: list[str] = []
+
+    def note(self, message: Any, event: Mapping[str, Any]) -> None:
+        """Record one ``map_message`` event if it is the main thread's (no
+        ``parent_tool_use_id``) text."""
+        text = event.get("text")
+        if event.get("kind") == "text" and isinstance(text, str) and not getattr(
+                message, "parent_tool_use_id", None):
+            self.shown.append(text)
+
+    def will_show(self, text: Any) -> None:
+        """Record text the host itself shows this turn after the links, such as a completion
+        halt's summary, so a link it carries is not posted twice."""
+        if isinstance(text, str):
+            self.shown.append(text)
 
     @property
     def seeded(self) -> bool:
@@ -409,14 +433,34 @@ class HandOffLinks:
     def new_texts(self, rows: list[Mapping[str, Any]]) -> list[str]:
         if self.seen is None:
             return []
+        shown = {_url_key(u) for u in _SHOWN_URL.findall("\n".join(self.shown))}
         out: list[str] = []
         for row in rows:
             log_id, url = row.get("log_id"), row.get("url_generated")
             if not isinstance(log_id, str) or not isinstance(url, str) or log_id in self.seen:
                 continue
             self.seen.add(log_id)
+            if url.strip() and _url_key(url) in shown:
+                continue
             out.append(hand_off_link_text(url))
         return out
+
+
+# A web URL in the main thread's text: stops at whitespace, an angle bracket, a parenthesis
+# or square bracket (markdown's `[..](..)` and `<..>`), a backtick or a quote. A URL that
+# itself holds one of those is cut short, fails to match, and is posted: twice, never lost.
+_SHOWN_URL = re.compile(r"https?://[^\s<>()\[\]`\"']+", re.I)
+
+
+def _url_key(url: str) -> str:
+    """One URL as ``HandOffLinks.new_texts`` compares it: `&amp;` and percent-escapes
+    decoded, trailing sentence punctuation dropped, the scheme lower-cased, and `https://`
+    added to a logged URL with none, as ``hand_off_link_text`` adds it."""
+    key = unquote(html.unescape(url.strip())).rstrip(".,;:!?*")
+    if not _WEB_URL.match(key):
+        key = "https://" + key.lstrip("/")
+    scheme, _, rest = key.partition("://")
+    return f"{scheme.lower()}://{rest}"
 
 
 # The MCP tools that can log a hand-off, by bare name. `research_log_append` is on the
@@ -465,27 +509,6 @@ def seed_hand_offs(
         return
     rows = read_rows()
     links.seed(rows if rows is not None else [])
-
-
-def hand_off_texts(
-    links: HandOffLinks,
-    message: Any,
-    event: Mapping[str, Any],
-    read_rows: Callable[[], list[Mapping[str, Any]] | None],
-) -> list[str]:
-    """The link paragraphs one ``map_message`` event calls for: the ONE trigger both planes
-    run. The ``tool_result`` of a main-thread (no ``parent_tool_use_id``) call that can open
-    a hand-off (``opens_hand_offs``) posts what it opened, once the turn was seeded
-    (``seed_hand_offs``, from the plane's ``PreToolUse``). ``read_rows`` is the plane's read
-    of ``step_boundary.awaiting_hand_offs``; None means it could not read, and then nothing
-    is posted."""
-    tool = event.get("tool")
-    if not opens_hand_offs(tool) or getattr(message, "parent_tool_use_id", None):
-        return []
-    if event.get("kind") == "tool_result" and links.seeded:
-        rows = read_rows()
-        return links.new_texts(rows) if rows is not None else []
-    return []
 
 
 def env_int(name: str, default: int, *, env=None, on_error=None, floor: int = 0) -> int:

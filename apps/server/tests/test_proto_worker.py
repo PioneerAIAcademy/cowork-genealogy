@@ -6555,7 +6555,7 @@ def test_the_turn_step_write_may_replace_only_the_ungrouped_opener():
 
 # ── the host posts each new search link (issue #4660) ─────────────────────────────────
 #
-# The worker's arm of `continue_policy.hand_off_texts`; the alpha's, and the trigger's
+# The worker's arm of `continue_policy.HandOffLinks`; the alpha's, and the policy's
 # edges, are in `test_hand_off_links.py`. Real SDK messages run through the worker's own
 # `map_message` loop; a callable in the stream is the subagent's write landing between
 # its Agent call and the call's result.
@@ -6617,8 +6617,41 @@ def test_the_worker_posts_a_link_its_delegation_opened(turn_env, monkeypatch):
     ])
     from app.agent.continue_policy import hand_off_link_text
     assert _links_only(texts) == [hand_off_link_text(_LINK_URL)], texts
-    assert texts.index(hand_off_link_text(_LINK_URL)) < texts.index("The probate file turned up."), (
-        "posted at the agent's result, before the model's own words")
+    assert texts.index(hand_off_link_text(_LINK_URL)) > texts.index("The probate file turned up."), (
+        "posted at the turn's end, after the model's own words")
+
+
+@pytest.mark.parametrize("ending", ["is_error", "no_result"])
+def test_a_worker_stream_that_fails_still_posts_its_link(turn_env, monkeypatch, ending):
+    """/code-review: links post at the close, so an attempt whose stream fails after the
+    agent logged one (an `is_error` result, or no result at all) posts it before raising;
+    the redelivery's seed would count it as handed out."""
+    research = {"project": {"status": "active"}, "log": []}
+    monkeypatch.setattr(worker, "read_research", lambda conn, project_id: research)
+    tail = [_result(is_error=True, num_turns=2)] if ending == "is_error" else []
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), *tail,
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    with pytest.raises(RuntimeError):
+        asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_the_worker_does_not_post_a_link_the_relay_carried(turn_env, monkeypatch):
+    """Feedback #4900 on the worker: the verbatim relay carried the link, so the host posts
+    nothing, and the link appears exactly once."""
+    research = {"project": {"status": "active"}, "log": []}
+    relayed = f"Search Find a Grave here: [the search]({_LINK_URL})"
+    texts, _reads = _run_links(turn_env, monkeypatch, research, [
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), _text(relayed), _result(num_turns=2),
+    ])
+    assert _links_only(texts) == []
+    assert sum(t.count(_LINK_URL) for t in texts) == 1
 
 
 def test_the_worker_does_not_post_a_link_open_before_the_turn(turn_env, monkeypatch):
