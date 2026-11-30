@@ -1295,10 +1295,13 @@ export function placeTypeKey(type: string | undefined): string {
 /**
  * A `standardPlace` name -> its placeRepId (1:1), or null. Prefers an exact
  * fullName match among candidates.
+ *
+ * `raiseFault` rethrows a Places API failure instead of answering null (#4865).
  */
 export async function standardPlaceToRepId(
   standardPlace: string,
   opts: ResolveOpts = {},
+  { raiseFault = false }: { raiseFault?: boolean } = {},
 ): Promise<string | null> {
   const key = normalizeKey(standardPlace);
   if (!key) return null;
@@ -1308,7 +1311,7 @@ export async function standardPlaceToRepId(
   try {
     entries = await getSearchEntries(standardPlace, opts.contextName);
   } catch (err) {
-    if (isFsBudgetExhausted(err)) throw err;
+    if (raiseFault || isFsBudgetExhausted(err)) throw err;
     return null;
   }
 

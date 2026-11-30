@@ -92,11 +92,16 @@ describe("a raised routine answer (#4865)", () => {
 
   it("every dispatcher catch arm but the view arm returns thrownToolResult(error)", async () => {
     const source = await readFile(new URL("../../src/server.ts", import.meta.url), "utf-8");
-    const arms = [...source.matchAll(/\}\s*catch\s*\(\s*(\w+)\s*\)\s*\{\s*(?:\/\/[^\n]*\n\s*)*([^\n]*)/g)];
+    // A binding is optional (`catch {`) and may carry a type (`catch (error: unknown)`).
+    const arms = [...source.matchAll(/\}\s*catch\s*(?:\(\s*(\w+)\s*(?::[^)]*)?\))?\s*\{\s*(?:\/\/[^\n]*\n\s*)*([^\n]*)/g)];
     expect(arms.length).toBeGreaterThan(50);
     const off = arms
       .map(([, name, first]) => ({ name, first: first.trim() }))
-      .filter(({ name, first }) => first !== `return thrownToolResult(${name});` && first !== `return connectorViewFailure(${name});`);
+      .filter(
+        ({ name, first }) =>
+          name === undefined ||
+          (first !== `return thrownToolResult(${name});` && first !== `return connectorViewFailure(${name});`),
+      );
     expect(off).toEqual([]);
   });
 

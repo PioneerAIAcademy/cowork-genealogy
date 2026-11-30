@@ -414,6 +414,13 @@ describe("standardPlaceToRepId", () => {
     ]);
     expect(await standardPlaceToRepId("Springfield")).toBe("b");
   });
+
+  it("rethrows a Places API failure only under raiseFault (#4865)", async () => {
+    const outage = new Error("Places API error: 503");
+    mockSearchPlace.mockRejectedValue(outage);
+    expect(await standardPlaceToRepId("Outage Town 4865 rep")).toBeNull();
+    await expect(standardPlaceToRepId("Outage Town 4865 rep", {}, { raiseFault: true })).rejects.toBe(outage);
+  });
 });
 
 describe("standardPlaceToPlaceId", () => {
