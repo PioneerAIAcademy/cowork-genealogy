@@ -141,9 +141,7 @@ and a regrade prints the same count. Removing the fallback is the last step of
 the brief sweep.
 
 A new scenario needs a `judge-brief.md`. Every scenario a unit test references
-has one, and `test_scenario_brief.py` fails a referenced scenario without one. The
-sweep's list of scenarios still waiting for a brief is gone: the last two waves
-emptied it (issue #2478). Every fixture id
+has one, and `test_scenario_brief.py` fails a referenced scenario without one. Every fixture id
 a brief names in code, inline or fenced (`a_017`, `p_2`, `I12`, `N3`, …), must exist
 somewhere in that scenario's JSON; an id is a letter prefix the fixtures use,
 followed by digits. A PR that edits a scenario's JSON re-checks the claims in its
