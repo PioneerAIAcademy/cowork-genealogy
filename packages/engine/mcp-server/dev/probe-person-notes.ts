@@ -40,11 +40,14 @@
  * Writes every raw body to dev/probe-person-notes.out.json (gitignored), from a
  * `finally` so a throw partway still leaves the bodies already collected.
  *
- * VERDICT BRANCHES (checked 2026-11-27, synthetic summaries, no network). The
+ * VERDICT BRANCHES (checked 2026-12-01, synthetic summaries, no network). The
  * negative is what cancels step 2, so each branch was run, both the ones that
  * must produce it and the ones that must refuse to:
  *
  *   subject bare read 403, relatives 200   -> INCONCLUSIVE
+ *   subject bare read 200, relatives 503   -> INCONCLUSIVE
+ *   subject bare read 200, relatives 401   -> INCONCLUSIVE
+ *   subject bare read 200, relatives 429   -> INCONCLUSIVE
  *   subject bare read 204 (living)         -> INCONCLUSIVE
  *   partial throw (one endpoint status 0)  -> INCONCLUSIVE
  *   "1788" in the body but not in a note   -> DOES NOT RETURN THEM
@@ -411,15 +414,22 @@ export function verdict(summaries: Obj[]): Obj {
   const personReads = requests.filter((r) => r.treePersonStatus !== undefined);
   // The SUBJECT's own bare read is the one that discovers the `links` keys, so
   // a negative is only readable if it returned a body. A followed 301 answers
-  // as `person.merged`, so either spelling counts. Parents are excluded: one
-  // being restricted or living limits the sweep, it does not invalidate the run.
+  // as `person.merged`, so either spelling counts. The `?relatives=true` read
+  // counts too: it is the only source of `childAndParentsRelationships[]`, so
+  // when it fails the parent list comes back empty, the parent sweep silently
+  // does nothing, and a subject-only run reads as a whole-family negative.
+  // Person reads carry a `treePersonStatus` and so are excluded from
+  // `unreadableStatus` below — this is the only branch that can catch it.
+  // Parents are excluded: one being restricted or living limits the sweep, it
+  // does not invalidate the run.
   const subjectsWithoutBody = summaries
     .filter((s) => s.sweptAs !== "parent")
     .filter((s) => {
       const primary = (s.requests as Obj[]).filter(
         (r) => r.label === "person" || r.label === "person.merged",
       );
-      return !primary.some((r) => r.status === 200);
+      const relatives = (s.requests as Obj[]).find((r) => r.label === "person.relatives");
+      return !primary.some((r) => r.status === 200) || relatives?.status !== 200;
     });
   // Only a 200, 204, 403 or 404 is a readable negative. Every other status says
   // nothing about whether the notes exist: a 3xx whose body was never read, and
@@ -459,7 +469,7 @@ export function verdict(summaries: Obj[]): Obj {
   if (subjectsWithoutBody.length > 0) {
     return {
       verdict: "INCONCLUSIVE",
-      why: "a subject's own person read returned no body, so the links discovery never ran and nothing was meaningfully asked of the notes endpoints. On this endpoint 204 is a living person and 403 is a person not viewable — both person-level answers that say nothing about whether the API serves collaborate notes",
+      why: "a subject's own person read did not return a body — either the bare read, so the links discovery never ran and nothing was meaningfully asked of the notes endpoints, or the ?relatives=true read, so the parent list came back empty and the parent sweep silently did nothing. On this endpoint 204 is a living person and 403 is a person not viewable — both person-level answers that say nothing about whether the API serves collaborate notes",
       at: subjectsWithoutBody.map((s) => ({
         pid: s.pid,
         reads: (s.requests as Obj[])
