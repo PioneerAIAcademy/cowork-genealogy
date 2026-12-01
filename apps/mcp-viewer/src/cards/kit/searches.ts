@@ -56,15 +56,17 @@ export function openHandOffs(research: ResearchDocument, derived: Derived, quest
 }
 
 /** Website hand-offs a later entry closed (the researcher's upload or "no access", which
- *  `questionSearches` attaches by URL): that entry is the search's row, with the same link, so
- *  the hand-off's own `partial` entry is not a second one that "found something". */
+ *  `questionSearches` attaches by URL), as the engine's `closesHandOff` reads it: that entry is
+ *  the search's row, with the same link, so the hand-off's own `partial` entry is not a second
+ *  one that "found something". `searches` is in log order. */
 export function closedHandOffIds(searches: LogEntry[], openIds: Set<string>): Set<string> {
-  const closing = new Set(
-    searches.filter((entry) => entry.outcome !== 'partial').map(handOffUrl).filter((url): url is string => url !== null)
-  )
+  const closes = (later: LogEntry, url: string) => later.outcome !== 'partial' && handOffUrl(later) === url
   return new Set(
     searches
-      .filter((entry) => entry.outcome === 'partial' && !openIds.has(entry.id) && closing.has(handOffUrl(entry) ?? ''))
+      .filter((entry, i) => {
+        const url = handOffUrl(entry)
+        return entry.outcome === 'partial' && !openIds.has(entry.id) && url !== null && searches.slice(i + 1).some((later) => closes(later, url))
+      })
       .map((entry) => entry.id)
   )
 }
@@ -86,17 +88,15 @@ export interface SearchRows {
 }
 
 /** The searches a card lists: every pinned entry first (the open hand-offs and the named
- *  search), so a tight card cuts nothing a researcher must act on, then the newest of the rest
- *  until `shown` rows. Nothing marks a step's batch, so right after a step its searches are
- *  simply the newest rows. */
+ *  search), so a tight card cuts nothing a researcher must act on, then the `shown` newest
+ *  searches, pinned or not. A pin among the newest adds no row; only older pins lengthen the
+ *  card. Nothing marks a step's batch, so right after a step its searches are simply the newest
+ *  rows. */
 export function searchRows(searches: LogEntry[], pinned: LogEntry[], shown: number): SearchRows {
   const position = new Map(searches.map((entry, i) => [entry.id, i]))
   const listed = new Map<string, LogEntry>()
   for (const entry of newestFirst(pinned, position)) listed.set(entry.id, entry)
-  for (const entry of newestFirst(searches, position)) {
-    if (listed.size >= shown) break
-    listed.set(entry.id, entry)
-  }
+  for (const entry of newestFirst(searches, position).slice(0, shown)) listed.set(entry.id, entry)
   return { rows: [...listed.values()], earlier: searches.filter((entry) => !listed.has(entry.id)).length }
 }
 

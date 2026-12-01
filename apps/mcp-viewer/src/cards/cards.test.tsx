@@ -164,7 +164,7 @@ describe('the search card', () => {
     doc.derived = { ...doc.derived, awaitingUser: [{ logId: 'log_000', site: 'ancestry', urlGenerated: URL, planItemId: 'pli_005' }] }
     const card = drawn(doc, { show: 'search' })
     const listed = rows(card.container)
-    expect(listed).toHaveLength(6)
+    expect(listed).toHaveLength(7)
     // First, so a tight card cuts it last, though it is the oldest search.
     expect(listed[0]).toMatch(/^Another website/)
     const handOff = listed[0]
@@ -172,7 +172,33 @@ describe('the search card', () => {
     expect(handOff).not.toContain('found something')
     expect(card.links).toContainEqual({ label: 'Open the search', href: URL })
     expect(card.text).toContain('9 searches: 4 found something, 4 found nothing, 1 waiting for you.')
-    expect(card.text).toContain('And 3 earlier searches in the case file.')
+    expect(card.text).toContain('And 2 earlier searches in the case file.')
+  })
+
+  it('six open hand-offs still leave the newest searches their rows', () => {
+    const handOffs = [0, 1, 2, 3, 4, 5].map((n) =>
+      website(`log_08${n}`, `2026-10-09T18:00:0${n}.000Z`, { external_site: { site: 'ancestry', url_generated: `${URL}&n=${n}`, capture_received: false } })
+    )
+    const doc = withLog(COMPOUND_DOC(), ...handOffs)
+    ;(doc.research!.log!.find((e) => e.id === 'log_011') as { query: unknown }).query = { keywords: 'newest search' }
+    doc.derived = {
+      ...doc.derived,
+      awaitingUser: handOffs.map((h) => ({ logId: h.id, site: 'ancestry', urlGenerated: `${URL}&n=${h.id.slice(-1)}`, planItemId: 'pli_005' }))
+    }
+    const card = drawn(doc, { show: 'search' })
+    const listed = rows(card.container)
+    expect(listed.filter((row) => row.includes('waiting for you'))).toHaveLength(6)
+    expect(listed.some((row) => row.includes('newest search'))).toBe(true)
+    expect(card.text).toContain('And 2 earlier searches in the case file.')
+  })
+
+  it("an open hand-off on another question's plan is left to that question's card", () => {
+    const doc = withLog(COMPOUND_DOC(), website('log_000', '2026-10-09T18:00:00.000Z', { plan_item_id: 'pli_200' }))
+    doc.research!.plans = [...(doc.research!.plans ?? []), { id: 'plan_900', question_id: 'q_002', items: [{ id: 'pli_200' }] } as never]
+    doc.derived = { ...doc.derived, awaitingUser: [{ logId: 'log_000', site: 'ancestry', urlGenerated: URL, planItemId: 'pli_200' }] }
+    const card = drawn(doc, { show: 'search' })
+    expect(card.links.filter((l) => l.label === 'Open the search')).toEqual([])
+    expect(card.text).not.toContain('waiting for you')
   })
 
   it('an open hand-off logged on no plan item is listed too', () => {
@@ -209,6 +235,44 @@ describe('the search card', () => {
     expect(sites).toHaveLength(1)
     expect(sites[0]).toContain('did not run')
     expect(card.text).toContain('9 searches: 4 found something, 4 found nothing, 1 did not run.')
+  })
+
+  it("an upload closes a hand-off too: one row, the upload's", () => {
+    const doc = withLog(
+      COMPOUND_DOC(),
+      website('log_090', '2026-10-09T19:10:00.000Z'),
+      website('log_091', '2026-10-09T19:20:00.000Z', {
+        plan_item_id: null,
+        outcome: 'negative',
+        external_site: { site: 'ancestry', url_generated: URL, capture_received: true }
+      })
+    )
+    const sites = rows(drawn(doc, { show: 'search' }).container).filter((row) => row.startsWith('Another website'))
+    expect(sites).toHaveLength(1)
+    expect(sites[0]).toContain('found nothing')
+  })
+
+  it('only a later entry closes a hand-off: a capture after "no access" keeps its row', () => {
+    const doc = withLog(
+      COMPOUND_DOC(),
+      website('log_090', '2026-10-09T19:10:00.000Z', { outcome: 'error' }),
+      website('log_091', '2026-10-09T19:20:00.000Z', { external_site: { site: 'ancestry', url_generated: URL, capture_received: true } })
+    )
+    const card = drawn(doc, { show: 'search' })
+    const sites = rows(card.container).filter((row) => row.startsWith('Another website'))
+    expect(sites).toHaveLength(2)
+    expect(card.text).toContain('10 searches: 5 found something, 4 found nothing, 1 did not run.')
+  })
+
+  it('at the same time, lists the later-logged search first', () => {
+    const doc = withLog(
+      COMPOUND_DOC(),
+      { ...website('log_090', '2026-10-09T19:40:00Z', { outcome: 'positive' }), query: { keywords: 'logged first' } },
+      { ...website('log_091', '2026-10-09T19:40:00Z', { outcome: 'positive' }), query: { keywords: 'logged second' } }
+    )
+    const listed = rows(drawn(doc, { show: 'search' }).container)
+    expect(listed[0]).toContain('logged second')
+    expect(listed[1]).toContain('logged first')
   })
 
   it("an open hand-off newer than the question's searches does not take the results button", () => {
