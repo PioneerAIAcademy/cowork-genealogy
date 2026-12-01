@@ -116,7 +116,8 @@ def _logged_count(boundary, research: dict, question_id) -> int:
     """How many log entries name an item of the current question's ACTIVE plan.
     A turn that searches the rest of an item already `in_progress` (the second
     collection a plan item names, or the engine sending the search back to an
-    item with a partial entry) moves only this count."""
+    item with a partial entry) moves only this count. An `error` entry is not
+    counted: the engine treats an errored search as not searched."""
     log = research.get("log") if isinstance(research, dict) else None
     if not isinstance(log, list):
         return 0
@@ -124,6 +125,7 @@ def _logged_count(boundary, research: dict, question_id) -> int:
     return sum(
         1 for entry in log
         if isinstance(entry, dict) and entry.get("plan_item_id") in item_ids
+        and entry.get("outcome") != "error"
     )
 
 

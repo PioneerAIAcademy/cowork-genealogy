@@ -651,11 +651,11 @@ choice. The alpha sends no `options`.
     answered since the last planning round or since the run last made progress; or
     `MAX_REPLIES` (30) replies were sent. Progress is growth in any count of the CURRENT
     question's active plan: its items no longer `planned` (`touched_items`), its items
-    `completed` or `skipped` (`closed_items`), the log entries naming one of its items
-    (`logged`), or the weighed or settled conflicts (`weighed_conflicts`). `logged` is
-    what lets a turn finish an item already `in_progress`, such as the second collection
-    a plan item names; it is unbounded, so `MAX_REPLIES` is what bounds a run that keeps
-    searching.
+    `completed` or `skipped` (`closed_items`), the log entries naming one of its items,
+    other than `error` entries (`logged`), or the weighed or settled conflicts
+    (`weighed_conflicts`). `logged` is what lets a turn finish an item already
+    `in_progress`, such as the second collection a plan item names; it is unbounded, so
+    `MAX_REPLIES` is what bounds a run that keeps searching.
   - The proof-conclusion check finds the question it worked with `_last_question_id`
     (creation order), deliberately **not** `current_question`: a successful conclusion
     resolves its own question in the same batch as the summary, so by the time this reads

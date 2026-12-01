@@ -413,3 +413,16 @@ def test_a_re_plan_that_adds_items_spends_the_round_and_a_second_ends_the_run():
     second = next_reply(sb, first["state"], "step", "research-exhaustiveness", "research-plan",
                         "search-records", "ok", research=research)
     assert second["reply"] is None
+
+
+def test_a_search_turn_that_logs_only_errors_is_still_a_repeat():
+    """A FamilySearch outage (thomas-hanrahan-marriage run 2026-11-30_20-03-02):
+    every search errored, so the log grew but nothing was searched."""
+    research = _research_with_plan_items(["in_progress", "planned"])
+    research["log"] = [{"id": "log_001", "plan_item_id": "pli_001", "outcome": "error"}]
+    first = next_reply(sb, None, "step", "search-records", "search-records",
+                       "search-records", "ok", research=research)
+    research["log"].append({"id": "log_002", "plan_item_id": "pli_001", "outcome": "error"})
+    second = next_reply(sb, first["state"], "step", "search-records", "search-records",
+                        "search-records", "ok", research=research)
+    assert second["reply"] is None
