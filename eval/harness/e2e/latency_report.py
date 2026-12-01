@@ -10,7 +10,8 @@ The raw material is already captured by the orchestrator and persisted into the
 committed result JSON (see e2e/result.py):
 
   - ``usage.duration_ms``      — the SDK's own total wall-clock for the agent loop
-    (the last query's only, on a multi-query run: ``exclusion_reason``)
+    (the last query's only, on a multi-query run, or on a step-mode run the sum of
+    its turns: ``exclusion_reason``)
   - ``usage.duration_api_ms``  — cumulative time awaiting the model API
   - ``usage.num_turns``        — assistant turns
   - ``usage.usage.output_tokens`` (and input / cache counters)
@@ -553,7 +554,7 @@ def _load(path: Path) -> LatencyBreakdown:
 
 #: Why an excluded run prints no figures (issue #3128).
 MULTI_QUERY_NOTE = (
-    "its usage, num_turns and duration_ms describe the last query only; its "
+    "its usage, num_turns and duration_ms describe the last query only (on a step-mode run, the sum of its turns); its "
     "duration_api_ms and cost describe the last CLI process, which is the whole "
     "run unless it resumed after a stall"
 )
@@ -564,7 +565,8 @@ def exclusion_reason(result: dict[str, Any]) -> str | None:
 
     The whole-run summary and the Markdown table print `duration_ms`, API time,
     turns, tokens and cost. On such a run the ResultMessage's `duration_ms`,
-    turns and tokens cover the last query only and its API time and cost the
+    turns and tokens cover the last query only (on a step-mode run, the sum of its
+    turns) and its API time and cost the
     last CLI process (`result_message_covers_last_query_only`), so the row mixes
     scopes. The per-skill phase breakdown reads the timeline and
     `wall_clock_seconds`, which are whole-run, so `--by-skill` does not consult
@@ -649,7 +651,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     # Read each run's usage before `_load` builds its breakdown, so a run whose
-    # figures cover only its last query is named rather than printed (#3128).
+    # figures cover only its last query, or on a step-mode run the sum of its turns,
+    # is named rather than printed (#3128).
     kept: list[Path] = []
     excluded: list[tuple[Path, str]] = []
     for p in paths:

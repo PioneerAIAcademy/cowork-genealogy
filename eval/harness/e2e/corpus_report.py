@@ -421,7 +421,8 @@ class Spend(NamedTuple):
 
 class Calibration(NamedTuple):
     """estimated/recorded per calibrating run, and how many were left out because
-    their token block covers only their last query (#3128)."""
+    their token block covers only their last query, or on a step-mode run the sum of
+    its turns (#3128)."""
 
     ratios: list[float]
     n_multi_query: int
@@ -478,7 +479,7 @@ def _calibration_ratios(paths: list[Path]) -> Calibration:
     source for both the inline accuracy note and `--calibrate-cost`.
 
     A run with more than one query is left out and counted (#3128). Its token
-    block is the last query's; its cost is the whole run's when it never resumed
+    block is the last query's (on a step-mode run, the sum of its turns); its cost is the whole run's when it never resumed
     and the last process's when it did. Rather than pair the two scopes case by
     case, every such run is dropped: on the unresumed ones the ratio measures the
     split, not the price table. The resumed ones are dropped too, though both of
@@ -786,7 +787,8 @@ def format_recompute(stored_arms: Counter, rt: RecomputeTally) -> str:
 def format_calibration(ratios: list[float], n_multi_query: int = 0) -> str:
     """`--calibrate-cost`: median + range of estimated/recorded, offline and free
     over the runs carrying both, less the multi-query runs, whose tokens cover
-    their last query only (issue #1484 3a, #3128). Anything materially worse
+    their last query only, or on a step-mode run the sum of its turns (issue #1484 3a,
+    #3128). Anything materially worse
     than ~0.90x median means the price table is wrong, not the corpus —
     re-measure, do not reword.
     """
