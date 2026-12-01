@@ -131,14 +131,6 @@
       "comment": null
     },
     {
-      "test_id": "ut_research_ken",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 2,
-      "corrected_score": 2,
-      "comment": null
-    },
-    {
       "test_id": "ut_research_024",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
@@ -313,6 +305,14 @@
       "llm_score": 2,
       "corrected_score": 2,
       "comment": "The response honestly reports the search outcome and ends with the required “Continue with …?” offer. However, it does not explicitly tell the user that a research project was created for Patrick Flynn. That was a required part of the response. It should have stated this clearly rather than leaving the user to infer it from the reference to a project research log."
+    },
+    {
+      "test_id": "ut_research_ken",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The skill did not fully follow the required negative-test behavior. It should have declined the request without starting research. Offering to run the Kenya records survey again also suggests that it could complete a task that the test identifies as out of scope. A clear explanation that no FamilySearch Kenya collections were found, without further research actions, would have been more appropriate.PLEASE "
     }
   ]
 }
