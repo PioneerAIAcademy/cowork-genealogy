@@ -320,9 +320,14 @@ ground truth. `dev/ocr-keys/README.md` carries the full caveat. Two concrete
 disagreements surfaced between this key and other human-sourced facts,
 unresolved as of this measurement:
 
-- **neubronn-1849, entry 1.** The reconciled key reads the bride's mother's
-  maiden name as "Meeder"; the original #4337 feedback tester corrected the
-  same word to "Melder."
+- ~~**neubronn-1849, entry 1.**~~ RESOLVED 2026-12-01: "Meeder," not "Melder."
+  The reconciled key read the bride's mother's maiden name as "Meeder"; the
+  original #4337 feedback tester had corrected the same word to "Melder."
+  Settled by direct inspection of a high-resolution crop of the scan: the
+  stroke after "Mee" is a low, flat trailing flourish sitting at or below the
+  baseline, not a tall ascending loop — Kurrent "l" needs that loop (visible
+  for comparison on "Gerlinger" in the entry directly below). No loop, so no
+  "l."
 - **luxembourg-1819, entry 37.** The reconciled key reads father "Kuntziger,"
   residence "Niederk[illegible]" (consistent with Niederkorn); the page's
   independent FamilySearch index gives father "Kuntzigne," place "Obercorn."

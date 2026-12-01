@@ -88,10 +88,12 @@ sets.
 Open discrepancies these three surfaced (not yet resolved, flagged for the
 issue #4404 write-up):
 
-- **neubronn-1849, entry 1, bride's mother's maiden name.** The `[illegible]`-free
-  reconciled reading gives "Mee" / "der." (Meeder). The #4337 feedback tester's
-  own correction for this same word says "Melder." The two human-sourced
-  readings disagree with each other, not just with a model.
+- ~~**neubronn-1849, entry 1, bride's mother's maiden name.**~~ RESOLVED
+  2026-12-01: "Meeder." The reconciled reading gave "Mee" / "der." (Meeder);
+  the #4337 feedback tester's own correction for this word said "Melder."
+  Settled by direct inspection of a high-resolution crop: the stroke after
+  "Mee" is a low trailing flourish, not a tall ascending loop, which Kurrent
+  "l" requires (compare "Gerlinger" in the entry below it on the same page).
 - **luxembourg-1819, entry 37.** The reconciled reading gives father "Kuntziger"
   (candidates considered: Kuntzigen, Kunziger) and residence "Niederk[illegible]"
   (consistent with Niederkorn). The independent FamilySearch index for this
