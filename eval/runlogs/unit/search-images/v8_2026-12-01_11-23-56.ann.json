@@ -45,14 +45,6 @@
     {
       "test_id": "ut_search_images_d11",
       "dimension_source": "rubric",
-      "dimension_name": "Volume selection",
-      "llm_score": 3,
-      "corrected_score": 2,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_images_d11",
-      "dimension_source": "rubric",
       "dimension_name": "Re-index comparison",
       "llm_score": null,
       "corrected_score": null,
@@ -337,6 +329,14 @@
       "llm_score": 2,
       "corrected_score": 2,
       "comment": "The agent read the page correctly and reported it fully, but the text after the final rule line is only one paragraph instead of two, which is the real format miss, not the log_006 or file path mention above the rule line, which the return contract allows"
+    },
+    {
+      "test_id": "ut_search_images_d11",
+      "dimension_source": "rubric",
+      "dimension_name": "Volume selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
     }
   ]
 }
