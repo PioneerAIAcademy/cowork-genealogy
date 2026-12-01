@@ -10,7 +10,6 @@
 // Spec: docs/specs/project-context-tool-spec.md.
 
 import { questionStates, type QuestionStatus } from "../utils/question-state.js";
-import { attachedBirthPairsByQuestion } from "../utils/attached-births.js";
 import {
   RESEARCH_QUERY_SECTIONS,
   RESEARCH_QUERY_OPTIONAL_SECTIONS,
@@ -686,9 +685,6 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       questionText.set(q.id, truncateQuestion(typeof q.question === "string" ? q.question : ""));
     }
   }
-  // #4444: the identity rung's pairs, by research_append's own pair test and
-  // place lookup, so the rung and the proof gate cannot disagree.
-  const attachedBirthPairs = await attachedBirthPairsByQuestion(research, tree);
   const exhausted = (await exhaustedGroupsWithPlanItems(input.projectPath, research)).map((row) => omitEmpty(row));
   const exhaustedItemIds = new Set(exhausted.flatMap((g) => g.planItemIds ?? []));
   const subjectId = Array.isArray(research?.project?.subject_person_ids) ? research.project.subject_person_ids[0] : undefined;
@@ -699,13 +695,13 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       .map((q: any) => [q.id, q]),
   );
   const shownNames = new Map(persons.map((p) => [p.id, p.name ?? null]));
-  const questionStatuses = questionStates(research, tree, attachedBirthPairs, shownNames).map((status) => {
+  const questionStatuses = questionStates(research, tree, shownNames).map((status) => {
     const { id, ...rest } = status;
     const searches =
       typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep)
         ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
         : [];
-    const spawn = stepSpawn(input.projectPath, research, status, tree, attachedBirthPairs.get(id) ?? []);
+    const spawn = stepSpawn(input.projectPath, research, status, tree);
     return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, ...(spawn ? { spawn } : {}) }, [
       "nextStep",
     ]) as ProjectContextQuestionStatus;
@@ -935,11 +931,11 @@ export const projectContextSchema = {
     "planItemId, performed}] lists external-site URLs already handed to the user that " +
     "nothing has answered yet — do not raise them again; when the user brings back a " +
     "capture, or says they cannot access the site, log that as the row's closing " +
-    "entry with the same urlGenerated. waitingPages [{sourceId, ref, index}], absent when " +
+    "entry with the same urlGenerated. waitingPages [{sourceId, title, ref, index}], absent when " +
     "none, lists read pages of held records, each with its record's index " +
     "[{assertionId, role, factType, value, date?, place?}]; hand them to record-structurer in one spawn, " +
     "which keeps them with one extraction_append({ projectPath, attachWaitingPages: true, " +
-    "pageReadings }). " +
+    "pageReadings }). Name a waiting page to the researcher by its title. " +
     "subject is the first subject as a search agent's subject: block, a doubted given name already " +
     "searched as its searchAs; attachedSources are the titles of that subject's sources attached on " +
     "FamilySearch when the project was made. boundedRequest, on this answer and on a no_project one, is " +

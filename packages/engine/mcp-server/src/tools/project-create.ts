@@ -147,7 +147,18 @@ export const MEMORY_DETAIL_UNKNOWN = {
 /** The serialized size the `personId` mode's summary is held under: the
  *  model reads it, and a response over the client's limit reaches it only as a
  *  truncated preview. */
-export const SUMMARY_MAX_CHARS = 2_000;
+export const SUMMARY_MAX_CHARS = 3_000;
+
+/** The objective init-project stores when the researcher stated none. */
+export const DEFAULT_OBJECTIVE = "General research: build out the tree and identify gaps and next steps.";
+
+/** What the researcher is told when `DEFAULT_OBJECTIVE` was stored. On the summary only
+ *  then, so an agent never has the sentence to hand when the researcher did state an
+ *  objective (#4848: Haiku wrote it, then retracted it, on stated objectives). */
+export const DEFAULTED_OBJECTIVE_NOTE =
+  "You did not say what you want to find out, so the project starts with a general goal: " +
+  "build out the tree and find its gaps. Tell me what you most want to learn, and the " +
+  "research will focus there.";
 
 /** The whole call's budget, under the Cowork device bridge's 60s abort. The
  *  read gets `OCR_PHASE_BUDGET_MS` of it; the place retry gets what is left,
@@ -186,6 +197,14 @@ export interface SummaryPerson {
   id: string;
   name: string;
   relationship: "spouse" | "father" | "mother" | "parent" | "child" | "sibling" | "relative";
+  /** "Male" or "Female" as the tree records it; absent when unknown. */
+  gender?: "Male" | "Female";
+  /** Tree ids of this person's parents and spouses in the tree; absent when none.
+   *  With them a caller checks a relative's parent or spouse slot from the summary
+   *  alone, before adding anyone, with no read of the project (#4848). A child of
+   *  a relative is any relative listing them in `parentIds`. */
+  parentIds?: string[];
+  spouseIds?: string[];
 }
 
 /** Relationships the summary never trims: the slots a caller checks before
@@ -202,9 +221,11 @@ export interface ProjectCreateSummary {
   ok: true;
   projectId: string;
   filesWritten: string[];
-  subject: { id: string; familySearchId: string; name: string; birth?: string; death?: string };
+  subject: { id: string; familySearchId: string; name: string; gender?: "Male" | "Female"; birth?: string; death?: string };
   /** The objective and title as stored, after `nameForId`. */
   objective: string;
+  /** `DEFAULTED_OBJECTIVE_NOTE`, present only when the stored objective is `DEFAULT_OBJECTIVE`. */
+  defaultedObjectiveNote?: string;
   title?: string;
   relatives: SummaryPerson[];
   /** The subject's attached sources, as project_context's `attachedSources` gives them.
@@ -675,6 +696,24 @@ function relationTo(
   return "relative";
 }
 
+/** One relative as the summary lists them: who they are to the subject, and
+ *  their own parent and spouse slots in the tree. */
+function summaryPerson(subjectId: string, person: Record<string, any>, relationships: Record<string, any>[]): SummaryPerson {
+  const id = person.id;
+  const parentIds = relationships.filter((r) => r.type === "ParentChild" && r.child === id).map((r) => r.parent);
+  const spouseIds = relationships
+    .filter((r) => r.type === "Couple" && (r.person1 === id || r.person2 === id))
+    .map((r) => (r.person1 === id ? r.person2 : r.person1));
+  return {
+    id,
+    name: displayName(person),
+    relationship: relationTo(subjectId, person, relationships),
+    ...(person.gender === "Male" || person.gender === "Female" ? { gender: person.gender } : {}),
+    ...(parentIds.length ? { parentIds: [...new Set(parentIds)] } : {}),
+    ...(spouseIds.length ? { spouseIds: [...new Set(spouseIds)] } : {}),
+  };
+}
+
 /**
  * `text` with each mention of the subject by FamilySearch ID — bare, or as
  * "FamilySearch ID <id>" / "person ID <id>" / "ID <id>" — replaced by `name`.
@@ -725,7 +764,7 @@ function summarize(args: {
     subjectSources: attachedSources(tree, subjectId),
     relatives: tree.persons
       .filter((p) => p.id !== subjectId)
-      .map((p): SummaryPerson => ({ id: p.id, name: displayName(p), relationship: relationTo(subjectId, p, tree.relationships) })),
+      .map((p): SummaryPerson => summaryPerson(subjectId, p, tree.relationships)),
     transcribed: memories.filter((m) => typeof m.text === "string" && m.text.trim() !== "").map((m) => m.title),
     notTranscribed: memories.filter((m) => !(typeof m.text === "string" && m.text.trim() !== "")).map((m) => m.title),
     // First: the trimmer drops a list's last entry first.
@@ -741,10 +780,12 @@ function summarize(args: {
       id: subjectId,
       familySearchId: outcome.resolvedId,
       name: displayName(subject),
+      ...(subject?.gender === "Male" || subject?.gender === "Female" ? { gender: subject.gender } : {}),
       ...(factLine(subject, "Birth") ? { birth: factLine(subject, "Birth") } : {}),
       ...(factLine(subject, "Death") ? { death: factLine(subject, "Death") } : {}),
     },
     objective: args.objective,
+    ...(args.objective === DEFAULT_OBJECTIVE ? { defaultedObjectiveNote: DEFAULTED_OBJECTIVE_NOTE } : {}),
     ...(args.title ? { title: args.title } : {}),
     relatives: lists.relatives,
     subjectSources: lists.subjectSources,
@@ -978,8 +1019,8 @@ export const projectCreateSchema = {
     "reads the person, their relatives and sources, and their transcribed memories itself; " +
     "do not call person_read first. It writes the starting tree, the house researcher " +
     "profile, and one research.json source per transcribed memory, and returns a summary: " +
-    "the subject, the objective and title as stored, each relative with their tree id and " +
-    "relationship, and which memories were and were not transcribed. Add a person the " +
+    "the subject, the objective and title as stored, each relative with their tree id, " +
+    "relationship, gender, parentIds and spouseIds, and which memories were and were not transcribed. Add a person the " +
     "researcher named who is not among the relatives afterwards. `subjectPersonIds` takes " +
     "FamilySearch IDs, and defaults to the person read. Research on a named person with no " +
     "ID creates nothing: ask the researcher for the ID first. A project with no person " +

@@ -253,6 +253,14 @@ function baseResearch(): {
     evaluations: [],
   };
 }
+/** A plan append is refused until the project has a `localities` entry (#2039),
+ *  so a test that appends a plan seeds the survey a real project would hold. */
+function surveyed<T extends object>(research: T): T & { localities: Record<string, unknown>[] } {
+  return {
+    ...research,
+    localities: [{ id: "loc_001", place: "Ohio, United States", pages_read: [], source: "locality-guide", created: "2026-01-01" }],
+  };
+}
 /** Live `person_evidence` rows tying each assertion to I1. A proof above
  *  `not_proved` needs one of its supporting assertions linked
  *  (`unlinkedProofInvariants`), so a fixture testing a different proof rule
@@ -2374,7 +2382,7 @@ describe("research_append (Phase 2)", () => {
   });
 
   it("appends a plan, then rejects a second active plan for the same question", async () => {
-    await writeProject();
+    await writeProject(surveyed(phase2Research()));
     // Inline items, because a single-op plan append has no item ops to fill
     // them and an itemless plan is refused. `research-plan` batches instead.
     const { id: _o, ...plan } = validPlan("x", "q_001", "active", [seededPlanItem()]);
@@ -2463,7 +2471,7 @@ describe("research_append (Phase 2)", () => {
   // `completed` and its successor appended in ONE batch, since the second
   // active plan is refused unless the first leaves `active` in the same write.
   it("completes a searched-out plan and appends its successor in one batch", async () => {
-    const research = phase2Research();
+    const research = surveyed(phase2Research());
     research.plans = [validPlan("pl_001", "q_001", "active")];
     await writeProject(research);
     const { id: _o, ...next } = validPlan("x", "q_001", "active", [seededPlanItem("pli_002")]);
@@ -2480,7 +2488,7 @@ describe("research_append (Phase 2)", () => {
   });
 
   it("appends a plan_item into the named plan", async () => {
-    const research = phase2Research();
+    const research = surveyed(phase2Research());
     research.plans = [validPlan("pl_001", "q_001", "active")];
     await writeProject(research);
     const r = await researchAppend({
@@ -7691,6 +7699,35 @@ describe("research_append (project singleton section)", () => {
     expect(research.project.status).toBe("active"); // nothing written
   });
 
+  describe("the completing call hands back the closing sentence (#4913)", () => {
+    const FINISHED = "This research is finished. If you'd like a second opinion on it, just ask.";
+
+    it("returns closingSentence and says where it goes, single-op and batch", async () => {
+      await writeProject();
+      const r: any = await complete();
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.closingSentence).toBe(FINISHED);
+      expect(r.next).toMatch(/second paragraph of your researcher's part/);
+      expect((await readResearch()).project.status).toBe("completed");
+    });
+
+    it("the batch form carries it too", async () => {
+      await writeProject();
+      const r: any = await researchAppend({
+        projectPath: dir,
+        ops: [{ section: "project", op: "update", fields: { status: "completed" } }],
+      });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.closingSentence).toBe(FINISHED);
+    });
+
+    it("says nothing on a write that completes nothing", async () => {
+      await writeProject();
+      const r: any = await researchAppend({ projectPath: dir, section: "project", op: "update", fields: { title: "x" } });
+      expect(r).not.toHaveProperty("closingSentence");
+    });
+  });
+
   it("refuses completed while an unresolved conflict blocks a question", async () => {
     await writeProject(withConflict({ ...conflictBase(), blocks_question_ids: ["q_001"] }));
     const r = await complete();
@@ -8259,7 +8296,7 @@ describe("research_append (batch ops)", () => {
   });
 
   it("(d2) appends a plan + its items in one batch, referencing the predicted plan id pl_001", async () => {
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001")];
     await writeProject(research);
     const r = await researchAppend({
@@ -8330,7 +8367,7 @@ describe("research_append (batch ops)", () => {
     // The narrowing that keeps this from being a new deny on a legitimate
     // shape: a batch may add an item to another plan, so long as the plan it
     // created is not left empty.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     research.plans = [
       { ...validPlan("pl_001", "q_002", "active", [seededPlanItem("pli_001")]) },
@@ -8356,7 +8393,7 @@ describe("research_append (batch ops)", () => {
   it("(d2-misroute) falls through to the document validator when the batch names no other plan", async () => {
     // No plan_items op at all: there is no misroute to name, so the refusal is
     // the document-level one. This is the boundary between the two messages.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001")];
     await writeProject(research);
     const before = await readFile(join(dir, "research.json"), "utf-8");
@@ -8391,7 +8428,7 @@ describe("research_append (batch ops)", () => {
     // return early here. This exact combination — two created plans, one left
     // empty, items supplied by op — has ZERO corpus instances. It is guarded
     // because the message was wrong for it, not because it has been observed.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     await writeProject(research);
     const before = await readFile(join(dir, "research.json"), "utf-8");
@@ -8422,7 +8459,7 @@ describe("research_append (batch ops)", () => {
     // An update targets an item that already lives in the plan it names, so it
     // is not an item that went astray, and "re-issue with planId pl_002" would
     // fail on a missing entryId. Only appends can misroute.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     research.plans = [
       { ...validPlan("pl_001", "q_002", "active", [seededPlanItem("pli_001")]) },
@@ -8451,7 +8488,7 @@ describe("research_append (batch ops)", () => {
     // pre-existing error is demoted, so the repair write is not blocked by the
     // very rule it satisfies. Without this the rule would be a trap: the
     // document reports invalid and no write can fix it.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001")];
     research.plans = [{ ...validPlan("pl_001", "q_001", "active", []) }] as any;
     await writeProject(research);
@@ -8482,7 +8519,7 @@ describe("research_append (batch ops)", () => {
     // parked on q_003 — a question this batch creates no plan for. An active
     // plan on q_002 would collide with the q_002 plan created below, since a
     // question may hold only one active plan.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002"), validQuestion("q_003")];
     research.plans = [
       { ...validPlan("pl_001", "q_003", "active", [seededPlanItem("pli_001")]) },
@@ -8511,7 +8548,7 @@ describe("research_append (batch ops)", () => {
   it("(d2-misroute) does not blame pl_001 when the caller never wrote it", async () => {
     // The tail clauses were unconditional: a caller who wrote 'pl_007' was told
     // never to hard-code 'pl_001', a string absent from its own call.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     research.plans = [
       { ...validPlan("pl_001", "q_002", "active", [seededPlanItem("pli_001")]) },
@@ -8573,7 +8610,7 @@ describe("research_append (batch ops)", () => {
   it("(d2-misroute) reports the EMPTY count, not the created count", async () => {
     // The first draft rendered emptyCreated.length as "This call created N
     // plans", so three created plans with two left empty read "created 2".
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002"), validQuestion("q_003")];
     await writeProject(research);
 
@@ -8633,7 +8670,7 @@ describe("research_append (batch ops)", () => {
     // the misroute, so the caller needed a second round trip to see the rest.
     // Fixed rather than filed, because the misroute set is a strict subset of
     // the validation-failing set, so merging the lists needs no reordering.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     research.plans = [
       { ...validPlan("pl_001", "q_002", "active", [seededPlanItem("pli_001")]) },
@@ -8681,7 +8718,7 @@ describe("research_append (batch ops)", () => {
     // with a string, which has its own error. Added when the fix for the
     // two-plan case was reviewed: the fix is a code change and can shift a
     // boundary of its own.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     research.plans = [
       { ...validPlan("pl_001", "q_002", "active", [seededPlanItem("pli_001")]) },
@@ -8708,7 +8745,7 @@ describe("research_append (batch ops)", () => {
   it("(d2-misroute) still names the cause when items is NULL", async () => {
     // `items: null` genuinely does end the call with no items, so the cause
     // diagnosis is right there — the boundary above is the non-array case only.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     research.plans = [
       { ...validPlan("pl_001", "q_002", "active", [seededPlanItem("pli_001")]) },
@@ -8735,7 +8772,7 @@ describe("research_append (batch ops)", () => {
     // research_append died on exactly the shape validate_research_schema now
     // reports cleanly. The stray element is pre-existing drift, so the write
     // itself must go through.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001")];
     research.plans = [null] as any;
     await writeProject(research);
@@ -8770,7 +8807,7 @@ describe("research_append (batch ops)", () => {
     // branch — the terminal-plan deny does not preempt it, because the target is
     // active. `pl_001` is parked on another question so the hard-coded-pl_001
     // tail does not take precedence.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     research.plans = [
       { ...validPlan("pl_001", "q_002", "active", [seededPlanItem("pli_001")]) },
@@ -8832,7 +8869,7 @@ describe("research_append (batch ops)", () => {
   });
 
   it("(d3-terminal) ACCEPTS a plan_items append into an ACTIVE plan", async () => {
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001")];
     research.plans = [validPlan("pl_001", "q_001", "active", [seededPlanItem("pli_001")])] as any;
     await writeProject(research);
@@ -8881,7 +8918,7 @@ describe("research_append (batch ops)", () => {
   });
 
   it("(d3-terminal) ACCEPTS items appended to a plan CREATED earlier in the same batch", async () => {
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001"), validQuestion("q_002")];
     research.plans = [validPlan("pl_001", "q_002", "completed", [seededPlanItem("pli_001")])] as any;
     await writeProject(research);
@@ -9335,7 +9372,7 @@ describe("research_append (batch ops)", () => {
   it.each([[{ a: 1 }], [7], ["nope"]])(
     "(d4-logattr) tolerates a non-array `items` (%j) on a plans op — the §5 rule owns that",
     async (items) => {
-      const research = baseResearch();
+      const research = surveyed(baseResearch());
       research.questions = [validQuestion("q_001")];
       await writeProject(research);
       const r = await researchAppend({
@@ -9612,7 +9649,7 @@ describe("research_append (batch ops)", () => {
     // All 6 tracked `plans` appends carrying non-empty inline items carry only
     // `planned` items, so this arm refuses nothing the corpus contains. This is
     // the case that would break if the arm checked the wrong thing.
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001")];
     await writeProject(research);
 
@@ -9660,7 +9697,7 @@ describe("research_append (batch ops)", () => {
   });
 
   it("(d4-logattr) ACCEPTS a plans APPEND whose completed inline item IS log-named", async () => {
-    const research = baseResearch();
+    const research = surveyed(baseResearch());
     research.questions = [validQuestion("q_001")];
     research.log = [logNaming("log_001", "pli_001")] as any;
     await writeProject(research);
@@ -10516,7 +10553,7 @@ describe("research_append (batch ops) — every op's errors", () => {
       // pl_001 is q_001's active plan and pl_002 is completed. ops[0] appends a second active plan for
       // q_001 and is refused (it would have been pl_003). ops[1] appends q_003's plan, which is pl_004 once
       // ops[0] is fixed. ops[2] writes into the COMPLETED pl_002, and that refusal names the plan this call created.
-      const research = baseResearch();
+      const research = surveyed(baseResearch());
       research.questions = [validQuestion("q_001"), validQuestion("q_002"), validQuestion("q_003")];
       research.plans = [
         validPlan("pl_001", "q_001", "active", [seededPlanItem("pli_001")]),
@@ -14767,6 +14804,9 @@ describe("research_append — worked examples are themselves valid", () => {
     if (section === "questions") {
       for (const q of fixture.questions) q.status = "resolved";
     }
+    // A plan is written after a locality survey (#2039). Only the plan examples, so
+    // the localities example still appends the project's first entry.
+    if (section === "plans" || section === "plan_items") fixture.localities = surveyed({}).localities;
     await writeFile(join(dir, "research.json"), JSON.stringify(fixture, null, 2));
     // The proof_summaries example's claim names Thomas Flynn (I2) as Patrick's (I1) father.
     const exampleTree = {
@@ -20466,5 +20506,83 @@ describe("research_append — a plan item completed on guaranteed-nil full-text 
     // A skip is terminal too, and must resolve a set or Exemption 3 is inert.
     expect((await call({ status: "skipped", skip_category: "user_declined" })).ok).toBe(true);
     expect(asked, "a skip op must also resolve a set").toEqual([["5219332"], ["5219332"]]);
+  });
+});
+
+describe("research_append: a plan is written after a locality survey (#2039)", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "research-append-survey-gate-"));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+  async function writeProject(research: any) {
+    await writeFile(join(dir, "research.json"), JSON.stringify(research, null, 2));
+    await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(baseTree, null, 2));
+  }
+  const raw = async () => readFile(join(dir, "research.json"), "utf-8");
+  const unsurveyed = (plans: any[] = []) => ({ ...baseResearch(), questions: [validQuestion("q_001")], plans });
+  const newPlan = () => noId(validPlan("x", "q_001", "active", [seededPlanItem()]));
+  const SURVEY_NOTE = /needs a locality survey first[\s\S]*locality-guide/;
+
+  it("refuses a plan append while the project has no localities entry, and writes nothing", async () => {
+    await writeProject(unsurveyed());
+    const before = await raw();
+    const r = await researchAppend({ projectPath: dir, section: "plans", op: "append", entry: newPlan() });
+    expect(r.ok).toBe(false);
+    expect((errorsOf(r) ?? []).join("\n")).toMatch(SURVEY_NOTE);
+    expect(await raw()).toBe(before);
+  });
+
+  it("refuses an item appended to a plan written before the rule, and names the op in a batch", async () => {
+    await writeProject(unsurveyed([validPlan("pl_001", "q_001", "active", [seededPlanItem()])]));
+    const before = await raw();
+    const r = await researchAppend({
+      projectPath: dir,
+      ops: [{ section: "plan_items", op: "append", planId: "pl_001", entry: validPlanItem() }],
+    });
+    expect(r.ok).toBe(false);
+    expect((errorsOf(r) ?? []).join("\n")).toMatch(/ops\[0\]: a plan_items append needs a locality survey first/);
+    expect(await raw()).toBe(before);
+  });
+
+  it("still lets a plan written before the rule record its searches", async () => {
+    await writeProject(unsurveyed([validPlan("pl_001", "q_001", "active", [seededPlanItem()])]));
+    const r = await researchAppend({
+      projectPath: dir,
+      section: "plan_items",
+      op: "update",
+      planId: "pl_001",
+      entryId: "pli_001",
+      fields: { status: "skipped", skip_category: "user_declined", skip_reason: "Not needed." },
+    });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+  });
+
+  it("accepts the plan once a locality is stored", async () => {
+    await writeProject(surveyed(unsurveyed()));
+    const r = await researchAppend({ projectPath: dir, section: "plans", op: "append", entry: newPlan() });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+  });
+
+  it("counts a survey written earlier in the same batch", async () => {
+    await writeProject(unsurveyed());
+    const r = await researchAppend({
+      projectPath: dir,
+      ops: [
+        {
+          section: "localities",
+          op: "append",
+          surveyRef: await stageSurvey(dir),
+          entry: { place: "Norway", for_place: "Ringebu, Oppland, Norway", source: "locality-guide" },
+        },
+        { section: "plans", op: "append", entry: newPlan() },
+      ],
+    });
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const research = JSON.parse(await raw());
+    expect(research.localities).toHaveLength(1);
+    expect(research.plans).toHaveLength(1);
   });
 });
