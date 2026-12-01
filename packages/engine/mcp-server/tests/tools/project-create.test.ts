@@ -25,6 +25,7 @@ import {
   runProjectCreate,
   type ProjectCreateDeps,
 } from "../../src/tools/project-create.js";
+import { connectorToolResult, RoutineAnswer, writerToolResult } from "../../src/tool-result.js";
 import { PERSON_ID_REQUIRED, PROJECT_TREE_REMOVED } from "../../src/utils/tool-hint-messages.js";
 import { researchAppend } from "../../src/tools/research-append.js";
 import { researchLogAppend } from "../../src/tools/research-log-append.js";
@@ -459,18 +460,22 @@ describe("project_create", () => {
   });
 
   it.each([
-    ["a person FamilySearch does not hold", "Person KWCJ-RN4 not found in the FamilySearch Family Tree."],
-    ["an ended session", "Your FamilySearch session has ended. Call the login tool to authenticate."],
-    ["FamilySearch failing", "FamilySearch tree API error: 503"],
-  ])("returns a failed read (%s) as the create's refusal, in the read's own words, and writes NEITHER file", async (_label, message) => {
+    ["a person FamilySearch does not hold", new RoutineAnswer("Person KWCJ-RN4 not found in the FamilySearch Family Tree."), true],
+    ["an ended session", new Error("Your FamilySearch session has ended. Call the login tool to authenticate."), false],
+    ["FamilySearch failing", new Error("FamilySearch tree API error: 503"), false],
+  ])("returns a failed read (%s) as ok:false in the read's own words, writes NEITHER file, and marks only a fault (#4865)", async (_label, thrown, refusal) => {
     const r = await runProjectCreate(
       { projectPath: dir, objective: "Identify the parents of Patrick Flynn", personId: "KWCJ-RN4" } as never,
-      { readPerson: async () => { throw new Error(message); } },
+      { readPerson: async () => { throw thrown; } },
       LOCAL,
     );
-    expect(r).toEqual({ ok: false, errors: [message] });
+    expect(r).toEqual({ ok: false, errors: [thrown.message] });
     expect(await exists("research.json")).toBe(false);
     expect(await exists("tree.gedcomx.json")).toBe(false);
+    // A refusal reaches a connector caller under the refused note; a fault keeps isError.
+    const seen = connectorToolResult(writerToolResult(r as never)) as { isError?: boolean; content: Array<{ text: string }> };
+    expect(seen.isError === true).toBe(!refusal);
+    expect("refused" in JSON.parse(seen.content[0].text)).toBe(refusal);
   });
 
   it("accepts a subject person that IS in the read", async () => {

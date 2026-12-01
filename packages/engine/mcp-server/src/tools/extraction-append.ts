@@ -46,7 +46,7 @@ import {
   type ExtractDocument,
   type ExtractResult,
 } from "../utils/record-extract.js";
-import { readProjectJson } from "../utils/project-io.js";
+import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
 import { preferredDisplayName } from "../utils/name-helpers.js";
 import {
   listStagedEnvelopes,
@@ -166,7 +166,7 @@ export async function runExtractionAppend(
     await readProjectJson(input.projectPath, "research.json");
     await readProjectJson(input.projectPath, "tree.gedcomx.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] });
   }
   if (input.recordIds !== undefined) return recordIdsMode(input, deps, principal);
   if (input.personId !== undefined) return personIdMode(input, deps, principal);
@@ -563,7 +563,7 @@ async function personIdMode(
     tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] });
   }
   let person: any;
   try {
@@ -897,7 +897,7 @@ async function recordIdsMode(
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
 
   let tree: any;
@@ -905,7 +905,7 @@ async function recordIdsMode(
     try {
       tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     } catch (e) {
-      return { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] };
+      return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] });
     }
   }
 
@@ -1454,7 +1454,7 @@ async function attachWaitingPagesMode(
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
   const waiting = await waitingPages(input.projectPath, research);
   const refOf = new Map<string, string>(waiting.map((w) => [w.sourceId, w.ref]));
@@ -1647,7 +1647,7 @@ async function absencesMode(input: ExtractionBatchInput): Promise<ExtractionBatc
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
   const logIds = new Set((Array.isArray(research.log) ? research.log : []).map((e: any) => e?.id));
   const missing = [...new Set(absences.map((a) => a.logEntryId).filter((id) => !logIds.has(id)))];
@@ -2010,7 +2010,7 @@ async function documentsMode(input: ExtractionBatchInput): Promise<ExtractionBat
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
 
   let tree: any;
@@ -2018,7 +2018,7 @@ async function documentsMode(input: ExtractionBatchInput): Promise<ExtractionBat
     try {
       tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     } catch (e) {
-      return { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] };
+      return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] });
     }
   }
 

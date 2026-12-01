@@ -604,7 +604,7 @@ Tool-level (the rows above are the pure core's throws):
 
 | Condition | Behavior |
 |-----------|----------|
-| `projectPath` has no `tree.gedcomx.json`, or it is invalid JSON | clear input error before merging; write nothing |
+| `projectPath` has no `tree.gedcomx.json`, or it is invalid JSON | clear input error before merging; write nothing. Invalid JSON, or a store that fails reading the file, is marked a fault: a connector caller sees it as an error |
 | `projectPath` is a real directory holding **neither** project file | write nothing; `server.ts`'s gate refuses the call first, naming `project_create` and init-project (`guardrail-enforcement-spec.md` §5); called directly the tool fails with `NO_PROJECT_REFUSAL`, marked `isError`, with no `reason`. Applies to `merge_warnings` identically |
 | `merge_tree_persons` and `research.json` is missing/invalid — with `tree.gedcomx.json` present, i.e. a *broken* project | clear input error; write nothing |
 | `candidateGedcomx` is not valid SimplifiedGedcomX | clear input error (reuse the exported `validateGedcomx`, `validate-project-refactor-spec.md` §10); write nothing |
