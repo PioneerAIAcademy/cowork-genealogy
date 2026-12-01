@@ -1,4 +1,4 @@
-"""The scenario text the judge reads: `judge-brief.md`, else `README.md`.
+"""The scenario text the judge reads: `judge-brief.md`, never `README.md`.
 
 A scenario's `README.md` is written for people — authoring notes, provenance,
 what the fixture is for — and 115 of the corpus's READMEs were pasted whole
@@ -8,11 +8,13 @@ judge alone. This module is the one place that decides which of the two reaches
 the `{scenario_readme}` slot, shared by the live path (`orchestrator`) and the
 regrade (`judge_regrade`) so the two cannot drift.
 
-The README fallback exists only until every referenced scenario has a brief.
-Each fallback is reported (`scenario_readme_fallback` in `output.warnings`, and
-a suite summary line), because a fallback nobody can see becomes permanent. So is
-a scenario with neither file (`scenario_brief_missing`): it still holds state, so
-it renders `NO_BRIEF_MARKER`, never "(stateless test)".
+Every scenario a unit test references has a brief (`test_scenario_brief.py`), so
+the README fallback the sweep needed is gone. A scenario with no brief is
+reported (`scenario_brief_missing` in `output.warnings`, and a suite summary
+line) and renders `NO_BRIEF_MARKER`, never its README and never "(stateless
+test)", since it still holds state. The README reaches the slot only when a
+scratch regrade forces it (`--slot readme`), to measure what a README leaks;
+that arm is reported as `scenario_readme_fallback`.
 """
 
 from __future__ import annotations
@@ -34,11 +36,12 @@ EMPTY_BRIEF_MARKER = "(scenario brief intentionally empty)"
 #: Rendered when the README slot is forced on a scenario that has no README.
 NO_README_MARKER = "(scenario has no README)"
 
-#: Rendered for a scenario with neither file. It still stages its state, so
+#: Rendered for a scenario with no brief, README or not. It still stages its state, so
 #: "(stateless test)" would tell the judge a stateful run had none.
-NO_BRIEF_MARKER = "(scenario has no judge brief or README)"
+NO_BRIEF_MARKER = "(scenario has no judge brief)"
 
-#: `source` values. `readme_fallback` and `no_brief` are reported.
+#: `source` values. `readme_fallback` (the forced README arm only) and `no_brief`
+#: are reported.
 SOURCE_NONE = "none"
 SOURCE_BRIEF = "brief"
 SOURCE_BRIEF_EMPTY = "brief_empty"
@@ -95,11 +98,11 @@ def load_scenario_brief(
     - a scenario name with no exactly matching dir → `InvalidScenarioError`
     - `judge-brief.md` present → its text, `brief`; whitespace-only →
       `EMPTY_BRIEF_MARKER`, `brief_empty`. A brief wins whenever it exists.
-    - else `README.md` present → its text, `readme_fallback`
-    - else → `NO_BRIEF_MARKER`, `no_brief`
+    - else → `NO_BRIEF_MARKER`, `no_brief`, whether or not a README exists
 
-    `force_readme` skips the brief. Only the scratch regrade's README arm uses
-    it, so an A/B can run both arms on one tree.
+    `force_readme` reads the README in place of the brief: its text,
+    `readme_fallback`. Only the scratch regrade's README arm uses it, so an A/B
+    can run both arms on one tree.
     """
     if not scenario:
         return ScenarioBrief(scenario=None, text="", source=SOURCE_NONE)
@@ -111,7 +114,7 @@ def load_scenario_brief(
             return ScenarioBrief(scenario, EMPTY_BRIEF_MARKER, SOURCE_BRIEF_EMPTY)
         return ScenarioBrief(scenario, text, SOURCE_BRIEF)
     readme = sdir / README_FILENAME
-    if readme.is_file():
+    if force_readme and readme.is_file():
         return ScenarioBrief(
             scenario, readme.read_text(encoding="utf-8"), SOURCE_README_FALLBACK
         )
@@ -125,17 +128,16 @@ def load_scenario_brief(
 def readme_fallback_warning(brief: ScenarioBrief) -> dict[str, str] | None:
     """The `output.warnings` entry for a scenario with no brief, or None.
 
-    `scenario_readme_fallback` when the judge read the README instead,
-    `scenario_brief_missing` when there was neither file to read.
+    `scenario_readme_fallback` when the forced README arm read the README,
+    `scenario_brief_missing` when the scenario has no brief.
     """
     if brief.source == SOURCE_NO_BRIEF:
         return {
             "kind": "scenario_brief_missing",
             "scenario": brief.scenario or "",
             "advisory": (
-                f"Scenario {brief.scenario!r} has neither {BRIEF_FILENAME} nor "
-                f"{README_FILENAME}, so the judge was told only that it exists "
-                "(issue #2478)."
+                f"Scenario {brief.scenario!r} has no {BRIEF_FILENAME}, so the judge "
+                "was told only that it exists (issue #2478)."
             ),
         }
     if not brief.is_readme_fallback:
@@ -144,8 +146,8 @@ def readme_fallback_warning(brief: ScenarioBrief) -> dict[str, str] | None:
         "kind": "scenario_readme_fallback",
         "scenario": brief.scenario or "",
         "advisory": (
-            f"Scenario {brief.scenario!r} has no {BRIEF_FILENAME}, so the judge "
-            f"read its whole {README_FILENAME}, which may state the outcome "
-            "this run is graded on (issue #2478)."
+            f"Scenario {brief.scenario!r} was graded on its whole "
+            f"{README_FILENAME} by a forced README arm, which may state the "
+            "outcome this run is graded on (issue #2478)."
         ),
     }

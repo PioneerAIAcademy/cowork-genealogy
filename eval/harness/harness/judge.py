@@ -443,8 +443,8 @@ def render_prompt_parts(
     Varying suffix: per-test context, scenario, user message, skill
     output, tool calls. Naturally cache-cold.
 
-    `scenario_readme` carries the scenario's judge-brief.md, or its README
-    while no brief exists (`harness/scenario_brief.py`, issue #2478).
+    `scenario_readme` carries the scenario's judge-brief.md, never its README
+    outside a forced README arm (`harness/scenario_brief.py`, issue #2478).
     """
     if rubric.dimensions:
         rubric_text = rubric.raw
@@ -981,8 +981,8 @@ def grade(
 ) -> JudgeOutput:
     """Run the judge and return structured dimensions + cost.
 
-    `scenario_readme` carries the scenario's judge-brief.md, or its README
-    while no brief exists (`harness/scenario_brief.py`, issue #2478).
+    `scenario_readme` carries the scenario's judge-brief.md, never its README
+    outside a forced README arm (`harness/scenario_brief.py`, issue #2478).
     """
     prefix, suffix = render_prompt_parts(
         rubric=rubric,
