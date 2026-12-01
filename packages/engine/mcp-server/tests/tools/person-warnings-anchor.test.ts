@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { mkdtemp, writeFile, rm } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -84,9 +85,9 @@ describe("person_warnings anchor lookup", () => {
   it("does not match a record-persona ark or a longer id", async () => {
     for (const ark of ["ark:/61903/1:1:KD96-TV2", "ark:/61903/4:1:KD96-TV22"]) {
       await treeOf([person("I1", ark, EMPTY)]);
-      await expect(personWarningsTool({ projectPath: dir, personId: "KD96-TV2" }, noPlaces)).rejects.toThrow(
-        "Person 'KD96-TV2' not found",
-      );
+      const routine = await personWarningsTool({ projectPath: dir, personId: "KD96-TV2" }, noPlaces).catch((e: unknown) => e);
+      expect(routine).toBeInstanceOf(RoutineAnswer);
+      expect((routine as Error).message).toMatch("Person 'KD96-TV2' not found");
     }
   });
 

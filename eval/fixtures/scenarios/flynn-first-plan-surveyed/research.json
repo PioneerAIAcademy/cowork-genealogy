@@ -13,6 +13,7 @@
     {
       "id": "q_001",
       "question": "Who were the parents of Patrick Flynn (b. ~1845, PA, d. 1908)?",
+      "date_window": "1845-1908",
       "rationale": "This is the primary research objective.",
       "selection_basis": "objective_decomposition",
       "priority": "high",

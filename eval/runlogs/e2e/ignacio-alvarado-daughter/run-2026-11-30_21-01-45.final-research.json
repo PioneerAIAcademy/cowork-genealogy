@@ -1,0 +1,1869 @@
+{
+  "project": {
+    "id": "rp_ignacio_alvarado_daughter",
+    "objective": "Did Ignacio Alvarado and Teodosia Dur\u00e1n of San Jos\u00e9, Costa Rica have an infant daughter, Angela, who died and was buried in June 1880?",
+    "subject_person_ids": [
+      "K21K-P1C"
+    ],
+    "status": "completed",
+    "created": "2026-09-07",
+    "updated": "2026-11-30"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Did Ignacio Alvarado and Teodosia Dur\u00e1n have an infant daughter who died in June 1880, and if so, what was her full name, birth date and burial date?",
+      "rationale": "The objective names an infant daughter Angela who died and was buried in June 1880. No tree person matches her: the tree lists only Bienvenida (b. 1896) and Maria Rosa (christened 1889) as children. The first question tests whether such a child exists, framed as a discovery of her identity and dates rather than a confirmation of the name in the objective.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "audits_tree": false,
+      "priority": "high",
+      "date_window": "1870-1880",
+      "status": "resolved",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": "2026-11-30",
+      "resolution_assertion_ids": [
+        "a_001",
+        "a_003",
+        "a_004",
+        "a_006",
+        "a_008",
+        "a_009",
+        "a_011",
+        "a_013",
+        "a_014",
+        "a_015",
+        "a_016",
+        "a_017",
+        "a_018",
+        "a_019",
+        "a_021",
+        "a_023",
+        "a_025",
+        "a_026",
+        "a_027"
+      ],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-11-30"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-11-30",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica (canton)",
+          "date_range": "1879-1896",
+          "repository": "FamilySearch (full-text)",
+          "rationale": "Confirm the family's parish before reading any other register. The project tree records Maria Rosa de Las Piedades Alvarado Duran christened 5 Jun 1889 and Bienvenida Alvarado Duran born 1896 in San Jos\u00e9, but names no parish for either. Their christening or baptism entries in the name-searchable Costa Rica, Baptisms, 1700-1915 collection (1520624) name the parish that served the family. Per loc_001, the Catedral and the other canton parishes must each be checked against their own register, so no parish is assumed. Items 2 to 6 wait on the parish this item names.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica (canton)",
+          "date_range": "1879-1880",
+          "repository": "FamilySearch",
+          "rationale": "Find the infant's baptism. An infant who died in June 1880 was born between 1879 and June 1880. Search the name-searchable Costa Rica, Baptisms, 1700-1915 collection (1520624) for a female child with first surname Alvarado (first surname only, per loc_001) and mother Teodosia Duran, with no given name fixed, since the objective names Angela but no record yet confirms it. Read the entry in the parish item 1 identifies for the given name, birth date and godparents.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica (canton)",
+          "date_range": "1880-06-01/1880-07-15",
+          "repository": "FamilySearch",
+          "rationale": "Find the June 1880 burial or death entry for the infant. Search the index-only Costa Rica, Deaths, 1787-1900 collection (1520629) for a child surnamed Alvarado dying in June 1880, with no given name fixed. Civil death registration began in 1888 per loc_001, so the church register is the only route for this date. A matching entry gives the burial date and the parish.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica (canton)",
+          "date_range": "1870-1879",
+          "repository": "FamilySearch",
+          "rationale": "Find the parents' marriage, to confirm the couple as a unit before the infant's dates are relied on. The marriage may fall at any point before the infant's birth, so the window opens at the question's 1870 start. Search the name-searchable Costa Rica, Marriages, 1750-1920 collection (1520628) for Ignacio Alvarado and Teodosia Duran, and note the parish named. Per loc_001, a married woman keeps her maiden surname, so search Teodosia under Duran. This item corroborates the family unit. It does not by itself establish that the infant is their child, which needs a baptism or burial that names the parents.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica (canton)",
+          "date_range": "1879-1880",
+          "repository": "FamilySearch (catalog)",
+          "rationale": "Browse the Archdiocese of San Jos\u00e9 register films if the indexes in items 2 and 3 return nothing. The catalog entry Indizaci\u00f3n de documentos del Archivo de la Curia Metropolitana (koha:747604) gives microfilm 1909905 and 1909906. Browse-only, Spanish. Read the June 1880 burial pages and the 1879-1880 baptism pages of the parish item 1 identifies.",
+          "fallback_for": "pli_002",
+          "status": "planned"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica (canton)",
+          "date_range": "1880-06-01/1880-07-15",
+          "repository": "FamilySearch (images)",
+          "rationale": "Browse the Catedral Metropolitana 1880 volumes if item 3 finds no burial and the parish item 1 names is the Catedral. Loc_001 gives the image group 004540210_001_M932-CQ8 and others, browse-only, Spanish. The survey listed only marriage investigation files for 1880, so the browse checks whether any burial entry for June 1880 sits in these volumes.",
+          "fallback_for": "pli_003",
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_002",
+      "performed": "2026-11-30T20:57:04.946Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1520624",
+        "surname": "Alvarado",
+        "motherGivenName": "Teodosia",
+        "motherSurname": "Duran",
+        "birthYearFrom": 1879,
+        "birthYearTo": 1880
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 193,
+      "notes": "Costa Rica Baptisms 1700-1915 (1520624), surname Alvarado, mother Teodosia Duran, birth 1879-1880. 193 total; the top 20 are other Alvarado baptisms (mothers/fathers with other names). None names Teodosia; relativeTerms.mother absent on all 20. Mother filter did not narrow to the target. No match, no needs-review candidate. Next: broaden to mother given name only and to the Duran surname.",
+      "staged_ref": "results/.staging/fb55b946-b921-4070-929b-6dbbd3e425cf.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_004",
+      "performed": "2026-11-30T20:57:18.687Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "givenName": "Ignacio",
+        "spouseSurname": "Duran",
+        "spouseGivenName": "Teodosia",
+        "marriageYearFrom": 1870,
+        "marriageYearTo": 1879,
+        "collectionId": "1520628",
+        "subjectId": "K21K-P1C"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Pinned to Costa Rica, Marriages, 1750-1920 (1520628): zero results. Not a finding that the marriage is absent: the same names unpinned returned the parish marriage record in collection 1460016 (see next entry), so the marriage is indexed outside this collection. Logged by hand because the tool refused the nil entry."
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_004",
+      "performed": "2026-11-30T20:57:18.687Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "givenName": "Ignacio",
+        "spouseSurname": "Duran",
+        "spouseGivenName": "Teodosia",
+        "marriageYearFrom": 1870,
+        "marriageYearTo": 1879,
+        "subjectId": "K21K-P1C"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 19003,
+      "notes": "Unpinned retry of the pinned nil. 19,003 matches, 50 ranked. Top candidate for this plan item: NQK7-ZJ6 (ark:/61903/1:1:NQK7-ZJ6), Costa Rica, Catholic Church Records collection 1460016, Marriage event 20 Nov 1871 at El Carmen, San Jose, San Jose, Costa Rica; principal Ygnacio Alvarado, spouse Teodocia Duran; matchScore 0.92; no birth-year conflict flagged; role Principal. Related: X4W7-W481 (same collection) gives Ygancio Alvarado, birth 1843, intended marriage 4 Nov 1871 at Catedral Metropolitana de San Jose, spouse Teodocia Duran. Many other rows are other Ignacio/Ygnacio Alvarados with other spouses or in other countries; several name no spouse and are consistent, not confirming. Civil registration record (collection 1925429) names Teodosia Duran as spouse on other children's registrations, not the marriage itself. Not extracted: delegation asked for execution only. Marriage record needs an image or record read to confirm the parish and that Teodocia Duran is the same person as the tree's Teodosia Duran.",
+      "staged_ref": "results/.staging/b85c2c62-8a63-40bc-936c-e672820ff310.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_002",
+      "performed": "2026-11-30T20:57:25.322Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "motherGivenName": "Teodosia",
+        "sex": "Female",
+        "birthYearFrom": 1879,
+        "birthYearTo": 1880,
+        "birthYearExact": true,
+        "collectionId": "1520624"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Pinned to Costa Rica, Baptisms 1700-1915 (1520624): 0 results. The pinned nil does not rule the record out; the same names unpinned found the baptism in another collection (see next entry)."
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_002",
+      "performed": "2026-11-30T20:57:25.322Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "motherGivenName": "Teodosia",
+        "sex": "Female",
+        "birthYearFrom": 1879,
+        "birthYearTo": 1880,
+        "birthYearExact": true
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 2305,
+      "notes": "Unpinned retry of the nil above. 2305 total. Two candidates for the infant, both Costa Rica Catholic Church Records (1460016), not the Baptisms collection the plan named: (a) baptism 27 Mar 1879, San Vicente Ferrer, Angela Procesa Maria de las Piedades Alvarado Duran, father Ygnacio Alvarado, mother Teodosia Duran; (b) burial 20 Jun 1880, Nuestra Se\u00f1ora del Carmen, Angela Alvarado Duran, parents Ignacio Alvarado and Teodosia Duran, birth range 1878-1879. Cross-check: same names, same parents, burial fits the June 1880 death; no age stated on the burial. Remaining 18 rows are other families. Both candidates read; see following entries.",
+      "staged_ref": "results/.staging/fc2f6c62-d514-4242-b23a-6789891396ca.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_002",
+      "performed": "2026-11-30T20:57:25.330Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:NQ24-QZQ"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "notes": "Baptism 27 Mar 1879, San Vicente Ferrer. Persons: Angela Procesa Maria de las Piedades Alvarado Duran (female); father Ygnacio Alvarado; mother Teodosia Duran. Godparents are not named in the read persons. Index-level read; image not examined.",
+      "staged_ref": "results/.staging/3cf0409c-f09b-46cd-88a4-c04356fd8182.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_002",
+      "performed": "2026-11-30T20:57:25.334Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:6JPG-ZB6D"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "notes": "Burial 20 Jun 1880, Nuestra Se\u00f1ora del Carmen, Carmen. Angela Alvarado Duran (female); parents Ignacio Alvarado and Teodosia Duran. Birth recorded as 1879; birthRanges Bet 1878 and 1879. Index-level read; image not examined.",
+      "staged_ref": "results/.staging/d50ce7c3-bdc7-43a5-9007-68f6dd6b1652.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_003",
+      "performed": "2026-11-30T20:57:31.602Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "recordCountry": "Costa Rica",
+        "collectionId": "1520629",
+        "deathYearFrom": 1880,
+        "deathYearTo": 1880,
+        "deathYearExact": true
+      },
+      "outcome": "negative",
+      "results_examined": 7,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "results_available": 7,
+      "notes": "Pinned to Costa Rica, Deaths, 1787-1900 (1520629), June-July window not met: all 7 hits are burials at Nuestra Senora del Carmen, Occidental, Cartago, dated Jan, Mar (x2), Apr, Aug, Oct, Dec 1880. None in June or July 1880, none in San Jose canton, none an infant by name. Negative for the pinned collection.",
+      "staged_ref": "results/.staging/818d113e-8b03-47c7-a26e-8ae7f935c208.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_003",
+      "performed": "2026-11-30T20:57:31.616Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "recordCountry": "Costa Rica",
+        "collectionId": "1520629",
+        "deathPlace": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+        "deathYearFrom": 1880,
+        "deathYearTo": 1880,
+        "deathYearExact": true
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "San Jose place lever on the pinned collection returned 0 hits. Read with the Cartago result above: this collection's 1880 Alvarado entries appear to be Cartago burials only. Logged by hand after nilLogRefused; the unpinned retry is the next entry."
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_003",
+      "performed": "2026-11-30T20:57:31.616Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "recordCountry": "Costa Rica",
+        "deathPlace": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+        "deathYearFrom": 1880,
+        "deathYearTo": 1880,
+        "deathYearExact": true
+      },
+      "outcome": "partial",
+      "results_examined": 43,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "results_available": 43,
+      "notes": "Unpinned retry, required by the nilLogRefused message. 43 hits, all 1880 Alvarado burials, mostly in collection 1460016 (Costa Rica, Catholic Church Records, 1595-2022) at San Jose parishes (Carmen, El Carmen, Escazu, Desamparados, Guadalupe, Tibas, San Vicente), plus Find a Grave and Civil Registration hits. Collection mismatch with the plan (plan named 1520629). Infant-age candidates inside the plan window 1 Jun-15 Jul 1880, not tied to the subject and not verified: Tremedal Alvarado Valverde (b. 1880, burial 1 Jul 1880, El Carmen, ark 6JPT-MSZN is Jose Victor, see next); Jose Victor Alvarado (b. 1880, burial 14 Jul 1880, Carmen, ark 6JPT-MSZN and NQ5N-RP6 same name, two entries); Angela Alvarado Duran (b. 1879, burial 20 Jun 1880, Carmen, ark 6JPG-ZB6D). Parents unknown for all; matchScore 0 for every row, so no ranked identity. Needs review before any extraction.",
+      "staged_ref": "results/.staging/96b606e2-787d-434b-b0bb-42529ae224aa.json"
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": null,
+      "performed": "2026-11-30T20:57:43.862Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "NQK7-ZJ6"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_011.json",
+      "staged_ref": "results/.staging/40a6c5d7-5849-4e92-9140-014fad2e85fe.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"Costa Rica, registros parroquiales y diocesanos, 1595-2022\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NQ24-QZQ : Sat Oct 11 05:32:23 UTC 2025), Entry for Angela Procesa Maria de las Piedades Alvarado Duran and Ygnacio Alvarado, 27 Mar 1879.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Registro para Angela Procesa Maria de las Piedades Alvarado Duran, \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\"",
+        "when_created": "1879",
+        "when_accessed": "2026-11-30",
+        "where": "Costa Rica, Catholic Church Records, 1595-2022",
+        "where_within": "ark:/61903/1:1:NQ24-QZQ"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-11-30",
+      "log_entry_id": "log_006",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:MW89-WTH",
+      "image_ark": "ark:/61903/3:1:S3HY-DYZS-JNJ",
+      "gedcomx_source_description_id": "S1"
+    },
+    {
+      "id": "src_002",
+      "citation": "\"Costa Rica, registros parroquiales y diocesanos, 1595-2022\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6JPG-ZB6D : Sat Oct 11 07:49:36 UTC 2025), Entry for Angela Alvarado Duran and Ignacio Alvarado, 20 Jun 1880.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Registro para Angela Alvarado Duran, \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\"",
+        "when_created": "1880",
+        "when_accessed": "2026-11-30",
+        "where": "Costa Rica, Catholic Church Records, 1595-2022",
+        "where_within": "ark:/61903/1:1:6JPG-ZB6D"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-11-30",
+      "log_entry_id": "log_007",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:HSWX-8HMF",
+      "image_ark": "ark:/61903/3:1:S3HT-63K2-3Z",
+      "gedcomx_source_description_id": "S2"
+    },
+    {
+      "id": "src_003",
+      "citation": "\"Costa Rica, registros parroquiales y diocesanos, 1595-2022\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NQK7-ZJ6 : Sat Oct 11 08:10:01 UTC 2025), Entry for Ygnacio Alvarado and Teodocia Duran, 20 Nov 1871.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Registro para Ygnacio Alvarado y Teodocia Duran, \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\"",
+        "when_created": "1871",
+        "when_accessed": "2026-11-30",
+        "where": "Costa Rica, Catholic Church Records, 1595-2022",
+        "where_within": "ark:/61903/1:1:NQK7-ZJ6"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-11-30",
+      "log_entry_id": "log_011",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:MWZF-1S6",
+      "image_ark": "ark:/61903/3:1:S3HY-6Q47-FHF",
+      "gedcomx_source_description_id": "S3"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "child",
+      "fact_type": "name",
+      "value": "Angela Procesa Maria de las Piedades Alvarado Duran",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Angela Procesa Maria de las Piedades",
+        "surname": "Alvarado Duran"
+      },
+      "record_persona_id": "p_11777592904",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "child",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11777592904",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "child",
+      "fact_type": "christening",
+      "value": "27 Mar 1879",
+      "information_quality": "primary",
+      "informant": "the officiant",
+      "informant_proximity": "official_duty",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "27 Mar 1879",
+      "place": "San Vicente Ferrer, San Vicente, San Jos\u00e9, Costa Rica",
+      "record_persona_id": "p_11777592904",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH",
+      "standard_place": "San Vicente Ferrer, San Vicente, Moravia, San Jos\u00e9, Costa Rica"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Ygnacio Alvarado",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Ygnacio",
+        "surname": "Alvarado"
+      },
+      "record_persona_id": "p_11777592905",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "father",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11777592905",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "mother",
+      "fact_type": "name",
+      "value": "Teodosia Duran",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Teodosia",
+        "surname": "Duran"
+      },
+      "record_persona_id": "p_11777592906",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "mother",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11777592906",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_008",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Teodosia Duran",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_11777592904",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_009",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Ygnacio Alvarado",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_11777592904",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_010",
+      "record_id": "ark:/61903/1:1:NQ24-QZQ",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Teodosia Duran",
+      "information_quality": "primary",
+      "informant": "the presenting parent",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_11777592905",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "a_011",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "deceased",
+      "fact_type": "name",
+      "value": "Angela Alvarado Duran",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Angela",
+        "surname": "Alvarado Duran"
+      },
+      "record_persona_id": "p_297280015602",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_012",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "deceased",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_297280015602",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_013",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "deceased",
+      "fact_type": "age",
+      "value": "1 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_297280015602",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_014",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "deceased",
+      "fact_type": "burial",
+      "value": "20 Jun 1880",
+      "information_quality": "primary",
+      "informant": "the officiant",
+      "informant_proximity": "official_duty",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "20 Jun 1880",
+      "place": "Nuestra Se\u00f1ora del Carmen, Carmen, San Jos\u00e9, San Jos\u00e9, Costa Rica",
+      "record_persona_id": "p_297280015602",
+      "informant_bias_notes": "the officiant recorded the burial they conducted",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF",
+      "standard_place": "Nuestra Se\u00f1ora del Carmen, Carmen, San Jos\u00e9, San Jos\u00e9, Costa Rica"
+    },
+    {
+      "id": "a_015",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "deceased",
+      "fact_type": "birth",
+      "value": "Bet 1878 and 1879",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "inferred",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1878 and 1879",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_297280015602",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_016",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Ignacio Alvarado",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Ignacio",
+        "surname": "Alvarado"
+      },
+      "record_persona_id": "p_297280015603",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_017",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Teodosia Duran",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Teodosia",
+        "surname": "Duran"
+      },
+      "record_persona_id": "p_297280015604",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_018",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "deceased",
+      "fact_type": "relationship",
+      "value": "child of Ignacio Alvarado",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_297280015602",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_019",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "deceased",
+      "fact_type": "relationship",
+      "value": "child of Teodosia Duran",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_297280015602",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_020",
+      "record_id": "ark:/61903/1:1:6JPG-ZB6D",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Teodosia Duran",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_297280015603",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "a_021",
+      "record_id": "ark:/61903/1:1:NQK7-ZJ6",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "Ygnacio Alvarado",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Ygnacio",
+        "surname": "Alvarado"
+      },
+      "record_persona_id": "p_11776734523",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MWZF-1S6"
+    },
+    {
+      "id": "a_022",
+      "record_id": "ark:/61903/1:1:NQK7-ZJ6",
+      "record_role": "groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11776734523",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MWZF-1S6"
+    },
+    {
+      "id": "a_023",
+      "record_id": "ark:/61903/1:1:NQK7-ZJ6",
+      "record_role": "bride",
+      "fact_type": "name",
+      "value": "Teodocia Duran",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Teodocia",
+        "surname": "Duran"
+      },
+      "record_persona_id": "p_11776734524",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MWZF-1S6"
+    },
+    {
+      "id": "a_024",
+      "record_id": "ark:/61903/1:1:NQK7-ZJ6",
+      "record_role": "bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11776734524",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MWZF-1S6"
+    },
+    {
+      "id": "a_025",
+      "record_id": "ark:/61903/1:1:NQK7-ZJ6",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "20 Nov 1871",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "20 Nov 1871",
+      "place": "El Carmen, San Jos\u00e9, San Jos\u00e9, Costa Rica",
+      "record_persona_id": "p_11776734523",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MWZF-1S6",
+      "standard_place": "Cementerio De Carmen De El Guadalupe, San Jos\u00e9, San Jos\u00e9, Costa Rica"
+    },
+    {
+      "id": "a_026",
+      "record_id": "ark:/61903/1:1:NQK7-ZJ6",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "20 Nov 1871",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "20 Nov 1871",
+      "place": "El Carmen, San Jos\u00e9, San Jos\u00e9, Costa Rica",
+      "record_persona_id": "p_11776734524",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MWZF-1S6",
+      "standard_place": "Cementerio De Carmen De El Guadalupe, San Jos\u00e9, San Jos\u00e9, Costa Rica"
+    },
+    {
+      "id": "a_027",
+      "record_id": "ark:/61903/1:1:NQK7-ZJ6",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of Teodocia Duran",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_11776734523",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MWZF-1S6"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_004",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.89658177,
+      "rationale": "Father persona 'Ygnacio Alvarado' on the 1879 Costa Rica christening record (src_001, persona p_11777592905). Score 0.897. Name is a spelling variant of the tree's Ignacio Alvarado (Y/I). Spouse Teodosia Duran matches the tree couple. Date check: none stated (record gives no year for the father) vs tree birth year none in tree: gap none stated. Residence check: San Jos\u00e9, 1879 vs none attested: none attested. Same couple is named in the 1871 marriage (src_003) and the 1880 burial (src_002), so the identity rests on three records.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_005",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.89658177,
+      "rationale": "Sex fact of the father persona p_11777592905 on the christening record (src_001). Male matches the tree. Same persona and score as a_004 (score 0.897); see a_004 for the identity rationale.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_006",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.92457694,
+      "rationale": "Mother persona 'Teodosia Duran' on the 1879 christening record (src_001, persona p_11777592906). Score 0.925. Name matches the tree's Teodosia Duran exactly. Spouse Ignacio Alvarado matches the tree couple. Date check: none stated vs tree birth year none stated (tree birth fact is place only): gap none stated. Residence check: San Jos\u00e9, 1879 vs none attested (tree birth place San Jos\u00e9): none attested. Same couple named in the 1871 marriage (src_003, as Teodocia Duran) and the 1880 burial (src_002), so the identity rests on three records.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_007",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.92457694,
+      "rationale": "Sex fact of the mother persona p_11777592906 on the christening record (src_001). Female matches the tree. Same persona and score as a_006 (score 0.925); see a_006 for the identity rationale.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_009",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.89658177,
+      "rationale": "Relationship 'child of Ygnacio Alvarado' on the christening record names the father as second party (recordRole father, persona p_11777592905). Score 0.897 for the father against K21K-P1C. Date check: none stated vs none stated: gap none stated. Residence check: San Jos\u00e9, 1879 vs none attested: none attested. Links the father; the child's own link is written after the child is minted. Parentage is recorded here as an assertion only; the ParentChild edge waits for proof-conclusion (non-household record).",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_008",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.92457694,
+      "rationale": "Relationship 'child of Teodosia Duran' on the christening record names the mother as second party (recordRole mother, persona p_11777592906). Score 0.925 for the mother against K4JL-NPF. Date check: none stated vs none stated: gap none stated. Residence check: San Jos\u00e9, 1879 vs none attested: none attested. Parentage recorded as an assertion only; the ParentChild edge waits for proof-conclusion.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_010",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.89658177,
+      "rationale": "Father's own assertion 'spouse of Teodosia Duran' on the christening record (persona p_11777592905). Score 0.897, same persona as a_004. Identity rests on the three-record convergence described in a_004.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_010",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.92457694,
+      "rationale": "Father's assertion naming the mother as spouse (recordRole mother, persona p_11777592906). Score 0.925 for the mother against K4JL-NPF. Date check: none stated vs none stated: gap none stated. Residence check: San Jos\u00e9, 1879 vs none attested: none attested. The couple link is recorded by assertion; the Couple edge waits for proof-conclusion.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_009",
+      "assertion_id": "a_001",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Child persona 'Angela Procesa Maria de las Piedades Alvarado Duran' on the 1879 christening record (src_001, persona p_11777592904). Person I1 was minted from this persona, so no score is taken (circular stub). Date check: christening 27 Mar 1879 (year 1879) vs tree birth year none (no birth in tree): gap none stated. Residence check: San Jos\u00e9, 1879 vs none attested: none attested. Parents named (Ygnacio Alvarado and Teodosia Duran) match the tree couple K21K-P1C and K4JL-NPF. Probable: a single record introduced this person. The 1880 burial (src_002) names the same parents and a child Angela; that record is scored on its own.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_010",
+      "assertion_id": "a_002",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Sex fact of the child persona p_11777592904 on the christening record (src_001). Female. Person I1 minted from this persona, so no score is taken. Date check: 1879 vs none in tree: gap none stated. Residence check: none attested. See a_001.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_011",
+      "assertion_id": "a_003",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Christening fact of the child persona p_11777592904 (27 Mar 1879, San Vicente Ferrer, Moravia). Person I1 minted from this persona, so no score is taken. Date check: 1879 vs tree birth year none: gap none stated. Residence check: San Vicente Ferrer, San Jos\u00e9, 1879 vs none attested: none attested. See a_001.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_012",
+      "assertion_id": "a_008",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Child's relationship assertion 'child of Teodosia Duran' (persona p_11777592904) on the christening record. Person I1 minted from this persona, so no score is taken. The mother is linked separately (pe for K4JL-NPF). Parentage recorded as an assertion only; the ParentChild edge waits for proof-conclusion.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_013",
+      "assertion_id": "a_009",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Child's relationship assertion 'child of Ygnacio Alvarado' (persona p_11777592904) on the christening record. Person I1 minted from this persona, so no score is taken. The father is linked separately (pe for K21K-P1C). Parentage recorded as an assertion only; the ParentChild edge waits for proof-conclusion.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_014",
+      "assertion_id": "a_011",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": 0.50384647,
+      "rationale": "Deceased persona 'Angela Alvarado Duran' on the 1880 burial index (src_002, persona p_297280015602). Score 0.504 (moderate). Given name Angela matches; the surname matches once the record's shorter form is read against the fuller christening name (Angela Procesa Maria de las Piedades Alvarado Duran). Both parents named match the tree couple, and age 1 with burial 20 Jun 1880 fits the 27 Mar 1879 christening. Date check: birth 1878-1879 (age-derived) vs I1 birth 1879 from the christening: gap 0-1 years, compatible. Residence check: Nuestra Se\u00f1ora del Carmen, San Jos\u00e9, 1880 vs none attested: none attested. The burial parish differs from the christening parish (San Vicente Ferrer, Moravia), both in San Jos\u00e9 canton; no bridge needed for a difference inside one canton. Probable: an index with no informant, one record added to the identity.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_015",
+      "assertion_id": "a_012",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": 0.50384647,
+      "rationale": "Sex fact of the deceased persona p_297280015602 on the 1880 burial index (src_002). Female matches the christening. Score 0.504; see a_011 for the identity rationale.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_016",
+      "assertion_id": "a_013",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": 0.50384647,
+      "rationale": "Age '1 years' at burial on the 1880 index (src_002, persona p_297280015602). Score 0.504; see a_011. Date check: age 1 at 20 Jun 1880 implies birth around 1879, compatible with the christening of 27 Mar 1879. Residence check: none attested.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_017",
+      "assertion_id": "a_014",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": 0.50384647,
+      "rationale": "Burial fact of the deceased persona p_297280015602 (20 Jun 1880, Nuestra Se\u00f1ora del Carmen, San Jos\u00e9). Score 0.504; see a_011. Burial is the record that places the death; the officiant recorded it. Residence check: Carmen, San Jos\u00e9, 1880 vs none attested: none attested.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_018",
+      "assertion_id": "a_015",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": 0.50384647,
+      "rationale": "Inferred birth range 'Bet 1878 and 1879' from age 1 at burial (src_002, persona p_297280015602). Score 0.504; see a_011. Date check: birth 1878-1879 vs I1 1879 christening: gap 0-1 years, compatible. Residence check: none attested. Inferred from age, approximate.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_019",
+      "assertion_id": "a_018",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": 0.50384647,
+      "rationale": "Deceased persona's relationship 'child of Ignacio Alvarado' on the burial index (src_002). Score 0.504 for the child, see a_011. The father is linked separately (K21K-P1C, persona p_297280015603). Parentage recorded as an assertion only; no ParentChild edge written here.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_020",
+      "assertion_id": "a_019",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": 0.50384647,
+      "rationale": "Deceased persona's relationship 'child of Teodosia Duran' on the burial index (src_002). Score 0.504 for the child, see a_011. The mother is linked separately (K4JL-NPF, persona p_297280015604). Parentage recorded as an assertion only; no ParentChild edge written here.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_021",
+      "assertion_id": "a_018",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.9367554,
+      "rationale": "Burial relationship 'child of Ignacio Alvarado' names the father as second party (recordPersonaId p_297280015603). Score 0.937 for the father against K21K-P1C. Date check: none stated vs none stated: gap none stated. Residence check: Carmen, San Jos\u00e9, 1880 vs none attested: none attested. Third record for the couple after christening and marriage.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_022",
+      "assertion_id": "a_019",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.9463988,
+      "rationale": "Burial relationship 'child of Teodosia Duran' names the mother as second party (recordPersonaId p_297280015604). Score 0.946 for the mother against K4JL-NPF. Date check: none stated vs none stated: gap none stated. Residence check: none attested. Third record for the couple after christening and marriage.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_023",
+      "assertion_id": "a_016",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.9367554,
+      "rationale": "Father persona 'Ignacio Alvarado' on the 1880 burial index (src_002, persona p_297280015603). Score 0.937. Name matches the tree exactly; the record names Teodosia Duran as spouse, which matches the tree couple. Date check: none stated vs tree birth year none in tree: gap none stated. Residence check: Carmen, San Jos\u00e9, 1880 vs none attested: none attested. Third record for the couple after christening (src_001) and marriage (src_003).",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_024",
+      "assertion_id": "a_017",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.9463988,
+      "rationale": "Mother persona 'Teodosia Duran' on the 1880 burial index (src_002, persona p_297280015604). Score 0.946. Name matches the tree exactly; spouse Ignacio Alvarado matches. Date check: none stated vs none stated: gap none stated. Residence check: none attested. Third record for the couple after christening and marriage.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_025",
+      "assertion_id": "a_020",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.9367554,
+      "rationale": "Father's assertion 'spouse of Teodosia Duran' on the burial index (persona p_297280015603). Score 0.937, same persona as a_016. Identity rests on the three-record convergence.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_026",
+      "assertion_id": "a_020",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.9463988,
+      "rationale": "Father's assertion naming the mother as spouse (recordPersonaId p_297280015604). Score 0.946 for the mother against K4JL-NPF. Date check: none stated vs none stated: gap none stated. Residence check: none attested. The couple link is recorded by assertion; no Couple edge written here.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_027",
+      "assertion_id": "a_021",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.92399144,
+      "rationale": "Groom persona 'Ygnacio Alvarado' on the 1871 marriage record (src_003, persona p_11776734523). Score 0.924. Name is the same spelling variant as the christening father. Bride 'Teodocia Duran' is the tree's Teodosia Duran (score 0.917, see a_023). Date check: none stated vs none stated (no birth year for the groom in the record or tree): gap none stated. Residence check: El Carmen, San Jos\u00e9, 1871 vs none attested: none attested. Third record for the couple: christening (src_001) and burial (src_002) name the same couple; the identity rests on three records.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_028",
+      "assertion_id": "a_022",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.92399144,
+      "rationale": "Groom's sex fact on the marriage record (persona p_11776734523). Male. Same persona and score as a_021 (0.924); see a_021.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_029",
+      "assertion_id": "a_025",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.92399144,
+      "rationale": "The marriage of 20 Nov 1871 at El Carmen, San Jos\u00e9, as the groom's own assertion (persona p_11776734523). Score 0.924; see a_021. The Couple event (Marriage) is not written as a person fact: it waits for proof-conclusion and tree-edit onto the Couple relationship. Residence check: none attested.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_030",
+      "assertion_id": "a_027",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.91654736,
+      "rationale": "Groom's relationship 'spouse of Teodocia Duran' on the marriage record names the bride as second party (recordRole bride, persona p_11776734524). Score 0.917 for the bride against K4JL-NPF. Date check: none stated vs none stated: gap none stated. Residence check: El Carmen, 1871 vs none attested: none attested. Recorded as an assertion only; the Couple edge waits for proof-conclusion.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_031",
+      "assertion_id": "a_023",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.91654736,
+      "rationale": "Bride persona 'Teodocia Duran' on the 1871 marriage record (src_003, persona p_11776734524). Score 0.917. Teodocia is a spelling variant of the tree's Teodosia; the surname Duran matches exactly and the record's 1880 successor (burial) names the same couple. Date check: none stated vs none stated: gap none stated. Residence check: El Carmen, San Jos\u00e9, 1871 vs none attested (tree birth place San Jos\u00e9): none attested. Third record for the couple after christening and burial.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_032",
+      "assertion_id": "a_024",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.91654736,
+      "rationale": "Bride's sex fact on the marriage record (persona p_11776734524). Female. Same persona and score as a_023 (0.917); see a_023.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_033",
+      "assertion_id": "a_026",
+      "person_id": "K4JL-NPF",
+      "confidence": "confident",
+      "match_score": 0.91654736,
+      "rationale": "The marriage of 20 Nov 1871 at El Carmen, San Jos\u00e9, as the bride's own assertion (persona p_11776734524). Score 0.917; see a_023. The Couple event (Marriage) is not written as a person fact: it waits for proof-conclusion and tree-edit onto the Couple relationship. Residence check: none attested.",
+      "created": "2026-11-30"
+    },
+    {
+      "id": "pe_034",
+      "assertion_id": "a_027",
+      "person_id": "K21K-P1C",
+      "confidence": "confident",
+      "match_score": 0.92399144,
+      "rationale": "Groom's own relationship 'spouse of Teodocia Duran' on the marriage record (persona p_11776734523). Score 0.924 for the groom, same persona as a_021. The bride is linked separately (K4JL-NPF, score 0.917). Recorded as an assertion only; the Couple edge waits for proof-conclusion.",
+      "created": "2026-11-30"
+    }
+  ],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [
+    {
+      "id": "ps_001",
+      "question_id": "q_001",
+      "tier": "possible",
+      "vehicle": "summary",
+      "shortfall": "gap",
+      "supporting_assertion_ids": [
+        "a_001",
+        "a_003",
+        "a_004",
+        "a_006",
+        "a_008",
+        "a_009",
+        "a_011",
+        "a_013",
+        "a_014",
+        "a_015",
+        "a_016",
+        "a_017",
+        "a_018",
+        "a_019",
+        "a_021",
+        "a_023",
+        "a_025",
+        "a_026",
+        "a_027"
+      ],
+      "resolved_conflict_ids": [],
+      "exhaustive_search_summary": "Searched and read: the 27 Mar 1879 baptism index entry (src_001), the 20 Jun 1880 burial index entry (src_002) and the 20 Nov 1871 marriage index entry (src_003), all in FamilySearch's 'Costa Rica, registros parroquiales y diocesanos, 1595-2022'. Not examined: the register images behind each entry (image arks 3:1:S3HY-DYZS-JNJ baptism, 3:1:S3HT-63K2-3Z burial, 3:1:S3HY-6Q47-FHF marriage), which are the original registers; the baptism image may state the exact birth date, which would narrow the birth-date answer itself (currently bracketed 1878-1879), and the burial image could confirm the age and parents. Also unexamined: the Costa Rica Baptisms 1700-1915 and Deaths 1787-1900 index collections as independent corroboration, and baptisms of the couple's other children to confirm the parish. Civil registration began 1888, so no civil death record exists for June 1880.",
+      "narrative_markdown": "## Conclusion\n\nThe evidence indicates that Ignacio (Ygnacio) Alvarado and Teodosia (Teodocia) Duran of San Jose, Costa Rica, had a daughter, Angela Procesa Maria de las Piedades Alvarado Duran, christened 27 March 1879 and buried 20 June 1880 at about age one. Parentage, name and burial date are likely (probable). Her exact birth date is not yet established; the evidence brackets it to 1878-1879 and no later than 27 March 1879. Because an unread register image could give that date, the overall answer is held at possible.\n\n## Evidence\n\n**Baptism (derivative index, primary information).** The entry for Angela Procesa Maria de las Piedades Alvarado Duran, dated 27 Mar 1879 at San Vicente Ferrer, names her father Ygnacio Alvarado and mother Teodosia Duran, with the presenting parent as informant. Citation: \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NQ24-QZQ : Sat Oct 11 05:32:23 UTC 2025), Entry for Angela Procesa Maria de las Piedades Alvarado Duran and Ygnacio Alvarado, 27 Mar 1879. This is direct evidence of parentage and of her full name.\n\n**Burial (derivative index, officiant recorded the burial).** The entry for Angela Alvarado Duran, age 1, buried 20 Jun 1880 at Nuestra Senora del Carmen, San Jose, names Ignacio Alvarado and Teodosia Duran. The index names no informant, so age and birth range (1878-1879, inferred) are indeterminate in quality; the burial date itself comes from the officiant's own act. Citation: \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6JPG-ZB6D : Sat Oct 11 07:49:36 UTC 2025), Entry for Angela Alvarado Duran and Ignacio Alvarado, 20 Jun 1880.\n\n**Marriage (derivative index, primary information from the parties).** Ygnacio Alvarado and Teodocia Duran married 20 Nov 1871 at El Carmen, San Jose, establishing the couple as a unit eight years before the baptism. Citation: \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NQK7-ZJ6 : Sat Oct 11 08:10:01 UTC 2025), Entry for Ygnacio Alvarado and Teodocia Duran, 20 Nov 1871.\n\n## Correlation\n\nThe two child records are linked by the same given name, the same two parents, a one-year age at burial that fits a March 1879 christening, and the same canton. The surname is shorter in the burial index (Alvarado Duran) than the full christening name; the given name Angela is shared. Different parishes (San Vicente Ferrer, Moravia, and El Carmen) lie within San Jose canton and do not conflict. No conflicting evidence exists and no rival child or parents were found. The Teodosia/Teodocia and Ygnacio/Ignacio differences are ordinary spelling variants.\n\n## Limits\n\nAll three sources are indexes (derivative); the original register images were not read. The exact birth date is unrecorded in what was read; it can be no later than the 27 Mar 1879 christening and the age of one at burial places it from 1878. The register image for the baptism, or a Costa Rica Baptisms 1700-1915 entry, could state the birth date and is the reachable record that would narrow it. The finding rests on the correlation of two index entries.\n",
+      "claims": [
+        {
+          "claim": "paternity",
+          "proof_tier": "probable",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [
+            "a_009",
+            "a_018",
+            "a_004",
+            "a_016"
+          ],
+          "relationship": {
+            "type": "ParentChild",
+            "parent": "K21K-P1C",
+            "child": "I1",
+            "subtype": "Biological"
+          }
+        },
+        {
+          "claim": "maternity",
+          "proof_tier": "probable",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [
+            "a_008",
+            "a_019",
+            "a_006",
+            "a_017"
+          ],
+          "relationship": {
+            "type": "ParentChild",
+            "parent": "K4JL-NPF",
+            "child": "I1",
+            "subtype": "Biological"
+          }
+        },
+        {
+          "claim": "burial 20 June 1880",
+          "proof_tier": "probable",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [
+            "a_014",
+            "a_013"
+          ],
+          "fact": {
+            "subject": "I1",
+            "fact_type": "Burial",
+            "date": "20 Jun 1880",
+            "place": "Nuestra Se\u00f1ora del Carmen, Carmen, San Jos\u00e9, San Jos\u00e9, Costa Rica"
+          }
+        },
+        {
+          "claim": "christening 27 March 1879",
+          "proof_tier": "probable",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [
+            "a_003"
+          ],
+          "fact": {
+            "subject": "I1",
+            "fact_type": "Christening",
+            "date": "27 Mar 1879",
+            "place": "San Vicente Ferrer, San Vicente, San Jos\u00e9, Costa Rica"
+          }
+        },
+        {
+          "claim": "birth bracket 1878-1879",
+          "proof_tier": "probable",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [
+            "a_015",
+            "a_003",
+            "a_013"
+          ],
+          "fact": {
+            "subject": "I1",
+            "fact_type": "Birth",
+            "date": "Bet 1878 and 1879"
+          }
+        },
+        {
+          "claim": "full name",
+          "proof_tier": "probable",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [
+            "a_001",
+            "a_011"
+          ],
+          "name": {
+            "person": "I1",
+            "given": "Angela Procesa Maria de las Piedades",
+            "surname": "Alvarado Duran"
+          }
+        }
+      ],
+      "updated": "2026-11-30T21:01:20.289Z"
+    }
+  ],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "San Jos\u00e9, Costa Rica",
+      "for_place": "San Jos\u00e9, San Jos\u00e9, Costa Rica (canton)",
+      "time_period": "1880-1880",
+      "jurisdictions": [
+        {
+          "name": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "+1848/"
+        },
+        {
+          "name": "San Jos\u00e9 Province, Costa Rica",
+          "date_range": "+1823/"
+        },
+        {
+          "name": "Costa Rica",
+          "date_range": "national"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1460016",
+          "title": "Costa Rica, Catholic Church Records, 1595-2022",
+          "date_range": "1595-2022",
+          "person_count": 36070602,
+          "record_count": 2759860,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1925429",
+          "title": "Costa Rica, Civil Registration, 1823-2023",
+          "date_range": "1823-2023",
+          "person_count": 27108790,
+          "record_count": 6164963,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1520624",
+          "title": "Costa Rica, Baptisms, 1700-1915",
+          "date_range": "1700-1915",
+          "person_count": 357829,
+          "record_count": 116037,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1520628",
+          "title": "Costa Rica, Marriages, 1750-1920",
+          "date_range": "1750-1920",
+          "person_count": 164806,
+          "record_count": 35623,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1520629",
+          "title": "Costa Rica, Deaths, 1787-1900",
+          "date_range": "1787-1900",
+          "person_count": 71399,
+          "record_count": 31296,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4122683",
+          "title": "Costa Rica, Cemetery Records, 1958-2014",
+          "date_range": "1958-2014",
+          "person_count": 15627,
+          "record_count": 14395,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "place_search's top hit for 'San Jos\u00e9, Costa Rica' was a village in El Salvador; the San Jos\u00e9 canton (standardPlace 'San Jos\u00e9, San Jos\u00e9, Costa Rica') was used instead.",
+        "The FamilySearch Wiki states civil registration of births, marriages and deaths began in 1888 (Costa Rica Civil Registration page). The collection 'Costa Rica, Civil Registration, 1823-2023' carries a 1823 start date in its label, but the wiki does not confirm civil records for 1880; treat civil death records for June 1880 as unconfirmed.",
+        "The Costa Rica Deaths 1787-1900 collection (1520629) is index-only per the wiki; no images are stated for it.",
+        "The survey returned no baptism or burial volume dated 1880 for San Jos\u00e9. The 1880 volumes it listed are Catedral Metropolitana marriage investigation files (Informaciones matrimoniales and Religious Marriage Investigation Files), 0-2% name-indexed, Spanish, browse-only.",
+        "Parish affiliation of the family is not confirmed by any tool result; Catholic parishes of the canton are listed on the wiki home page (e.g., Catedral Metropolitana, Dulce Nombre de Jes\u00fas, La Santa Cruz, Nuestra Se\u00f1ora del Carmen) and the parish that served the family must be checked against its own register.",
+        "Naming: per the Costa Rica Naming Customs page, a married woman keeps her maiden surname in Catholic and civil records, so search Teodosia under Dur\u00e1n, not Alvarado.",
+        "Search the first surname only in FamilySearch searches (Hispanic double-surname guidance, Improve Your Search Results for Hispanic Ancestors).",
+        "Catalog 'Indizaci\u00f3n de documentos del Archivo de la Curia Metropolitana' (catalog koha:747604) indexes historical ecclesiastical records of the Archdiocese of San Jos\u00e9; its film notes give microfilm 1909905 and 1909906."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "national",
+          "year": 1888,
+          "source_url": "https://www.familysearch.org/en/wiki/Costa_Rica_Civil_Registration"
+        },
+        {
+          "event": "death",
+          "level": "national",
+          "year": 1888,
+          "source_url": "https://www.familysearch.org/en/wiki/Costa_Rica_Civil_Registration"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Archdiocese of San Jos\u00e9 (Archivo Metropolitano / Curia Metropolitana)",
+          "summary": "Catholic baptism, marriage and burial registers are the main record for 1880 in the canton. FamilySearch's Baptisms 1700-1915 and Deaths 1787-1900 collections are index-only; the survey returned no 1880 baptism or burial volume for San Jos\u00e9. Catedral Metropolitana 1880 marriage investigation files are browse-only, Spanish. Parish register is the original source; the family's parish is not confirmed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Costa_Rica_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1460016",
+            "1520624"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "national",
+          "held_at": "Tribunal Supremo de Elecciones (Civil Registry Archive)",
+          "summary": "Civil registration of births, marriages and deaths began in 1888 per the wiki, so no civil death record for June 1880 is confirmed. Online index at the TSE civil consultation site; FamilySearch collection 1925429 carries a 1823 start in its label that the wiki does not support for 1880.",
+          "source_url": "https://www.familysearch.org/en/wiki/Costa_Rica_Civil_Registration",
+          "access": "unknown",
+          "collection_ids": [
+            "1925429",
+            "1520628",
+            "1520629"
+          ]
+        },
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm a census for San Jos\u00e9 in 1880. The survey gives the canton's 1880 population as 187,571 without a census source.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm probate records for San Jos\u00e9 in 1880.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "Catalog holds an 1851 plan of the city (Gallegos, Nicol\u00e1s) with owner names; no 1880 land records were confirmed.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm military records for San Jos\u00e9 in 1880.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspaper records for San Jos\u00e9 in 1880.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "Wiki home page lists a Cemeteries section, which was not read; no 1880 burial register for a cemetery was confirmed.",
+          "source_url": "https://www.familysearch.org/en/wiki/San_Jos%C3%A9,_San_Jos%C3%A9,_Costa_Rica_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "4122683"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm tax lists for San Jos\u00e9 in 1880.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm immigration records for San Jos\u00e9 in 1880.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "court",
+          "level": "national",
+          "held_at": "Archivo Nacional area not confirmed by survey",
+          "summary": "Legal and court volumes exist in the survey (Legal 110 volumes, Court 102 volumes for the place), mostly browse-only; none dated 1880 was named in the survey. Not confirmed for a death or burial record.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Notarial volumes (8, fulltext-searchable only) exist for the place; their 1880 coverage was not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Tribunal Supremo de Elecciones de Costa Rica, Civil Registry Archive",
+          "holds": "civil registration index and certificates, from 1888 per the wiki",
+          "access": null,
+          "url": "https://servicioselectorales.tse.go.cr/chc/menu.htm"
+        },
+        {
+          "name": "Archdiocese of San Jos\u00e9 (Archivo Eclesi\u00e1stico de la Curia Metropolitana)",
+          "holds": "historical ecclesiastical records of the archdiocese, indexed in catalog koha:747604",
+          "access": null,
+          "url": null
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/San_Jos\u00e9,_San_Jos\u00e9,_Costa_Rica_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Costa_Rica_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Costa_Rica_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Costa_Rica_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1880,
+        "end_year": 1880,
+        "total_volumes": 241,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Vital",
+            "volumes": 35,
+            "browse_only": 21,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Birth",
+            "volumes": 3,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Death",
+            "volumes": 2,
+            "browse_only": 1,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Marriage",
+            "volumes": 32,
+            "browse_only": 19,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious",
+            "volumes": 97,
+            "browse_only": 26,
+            "fulltext_only": 7
+          },
+          {
+            "group": "Baptism",
+            "volumes": 10,
+            "browse_only": 3,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious Death",
+            "volumes": 4,
+            "browse_only": 3,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious Marriage",
+            "volumes": 79,
+            "browse_only": 19,
+            "fulltext_only": 4
+          },
+          {
+            "group": "Confirmation",
+            "volumes": 4,
+            "browse_only": 1,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Legal",
+            "volumes": 110,
+            "browse_only": 98,
+            "fulltext_only": 12
+          },
+          {
+            "group": "Court",
+            "volumes": 102,
+            "browse_only": 98,
+            "fulltext_only": 4
+          },
+          {
+            "group": "Notarial",
+            "volumes": 8,
+            "browse_only": 0,
+            "fulltext_only": 8
+          },
+          {
+            "group": "Miscellaneous",
+            "volumes": 2,
+            "browse_only": 1,
+            "fulltext_only": 1
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:126981",
+          "title": "Directorio telef\u00f3nico, 1948 (San Jos\u00e9, Costa Rica)",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:747604",
+          "title": "Indizaci\u00f3n de documentos del Archivo de la Curia Metropolitana : Fondos antiguos/ Universidad Nacional Aut\u00f3noma de Costa Rica, Centro de Documentaci\u00f3n",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:1045852",
+          "title": "Plano : que representa el interior de la ciudad de San Jos\u00e9, capital de la Rep\u00fablica de Costa Rica",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:751158",
+          "title": "Registros eclesi\u00e1sticos, fondos antiguos; documentaci\u00f3n encuadernada 1519-1965",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 257
+        },
+        {
+          "id": "koha:772324",
+          "title": "Registros eclesi\u00e1sticos, fondos antiguos; documentaci\u00f3n suelta 1539-1967",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 40
+        },
+        {
+          "id": "koha:223324",
+          "title": "Registros parroquiales, 1738-1970",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 80
+        },
+        {
+          "id": "koha:617269",
+          "title": "Registros parroquiales, 1761-1993",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 173
+        },
+        {
+          "id": "koha:178363",
+          "title": "Registros parroquiales, 1882-1944",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 27
+        },
+        {
+          "id": "koha:273480",
+          "title": "Registros parroquiales, 1909-1944",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 12
+        },
+        {
+          "id": "koha:273435",
+          "title": "Registros parroquiales, 1909-1966",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 5
+        }
+      ],
+      "created": "2026-11-30",
+      "guide_markdown": "# Locality Guide: San Jos\u00e9, San Jos\u00e9, Costa Rica (canton) (1880-1880)\n\n## Jurisdiction overview\n- **Formed:** San Jos\u00e9 canton created 7 December 1848, one of three original cantons of San Jos\u00e9 Province (wiki home page)\n- **County seat / administrative center:** San Jos\u00e9 (capital of San Jos\u00e9 Province and of Costa Rica)\n- **Parent jurisdiction:** San Jos\u00e9 Province, Costa Rica\n- **Population during period:** 187,571 in 1880 (survey population figure for San Jos\u00e9, Costa Rica; no census source named)\n- **Economy:** not confirmed by this survey\n- **Ethnic composition:** not confirmed by this survey\n- **Religious denominations:** Catholic parishes of the canton, including Catedral Metropolitana, Dulce Nombre de Jes\u00fas, La Santa Cruz, Nuestra Se\u00f1ora del Carmen (wiki home page)\n- **Key historical events:** not confirmed by this survey\n- **Coverage of this survey:** 241 digitized volumes match San Jos\u00e9 for 1880 (complete); 4 detailed in the survey, all Catedral Metropolitana marriage investigation files, browse-only\n\n## Boundary changes\n- The canton of San Jos\u00e9 was officially created on 7 December 1848 (FamilySearch Wiki, San Jos\u00e9, San Jos\u00e9, Costa Rica Genealogy). No earlier boundary change for 1880 was confirmed by the survey.\n- The survey did not confirm any boundary change affecting San Jos\u00e9 between 1848 and 1880.\n\n## Research tips\n- **Search order:** First, the Catholic baptism and death indexes in FamilySearch collections 1520624 (Baptisms, 1700-1915) and 1520629 (Deaths, 1787-1900), which are index-only. Second, the FamilySearch catalog for the Archdiocese of San Jos\u00e9 register microfilms (catalog koha:747604, film 1909905 and 1909906). Third, the browse-only Catedral Metropolitana volumes for 1880 (image group 004540210_001_M932-CQ8 and others), read in Spanish.\n- Civil registration began in 1888 according to the [Costa Rica Civil Registration page](https://www.familysearch.org/en/wiki/Costa_Rica_Civil_Registration), so the civil route does not answer a June 1880 burial question on its own.\n- Naming: per the [Costa Rica Naming Customs page](https://www.familysearch.org/en/wiki/Costa_Rica_Naming_Customs), a married woman keeps her maiden surname, so the mother is recorded as Teodosia Dur\u00e1n.\n- Search only the first surname in FamilySearch, following the [Improve Your Search Results for Hispanic Ancestors page](https://www.familysearch.org/en/wiki/Improve_your_Search_Results_for_Hispanic_Ancestors_in_FamilySearch.org).\n- Parish affiliation of the family is not confirmed by any tool result. Check the candidate parishes listed on the [San Jos\u00e9 genealogy page](https://www.familysearch.org/en/wiki/San_Jos%C3%A9,_San_Jos%C3%A9,_Costa_Rica_Genealogy) against their own registers.\n- Alternative sources: the Tribunal Supremo de Elecciones civil index (online) for any later civil record of the family; Ancestry and MyHeritage hold other transcriptions but are not free."
+    }
+  ]
+}

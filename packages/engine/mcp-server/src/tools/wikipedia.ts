@@ -5,6 +5,7 @@ import type {
   WikipediaPageSearchResponse,
   WikipediaSearchResult,
 } from "../types/wikipedia.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 const WIKIPEDIA_API_BASE = "https://en.wikipedia.org/api/rest_v1/page/summary";
 const WIKIPEDIA_SEARCH_URL = "https://en.wikipedia.org/w/rest.php/v1/search/page";
@@ -127,7 +128,7 @@ async function matchingSearchTitle(query: string, request: DeadlineFetch): Promi
 export async function wikipediaSearch(
   input: WikipediaSearchInput
 ): Promise<WikipediaSearchResult> {
-  const notFound = () => new Error(`No Wikipedia article found for '${input.query}'`);
+  const notFound = () => new RoutineAnswer(`No Wikipedia article found for '${input.query}'`);
   // Only the search fallback can find too little time left, and running out
   // there is no evidence the article is missing.
   const request = requestBefore(
