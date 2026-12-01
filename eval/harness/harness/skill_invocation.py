@@ -468,9 +468,9 @@ def _relationship_key(r: dict[str, Any]) -> tuple[Any, ...]:
     final tree against its starting tree.
 
     A ParentChild carries parent/child; a Couple carries person1/person2. Key on
-    the endpoint tuple, never on `id`: 7 fixtures seed a relationship pointing at
-    their placeholder subject (`I1`; `PID-TODO` before issue #4910), which the
-    agent can re-point during the run, and an `id`
+    the endpoint tuple, never on `id`: the PID-less fixtures seed relationships
+    pointing at their subject (`I1`), and if a run re-points a seeded one while
+    keeping its `id`, an `id`
     key would read that genuinely-re-pointed relationship as seeded — a false
     negative in the gates that diff against the starting tree. Used by
     `find_effects_without_invocation` (§8 hard gate). The §7 warnings check was
@@ -1957,7 +1957,7 @@ def _person_gained_structure(
     """Whether `person_id` gained any new fact or relationship structure between
     the starting tree and the final tree. Person facts diff on their normalized
     signature (`_fact_signatures`); relationships on the endpoint tuple
-    (`_relationship_key`), never on `id`, so a re-pointed placeholder subject
+    (`_relationship_key`), never on `id`, so a re-pointed seeded relationship
     counts as new. A relationship present in BOTH trees still counts if it gained
     a fact — a Marriage dated onto an already-seeded Couple is new structure for
     both spouses, and reading only added/removed edges would miss it and warn on

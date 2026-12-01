@@ -701,6 +701,21 @@ def replay_post_hoc(
     than a current error, and the fixture-side twin of the predicate-version gap
     noted above.
 
+    On 2026-12-01 the ten PID-less fixtures had their subject renamed from
+    `PID-TODO` to `I1` in the seed tree (issue #4910). Two hazards followed.
+    The relationship key set changed for five more fixtures with committed runs:
+    butler-ancestry, elena-asmundsdotter-origin, naveda-spain-origin,
+    victor-spenard-parents and young-marriage-1828, whose committed final trees
+    still name `PID-TODO`, except victor-spenard-parents' one run, whose agent had
+    renamed the subject `I1` itself. And person ids now collide: 13 of
+    cruz-corona-ancestry's 16 committed final trees, both of jan-gallo-father's
+    and mikkel-blyeberg-father's one hold an agent-made person `I1` beside the
+    `PID-TODO` subject, which a check comparing persons by id reads as the seed's
+    subject. `--replay --since all` printed the same counts before and after.
+    `corpus_report --recompute`, which diffs against the same seed, did move: 5
+    more recomputed violations (cruz-corona-ancestry 8 -> 9,
+    elena-asmundsdotter-origin 1 -> 4, young-marriage-1828 1 -> 2).
+
     An earlier draft named five fixtures on a review agent's say-so. Two have no
     committed runs at all and two had their seeds finalised *before* their runs,
     which is the ordinary case rather than drift. A file's mtime changing is not

@@ -67,10 +67,9 @@ session?"
 1. **Persons key on `id`.**
 2. **Relationships key on their ENDPOINTS AND SUBTYPE, never on `id`.** A
    `ParentChild` carries `parent`/`child` (directional); a `Couple` carries
-   `person1`/`person2` (unordered — sorted before keying). Some seeded trees point
-   a relationship at a placeholder subject id (`I1`; older fixtures used
-   `PID-TODO`) the agent re-points during the run
-   while keeping the same `id`; an id key would read that genuinely re-pointed
+   `person1`/`person2` (unordered — sorted before keying). If a run re-points a
+   seeded relationship (some seeded trees point one at their subject, `I1`)
+   while keeping the same `id`, an id key would read that genuinely re-pointed
    relationship as unchanged. Shared with the merge tool via `relationshipKey`.
 
    The **subtype joins the key** because a Step and a Biological parent on one

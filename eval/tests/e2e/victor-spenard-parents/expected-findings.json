@@ -6,8 +6,7 @@
       "description": "Victor Spénard (married Orise Lesage 29 September 1896) was the son of Maximin Spénard.",
       "details": {
         "subject_person": {
-          "name": "Victor Spénard",
-          "pid": "I1"
+          "name": "Victor Spénard"
         },
         "relation": "father",
         "target_person": {
@@ -27,8 +26,7 @@
       "description": "Victor Spénard (married Orise Lesage 29 September 1896) was the son of Zoé Brousseau.",
       "details": {
         "subject_person": {
-          "name": "Victor Spénard",
-          "pid": "I1"
+          "name": "Victor Spénard"
         },
         "relation": "mother",
         "target_person": {
