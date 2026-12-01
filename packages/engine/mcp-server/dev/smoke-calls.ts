@@ -394,6 +394,12 @@ export const CALL_PLAN: readonly SmokeStep[] = [
     }),
   },
   {
+    tool: "project_exists",
+    offline: true,
+    args: (ctx) => ({ projectPath: ctx.projectPath }),
+    expect: (res) => ({ ok: !res.isError && res.body?.ok === true && res.body?.projectExists === true, detail: brief(res) }),
+  },
+  {
     tool: "tree_query",
     offline: true,
     args: (ctx) => ({ projectPath: ctx.projectPath }),
@@ -733,6 +739,13 @@ export const CALL_PLAN: readonly SmokeStep[] = [
         : res.isError || res.body?.ok === false,
       detail: brief(res),
     }),
+  },
+  {
+    tool: "project_exists",
+    label: "project_exists on a missing dir",
+    offline: true,
+    args: (ctx) => ({ projectPath: ctx.missingProjectPath }),
+    expect: (res) => ({ ok: !res.isError && res.body?.ok === true && res.body?.projectExists === false, detail: brief(res) }),
   },
 
   // Offline tools.

@@ -457,7 +457,7 @@ PROJECT_GATE_ENABLED = True
 
 #: Mirrors PROJECT_EXEMPT_TOOLS in src/utils/project-gate.ts: the tools that run with no project.
 PROJECT_EXEMPT_TOOLS = frozenset(
-    {"project_create", "project_list", "project_context", "login", "logout", "auth_status", "tree_gaps"}
+    {"project_create", "project_list", "project_context", "project_exists", "login", "logout", "auth_status", "tree_gaps"}
 )
 
 #: What production's no-project image_transcribe omits: it reads with projectPath
@@ -2686,6 +2686,7 @@ _COMPILED_TOOLS: dict[str, tuple[str, str]] = {
     "merge_tree_persons": ("merge-tree-persons.js", "mergeTreePersons"),
     "person_warnings": ("person-warnings.js", "personWarningsTool"),
     "project_context": ("project-context.js", "projectContext"),
+    "project_exists": ("project-exists.js", "projectExists"),
     "research_query": ("research-query.js", "researchQuery"),
     "tree_query": ("tree-query.js", "treeQuery"),
     "convert_calendar": ("convert-calendar.js", "convertCalendar"),

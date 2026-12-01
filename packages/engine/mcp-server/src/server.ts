@@ -121,6 +121,7 @@ import {
   type ProjectContextInput,
 } from "./tools/project-context.js";
 import { projectList } from "./tools/project-list.js";
+import { projectExists, type ProjectExistsInput } from "./tools/project-exists.js";
 import { treeQuery, type TreeQueryInput } from "./tools/tree-query.js";
 import { extractionAppend } from "./tools/extraction-append.js";
 import { evaluationAppend } from "./tools/evaluation-append.js";
@@ -937,6 +938,16 @@ export function createServer(principal: Principal): Server {
         const args = request.params.arguments as unknown as TreeQueryInput;
         const result = await treeQuery(args);
         return writerToolResult(result);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+      }
+    }
+    if (request.params.name === "project_exists") {
+      try {
+        const args = request.params.arguments as unknown as ProjectExistsInput;
+        const result = await projectExists(args);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown error";
         return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };

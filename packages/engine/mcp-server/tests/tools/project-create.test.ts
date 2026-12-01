@@ -18,6 +18,8 @@ import { realpathSync } from "node:fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import {
+  DEFAULT_OBJECTIVE,
+  DEFAULTED_OBJECTIVE_NOTE,
   HOUSE_RESEARCHER_PROFILE,
   nameForId,
   runProjectCreate,
@@ -667,18 +669,34 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
       counts: { persons: 6, relationships: 7, sources: 5, memorySources: 1 },
       memories: { transcribed: [src("228755097").title], notTranscribed: [src("175960782").title] },
     });
+    // Each relative's own parent and spouse slots ride along, so init-project
+    // checks them before a stub with no project read (#4848).
     expect(result.relatives).toEqual([
-      { id: "I2", name: "Mary Kelly", relationship: "spouse" },
-      { id: "I3", name: "James Flynn", relationship: "child" },
-      { id: "I4", name: "Margaret Flynn", relationship: "child" },
-      { id: "I5", name: "Michael Flynn", relationship: "father" },
-      { id: "I6", name: "Bridget Flynn", relationship: "sibling" },
+      { id: "I2", name: "Mary Kelly", relationship: "spouse", gender: "Female", spouseIds: ["I1"] },
+      { id: "I3", name: "James Flynn", relationship: "child", gender: "Male", parentIds: ["I1", "I2"] },
+      { id: "I4", name: "Margaret Flynn", relationship: "child", gender: "Female", parentIds: ["I1", "I2"] },
+      { id: "I5", name: "Michael Flynn", relationship: "father", gender: "Male" },
+      { id: "I6", name: "Bridget Flynn", relationship: "sibling", gender: "Female", parentIds: ["I5"] },
     ]);
     // The subject's attached sources, as project_context lists them: the
     // Family Tree source left out (#4791).
     expect(result.subjectSources).toEqual(attachedSources(expected, "I1"));
     expect(result.idMap).toBeUndefined();
     expect(JSON.stringify(result).length).toBeLessThanOrEqual(2000);
+  });
+
+  it("carries the defaulted-objective note only when the generic default was stored (#4848)", async () => {
+    const defaulted: any = await createWith({ projectPath: dir, objective: DEFAULT_OBJECTIVE, personId: "LZNY-BRF" }, FAMILY);
+    expect(defaulted.ok).toBe(true);
+    expect(defaulted.defaultedObjectiveNote).toBe(DEFAULTED_OBJECTIVE_NOTE);
+    const other = await mkdtemp(join(tmpdir(), "project-create-stated-"));
+    try {
+      const stated: any = await createWith({ projectPath: other, objective: "Find the parents of LZNY-BRF.", personId: "LZNY-BRF" }, FAMILY);
+      expect(stated.ok).toBe(true);
+      expect(stated.defaultedObjectiveNote).toBeUndefined();
+    } finally {
+      await rm(other, { recursive: true, force: true });
+    }
   });
 
   it("lists the subject's attached sources by tree id and title, without the Family Tree source (#4791)", async () => {

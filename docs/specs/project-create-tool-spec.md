@@ -264,9 +264,9 @@ keeps every FamilySearch-supplied value; only the warning is new.
 **The result** is a summary, never the tree, held under
 `SUMMARY_MAX_CHARS` (2,000 serialized characters): `subject` (`id`,
 `familySearchId`, `name`, and `birth` / `death` as "date, place" when the read
-has them), `objective` and `title` as stored, `relatives` (each other person's `id`, `name`, and `relationship` to
+has them), `objective` and `title` as stored, `defaultedObjectiveNote` (only when the stored objective is the generic default `DEFAULT_OBJECTIVE`: the fixed sentence telling the researcher the project starts with a general goal and asking what they most want to learn, which init-project relays verbatim; absent otherwise, so an agent never holds the sentence when the researcher stated an objective), `relatives` (each other person's `id`, `name`, and `relationship` to
 the subject — `spouse`; `father` / `mother` for a parent recorded Male / Female,
-`parent` when the sex is unknown; `child`, `sibling`, or `relative`), `subjectSources` (the subject's
+`parent` when the sex is unknown; `child`, `sibling`, or `relative`; plus, each only when the tree has it, `gender` (`Male` / `Female`), `parentIds` and `spouseIds`, the tree ids of that person's parents and spouses, so a caller checks any relative's parent or spouse slot before adding a stub without reading the project, since init-project holds no `project_context`), `subjectSources` (the subject's
 attached sources as `{id, title}`, exactly as `project_context`'s `attachedSources` lists them,
 the Family Tree source left out, and never trimmed: init-project lists them as `S<n>: <title>` at
 the setup stop, which asks the researcher whether any is wrong), `counts` (`persons`,
