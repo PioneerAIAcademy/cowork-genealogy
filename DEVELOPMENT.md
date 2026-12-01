@@ -82,8 +82,7 @@ belongs to your account alone: nobody else sees it.
 3. In Settings → Connectors → Genealogy Research, set each of its tool groups to "Always allow".
 
 The connector stays connected, and keeps "Always allow", when you swap plugin zips. The
-landing page's steps are for the one-install zip from `make plugin-connector`, which
-brings its own connector.
+landing page's steps add the connector by its address, the way steps 2 and 3 above do.
 
 | You changed | Test it here |
 |---|---|
