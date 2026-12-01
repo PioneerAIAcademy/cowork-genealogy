@@ -63,6 +63,31 @@
     { "id": "S1", "title": "1850 U.S. Federal Census", "author": "U.S. Census Bureau" },
     { "id": "S2", "title": "1860 U.S. Federal Census", "author": "U.S. Census Bureau" },
     { "id": "S4", "title": "Schuylkill County Probate Records", "author": "Schuylkill County Register of Wills" },
-    { "id": "S5", "title": "Will of Thomas Flynn (1881)", "author": "Thomas Flynn (testator)" }
+    { "id": "S5", "title": "Will of Thomas Flynn (1881)", "author": "Thomas Flynn (testator)" },
+    {
+      "id": "S6",
+      "title": "1870 U.S. Federal Census",
+      "author": "U.S. Census Bureau"
+    },
+    {
+      "id": "S7",
+      "title": "1880 U.S. Federal Census",
+      "author": "U.S. Census Bureau"
+    },
+    {
+      "id": "S8",
+      "title": "Schuylkill County Naturalization Records",
+      "author": "Schuylkill County Court of Common Pleas"
+    },
+    {
+      "id": "S9",
+      "title": "Weekly Miners' Journal (Pottsville)",
+      "author": "Weekly Miners' Journal"
+    },
+    {
+      "id": "S10",
+      "title": "St. John the Baptist Catholic Church (Pottsville) Burial Register",
+      "author": "St. John the Baptist Catholic Church, Pottsville"
+    }
   ]
 }

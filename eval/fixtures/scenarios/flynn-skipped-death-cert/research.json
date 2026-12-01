@@ -502,6 +502,106 @@
       "url_archived": null,
       "notes": "Thomas Flynn's will names 'my eldest son Patrick Flynn' as principal heir. Primary information — the testator is directly stating his own children.",
       "log_entry_id": "log_006"
+    },
+    {
+      "id": "src_006",
+      "gedcomx_source_description_id": "S6",
+      "citation": "1870 U.S. Census, Schuylkill County, Pennsylvania, population schedule, dwelling 131, family 140, Thomas Flynn household; NARA microfilm publication M593, roll 1447; digital image, FamilySearch.org, accessed 5 May 2026.",
+      "citation_detail": {
+        "who": "U.S. Census Bureau",
+        "what": "1870 U.S. Federal Census, population schedule",
+        "when_created": "1870",
+        "when_accessed": "2026-05-06",
+        "where": "FamilySearch.org (NARA microfilm M593, roll 1447)",
+        "where_within": "Schuylkill County, dwelling 131, family 140"
+      },
+      "source_classification": "original",
+      "repository": "FamilySearch",
+      "access_date": "2026-05-05",
+      "url": "https://www.familysearch.org/ark:/61903/1:1:MGHI",
+      "url_archived": null,
+      "notes": null,
+      "log_entry_id": "log_007"
+    },
+    {
+      "id": "src_007",
+      "gedcomx_source_description_id": "S7",
+      "citation": "1880 U.S. Census, Schuylkill County, Pennsylvania, population schedule, Patrick Flynn household; NARA microfilm publication T9; digital image, FamilySearch.org, accessed 5 May 2026.",
+      "citation_detail": {
+        "who": "U.S. Census Bureau",
+        "what": "1880 U.S. Federal Census, population schedule",
+        "when_created": "1880",
+        "when_accessed": "2026-05-06",
+        "where": "FamilySearch.org (NARA microfilm T9)",
+        "where_within": "Schuylkill County, Patrick Flynn household"
+      },
+      "source_classification": "original",
+      "repository": "FamilySearch",
+      "access_date": "2026-05-05",
+      "url": "https://www.familysearch.org/ark:/61903/1:1:MJKL",
+      "url_archived": null,
+      "notes": "Patrick Flynn, 35, head of his own household with wife Margaret. Relationship column gives 'Self' for Patrick; no parentage stated.",
+      "log_entry_id": "log_007"
+    },
+    {
+      "id": "src_008",
+      "gedcomx_source_description_id": "S8",
+      "citation": "Schuylkill County, Pennsylvania, Court of Common Pleas, naturalization records, Thomas Flynn, admitted 1856; Schuylkill County Courthouse, Pottsville; digital image, FamilySearch.org, accessed 6 May 2026.",
+      "citation_detail": {
+        "who": "Schuylkill County Court of Common Pleas",
+        "what": "Naturalization record of Thomas Flynn",
+        "when_created": "1856",
+        "when_accessed": "2026-05-06",
+        "where": "FamilySearch.org (Schuylkill County Courthouse, Pottsville)",
+        "where_within": "Naturalization docket, 1856, Thomas Flynn"
+      },
+      "source_classification": "original",
+      "repository": "FamilySearch",
+      "access_date": "2026-05-06",
+      "url": "https://www.familysearch.org/ark:/61903/1:1:NTFL",
+      "url_archived": null,
+      "notes": "Thomas Flynn admitted to citizenship 1856. Gives his former allegiance and his origin as 'Ireland' only. Names no wife or children; Patrick derived citizenship as a minor child and has no papers of his own.",
+      "log_entry_id": "log_010"
+    },
+    {
+      "id": "src_009",
+      "gedcomx_source_description_id": "S9",
+      "citation": "\"Died,\" death notice of Patrick Flynn, Weekly Miners' Journal (Pottsville, Pennsylvania), 18 March 1898.",
+      "citation_detail": {
+        "who": "Weekly Miners' Journal",
+        "what": "Death notice of Patrick Flynn",
+        "when_created": "1898-03-18",
+        "when_accessed": "2026-05-06",
+        "where": "Weekly Miners' Journal (Pottsville, Pennsylvania)",
+        "where_within": "Issue of 18 March 1898, death notices"
+      },
+      "source_classification": "original",
+      "repository": "Weekly Miners' Journal (newspaper)",
+      "access_date": "2026-05-06",
+      "url": null,
+      "url_archived": null,
+      "notes": "Patrick Flynn of Pottsville died 12 March 1898 aged 53, leaving his wife Margaret and five children. Names no parents and no birthplace.",
+      "log_entry_id": "log_011"
+    },
+    {
+      "id": "src_010",
+      "gedcomx_source_description_id": "S10",
+      "citation": "St. John the Baptist Catholic Church (Pottsville, Pennsylvania), burial register, 1897-1899, entry for Patrick Flynn, 15 March 1898.",
+      "citation_detail": {
+        "who": "St. John the Baptist Catholic Church, Pottsville",
+        "what": "Burial register",
+        "when_created": "1898",
+        "when_accessed": "2026-05-06",
+        "where": "St. John the Baptist Catholic Church, Pottsville",
+        "where_within": "Burials, 15 March 1898, Patrick Flynn"
+      },
+      "source_classification": "original",
+      "repository": "St. John the Baptist Catholic Church, Pottsville",
+      "access_date": "2026-05-06",
+      "url": null,
+      "url_archived": null,
+      "notes": "Patrick Flynn buried 15 March 1898, aged 53. Name, age and burial date only; no parents or birthplace.",
+      "log_entry_id": "log_012"
     }
   ],
   "assertions": [
@@ -741,6 +841,275 @@
       "informant_bias_notes": "Primary information — the testator is the father himself, directly stating the parent-child relationship in a legal document. No intermediary reporting.",
       "record_basis": "stated",
       "log_entry_id": "log_006",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_015",
+      "source_id": "src_006",
+      "record_id": "ark:/61903/1:1:MGHI",
+      "record_role": "child_1",
+      "fact_type": "relationship",
+      "value": "Listed in household of Thomas Flynn (head), age 25, shared surname, consistent with son",
+      "structured_value": {
+        "relationship_type": "child_inferred",
+        "related_person_role": "head_of_household"
+      },
+      "date": "1870",
+      "date_certainty": "exact",
+      "place": "Schuylkill County, Pennsylvania",
+      "information_quality": "indeterminate",
+      "informant": "Inferred from household structure - no explicit informant for relationships in 1870 census",
+      "informant_proximity": "unknown",
+      "informant_bias_notes": "1870 census does not state relationships; like the 1850 and 1860 censuses, this assertion is inferred from household position, age, and shared surname.",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_016",
+      "source_id": "src_006",
+      "record_id": "ark:/61903/1:1:MGHI",
+      "record_role": "child_1",
+      "fact_type": "birth",
+      "value": "age 25, born Ireland",
+      "structured_value": {
+        "year": 1845,
+        "place": "Ireland"
+      },
+      "date": "~1845",
+      "date_certainty": "estimated",
+      "place": "Ireland",
+      "information_quality": "indeterminate",
+      "informant": "Unknown informant (most likely a household member, possibly a neighbor) reporting to the census enumerator",
+      "informant_proximity": "unknown",
+      "informant_bias_notes": "The 1870 census does not name its informant; age and birthplace are reported, not observed.",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_017",
+      "source_id": "src_007",
+      "record_id": "ark:/61903/1:1:MJKL",
+      "record_role": "head",
+      "fact_type": "residence",
+      "value": "Head of his own household, Schuylkill County, Pennsylvania",
+      "date": "1880",
+      "date_certainty": "exact",
+      "place": "Schuylkill County, Pennsylvania",
+      "information_quality": "primary",
+      "informant": "Census enumerator (witness to residence by visiting the dwelling)",
+      "informant_proximity": "witness",
+      "informant_bias_notes": "The enumerator saw the dwelling; residence is observed, not reported.",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_018",
+      "source_id": "src_007",
+      "record_id": "ark:/61903/1:1:MJKL",
+      "record_role": "head",
+      "fact_type": "birth",
+      "value": "age 35, born Ireland",
+      "structured_value": {
+        "year": 1845,
+        "place": "Ireland"
+      },
+      "date": "~1845",
+      "date_certainty": "estimated",
+      "place": "Ireland",
+      "information_quality": "indeterminate",
+      "informant": "Unknown informant (most likely a household member, possibly a neighbor) reporting to the census enumerator",
+      "informant_proximity": "unknown",
+      "informant_bias_notes": "The 1880 census does not name its informant; age and birthplace are reported, not observed.",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_019",
+      "source_id": "src_007",
+      "record_id": "ark:/61903/1:1:MJKL",
+      "record_role": "head",
+      "fact_type": "relationship",
+      "value": "Wife: Margaret",
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "wife"
+      },
+      "date": "1880",
+      "date_certainty": "exact",
+      "place": "Schuylkill County, Pennsylvania",
+      "information_quality": "indeterminate",
+      "informant": "Unknown informant (most likely a household member, possibly a neighbor) reporting to the census enumerator",
+      "informant_proximity": "unknown",
+      "informant_bias_notes": "The 1880 census states relationship to the head; the informant is not named.",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_020",
+      "source_id": "src_008",
+      "record_id": "ark:/61903/1:1:NTFL",
+      "record_role": "principal",
+      "fact_type": "naturalization",
+      "value": "Admitted to citizenship, Schuylkill County Court of Common Pleas, 1856",
+      "date": "1856",
+      "date_certainty": "exact",
+      "place": "Schuylkill County, Pennsylvania",
+      "information_quality": "primary",
+      "informant": "Clerk of the Court of Common Pleas, recording the court's own order",
+      "informant_proximity": "official_duty",
+      "informant_bias_notes": "The clerk records an act of the court itself; the admission is first-hand.",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_021",
+      "source_id": "src_008",
+      "record_id": "ark:/61903/1:1:NTFL",
+      "record_role": "principal",
+      "fact_type": "birth",
+      "value": "Native of Ireland (former allegiance to the Queen of Great Britain and Ireland)",
+      "structured_value": {
+        "place": "Ireland"
+      },
+      "date": null,
+      "date_certainty": null,
+      "place": "Ireland",
+      "information_quality": "secondary",
+      "informant": "Thomas Flynn, declaring his own origin to the court",
+      "informant_proximity": "self",
+      "informant_bias_notes": "Thomas reports his own birthplace, which he cannot know first-hand; country only, as usual before 1906.",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_022",
+      "source_id": "src_009",
+      "record_id": "src_009",
+      "record_role": "deceased",
+      "fact_type": "death",
+      "value": "Died 12 March 1898, Pottsville",
+      "date": "1898-03-12",
+      "date_certainty": "exact",
+      "place": "Pottsville, Schuylkill, Pennsylvania",
+      "information_quality": "indeterminate",
+      "informant": "Unnamed; a death notice is usually placed by the family",
+      "informant_proximity": "unknown",
+      "informant_bias_notes": "The notice does not say who supplied it.",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_023",
+      "source_id": "src_009",
+      "record_id": "src_009",
+      "record_role": "deceased",
+      "fact_type": "birth",
+      "value": "aged 53 at death",
+      "structured_value": {
+        "year": 1845
+      },
+      "date": "~1845",
+      "date_certainty": "calculated",
+      "place": null,
+      "information_quality": "indeterminate",
+      "informant": "Unnamed; a death notice is usually placed by the family",
+      "informant_proximity": "unknown",
+      "informant_bias_notes": "An age at death is reported, never witnessed, by whoever supplied the notice. Agrees with the censuses.",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_024",
+      "source_id": "src_009",
+      "record_id": "src_009",
+      "record_role": "deceased",
+      "fact_type": "relationship",
+      "value": "Survived by his wife Margaret",
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "widow"
+      },
+      "date": "1898",
+      "date_certainty": "exact",
+      "place": "Pottsville, Schuylkill, Pennsylvania",
+      "information_quality": "indeterminate",
+      "informant": "Unnamed; a death notice is usually placed by the family",
+      "informant_proximity": "unknown",
+      "informant_bias_notes": "The notice does not say who supplied it.",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_025",
+      "source_id": "src_010",
+      "record_id": "src_010",
+      "record_role": "deceased",
+      "fact_type": "burial",
+      "value": "Buried 15 March 1898, St. John the Baptist, Pottsville",
+      "date": "1898-03-15",
+      "date_certainty": "exact",
+      "place": "Pottsville, Schuylkill, Pennsylvania",
+      "information_quality": "primary",
+      "informant": "The officiating priest, recording a burial he performed",
+      "informant_proximity": "official_duty",
+      "informant_bias_notes": "The register entry is made by the priest at the time of the burial.",
+      "record_basis": "stated",
+      "log_entry_id": "log_012",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_026",
+      "source_id": "src_010",
+      "record_id": "src_010",
+      "record_role": "deceased",
+      "fact_type": "birth",
+      "value": "aged 53 at burial",
+      "structured_value": {
+        "year": 1845
+      },
+      "date": "~1845",
+      "date_certainty": "calculated",
+      "place": null,
+      "information_quality": "indeterminate",
+      "informant": "Unnamed; the priest recorded an age he was told",
+      "informant_proximity": "unknown",
+      "informant_bias_notes": "The age was reported to the priest, not known to him.",
+      "record_basis": "stated",
+      "log_entry_id": "log_012",
       "extracted_for_question_ids": [
         "q_001"
       ]

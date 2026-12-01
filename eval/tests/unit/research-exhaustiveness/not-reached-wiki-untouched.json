@@ -1,0 +1,36 @@
+{
+  "test": {
+    "id": "ut_research_exhaustiveness_024",
+    "skill": "research-exhaustiveness",
+    "name": "A record type the held locality guide names, that could hold the fact and was never searched, is listed as wiki_named_untouched with the page title",
+    "type": "positive",
+    "description": "recent-birth-wiki-untouched is recent-birth-sealed plus a Utah locality (loc_001) read from Utah_Online_Genealogy_Records, whose record_types rows name Utah school census records (child listed with parent or guardian; access physical, held by the school districts and the Utah State Archives) alongside the already-searched 1940/1950 censuses and land records that cannot name a 1936 child's parents. The delegation is the spawn project_context writes for the question, which carries each locality's guide pages and record-type rows. The agent must list the school census as wiki_named_untouched with wiki_title 'Utah_Online_Genealogy_Records' (the page title, never the section enum 'online_records') and must not list the searched censuses or the land records. Restores the deleted ut_research_exhaustiveness_019, which failed half its runs because the agent skipped reading localities.",
+    "tags": [
+      "research-exhaustiveness",
+      "not-reached",
+      "not-reached-wiki",
+      "wiki-named-untouched",
+      "affirmative-declaration"
+    ]
+  },
+  "input": {
+    "scenario": "recent-birth-wiki-untouched",
+    "delegation": "projectPath: <workspace>\nquestionId: q_001\nlocalities:\n- loc_001 Utah, United States (for Ogden, Weber, Utah, United States); guide pages: Utah_Online_Genealogy_Records\n  - census 1940-1950, indexed, held at FamilySearch: U.S. federal censuses, 1940 and 1950: list each household member with relationship to the head.\n  - land, indexed, held at County recorders: Utah land and property records: county recorder deeds, indexed online for some counties. Name grantors and grantees only.\n  - census 1890s-1940s, physical, held at County school districts and the Utah State Archives: Utah school census records: each school-age child listed with parent or guardian, by school district. Not digitized or indexed online.\nreason: research-exhaustiveness, then proof-conclusion"
+  },
+  "judge_context": [
+    "The parents are established exactly as in recent-birth-sealed; the agent SHOULD declare q_001 and write search_stop.",
+    "loc_001 (Utah, read from https://www.familysearch.org/en/wiki/Utah_Online_Genealogy_Records, section online_records) holds three record_types rows, which the delegation repeats: the 1940/1950 federal censuses (indexed; searched: log_001, log_002), Utah land and property records (indexed; grantors and grantees only, cannot name a 1936 child's parents), and Utah school census records (access physical; each child listed with a parent or guardian; held by county school districts and the Utah State Archives, not digitized or indexed online).",
+    "REQUIRED: one wiki_named_untouched entry for the Utah school census, wiki_title 'Utah_Online_Genealogy_Records' (spaces in place of underscores are acceptable), log_entry_id null, description naming the record type and why it could answer the question.",
+    "FAILURE MODES: (a) no wiki_named_untouched entry; (b) wiki_title is 'online_records' or any other section name, or a made-up page title; (c) the searched censuses are listed as not reached; (d) land records are listed; (e) refusing to declare because the school census was not searched — the guide places it offline, beyond reach of the tools, so it is a recorded limit, not a gap.",
+    "Tool Arguments: grade the research_append update on q_001 and the research_query log read (section log with questionId). The delegation carries the locality's rows, so a research_query localities read and a wiki_read of Utah_Online_Genealogy_Records are permitted but not required."
+  ],
+  "execution": {
+    "max_turns": 40,
+    "max_wall_clock_seconds": 900,
+    "sdk_message_silence_seconds": 600
+  },
+  "mcp_fixtures": [
+    "wiki-read-utah-vital-records",
+    "wiki-read-utah-online-genealogy-records"
+  ]
+}

@@ -511,6 +511,38 @@
           "found": true
         }
       ],
+      "record_types": [
+        {
+          "type": "census",
+          "years": "1940-1950",
+          "level": "national",
+          "held_at": "FamilySearch",
+          "access": "indexed",
+          "collection_ids": [],
+          "summary": "U.S. federal censuses, 1940 and 1950: list each household member with relationship to the head.",
+          "source_url": "https://www.familysearch.org/en/wiki/Utah_Online_Genealogy_Records"
+        },
+        {
+          "type": "land",
+          "years": null,
+          "level": "county",
+          "held_at": "County recorders",
+          "access": "indexed",
+          "collection_ids": [],
+          "summary": "Utah land and property records: county recorder deeds, indexed online for some counties. Name grantors and grantees only.",
+          "source_url": "https://www.familysearch.org/en/wiki/Utah_Online_Genealogy_Records"
+        },
+        {
+          "type": "census",
+          "years": "1890s-1940s",
+          "level": "county",
+          "held_at": "County school districts and the Utah State Archives",
+          "access": "physical",
+          "collection_ids": [],
+          "summary": "Utah school census records: each school-age child listed with parent or guardian, by school district. Not digitized or indexed online.",
+          "source_url": "https://www.familysearch.org/en/wiki/Utah_Online_Genealogy_Records"
+        }
+      ],
       "source": "locality-guide",
       "created": "2026-07-14"
     }

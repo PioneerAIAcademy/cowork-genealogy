@@ -815,7 +815,15 @@ and the `nextStep` text:
 - conflict-resolution: one `competingAssertionIds:` line per unregistered
   disagreement, or `conflictIds:` for an open conflict; for the identity step, a
   `personIds:` line with the tree ids of the people whose births are paired;
-- hypothesis-tracking: one `personId:`/`parentIds:` line per competing parent set, and for unlinked kin a `personIds:` line with their tree ids.
+- hypothesis-tracking: one `personId:`/`parentIds:` line per competing parent set, and for unlinked kin a `personIds:` line with their tree ids;
+- research-exhaustiveness: a `localities:` block, one line per locality (its id,
+  `place`, `for_place` and the wiki page titles its `pages_read` urls name), and
+  under it one indented line per `record_types` row (`type`, `years`, `access`,
+  `held_at`, `summary`), or `localities: none`. The agent lists in `not_reached`
+  a record type the guide names that could answer the question and was never
+  searched; it skipped the `localities` read about half the time when it had to
+  fetch them itself (`ut_research_exhaustiveness_024`). Which type could answer
+  the question stays the agent's call.
 
 research-plan gets none: its rung does not know whether the question's
 jurisdiction has had its locality survey, which the router runs first. On Haiku

@@ -129,6 +129,37 @@ def test_declared_has_log_entry_ids(before_state, after_state):
     assert not bad, "Declared without log entries:\n  - " + "\n  - ".join(bad)
 
 
+def unextracted_finds(research: dict, log_entry_ids) -> list[str]:
+    """The cited log entries logged `positive` that no live assertion names."""
+    extracted = {
+        a.get("log_entry_id")
+        for a in (research.get("assertions") or [])
+        if isinstance(a, dict) and not a.get("superseded_by")
+    }
+    outcome = {e.get("id"): e.get("outcome") for e in (research.get("log") or []) if isinstance(e, dict)}
+    return [i for i in (log_entry_ids or []) if outcome.get(i) == "positive" and i not in extracted]
+
+
+def test_declared_cites_no_unextracted_find(before_state, after_state):
+    """A declaration may not rest on a find nobody extracted: every `positive`
+    entry in a stop-gate `search_stop.log_entry_ids` needs at least one live
+    assertion naming it (`assertion_count > 0` in research_query's log).
+    A search the agent did not use is logged `partial` or `negative`, not
+    cited as a positive find."""
+    before = before_state.get("research_json")
+    after = after_state.get("research_json")
+    if before is None or after is None:
+        pytest.skip("missing research.json for diff")
+    bad: list[str] = []
+    for q in _questions_with_changed_declaration(before, after):
+        if not _is_gate_value(q):
+            continue
+        missing = unextracted_finds(after, (q.get("search_stop") or {}).get("log_entry_ids"))
+        if missing:
+            bad.append(f"{q.get('id')}: cites positive {missing} with no assertion extracted")
+    assert not bad, "Declared on finds nobody extracted:\n  - " + "\n  - ".join(bad)
+
+
 def test_declared_has_full_stop_criteria(before_state, after_state):
     """When stopped_because is a stop-gate value, `stop_criteria` must
     include all seven keys from GPS Step 1's 7-Point Stop Criteria.

@@ -515,6 +515,26 @@
       "url_archived": null,
       "notes": null,
       "log_entry_id": "log_008"
+    },
+    {
+      "id": "src_007",
+      "gedcomx_source_description_id": "S7",
+      "citation": "Schuylkill County, Pennsylvania, Court of Common Pleas, naturalization records, Thomas Flynn, admitted 1856; Schuylkill County Courthouse, Pottsville; digital image, FamilySearch.org, accessed 6 May 2026.",
+      "citation_detail": {
+        "who": "Schuylkill County Court of Common Pleas",
+        "what": "Naturalization record of Thomas Flynn",
+        "when_created": "1856",
+        "when_accessed": "2026-05-06",
+        "where": "FamilySearch.org (Schuylkill County Courthouse, Pottsville)",
+        "where_within": "Naturalization docket, 1856, Thomas Flynn"
+      },
+      "source_classification": "original",
+      "repository": "FamilySearch",
+      "access_date": "2026-05-06",
+      "url": "https://www.familysearch.org/ark:/61903/1:1:NTFL",
+      "url_archived": null,
+      "notes": "Thomas Flynn admitted to citizenship 1856. Gives his former allegiance and his origin as 'Ireland' only. Names no wife or children; Patrick derived citizenship as a minor child and has no papers of his own.",
+      "log_entry_id": "log_010"
     }
   ],
   "assertions": [
@@ -844,6 +864,49 @@
       "informant_bias_notes": "1870 census does not state relationships; like the 1850 and 1860 censuses, this assertion is inferred from household position, age, and shared surname.",
       "record_basis": "inferred",
       "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_016",
+      "source_id": "src_007",
+      "record_id": "ark:/61903/1:1:NTFL",
+      "record_role": "principal",
+      "fact_type": "naturalization",
+      "value": "Admitted to citizenship, Schuylkill County Court of Common Pleas, 1856",
+      "date": "1856",
+      "date_certainty": "exact",
+      "place": "Schuylkill County, Pennsylvania",
+      "information_quality": "primary",
+      "informant": "Clerk of the Court of Common Pleas, recording the court's own order",
+      "informant_proximity": "official_duty",
+      "informant_bias_notes": "The clerk records an act of the court itself; the admission is first-hand.",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "a_017",
+      "source_id": "src_007",
+      "record_id": "ark:/61903/1:1:NTFL",
+      "record_role": "principal",
+      "fact_type": "birth",
+      "value": "Native of Ireland (former allegiance to the Queen of Great Britain and Ireland)",
+      "structured_value": {
+        "place": "Ireland"
+      },
+      "date": null,
+      "date_certainty": null,
+      "place": "Ireland",
+      "information_quality": "secondary",
+      "informant": "Thomas Flynn, declaring his own origin to the court",
+      "informant_proximity": "self",
+      "informant_bias_notes": "Thomas reports his own birthplace, which he cannot know first-hand; country only, as usual before 1906.",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
       "extracted_for_question_ids": [
         "q_001"
       ]

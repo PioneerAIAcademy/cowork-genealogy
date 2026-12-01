@@ -1,5 +1,7 @@
 # flynn-exhaustive-ready
 
+> **Naturalization extracted, 2026-12-01.** `log_010` is a find, so it now has its source (`src_007`, tree `S7`) and two assertions: the 1856 admission and Thomas's stated origin, Ireland. A declaration citing a `positive` entry nobody extracted fails `test_declared_cites_no_unextracted_find`.
+
 Patrick Flynn parentage research with every planned search carried out and
 the research genuinely exhaustive, but the `search_stop` not yet written.
 This is the state immediately before research-exhaustiveness declares.
@@ -18,7 +20,7 @@ Plan `pl_002`, all items closed:
 | `pli_006` | probate 1860-1890 | Thomas Flynn's will, made 1881, filed 1882, names "my eldest son Patrick Flynn" (`log_006`) |
 | `pli_007` | censuses 1870, 1880, 1900 | 1870 in Thomas's household; 1880 and 1900 head of his own; all give Ireland (`log_008`) |
 | `pli_008` | Pottsville baptismal register 1845-1850 | read page by page, no entry (`log_007`) |
-| `pli_009` | Thomas Flynn's naturalization | found, 1856; gives "Ireland" only, names no children (`log_010`) |
+| `pli_009` | Thomas Flynn's naturalization | found, 1856; gives "Ireland" only, names no children (`log_010`; extracted as `src_007`, `a_016`-`a_017`) |
 | `pli_010` | indexed Irish Catholic baptisms 1844-1846 | four candidates listed, two left after the mother's name, not separable (`log_009`) |
 | `pli_011` | Pottsville city directories | `skipped`, `skip_category: "answered"`, with a recorded reason |
 

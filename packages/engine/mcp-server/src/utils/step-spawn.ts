@@ -63,6 +63,44 @@ export function stepSpawn(
       lines.push(`personIds: ${unlinkedKin(research, tree, status.id, ids).join(", ")}`);
     }
   }
+  if (agent === "research-exhaustiveness") lines.push(...localityLines(research));
   lines.push(`reason: ${next}`);
   return { agent, prompt: lines.join("\n") };
+}
+
+/** The wiki page title a `pages_read` url names, or null. */
+function pageTitle(url: unknown): string | null {
+  if (typeof url !== "string") return null;
+  const tail = url.split("/wiki/")[1] ?? "";
+  const title = tail.split(/[?#]/)[0];
+  if (!title) return null;
+  try {
+    return decodeURIComponent(title);
+  } catch {
+    return title;
+  }
+}
+
+/** Each locality's guide pages and record-type rows, for research-exhaustiveness's
+ *  `not_reached`: the agent skipped reading `localities` about half the time, so the
+ *  delegation carries them. Whether a record type could answer the question is the
+ *  agent's call. */
+function localityLines(research: any): string[] {
+  const localities: any[] = Array.isArray(research?.localities) ? research.localities : [];
+  if (localities.length === 0) return ["localities: none"];
+  const out = ["localities:"];
+  for (const loc of localities) {
+    const pages = [...new Set((Array.isArray(loc?.pages_read) ? loc.pages_read : []).map((p: any) => pageTitle(p?.url)))]
+      .filter((t): t is string => t !== null);
+    const forPlace = typeof loc?.for_place === "string" && loc.for_place ? ` (for ${loc.for_place})` : "";
+    out.push(`- ${loc?.id} ${loc?.place ?? ""}${forPlace}; guide pages: ${pages.length > 0 ? pages.join(", ") : "none"}`);
+    const rows: any[] = Array.isArray(loc?.record_types) ? loc.record_types : [];
+    for (const row of rows) {
+      const years = typeof row?.years === "string" && row.years ? ` ${row.years}` : "";
+      const held = typeof row?.held_at === "string" && row.held_at ? `, held at ${row.held_at}` : "";
+      out.push(`  - ${row?.type}${years}, ${row?.access ?? "unknown"}${held}: ${row?.summary ?? ""}`);
+    }
+    if (rows.length === 0) out.push("  - no record types recorded");
+  }
+  return out;
 }

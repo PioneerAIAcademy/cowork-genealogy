@@ -165,10 +165,14 @@ Read:
 - The question and its `search_stop`
 - Log entries for its plan items: `research_query` `section: "log"`, `questionId`;
   page with `offset` while `truncated` is true
-- Assertions from those searches (via each assertion's `log_entry_id`)
+- Each log entry's `assertion_count`: how many assertions were extracted from
+  it. A `positive` entry at 0 is a find nobody extracted: declare nothing,
+  decline naming the entry, and route it to `extraction_append` (`record-structurer`
+  for a record FamilySearch has not indexed)
 - Skipped plan items — their `skip_category` and `skip_reason` where present
 
-Then **call `research_query` `section: "localities"`** and keep the entries
+Then take the localities from the delegation's `localities:` lines, or, when it
+has none, **call `research_query` `section: "localities"`**; keep the entries
 whose `place` or `for_place` covers the question's place, and **call
 `wiki_read`** for the jurisdiction's registration start date —
 `{State}_Vital_Records` for a US state, `{Country}_Civil_Registration`
@@ -307,19 +311,21 @@ alongside the entries §3 names.
   `inaccessible`, unless the item already has a `handed_to_user` entry or, for
   `inaccessible`, an entry under §3's exception; `log_entry_id: null`;
   `wiki_title: null`; `description` names the item and its `skip_reason`.
-- **`wiki_named_untouched`** — from a kept locality's `record_types` rows, else
-  its `guide_markdown`. This
-  needs the §1 `research_query` `section: "localities"` result; if that call
-  has not been made, make it now — never conclude there is no guide without
-  it. Call `wiki_read` on the page only when both are absent; no
+- **`wiki_named_untouched`** — from a kept locality's `record_types` rows (the
+  delegation's indented lines under it), else its `guide_markdown`. With no
+  `localities:` lines in the delegation, or a kept locality whose lines say "no
+  record types recorded", this needs the `research_query` `section: "localities"`
+  result; if that call has not been made, make it now — never conclude there is
+  no guide without it. Call `wiki_read` on the page only when both are absent; no
   kept locality, no entries. One entry per record type that could hold this question's
   target fact, is named for the question's place and period, and was searched
   by no log entry on this question's plan items. On a stop-gate write list
   only the types the guide places beyond reach of our tools (a row's `access`
   `microfilm`, `physical` or `lost`) — a reachable one
   is an unsearched gap (§3). On `resources_spent` or `blocked_by_conflict`
-  list every such type. `wiki_title` is the page title: the path segment after
-  `/wiki/` in that locality's `pages_read[].url` — never `pages_read[].section`.
+  list every such type. `wiki_title` is the page title: one of the locality's
+  "guide pages" in the delegation, or the path segment after `/wiki/` in its
+  `pages_read[].url` — never `pages_read[].section`.
 
 ## 4. Write the declaration
 

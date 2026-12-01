@@ -99,6 +99,49 @@ describe("stepSpawn", () => {
     expect(s?.prompt).toContain(`reason: ${nextStep}`);
   });
 
+  it("hands research-exhaustiveness each locality's guide pages and record types", () => {
+    const withLocality = {
+      ...research,
+      localities: [
+        {
+          id: "loc_001",
+          place: "Utah, United States",
+          for_place: "Ogden, Weber, Utah, United States",
+          pages_read: [
+            { section: "online_records", url: "https://www.familysearch.org/en/wiki/Utah_Online_Genealogy_Records", found: true },
+            { section: "vital_records", url: "https://www.familysearch.org/en/wiki/Utah_Vital_Records?x=1#Births", found: true },
+            { section: "online_records", url: "https://www.familysearch.org/en/wiki/Utah_Online_Genealogy_Records", found: true },
+          ],
+          record_types: [
+            { type: "census", years: "1890-1940", access: "physical", held_at: "Utah State Archives", summary: "School census: each child with parent or guardian." },
+            { type: "land", years: null, access: "indexed", summary: "Deeds name grantors and grantees only." },
+          ],
+        },
+        { id: "loc_002", place: "Idaho, United States", pages_read: [] },
+      ],
+    };
+    const s = stepSpawn("/p", withLocality, status({ nextStep: "research-exhaustiveness, then proof-conclusion" }));
+    expect(s?.prompt.split("\n")).toEqual([
+      "projectPath: /p",
+      "questionId: q_001",
+      "localities:",
+      "- loc_001 Utah, United States (for Ogden, Weber, Utah, United States); guide pages: Utah_Online_Genealogy_Records, Utah_Vital_Records",
+      "  - census 1890-1940, physical, held at Utah State Archives: School census: each child with parent or guardian.",
+      "  - land, indexed: Deeds name grantors and grantees only.",
+      "- loc_002 Idaho, United States; guide pages: none",
+      "  - no record types recorded",
+      "reason: research-exhaustiveness, then proof-conclusion",
+    ]);
+  });
+
+  it("says a project with no locality has none, and gives other agents no locality lines", () => {
+    const next = "research-exhaustiveness, then proof-conclusion";
+    expect(stepSpawn("/p", research, status({ nextStep: next }))?.prompt).toContain("localities: none");
+    const withLocality = { ...research, localities: [{ id: "loc_001", place: "Utah, United States" }] };
+    const pc = stepSpawn("/p", withLocality, status({ nextStep: "proof-conclusion — concluded while blocked: re-conclude ps_001" }));
+    expect(pc?.prompt).not.toContain("localit");
+  });
+
   it.each([
     [null],
     ["research-plan"],
