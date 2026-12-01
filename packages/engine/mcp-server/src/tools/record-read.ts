@@ -26,6 +26,7 @@ import type {
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
 import { markRecordReadInProject } from "../utils/in-project.js";
 import { rejectedTokenMessage } from "../auth/config.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 const RECAPI_BASE =
   "https://sg30p0.familysearch.org/service/cds/recapi/records/persona";
@@ -412,7 +413,7 @@ async function readFromSidecar(
     (r) => typeof r?.recordId === "string" && arkToBareId(r.recordId) === wanted,
   );
   if (!match || !match.gedcomx) {
-    throw new Error(
+    throw new RoutineAnswer(
       `record '${recordId}' was not found in staged results '${resultsRef}'. ` +
         "Do a live read (omit `resultsRef`) instead, or verify the ref/id.",
     );

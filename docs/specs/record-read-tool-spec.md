@@ -31,7 +31,10 @@ nothing.
 
 ## 3. Errors
 
-The handler throws; the server returns `{ error }` with `isError: true`.
+The handler throws; the server returns `{ error }` with `isError: true`. A record
+not found in staged results, and a missing staged ref, are routine answers
+(`RoutineAnswer`): a connector caller gets them under an `answer` note with no
+`isError`.
 
 - An empty `recordId`.
 - A `1:2:` record ARK (record_search's `recordArk`, or a tree source's `url`)

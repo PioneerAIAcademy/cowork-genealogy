@@ -2482,13 +2482,29 @@ export function canonicalToolName(tool: unknown): string | undefined {
  * genuine: it takes no `file`. The messages offer neither unchecked tool for a
  * single-page reading, since a refused reading would come back relabelled under
  * it; `image_search` is named only for an entry whose `query` stands for
- * several pages (`isBrowseQuery`). Exported for
+ * several pages (`isBrowseQuery`). An `image_search` browse logged `negative`
+ * after reading 0 of a non-empty volume's images is refused too: nothing read
+ * cannot show the record is absent (2 of 86 e2e browse entries, both failed
+ * reads, measured 2026-11-30). Exported for
  * `dev/measure-image-log-entries.ts`.
  */
 export function imageToolEntryRefusal(
-  op: Pick<ResearchLogAppendOp, "tool" | "query" | "outcome" | "resultsExamined" | "stagedResultsRef">,
+  op: Pick<ResearchLogAppendOp, "tool" | "query" | "outcome" | "resultsExamined" | "resultsAvailable" | "stagedResultsRef">,
 ): string | null {
   const tool = canonicalToolName(op.tool);
+  if (tool === "image_search" && op.outcome === "negative") {
+    const examined = coerceJsonArg(op.resultsExamined);
+    const available = coerceJsonArg(asNull(op.resultsAvailable));
+    if (examined === 0 && typeof available === "number" && available > 0) {
+      return (
+        `an \`image_search\` browse logged \`negative\` read 0 of the volume's ${available} images, so it ` +
+        "cannot say the record is not there. Log it `outcome: \"error\"` when the page reads failed, or " +
+        "`outcome: \"partial\"` when the pages were left unread or handed to the user, with " +
+        "`resultsExamined: 0`. If you did read pages and the record is not on them, keep " +
+        "`negative` and set `resultsExamined` to the number of pages read."
+      );
+    }
+  }
   if (tool === "image_transcribe" && typeof asNull(op.stagedResultsRef) !== "string") {
     const examined = coerceJsonArg(op.resultsExamined);
     const failedCall = op.outcome === "error";

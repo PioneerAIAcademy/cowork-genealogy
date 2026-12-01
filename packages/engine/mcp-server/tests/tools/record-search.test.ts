@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import {
   researchLogAppend,
   PLAN_ITEM_WITHOUT_PROJECT_NOTE,
@@ -226,9 +227,9 @@ describe("recordSearchTool happy path", () => {
 
 describe("recordSearchTool input validation", () => {
   it("5. throws when no anchor is supplied", async () => {
-    await expect(
-      recordSearchTool({ givenName: "John", birthPlace: "Kentucky" }, LOCAL)
-    ).rejects.toThrow(/at least one anchor/);
+    const routine = await recordSearchTool({ givenName: "John", birthPlace: "Kentucky" }, LOCAL).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch(/at least one anchor/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
