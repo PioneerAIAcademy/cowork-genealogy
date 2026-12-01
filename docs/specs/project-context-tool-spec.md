@@ -913,8 +913,12 @@ it row for row by `test_awaiting_hand_offs_parity.py`; the tracker is
 `continue_policy.HandOffLinks`, shared by both planes. A turn with no such call reads
 nothing for this.
 
-- **Not covered here:** the connector's chat, where `show_project` lists
-  `awaitingUser`, and Cowork and Desktop, which still rely on the relay.
+- **The connector's chat:** the search card `show_project` draws
+  (`apps/mcp-viewer/src/cards/SearchCard.tsx`) lists every open hand-off in
+  `awaitingUser` on the question's plan, or on no plan item, with its link (`http`
+  raised to `https`), whatever the reply relayed. Its other rows are the question's
+  newest searches; nothing marks which searches one step ran.
+- **Not covered here:** Cowork and Desktop, which still rely on the relay.
 - **A turn that cannot write the chat at its end** posts nothing, and its rows read as
   handed over: a process that died (the next turn's in-memory carry dies with it), and a
   worker attempt ended by the store going down or by a newer claim superseding it.

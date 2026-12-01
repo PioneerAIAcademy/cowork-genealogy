@@ -1,5 +1,6 @@
 import type { LogEntry, Source } from '@genealogy/schema'
-import type { ResearchDocument } from '../../contract'
+import type { Derived, ResearchDocument } from '../../contract'
+import { httpsUrl } from '../../rules/links'
 import { list } from './view'
 
 function handOffUrl(entry: LogEntry): string | null {
@@ -17,17 +18,76 @@ function handOffUrl(entry: LogEntry): string | null {
  *  that has a question passes its id, so this branch only runs when there is none. */
 export function questionSearches(research: ResearchDocument, questionId: string | undefined): LogEntry[] {
   if (!questionId) return list(research.log)
-  const items = new Set<string>()
-  for (const plan of list(research.plans)) {
-    if (plan.question_id !== questionId) continue
-    for (const item of list(plan.items as unknown as Array<{ id?: unknown }>)) {
-      if (typeof item.id === 'string') items.add(item.id)
-    }
-  }
+  const items = questionItemIds(research, questionId)
   const log = list(research.log)
   const own = (entry: LogEntry) => typeof entry.plan_item_id === 'string' && items.has(entry.plan_item_id)
   const urls = log.filter(own).map(handOffUrl).filter((url): url is string => url !== null)
   return log.filter((entry) => own(entry) || (entry.outcome !== 'partial' && urls.includes(handOffUrl(entry) ?? '')))
+}
+
+/** The plan item ids of a question's plans. */
+function questionItemIds(research: ResearchDocument, questionId: string | undefined): Set<string> {
+  const items = new Set<string>()
+  for (const plan of list(research.plans)) {
+    if (questionId && plan.question_id !== questionId) continue
+    for (const item of list(plan.items as unknown as Array<{ id?: unknown }>)) {
+      if (typeof item.id === 'string') items.add(item.id)
+    }
+  }
+  return items
+}
+
+/** The open website hand-offs a question's card lists, as log entries: the engine's
+ *  `awaitingUser` rows (`derived`, never re-derived here) on one of the question's plan items,
+ *  or on none (a hand-off logged with no plan item belongs to no question, so every card lists
+ *  it). With no question, every open hand-off. */
+export function openHandOffs(research: ResearchDocument, derived: Derived, questionId: string | undefined): LogEntry[] {
+  const items = questionItemIds(research, questionId)
+  const byId = new Map(list(research.log).map((entry) => [entry.id, entry]))
+  const out: LogEntry[] = []
+  for (const row of list(derived.awaitingUser as Array<Record<string, unknown>> | null | undefined)) {
+    const entry = typeof row.logId === 'string' ? byId.get(row.logId) : undefined
+    if (!entry) continue
+    const item = typeof row.planItemId === 'string' && row.planItemId !== '' ? row.planItemId : null
+    if (!questionId || item === null || items.has(item)) out.push(entry)
+  }
+  return out
+}
+
+function newestFirst(entries: LogEntry[]): LogEntry[] {
+  return entries
+    .map((entry, order) => ({ entry, order }))
+    .sort((a, b) => String(b.entry.performed ?? '').localeCompare(String(a.entry.performed ?? '')) || b.order - a.order)
+    .map(({ entry }) => entry)
+}
+
+export interface SearchRows {
+  rows: LogEntry[]
+  /** The question's searches not listed. */
+  earlier: number
+}
+
+/** The searches a card lists, newest first: every pinned entry (the open hand-offs and the
+ *  named search), then the question's newest searches until `shown` rows. Pins are never cut,
+ *  so a step's links always show; nothing marks a step's batch, so right after a step its
+ *  searches are simply the newest rows. */
+export function searchRows(searches: LogEntry[], pinned: LogEntry[], shown: number): SearchRows {
+  const listed = new Map<string, LogEntry>()
+  for (const entry of pinned) listed.set(entry.id, entry)
+  for (const entry of newestFirst(searches)) {
+    if (listed.size >= shown) break
+    listed.set(entry.id, entry)
+  }
+  const rows = newestFirst([...listed.values()])
+  return { rows, earlier: searches.filter((entry) => !listed.has(entry.id)).length }
+}
+
+/** A website search's link, as the page's opener will open it: https as written, http raised
+ *  to https; anything else no link. */
+export function handOffLink(entry: LogEntry): string | null {
+  const site = entry.tool === 'external_site' ? entry.external_site : null
+  const url = site && typeof site.url_generated === 'string' ? site.url_generated.trim() : ''
+  return httpsUrl(url.replace(/^http:\/\//i, 'https://'))
 }
 
 /** The search a card is about: the named one if it is the question's, else the newest. */

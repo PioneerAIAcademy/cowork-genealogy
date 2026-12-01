@@ -4,7 +4,22 @@ import { COMPOUND_DOC, FLYNN_DOC, MCANDREW_DOC, status } from '../test-views'
 import { conclusionLine, reviewer } from './conclusion'
 import { cardView, currentQuestion, latestKind } from './view'
 import { nextStepWords } from './words'
-import { firstSentence, questionSearches } from './searches'
+import { firstSentence, handOffLink, questionSearches } from './searches'
+import type { LogEntry } from '@genealogy/schema'
+
+describe("a website search's link", () => {
+  const entry = (url: unknown, tool = 'external_site') =>
+    ({ id: 'log_1', tool, external_site: { site: 'ancestry', url_generated: url } }) as unknown as LogEntry
+
+  it('https as written; http raised to https; anything else, or another tool, no link', () => {
+    expect(handOffLink(entry('https://www.ancestry.com/search/?name=A'))).toBe('https://www.ancestry.com/search/?name=A')
+    expect(handOffLink(entry('http://www.myheritage.com/research?q=B'))).toBe('https://www.myheritage.com/research?q=B')
+    expect(handOffLink(entry('javascript:alert(1)'))).toBeNull()
+    expect(handOffLink(entry('www.ancestry.com/search'))).toBeNull()
+    expect(handOffLink(entry(undefined))).toBeNull()
+    expect(handOffLink(entry('https://x.org/', 'record_search'))).toBeNull()
+  })
+})
 import { linksByPerson, questionLinks, ruledOut } from './links'
 import type { ResearchDocument } from '../../contract'
 

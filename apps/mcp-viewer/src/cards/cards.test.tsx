@@ -100,12 +100,36 @@ describe('the setup card', () => {
 })
 
 describe('the search card', () => {
-  it("counts the question's searches, names the latest in words, and the records kept", () => {
+  const rows = (container: HTMLElement) => [...container.querySelectorAll('.searches li')].map((li) => li.textContent ?? '')
+  const URL = 'https://www.ancestry.com/search/?name=Thomas_Hagell'
+
+  /** A website search on q_001's plan (pli_005), as search-external-sites logs one. */
+  function website(id: string, performed: string, patch: Record<string, unknown> = {}) {
+    return {
+      id,
+      plan_item_id: 'pli_005',
+      performed,
+      tool: 'external_site',
+      query: {},
+      outcome: 'partial',
+      results_examined: 0,
+      external_site: { site: 'ancestry', url_generated: URL, capture_received: false },
+      ...patch
+    }
+  }
+
+  function withLog(doc: ProjectDocument, ...entries: Array<Record<string, unknown>>): ProjectDocument {
+    doc.research!.log = [...(doc.research!.log ?? []), ...(entries as never[])]
+    return doc
+  }
+
+  it("counts the question's searches, lists the newest in words, and the records kept", () => {
     const card = drawn(COMPOUND_DOC(), { show: 'search' })
     expect(card.title).toBe('Searching')
     expect(card.text).toContain('8 searches: 4 found something, 4 found nothing.')
-    expect(card.text).toContain('The latest search')
-    expect(card.text).toContain('It found nothing.')
+    expect(rows(card.container)).toHaveLength(6)
+    expect(card.text).toContain('And 2 earlier searches in the case file.')
+    expect(card.text).toContain('found nothing.')
     expect(card.text).toContain('8 records kept')
     expect(card.text).toContain('6 more in the case file.')
     const named = [...card.container.querySelectorAll('.records li')].map((li) => li.textContent)
@@ -114,12 +138,66 @@ describe('the search card', () => {
     expect(leftoverIds(card.text)).toEqual([])
   })
 
-  it('a logId input picks that search, and offers its results only when it has them', () => {
+  it('lists the newest searches first and leaves the oldest to the case file', () => {
+    const doc = COMPOUND_DOC()
+    const log = doc.research!.log!
+    const set = (id: string, words: string) => ((log.find((e) => e.id === id) as { query: unknown }).query = { keywords: words })
+    set('log_011', 'newest search')
+    set('log_003', 'sixth search')
+    set('log_002', 'seventh search')
+    const listed = rows(drawn(doc, { show: 'search' }).container)
+    expect(listed[0]).toContain('newest search')
+    expect(listed[5]).toContain('sixth search')
+    expect(listed.some((row) => row.includes('seventh search'))).toBe(false)
+  })
+
+  it('a website search shows its link', () => {
+    const doc = withLog(COMPOUND_DOC(), website('log_090', '2026-10-09T19:10:00.000Z', { outcome: 'positive' }))
+    const card = drawn(doc, { show: 'search' })
+    expect(card.links).toContainEqual({ label: 'Open the search', href: URL })
+    expect(rows(card.container)[0]).toMatch(/^Another website: ancestry/i)
+    expect(rows(card.container)[0]).toContain('found what it looked for')
+  })
+
+  it('an open hand-off is always listed with its link, waiting for you rather than found', () => {
+    const doc = withLog(COMPOUND_DOC(), website('log_000', '2026-10-09T18:00:00.000Z'))
+    doc.derived = { ...doc.derived, awaitingUser: [{ logId: 'log_000', site: 'ancestry', urlGenerated: URL, planItemId: 'pli_005' }] }
+    const card = drawn(doc, { show: 'search' })
+    const listed = rows(card.container)
+    expect(listed).toHaveLength(6)
+    expect(listed.at(-1)).toMatch(/^Another website/)
+    const handOff = listed.at(-1)!
+    expect(handOff).toContain('waiting for you')
+    expect(handOff).not.toContain('found something')
+    expect(card.links).toContainEqual({ label: 'Open the search', href: URL })
+    expect(card.text).toContain('9 searches: 4 found something, 4 found nothing, 1 waiting for you.')
+    expect(card.text).toContain('And 3 earlier searches in the case file.')
+  })
+
+  it('an open hand-off logged on no plan item is listed too', () => {
+    const doc = withLog(COMPOUND_DOC(), website('log_000', '2026-10-09T18:00:00.000Z', { plan_item_id: null }))
+    doc.derived = { ...doc.derived, awaitingUser: [{ logId: 'log_000', site: 'ancestry', urlGenerated: URL }] }
+    expect(drawn(doc, { show: 'search' }).links).toContainEqual({ label: 'Open the search', href: URL })
+  })
+
+  it('a website search whose URL is not a web address draws no link', () => {
+    const doc = withLog(
+      COMPOUND_DOC(),
+      website('log_090', '2026-10-09T19:10:00.000Z', {
+        outcome: 'positive',
+        external_site: { site: 'ancestry', url_generated: 'javascript:alert(1)', capture_received: true }
+      })
+    )
+    expect(drawn(doc, { show: 'search' }).links.filter((l) => l.label === 'Open the search')).toEqual([])
+  })
+
+  it('a logId input lists that search, and offers its results only when it has them', () => {
     const seen: string[] = []
-    const view = cardView(COMPOUND_DOC(), { show: 'search', logId: 'log_002' })
+    const doc = COMPOUND_DOC()
+    ;(doc.research!.log!.find((e) => e.id === 'log_002') as { query: unknown }).query = { keywords: 'the named search' }
+    const view = cardView(doc, { show: 'search', logId: 'log_002' })
     const { container, rerender } = render(<SearchCard view={view} onSeeResults={(id) => seen.push(id)} />)
-    expect(container.textContent).toContain('This search')
-    expect(container.textContent).toContain('It found something.')
+    expect(rows(container).some((row) => row.includes('the named search'))).toBe(true)
     ;(container.querySelector('button') as HTMLButtonElement).click()
     expect(seen).toEqual(['log_002'])
     rerender(<SearchCard view={cardView(COMPOUND_DOC(), { logId: 'log_001' })} onSeeResults={() => {}} />)
