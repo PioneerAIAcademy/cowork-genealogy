@@ -168,7 +168,7 @@ export async function wikipediaSearch(
 export const wikipediaSearchSchema = {
   name: "wikipedia_search",
   description:
-    "Search Wikipedia and return an article summary. Use this when the user wants to look up information about a topic on Wikipedia.",
+    "Search Wikipedia and return an article summary.",
   inputSchema: {
     type: "object" as const,
     properties: {

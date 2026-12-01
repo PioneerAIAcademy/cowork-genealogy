@@ -114,7 +114,7 @@ Example:
     properties: {
       standardPlace: {
         type: "string",
-        description: "The standard place name (the `standardPlace` field from place_search, e.g. \"Nigeria\"). Call place_search first to get this name."
+        description: "The standard place name (the `standardPlace` field from place_search, e.g. \"Nigeria\")."
       },
       year: {
         type: "number",

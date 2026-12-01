@@ -173,8 +173,7 @@ export const sourceAttachmentsSchema = {
           "For a source on a tree person (from person_read), pass its `url`. " +
           "Its `id` is a source-description id, not a record id, so an ARK " +
           "built from it names a different record or none. `unattached` also " +
-          "covers an ARK that names no record, so confirm a surprising " +
-          "`unattached` on a record ARK (1:1:) with record_read before acting on it.",
+          "covers an ARK that names no record.",
       },
     },
     required: ["uris"],

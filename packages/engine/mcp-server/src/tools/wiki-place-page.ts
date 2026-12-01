@@ -533,10 +533,9 @@ export const wikiPlacePageSchema = {
     "'home' resolves the place's own page at any level the wiki has one — a " +
     "country, a state or province, and below that a county, parish or " +
     "independent city. The other three sections exist only for a country or a " +
-    "state/province: for a more specific place they return no page, so " +
-    "broaden the standardPlace one jurisdiction (see places guidance) and " +
-    "call again. 'home' also returns `topicPages`, the country's record-type " +
-    "pages to read with wiki_read; 'research_tips' returns `searchHelp` when it " +
+    "state/province: for a more specific place they return no page. " +
+    "'home' also returns `topicPages`, the country's record-type " +
+    "pages; 'research_tips' returns `searchHelp` when it " +
     "links a page on searching the place's records. " +
     WIKI_PAGING_NOTE,
   inputSchema: {

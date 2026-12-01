@@ -471,7 +471,7 @@ describe("person_ancestors", () => {
     expect(r.relationships).toEqual([]);
     expect(r.notes?.[0]).toMatch(/Dropped 1 relationship\(s\)/);
     expect(r.notes?.[0]).toMatch(/1 Couple/);
-    expect(r.notes?.[0]).toMatch(/project_create/);
+    expect(r.notes?.[0]).not.toMatch(/project_create/);
   });
 
   // Row 2 — a bare id absent from persons[] entirely.

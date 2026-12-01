@@ -214,7 +214,7 @@ The index.ts is the MCP server entry point that registers all tools. Update it t
 ```typescript
 {
   name: "wikipedia_search",
-  description: "Search Wikipedia and return an article summary. Use this when the user wants to look up information about a topic on Wikipedia.",
+  description: "Search Wikipedia and return an article summary.",
   inputSchema: {
     type: "object",
     properties: {

@@ -707,8 +707,7 @@ export function convertCalendar(input: ConvertCalendarInput): ConvertCalendarRes
           `jurisdiction ${JSON.stringify(input.jurisdiction)} is not one this tool knows. ` +
             `Pass one of: ${acceptedJurisdictions().join(", ")}. ` +
             `Matching ignores case and punctuation and accepts common alternates ` +
-            `(e.g. "Great Britain" for England, "Württemberg" for the Protestant German states). ` +
-            `If the record's place is not on that list, omit jurisdiction and decide the regime yourself.`,
+            `(e.g. "Great Britain" for England, "Württemberg" for the Protestant German states).`,
         ],
       };
     }
@@ -809,15 +808,13 @@ export function convertCalendar(input: ConvertCalendarInput): ConvertCalendarRes
           ok: false,
           errors: [
             `doubleDatedYear does not apply to ${month}/${day ?? "??"}: double dating covers Jan 1–Mar 24 only. ` +
-              `On March 25 the Old-Style year increments, so the Old-Style and New-Style years agree from that date onward. ` +
-              `A slash written outside the window is anomalous — check where the year turns over in the surrounding register entries rather than resolving it.`,
+              `On March 25 the Old-Style year increments, so the Old-Style and New-Style years agree from that date onward.`,
           ],
         };
       }
       if (month === 3 && day === undefined) {
         notes.push(
-          "doubleDatedYear: a March date without a day cannot be tested against the March 24 boundary; " +
-            "if the record reads March 25 or later the slash is anomalous and the year should not be resolved",
+          "doubleDatedYear: a March date without a day cannot be tested against the March 24 boundary",
         );
       }
     }
@@ -966,23 +963,18 @@ export const convertCalendarSchema = {
   description:
     "Convert a date between historical calendar systems — Old Style→New Style " +
     "year, Julian→Gregorian day offset, Quaker numbered-month resolution, and " +
-    "French Republican→Gregorian conversion. Use when a genealogist asks to " +
-    "convert a date, when a double-dated year (e.g. '1750/1'), a Quaker numbered " +
-    "month, or a French Republican date (Vendémiaire, Brumaire, an VIII) appears, " +
-    "or when a date seems off by a year/days because of a calendar transition.\n" +
+    "French Republican→Gregorian conversion.\n" +
     "\n" +
     "Pass `jurisdiction` whenever the record names a place and the tool identifies " +
     "the regime for you — which calendar was in force, where the civil year began, " +
     "and whether a requested correction applies at all (not used under " +
-    "`frenchRepublican`). You still decide WHICH question to ask: request ONLY the " +
-    "correction(s) the user asked for via `corrections` — the tool does just those, " +
-    "in a fixed order, and never bundles a correction you didn't request. " +
+    "`frenchRepublican`). The tool does only the correction(s) requested via " +
+    "`corrections`, in a fixed order, and never bundles a correction you didn't request. " +
     "`frenchRepublican` is exclusive and cannot be combined with other corrections. " +
     "Pass `date` as structured year/month/day; `month` is the Quaker ordinal when " +
     "you request `quakerMonth`, or a French Republican month name/number (1–13) " +
     "under `frenchRepublican`. Returns the converted date, the rule(s) applied " +
-    "(with the day offset), and notes. It writes nothing — present the original " +
-    "date alongside the conversion.",
+    "(with the day offset), and notes. It writes nothing.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -1010,11 +1002,11 @@ export const convertCalendarSchema = {
       jurisdiction: {
         type: "string",
         description:
-          "The place the record comes from, so the tool can identify which calendar was in force — pass it whenever the record or the request names one. A nationality names one: \"this English date\" is England, \"a Russian record\" is Russia. Leave it out only when nothing says where the record is from. Offline matched lookup, NOT a standardPlace: England, Scotland, France, Sweden, Russia, Greece, Denmark, Holland, Zeeland, Gelderland, Utrecht, Friesland, Groningen, Drenthe, Catholic Europe, Catholic German states, Protestant German states. Case and punctuation are ignored and common alternates are accepted (\"Great Britain\", \"Württemberg\", \"Moscow\" is NOT — pass \"Russia\"). An unrecognized string is an error listing the accepted keys. When supplied, the tool declines a correction the regime says does not apply (an already-Gregorian date, or an Old Style year shift in a place whose year already began 1 January) and says so in notes.",
+          "The place the record comes from, so the tool can identify which calendar was in force — pass it whenever the record or the request names one. Offline matched lookup, NOT a standardPlace: England, Scotland, France, Sweden, Russia, Greece, Denmark, Holland, Zeeland, Gelderland, Utrecht, Friesland, Groningen, Drenthe, Catholic Europe, Catholic German states, Protestant German states. Case and punctuation are ignored and common alternates are accepted (\"Great Britain\", \"Württemberg\", \"Moscow\" is NOT — pass \"Russia\"). An unrecognized string is an error listing the accepted keys. When supplied, the tool declines a correction the regime says does not apply (an already-Gregorian date, or an Old Style year shift in a place whose year already began 1 January) and says so in notes.",
       },
       corrections: {
         type: "object",
-        description: "Which correction(s) to apply — request only what was asked.",
+        description: "Which correction(s) to apply.",
         properties: {
           doubleDatedYear: {
             type: "boolean",

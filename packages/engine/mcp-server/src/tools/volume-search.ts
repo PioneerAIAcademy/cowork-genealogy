@@ -553,8 +553,7 @@ export const volumeSearchSchema = {
     "optional year range. For each volume it returns coverage (places, dates, " +
     "record types), how much of the volume is indexed for record_search " +
     "(recordSearchablePercent), and whether it is full-text searchable " +
-    "(fulltextSearchable). Use the returned imageGroupNumber with image_search to " +
-    "list the volume's images, or with fulltext_search to search its text. " +
+    "(fulltextSearchable). " +
     "Each coverage row lists every place (`places`) that shares its date range and " +
     "record type. " +
     "Results are paginated, 50 volumes a page by default and 10 with summary — " +
@@ -565,8 +564,7 @@ export const volumeSearchSchema = {
     "starting from the first page, to see them all. " +
     "Optionally narrow to record-type groups with recordTypeGroups. " +
     "Set omitSearchable to drop already-searchable volumes from results into " +
-    "one-line entries in searchableOmitted, so a browse-planning caller is not " +
-    "shown volumes it would only decline. " +
+    "one-line entries in searchableOmitted. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -619,7 +617,7 @@ export const volumeSearchSchema = {
       summary: {
         type: "boolean",
         description:
-          "Set true on a place survey to also get `summary`: every matching volume " +
+          "Set true to also get `summary`: every matching volume " +
           "(not just this page) counted by record-type group, with how many are " +
           "browse-only and how many full-text-only, plus an untyped bucket. A volume " +
           "counts in every group its " +
@@ -634,11 +632,8 @@ export const volumeSearchSchema = {
           "least 50% recordSearchablePercent out of results, replacing each with " +
           "a one-line entry in searchableOmitted: " +
           "`<indexed|full-text> | <recordType> | <dateRange> | <places>`. Runs on " +
-          "this page only, so results can be empty while nextPageToken is set — " +
-          "check both results and searchableOmitted, and page again, before " +
-          "concluding nothing was found. totalResults is unaffected. Use when " +
-          "the goal is to find a volume worth browsing image by image, not one " +
-          "already reachable by record_search or fulltext_search.",
+          "this page only, so results can be empty while nextPageToken is set. " +
+          "totalResults is unaffected.",
       },
     },
     required: ["standardPlace"],

@@ -78,8 +78,7 @@ export const populationToolSchema = {
         type: "string",
         description:
           'The standard place name (the `standardPlace` field from place_search, ' +
-          'e.g. "Nigeria" or "Schuylkill, Pennsylvania, United States"). ' +
-          "Call place_search first to get this name.",
+          'e.g. "Nigeria" or "Schuylkill, Pennsylvania, United States").',
       },
       year: {
         type: "number",

@@ -88,8 +88,7 @@ export const imageIndexSchema = {
     "with `offset` set to its `index`. `hydrationTimedOut`: the call ran out of " +
     "time. `rateLimited`: FamilySearch is rate-limiting, so wait a minute before " +
     "calling again with `nextOffset`. `listTruncated`: FamilySearch's list was " +
-    "paged and only its first part is here. Use record_read on a personaArk for " +
-    "the full record.",
+    "paged and only its first part is here.",
   inputSchema: {
     type: "object",
     properties: {
@@ -278,7 +277,7 @@ async function readList(
     if (res.status === 403) {
       throw new Error(
         `FamilySearch refused the record list for image ${image.ark} (403): its records ` +
-          "are restricted. Tell the user they cannot be listed here.",
+          "are restricted.",
       );
     }
     if (res.status === 404) {

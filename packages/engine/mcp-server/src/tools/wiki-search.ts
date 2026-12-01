@@ -138,7 +138,7 @@ export async function wikiSearch(
 export const wikiSearchSchema = {
   name: "wiki_search",
   description:
-    "Search the FamilySearch Wiki for genealogy guidance. Use this when the user asks how to find records (birth, marriage, death, census, immigration, military, church), how to research ancestors from a specific country or region, or how to use FamilySearch resources. Returns up to 20 matching wiki sections, most relevant first, as references: page_title, section_heading and source_url. Pass includeText: true to also get each section's text as chunk_text. With includeText the answer is capped at 24,000 characters: a section whose text repeats an earlier one carries same_text_as (the 0-based position of that earlier result) instead, and the lowest-placed results that do not fit come back as references without chunk_text.",
+    "Search the FamilySearch Wiki for genealogy guidance. Returns up to 20 matching wiki sections, most relevant first, as references: page_title, section_heading and source_url. Pass includeText: true to also get each section's text as chunk_text. With includeText the answer is capped at 24,000 characters: a section whose text repeats an earlier one carries same_text_as (the 0-based position of that earlier result) instead, and the lowest-placed results that do not fit come back as references without chunk_text.",
   inputSchema: {
     type: "object" as const,
     properties: {
