@@ -793,7 +793,29 @@
       "superseded_by": null
     }
   ],
-  "conflicts": [],
+  "conflicts": [
+    {
+      "id": "c_001",
+      "conflict_type": "identity",
+      "description": "The original Ashton-under-Lyne baptism register dates John's baptism to 25 September 1832 (a_014; the index a_001 agrees). The family tree gave the christening as 25 September 1833 and gives his birth as 24 July 1833 in Preston, ten months after that baptism.",
+      "disputed_attribute": null,
+      "identity_question": "Is the John Richardson baptised at Ashton-under-Lyne on 25 September 1832 the subject LR9N-VGQ, whose tree birth date is 24 July 1833?",
+      "competing_assertion_ids": [
+        "a_014",
+        "a_001"
+      ],
+      "independence_analysis": "The index entry (a_001) derives from the register page read in a_014, so the two are one witness. The tree's 1833 christening and its 24 July 1833 birth cite no record at all.",
+      "weighing_analysis": "An original register entry made by the officiating curate on the day outweighs an unsourced tree date. The tree's christening matched the register in day, month and church and differed only in the year, the mark of a copying slip. The parents' names, the father's mark and the 1826 marriage all fit the subject.",
+      "preferred_assertion_id": "a_014",
+      "resolution_kind": "competitor",
+      "resolved_value": null,
+      "resolution_rationale": "Same person. The baptism was on 25 September 1832, as the original register (src_004) reads, and the tree's christening year has been corrected to 1832. The tree's birth date of 24 July 1833 has no source and cannot follow the baptism; it is most likely 24 July 1832 and stays unverified. It does not bear on who the parents were.",
+      "status": "resolved",
+      "blocks_question_ids": [
+        "q_001"
+      ]
+    }
+  ],
   "hypotheses": [],
   "timelines": [],
   "proof_summaries": [],

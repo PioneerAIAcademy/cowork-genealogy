@@ -308,7 +308,10 @@ def compute_production_counts(
     test_slug: str | None = None,
 ) -> dict[str, Any]:
     """Relay fidelity on a REAL route: a subagent's return against what the
-    main thread said afterwards.
+    main thread said after it, up to the end of its turn (a non-step run is one
+    turn, so there the end of the run). Also link survival: how many of a
+    `search-external-sites` return's URLs after its final rule the turn's
+    main-thread text shows, compared whole.
 
     Reports its own denominators. Every way this can come back empty also
     produces a cheerful zero -- no logs, no `Agent` calls, every log below
@@ -338,6 +341,13 @@ def compute_production_counts(
         "exact": 0,
         "normalized": 0,
         "dropped": 0,
+        "logs_no_turn_marker": 0,
+        "logs_turns_mismatch": 0,
+        "link_returns": 0,
+        "link_returns_no_url": 0,
+        "links_total": 0,
+        "links_survived": 0,
+        "links_outside_tail": 0,
     }
     # `is_result_json` is the repo's own predicate for this (e2e/runlog_selection),
     # used by every other e2e reader. Re-deriving it is how the first cut of this
@@ -379,34 +389,67 @@ def compute_production_counts(
         # ABSENCE of `thread`: the nine harness/blocked append sites carry no
         # message and so no tag, and treating untagged as main would fold a
         # subagent's own words into the relay it is being compared against.
-        narration = [
-            n
-            for n in (data.get("narration") or [])
-            if n.get("kind") == "assistant" and n.get("thread") == "main"
-        ]
-        if not any((n.get("text") or "").strip() for n in narration):
+        #
+        # In a step-mode run (one with `usage.per_turn` rows) each entry carries
+        # its TURN: the number of session-start harness entries before it in list
+        # order. The orchestrator writes one per `system:init`, which a step-mode
+        # run emits once per turn (as many as `per_turn` rows on every committed
+        # v8+ log, 2026-11-30). List order, not `tool_calls_before`: a turn's
+        # closing text and the next turn's session start share it. A non-step run
+        # is one turn, the whole run: an init there is a stall resume or a
+        # re-init, not a turn the researcher saw end.
+        per_turn = (data.get("usage") or {}).get("per_turn")
+        step = isinstance(per_turn, list) and bool(per_turn)
+        turns = 0
+        narration: list[tuple[int, dict[str, Any]]] = []
+        starts: list[int] = []
+        for n in data.get("narration") or []:
+            if _is_session_start(n):
+                turns += 1
+                starts.append(_tcb(n))
+            elif n.get("kind") == "assistant" and n.get("thread") == "main":
+                narration.append((turns if step else 0, n))
+        if not any((n.get("text") or "").strip() for _, n in narration):
             out["logs_no_narration"] += 1
+        if not starts:
+            out["logs_no_turn_marker"] += 1
+        if step and len(per_turn) != len(starts):
+            # A CLI that stopped emitting one init per turn would merge or split
+            # turns here silently; say so instead.
+            out["logs_turns_mismatch"] += 1
+        turn_starts = starts if step else []
 
         # Positioned, not pooled. Only prose emitted AFTER this Agent call and
-        # before the next one can be a relay OF it. `tool_calls_before` is a
+        # before its turn ends can be a relay OF it. `tool_calls_before` is a
         # COUNT: N means the entry sits between tool_calls[N-1] and
-        # tool_calls[N] (e2e-test-spec.md). Pooling the whole run's narration
-        # credits call #7 with words said before call #1, and credits a dropped
-        # second return whenever an earlier call of the same agent type was
-        # relayed faithfully — measured at 100% verbatim on a two-call log whose
-        # true rate is 50%. That is over-credit in the same direction as
-        # crediting a subagent's own words, which the `thread` tag exists to stop.
+        # tool_calls[N] (e2e-test-spec.md), so a session start at N opens the
+        # turn of call N. Pooling the whole run's narration credits call #7 with
+        # words said before call #1 — measured at 100% verbatim on a two-call log
+        # whose true rate is 50%. Ending the window at the next Agent call instead
+        # scored a parallel batch, relayed once after its last return, as every
+        # call but the last unrelayed (19 of 25 on three runs that per-turn
+        # scoring puts at 42 of 49).
         calls = data.get("tool_calls") or []
         agent_idx = [i for i, c in enumerate(calls) if _is_agent_call(c.get("tool"))]
-        for nth, idx in enumerate(agent_idx):
+        #
+        # One relay credits one call. The windows of a turn's calls all end at the
+        # turn's end, so a later call's window lies inside an earlier one's, and a
+        # dropped call would be credited by a later call's relay of the same tail.
+        # So calls are scored latest first, and each claims one occurrence of its
+        # tail that no later call of the turn has claimed.
+        call_turn = {idx: sum(1 for s in turn_starts if s <= idx) for idx in agent_idx}
+        claimed_exact: dict[tuple[int, str], int] = {}
+        claimed_norm: dict[tuple[int, str], int] = {}
+        claimed_links: dict[tuple[int, str], int] = {}
+        for idx in reversed(agent_idx):
             call = calls[idx]
             out["agent_calls"] += 1
-            nxt = agent_idx[nth + 1] if nth + 1 < len(agent_idx) else len(calls)
             relay = " ".join(
                 n.get("text") or ""
-                for n in narration
-                if idx < (n.get("tool_calls_before") or 0) <= nxt
+                for turn, n in narration
+                if turn == call_turn[idx] and _tcb(n) > idx
             )
+            _count_links(out, call, relay, call_turn[idx], claimed_links)
 
             # FIRST, as the unit arm does: an errored spawn's text is the
             # harness's own denial, not the agent's. Charging the relay for a
@@ -454,14 +497,99 @@ def compute_production_counts(
                 out["no_main_narration_for_call"] += 1
                 continue
             out["eligible"] += 1
-            if tail.strip() in relay:
+            exact_key = (call_turn[idx], tail.strip())
+            norm_key = (call_turn[idx], normalize(tail))
+            # Every exact occurrence is a normalized one too, so a free normalized
+            # occurrence gates both: two tails that differ only in markdown share it.
+            norm_free = normalize(relay).count(norm_key[1]) > claimed_norm.get(norm_key, 0)
+            if norm_free and relay.count(exact_key[1]) > claimed_exact.get(exact_key, 0):
+                claimed_exact[exact_key] = claimed_exact.get(exact_key, 0) + 1
+                claimed_norm[norm_key] = claimed_norm.get(norm_key, 0) + 1
                 out["exact"] += 1
                 out["normalized"] += 1
-            elif normalize(tail) in normalize(relay):
+            elif norm_free:
+                claimed_norm[norm_key] = claimed_norm.get(norm_key, 0) + 1
                 out["normalized"] += 1
             else:
                 out["dropped"] += 1
     return out
+
+
+SESSION_START_PREFIX = "genealogy MCP server at session start"
+
+
+def _is_session_start(entry: Any) -> bool:
+    """The harness entry `e2e/orchestrator.py` appends at every `system:init`."""
+    return (
+        isinstance(entry, dict)
+        and entry.get("kind") == "harness"
+        and str(entry.get("text") or "").startswith(SESSION_START_PREFIX)
+    )
+
+
+def _tcb(entry: dict[str, Any]) -> int:
+    value = entry.get("tool_calls_before")
+    return value if isinstance(value, int) else 0
+
+
+LINK_AGENT = "search-external-sites"
+# A URL in prose: stops at whitespace, an angle or square bracket, a backtick or a
+# double quote; `_url_key` drops what ends it in prose. Restated from the host's
+# matcher (`apps/server/app/agent/continue_policy.py`, `_SHOWN_URL` and
+# `_shown_url_key`), which the harness cannot import.
+_URL = re.compile(r"https?://[^\s<>\[\]`\"]+", re.I)
+
+
+def _url_key(url: str) -> str:
+    """An HTML-escaped `&amp;` read as `&` (the chat renders it so), the scheme
+    lower-cased, and trailing sentence punctuation, a closing quote or `*`, and a
+    `)` the URL never opened, dropped. Nothing decoded: `%26` and `&` stay apart."""
+    url = url.replace("&amp;", "&")
+    while True:
+        trimmed = url.rstrip(".,;:!?'*")
+        if trimmed.endswith(")") and trimmed.count(")") > trimmed.count("("):
+            trimmed = trimmed[:-1]
+        if trimmed == url:
+            break
+        url = trimmed
+    scheme, sep, rest = url.partition("://")
+    return f"{scheme.lower()}{sep}{rest}"
+
+
+def _url_list(text: str) -> list[str]:
+    return [_url_key(u) for u in _URL.findall(text)]
+
+
+def _count_links(
+    out: dict[str, Any],
+    call: dict[str, Any],
+    relay: str,
+    turn: int,
+    claimed: dict[tuple[int, str], int],
+) -> None:
+    """Link survival for a search-external-sites return: how many of the URLs after
+    its final rule (the researcher's part) the turn's main-thread text shows whole.
+    URLs above the rule are counted, not scored: the relay is not asked to carry them.
+    As with the tails, one URL shown once credits one return of the turn (calls are
+    visited latest first). A turn with no main-thread text after the call shows none
+    of its links, and they count as not shown: that is what this measures."""
+    agent = ((call.get("args") or {}).get("subagent_type") or "").split(":")[-1]
+    if agent != LINK_AGENT or call.get("is_error"):
+        return
+    raw = _agent_return_text(call.get("response_summary"))
+    if raw is None or TRUNCATION_MARKER in raw:
+        return
+    out["link_returns"] += 1
+    scored = set(_url_list(tail_after_final_rule(raw)))
+    if not scored:
+        out["link_returns_no_url"] += 1
+    out["links_outside_tail"] += len(set(_url_list(raw)) - scored)
+    out["links_total"] += len(scored)
+    shown = _url_list(relay)
+    for url in scored:
+        if shown.count(url) > claimed.get((turn, url), 0):
+            claimed[(turn, url)] = claimed.get((turn, url), 0) + 1
+            out["links_survived"] += 1
 
 
 def _is_agent_call(tool: Any) -> bool:
@@ -555,6 +683,8 @@ def format_production_report(c: dict[str, Any]) -> str:
         f"  e2e run logs read             {c['logs_seen']}",
         f"    below schema v{MIN_PRODUCTION_SCHEMA_VERSION} (unscorable)    {c['logs_too_old_schema']}",
         f"    no main-thread narration    {c['logs_no_narration']}",
+        f"    no session start (one turn) {c['logs_no_turn_marker']}",
+        f"    starts != per_turn rows     {c['logs_turns_mismatch']}",
         f"  Agent calls                   {c['agent_calls']}",
         f"    errored spawn               {c['excluded_is_error']}",
         f"    agent declares no summary   {c['excluded_non_conforming']}",
@@ -587,17 +717,35 @@ def format_production_report(c: dict[str, Any]) -> str:
             "  500 chars and a narration with no `thread` tag; scoring either would",
             "  measure this harness rather than the relay.",
         ]
-        return "\n".join(lines)
-    pct = lambda n: f"{100 * n / c['eligible']:.0f}%"  # noqa: E731
-    lines += [
+    else:
+        pct = lambda n: f"{100 * n / c['eligible']:.0f}%"  # noqa: E731
+        lines += [
+            "",
+            "  Of the scored calls (`normalized` INCLUDES `exact`, so these are not",
+            "  a partition and do not sum to 100%):",
+            f"    relayed verbatim            {c['exact']} ({pct(c['exact'])})",
+            f"    survives normalization      {c['normalized']} ({pct(c['normalized'])})",
+            f"    dropped by the relay        {c['dropped']} ({pct(c['dropped'])})",
+        ]
+    return "\n".join(lines + _link_lines(c))
+
+
+def _link_lines(c: dict[str, Any]) -> list[str]:
+    """Link survival, denominators first; no percentage over zero links."""
+    lines = [
         "",
-        "  Of the scored calls (`normalized` INCLUDES `exact`, so these are not",
-        "  a partition and do not sum to 100%):",
-        f"    relayed verbatim            {c['exact']} ({pct(c['exact'])})",
-        f"    survives normalization      {c['normalized']} ({pct(c['normalized'])})",
-        f"    dropped by the relay        {c['dropped']} ({pct(c['dropped'])})",
+        f"  Link survival ({LINK_AGENT}, URLs after the final rule, compared whole)",
+        f"    returns read                {c['link_returns']}",
+        f"      with no URL in the tail   {c['link_returns_no_url']}",
+        f"    URLs above the rule (unscored) {c['links_outside_tail']}",
+        f"    URLs scored                 {c['links_total']}",
     ]
-    return "\n".join(lines)
+    if c["links_total"]:
+        share = f"{100 * c['links_survived'] / c['links_total']:.0f}%"
+        lines.append(f"    shown unchanged that turn   {c['links_survived']} ({share})")
+    else:
+        lines.append("    no URL in any tail, so no link was measured (not a clean result)")
+    return lines
 
 
 def main() -> int:

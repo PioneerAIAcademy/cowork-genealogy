@@ -31,7 +31,10 @@ nothing.
 
 ## 3. Errors
 
-The handler throws; the server returns `{ error }` with `isError: true`.
+The handler throws; the server returns `{ error }` with `isError: true`. A record
+not found in staged results, and a missing staged ref, are routine answers
+(`RoutineAnswer`): a connector caller gets them under an `answer` note with no
+`isError`.
 
 - An empty `recordId`.
 - A `1:2:` record ARK (record_search's `recordArk`, or a tree source's `url`)
@@ -85,6 +88,22 @@ The handler throws; the server returns `{ error }` with `isError: true`.
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only, never staged.
 - **`staged`** / **`stagingError`** — §5.
+- **`inProject`**: the id of the project source that already covers this record,
+  so the agent reads its assertions (`research_query`, `sourceId`) rather than
+  extracting it again. Decided by `citingSources` (`src/utils/in-project.ts`),
+  the function `extraction_append` calls for `already_extracted`: an assertion's
+  `record_id` reduces (`arkToBareId`) to the bare id of `recordId`, or to another
+  persona ARK that a logged `record_read` sidecar lists in the same record
+  (`personaGroups`), so a read of the son finds the census source extracted
+  under the father's ARK. A record matched only through another persona and
+  owning an uncited pending entry (an accepted hint, an earlier read) is not
+  marked, since `extraction_append` extracts it. It matches `record_id`, never
+  `citation_detail.where_within`, which holds a film or page locator whenever the
+  source has one. The logged sidecars are read within `PERSONA_GROUPS_BUDGET_MS`
+  (3 s); past it, a record matches only on its own id. Both read modes carry it,
+  given `projectPath`; absent on a miss. `recordReadMcpTool` adds it after
+  staging. Best-effort: a missing or unreadable research.json marks nothing and
+  the read still returns.
 
 ## 5. Staging
 
@@ -97,6 +116,9 @@ on failure the read still returns, with `staged: null` and `stagingError`.
 
 **The staged document is full.** It is written inside the handler, before the
 answer is compacted, and keeps every source, id and place.
+
+`inProject` (§4) is never staged. A sidecar records what FamilySearch returned,
+and the mark would go stale at the next extraction.
 
 ## 6. The answer
 
@@ -226,3 +248,8 @@ the compiled `compactRecordReadAnswer` on every served answer, after
 `recordId` (never the fixture's `~`-prefixed predicate). The fixtures stay in
 the full shape; the staged sidecar and the `extraction_append` records map stay
 full, as production's do.
+
+It adds `inProject` through the compiled
+`markRecordReadInProject` (`_mark_in_project`), with the call's own
+`projectPath` and `recordId`, so a unit run is marked from the scenario's
+research.json as production would mark it.
