@@ -1298,8 +1298,12 @@ def test_other_identities_may_use_the_edge_check_alone(tmp_path, identity):
 _CRUZ = vf.DEFAULT_FIXTURES_ROOT / "cruz-corona-ancestry"
 
 
-def _cruz_with_subject(tmp_path, subject_ids):
-    """A copy of cruz-corona-ancestry whose starting research names `subject_ids`."""
+def _cruz_with_subject(tmp_path, subject_ids, tree_subject_id=None):
+    """A copy of cruz-corona-ancestry whose starting research names `subject_ids`.
+
+    `tree_subject_id` renames the tree's subject person (`I1`) and every reference
+    to it, so a test can give the tree the id the research names.
+    """
     import shutil
 
     dest = tmp_path / _CRUZ.name
@@ -1308,6 +1312,12 @@ def _cruz_with_subject(tmp_path, subject_ids):
     research = json.loads(research_path.read_text(encoding="utf-8"))
     research["project"]["subject_person_ids"] = subject_ids
     research_path.write_text(json.dumps(research, ensure_ascii=False), encoding="utf-8")
+    if tree_subject_id is not None:
+        tree_path = dest / "starting-tree.gedcomx.json"
+        text = tree_path.read_text(encoding="utf-8")
+        assert '"I1"' in text
+        text = text.replace('"I1"', json.dumps(tree_subject_id)).replace('"I1-', f'"{tree_subject_id}-')
+        tree_path.write_text(text, encoding="utf-8")
     return dest
 
 
@@ -1319,22 +1329,108 @@ def _cruz_with_subject(tmp_path, subject_ids):
         (["I1", "PID-TODO"], ["PID-TODO"]),
         (["Pid-ToDo"], ["Pid-ToDo"]),
         (["PID-TODO", "todo"], ["PID-TODO", "todo"]),
+        (["pid_todo"], ["pid_todo"]),
+        (["TODO2"], ["TODO2"]),
+        (["PIDTODO"], ["PIDTODO"]),
+        (["TODOPID"], ["TODOPID"]),
     ],
-    ids=["planted-back", "lowercase", "second-entry", "mixed-case", "two-entries"],
+    ids=[
+        "planted-back", "lowercase", "second-entry", "mixed-case", "two-entries",
+        "underscore", "digit-after", "no-separator", "marker-first",
+    ],
 )
 def test_lint_fixture_refuses_a_todo_subject(tmp_path, subject_ids, named):
     _, errors = lint_fixture(_cruz_with_subject(tmp_path, subject_ids))
     assert len(errors) == len(named), errors
     for error, sid in zip(errors, named):
-        assert f"names {sid!r}" in error
+        assert f"names {sid!r}, a placeholder" in error
         assert "--subject-id" in error
 
 
-@pytest.mark.parametrize("subject_ids", [["I1"], ["LKFW-9XH"], ["I1", "LKFW-9XH"], []])
-def test_lint_fixture_accepts_a_real_subject(tmp_path, subject_ids):
+@pytest.mark.parametrize(
+    ("subject_ids", "tree_subject_id"),
+    [
+        (["I1"], None),
+        (["LKFW-9XH"], "LKFW-9XH"),
+        (["p-mauro-cruz"], "p-mauro-cruz"),
+        ([], None),
+    ],
+    ids=["tree-id", "familysearch-id", "name-slug", "no-subject"],
+)
+def test_lint_fixture_accepts_a_real_subject(tmp_path, subject_ids, tree_subject_id):
     # Hard errors only: cruz-corona carries one advisory name-overlap suspect.
-    _, errors = lint_fixture(_cruz_with_subject(tmp_path, subject_ids))
+    _, errors = lint_fixture(_cruz_with_subject(tmp_path, subject_ids, tree_subject_id))
     assert errors == []
+
+
+@pytest.mark.parametrize("slug", ["p-ivan-todorov", "p-akira-todo"])
+def test_a_name_slug_holding_todo_is_refused_too(tmp_path, slug):
+    # The cost of the case-insensitive substring rule: no pattern tells the
+    # surname Todo (or Todorov) from the marker, so such a slug is refused even
+    # when the tree holds it. A PID-less subject is named I1. Pinned so that a
+    # change to the rule, in either direction, is a deliberate one.
+    _, errors = lint_fixture(_cruz_with_subject(tmp_path, [slug], tree_subject_id=slug))
+    assert len(errors) == 1 and f"names {slug!r}, a placeholder" in errors[0]
+
+
+def test_lint_fixture_refuses_a_placeholder_the_tree_also_holds(tmp_path):
+    # The shape the ten legacy fixtures had: PID-TODO in both files. The tree
+    # holding the id does not make it a subject.
+    fixture = _cruz_with_subject(tmp_path, ["PID-TODO"], tree_subject_id="PID-TODO")
+    _, errors = lint_fixture(fixture)
+    assert len(errors) == 1, errors
+    assert "names 'PID-TODO', a placeholder" in errors[0]
+
+
+@pytest.mark.parametrize(
+    ("subject_ids", "tree_subject_id", "named"),
+    [
+        (["LKFW-9XH"], None, "LKFW-9XH"),
+        (["I1", "LKFW-9XH"], None, "LKFW-9XH"),
+        (["I1"], "PID-TODO", "I1"),
+    ],
+    ids=["absent-familysearch-id", "second-entry-absent", "half-done-rename"],
+)
+def test_lint_fixture_refuses_a_subject_missing_from_the_tree(tmp_path, subject_ids, tree_subject_id, named):
+    # The run's tree tools fail on a subject id that names no tree person. The
+    # last case is a rename done in the research file and not in the tree.
+    _, errors = lint_fixture(_cruz_with_subject(tmp_path, subject_ids, tree_subject_id))
+    assert len(errors) == 1, errors
+    assert f"names {named!r}, which is not a person in starting-tree.gedcomx.json" in errors[0]
+
+
+@pytest.mark.parametrize(
+    "tree",
+    [None, [], {}, {"persons": None}, {"persons": "I1"}],
+    ids=["null", "list", "empty", "null-persons", "string-persons"],
+)
+def test_subject_check_on_a_malformed_tree_still_refuses_a_placeholder(tree):
+    # With no person list to read, the tree-person half stands down and only the
+    # placeholder is reported.
+    research = {"project": {"subject_person_ids": ["PID-TODO", "I1"]}}
+    errors = vf.subject_person_errors(research, tree)
+    assert len(errors) == 1 and "names 'PID-TODO', a placeholder" in errors[0]
+
+
+def test_subject_check_never_matches_a_non_string_tree_id():
+    # A person entry with no id, a non-dict entry or a numeric id names nobody a
+    # subject id can match: ids are never coerced to text, so neither "None" nor
+    # "7" becomes a tree person.
+    tree = {"persons": [None, 7, {"name": "x"}, {"id": 7}]}
+    research = {"project": {"subject_person_ids": ["None", "7", "PID-TODO"]}}
+    errors = vf.subject_person_errors(research, tree)
+    assert [e.split(",")[0] for e in errors] == [
+        "starting-research.json: project.subject_person_ids names 'None'",
+        "starting-research.json: project.subject_person_ids names '7'",
+        "starting-research.json: project.subject_person_ids names 'PID-TODO'",
+    ]
+    assert "a placeholder" in errors[2] and "not a person in" in errors[0]
+
+
+def test_subject_check_reads_the_tree_persons_it_is_given():
+    tree = {"persons": [{"id": "I1"}, {"id": "I2"}]}
+    research = {"project": {"subject_person_ids": ["I2", "I1"]}}
+    assert vf.subject_person_errors(research, tree) == []
 
 
 @pytest.mark.parametrize(
@@ -1350,9 +1446,9 @@ def test_lint_fixture_accepts_a_real_subject(tmp_path, subject_ids):
     ],
     ids=["no-project", "null-project", "string-project", "null-ids", "string-ids", "odd-entries", "not-a-dict"],
 )
-def test_placeholder_subject_check_never_raises_on_a_malformed_shape(research):
+def test_subject_check_never_raises_on_a_malformed_research_shape(research):
     # The schema check reports the shape; this check only has to survive it.
-    assert vf.placeholder_subject_errors(research) == []
+    assert vf.subject_person_errors(research, {"persons": [{"id": "I1"}]}) == []
 
 
 def test_a_malformed_subject_list_is_reported_by_the_schema_not_this_check(tmp_path):

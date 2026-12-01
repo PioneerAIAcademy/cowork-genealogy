@@ -157,8 +157,11 @@ minimum:
 - `project.id`, `project.objective` (set to the researcher question),
   `project.subject_person_ids`, `project.created`, `project.updated`.
   On a PID-less fixture `subject_person_ids` names the subject's tree id
-  (`I1`), never the `PID-TODO` marker `source_pid` keeps for provenance:
-  `lint_fixture` refuses any entry containing `TODO`, in any case.
+  (`I1`), never the `PID-TODO` marker `source_pid` keeps for provenance.
+  `lint_fixture` and `e2e.author validate` refuse any entry containing `TODO`,
+  in any case, and any entry that names no person in the starting tree. The
+  match cannot tell the surname Todo from the marker, so a slug built from a
+  name such as Todorov is refused too: name a PID-less subject `I1`.
 - `project.status` = `active` (the `project_status` enum is
   `active` / `paused` / `completed` — there is no `in_progress`)
 - `researcher_profile.experience_level`, `researcher_profile.subscriptions`,

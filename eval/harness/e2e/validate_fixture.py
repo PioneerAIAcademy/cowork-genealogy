@@ -38,7 +38,8 @@ Three gates, in order:
    `"hint": null` — which is what `make matcher-accuracy` scores
    (issue #3553). The starting research may not name a placeholder subject:
    a `project.subject_person_ids` entry containing "TODO", in any case, is an
-   error (`placeholder_subject_errors`, issue #4910).
+   error, and so is one naming no person in the starting tree
+   (`subject_person_errors`, issue #4910).
 3. **Stripping completeness** (warn-only), described below.
 
 The crux invariant of an e2e fixture: every entry in
@@ -1093,30 +1094,55 @@ def record_hint_tree_errors(fixture_dir: Path) -> list[str]:
     ]
 
 
-def placeholder_subject_errors(research: Any) -> list[str]:
-    """Hard-error check: no `project.subject_person_ids` entry holds a placeholder.
+def subject_person_errors(research: Any, tree: Any) -> list[str]:
+    """Hard-error check: each `project.subject_person_ids` entry names a real subject.
 
-    In production a project's subject is a real FamilySearch id or nothing, so a
-    subject id containing "TODO" only exists in a fixture, and a run that reads
-    one may refuse to start (issue #4910). A PID-less fixture keeps `PID-TODO` in
-    `fixture.json`'s `source_pid`, which is provenance only, and names the
-    subject's tree id (`I1`) here. Matched case-insensitively anywhere in the
-    entry; a real FamilySearch id cannot match, its alphabet having no vowels.
-    A malformed shape returns nothing: the schema check reports it.
+    A placeholder is an error: in production a project's subject is a real
+    FamilySearch id or nothing, so a subject id containing "TODO" only exists in a
+    fixture, and a run that reads one may refuse to start (issue #4910). A PID-less
+    fixture keeps `PID-TODO` in `fixture.json`'s `source_pid`, which is provenance
+    only, and names the subject's tree id (`I1`) here. Matched case-insensitively
+    anywhere in the entry, so `PIDTODO` is caught too. No pattern tells the
+    surname Todo from the marker, so a subject slug built from a name holding
+    "todo" (`p-ivan-todorov`) is refused as well: name a PID-less subject `I1`, as
+    the authoring skill says. A real FamilySearch id cannot match, its alphabet
+    having no vowels. It is an error even when the tree holds a person with that id.
+
+    Any other entry must name a person in the starting tree: the engine requires
+    every subject id to be a tree person, so a typo'd id lints clean otherwise and
+    fails the run's tree tools mid-run. `e2e.author validate` runs this same check.
+    A malformed research shape returns nothing (the schema check reports it), and a
+    malformed tree skips the tree-person half.
     """
     project = research.get("project") if isinstance(research, dict) else None
     ids = project.get("subject_person_ids") if isinstance(project, dict) else None
     if not isinstance(ids, list):
         return []
-    return [
-        f"starting-research.json: project.subject_person_ids names {sid!r}, a placeholder: "
-        f"a project's subject is a real FamilySearch id or a tree person id, never a TODO "
-        f"marker. Name the subject's tree id (e.g. `I1`) and rename that person in "
-        f"starting-tree.gedcomx.json to match, as `author scaffold --subject-id I1` writes a "
-        f"PID-less fixture; `source_pid` keeps the PID-TODO provenance marker."
-        for sid in ids
-        if isinstance(sid, str) and "todo" in sid.casefold()
-    ]
+    persons = tree.get("persons") if isinstance(tree, dict) else None
+    tree_ids = (
+        {p.get("id") for p in persons if isinstance(p, dict)}
+        if isinstance(persons, list)
+        else None
+    )
+    errors: list[str] = []
+    for sid in ids:
+        if not isinstance(sid, str):
+            continue
+        if "todo" in sid.casefold():
+            errors.append(
+                f"starting-research.json: project.subject_person_ids names {sid!r}, a placeholder: "
+                f"a project's subject is a real FamilySearch id or a tree person id, never a TODO "
+                f"marker. Name the subject's tree id (e.g. `I1`) and rename that person in "
+                f"starting-tree.gedcomx.json to match, as `author scaffold --subject-id I1` writes a "
+                f"PID-less fixture; `source_pid` keeps the PID-TODO provenance marker."
+            )
+        elif tree_ids is not None and sid not in tree_ids:
+            errors.append(
+                f"starting-research.json: project.subject_person_ids names {sid!r}, which is not a "
+                f"person in starting-tree.gedcomx.json: the run's tree tools would fail on it. On a "
+                f"PID-less fixture, pass `author scaffold --subject-id <tree-id>`."
+            )
+    return errors
 
 
 def lint_fixture(fixture_dir: Path) -> tuple[list[Suspect], list[str]]:
@@ -1127,8 +1153,8 @@ def lint_fixture(fixture_dir: Path) -> tuple[list[Suspect], list[str]]:
     duplicate ids, living persons, ancestry cycles), or a `finding_shape_errors` failure (an
     unrecognized finding field, an out-of-enum `type`/`polarity`, a duplicate
     finding id), a record-hint fixture whose two trees differ or whose
-    unstripped tree is missing (`record_hint_tree_errors`), or a placeholder
-    subject id (`placeholder_subject_errors`) — that should fail
+    unstripped tree is missing (`record_hint_tree_errors`), or a subject id that
+    is a placeholder or names no tree person (`subject_person_errors`) — that should fail
     the run with exit 2; suspects are
     warn-only. `e2e.author validate` reaches the same schema check through
     the same `harness.schema_validator` module, so a fixture cannot pass one
@@ -1187,7 +1213,7 @@ def lint_fixture(fixture_dir: Path) -> tuple[list[Suspect], list[str]]:
             errors.append(f"starting-research.json did not parse: {e}")
         else:
             errors += [f"starting-research.json: {e}" for e in validate_research_json(research)]
-            errors += placeholder_subject_errors(research)
+            errors += subject_person_errors(research, tree)
     errors += wrong_person_record_errors(fixture_dir, expected)
 
     if errors:
