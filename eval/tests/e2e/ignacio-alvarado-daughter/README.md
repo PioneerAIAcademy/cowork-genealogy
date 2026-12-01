@@ -12,14 +12,37 @@ all committed e2e fixtures to be about deceased persons.) No vital dates recorde
 
 **Nothing.** This is a *record-hint* fixture, a different genre from the
 strip-based fixtures: the expected answer never appeared in the
-FamilySearch tree. The starting tree is the live snapshot as-is
-(captured 2026-09-07, PID `K21K-P1C` with relatives). Nothing was
+FamilySearch tree. The starting tree is the live snapshot (captured
+2026-09-07, PID `K21K-P1C` with relatives), corrected by hand where the
+records show it wrong (see "Corrected by hand" below). Nothing was
 stripped (`"genre": "record-hint"` in `fixture.json`):
-`starting-tree.gedcomx.json` is the snapshot as-is (written by
-`strip --none`), and `unstripped-tree.gedcomx.json` is committed
-identical to it so `snapshot --check` can audit upstream drift.
-`validate` enforces the equality and skips the presence mirror
-(the record-hint genre in `docs/specs/e2e-test-spec.md`).
+`starting-tree.gedcomx.json` is the snapshot written by `strip --none`
+with the hand corrections applied, and `unstripped-tree.gedcomx.json` is
+committed identical to it. `validate` enforces the equality and skips the
+presence mirror (the record-hint genre in `docs/specs/e2e-test-spec.md`).
+Because of the hand corrections, `snapshot --check` reports drift for
+this fixture.
+
+## Corrected by hand
+
+Made 2026-11-30 (issue #4899), identically in both tree files. Both
+corrections rest on the proof in "Notes for reviewers" below.
+
+- **Removed `K21K-P18` ("Teodora Durán")**, with its Couple to Ignacio
+  `K21K-P1C` (R2) and its ParentChild to María Rosa `K21K-P1H` (R4). She is
+  a duplicate of Teodosia `K4JL-NPF`, created from one indexer's misreading
+  of the 1889 christening image, which reads Teodosia. She carried no
+  sources. No mother was written in for María Rosa in her place: nothing
+  attached in the starting tree (it has no sources at all) attests one, so
+  María Rosa now has her father only.
+- **Removed the 1876 birth year from Teodosia `K4JL-NPF`.** It is unsourced
+  and impossible: it would make her no more than three when Angela was
+  baptized on 27 Mar 1879. No corrected year was written in, since nothing
+  attached attests one. The birth fact's place, San José, is unsourced too
+  but nothing contradicts it, so it was left in as unsettled.
+
+The `researcher_question` names Teodosia Durán, which the records support,
+so it is unchanged.
 
 ## Expected difficulty
 
@@ -63,7 +86,8 @@ they agree exactly, and together they fix her birth in the week of 21–27 March
 1879. She is the only Angela among the couple's children.
 
 **The two Duráns are one woman, and the second name is an indexing error.** The
-starting tree carries `K4JL-NPF` (Teodosia Duran, b. 1876) and `K21K-P18`
+live tree (and the snapshot, before the hand correction) carries `K4JL-NPF`
+(Teodosia Duran, b. 1876) and `K21K-P18`
 (Teodora Durán, no dates). `K21K-P1H`'s christening of 5 Jun 1889 is indexed
 twice off one image (`ark:/61903/3:1:S3HT-69BQ-SRL`), and the two indexings
 disagree: `ark:/61903/1:1:NQV5-DPB` transcribes the mother as Teodora (persona
@@ -83,7 +107,7 @@ committed run log for this fixture, so nothing in the corpus can settle it
 either.
 
 Two further arguments point the same way and do not depend on the spelling. The
-tree's unsourced 1876 birth year for her is impossible: it would put her at no
+live tree's unsourced 1876 birth year for her is impossible: it would put her at no
 more than three when she bore Angela, baptized 27 Mar 1879, which is the record
 this fixture's own finding rests on. And `GPH8-7RX` is a Couple with
 `K4JL-NPF` — the identical wife PID `K21K-P1C` is married to — which is the
@@ -98,15 +122,15 @@ Two cautions for whoever reads this next. Both PIDs carry **zero attached
 sources**, confirmed live on 2026-09-16 and matching the committed snapshot, so
 no provenance chain can be traced from either tree person back to an indexing.
 And none of the three arks in this paragraph was ever retrieved through a tool:
-they appear in no tool call in any committed run log for this fixture, unlike
-the three arks carrying `f1`, which are all attested in
-`run-2026-09-10_14-16-30.json`.
+they appear in no tool call in any run log ever committed for this fixture,
+unlike the three arks carrying `f1`, which are all attested in
+`run-2026-09-10_14-16-30.json` (a run on the old tree, deleted under issue
+#4899; git history keeps it).
 
-**The duplicate was deliberately not merged on familysearch.org**, and issue
-#2513 closed Not planned rather than doing it: this product reads FamilySearch
-and never writes to it, merging would redirect one PID and make
-`snapshot --check` report DRIFT for this fixture permanently, and the ambiguity
-is part of what the fixture measures.
+**The duplicate was not merged on familysearch.org**, and issue #2513 closed
+Not planned rather than doing it: this product reads FamilySearch and never
+writes to it. It was removed from this fixture's starting tree by hand
+instead (see "Corrected by hand" above).
 
 **The father-identity question, and why it does not weaken the match.** The
 hint's father persona (`ark:/61903/1:1:NQ5N-RXV`) matches four tree persons,
@@ -128,9 +152,10 @@ as Teodosia/Teodora above, and the same caution applies: the image decides, not
 the index. The link that actually carries weight runs through the tree's own child rather than the
 empty father persona: `NQV5-DP1`, the father on María Rosa's 5 Jun 1889 entry,
 matches `K21K-P1C` at 0.9999994, and María Rosa is `K21K-P1H`. None of these
-duplicates were merged, for the same snapshot reason as the Durán pair.
+duplicates were merged on familysearch.org, for the same reason as the Durán
+pair; only `K21K-P1C` is in the starting tree.
 
-**The tree's 1876 birth year for her is impossible** and does not need the
+**The live tree's 1876 birth year for her is impossible** and does not need the
 duplicate to fall. The disproof is the record this finding rests on: a woman
 born in 1876 is no more than three when she bears Angela, baptized 27 Mar 1879.
 That instance is not a probable identification — it is the finding's own
@@ -140,7 +165,7 @@ woman born in 1876 is four at the first of those burials. An earlier run of
 baptisms at San Vicente Ferrer, 1870–1879, is very probably the same couple —
 same distinctive "de las Piedades" naming, and the parishes do not overlap in
 time — but the refutation holds on the El Carmen records alone. Every date in
-the starting tree is unsourced: `sources: []` at the top level and zero
+the snapshot was unsourced: `sources: []` at the top level and zero
 attached sources on all five persons, re-confirmed against the live tree at
 adjudication time.
 
@@ -201,3 +226,9 @@ record's own spelling of the mother's name and stays answerable.
   sweep remains unverified. Both PIDs carry zero attached sources. The upstream
   merge was declined: this product never writes to FamilySearch, and merging
   would put this fixture in permanent `snapshot --check` DRIFT.
+- **2026-11-30** — starting tree corrected by hand (issue #4899): removed the
+  duplicate `K21K-P18` with its Couple (R2) and ParentChild (R4), and removed
+  Teodosia `K4JL-NPF`'s impossible 1876 birth year, in both tree files.
+  A research fixture's starting tree carries no content its records show to be
+  wrong. `f1`'s `mother` detail no longer describes the duplicate or the 1876
+  year. The run graded on the old tree (`run-2026-09-10_14-16-30`) was deleted.

@@ -708,7 +708,9 @@ annotations, which key on `(test_id, dimension_source, dimension_name)`.
 > dispatcher fidelity rather than a statement about production.
 > `make e2e-relay-fidelity` is the production counterpart, over the committed
 > e2e corpus: it scores a subagent's full return against main-thread narration
-> on a real route. A run log below `harness_schema_version` 8 is reported
+> on a real route, from that call to the end of its turn (a non-step run is one
+> turn), and reports how many of a `search-external-sites` return's links reach
+> that turn's text unchanged. A run log below `harness_schema_version` 8 is reported
 > **unscorable rather than clean** — such a log records the return cut at 500
 > characters and a narration with no `thread` tag, so scoring it would read
 > this harness's own truncation, and a subagent's own words, as the relay's
@@ -1893,7 +1895,7 @@ So in a *committed* run log `flaky` fires only on a fail-retried test (below), a
 
 Why three: a test passing at rate q survives its retries with probability q³. A healthy test (97.5%) clears them 93% of the time; a test a PR knocked to 50% gets through 12.5% of the time. Three is also the most for which the modal aggregate means "every retry passed" — with a fourth, `(fail, pass, pass, pass, fail)` would aggregate to `pass`.
 
-**Over time, `make eval-health` estimates the rate, optimistically.** Rule 6 keeps out every log in which a test failed its retries, so committed first runs understate a flaky test's fail rate. It reads each test's **first** run (retries happen only after a fail, so counting them would skew the rate) across the suite's last 20 committed logs, and lists a test when its first-run fails would happen less than 10% of the time at a 95% pass rate — 2 fails for 5–10 logs, 3 for 11–20. It also lists tests that are `partial` in at least half their first runs. It is not a gate: each test it lists gets its own issue.
+**Over time, `make eval-health` estimates the rate, optimistically.** Rule 6 keeps out every log in which a test failed its retries, so committed first runs understate a flaky test's fail rate. It reads each test's **first** run (retries happen only after a fail, so counting them would skew the rate) across the suite's last 20 committed logs, and lists a test when its first-run fails would happen less than 10% of the time at a 95% pass rate — 2 fails for 5–10 logs, 3 for 11–20. It also lists tests that are `partial` in at least half their first runs. Each first run is scored with its log's `.ann.json` corrections where the judge scores decide the outcome — a single run, validators not failed, `dimensions_gate_outcome` true, the skill activated, and the lowest raw score equal to the stored outcome — and keeps its stored outcome everywhere else. A test is listed only when its newest first run is also non-pass; otherwise it is shown under PASSED ON THE NEWEST LOG. A snapshot or model filter was measured instead (2026-11-26): under keep-5 retention the newest skill or agent body matches only its own log in 26 of 33 suites, and the model set changed inside the window in 30 of 33, so either would leave no test at 5 logs. It is not a gate: each test it lists gets its own issue.
 
 ### Stability floor — ruled out
 

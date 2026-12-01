@@ -562,9 +562,9 @@ agents.**
 | Surface | Honored where | Today |
 |---|---|---|
 | **Main thread** `model` + `effort` | hosted alpha and beta, both harnesses — not Cowork | `packages/engine/plugin/main-thread.json`: `claude-sonnet-4-6` at `medium`. Read by `apps/server/app/agent/main_thread.py` (the alpha's runner and control plane, the beta worker) and `eval/harness/harness/main_thread.py` (both harnesses), and passed as `ClaudeAgentOptions(model=, effort=)`, the `--model` / `--effort` flags. Nothing else sets either: no `fly.toml` key, no environment variable, no per-project model. The control-plane image copies the file (`deploy/Dockerfile`); the Cowork zip leaves it out |
-| **Agent `model:`** | Cowork, hosted, both harnesses | every agent names one (`tests/packaging/agent-model-effort.test.ts`). `tree-survey`, `where-else-to-search`, `init-project`, `evaluate-search-results`, `proof-conclusion`, `historical-context` → `claude-sonnet-5-5`; `research-plan`, `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `survey-surname`, `search-images`, `translation`, `search-hints`, `hypothesis-tracking`, `citation`, `timeline`, `record-structurer`, `conflict-resolution`, `search-full-text`, `check-warnings`, `question-selection`, `source-evaluation`, `person-evidence`, `search-external-sites`, `convert-dates`, `tree-edit`, `research-exhaustiveness`, `locality-guide`, `search-records`, `gps-mentor` → `claude-haiku-5-5` |
+| **Agent `model:`** | Cowork, hosted, both harnesses | every agent names one (`tests/packaging/agent-model-effort.test.ts`). `tree-survey`, `where-else-to-search`, `init-project`, `evaluate-search-results`, `historical-context` → `claude-sonnet-5-5`; `research-plan`, `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `survey-surname`, `search-images`, `translation`, `search-hints`, `hypothesis-tracking`, `citation`, `timeline`, `record-structurer`, `conflict-resolution`, `search-full-text`, `check-warnings`, `question-selection`, `source-evaluation`, `person-evidence`, `search-external-sites`, `convert-dates`, `tree-edit`, `research-exhaustiveness`, `locality-guide`, `search-records`, `gps-mentor`, `proof-conclusion` → `claude-haiku-5-5` |
 | **Skill `model:` / `effort:`** | nowhere | a skill cannot set either, and none declares one |
-| **Agent `effort:`** | Cowork, hosted, both harnesses — Cowork and Claude Code verified live 2026-08-25 | every agent names one. `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `tree-survey`, `init-project`, `where-else-to-search`, `translation`, `tree-edit`, `hypothesis-tracking`, `search-external-sites`, `timeline`, `record-structurer`, `conflict-resolution`, `convert-dates`, `check-warnings`, `evaluate-search-results`, `locality-guide`, `research-plan`, `search-records`, `source-evaluation`, `person-evidence`, `search-full-text`, `search-hints`, `research-exhaustiveness`, `question-selection`, `survey-surname`, `gps-mentor` → `low`; `search-images`, `citation`, `proof-conclusion` → `medium`; every other agent → `high`. It outranks the session's `--effort` and a `.claude/settings.json` `effortLevel` (CLI 2.1.308, `apps/server/dev/probe_effort_capture.py`, 2026-11-03) |
+| **Agent `effort:`** | Cowork, hosted, both harnesses — Cowork and Claude Code verified live 2026-08-25 | every agent names one. `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `tree-survey`, `init-project`, `where-else-to-search`, `translation`, `tree-edit`, `hypothesis-tracking`, `search-external-sites`, `timeline`, `record-structurer`, `conflict-resolution`, `convert-dates`, `check-warnings`, `evaluate-search-results`, `locality-guide`, `research-plan`, `search-records`, `source-evaluation`, `person-evidence`, `search-full-text`, `search-hints`, `research-exhaustiveness`, `question-selection`, `survey-surname`, `gps-mentor`, `proof-conclusion` → `low`; `search-images`, `citation` → `medium`; every other agent → `high`. It outranks the session's `--effort` and a `.claude/settings.json` `effortLevel` (CLI 2.1.308, `apps/server/dev/probe_effort_capture.py`, 2026-11-03) |
 | **Per-spawn effort** (CLI 2.1.294+) | the `Agent` call's own `effort` field, which outranks the agent's `effort:` | nothing sets it, and the model set it on none of ~7,000 recorded spawns (committed e2e and unit run logs, and medium and low runs, 2026-11-03). The alpha logs a per-turn count of spawns that carry one; `api_calls.effort` records each request's `output_config.effort`, and `make alpha-costs` splits the by-agent table on it |
 
 > **A skill cannot set its model or effort.** To route a step to a different
@@ -708,6 +708,11 @@ Architecturally:
   rejected, is the only such tool today. A connector caller is the one exception to
   the mark: its copy of a refusal carries a `refused` note and no `isError`
   (`connectorToolResult`), because a chat host draws `isError` as a red error box.
+  The same holds for a routine answer a tool *raises*: throw `RoutineAnswer`
+  (`src/tool-result.ts`) when the tool answered about its input or subject (no
+  page found, a cap reached), and a plain `Error` when it could not answer (a
+  timeout, an unreachable service, an ended session); a connector caller gets
+  the first under an `answer` note, and every surface keeps `isError` on the second.
 - **If your tool reads the project files** — list `projectPath` in `required`
   (it is added for you in `src/tool-schemas.ts` unless the tool is one of the
   six in `src/utils/project-gate.ts`): `server.ts` refuses a call with no
@@ -2519,7 +2524,8 @@ flaps.** A test that does not pass every run is a defect — in the test, its
 fixture, its rubric, or the skill — and it gets diagnosed and fixed
 (`docs/skill-lifecycle.md` carries the symptom-to-fix table). A suite run's
 fail-retries only keep one flake from blocking an unrelated PR; `make
-eval-health` lists the tests below the 95% bar, and a suspect test re-runs with
+eval-health` lists the tests below the 95% bar whose newest first run is also
+non-pass (the others appear under PASSED ON THE NEWEST LOG), and a suspect test re-runs with
 `run_tests.py --test <id> --runs-per-test 3 --runlogs-root <tmp>`.
 97 of the 446 definitions are **negative** tests that exist to prove
 a skill does *not* trigger; add one whenever you widen a description — and add

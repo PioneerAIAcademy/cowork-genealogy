@@ -7699,6 +7699,35 @@ describe("research_append (project singleton section)", () => {
     expect(research.project.status).toBe("active"); // nothing written
   });
 
+  describe("the completing call hands back the closing sentence (#4913)", () => {
+    const FINISHED = "This research is finished. If you'd like a second opinion on it, just ask.";
+
+    it("returns closingSentence and says where it goes, single-op and batch", async () => {
+      await writeProject();
+      const r: any = await complete();
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.closingSentence).toBe(FINISHED);
+      expect(r.next).toMatch(/second paragraph of your researcher's part/);
+      expect((await readResearch()).project.status).toBe("completed");
+    });
+
+    it("the batch form carries it too", async () => {
+      await writeProject();
+      const r: any = await researchAppend({
+        projectPath: dir,
+        ops: [{ section: "project", op: "update", fields: { status: "completed" } }],
+      });
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+      expect(r.closingSentence).toBe(FINISHED);
+    });
+
+    it("says nothing on a write that completes nothing", async () => {
+      await writeProject();
+      const r: any = await researchAppend({ projectPath: dir, section: "project", op: "update", fields: { title: "x" } });
+      expect(r).not.toHaveProperty("closingSentence");
+    });
+  });
+
   it("refuses completed while an unresolved conflict blocks a question", async () => {
     await writeProject(withConflict({ ...conflictBase(), blocks_question_ids: ["q_001"] }));
     const r = await complete();

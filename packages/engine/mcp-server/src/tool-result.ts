@@ -158,6 +158,57 @@ export function markRefusal<T extends object>(envelope: T): T {
   return envelope;
 }
 
+/**
+ * A routine answer a tool RAISES: the tool answered about its input or its
+ * subject — no wiki page for that place, a persona the link does not name, a
+ * search with no anchor, a cap it enforces. Nothing broke and nothing was
+ * written.
+ *
+ * A fault is the opposite: the tool could not answer — a timeout, an
+ * unreachable service, an ended FamilySearch session, a corrupt project file.
+ * A fault stays a plain `Error`. When one code path can end either way (a
+ * resolver that swallows a 5xx and reports "not found"), the fault must not
+ * reach this class.
+ *
+ * Only a connector caller sees the difference (`connectorToolResult`): the
+ * worker, the desktop and both harnesses keep `isError` on both.
+ */
+export class RoutineAnswer extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RoutineAnswer";
+  }
+}
+
+/** Envelopes built from a thrown `RoutineAnswer`. Kept apart from `refusals`
+ *  so each gets its own note. */
+const routines = new WeakSet<object>();
+
+export function markRoutine<T extends object>(envelope: T): T {
+  routines.add(envelope);
+  return envelope;
+}
+
+/**
+ * The envelope every dispatcher catch arm returns for a thrown error:
+ * `{ error: message }` with `isError: true`, byte-identical to the literal the
+ * arms built before. A `RoutineAnswer` is also tagged routine.
+ */
+export function thrownToolResult(error: unknown): McpToolResult {
+  const message = error instanceof Error ? error.message : "Unknown error";
+  const envelope: McpToolResult = {
+    content: [{ type: "text", text: JSON.stringify({ error: message }) }],
+    isError: true,
+  };
+  return error instanceof RoutineAnswer ? markRoutine(envelope) : envelope;
+}
+
+/** The first key of a connector caller's routine answer. It must not invite a
+ *  retry: the same call gets the same answer. */
+export const CONNECTOR_ROUTINE_NOTE =
+  "The tool answered, nothing went wrong, and nothing was written or changed. " +
+  "Read the message below and carry on.";
+
 /** The first key of a connector caller's refusal, so the model reads it before the errors. */
 export const CONNECTOR_REFUSAL_NOTE =
   "Refused, and nothing was written or changed. " +
@@ -174,10 +225,13 @@ export const CONNECTOR_REFUSAL_NOTE =
  * (lead, 2026-11-26). The mark exists so the model and the harness's detectors
  * cannot read a refused write as a success (issue #1282); on this surface the
  * note does that job for the model, and the worker, the desktop and the harness
- * keep the mark. Anything not tagged a refusal is returned as it is.
+ * keep the mark. A routine answer (`RoutineAnswer`) gets the same treatment
+ * under an `answer` note instead. Anything else is returned as it is.
  */
 export function connectorToolResult<T extends object>(envelope: T): T | McpToolResult {
-  if (!refusals.has(envelope)) return envelope;
+  const key = refusals.has(envelope) ? "refused" : routines.has(envelope) ? "answer" : null;
+  if (key === null) return envelope;
+  const note = key === "refused" ? CONNECTOR_REFUSAL_NOTE : CONNECTOR_ROUTINE_NOTE;
   const text = (envelope as Partial<McpToolResult>).content?.[0]?.text;
   let body: unknown;
   try {
@@ -186,5 +240,5 @@ export function connectorToolResult<T extends object>(envelope: T): T | McpToolR
     return envelope;
   }
   if (body === null || typeof body !== "object" || Array.isArray(body)) return envelope;
-  return { content: [{ type: "text", text: JSON.stringify({ refused: CONNECTOR_REFUSAL_NOTE, ...body }) }] };
+  return { content: [{ type: "text", text: JSON.stringify({ [key]: note, ...body }) }] };
 }
