@@ -14,6 +14,7 @@ compose Postgres.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import sys
 from urllib.parse import parse_qs, urlsplit
@@ -350,8 +351,6 @@ async def test_a_call_that_names_no_project_writes_nothing_and_leaves_the_token_
     through the real door, and nothing they do writes to Postgres or touches the token's row.
     `login` and `logout` are the tools: they need no network and no store, and a connector's
     `logout` is a message, since the web tier's sign-out is what ends the token."""
-    import json
-
     _fake_fs(connector_on, email=EMAIL, fs_id="PAT-2")
     async with _web(pg_dsn) as c:
         token = await _connect(c)
