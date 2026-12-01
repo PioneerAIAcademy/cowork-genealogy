@@ -42,4 +42,6 @@ make viewer PROJECT=releases/mcp-viewer-sweep/projects/<end state>
 - `make viewer PROJECT=<folder>` shows it, and the PR carries a screenshot in light and in
   dark;
 - the id check (`leftoverIds`) passes on its rendered text in its tests;
-- no retired row (`superseded_by` set) shows on it: plant one in its test.
+- no retired row (`superseded_by` set) shows on it: plant one in its test;
+- a record it names by its source id still has a name when that source has no record link
+  (an upload, or a site with no ARK): plant one, and check no empty name shows.

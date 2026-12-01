@@ -142,6 +142,17 @@ export function queryWords(query: unknown, index: RuleIndex): QueryWords {
   return { plain, prose }
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** One way to show a date: an ISO date in words, anything else as written. */
+export function dateWords(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value.trim())
+  if (!iso) return value.trim()
+  const month = MONTHS[Number(iso[2]) - 1]
+  return month ? `${Number(iso[3])} ${month} ${iso[1]}` : value.trim()
+}
+
 /** A finding's date and place, each only when its value does not already say it. */
 export function besideValue(value: unknown, ...parts: unknown[]): string {
   const said = String(value ?? '').toLowerCase()
@@ -149,6 +160,13 @@ export function besideValue(value: unknown, ...parts: unknown[]): string {
     .filter((p): p is string => typeof p === 'string' && p.trim() !== '' && !said.includes(p.trim().toLowerCase()))
     .map((p) => `, ${p.trim()}`)
     .join('')
+}
+
+/** An assertion's value with its date and place, each only when the value does not already say it. */
+export function valueText(value: unknown, date: unknown, place: unknown): string {
+  const v = typeof value === 'string' ? value.trim() : ''
+  const rest = besideValue(v, dateWords(date), place)
+  return v ? `${v}${rest}` : rest.replace(/^, /, '')
 }
 
 export function dateOnly(value: unknown): string {

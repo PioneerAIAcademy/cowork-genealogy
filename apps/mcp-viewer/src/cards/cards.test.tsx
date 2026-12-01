@@ -5,7 +5,7 @@ import { leftoverIds } from '../rules/id-check'
 import { cardView } from './kit/view'
 import { CARDS, cardFor, cardKind } from './registry'
 import { SearchCard } from './SearchCard'
-import { COMPOUND_DOC, FLYNN_DOC, FLYNN_PARENT_CONFLICT, FLYNN_WITH_HYPOTHESES, FLYNN_WITH_STATED_CONFLICT, MCANDREW_DOC, RETIRED_SOURCE, status } from './test-views'
+import { COMPOUND_DOC, FLYNN_DOC, FLYNN_PARENT_CONFLICT, FLYNN_WITH_HYPOTHESES, FLYNN_WITH_CONFLICT, FLYNN_WITH_STATED_CONFLICT, MCANDREW_DOC, RETIRED_SOURCE, RETIRED_VALUE, identityConflict, status } from './test-views'
 
 afterEach(cleanup)
 
@@ -300,6 +300,157 @@ describe('the hypothesis card', () => {
     const doc = FLYNN_WITH_HYPOTHESES()
     doc.derived!.questions = [status('q_001', 'critiqued'), status('q_002', 'evidence-gathered', { nextStep: 'hypothesis-tracking: q_002' })]
     expect(drawn(doc, { show: 'hypothesis', questionId: 'q_002' }).text).toContain('Weigh the competing sets of parents.')
+  })
+})
+
+describe('the conflict card', () => {
+  const point = (container: HTMLElement, label: string) => {
+    const found = [...container.querySelectorAll('.point')].find((p) => p.querySelector('dt')?.textContent === label)
+    return found ? (found.querySelector('dd')?.textContent ?? '').replace(/\s+/g, ' ').trim() : null
+  }
+  const columns = (container: HTMLElement) => [...container.querySelectorAll('.side-by-side .file-card')].map((c) => (c.textContent ?? '').replace(/\s+/g, ' ').trim())
+  const card = (doc: ProjectDocument, questionId = 'q_001') => drawn(doc, { show: 'conflict', questionId })
+
+  it('an unresolved fact conflict sets its records side by side and says it is not settled', () => {
+    const drawnCard = card(FLYNN_WITH_CONFLICT({ status: 'unresolved', preferred_assertion_id: null, resolution_rationale: null }))
+    expect(drawnCard.title).toBe('Weighing the records that disagree')
+    expect(point(drawnCard.container, 'What disagrees')).toContain("Patrick Flynn's birthplace")
+    expect(columns(drawnCard.container)).toEqual([
+      'age 5, ~1845, Ireland (1850 U.S. Federal Census)',
+      'age 15, ~1845, Ireland (1860 U.S. Federal Census)',
+      'Born 1845, Pennsylvania (Pennsylvania Death Certificates)'
+    ])
+    expect(point(drawnCard.container, 'Settled')).toBe('Not settled yet.')
+    expect(point(drawnCard.container, 'Weighed so far')).toContain('The census records are contemporary')
+    expect(point(drawnCard.container, 'Preferred')).toBeNull()
+    expect(leftoverIds(drawnCard.text)).toEqual([])
+  })
+
+  it('a competitor resolve names the preferred value and its record, then why', () => {
+    const drawnCard = card(FLYNN_WITH_CONFLICT({ resolution_kind: 'competitor', preferred_assertion_id: 'a_012' }))
+    expect(point(drawnCard.container, 'Preferred')).toBe('Born 1845, Pennsylvania (Pennsylvania Death Certificates)')
+    expect(point(drawnCard.container, 'Why')).toContain('Ireland is accepted as the birthplace.')
+    expect(leftoverIds(drawnCard.text)).toEqual([])
+  })
+
+  it('a synthesis resolve shows the resolved value and no preferred line', () => {
+    const drawnCard = card(
+      FLYNN_WITH_CONFLICT({ resolution_kind: 'synthesis', preferred_assertion_id: null, resolved_value: 'Ireland, about 1845, per both censuses' })
+    )
+    expect(point(drawnCard.container, 'Settled as')).toBe('Ireland, about 1845, per both censuses')
+    expect(point(drawnCard.container, 'Preferred')).toBeNull()
+    expect(drawnCard.text).not.toMatch(/Preferred\s*(Why|Next|$)/)
+    expect(leftoverIds(drawnCard.text)).toEqual([])
+  })
+
+  it("a tree resolve says the tree's value stands", () => {
+    const drawnCard = card(FLYNN_WITH_CONFLICT({ resolution_kind: 'tree', preferred_assertion_id: null }))
+    expect(point(drawnCard.container, 'Settled')).toBe("The tree's existing value stands against these records.")
+    expect(point(drawnCard.container, 'Preferred')).toBeNull()
+  })
+
+  it('a resolve from before resolution_kind shows the preferred value when set, and no preferred line when not', () => {
+    expect(point(card(FLYNN_WITH_CONFLICT()).container, 'Preferred')).toBe('age 5, ~1845, Ireland (1850 U.S. Federal Census)')
+    cleanup()
+    const bare = card(FLYNN_WITH_CONFLICT({ preferred_assertion_id: null }))
+    expect(point(bare.container, 'Preferred')).toBeNull()
+    expect(point(bare.container, 'Why')).toContain('Ireland is accepted as the birthplace.')
+  })
+
+  it('a moot conflict says it no longer matters, with no preferred line', () => {
+    const drawnCard = card(FLYNN_WITH_CONFLICT({ status: 'moot' }))
+    expect(point(drawnCard.container, 'Settled')).toBe('Moot: it no longer matters to this question.')
+    expect(point(drawnCard.container, 'Preferred')).toBeNull()
+  })
+
+  it('the rationale falls back to the weighing when empty', () => {
+    const drawnCard = card(FLYNN_WITH_CONFLICT({ resolution_rationale: '' }))
+    expect(point(drawnCard.container, 'Why')).toContain('The census records are contemporary')
+  })
+
+  it('a retired competing or preferred assertion shows nowhere', () => {
+    const doc = FLYNN_WITH_CONFLICT({ resolution_kind: 'competitor', preferred_assertion_id: 'a_091' })
+    expect(doc.research!.conflicts![0].competing_assertion_ids).toContain('a_091')
+    const drawnCard = card(doc)
+    expect(drawnCard.text).not.toContain(RETIRED_VALUE)
+    expect(columns(drawnCard.container)).toHaveLength(3)
+    expect(point(drawnCard.container, 'Preferred')).toBeNull()
+    expect(leftoverIds(drawnCard.text)).toEqual([])
+  })
+
+  it('an identity conflict with one assertion shows its question and its one record, with no columns', () => {
+    const doc = FLYNN_WITH_CONFLICT()
+    doc.research!.conflicts!.push(identityConflict())
+    const drawnCard = card(doc)
+    expect(point(drawnCard.container, 'The question it raises')).toBe(
+      'Is the Patrick Flynn in the 1860 census the same man as the one born about 1845?'
+    )
+    expect(point(drawnCard.container, 'The records')).toBe('1860 U.S. Federal Census')
+    expect(columns(drawnCard.container)).toEqual([])
+    expect(leftoverIds(drawnCard.text)).toEqual([])
+  })
+
+  it('a record with no link it can name falls back to its case-file title, never an empty name', () => {
+    const doc = FLYNN_WITH_CONFLICT()
+    doc.research!.conflicts!.push(identityConflict())
+    const census = doc.research!.sources!.find((s) => s.id === 'src_003')!
+    Object.assign(census, { url: null, citation_detail: { what: 'Patrick in the 1860 census, Schuylkill County' } })
+    const drawnCard = card(doc)
+    expect(point(drawnCard.container, 'The records')).toBe('Patrick in the 1860 census, Schuylkill County')
+    expect(drawnCard.text).not.toContain('()')
+    expect(leftoverIds(drawnCard.text)).toEqual([])
+  })
+
+  it('an id an agent wrote into a value or a record title reads as words, not an id', () => {
+    const doc = FLYNN_WITH_CONFLICT({ resolution_kind: 'competitor', preferred_assertion_id: 'a_012' })
+    doc.research!.assertions!.find((a) => a.id === 'a_012')!.value = 'Born 1845, Pennsylvania (rejected, c_001 resolved)'
+    const ancestry = doc.research!.sources!.find((s) => s.id === 'src_002')!
+    Object.assign(ancestry, { citation_detail: { what: 'Copy of the census entry behind c_001' } })
+    doc.research!.assertions!.find((a) => a.id === 'a_002')!.source_id = 'src_002'
+    const drawnCard = card(doc)
+    expect(drawnCard.text).toContain('Born 1845, Pennsylvania')
+    expect(leftoverIds(drawnCard.text)).toEqual([])
+  })
+
+  it('unresolved first, then resolved, then moot; the rest are counted', () => {
+    const doc = FLYNN_WITH_CONFLICT()
+    doc.research!.conflicts!.unshift(identityConflict({ id: 'c_003', status: 'moot', identity_question: 'A moot question.' }))
+    doc.research!.conflicts!.push(identityConflict())
+    const drawnCard = card(doc)
+    expect(point(drawnCard.container, 'The question it raises')).toContain('same man as the one born about 1845')
+    expect(point(drawnCard.container, 'More')).toBe('2 more conflicts in the case file.')
+    expect(drawnCard.text).not.toContain('A moot question.')
+    cleanup()
+    doc.research!.conflicts!.find((c) => c.id === 'c_002')!.status = 'resolved'
+    doc.research!.conflicts!.find((c) => c.id === 'c_001')!.status = 'unresolved'
+    const again = card(doc)
+    expect(point(again.container, 'What disagrees')).toContain("Patrick Flynn's birthplace")
+  })
+
+  it('counts the open ones among the rest', () => {
+    const doc = FLYNN_WITH_CONFLICT({ status: 'unresolved' })
+    doc.research!.conflicts!.push(identityConflict(), identityConflict({ id: 'c_004', status: 'resolved' }))
+    expect(point(card(doc).container, 'More')).toBe('2 more conflicts in the case file, 1 not settled.')
+  })
+
+  it('counts the disagreements no conflict names yet', () => {
+    const doc = FLYNN_WITH_CONFLICT()
+    const disagreement = { personId: 'I1', fact: 'birth place', assertionIds: ['a_002', 'a_012'] }
+    doc.derived!.questions = [status('q_001', 'evidence-gathered', { unregisteredDisagreements: [disagreement, disagreement] }), status('q_002', 'critiqued')]
+    expect(point(card(doc).container, 'Not recorded yet')).toBe('2 disagreements between linked records are not recorded as conflicts yet.')
+  })
+
+  it('a question with no conflict says so in one line', () => {
+    const doc = FLYNN_WITH_CONFLICT()
+    doc.research!.conflicts = []
+    const drawnCard = card(doc)
+    expect(point(drawnCard.container, 'Conflicts')).toBe('No conflicts recorded for this question.')
+    expect(drawnCard.text).not.toContain('Settled')
+    expect(leftoverIds(drawnCard.text)).toEqual([])
+  })
+
+  it('names the next step in words', () => {
+    expect(card(FLYNN_WITH_CONFLICT()).text).toContain('Weigh the evidence that disagrees.')
   })
 })
 

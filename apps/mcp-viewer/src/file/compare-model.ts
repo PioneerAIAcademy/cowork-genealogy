@@ -16,7 +16,7 @@ import {
   type ReadDate,
   type Reading
 } from './compare-read'
-import { besideValue, CONFIDENCE_RANK, labelWords, sourcePeople, sourceTitle } from './model'
+import { CONFIDENCE_RANK, labelWords, sourcePeople, sourceTitle, valueText } from './model'
 import { familyOf, personIds, subjectOf, treeName, type Family } from './people-model'
 import { isAbsent } from './record-basis'
 
@@ -97,12 +97,6 @@ function str(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : null
 }
 
-function factText(value: unknown, date: unknown, place: unknown): string {
-  const v = str(value) ?? ''
-  const rest = besideValue(v, dateWords(date), str(place) ?? '')
-  return (v ? `${v}${rest}` : rest.replace(/^, /, '')) || 'with no date or place'
-}
-
 /** The starting tree's facts for one person: names, sex, their facts, and their couples' facts. Keys unfolded. */
 export function startingFacts(startingTree: unknown, personId: string): StartingFact[] {
   const tree = (startingTree ?? {}) as { persons?: Row[]; relationships?: Row[] }
@@ -111,7 +105,7 @@ export function startingFacts(startingTree: unknown, personId: string): Starting
   const out: StartingFact[] = []
   const fact = (key: string, f: Row): StartingFact => ({
     key,
-    text: factText(f.value, f.date, f.place),
+    text: valueText(f.value, f.date, f.place) || 'with no date or place',
     date: str(f.date),
     standardDate: str(f.standard_date),
     place: str(f.place),
@@ -213,7 +207,7 @@ function findingText(key: string, a: Assertion): string {
   const type = String(a.fact_type ?? '').toLowerCase().replace(/[\s_]+/g, '')
   if (type === 'birthplace') return String(a.value ?? '')
   if (type === 'birthdate') return dateWords(a.value)
-  return factText(VALUE_KEYS.has(key) ? a.value : null, a.date, a.place) || String(a.value ?? '')
+  return valueText(VALUE_KEYS.has(key) ? a.value : null, a.date, a.place) || 'with no date or place'
 }
 
 interface Link {

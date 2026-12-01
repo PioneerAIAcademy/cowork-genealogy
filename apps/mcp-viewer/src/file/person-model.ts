@@ -2,9 +2,9 @@ import type { Assertion, Timeline } from '@genealogy/schema'
 import { isLive, list, strings } from '../cards/kit/view'
 import type { ResearchDocument } from '../contract'
 import type { RuleIndex } from '../rules/rule-index'
-import { dateWords, factKey } from './case-model'
+import { factKey } from './case-model'
 import { readDate } from './compare-read'
-import { besideValue, CONFIDENCE_RANK, labelWords, sourcePeople, sourceTitle } from './model'
+import { CONFIDENCE_RANK, labelWords, sourcePeople, sourceTitle, valueText } from './model'
 import { isAbsent } from './record-basis'
 
 type Row = Record<string, unknown>
@@ -31,12 +31,6 @@ export interface LifeRow {
 function folded(type: unknown): string {
   const key = factKey(type)
   return FOLD[key] ?? key
-}
-
-function line(value: unknown, date: unknown, place: unknown): string {
-  const v = typeof value === 'string' ? value.trim() : ''
-  const rest = besideValue(v, dateWords(date), typeof place === 'string' ? place : '')
-  return v ? `${v}${rest}` : rest.replace(/^, /, '')
 }
 
 /** A person's life in time order: today's tree facts, each with the records behind it, then what
@@ -91,7 +85,7 @@ export function lifeOf(research: ResearchDocument, tree: unknown, personId: stri
         .map((a) => recordOf(a.source_id))
         .filter((r): r is LifeRecord => r !== null && !seen.has(r.sourceId) && (seen.add(r.sourceId), true))
     }
-    return { label: labelWords(fact.type), text: line(fact.value, fact.date, fact.place), year, records, fromRecords: false, absent: false }
+    return { label: labelWords(fact.type), text: valueText(fact.value, fact.date, fact.place), year, records, fromRecords: false, absent: false }
   })
   for (const [id] of linked) {
     if (used.has(id)) continue
@@ -99,7 +93,7 @@ export function lifeOf(research: ResearchDocument, tree: unknown, personId: stri
     const record = recordOf(a.source_id)
     rows.push({
       label: labelWords(a.fact_type),
-      text: line(a.value, a.date, a.place),
+      text: valueText(a.value, a.date, a.place),
       year: yearOf(a.date),
       records: record ? [record] : [],
       fromRecords: true,
