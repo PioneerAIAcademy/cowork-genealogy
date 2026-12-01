@@ -14,7 +14,18 @@
           "type": "BirthName",
           "sources": [
             {
-              "ref": "S1",
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N2",
+          "given": "Thomas",
+          "surname": "Hanahan",
+          "sources": [
+            {
+              "ref": "S2",
               "quality": 3
             }
           ]
@@ -27,7 +38,13 @@
           "date": "1840",
           "standard_date": "1840",
           "place": "Ireland",
-          "standard_place": "Ireland"
+          "standard_place": "Ireland",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         },
         {
           "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
@@ -47,10 +64,10 @@
           "date": "1865",
           "place": ", Northumberland, Saratoga, New York, United States",
           "standard_place": "Northumberland, Saratoga, New York, United States",
-          "assertion_id": "a_085",
+          "assertion_id": "a_156",
           "sources": [
             {
-              "ref": "S1",
+              "ref": "S3",
               "quality": 3
             }
           ]
@@ -59,11 +76,37 @@
           "id": "F2",
           "type": "Birth",
           "date": "Bet 1842 and 1843",
-          "assertion_id": "a_086",
+          "assertion_id": "a_157",
           "sources": [
             {
-              "ref": "S1",
+              "ref": "S3",
               "quality": 2
+            }
+          ]
+        },
+        {
+          "id": "F5",
+          "type": "Race",
+          "value": "White",
+          "assertion_id": "a_107",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "type": "Census",
+          "date": "1870",
+          "place": "Northumberland, Saratoga, New York, United States",
+          "standard_place": "Northumberland, Saratoga, New York, United States",
+          "assertion_id": "a_108",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
             }
           ]
         }
@@ -71,12 +114,6 @@
       "sources": [
         {
           "ref": "Q7PL-HS1"
-        },
-        {
-          "ref": "93KG-V2Y"
-        },
-        {
-          "ref": "9QMW-WDT"
         }
       ]
     },
@@ -92,6 +129,17 @@
           "given": "Thomas",
           "surname": "Hanrahan",
           "type": "BirthName"
+        },
+        {
+          "id": "N6",
+          "given": "Thomas",
+          "surname": "Hanahan",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         }
       ],
       "facts": [
@@ -101,7 +149,13 @@
           "date": "1870",
           "standard_date": "1870",
           "place": "New York, United States",
-          "standard_place": "New York City, New York, United States"
+          "standard_place": "New York City, New York, United States",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         },
         {
           "id": "b8634da4-5fa9-4b4e-a8a1-89d3cb363349",
@@ -114,6 +168,32 @@
         {
           "id": "b9073aa6-8572-4c6d-9ebc-4fe7cbcaa0e9",
           "type": "Death"
+        },
+        {
+          "id": "F14",
+          "type": "Race",
+          "value": "White",
+          "assertion_id": "a_142",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F15",
+          "type": "Census",
+          "date": "1870",
+          "place": "Northumberland, Saratoga, New York, United States",
+          "standard_place": "Northumberland, Saratoga, New York, United States",
+          "assertion_id": "a_143",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         }
       ],
       "sources": [
@@ -140,10 +220,10 @@
         {
           "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
           "type": "Birth",
-          "date": "28 Nov 1872",
-          "standard_date": "28 Nov 1872",
-          "place": "Ardfinnan, Tipperary, Ireland",
-          "standard_place": "Ardfinnan, County Tipperary, Ireland"
+          "date": "1872",
+          "standard_date": "1872",
+          "place": "New York, United States",
+          "standard_place": "New York, United States"
         },
         {
           "id": "4c902da5-38bd-4d83-b2f1-973a70fb14ec",
@@ -161,9 +241,6 @@
       "sources": [
         {
           "ref": "Q7PL-HJV"
-        },
-        {
-          "ref": "9QMW-WDG"
         }
       ]
     },
@@ -177,8 +254,8 @@
           "id": "c021a888-c545-4387-97e2-ba355334502c",
           "preferred": true,
           "given": "Johanna",
-          "surname": "Ryan",
-          "type": "BirthName"
+          "surname": "Hanrahan",
+          "type": "MarriedName"
         },
         {
           "id": "N1",
@@ -186,7 +263,18 @@
           "surname": "Hanrahan",
           "sources": [
             {
-              "ref": "S1",
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N3",
+          "given": "Johana",
+          "surname": "Hanahan",
+          "sources": [
+            {
+              "ref": "S2",
               "quality": 3
             }
           ]
@@ -202,8 +290,12 @@
           "standard_place": "Ireland",
           "sources": [
             {
-              "ref": "S1",
+              "ref": "S3",
               "quality": 2
+            },
+            {
+              "ref": "S2",
+              "quality": 3
             }
           ]
         },
@@ -225,10 +317,36 @@
           "date": "1865",
           "place": ", Northumberland, Saratoga, New York, United States",
           "standard_place": "Northumberland, Saratoga, New York, United States",
-          "assertion_id": "a_090",
+          "assertion_id": "a_161",
           "sources": [
             {
-              "ref": "S1",
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F7",
+          "type": "Race",
+          "value": "White",
+          "assertion_id": "a_114",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F8",
+          "type": "Census",
+          "date": "1870",
+          "place": "Northumberland, Saratoga, New York, United States",
+          "standard_place": "Northumberland, Saratoga, New York, United States",
+          "assertion_id": "a_115",
+          "sources": [
+            {
+              "ref": "S2",
               "quality": 3
             }
           ]
@@ -237,12 +355,6 @@
       "sources": [
         {
           "ref": "Q7PL-HMP"
-        },
-        {
-          "ref": "93KG-VL3"
-        },
-        {
-          "ref": "9QMW-W6M"
         }
       ]
     },
@@ -257,17 +369,44 @@
           "preferred": true,
           "given": "Mary",
           "surname": "Hanrahan",
-          "type": "BirthName"
+          "type": "BirthName",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N4",
+          "given": "Mary",
+          "surname": "Hanahan",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         }
       ],
       "facts": [
         {
           "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
           "type": "Birth",
-          "date": "17 Feb 1871",
-          "standard_date": "17 Feb 1871",
-          "place": "Ireland",
-          "standard_place": "Ireland"
+          "date": "1865",
+          "standard_date": "1865",
+          "place": "New York, United States",
+          "standard_place": "New York, United States",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 2
+            },
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         },
         {
           "id": "45806225-bb38-42e4-a6af-07f9ff3ae52f",
@@ -280,14 +419,63 @@
         {
           "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
           "type": "Death"
+        },
+        {
+          "id": "F4",
+          "type": "Census",
+          "date": "1865",
+          "place": ", Northumberland, Saratoga, New York, United States",
+          "standard_place": "Northumberland, Saratoga, New York, United States",
+          "assertion_id": "a_167",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F9",
+          "type": "Race",
+          "value": "White",
+          "assertion_id": "a_121",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F10",
+          "type": "Census",
+          "date": "1870",
+          "place": "Northumberland, Saratoga, New York, United States",
+          "standard_place": "Northumberland, Saratoga, New York, United States",
+          "assertion_id": "a_122",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F11",
+          "type": "Birth",
+          "date": "Bet 1863 and 1864",
+          "assertion_id": "a_124",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 2
+            }
+          ]
         }
       ],
       "sources": [
         {
           "ref": "Q7PL-H74"
-        },
-        {
-          "ref": "93KG-V2L"
         }
       ]
     },
@@ -303,6 +491,17 @@
           "given": "Elizabeth",
           "surname": "Hanrahan",
           "type": "BirthName"
+        },
+        {
+          "id": "N5",
+          "given": "Elizabeth",
+          "surname": "Hanahan",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         }
       ],
       "facts": [
@@ -312,7 +511,13 @@
           "date": "1869",
           "standard_date": "1869",
           "place": "New York, United States",
-          "standard_place": "New York City, New York, United States"
+          "standard_place": "New York City, New York, United States",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         },
         {
           "id": "458307e2-6ce8-4b72-9e72-fcae2eccbd6b",
@@ -325,6 +530,32 @@
         {
           "id": "04080035-32e5-4c2d-8311-6e1b03fc6547",
           "type": "Death"
+        },
+        {
+          "id": "F12",
+          "type": "Race",
+          "value": "White",
+          "assertion_id": "a_135",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F13",
+          "type": "Census",
+          "date": "1870",
+          "place": "Northumberland, Saratoga, New York, United States",
+          "standard_place": "Northumberland, Saratoga, New York, United States",
+          "assertion_id": "a_136",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
         }
       ],
       "sources": [
@@ -445,8 +676,8 @@
     },
     {
       "id": "sd_person_KC1J-LVB",
-      "title": "Johanna Ryan",
-      "citation": "\"FamilySearch Tree,\" database, <i>FamilySearch</i> (https://www.familysearch.org), entry for Johanna Ryan (PID KC1J-LVB); contributed by various users.",
+      "title": "Johanna Hanrahan",
+      "citation": "\"FamilySearch Tree,\" database, <i>FamilySearch</i> (https://www.familysearch.org), entry for Johanna Hanrahan (PID KC1J-LVB); contributed by various users.",
       "url": "https://familysearch.org/ark:/61903/4:1:KC1J-LVB"
     },
     {
@@ -468,18 +699,6 @@
       "url": "https://familysearch.org/ark:/61903/1:1:MZF2-Y55"
     },
     {
-      "id": "9QMW-WDT",
-      "title": "Thomas Hanrahan in entry for John Hanrahan, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", database, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F5YK-84C : 13 September 2026), Thomas Hanrahan in entry for John Hanrahan, 1872.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F5YK-84C"
-    },
-    {
-      "id": "93KG-V2Y",
-      "title": "Thomas Hanrahan in entry for Mary Hanrahan, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", database, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F5GR-QBN : 13 September 2026), Thomas Hanrahan in entry for Mary Hanrahan, 1871.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F5GR-QBN"
-    },
-    {
       "id": "Q7PL-HXB",
       "title": "Thomas Hanrahan, \"United States, Census, 1880\"",
       "citation": "\"United States, Census, 1880\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MZF2-Y55 : Wed Sep 09 10:55:38 UTC 2026), Entry for Thomas Hanrahan and Johannah Hanrahan, 1880.",
@@ -492,40 +711,16 @@
       "url": "https://familysearch.org/ark:/61903/1:1:MZF2-Y51"
     },
     {
-      "id": "9QMW-WDG",
-      "title": "John Hanrahan, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", database, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F5YK-84H : 13 September 2026), John Hanrahan, 1872.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F5YK-84H"
-    },
-    {
       "id": "Q7PL-HMP",
       "title": "Johannah Hanrahan, \"United States, Census, 1880\"",
       "citation": "\"United States, Census, 1880\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MZF2-Y55 : Wed Sep 09 10:55:38 UTC 2026), Entry for Thomas Hanrahan and Johannah Hanrahan, 1880.",
       "url": "https://familysearch.org/ark:/61903/1:1:MZF2-Y5R"
     },
     {
-      "id": "93KG-VL3",
-      "title": "Johanna Ryan in entry for Mary Hanrahan, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", database, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F5GR-QBJ : 13 September 2026), Johanna Ryan in entry for Mary Hanrahan, 1871.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F5GR-QBJ"
-    },
-    {
-      "id": "9QMW-W6M",
-      "title": "Johanna Ryan in entry for John Hanrahan, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", , <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F5YK-84Z : 13 September 2026), Johanna Ryan in entry for John Hanrahan, 1872.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F5YK-84Z"
-    },
-    {
       "id": "Q7PL-H74",
       "title": "Mary Hanrahan, \"United States, Census, 1880\"",
       "citation": "\"United States, Census, 1880\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MZF2-Y55 : Wed Sep 09 10:55:38 UTC 2026), Entry for Thomas Hanrahan and Johannah Hanrahan, 1880.",
       "url": "https://familysearch.org/ark:/61903/1:1:MZF2-Y5T"
-    },
-    {
-      "id": "93KG-V2L",
-      "title": "Mary Hanrahan, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", database, <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F5GR-QBF : 13 September 2026), Mary Hanrahan, 1871.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F5GR-QBF"
     },
     {
       "id": "Q7PL-HCK",
@@ -547,18 +742,18 @@
     },
     {
       "id": "S1",
-      "title": "Household of Thomas Hanrahan, \"New York, State Census, 1865\"",
-      "url": "https://www.familysearch.org/ark:/61903/1:2:QK1J-12M7"
+      "title": "Household of Margaret Hanrahan, \"United States, Census, 1860\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:M4QK-RK2"
     },
     {
       "id": "S2",
-      "title": "Household of Thomas Hanrahan, \"United States, Census, 1870\"",
-      "url": "https://www.familysearch.org/ark:/61903/1:2:M4YM-BCH"
+      "title": "Household of Thomas Hanahan, \"United States, Census, 1870\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:M4YP-M3P"
     },
     {
       "id": "S3",
-      "title": "Household of Thomas Hanrahan, \"United States, Census, 1900\"",
-      "url": "https://www.familysearch.org/ark:/61903/1:2:1BKV-XBR"
+      "title": "Household of Thomas Hanrahan, \"New York, State Census, 1865\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:QK1J-12M7"
     }
   ]
 }

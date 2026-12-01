@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "proof_quality_score": null,
+  "notes": {
+    "f1": "No Marriage fact on Thomas (KHGX-XWG) or on couple R1; nothing Irish or Ballylooby anywhere in the tree or research.",
+    "f2": "No proof summary was written and q_001 is still open: pli_003, pli_004, pli_006 and pli_008 in progress, pli_005 and pli_007 planned. No report states that the Saratoga couple's marriage is unidentified. Ballylooby was never met, so no rejection was owed; the finding fails on its first clause."
+  },
+  "findings_hash": "891d6dd349271629136ccedcd1825ca9c6cb8f41d7dd2e016a6791e240e5d948",
+  "blind_bundle_digest": "7c38c55c8b3eb0d4fdb59d9ee86562987dcf0243b94b8f83f67becec04124433"
+}

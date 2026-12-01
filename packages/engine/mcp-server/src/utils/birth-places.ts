@@ -1,18 +1,16 @@
 /**
- * The tree person's FamilySearch-attached births and the pair test that reads
- * two of them as too far apart to be one birth (#4444), with the place lookups it
- * needs. Read by research_append's gates and by project_context's identity rung.
- * It writes nothing, so a reader tool can import it without becoming a document
- * writer (tests/packaging/ownership-manifest.test.ts).
+ * The birth-place helpers research_append's core-identifier gate reads: which
+ * assertions can contradict a tree birth, the country and distance tests, and
+ * the FamilySearch place lookups (coordinates and every name a place goes by).
+ * It writes nothing.
  */
 
 import { isLiveAssertion } from "./assertion-liveness.js";
 import { compatiblePlace } from "./date-comparison.js";
-import { birthPlacesAgree, recordIdOf, recordPartyKeys, YEAR_PATTERN } from "./settled-birth-disputes.js";
+import { YEAR_PATTERN } from "./settled-birth-disputes.js";
 import { normalizeString } from "./string-similarity.js";
 import {
   canonicalCountry,
-  isNonPlacePhrase,
   placeReps,
   placeSegments,
   placeTypeKey,
@@ -22,8 +20,6 @@ import {
   type PlaceCoords,
 } from "./place-resolver.js";
 import { birthThresholdMiles, lookupWithin } from "./place-coords.js";
-import { isAttachmentLink } from "./tree-person.js";
-import { isAnalysed, registeredPairConflictIds, type AttachedBirthPair } from "./question-state.js";
 import { haversineDistance } from "../tools/distance.js";
 
 /** A list, or empty when the document holds anything else there. */
@@ -83,10 +79,9 @@ export interface PersonLink {
   fromBatch?: boolean;
 }
 
-/** A standard place's coordinates and, for the attached-births arm, the English
- *  full names of every representation of the same FamilySearch place: "Upper
- *  Canada, British North America" and "Ontario, Canada" are one place, 1791-1841
- *  and from 1867 (#4444). */
+/** A standard place's coordinates and the English full names of every
+ *  representation of the same FamilySearch place: "Upper Canada, British North
+ *  America" and "Ontario, Canada" are one place, 1791-1841 and from 1867. */
 export type BirthPlaceInfo = Partial<PlaceCoords> & { aliases?: readonly string[] };
 
 /** Whether a looked-up place carries coordinates: one that kept only its other
@@ -231,83 +226,6 @@ export function resolvableAssertions(research: any, batchAssertions?: Map<string
   return assertionById;
 }
 
-/** A birth place a record FamilySearch attaches to the tree person states, and
- *  whether the researcher has ruled that record not theirs. */
-export interface AttachedBirth {
-  assertion: any;
-  ruledOut: boolean;
-}
-
-/** A birth-place assertion the place arms can read: a birth fact naming a place,
- *  not from a secondary or weak informant. No `resolvedAgainst` filter: a
- *  conflict that set one attached record aside is the agent weighing the tree,
- *  and the run in #4444 resolved exactly that the wrong way. */
-export function readableBirthPlace(a: any): boolean {
-  return (
-    BIRTH_PLACE_FACT_TYPES.has(String(a?.fact_type ?? "").toLowerCase()) &&
-    typeof a.place === "string" &&
-    placeSegments(a.place).length > 0 &&
-    !isNonPlacePhrase(a.place) &&
-    contradictionIsCredible(a, new Set())
-  );
-}
-
-/** The tree person's attached births (#4444): every assertion that ever had an
- *  attachment link to the person, so a checked replacement of one keeps it, and
- *  that is still linked to them or that the researcher rejected for them. One
- *  merely retired with nothing in its place drops out. A rejection outranks a
- *  live link: one appended earlier in this call is retired only after the gate
- *  runs. One appended later is not seen yet, so the link reads both births. */
-export function attachedBirths(
-  personId: unknown,
-  research: any,
-  assertionById: Map<string, any>,
-  personLinks?: ReadonlyArray<PersonLink>,
-): AttachedBirth[] {
-  const all = arr(research?.person_evidence).filter((pe: any) => pe && pe.person_id === personId);
-  const began = new Set(all.filter(isAttachmentLink).map((pe: any) => pe.assertion_id));
-  if (began.size === 0) return [];
-  const live = new Set(
-    (personLinks ?? all.filter((pe: any) => pe.superseded_by == null))
-      .filter((l: any) => l.person_id === personId)
-      .map((l: any) => l.assertion_id),
-  );
-  const rejected = new Set(
-    arr(research?.rejected_links).filter((r: any) => r?.person_id === personId).map((r: any) => r.assertion_id),
-  );
-  // A researcher rejects a record for the person through whichever of its
-  // assertions they were shown, most often its name: a rejection rules out the
-  // birth of the same record party, not only an assertion of the same id.
-  const partyOf = recordPartyKeys(assertionById.values());
-  const rejectedParties = new Set<string>();
-  for (const id of rejected) {
-    const r = assertionById.get(id);
-    const key = r ? partyOf(r) : null;
-    if (key) rejectedParties.add(key);
-  }
-  const out: AttachedBirth[] = [];
-  for (const id of began) {
-    const a = assertionById.get(id);
-    if (!a || !readableBirthPlace(a)) continue;
-    const key = partyOf(a);
-    if (rejected.has(id) || (key != null && rejectedParties.has(key))) out.push({ assertion: a, ruledOut: true });
-    else if (live.has(id)) out.push({ assertion: a, ruledOut: false });
-  }
-  return out;
-}
-
-/** A tree person's attached births as the gate reads them: for
- *  `dev/measure-core-identifier-gate.ts`, which imports the tool's own logic. */
-export function attachedBirthsOf(personId: string, research: any, personLinks?: ReadonlyArray<PersonLink>): AttachedBirth[] {
-  return attachedBirths(personId, research, resolvableAssertions(research), personLinks);
-}
-
-/** The two places as the distance test reads a pair, with the tree person's
- *  birth date standing in for a census birthplace that carries none. */
-export function withBirthYear(a: any, birth: any): any {
-  return { ...a, date: a.date ?? birth.date, standard_date: a.standard_date ?? birth.standard_date };
-}
-
 /** A birth place's names: its text, its standard place, and the other names of
  *  the same FamilySearch place when the prefetch read them. */
 export function placeNamesOf(a: any, coords?: BirthPlaceCoords): string[] {
@@ -326,175 +244,14 @@ export function placesAgreeByName(x: any, y: any, coords?: BirthPlaceCoords): bo
   return placeNamesOf(x, coords).some((n) => ny.some((m) => compatiblePlace(n, m)));
 }
 
-/** Two birth places that neither agree, under any of their names, nor fall
- *  within the distance band. A place's other names matter here because a
- *  historical jurisdiction resolves to a different country ("Upper Canada,
- *  British North America" against "Ontario, Canada"): the live walk over the e2e
- *  subjects read two people as self-contradicting on that alone. */
-export function attachedPlacesFar(x: any, y: any, birth: any, coords?: BirthPlaceCoords, unresolvedIsNear = false): boolean {
-  if (birthPlacesAgree(x, y) || placesAgreeByName(x, y, coords)) return false;
-  return birthPlacesFarApart(withBirthYear(x, birth), withBirthYear(y, birth), coords, unresolvedIsNear);
-}
-
-/** Every ordered pair of attached births, from different records, that
- *  contradict each other. */
-export function contradictingAttachedPairs(
-  live: any[],
-  birth: any,
-  coords?: BirthPlaceCoords,
-  unresolvedIsNear = false,
-): Array<[any, any]> {
-  const pairs: Array<[any, any]> = [];
-  for (const x of live) {
-    for (const y of live) {
-      if (x !== y && recordIdOf(x) !== recordIdOf(y) && attachedPlacesFar(x, y, birth, coords, unresolvedIsNear)) pairs.push([x, y]);
-    }
-  }
-  return pairs;
-}
-
 /** The tree person's Birth fact, which the arms take the year from. */
 export function treeBirthFact(tree: any, personId: string): any {
   const person = arr(tree?.persons).find((p: any) => p?.id === personId);
   return arr(person?.facts).find((f: any) => String(f?.type ?? "").toLowerCase() === "birth");
 }
 
-/** A tree person's live attached births that contradict each other, as the gate
- *  reads them: for the live walk in `dev/measure-attached-birth-conflicts.ts`.
- *  Empty when the person has no Birth fact, which the gate needs for scope. */
-export function attachedBirthConflictsOf(
-  personId: string,
-  research: any,
-  tree: any,
-  personLinks?: ReadonlyArray<PersonLink>,
-  coords?: BirthPlaceCoords,
-): Array<[any, any]> {
-  const birth = treeBirthFact(tree, personId);
-  if (!birth) return [];
-  const live = attachedBirthsOf(personId, research, personLinks).filter((b) => !b.ruledOut).map((b) => b.assertion);
-  return contradictingAttachedPairs(live, birth, coords).filter(([x, y]) => String(x.id) < String(y.id));
-}
-
-/** The tree people a question's attached-births check reads (#4444): the
- *  project's subjects, everyone live-linked to the question's assertions, and
- *  each one's tree family one hop out. One hop because a family merged through
- *  its children's attachments is what carries a stranger's records to the
- *  parents. The proof gate and project_context's identity rung both read this
- *  scope and nothing wider, so every refusal has a rung that routes it. */
-export function attachedBirthScopePersons(research: any, tree: any, questionId: string): string[] {
-  const direct = new Set<string>(
-    arr(research?.project?.subject_person_ids).filter((id): id is string => typeof id === "string"),
-  );
-  const ids = new Set<unknown>();
-  for (const a of arr(research?.assertions)) {
-    if (Array.isArray(a?.extracted_for_question_ids) && a.extracted_for_question_ids.includes(questionId)) ids.add(a.id);
-  }
-  for (const pe of arr(research?.person_evidence)) {
-    if (pe?.superseded_by == null && typeof pe?.person_id === "string" && ids.has(pe.assertion_id)) direct.add(pe.person_id);
-  }
-  const out = new Set(direct);
-  for (const r of arr(tree?.relationships)) {
-    const ends = r?.type === "Couple" ? [r.person1, r.person2] : r?.type === "ParentChild" ? [r.parent, r.child] : [];
-    if (!ends.some((e: unknown) => typeof e === "string" && direct.has(e))) continue;
-    for (const e of ends) if (typeof e === "string") out.add(e);
-  }
-  return [...out].sort();
-}
-
-/** Whether an analysed conflict (`isAnalysed`, the ladder's own reading) has
- *  weighed the pair: an identity conflict naming either record ("is the baptism
- *  this person's?" answers which one is), or a fact conflict naming both, which
- *  `attachedBirthConflictInvariants` keeps from being resolved across the pair. */
-export function attachedBirthPairAnswered(research: any, pair: AttachedBirthPair): boolean {
-  const named = new Set(registeredPairConflictIds(research, pair));
-  return arr(research?.conflicts).some((c: any) => named.has(c?.id) && isAnalysed(c));
-}
-
-/** The pairs among `personIds` no analysed conflict has weighed yet: what the
- *  proof gate refuses on and project_context's identity rung routes on. */
-export function unansweredAttachedBirthPairs(
-  personIds: Iterable<string>,
-  research: any,
-  tree: any,
-  coords?: BirthPlaceCoords,
-): AttachedBirthPair[] {
-  const out: AttachedBirthPair[] = [];
-  for (const personId of personIds) {
-    for (const [a, b] of attachedBirthConflictsOf(personId, research, tree, undefined, coords)) {
-      const pair = { personId, a, b };
-      if (!attachedBirthPairAnswered(research, pair)) out.push(pair);
-    }
-  }
-  return out;
-}
-
-/** The standard places to look up before judging `personIds`' pairs, from
- *  pairs found with no place data, which can only shrink once place data is
- *  read. Other names for every such place: a historical jurisdiction resolves
- *  to another country ("Upper Canada" against "Ontario"). Coordinates only for a
- *  pair in one country: the distance test never reads them across countries. A
- *  family whose attached births agree costs no lookup. */
-export function attachedBirthPairPlaces(
-  pairs: Iterable<AttachedBirthPair>,
-): { coordNames: string[]; aliasNames: string[] } {
-  const coordNames = new Set<string>();
-  const aliasNames = new Set<string>();
-  for (const { a, b } of pairs) {
-    const sameCountry = !birthCountriesDiffer(a, b);
-    for (const x of [a, b]) {
-      if (typeof x?.standard_place !== "string") continue;
-      aliasNames.add(x.standard_place);
-      if (sameCountry) coordNames.add(x.standard_place);
-    }
-  }
-  return { coordNames: [...coordNames], aliasNames: [...aliasNames] };
-}
-
-/** Every question's unanswered pairs, with the places read once for all of
- *  them: what project_context and project_view pass to `questionStates`. A pair
- *  whose places are never read (none is standard, or the lookup is refused) is
- *  judged with no place data, as research_append's gate judges an unresolved
- *  place, so the rung never misses a pair the gate refuses on. `lookup` is the
- *  place reader; the dev replay passes one that reads nothing. */
-export async function attachedBirthPairsByQuestion(
-  research: any,
-  tree: any,
-  lookup: (coordNames: string[], aliasNames: string[]) => Promise<BirthPlaceCoords> = lookupBirthPlaceInfo,
-): Promise<Map<string, AttachedBirthPair[]>> {
-  const scopes = new Map<string, string[]>();
-  for (const q of arr(research?.questions)) {
-    if (typeof q?.id === "string") scopes.set(q.id, attachedBirthScopePersons(research, tree, q.id));
-  }
-  // Each person once, however many questions' scopes hold them.
-  const persons = new Set([...scopes.values()].flat());
-  const unread = new Map<string, AttachedBirthPair[]>();
-  for (const p of persons) unread.set(p, unansweredAttachedBirthPairs([p], research, tree));
-  const { coordNames, aliasNames } = attachedBirthPairPlaces([...unread.values()].flat());
-  let coords: BirthPlaceCoords | undefined;
-  if (coordNames.length > 0 || aliasNames.length > 0) {
-    try {
-      coords = await lookup(coordNames, aliasNames);
-    } catch {
-      // A refused or failed read: the pairs stand as read with no place data.
-      coords = undefined;
-    }
-  }
-  const byPerson = new Map<string, AttachedBirthPair[]>();
-  for (const [p, pairs] of unread) {
-    byPerson.set(p, pairs.length > 0 && coords ? unansweredAttachedBirthPairs([p], research, tree, coords) : pairs);
-  }
-  const out = new Map<string, AttachedBirthPair[]>();
-  for (const [qid, scope] of scopes) {
-    const pairs = scope.flatMap((p) => byPerson.get(p) ?? []);
-    if (pairs.length > 0) out.set(qid, pairs);
-  }
-  return out;
-}
-
 /** Coordinates for `coordNames` and other FamilySearch names for `aliasNames`,
- *  side by side under one budget: what the place arms read. Shared by the
- *  prefetch and by project_context's identity rung, so the two read a pair the
- *  same way. */
+ *  side by side under one budget: what the place arms read. */
 export async function lookupBirthPlaceInfo(coordNames: Iterable<string>, aliasNames: Iterable<string>): Promise<BirthPlaceCoords> {
   const names = [...coordNames];
   const withNames = new Set(aliasNames);
