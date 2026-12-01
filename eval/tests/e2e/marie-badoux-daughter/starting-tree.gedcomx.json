@@ -97,22 +97,6 @@
           "standard_date": "22 Feb 1773",
           "place": "Romenay, Saône-et-Loire, Bourgogne, France",
           "standard_place": "Romenay, Saône-et-Loire, France"
-        },
-        {
-          "id": "04151d47-251c-4b56-8087-fcd0cfdb82ef",
-          "type": "Marriage",
-          "date": "22 Feb 1773",
-          "standard_date": "22 Feb 1773",
-          "place": "Romenay, Saône-et-Loire, Bourgogne-Franche-Comté, France",
-          "standard_place": "Romenay, Saône-et-Loire, France"
-        },
-        {
-          "id": "d2a753af-29d9-4927-9c97-57ab20f03a93",
-          "type": "Marriage",
-          "date": "27 Jun 1780",
-          "standard_date": "27 Jun 1780",
-          "place": "Romenay, Saône-et-Loire, Bourgogne-Franche-Comté, France",
-          "standard_place": "Romenay, Saône-et-Loire, France"
         }
       ]
     },

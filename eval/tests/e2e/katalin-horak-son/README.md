@@ -1,26 +1,49 @@
-# Katalin Horák — additional son János (b. 1844)
+# Katalin, wife of István Banyári — additional son János (b. 1844)
 
 **Source PID:** `LDSJ-SXL`
-**Katalin Horák is deceased.** (FamilySearch ToS requires
+**Katalin is deceased.** (FamilySearch ToS requires
 all committed e2e fixtures to be about deceased persons.) Born
 not recorded in the tree; died not recorded in the tree.
 
 ## Research question
 
-> Did Katalin Horák and her husband István Banyári of Kľak, Nová Baňa, Slovakia have a son named János, baptized 1 September 1844?
+> Did István Banyári of Kľak, Nová Baňa, Slovakia and his wife Katalin have a son named János, baptized 1 September 1844?
 
 ## What was removed from the starting tree
 
-**Nothing.** This is a *record-hint* fixture, a different genre from the
+**Nothing was stripped.** This is a *record-hint* fixture, a different genre from the
 strip-based fixtures: the expected answer never appeared in the
-FamilySearch tree. The starting tree is the live snapshot as-is
-(captured 2026-07-24, PID `LDSJ-SXL` with relatives). Nothing was
-stripped (`"genre": "record-hint"` in `fixture.json`):
-`starting-tree.gedcomx.json` is the snapshot as-is (written by
-`strip --none`), and `unstripped-tree.gedcomx.json` is committed
-identical to it so `snapshot --check` can audit upstream drift.
-`validate` enforces the equality and skips the presence mirror
-(spec §3.6).
+FamilySearch tree. The starting tree is the live snapshot (captured
+2026-07-24, PID `LDSJ-SXL` with relatives), corrected by hand where the
+records show it wrong (see "Corrected by hand" below;
+`"genre": "record-hint"` in `fixture.json`).
+`unstripped-tree.gedcomx.json` is committed identical to
+`starting-tree.gedcomx.json`, and `validate` enforces the equality and
+skips the presence mirror (spec §3.6).
+
+## Corrected by hand
+
+Both `starting-tree.gedcomx.json` and `unstripped-tree.gedcomx.json` were
+edited identically (issue #4899). A research fixture's starting tree
+carries no content its records show to be wrong.
+
+- **Removed the surname "Horák" from `LDSJ-SXL`.** It has no source, and
+  no Banyári baptism found in the parish names a mother Horák (see "Notes
+  for reviewers"). She is now "Katalin" with no surname. Neither Liskovics
+  nor Szeget is written in: neither is confirmed as her name.
+- **Removed her second husband, István Banyári `GGC7-K79`, and the son
+  `GGCQ-1B6` (István Banyári, born 1938 at Mohol, died Dunaújváros)**, with
+  their Couple (R1) and ParentChild links (R5, R6). A woman bearing a son
+  in 1846 cannot be the mother of one born in 1938, and nothing in the tree
+  sources either man.
+- Kept: her husband István Banyári `LDSJ-SX2`, their son István `LDSJ-SXK`
+  (christened 15 Apr 1846), and those links.
+- The question no longer names "Katalin Horák", in `fixture.json` and
+  `starting-research.json`. `f1`–`f3` no longer name her as Horák or
+  reason from that surname: `f2` and `f3` now rest on the two baptisms
+  naming different mothers (Liskovics in 1844, Szeget in 1846).
+
+The fixture's slug, `katalin-horak-son`, is unchanged.
 
 ## Expected difficulty
 
@@ -28,6 +51,8 @@ hard — see "Notes for reviewers" below for the reviewer's read on
 match strength.
 
 ## Notes for reviewers
+
+These notes were written against the snapshot, which named her "Katalin Horák"; that surname is now removed from the starting tree (see "Corrected by hand").
 
 **Resolved: answerable, but differently.** The baptism event in the hint is real and well-evidenced — this is not a false match on the event itself. What's wrong is narrower and more specific: the tree's claim that **Katalin Horák** is the mother.
 
@@ -41,6 +66,6 @@ Two alternative explanations for the name mismatch were considered and set aside
 
 No independent record (e.g., the couple's marriage, which would give Katalin's true maiden name) was found — several search variants for the marriage came back nil, and the marriage register itself is not indexed (though it is a viewable, digitized collection — see below). No birth date exists anywhere for either possible mother to help disambiguate by age.
 
-**Do not resolve the discrepancy by substitution.** Neither "Liskovics" nor "Szeget" is independently confirmed as Katalin's real name — flag `LDSJ-SXL`'s current "Horák" surname as unverified/likely wrong, but do not rename her to either alternative without further evidence.
+**Do not resolve the discrepancy by substitution.** Neither "Liskovics" nor "Szeget" is independently confirmed as Katalin's real name — the unsourced "Horák" surname is removed from the starting tree, and she is not renamed to either alternative without further evidence.
 
 **A tool limitation, not an archival gap.** The FamilySearch collection here is index-and-images — the original register pages (and the unindexed marriage register) are viewable by a human; a debugging run's blocked conclusion was only because its automated OCR reader had no API key configured, not because the pages are inaccessible. A manual page-by-page browse of the digitized Kľak parish register, or a run with OCR access, could still resolve which name (if either found so far) is Katalin's real one — that is the concrete next step, not a dead end.

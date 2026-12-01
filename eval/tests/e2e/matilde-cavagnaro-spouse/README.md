@@ -10,16 +10,40 @@ all committed e2e fixtures to be about deceased persons.) Born 1866 in Lima, Per
 
 ## What was removed from the starting tree
 
-**Nothing.** This is a *record-hint* fixture, a different genre from the
+**Nothing was stripped.** This is a *record-hint* fixture, a different genre from the
 strip-based fixtures: the expected answer never appeared in the
-FamilySearch tree. The starting tree is the live snapshot as-is
-(captured 2026-09-07, PID `G4Z4-RJ1` with relatives). Nothing was
-stripped (`"genre": "record-hint"` in `fixture.json`):
-`starting-tree.gedcomx.json` is the snapshot as-is (written by
-`strip --none`), and `unstripped-tree.gedcomx.json` is committed
-identical to it so `snapshot --check` can audit upstream drift.
-`validate` enforces the equality and skips the presence mirror
-(the record-hint genre in `docs/specs/e2e-test-spec.md`).
+FamilySearch tree. The starting tree is the live snapshot (captured
+2026-09-07, PID `G4Z4-RJ1` with relatives), corrected by hand where the
+records show it wrong (see "Corrected by hand" below;
+`"genre": "record-hint"` in `fixture.json`).
+`unstripped-tree.gedcomx.json` is committed identical to
+`starting-tree.gedcomx.json`, and `validate` enforces the equality and
+skips the presence mirror (the record-hint genre in
+`docs/specs/e2e-test-spec.md`).
+
+## Corrected by hand
+
+Both `starting-tree.gedcomx.json` and `unstripped-tree.gedcomx.json` were
+edited identically (issue #4899). A research fixture's starting tree
+carries no content its records show to be wrong.
+
+- **Removed Angelo Vaglio `PQWR-XH7` and Maria Fereccio `PQWR-QB9`**, with
+  their Couple (R2) and their ParentChild links to the subject (R3, R4).
+  They are her husband Paolo Andrea Vaglio's parents, pulled onto her from
+  her own 1900 marriage act (see "Parentage" below). Paolo is not in the
+  tree, so they are no one's relatives here.
+- **Removed source `7PM9-W5S`** (`ark:/61903/1:1:X3G7-XG52`), Paolo's own
+  persona on that act. Attached to her, it asserted she was him.
+- **Nothing was written in.** Paolo Andrea Vaglio is not added as her
+  husband: `f2` asks the agent to identify that marriage. Her birth stays
+  "1866, Lima": imprecise (she was born about 10 May 1866), not wrong.
+- Kept: her parents Giuseppe Cavagnaro `G9WF-FJQ` and Maddalena Boitano
+  `G4Z4-RJM` with their links, and sources `7PM9-ZQP` and `7PM9-W4L` (her
+  own personas on the 1900 act) and `SYXS-SC8` (the 1877 Genova
+  transcription of her Lima baptism).
+
+The question and both findings are unchanged: neither repeats the wrong
+parents or the wrong source.
 
 ## Expected difficulty
 
@@ -96,9 +120,9 @@ outcome (c) rather than (b).
 **Parentage, and a correction to this fixture's own premise.** The subject's
 parents are **Giuseppe Cavagnaro and Maddalena Boitano** (`G9WF-FJQ` /
 `G4Z4-RJM`), married 28 Apr 1853 at Favale di Malvaro. The second parent set in
-the starting tree — Angelo Vaglio (`PQWR-XH7`) and Maria Fereccio (`PQWR-QB9`),
-who carry no facts at all — is wrong, but **not for the reason issue #2314
-assumed**. Those three "Vaglio" sources (`7PM9-ZQP`, `7PM9-W4L`, `7PM9-W5S`) are
+the captured snapshot — Angelo Vaglio (`PQWR-XH7`) and Maria Fereccio (`PQWR-QB9`),
+who carry no facts at all — was wrong, and is now removed from the starting
+tree, but **not for the reason issue #2314 assumed**. Those three "Vaglio" sources (`7PM9-ZQP`, `7PM9-W4L`, `7PM9-W5S`) are
 not mis-attached strangers' records: they are the subject's **own marriage
 record**, indexed under the groom's line as *Paolo Andrea Vaglio and Angelo,
 26 Jul 1900*. Reading the record confirms it — it carries `ParentChild` edges
@@ -114,27 +138,26 @@ Of the three "Vaglio" sources, **two belong on her and one does not**. `7PM9-ZQP
 correctly attached. `7PM9-W5S` (`X3G7-XG52`) is **Paolo's** persona, titled for
 him, and attaching it asserts that she *is* him — which is the likeliest route by
 which his parents were pulled onto her, and a generator of further bad hints. It
-is still attached: see the upstream note below.
+is removed from the starting tree; on the live tree it is still attached: see
+the upstream note below.
 
 (The three cite two ark families — `X3L8-MFL*` and `X3G7-XG5*` — and their
 `url` and `citation` fields disagree on the ark, as issue #2314 noted. They
 resolve to per-person arks on the same 26 Jul 1900 act; `X3L8-MFLR` is the
 bride's persona, which is why it is the one cited above.)
 
-**Corrected upstream 2026-09-29 (issue #2908) — the committed snapshot
-deliberately still carries the old state.** Issue #2314 forbade editing live
+**Corrected upstream 2026-09-29 (issue #2908).** Issue #2314 forbade editing live
 FamilySearch during adjudication, so PR #2900 left the defect in place and filed
 it separately. It has since been fixed on the live tree: the three ParentChild
 edges attaching Angelo Vaglio (twice) and Maria Fereccio to `G4Z4-RJ1` were
-removed, and her birth date corrected from `1866` to `about 10 May 1866`.
-`starting-tree.gedcomx.json` and `unstripped-tree.gedcomx.json` are **unchanged
-and still byte-identical** — the snapshot is the benchmark input, the agent is
-meant to see the wrong parents, and re-snapshotting would silently rewrite the
-test (`docs/specs/e2e-test-spec.md` §3.5). `snapshot --check` went from **16
-DRIFT lines to 19**: five added and two removed, not five on top of sixteen. The
+removed, and her birth date corrected from `1866` to `about 10 May 1866`. The
+starting tree was not re-snapshotted (`docs/specs/e2e-test-spec.md` §3.5); the
+wrong parents were removed from it by hand instead (see "Corrected by hand"
+above), and its birth stays `1866`. `snapshot --check` went from **16
+DRIFT lines to 19** at the time: five added and two removed, not five on top of sixteen. The
 two `person changed upstream` lines for `PQWR-XH7` and `PQWR-QB9` were **replaced
 by** `person gone upstream` lines, because the pair are no longer her relatives
-at all. Added:
+at all. Added (the hand correction changes these again):
 
 ```
 person gone upstream: PQWR-XH7 (Angelo Vaglio)
@@ -144,9 +167,11 @@ relationship gone upstream: ParentChild PQWR-XH7 G4Z4-RJ1
 relationship gone upstream: ParentChild PQWR-QB9 G4Z4-RJ1
 ```
 
-**Open question — asked 2026-09-29, still unruled.** Source `7PM9-W5S`
+**Open question — asked 2026-09-29, still unruled.** This concerns the live
+tree only; the fixture's starting tree no longer carries the source (issue
+#4899). Source `7PM9-W5S`
 (`ark:/61903/1:1:X3G7-XG52`) is Paolo Andrea Vaglio's own persona on the marriage
-act and is **still attached** to `G4Z4-RJ1`, which asserts she *is* him — the
+act and is **still attached** to `G4Z4-RJ1` on the live tree, which asserts she *is* him — the
 likeliest route by which his parents reached her, and a generator of further bad
 hints. It was not detached because the authorised scope was parents and birth
 date only, set before the second opinion found it.

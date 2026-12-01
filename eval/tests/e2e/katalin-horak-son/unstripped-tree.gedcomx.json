@@ -8,7 +8,7 @@
         {
           "id": "N1",
           "given": "Katalin",
-          "surname": "Horák"
+          "surname": ""
         }
       ],
       "facts": [
@@ -61,61 +61,9 @@
           "type": "Death"
         }
       ]
-    },
-    {
-      "id": "GGCQ-1B6",
-      "gender": "Male",
-      "living": false,
-      "names": [
-        {
-          "id": "N4",
-          "given": "István",
-          "surname": "Banyári"
-        }
-      ],
-      "facts": [
-        {
-          "id": "6efbdfd9-bbdb-46e9-9bfd-e153455d6010",
-          "type": "Birth",
-          "date": "1938",
-          "standard_date": "1938",
-          "place": "Mohol",
-          "standard_place": "Mohol, Solapur, Maharashtra, India"
-        },
-        {
-          "id": "7bdd64e6-68e9-4477-bd04-0d4740850575",
-          "type": "Death",
-          "place": "Dunaújváros, Fejér, Magyarország",
-          "standard_place": "Dunaújváros, Fejér, Hungary"
-        }
-      ]
-    },
-    {
-      "id": "GGC7-K79",
-      "gender": "Male",
-      "living": false,
-      "names": [
-        {
-          "id": "N5",
-          "given": "István",
-          "surname": "Banyári"
-        }
-      ],
-      "facts": [
-        {
-          "id": "219ac861-9e2e-4815-889d-8c5aa0a6fe97",
-          "type": "Death"
-        }
-      ]
     }
   ],
   "relationships": [
-    {
-      "id": "R1",
-      "type": "Couple",
-      "person1": "GGC7-K79",
-      "person2": "LDSJ-SXL"
-    },
     {
       "id": "R2",
       "type": "Couple",
@@ -133,18 +81,6 @@
       "type": "ParentChild",
       "parent": "LDSJ-SXL",
       "child": "LDSJ-SXK"
-    },
-    {
-      "id": "R5",
-      "type": "ParentChild",
-      "parent": "GGC7-K79",
-      "child": "GGCQ-1B6"
-    },
-    {
-      "id": "R6",
-      "type": "ParentChild",
-      "parent": "LDSJ-SXL",
-      "child": "GGCQ-1B6"
     }
   ],
   "sources": []
