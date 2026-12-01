@@ -143,6 +143,7 @@ import { gcUnreferencedImages, sourceImageCapState } from "../utils/image-store.
 import { nextId } from "../utils/gedcomx-ids.js";
 import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
+import { ownPartyLinkedTo, type PartyKeys } from "../utils/party-link.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
@@ -1713,38 +1714,6 @@ function batchPersonLinks(research: any, ops: ResearchAppendOp[]): PersonLink[] 
     }
   }
   return out;
-}
-
-/** How a gate reads an assertion's record and party, and whether it names a
- *  second person. */
-interface PartyKeys {
-  recordOf: (a: any) => unknown;
-  partyOf: (a: any) => unknown;
-  twoParty: (a: any) => boolean;
-}
-
-/** Whether `linked`, a two-party assertion, is about its OWN party when linked
- *  to `entry.person_id`: true when some other link ties a one-party assertion of
- *  the same record and the same party to that same person. `keys` says how
- *  record and party are read. */
-function ownPartyLinkedTo(
-  linked: any,
-  entry: any,
-  recordId: unknown,
-  assertionById: ReadonlyMap<string, any>,
-  personLinks: ReadonlyArray<PersonLink> | undefined,
-  keys: PartyKeys,
-): boolean {
-  if (!personLinks || personLinks.length === 0) return false;
-  const party = keys.partyOf(linked);
-  if (party === null) return false;
-  return personLinks.some((l) => {
-    if (l.person_id !== entry.person_id || l.assertion_id === entry.assertion_id) return false;
-    const other = assertionById.get(l.assertion_id);
-    if (!other) return false;
-    if (keys.twoParty(other)) return false;
-    return keys.recordOf(other) === recordId && keys.partyOf(other) === party;
-  });
 }
 
 /** The two parties a two-party assertion names: its own, and the one its

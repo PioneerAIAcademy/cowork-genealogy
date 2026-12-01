@@ -480,8 +480,8 @@ None of the three suites carries an xfail marker, so `rule10_no_xfail_markers` a
   - `apps/server/tests/test_sandbox_watch.py`: "send_snapshot resends the starting tree", with `_RecordingHub` extended to record `send_one`;
   - `apps/server/tests/test_proto_web.py`: `test_state_reads_documents_and_the_unserved_routes_say_so` pins `startingTree` in `/state`'s shape, and `test_stream_snapshots_documents_at_open_then_emits_changes_without_ids` covers its push.
 - `dev/replay-evidence-view.ts` (new, developer-only) replays the 41 e2e runs committed at f73a26962 and dated 2026-09-01 or later, less anders-monsen-ancestry's 2026-10-05 run, which landed after these counts were taken. The view must reproduce:
-  - 511 of the 518 facts `materialize_facts` minted;
-  - all 152 person-evidence agent edges: 142 with their stored type, and the 10 co-parent pairs as view-only, by design.
+  - the facts `materialize_facts` minted (final-tree facts carrying `assertion_id`): 341 of 345, re-measured on the current mapping; the 4 misses are facts one run copied with no person_evidence link, which the gate now refuses;
+  - every accepted person-evidence `add_relationship` pair: 154 of 154, 144 with their stored type (8 as implied spouse-of-parent) and the 10 co-parent pairs as view-only, by design. (The first count, 518 facts and 152 edges, used definitions no script recorded.)
 
   It also lists every child whose view shows a qualifying parent beside a different tree parent, which Stage 2b reads before the widened rival arm refuses (ADR-0011 limit 2).
 - `tests/utils/evidence-view.test.ts` (new) pins vectors drawn from those runs, so CI does not read `eval/runlogs`; one vector hides a persona a live denied identity claim covers.

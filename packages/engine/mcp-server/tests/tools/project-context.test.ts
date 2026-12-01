@@ -1570,7 +1570,7 @@ describe("project_context owed findings and status (issue #3032 Stage 1b)", () =
 
   it("an include value outside the closed list is refused", async () => {
     await writeProject(research(), tree);
-    const r = await projectContext({ projectPath: dir, include: ["view" as any] }, LOCAL);
+    const r = await projectContext({ projectPath: dir, include: ["views" as any] }, LOCAL);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors[0]).toMatch(/include must be an array of: persons, sources, status/);
   });
@@ -1670,7 +1670,7 @@ describe("project_context include parameter (#4422 stage 1)", () => {
   it("refuses an unknown value, keeping buildId, and does not read the project", async () => {
     // No project files written: validation happens before the file reads, so an
     // unknown value is refused on its own merits rather than erroring on the read.
-    for (const include of [["view"], ["bogus"], ["persons", "nope"]]) {
+    for (const include of [["views"], ["bogus"], ["persons", "nope"]]) {
       const r = await projectContext({ projectPath: dir, include: include as any }, LOCAL);
       expect(r.ok).toBe(false);
       if (r.ok) continue;
@@ -1692,9 +1692,104 @@ describe("project_context include parameter (#4422 stage 1)", () => {
     // value. Calling projectContext() directly would exercise neither.
     const taken = await callTool("project_context", { projectPath: dir, include: ["persons", "sources"] });
     expect(taken.text).not.toContain("has no parameter");
-    const bad = await callTool("project_context", { projectPath: dir, include: ["view"] });
+    const bad = await callTool("project_context", { projectPath: dir, include: ["views"] });
     expect(bad.isError).toBe(true);
     expect(bad.text).toContain("persons, sources");
+  });
+});
+
+describe("project_context view (spec §2.10)", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "project-context-view-"));
+  });
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  // A baptism's child and father, each linked from the record: the view shows
+  // the child's birth on I1 and the father's on I2, and the edge between them.
+  const rec = "ark:/61903/1:1:VIEW-001";
+  async function writeProject() {
+    const a = (id: string, role: string, fact_type: string, extra: object = {}) => ({
+      id, record_id: rec, record_role: role, fact_type, value: "", source_id: "src_001", ...extra,
+    });
+    await writeFile(
+      join(dir, "research.json"),
+      JSON.stringify({
+        project: { id: "rp_001", objective: "Test", status: "active", subject_person_ids: ["I1"], created: "2026-01-01", updated: "2026-01-01" },
+        questions: [],
+        sources: [{ id: "src_001", repository: "FamilySearch", gedcomx_source_description_id: "S1" }],
+        assertions: [
+          a("a_001", "child", "birth", { date: "1850", place: "Ohio" }),
+          a("a_002", "father", "birth", { date: "1820" }),
+          a("a_003", "child", "relationship", { structured_value: { relationship_type: "child", related_person_role: "father" } }),
+        ],
+        person_evidence: [
+          { id: "pe_001", assertion_id: "a_001", person_id: "I1", confidence: "probable" },
+          { id: "pe_002", assertion_id: "a_002", person_id: "I2", confidence: "probable" },
+          { id: "pe_003", assertion_id: "a_003", person_id: "I1", confidence: "probable" },
+          { id: "pe_004", assertion_id: "a_003", person_id: "I2", confidence: "probable" },
+        ],
+      }),
+    );
+    await writeFile(
+      join(dir, "tree.gedcomx.json"),
+      JSON.stringify({
+        persons: [
+          { id: "I1", gender: "Male", names: [{ id: "N1", given: "Ann", surname: "Lee" }] },
+          { id: "I2", gender: "Male", names: [{ id: "N2", given: "Tom", surname: "Lee" }] },
+        ],
+        relationships: [],
+      }),
+    );
+  }
+
+  it("the default projection carries no view", async () => {
+    await writeProject();
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    expect(r.ok && "view" in r).toBe(false);
+    const status = await projectContext({ projectPath: dir, include: ["status"] }, LOCAL);
+    expect(status.ok && "view" in status).toBe(false);
+  });
+
+  it("include view with personIds narrows it", async () => {
+    await writeProject();
+    const all = await projectContext({ projectPath: dir, include: ["view"] }, LOCAL);
+    if (!all.ok) throw new Error(all.errors.join(" "));
+    expect(all.view!.facts.map((f) => f.personId).sort()).toEqual(["I1", "I2"]);
+    expect(all.view!.relationships.map((r) => r.relationship)).toEqual([{ type: "ParentChild", parent: "I2", child: "I1" }]);
+
+    const narrowed = await projectContext({ projectPath: dir, include: ["view"], personIds: ["I2"] }, LOCAL);
+    if (!narrowed.ok) throw new Error(narrowed.errors.join(" "));
+    expect(narrowed.view!.facts.map((f) => [f.personId, f.fact.date])).toEqual([["I2", "1820"]]);
+    // The edge names I2, so it stays.
+    expect(narrowed.view!.relationships).toHaveLength(1);
+
+    const nobody = await projectContext({ projectPath: dir, include: ["view"], personIds: ["I9"] }, LOCAL);
+    if (!nobody.ok) throw new Error(nobody.errors.join(" "));
+    expect(nobody.view).toEqual({ facts: [], relationships: [] });
+  });
+
+  it("refuses personIds without include view, or not a list of strings", async () => {
+    for (const input of [
+      { projectPath: dir, personIds: ["I1"] },
+      { projectPath: dir, include: ["status"], personIds: ["I1"] },
+      { projectPath: dir, include: ["view"], personIds: "I1" },
+      { projectPath: dir, include: ["view"], personIds: [1] },
+    ]) {
+      const r = await projectContext(input as any, LOCAL);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.errors.join(" ")).toContain("personIds");
+    }
+  });
+
+  it("takes personIds at the server's door", async () => {
+    await writeProject();
+    const r = await callTool("project_context", { projectPath: dir, include: ["view"], personIds: ["I1"] });
+    expect(r.text).not.toContain("has no parameter");
+    expect(r.isError).toBeFalsy();
   });
 });
 
