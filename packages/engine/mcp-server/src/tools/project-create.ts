@@ -147,7 +147,7 @@ export const MEMORY_DETAIL_UNKNOWN = {
 /** The serialized size the `personId` mode's summary is held under: the
  *  model reads it, and a response over the client's limit reaches it only as a
  *  truncated preview. */
-export const SUMMARY_MAX_CHARS = 2_000;
+export const SUMMARY_MAX_CHARS = 3_000;
 
 /** The objective init-project stores when the researcher stated none. */
 export const DEFAULT_OBJECTIVE = "General research: build out the tree and identify gaps and next steps.";
@@ -221,7 +221,7 @@ export interface ProjectCreateSummary {
   ok: true;
   projectId: string;
   filesWritten: string[];
-  subject: { id: string; familySearchId: string; name: string; birth?: string; death?: string };
+  subject: { id: string; familySearchId: string; name: string; gender?: "Male" | "Female"; birth?: string; death?: string };
   /** The objective and title as stored, after `nameForId`. */
   objective: string;
   /** `DEFAULTED_OBJECTIVE_NOTE`, present only when the stored objective is `DEFAULT_OBJECTIVE`. */
@@ -780,6 +780,7 @@ function summarize(args: {
       id: subjectId,
       familySearchId: outcome.resolvedId,
       name: displayName(subject),
+      ...(subject?.gender === "Male" || subject?.gender === "Female" ? { gender: subject.gender } : {}),
       ...(factLine(subject, "Birth") ? { birth: factLine(subject, "Birth") } : {}),
       ...(factLine(subject, "Death") ? { death: factLine(subject, "Death") } : {}),
     },

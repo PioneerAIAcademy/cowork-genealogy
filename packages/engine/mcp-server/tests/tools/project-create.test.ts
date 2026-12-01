@@ -665,7 +665,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     expect(result).toMatchObject({
       ok: true,
       projectId: "rp_001",
-      subject: { id: "I1", familySearchId: "LZNY-BRF", name: "Patrick Flynn", birth: "~1845, Ireland" },
+      subject: { id: "I1", familySearchId: "LZNY-BRF", name: "Patrick Flynn", gender: "Male", birth: "~1845, Ireland" },
       counts: { persons: 6, relationships: 7, sources: 5, memorySources: 1 },
       memories: { transcribed: [src("228755097").title], notTranscribed: [src("175960782").title] },
     });
@@ -682,7 +682,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     // Family Tree source left out (#4791).
     expect(result.subjectSources).toEqual(attachedSources(expected, "I1"));
     expect(result.idMap).toBeUndefined();
-    expect(JSON.stringify(result).length).toBeLessThanOrEqual(2000);
+    expect(JSON.stringify(result).length).toBeLessThanOrEqual(3000);
   });
 
   it("carries the defaulted-objective note only when the generic default was stored (#4848)", async () => {
@@ -694,6 +694,24 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
       const stated: any = await createWith({ projectPath: other, objective: "Find the parents of LZNY-BRF.", personId: "LZNY-BRF" }, FAMILY);
       expect(stated.ok).toBe(true);
       expect(stated.defaultedObjectiveNote).toBeUndefined();
+    } finally {
+      await rm(other, { recursive: true, force: true });
+    }
+  });
+
+  it("gives the subject's recorded sex, and none when it is unknown, so a parent slot the subject holds is checkable (#4848)", async () => {
+    const female = structuredClone(FAMILY);
+    female.persons[0].gender = "Female";
+    const withSex: any = await createWith({ projectPath: dir, objective: "x", personId: "LZNY-BRF" }, female);
+    expect(withSex.ok).toBe(true);
+    expect(withSex.subject.gender).toBe("Female");
+    const other = await mkdtemp(join(tmpdir(), "project-create-unknown-sex-"));
+    try {
+      const unknown = structuredClone(FAMILY);
+      unknown.persons[0].gender = "Unknown";
+      const without: any = await createWith({ projectPath: other, objective: "x", personId: "LZNY-BRF" }, unknown);
+      expect(without.ok).toBe(true);
+      expect("gender" in without.subject).toBe(false);
     } finally {
       await rm(other, { recursive: true, force: true });
     }
@@ -740,7 +758,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     expect(result.ok).toBe(true);
     expect(result.subjectSources).toHaveLength(40);
     expect(result.omitted?.subjectSources).toBeUndefined();
-    expect(JSON.stringify(result).length).toBeGreaterThan(2000);
+    expect(JSON.stringify(result).length).toBeGreaterThan(3000);
   });
 
   it("cites every relative's facts to a FamilySearch-tree source that names no one person's page", async () => {
@@ -964,7 +982,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     expect("transcription_truncated" in (await readJson("research.json")).sources[0]).toBe(false);
   });
 
-  it("holds the summary to 2,000 characters on a large family, counting what it left out", async () => {
+  it("holds the summary to 3,000 characters on a large family, counting what it left out", async () => {
     const read = structuredClone(FAMILY);
     for (let i = 0; i < 63; i++) {
       const id = `KID${String(i).padStart(2, "0")}-AAA`;
@@ -977,7 +995,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
       LOCAL,
     );
     expect(result.ok).toBe(true);
-    expect(JSON.stringify(result).length).toBeLessThanOrEqual(2000);
+    expect(JSON.stringify(result).length).toBeLessThanOrEqual(3000);
     expect(result.counts.persons).toBe(69);
     expect(result.omitted.relatives).toBeGreaterThan(0);
     expect(result.relatives.length + result.omitted.relatives).toBe(68);
@@ -985,7 +1003,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     expect(result.relatives.every((r: any) => r.id && r.name && r.relationship)).toBe(true);
   });
 
-  it("returns no viewer link with the public URL set, inside the 2,000 characters", async () => {
+  it("returns no viewer link with the public URL set, inside the 3,000 characters", async () => {
     const read = structuredClone(FAMILY);
     for (let i = 0; i < 63; i++) {
       const id = `KID${String(i).padStart(2, "0")}-AAA`;
@@ -1001,7 +1019,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     )) as any;
     expect(created.ok).toBe(true);
     expect("projectUrl" in created).toBe(false);
-    expect(JSON.stringify(created).length).toBeLessThanOrEqual(2000);
+    expect(JSON.stringify(created).length).toBeLessThanOrEqual(3000);
   });
 
   it.each([
