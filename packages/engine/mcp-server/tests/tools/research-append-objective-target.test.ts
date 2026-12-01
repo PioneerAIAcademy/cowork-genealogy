@@ -80,6 +80,8 @@ function seed(opts: { objective?: string; plans?: unknown[]; questions?: unknown
     timelines: [],
     proof_summaries: [],
     evaluations: [],
+    // A plan append needs a surveyed place (#2039).
+    localities: [{ id: "loc_001", place: "Ohio, United States", pages_read: [], source: "locality-guide", created: "2026-01-01" }],
   };
   writeProjectFileSync(join(dir, "research.json"), JSON.stringify(research, null, 2), "utf-8");
   writeFileSync(join(dir, "tree.gedcomx.json"), JSON.stringify({ persons: [], relationships: [], sources: [] }, null, 2), "utf-8");
