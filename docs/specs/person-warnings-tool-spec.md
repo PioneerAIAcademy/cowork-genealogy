@@ -755,13 +755,20 @@ often several siblings on one day and sometimes as adults. So:
   bound the birth has, and it stays. The decision is made per child, so one
   child's Birth never removes a sibling's baptism. The pair comparisons behind
   `similarChildren`, `similarChildrenConflictingDates`, `similarSpouses` and
-  `similarSpousesConflictingDates` set the christening aside only when BOTH
-  persons have such a Birth: a son born 1818 and baptised 1850 no longer
+  `similarSpousesConflictingDates` set a person's christening aside only when
+  BOTH persons have such a Birth and none of that person's christenings falls
+  within a Birth of the other's: a son born 1818 and baptised 1850 no longer
   overlaps a brother of a similar name born 1830, so the two are not reported as
-  one child recorded twice, while a duplicate entered from the 1850 baptism
-  alone still meets that baptism on the son's record and is still reported. A
-  pair of similarly named spouses moves between the two spouse tags; both gate,
-  so whether a write is refused does not change.
+  one child recorded twice, while a duplicate built from the 1850 baptism, entered
+  from it alone or with `1850` as its Birth, still meets that baptism and is still
+  reported. One shape reads as main did: a younger son of a similar name born in
+  the year the elder was baptised reads as a duplicate. A pair of similarly named
+  spouses can move between the two spouse tags. Both gate, and a write that dates
+  or narrows one spouse's Birth can move the pair to
+  `similarSpousesConflictingDates` and be refused for it where it was allowed
+  before; with three similarly named spouses,
+  `hasInterleavedChildrenIgnoreSimilarSpouses`, which gates, can fire where it did
+  not.
   Reads of an EARLIEST birth are unchanged: a christening after the birth cannot
   move them, and one dated before its child's Birth is
   `hasChristeningBeforeBirth`'s question. Moving that side as well would remove
@@ -784,8 +791,8 @@ christening or baptism after a dated Birth (born 1857, baptised 1868; born
 flags it. `hasLateChristening18` fires 4 times, each a christening 20 to 44
 years after the birth.
 
-Measured 2026-11-30 at `f7e6d6473` (before) and `cdea605d3` (after) over the
-261 committed e2e final trees (2,632 persons; `mckee-birth-1904` throws on both
+Measured 2026-12-01 at `c3e799cdc` (before) and `b5c52beac` (after) over the
+257 committed e2e final trees (2,601 persons; `mckee-birth-1904` throws on both
 sides and is left out), with `npx tsx dev/measure-parentage-gate-rate.ts --fires`: `childBirthRange40` fell from 6 fires to 5,
 `latestChildBirthToMarriage35` from 1 to 0 and
 `relativesLatestChildBirthToMarriage35` from 13 to 0. No tag gained a fire, and
@@ -1405,11 +1412,11 @@ Grep for `calculateWarnings` when sizing the blast radius.
   moves refusals from **106** (measured at ca2a92571) **to 118** (measured at 7c17dbb9c)
   edges, two distinct warnings, one each in `jimmie-jewel-neal` and
   `victoriano-macatangay-parents` (§ Interleaved children by two spouses).
-  Re-measured 2026-11-30 (261 trees, 2839 edges): reading a child's latest birth
+  Re-measured 2026-12-01 (257 trees, 2816 edges): reading a child's latest birth
   without a christening that follows its dated Birth (§ The late-christening fix)
-  moves refusals from **138** (measured at f7e6d6473) **to 137** (measured at
-  cdea605d3) edges, 84
-  distinct warnings to 83. The edge no longer refused links Jens Peter Nielsen,
+  moves refusals from **135** (measured at c3e799cdc) **to 134** (measured at
+  b5c52beac) edges, 81
+  distinct warnings to 80. The edge no longer refused links Jens Peter Nielsen,
   born 1864 and baptised 1897, to his own father in `jens-nielsen`; it was
   refused for `childBirthRange40`. No refusal was added.
 
