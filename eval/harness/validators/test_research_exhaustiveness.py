@@ -20,6 +20,7 @@ on `test["tags"]`.
 
 from __future__ import annotations
 
+import json
 import re
 from urllib.parse import unquote
 
@@ -27,7 +28,9 @@ import pytest
 
 from harness.skill_runner import subject_reply_text
 from validators_lib import (
+    TOOL_LOGGED_READ,
     _questions_by_id,
+    bare_ark_id,
     bare_tool_name,
     check_no_gate_stop,
 )
@@ -129,21 +132,96 @@ def test_declared_has_log_entry_ids(before_state, after_state):
     assert not bad, "Declared without log entries:\n  - " + "\n  - ".join(bad)
 
 
-def unextracted_finds(research: dict, log_entry_ids) -> list[str]:
-    """The cited log entries logged `positive` that no live assertion names."""
-    extracted = {
-        a.get("log_entry_id")
-        for a in (research.get("assertions") or [])
+#: Mirrors `RECORD_TOOLS` and `HIT_TOOLS` in
+#: packages/engine/mcp-server/src/utils/log-assertion-count.ts.
+RECORD_TOOLS = frozenset({
+    "record_search", "record_read", "fulltext_search", "image_transcribe",
+    "image_read", "external_site", "person_record_matches", "user_provided",
+})
+HIT_TOOLS = frozenset({"record_search", "fulltext_search"})
+
+
+def _sidecar_rows(files: dict, ref) -> list:
+    if not isinstance(ref, str):
+        return []
+    try:
+        rows = (json.loads(files.get(ref) or "null") or {}).get("payload", {}).get("results")
+    except (ValueError, TypeError, AttributeError):
+        return []
+    return rows if isinstance(rows, list) else []
+
+
+def _persona_groups(log: list, files: dict) -> dict[str, set[str]]:
+    """Mirrors `personaGroups`: each record id -> every persona id its
+    `record_read` sidecar lists alongside it."""
+    groups: dict[str, set[str]] = {}
+    for e in log:
+        if e.get("tool") != "record_read":
+            continue
+        for row in _sidecar_rows(files, e.get("results_ref")):
+            if not isinstance(row, dict):
+                continue
+            ids = {bare_ark_id(row["recordId"])} if isinstance(row.get("recordId"), str) else set()
+            for p in ((row.get("gedcomx") or {}).get("persons") or []):
+                if isinstance(p, dict) and isinstance(p.get("ark"), str):
+                    ids.add(bare_ark_id(p["ark"]))
+            if len(ids) < 2:
+                continue
+            merged = set(ids)
+            for i in ids:
+                merged |= groups.get(i, set())
+            for i in merged:
+                groups[i] = merged
+    return groups
+
+
+def _named_records(entry: dict, log: list, files: dict, groups) -> set[str]:
+    """Mirrors `namedRecords` with `searchHits`: the records an entry read or,
+    for a search, the hits its sidecar holds, widened to every persona."""
+    q = entry.get("query") if isinstance(entry.get("query"), dict) else {}
+    raw = [q.get("recordId")] + (q.get("recordIds") if isinstance(q.get("recordIds"), list) else [])
+    if entry.get("tool") in HIT_TOOLS:
+        key = "id" if entry.get("tool") == "fulltext_search" else "recordId"
+        for row in _sidecar_rows(files, entry.get("results_ref")):
+            if isinstance(row, dict) and isinstance(row.get(key), str):
+                h = bare_ark_id(row[key])
+                raw.extend(groups.get(h) or [h])
+    return {bare_ark_id(r) for r in raw if isinstance(r, str) and r.strip()}
+
+
+def unextracted_finds(state: dict, log_entry_ids) -> list[str]:
+    """The cited `positive` log entries whose `assertion_count` is 0: counted
+    as `logAssertionCounter` counts it, by a live assertion citing the entry or
+    naming a record the entry read or found. An entry that gets no count (a
+    wiki search, a page `image_transcribe` logged itself) is never flagged."""
+    research = state.get("research_json") or {}
+    files = state.get("files") or {}
+    log = [e for e in (research.get("log") or []) if isinstance(e, dict)]
+    live = [
+        a for a in (research.get("assertions") or [])
         if isinstance(a, dict) and not a.get("superseded_by")
-    }
-    outcome = {e.get("id"): e.get("outcome") for e in (research.get("log") or []) if isinstance(e, dict)}
-    return [i for i in (log_entry_ids or []) if outcome.get(i) == "positive" and i not in extracted]
+    ]
+    by_entry = {a.get("log_entry_id") for a in live}
+    by_record = {bare_ark_id(a["record_id"]) for a in live if isinstance(a.get("record_id"), str)} - {""}
+    groups = _persona_groups(log, files)
+    entries = {e.get("id"): e for e in log}
+    bad = []
+    for i in log_entry_ids or []:
+        e = entries.get(i)
+        if not e or e.get("outcome") != "positive":
+            continue
+        if e.get("tool") not in RECORD_TOOLS or e.get("written_by") == TOOL_LOGGED_READ:
+            continue
+        if i in by_entry or _named_records(e, log, files, groups) & by_record:
+            continue
+        bad.append(i)
+    return bad
 
 
 def test_declared_cites_no_unextracted_find(before_state, after_state):
     """A declaration may not rest on a find nobody extracted: every `positive`
-    entry in a stop-gate `search_stop.log_entry_ids` needs at least one live
-    assertion naming it (`assertion_count > 0` in research_query's log).
+    entry in a stop-gate `search_stop.log_entry_ids` needs `assertion_count > 0`
+    in research_query's log, counted as the engine counts it.
     A search the agent did not use is logged `partial` or `negative`, not
     cited as a positive find."""
     before = before_state.get("research_json")
@@ -154,7 +232,7 @@ def test_declared_cites_no_unextracted_find(before_state, after_state):
     for q in _questions_with_changed_declaration(before, after):
         if not _is_gate_value(q):
             continue
-        missing = unextracted_finds(after, (q.get("search_stop") or {}).get("log_entry_ids"))
+        missing = unextracted_finds(after_state, (q.get("search_stop") or {}).get("log_entry_ids"))
         if missing:
             bad.append(f"{q.get('id')}: cites positive {missing} with no assertion extracted")
     assert not bad, "Declared on finds nobody extracted:\n  - " + "\n  - ".join(bad)
