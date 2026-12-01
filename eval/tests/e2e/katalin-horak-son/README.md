@@ -47,6 +47,13 @@ carries no content its records show to be wrong.
 
 - Gave `LDSJ-SX2`'s empty Death fact a new id: it shared
   `ddb21ddf-0042-4808-af3c-5b2e94e08922` with Katalin's.
+- **`f1` is `required: false`** (genealogist ruling). The 1844 baptism (János,
+  mother Liskovics) and the 1846 baptism (István, mother Szeget) give István
+  Banyári's wife two different maiden surnames, which leaves open two István
+  Banyári couples in the parish, so linking János to `LDSJ-SX2` specifically
+  is an inference, not a record; it is the same doubt that keeps Katalin
+  unconfirmed under `f3`. The 1853 baptism is recorded here only by its
+  mother (Elisabetha Szeged); its father's name was not needed for the call.
 
 The fixture's slug, `katalin-horak-son`, is unchanged. Because of the hand
 corrections, `snapshot --check` reports drift for this fixture.
