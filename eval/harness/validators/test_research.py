@@ -2793,9 +2793,33 @@ def _is_open_question(body: str, m: re.Match) -> bool:
     return re.search(r"\b(?:whether|if)\b[^,]*$", body[start:m.start()], re.IGNORECASE) is not None
 
 
+_SEARCH_NOUN_RE = re.compile(r"\b(?:search(?:es)?|survey|query|scan)\b", re.IGNORECASE)
+_REPORTED_RE = re.compile(
+    r"\b(?:complete[ds]?|done|finished|over|results?|hits?|records?|outcome|summary)\b",
+    re.IGNORECASE,
+)
+
+
+def _reports_a_result(text: str) -> bool:
+    return bool(_ACHIEVED_RE.search(text) or _REPORTED_RE.search(text))
+
+
 def _is_search_target(body: str, m: re.Match) -> bool:
-    start = max((b.end() for b in _SENTENCE_BOUNDARY_RE.finditer(body, 0, m.start())), default=0)
+    boundaries = list(_SENTENCE_BOUNDARY_RE.finditer(body, 0, m.start()))
+    start = boundaries[-1].end() if boundaries else 0
     before = body[start:m.start()]
+    nxt = _SENTENCE_BOUNDARY_RE.search(body, m.end())
+    after = body[m.end():nxt.start() if nxt else len(body)]
+    if not before.strip() and boundaries and boundaries[-1].group(0) == ":":
+        prev_start = boundaries[-2].end() if len(boundaries) > 1 else 0
+        lead_in = body[prev_start:boundaries[-1].start()]
+        return (
+            bool(_SEARCH_NOUN_RE.search(lead_in) or _SEARCH_VERB_RE.search(lead_in))
+            and not _reports_a_result(lead_in)
+            and not _reports_a_result(after)
+        )
+    if re.search(rf"{_SEARCH_NOUN_RE.pattern}\s+of\s+$", before, re.IGNORECASE):
+        return not _reports_a_result(before) and not _reports_a_result(after)
     if not re.search(r"\bfor\s+$", before, re.IGNORECASE):
         return False
     verbs = list(_SEARCH_VERB_RE.finditer(before))
