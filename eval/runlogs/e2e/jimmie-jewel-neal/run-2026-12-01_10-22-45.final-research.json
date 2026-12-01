@@ -1,0 +1,4008 @@
+{
+  "project": {
+    "id": "rp_jimmie_jewel_neal",
+    "objective": "Who were the maternal grandparents of Jimmie Jewel Neal (born 10 July 1884 in Hillsboro, Hill, Texas, died 7 March 1938 in Carlsbad, Eddy, New Mexico)?",
+    "subject_person_ids": [
+      "KNXW-M3T"
+    ],
+    "status": "active",
+    "created": "2026-07-10",
+    "updated": "2026-07-10"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Who were the parents of Martha J Neal, born about 1855 in Georgia, died 30 May 1906 in Files Valley, Hill County, Texas, wife of James Monroe Neal and mother of Jimmie Jewel Neal?",
+      "rationale": "The maternal grandparents of Jimmie Jewel Neal are the parents of her mother, Martha J. The tree holds Martha J with only a first name, a birth year and place, and a death date and place, and no maiden name or source; the Martha J to Jimmie link is also unsourced. The answer is the parents as a couple, one fact. The project holds no sources yet, and the Find a Grave capture in uploads has not been read.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "audits_tree": true,
+      "priority": "high",
+      "date_window": "1820-1906",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-01"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-01",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "other",
+          "jurisdiction": "Carlsbad, Eddy, New Mexico, United States",
+          "date_range": "1938",
+          "repository": "Find a Grave (uploaded capture)",
+          "rationale": "Read the uploaded Find a Grave capture (uploads/findagrave-jimmie-jewel-yarbro-154846291.pdf) first. Its obituary text is for Mrs. Elmer Yarbro, 53, of Loving, died 1938, which fits Jimmie Jewel Neal (born 1884). The capture has no text layer, so it must be read as an image. Check whether it names Jimmie's mother Martha or her maiden name, or any birthplace for Martha. It is a lead only, since Jimmie's memorial does not name Martha's parents as far as the text shows.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "census",
+          "jurisdiction": "Justice Precinct 2, Hill County, Texas",
+          "date_range": "1900",
+          "repository": "FamilySearch (name-searchable)",
+          "rationale": "The tree places Martha J in Justice Precinct 2 (east part), Hill County in 1900. The 1900 census is name-searchable and gives the month and year of birth and each parent's birthplace for Martha, which tests the Georgia birth and may name her parents' birthplaces. Search the household of James Monroe Neal and Martha J.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill County, Texas (Files Valley)",
+          "date_range": "1906",
+          "repository": "FamilySearch (name-searchable); Texas Department of State Health Services, Austin (certified copy)",
+          "rationale": "Martha J died 30 May 1906 at Files Valley, after statewide death registration began in 1903, so a death certificate should exist. Texas certificates of that period often name the decedent's father and mother with birthplaces, which is the most direct route to her parents. Search Texas Deaths, 1890-1977 (name-searchable) by Martha J Neal with no surname filter for the year, then order the certificate from the Austin state office if the index hit is found. Required because the subject has died.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "cemetery",
+          "jurisdiction": "Files Valley, Hill County, Texas",
+          "date_range": "1906",
+          "repository": "FamilySearch (name-searchable); BillionGraves (name-searchable)",
+          "rationale": "The tree records a 1906 burial for Martha J at Files Valley. The guide returned no burial registers for Files Valley Cemetery or Sydney Files Cemetery, so check Texas Deaths and Burials, 1903-1973 and the BillionGraves index for a marker or interment entry that may name her age, birth place or parents.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "BillionGraves capture required and no user was present to make one. Search saved as log_009 for the researcher to run later."
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "census",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1870",
+          "repository": "FamilySearch (name-searchable)",
+          "rationale": "Martha J would be about 15 in 1870. If her parents were in Hill County then, the household would name them with a Georgia birthplace for her. Search the 1870 census for a Martha J of about 15 born in Georgia, then read the full household for a parent or a sibling whose birthplace fits. Because the census gives no relationship, read each name against the tree.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "census",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1860",
+          "repository": "FamilySearch (name-searchable)",
+          "rationale": "The tree records Martha's birth about 1855 in Georgia, so she would be about 5 in 1860. The 1860 census is the first to record birthplace in the household. Search Hill County households with a Martha J of about 5 born in Georgia and read the full household for parents and siblings, which the 1860 schedule names.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "census",
+          "jurisdiction": "Georgia, United States (county not known)",
+          "date_range": "1860",
+          "repository": "FamilySearch (name-searchable)",
+          "rationale": "Fallback for the Hill County 1860 search. The loc_002 guide states the Georgia county of Martha's birth is not known and cannot be searched county by county, so search the 1860 census nationally for a Martha J of about 5 born in Georgia, then test each household against the Hill County result and the 1870 household.",
+          "fallback_for": "pli_006",
+          "status": "planned"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1879",
+          "repository": "FamilySearch (name-searchable); Hill County Courthouse, Hillsboro (marriage register)",
+          "rationale": "The tree records James Monroe Neal and Martha J marrying 31 July 1879 in Hill County. This marriage supplies Martha's maiden name only if it was her first marriage, and the record may name her father or give her birthplace. Search Texas, County Marriage Records (name-searchable) and the Hill County marriage register 1873-1934 for the 1879 entry, and read the full entry for any parent named.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill County, Texas (and adjoining Navarro County before 1853)",
+          "date_range": "1853-1879",
+          "repository": "FamilySearch (name-searchable); Hill County Courthouse, Hillsboro",
+          "rationale": "A remarriage is not yet ruled out. If Martha J was married before 1879, her earlier marriage record would carry a different surname and may name her father. Search Texas County Marriage Index for any Martha J marriage in Hill County from 1870 to 1879, and compare each hit with the 1879 marriage and the 1870 household before treating the 1879 name as her birth name.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_010",
+          "sequence": 10,
+          "record_type": "probate",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1906-1934",
+          "repository": "Hill County Courthouse, Hillsboro (probate minutes on FamilySearch film)",
+          "rationale": "The probate minutes 1853-1934 (FamilySearch Catalog 5327) may hold an administration or will for Martha J or for James Monroe Neal, naming heirs. The window runs to 1934 because a probate file for the household can be opened after 1906 and James Monroe Neal's death date is not in the tree. Read the index under Neal and under any Files name for a document naming Martha's parents.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_011",
+          "sequence": 11,
+          "record_type": "court",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1872-1904",
+          "repository": "Hill County Courthouse, Hillsboro (civil court cases on FamilySearch film)",
+          "rationale": "Friends and family (FAN) test: civil court cases 1872-1904 may name Martha, her father or siblings in estate suits or guardianships, including any Files family members the guide flags for Files Valley. Search the civil court index for Neal and Files and read the full case for any parent named. This is a FAN item, required for a parentage question, and the file is browse-only, so the search is by index and image browse.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_012",
+          "sequence": 12,
+          "record_type": "census",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1880",
+          "repository": "FamilySearch (name-searchable); FamilySearch Catalog 1880 Hill Co. census (online)",
+          "rationale": "Martha J would be about 25 in 1880, married to James Monroe Neal since 1879. The 1880 census gives each member's birthplace and the parents' birthplaces, and it may show a relationship to the head. Search the Neal household and read the census for any birthplace or relationship detail that bears on Martha's parents. Its date range does not cover the window before 1880, so the pre-1880 census items cover that span.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_013",
+          "sequence": 13,
+          "record_type": "census",
+          "jurisdiction": "Georgia, United States (county not known); Hill County, Texas if the family had moved",
+          "date_range": "1820-1850",
+          "repository": "FamilySearch (name-searchable)",
+          "rationale": "Martha was not born until about 1855, so no census of 1820 to 1850 names her. The 1850 schedule names only heads of household and the other members by age, so these censuses can help only once a surname for Martha's father is known: they may place his household in Georgia before her birth. Hold this item until the surname from the 1860 or 1870 search, or the 1879 marriage, is known, then search the 1820-1850 censuses for that surname with a Georgia birthplace.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_014",
+          "sequence": 14,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1888",
+          "repository": "FamilySearch (name-searchable: Texas, County Marriage Records 1837-2010; Texas, County Marriage Index 1837-1977); Hill County Courthouse, Hillsboro (marriage register)",
+          "rationale": "Conflict c_001, decisive record (1): search for the 1888 marriage of William S Hamby and Martha J in Hill County. The 1900 census gives a marriage in 1888, but that is a household report, not a marriage record. The entry may name her prior husband, state her widowhood or a divorce, or give her parents and birthplace. Read the full entry, not only the names. This item does not decide whether this Martha J is the tree's Martha J.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_015",
+          "sequence": 15,
+          "record_type": "probate",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1879-1888",
+          "repository": "Hill County Courthouse, Hillsboro (probate minutes 1853-1934, FamilySearch Catalog 5327; browse-only on film)",
+          "rationale": "Conflict c_001, decisive record (3): search the probate minutes and index for James Monroe Neal for any administration, will, inventory or guardianship opened 1879-1888. An estate would show his death, or the end of the 1879 marriage, before 1888, and may name Martha as widow or name the children. Texas has no statewide death register before 1903, so the county probate record is the route to a pre-1888 death. The window runs from the 1879 marriage to the 1888 Hamby marriage. The item is browse-only, so the search is by index and image browse.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_016",
+          "sequence": 16,
+          "record_type": "court",
+          "jurisdiction": "Hill County, Texas",
+          "date_range": "1879-1888",
+          "repository": "Hill County Courthouse, Hillsboro (district court civil case files, FamilySearch Catalog 600588; browse-only on films 1451735 and 1451736)",
+          "rationale": "Conflict c_001, decisive record (3): search the Hill County civil court minutes and case files for a divorce, estate suit or guardianship naming James Monroe Neal or Martha J Neal, 1879-1888. A divorce or a suit over his estate would end the 1879 marriage before 1888 and may name Martha's parents. The boxes covering 1872-1904 are browse-only, so the search is by index and image browse. This is narrower than the FAN civil court item pli_011, which covers 1872-1904 for Neal and Files names.",
+          "fallback_for": null,
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T10:14:35.826Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Martha J",
+        "surname": "Neal",
+        "deathYearFrom": 1906,
+        "deathYearTo": 1906,
+        "deathPlace": "Hill, Texas, United States"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 14294,
+      "notes": "pli_003 first pass: 14,294 matches, top 50 ranked; no candidate scored above floor (0.01), subject not resolvable. Rows are mostly 1900/1880 census, NUMIDENT and Texas Deaths 1890-1977 entries attached to other people (Martha Neal as mother/other on children's death records). No 1906 death of Martha J Neal in Hill County seen in this pool. Re-running narrowed to the Texas Deaths collection.",
+      "staged_ref": "results/.staging/d7098c1b-c703-4ca4-ae68-027424d3282a.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T10:14:39.597Z",
+      "tool": "image_transcribe",
+      "query": {
+        "file": "uploads/findagrave-jimmie-jewel-yarbro-154846291.pdf",
+        "lookingFor": "Martha, maiden name, parents, birthplace, Neal"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/8537bbbb-2fa0-458c-840f-743fa7b01b5f.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T10:14:42.745Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1983324",
+        "givenName": "Martha J",
+        "surname": "Neal",
+        "deathYearFrom": 1906,
+        "deathYearTo": 1906,
+        "deathYearExact": true
+      },
+      "outcome": "negative",
+      "results_examined": 2,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 2,
+      "notes": "Texas Deaths 1890-1977 (collection 1983324), death year 1906 exact. Two hits, neither Martha J Neal (Neill, Nail). Ranker: no candidate scored; subject not resolvable. Real negative for this query shape; not evidence she died outside Texas or unregistered.",
+      "staged_ref": "results/.staging/77f3dc35-cd0b-4ad3-a233-954b3a53f068.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T10:14:43.478Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "cemetery",
+        "surname": "Neal",
+        "givenName": "Martha J",
+        "anyPlace": "Files Valley, Hill, Texas, United States",
+        "anyYearFrom": 1905,
+        "anyYearTo": 1907,
+        "subjectId": "LKYG-VKB"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "results_available": 4872,
+      "notes": "Pli_004 search for Martha J Neal (LKYG-VKB, wife of James Monroe Neal) at Files Valley, 1905-1907. 4,872 matches; top 50 ranked, best matchScore 0.01 (realNegativeFloor). No row places a burial at Files Valley or Hill County for a Martha J Neal; rows are Martha Neal in other states and years. Ranker reports a real negative for this pool. Subject has no surname anchor beyond the tree's Neal; no row carries Files Valley. Page deeper not done.",
+      "staged_ref": "results/.staging/db6a44a3-99ce-48f1-a4d7-cb4b1337dd9a.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T10:14:43.491Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "cemetery",
+        "surname": "Neal",
+        "anyPlace": "Hill, Texas, United States",
+        "anyYearFrom": 1905,
+        "anyYearTo": 1907,
+        "subjectId": "LKYG-VKB"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 47480,
+      "notes": "Pli_004 lever: broadened place to Hill County, Texas, surname Neal, no given name, 1905-1907. 47,480 matches, too broad to read in full. Top 50 by ranker: Texas Deaths 1890-1977 and Deaths and Burials 1903-1973 rows, none named Martha J and none with a Files Valley burial. Ranker reports no candidate above floor. Not a settled negative; the Martha J search at Files Valley is the one that matters and it returned none.",
+      "staged_ref": "results/.staging/207f2990-afa5-45c2-b51e-696b17d44cdf.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-01T10:14:53.121Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "Martha J",
+        "recordType": "census",
+        "residenceYearFrom": 1900,
+        "residenceYearTo": 1900,
+        "residencePlace": "Justice Precinct 2, Hill County, Texas, United States"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 81,
+      "notes": "Martha J Neal not found in Justice Precinct 2 under this scope. Pool holds Neal-family hits in Precincts 1, 3, 4, 5, 8 (e.g. Martha F Neal b.1877 Precinct 8, single) and no Martha J in Precinct 2. Nothing scored above the ranker floor (0.01). Negative for the Martha search; the 1900 schedule names relationship to head, so household links are not testable from this pool. Ranked subject-resolvable: false (real negative for this query).",
+      "staged_ref": "results/.staging/212d356c-dc38-4756-9270-bae5acd9f557.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-01T10:14:53.142Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "James Monroe",
+        "recordType": "census",
+        "residenceYearFrom": 1900,
+        "residenceYearTo": 1900,
+        "residencePlace": "Hill County, Texas, United States"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 105,
+      "notes": "James Monroe Neal not found as a named head. One Precinct 2 candidate: James Neal, b. July 1884 Texas, single, indexed in the household of William S Hamby (not a Neal household), role Principal, matchScore 0.06. Birth month and year match the subject (10 July 1884), surname matches, but the household head is a different surname and the subject's parents are not in this household. Needs-review: consistent with the subject, not confirmed; the record must be read to check relationship to head and any parent names before it can be tied. Other James Neal hits are outside the birth window or in other precincts (James Neal b.1863 Kentucky, Precinct 6; James P Neil b.1843, Precinct 1; James A Neel b.1858, Precinct 5; J P Neal b.1853, Precinct 5). Ranked subjectResolvable false, unscored pool.",
+      "staged_ref": "results/.staging/f3ca274d-a73d-4a32-a2cc-448f55c1d646.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T10:14:53.462Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1983324",
+        "surname": "Neal",
+        "deathYearFrom": 1905,
+        "deathYearTo": 1907,
+        "deathPlace": "Hill, Texas, United States"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "results_available": 2770,
+      "notes": "Texas Deaths 1890-1977, surname Neal only, Hill County, death 1905-1907. 2,770 matches; top 50 ranked. No candidate scored above floor; subject not resolvable. No Martha J Neal in the top 50. Martha Ann Neal (KSBZ-BT8) appears only as Mother on another person's entry; different given name, not scored as the subject. Pool depth beyond 50 not read; next step is a narrower query, not paging the whole 2,770.",
+      "staged_ref": "results/.staging/70d87152-d375-475e-b96e-4402c6873116.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T10:15:18.417Z",
+      "tool": "external_site",
+      "query": {
+        "site": "billiongraves",
+        "givenName": "Martha",
+        "surname": "Neal",
+        "deathYear": 1906,
+        "standardPlace": "Hill, Texas, United States",
+        "scope": "site-wide search; no curated Files Valley cemetery link"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": {
+        "site": "billiongraves",
+        "url_generated": "https://billiongraves.com/search/results?GivenNames=Martha&FamilyName=Neal&EventDeathYear=1906",
+        "capture_received": false,
+        "capture_filename": null
+      },
+      "results_ref": null,
+      "notes": "Deferred: requires a user capture, which cannot happen while the run is working. No BillionGraves page was read, so no marker or interment for Martha J Neal at Files Valley, Hill County, c. 1906 is confirmed or ruled out. BillionGraves entries are user-contributed leads. Searched by given name Martha, surname Neal, death year 1906, with no place filter because the site search does not filter Files Valley. The place search returned no curated Files Valley cemetery link on BillionGraves. The same index is partly reachable through FamilySearch (Texas Deaths and Burials, 1903-1973), which search-records can run. Generated URL is recorded so the researcher can capture it later."
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": null,
+      "performed": "2026-12-01T10:15:50.286Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:M3G5-GWF"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "staged_ref": "results/.staging/59ba24e0-3e99-48a6-bcf6-e1964e20478e.json"
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T10:20:20.671Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "recordCountry": "United States",
+        "givenName": "Martha J",
+        "residencePlace": "Hill County, Texas, United States",
+        "residenceYearFrom": 1870,
+        "residenceYearTo": 1870,
+        "birthPlace": "Georgia, United States",
+        "birthYearFrom": 1853,
+        "birthYearTo": 1857,
+        "subjectId": "KNXW-M3T"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Two attempts timed out after 25s (transient FamilySearch failure, not an empty result). Coverage unknown; no records examined. Retry needed."
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T10:20:52.450Z",
+      "tool": "record_search",
+      "query": {
+        "recordCountry": "United States",
+        "givenName": "Martha J",
+        "birthPlace": "Georgia",
+        "birthYearFrom": 1852,
+        "birthYearTo": 1858,
+        "residencePlace": "Hill County, Texas, United States",
+        "residenceYearFrom": 1860,
+        "residenceYearTo": 1860,
+        "recordType": "census"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "pli_006 (1860 census, Hill County TX, Martha J about 5 born Georgia). Three attempts timed out at the FamilySearch service (25s each): full query with subject ranking, the same query retried, and a narrower query without the birthplace filter. Transient failure, not an empty result; coverage unknown. Plan item left planned."
+    },
+    {
+      "id": "log_013",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T10:22:04.219Z",
+      "tool": "record_search",
+      "query": {
+        "subjectId": "KNXW-M3T",
+        "recordType": "census",
+        "recordCountry": "United States",
+        "givenName": "Martha J",
+        "residencePlace": "Hill County, Texas, United States",
+        "residenceYearFrom": 1860,
+        "residenceYearTo": 1860,
+        "birthPlace": "Georgia, United States"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Attempt 1 of pli_006: FamilySearch record search timed out after 25s, not retried by the tool. Transient failure; coverage unknown, not an empty result. No results staged."
+    },
+    {
+      "id": "log_014",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T10:22:04.219Z",
+      "tool": "record_search",
+      "query": {
+        "subjectId": "KNXW-M3T",
+        "recordType": "census",
+        "recordCountry": "United States",
+        "givenName": "Martha J",
+        "residencePlace": "Hill County, Texas, United States",
+        "residenceYearFrom": 1860,
+        "residenceYearTo": 1860,
+        "birthPlace": "Georgia, United States"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Attempt 2 of pli_006 (identical query re-run once after transient timeout): timed out again after 25s. Transient failure; coverage unknown. No results staged."
+    },
+    {
+      "id": "log_015",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T10:22:28.358Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Martha J",
+        "recordCountry": "United States",
+        "residenceYearFrom": 1870,
+        "residenceYearTo": 1870,
+        "residencePlace": "Hill, Texas, United States",
+        "birthPlace": "Georgia, United States",
+        "recordType": "census"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Three record_search attempts for pli_005 each timed out after 25s (transient, not an empty result). Coverage unknown; no results examined. The second and third attempts dropped the birthPlace filter (third also kept the residence filter only). Retry the search when the service responds. The plan item stays planned because the search never ran."
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"United States, Census, 1900\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:M3G5-GWC : Mon Apr 14 12:53:01 UTC 2025), Entry for William S Hamby and Martha J Hamby, 1900.",
+      "citation_detail": {
+        "who": "the enumerated household",
+        "what": "Household of William S Hamby, \"United States, Census, 1900\"",
+        "when_created": "1900",
+        "when_accessed": "2026-12-01",
+        "where": "United States, Census, 1900",
+        "where_within": "ark:/61903/1:1:M3G5-GWF"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-01",
+      "log_entry_id": "log_010",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:1B17-HQZ",
+      "image_ark": "ark:/61903/3:1:S3HY-DYVW-78C",
+      "gedcomx_source_description_id": "S1"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "name",
+      "value": "William S Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "William S",
+        "surname": "Hamby"
+      },
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "age",
+      "value": "53 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Justice Precinct 2 (east part), ED 40, Hill, Texas, United States",
+      "standard_place": "Justice Precinct 2, Hill, Texas, United States",
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "July 1847",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "July 1847",
+      "place": "South Carolina",
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "South Carolina, United States"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "marital_status",
+      "value": "Married",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_008",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "name",
+      "value": "Martha J Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Martha J",
+        "surname": "Hamby"
+      },
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_009",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_010",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "age",
+      "value": "41 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_011",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "birth",
+      "value": "August 1859",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "August 1859",
+      "place": "Georgia",
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "Georgia, United States"
+    },
+    {
+      "id": "a_012",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Justice Precinct 2 (east part), ED 40, Hill, Texas, United States",
+      "standard_place": "Justice Precinct 2, Hill, Texas, United States",
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_013",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_014",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "marital_status",
+      "value": "Married",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_015",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_1",
+      "fact_type": "name",
+      "value": "Jeannette Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Jeannette",
+        "surname": "Hamby"
+      },
+      "record_persona_id": "p_91387991",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_016",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_1",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387991",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_017",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_1",
+      "fact_type": "age",
+      "value": "14 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387991",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_018",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_1",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Justice Precinct 2 (east part), ED 40, Hill, Texas, United States",
+      "standard_place": "Justice Precinct 2, Hill, Texas, United States",
+      "record_persona_id": "p_91387991",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_019",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_1",
+      "fact_type": "birth",
+      "value": "June 1886",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "June 1886",
+      "place": "Texas",
+      "record_persona_id": "p_91387991",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "Texas, United States"
+    },
+    {
+      "id": "a_020",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_1",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387991",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_021",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_1",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387991",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_022",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_2",
+      "fact_type": "name",
+      "value": "William A Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "William A",
+        "surname": "Hamby"
+      },
+      "record_persona_id": "p_91387992",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_023",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_2",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387992",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_024",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_2",
+      "fact_type": "age",
+      "value": "10 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387992",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_025",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_2",
+      "fact_type": "birth",
+      "value": "December 1890",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "December 1890",
+      "place": "Texas",
+      "record_persona_id": "p_91387992",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "Texas, United States"
+    },
+    {
+      "id": "a_026",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_2",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Justice Precinct 2 (east part), ED 40, Hill, Texas, United States",
+      "standard_place": "Justice Precinct 2, Hill, Texas, United States",
+      "record_persona_id": "p_91387992",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_027",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_2",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387992",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_028",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_2",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387992",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_029",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_3",
+      "fact_type": "name",
+      "value": "Hubbard S Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Hubbard S",
+        "surname": "Hamby"
+      },
+      "record_persona_id": "p_91387993",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_030",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_3",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387993",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_031",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_3",
+      "fact_type": "age",
+      "value": "7 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387993",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_032",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_3",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Justice Precinct 2 (east part), ED 40, Hill, Texas, United States",
+      "standard_place": "Justice Precinct 2, Hill, Texas, United States",
+      "record_persona_id": "p_91387993",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_033",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_3",
+      "fact_type": "birth",
+      "value": "March 1893",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "March 1893",
+      "place": "Texas",
+      "record_persona_id": "p_91387993",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "Texas, United States"
+    },
+    {
+      "id": "a_034",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_3",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387993",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_035",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_3",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387993",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_036",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepdaughter_1",
+      "fact_type": "name",
+      "value": "Claudie Neal",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Claudie",
+        "surname": "Neal"
+      },
+      "record_persona_id": "p_91387994",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_037",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepdaughter_1",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387994",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_038",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepdaughter_1",
+      "fact_type": "age",
+      "value": "18 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387994",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_039",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepdaughter_1",
+      "fact_type": "birth",
+      "value": "September 1882",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "September 1882",
+      "place": "Texas",
+      "record_persona_id": "p_91387994",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "Texas, United States"
+    },
+    {
+      "id": "a_040",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepdaughter_1",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Justice Precinct 2 (east part), ED 40, Hill, Texas, United States",
+      "standard_place": "Justice Precinct 2, Hill, Texas, United States",
+      "record_persona_id": "p_91387994",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_041",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepdaughter_1",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387994",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_042",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepdaughter_1",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387994",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_043",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepson_1",
+      "fact_type": "name",
+      "value": "James Neal",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "James",
+        "surname": "Neal"
+      },
+      "record_persona_id": "p_91387995",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_044",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepson_1",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387995",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_045",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepson_1",
+      "fact_type": "age",
+      "value": "16 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387995",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_046",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepson_1",
+      "fact_type": "birth",
+      "value": "July 1884",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "July 1884",
+      "place": "Texas",
+      "record_persona_id": "p_91387995",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "Texas, United States"
+    },
+    {
+      "id": "a_047",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepson_1",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Justice Precinct 2 (east part), ED 40, Hill, Texas, United States",
+      "standard_place": "Justice Precinct 2, Hill, Texas, United States",
+      "record_persona_id": "p_91387995",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_048",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepson_1",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387995",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_049",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "stepson_1",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387995",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_050",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "servant_1",
+      "fact_type": "name",
+      "value": "Robert E Knott",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Robert E",
+        "surname": "Knott"
+      },
+      "record_persona_id": "p_91387996",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_051",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "servant_1",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387996",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_052",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "servant_1",
+      "fact_type": "age",
+      "value": "17 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387996",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_053",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "servant_1",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Justice Precinct 2 (east part), ED 40, Hill, Texas, United States",
+      "standard_place": "Justice Precinct 2, Hill, Texas, United States",
+      "record_persona_id": "p_91387996",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_054",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "servant_1",
+      "fact_type": "birth",
+      "value": "March 1883",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "March 1883",
+      "place": "Texas",
+      "record_persona_id": "p_91387996",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "Texas, United States"
+    },
+    {
+      "id": "a_055",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "servant_1",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387996",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_056",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "servant_1",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_91387996",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_057",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "marriage",
+      "value": "1888",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1888",
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_058",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "marriage",
+      "value": "1888",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1888",
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_059",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "relationship",
+      "value": "wife of William S Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "head_of_household"
+      },
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_060",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_1",
+      "fact_type": "relationship",
+      "value": "daughter of William S Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "head_of_household"
+      },
+      "record_persona_id": "p_91387991",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_061",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_2",
+      "fact_type": "relationship",
+      "value": "son of William S Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "head_of_household"
+      },
+      "record_persona_id": "p_91387992",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_062",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "child_3",
+      "fact_type": "relationship",
+      "value": "son of William S Hamby",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "head_of_household"
+      },
+      "record_persona_id": "p_91387993",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ"
+    },
+    {
+      "id": "a_063",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "South Carolina",
+      "information_quality": "secondary",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "South Carolina",
+      "record_persona_id": "p_91387989",
+      "informant_bias_notes": "the father's birthplace as stated on 3 household member line(s); no household respondent could have witnessed it",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "South Carolina, United States"
+    },
+    {
+      "id": "a_064",
+      "record_id": "ark:/61903/1:1:M3G5-GWF",
+      "record_role": "wife",
+      "fact_type": "birth",
+      "value": "Georgia",
+      "information_quality": "secondary",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_010",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Georgia",
+      "record_persona_id": "p_91387990",
+      "informant_bias_notes": "the mother's birthplace as stated on 3 household member line(s); no household respondent could have witnessed it",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:1B17-HQZ",
+      "standard_place": "Georgia, United States"
+    }
+  ],
+  "person_evidence": [],
+  "conflicts": [
+    {
+      "id": "c_001",
+      "conflict_type": "identity",
+      "description": "Is the Martha J Hamby of the 1900 Hamby household (wife of William S Hamby, born about August 1859 in Georgia, married 1888) the same woman as the tree's Martha J Neal (born about 1855 in Georgia, died 30 May 1906 at Files Valley, wife of James Monroe Neal, married 31 July 1879 in Hill County, no end recorded for that marriage)?",
+      "disputed_attribute": null,
+      "identity_question": "Is the Martha J Hamby enumerated with William S Hamby in the 1900 census of Justice Precinct 2, Hill County, Texas, the same woman as the tree's Martha J, wife of James Monroe Neal and mother of Jimmie Jewel Neal's line?",
+      "competing_assertion_ids": [
+        "a_008",
+        "a_011",
+        "a_058"
+      ],
+      "independence_analysis": "Every assertion bearing on the Hamby side comes from one census page (src_001, one household, one unnamed household informant), so the name, birthplace and 1888 marriage are a single item, not three confirmations. The tree side rests on a Couple edge with no source assertion linked to it (person_evidence is empty), so its independence from the census cannot be assessed. The two Neal stepchildren in the Hamby household (Claudie, about 1882, and a James Neal, July 1884, both Texas) are assertions on the same census page and add no independent weight of their own, but they are the strongest point of contact with the tree's family.",
+      "weighing_analysis": "For identity: the Hamby wife gives a Georgia birthplace (a household member's report, secondary) that matches the tree's Georgia birthplace, and an age of 41 in June 1900 that places her birth about 1858-59, four years from the tree's about 1855, inside the range of census age estimates. The household includes two children with surname Neal born in Texas in 1882 and 1884, which fits a marriage to a Neal in 1879 in Hill County; that is the decisive point of fit. Against identity: the census shows no James Monroe Neal in the home, and it records a marriage to Hamby in 1888 while the tree gives the Neal marriage no end. The census informant is unknown, and the 1888 date is a household report, not a marriage record. Two Martha J's in Hill County with Georgia births and Neal children born in Texas would be a coincidence the record does not rule out but also does not support. The identity is plausible, not placed.",
+      "resolution_rationale": "This is an identity question, not a contradiction of the 1879 marriage. The 1888 Hamby marriage and the 1879 Neal marriage can both be true if James Monroe Neal died or the marriage was dissolved before 1888, and the tree records no end for the Neal marriage. What the two records jointly imply is that the tree's Martha J was still a Neal wife on paper while the 1900 census shows her as Hamby's wife. The subject of the question cannot be placed until that gap is closed. The Hamby record gives a Georgia birth, a Hill County home, and two Texas-born Neal children (about 1882 and 1884) that fit an 1879 marriage, so the identity is plausible. It is not proved: no record yet places James Monroe Neal alive or dead at 1888, and the Hamby household's informant is unknown. Decisive records: (1) a Hill County marriage record for William S Hamby and Martha J, 1888, which may name her prior husband or state widowhood; (2) the 1880 Hill County census for James Monroe and Martha J Neal, to fix the Neal household and the children's names; (3) a death, probate or divorce record for James Monroe Neal before 1888 (Hill County probate minutes, district court civil cases); (4) the 1906 Texas death record of Martha J, which names her spouse and parents. Until (1) or (3) is found, the Hamby Martha J is not confirmed as the tree's Martha J. Recommend research-plan to search these record types for question q_001.",
+      "preferred_assertion_id": null,
+      "resolution_kind": null,
+      "status": "unresolved",
+      "blocks_question_ids": [
+        "q_001"
+      ]
+    }
+  ],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Texas, United States",
+      "for_place": "Files Valley, Hill County, Texas (and Hillsboro, Hill County seat)",
+      "time_period": "1820-1906",
+      "jurisdictions": [
+        {
+          "name": "Hill County, Texas",
+          "date_range": "1853-"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1983324",
+          "title": "Texas, Deaths, 1890-1977",
+          "date_range": "1890-1977",
+          "person_count": 12507765,
+          "record_count": 4539443,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803985",
+          "title": "Texas, County Marriage Records, 1837-2010",
+          "date_range": "1837-2010",
+          "person_count": 4319781,
+          "record_count": 2149016,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1827575",
+          "title": "Texas, County Tax Rolls, 1837-1910",
+          "date_range": "1837-1910",
+          "person_count": 4575346,
+          "record_count": 4575333,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681015",
+          "title": "Texas, Births and Christenings, 1840-1981",
+          "date_range": "1840-1981",
+          "person_count": 3953531,
+          "record_count": 1339376,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3163398",
+          "title": "Texas, Voter Records, 1867-1918",
+          "date_range": "1867-1918",
+          "person_count": 163552,
+          "record_count": 158565,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932381",
+          "title": "Texas, Civil War Service Records of Confederate Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 956501,
+          "record_count": 956501,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1828544",
+          "title": "Texas, Bexar County, San Antonio Cemetery Records, 1893-2007",
+          "date_range": "1893-2007",
+          "person_count": 59252,
+          "record_count": 59251,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803956",
+          "title": "Texas, Birth Certificates, 1903-1936",
+          "date_range": "1903-1936",
+          "person_count": 6612281,
+          "record_count": 2280173,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1949342",
+          "title": "Texas, Birth Index, 1903-1997",
+          "date_range": "1903-1997",
+          "person_count": 47587776,
+          "record_count": 17102106,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2534480",
+          "title": "Texas, Church Marriages, 1839-1982",
+          "date_range": "1839-1982",
+          "person_count": 138,
+          "record_count": 69,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2534484",
+          "title": "Texas, Church Records, 1845-1957",
+          "date_range": "1845-1957",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2790180",
+          "title": "Texas, Church Records, 1852-1994",
+          "date_range": "1852-1994",
+          "person_count": 14134,
+          "record_count": 6107,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932425",
+          "title": "Texas, Civil War Service Records of Union Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 33955,
+          "record_count": 33955,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930271",
+          "title": "Texas, Coleman County Records, 1849-2008",
+          "date_range": "1849-2008",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1831470",
+          "title": "Texas, Comanche County Records, 1858-1955",
+          "date_range": "1858-1955",
+          "person_count": 125654,
+          "record_count": 48522,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930272",
+          "title": "Texas, Concho County Records, 1849-2008",
+          "date_range": "1849-2008",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3736261",
+          "title": "Texas, Confederate Army and Commanding Officer Card Index, ca.1861-ca.1865",
+          "date_range": "1860-1866",
+          "person_count": 83002,
+          "record_count": 83001,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2691683",
+          "title": "Texas, Cooke County, Birth Records 1873-1876",
+          "date_range": "1873-1876",
+          "person_count": 486,
+          "record_count": 162,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2804974",
+          "title": "Texas, Cooke County, Deeds, 1895-1924",
+          "date_range": "1895-1924",
+          "person_count": 67856,
+          "record_count": 32795,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2804902",
+          "title": "Texas, Cooke County, Probate Records, 1849-1982",
+          "date_range": "1849-1982",
+          "person_count": 4854,
+          "record_count": 4854,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803987",
+          "title": "Texas, County Marriage Index, 1837-1977",
+          "date_range": "1837-1977",
+          "person_count": 3170766,
+          "record_count": 1579466,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3656813",
+          "title": "Texas, Dallas County, Oakland Cemetery Interment Cards, 1891-1999",
+          "date_range": "1891-1999",
+          "person_count": 87779,
+          "record_count": 79888,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1949337",
+          "title": "Texas, Death Index, 1903-2000",
+          "date_range": "1903-2000",
+          "person_count": 7255794,
+          "record_count": 7255830,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1375599",
+          "title": "Texas, Death Index, 1964-1998",
+          "date_range": "1964-1998",
+          "person_count": 4113934,
+          "record_count": 4113934,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681049",
+          "title": "Texas, Deaths and Burials, 1903-1973",
+          "date_range": "1903-1973",
+          "person_count": 584602,
+          "record_count": 241388,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930157",
+          "title": "Texas, Deaths, 1977-1986",
+          "date_range": "1977-1986",
+          "person_count": 308503,
+          "record_count": 108598,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2038378",
+          "title": "Texas, Divorce Index, 1968-2010",
+          "date_range": "1968-2010",
+          "person_count": 7198520,
+          "record_count": 3599260,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1911179",
+          "title": "Texas, Eastland County Records, 1868-1949",
+          "date_range": "1868-1949",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1989155",
+          "title": "Texas, Freedmen's Bureau Field Office Records, 1865-1870",
+          "date_range": "1865-1870",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3023822",
+          "title": "Texas, Gonzales County, Birth Records, 1878-1945",
+          "date_range": "1878-1945",
+          "person_count": 215511,
+          "record_count": 55105,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2761118",
+          "title": "Texas, Gonzales County, Death records, 1863-1985",
+          "date_range": "1863-1985",
+          "person_count": 98218,
+          "record_count": 36321,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3029257",
+          "title": "Texas, Gonzales County, Divorce Records, 1911-1958",
+          "date_range": "1911-1958",
+          "person_count": 3868,
+          "record_count": 1934,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3019663",
+          "title": "Texas, Gonzales County, School Records, 1910-1970",
+          "date_range": "1910-1970",
+          "person_count": 453948,
+          "record_count": 453948,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1918470",
+          "title": "Texas, Gonzalez de la Garza Genealogy Collection",
+          "date_range": "1892-2010",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "4129993",
+          "title": "Texas, Grimes County, Deed Records, 1869-1917",
+          "date_range": "1869-1917",
+          "person_count": 28592,
+          "record_count": 14873,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3518927",
+          "title": "Texas, Grimes County, Marriage Records, 1916-1971",
+          "date_range": "1916-1971",
+          "person_count": 23294,
+          "record_count": 6237,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3661039",
+          "title": "Texas, Grimes County, Probate Records of Births, 1939-1957",
+          "date_range": "1870-1957",
+          "person_count": 30228,
+          "record_count": 10138,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502088",
+          "title": "Texas, Hardin County Clerk, Death Records, 1908-1948",
+          "date_range": "1908-1948",
+          "person_count": 11210,
+          "record_count": 4017,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502091",
+          "title": "Texas, Hardin County, Deed Records, 1840-1920",
+          "date_range": "1840-1920",
+          "person_count": 70182,
+          "record_count": 37487,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502089",
+          "title": "Texas, Hardin County, Marriage Records, 1837-2009",
+          "date_range": "1837-2009",
+          "person_count": 113378,
+          "record_count": 56689,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502087",
+          "title": "Texas, Hardin County, Registers of Births, 1882-1939",
+          "date_range": "1882-1939",
+          "person_count": 18140,
+          "record_count": 6107,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3460988",
+          "title": "Texas, Harrison County Delayed Birth Records, 1860-1960",
+          "date_range": "1860-1960",
+          "person_count": 18754,
+          "record_count": 6319,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2526188",
+          "title": "Texas, Manifests of Permanent and Statistical Alien Arrivals at El Paso, 1924-1954",
+          "date_range": "1924-1954",
+          "person_count": 81013,
+          "record_count": 81002,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681052",
+          "title": "Texas, Marriages, 1837-1973",
+          "date_range": "1837-1973",
+          "person_count": 2396528,
+          "record_count": 1155237,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2031191",
+          "title": "Texas, Marriages, 1966-2010",
+          "date_range": "1966-2010",
+          "person_count": 15212254,
+          "record_count": 7606127,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1390096",
+          "title": "Texas, Matagorda County, School Census Records, 1923-1946",
+          "date_range": "1923-1946",
+          "person_count": 114526,
+          "record_count": 114526,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3734716",
+          "title": "Texas, Military Discharge Records, 1916-1990",
+          "date_range": "1916-1990",
+          "person_count": 43215,
+          "record_count": 43059,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1837923",
+          "title": "Texas, Mills County Clerk Records, 1841-1985",
+          "date_range": "1841-1985",
+          "person_count": 17658,
+          "record_count": 8828,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1389983",
+          "title": "Texas, Naturalization Records, 1906-1989",
+          "date_range": "1906-1989",
+          "person_count": 85638,
+          "record_count": 85937,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1425534",
+          "title": "Texas, Nolan County, Civil Court Minutes and Case Files, 1881-1938",
+          "date_range": "1881-1938",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2141045",
+          "title": "Texas, Passenger and Crew List of Airplanes, 1931-1964",
+          "date_range": "1931-1964",
+          "person_count": 374857,
+          "record_count": 374851,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3348478",
+          "title": "Texas, Passenger and Crew Lists Arriving at Various Ports, 1896-1951",
+          "date_range": "1896-1951",
+          "person_count": 196104,
+          "record_count": 196075,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3160706",
+          "title": "Texas, Passenger and Crew Lists of Vessels Arriving at Corpus Christi, Texas, and Vicinity, June 1948-January 1959",
+          "date_range": "1948-1959",
+          "person_count": 80009,
+          "record_count": 80009,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2016287",
+          "title": "Texas, Probate Records, 1800-1990",
+          "date_range": "1800-1990",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2103490",
+          "title": "Texas, Swisher County Records, 1879-2012",
+          "date_range": "1879-2012",
+          "person_count": 29340,
+          "record_count": 11410,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3748251",
+          "title": "Texas, Washington County, Birth Records, 1903-1991",
+          "date_range": "1901-1991",
+          "person_count": 51038,
+          "record_count": 17807,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3158845",
+          "title": "Texas, Wills and Deeds, ca. 1700s-2017",
+          "date_range": "1700-2017",
+          "person_count": 72846,
+          "record_count": 1,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2202707",
+          "title": "Texas, World War I Records, 1917-1920",
+          "date_range": "1917-1920",
+          "person_count": 217025,
+          "record_count": 209675,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2729394",
+          "title": "Texas, World War II Draft Registration Cards, 1940-1947",
+          "date_range": "1940-1947",
+          "person_count": 3576567,
+          "record_count": 1794395,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000290",
+          "title": "United States, Residence Database, 1970-2024",
+          "date_range": "1970-2024",
+          "person_count": 413857768,
+          "record_count": 413857768,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000016",
+          "title": "United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007",
+          "date_range": "1936-2007",
+          "person_count": 151308217,
+          "record_count": 63700462,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1420441",
+          "title": "United States Census (Mortality Schedule), 1850-1880",
+          "date_range": "1850-1880",
+          "person_count": 1356791,
+          "record_count": 1356791,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803955",
+          "title": "United States, Census, 1820",
+          "date_range": "1820-1820",
+          "person_count": 1226220,
+          "record_count": 1226220,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803958",
+          "title": "United States, Census, 1830",
+          "date_range": "1830-1830",
+          "person_count": 1824437,
+          "record_count": 1824437,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1786457",
+          "title": "United States, Census, 1840",
+          "date_range": "1840-1840",
+          "person_count": 2566652,
+          "record_count": 2566652,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1401638",
+          "title": "United States, Census, 1850",
+          "date_range": "1850-1850",
+          "person_count": 20224571,
+          "record_count": 20224571,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473181",
+          "title": "United States, Census, 1860",
+          "date_range": "1860-1860",
+          "person_count": 27176265,
+          "record_count": 27176265,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1438024",
+          "title": "United States, Census, 1870",
+          "date_range": "1870-1870",
+          "person_count": 40350030,
+          "record_count": 40350030,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1417683",
+          "title": "United States, Census, 1880",
+          "date_range": "1880-1880",
+          "person_count": 50472677,
+          "record_count": 50472677,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1610551",
+          "title": "United States, Census, 1890",
+          "date_range": "1890-1890",
+          "person_count": 6285,
+          "record_count": 6285,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1325221",
+          "title": "United States, Census, 1900",
+          "date_range": "1900-1900",
+          "person_count": 76492831,
+          "record_count": 76492831,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "Hill County was organized 14 May 1853 from Navarro County (FamilySearch Wiki, Hill County, Texas Genealogy). Records of the area before 1853 would be under Navarro County; the survey did not confirm which Navarro records cover Hill territory.",
+        "Files Valley is a hamlet (standard place dated from 1876) with a Files Valley Cemetery and a Sydney Files Cemetery; the survey returned no cemetery registers for either. Search the Hill County probate, land and court records for the Files family rather than a Files Valley civil register.",
+        "Texas statewide registration of births and deaths began in 1903 (Texas Department of Public Health), per FamilySearch Wiki Texas Vital Records. Deaths of 1906 fall under the first statewide years; the survey did not confirm a county death register for Hill County before 1903.",
+        "A Hill County Card index to delayed births (1869-1972), microfilm of originals at the Hill County Courthouse, Hillsboro, is listed in the FamilySearch Catalog (koha:642231).",
+        "Civil court cases of Hill County, 1872-1949, are microfilmed from originals at the Hill County courthouse in Hillsboro; some pages are missing (catalog koha:600588).",
+        "The Texas immigration collections returned by the survey (Webb, El Paso, Val Verde, Maverick ports) are for border ports, not Hill County; they do not bear on an inland county resident.",
+        "Texas Birth Index 1903-1997 and Death Index 1903-2000 are index-only at FamilySearch; the Texas Deaths 1890-1977 collection is the one the survey returned with the Hill County 1906 death date range."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "state",
+          "year": 1903,
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "state",
+          "year": 1903,
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "Hill, Texas has 1860 census image groups (not full-text searchable), an 1870 federal census image group (199 images, 96% name-searchable per the volume), and 1900 census groups (96-98% name-searchable); the Catalog also lists a 1880 Hill County census (catalog koha:2494888, online). Survey did not confirm a 1890 census for the county.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1390096",
+            "1420441",
+            "1803955",
+            "1803958",
+            "1786457",
+            "1401638",
+            "1473181",
+            "1438024",
+            "1417683",
+            "1610551",
+            "1325221"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Texas Department of State Health Services (Bureau of Vital Statistics), Austin",
+          "summary": "Statewide registration from 1903; death and birth indexes are on FamilySearch (free) and Ancestry. Pre-1903 Hill County vital records: the survey found only the county card index to delayed births, 1869-1972 (catalog koha:642231, originals in Hill County Courthouse).",
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1983324",
+            "1803985",
+            "1803956",
+            "1949342",
+            "2691683",
+            "1803987",
+            "1949337",
+            "1375599",
+            "1930157",
+            "2038378",
+            "3023822",
+            "2761118",
+            "3029257",
+            "3518927",
+            "3502088",
+            "3502089",
+            "3502087",
+            "3460988",
+            "1681052",
+            "2031191",
+            "3748251",
+            "1202535"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Hill County Courthouse, Hillsboro (probate clerk)",
+          "summary": "Probate minutes 1853 to 1934 with index (FamilySearch Catalog 5327); Texas Probate Records 1800-1990 images only at FamilySearch (collection 2016287). Search both wills (testate) and administrations (intestate) in the minutes; the survey did not confirm separate series.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2804902",
+            "3661039",
+            "2016287",
+            "3158845"
+          ]
+        },
+        {
+          "type": "land",
+          "level": "county",
+          "held_at": "Hill County Courthouse, Hillsboro",
+          "summary": "43 land volumes match Hill, Texas; 42 are full-text searchable and none is name-indexed. Example: Hillsboro deed records 1881-1884, 325 images (image group 005786651_002_M99N-NB9), 0% name-indexed.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2804974",
+            "4129993",
+            "3502091"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": "Antioch Cumberland Presbyterian Church (Hillsboro) records, microfilm at FamilySearch; originals at Cumberland Presbyterian Church Archives, Memphis, Tennessee",
+          "summary": "Hillsboro: Antioch Cumberland Presbyterian Church records 1884-1945 (session records; catalog koha:772995). Blum, Hill County: Blum Baptist Church minutes 1886-1902 with member lists (catalog koha:358972). Survey did not confirm Georgia church records for the family; Georgia Church Vital Records 1828-1991 is index-only and incomplete.",
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1681015",
+            "2534480",
+            "2534484",
+            "2790180"
+          ]
+        },
+        {
+          "type": "military",
+          "level": "state",
+          "held_at": null,
+          "summary": "Texas, Civil War Service Records of Confederate Soldiers, 1861-1865 (collection 1932381, 956501 persons). Relevant only if a male family member served.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1932381",
+            "1932425",
+            "3736261",
+            "3734716",
+            "2202707",
+            "2729394"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "Survey lists one browse-only Hill, Texas newspaper volume; title not given. Survey did not confirm a Hillsboro newspaper run for the 1880s-1900s.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "Files Valley Cemetery (from 1874) and Sydney Files Cemetery (from 1856) are standard place records; the survey returned no burial registers for them. Check the 1906 burial of Martha J Neal in these cemeteries directly.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1828544",
+            "3656813",
+            "1681049"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": "county",
+          "held_at": null,
+          "summary": "Texas, County Tax Rolls, 1837-1910 (collection 1827575, 4,575,346 persons). Hill tax group: 6 volumes, 5 full-text searchable only. Tax rolls are a substitute for census between enumerations.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1827575"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "Hillsboro naturalization volumes 1896-1913 (image group 007790002_007, 10 images, full-text searchable, 0% name-indexed); two migration volumes full-text only. Survey found no inland arrival lists for Hill County.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1389983",
+            "2141045",
+            "3348478",
+            "3160706"
+          ]
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": "Hill County Courthouse, Hillsboro (district court)",
+          "summary": "Civil court cases 1872-1949 with general index; boxes 52-66 cover 1872-1904 (catalog koha:600588, films 1451735 and 1451736). Court group: 10 volumes, 9 full-text searchable. Useful for estate suits and guardianships that name family members.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1425534"
+          ]
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Texas, Voter Records 1867-1918 (collection 3163398). Genealogy and reference volumes: 8 genealogy volumes (5 browse-only), 6 biography volumes (5 browse-only), 6 reference volumes (5 browse-only), 1 Hill-level religious volume (browse-only). Survey did not confirm school or directory series for Hill County.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Hill County Courthouse, Hillsboro, Texas",
+          "holds": "probate minutes, deed records, civil court cases, delayed birth card index (originals; microfilmed by FamilySearch)",
+          "access": null,
+          "url": null
+        },
+        {
+          "name": "Texas Department of State Health Services, Bureau of Vital Statistics, Austin",
+          "holds": "state birth and death certificates from 1903",
+          "access": "mail order; certified copies online or by mail",
+          "url": "http://www.dshs.state.tx.us/vs/default.shtm"
+        },
+        {
+          "name": "Cumberland Presbyterian Church Archives, Memphis, Tennessee",
+          "holds": "original records of Antioch Cumberland Presbyterian Church, Hillsboro (microfilmed by FamilySearch)",
+          "access": null,
+          "url": null
+        },
+        {
+          "name": "FamilySearch Library and affiliate libraries",
+          "holds": "microfilm and digital copies of Hill County records listed above",
+          "access": "free",
+          "url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1820,
+        "end_year": 1906,
+        "total_volumes": 99,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Genealogies",
+            "volumes": 8,
+            "browse_only": 5,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Biography",
+            "volumes": 6,
+            "browse_only": 5,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Vital",
+            "volumes": 21,
+            "browse_only": 0,
+            "fulltext_only": 9
+          },
+          {
+            "group": "Birth",
+            "volumes": 10,
+            "browse_only": 0,
+            "fulltext_only": 9
+          },
+          {
+            "group": "Death",
+            "volumes": 4,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Marriage",
+            "volumes": 7,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious",
+            "volumes": 1,
+            "browse_only": 1,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Migration",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Naturalization",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Census",
+            "volumes": 6,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Legal",
+            "volumes": 53,
+            "browse_only": 0,
+            "fulltext_only": 51
+          },
+          {
+            "group": "Court",
+            "volumes": 10,
+            "browse_only": 0,
+            "fulltext_only": 9
+          },
+          {
+            "group": "Land",
+            "volumes": 43,
+            "browse_only": 0,
+            "fulltext_only": 42
+          },
+          {
+            "group": "Government",
+            "volumes": 8,
+            "browse_only": 0,
+            "fulltext_only": 7
+          },
+          {
+            "group": "Tax",
+            "volumes": 6,
+            "browse_only": 0,
+            "fulltext_only": 5
+          },
+          {
+            "group": "Reference",
+            "volumes": 6,
+            "browse_only": 5,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Miscellaneous",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Newspapers",
+            "volumes": 1,
+            "browse_only": 1,
+            "fulltext_only": 0
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:2494888",
+          "title": "1880 Hill Co., Texas : census",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:1840223",
+          "title": "Abbott, Texas 1881-1981 : a history",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:642231",
+          "title": "Card index to delayed births, 1869-1972",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 5
+        },
+        {
+          "id": "koha:358972",
+          "title": "Church minutes, 1886-1902",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:772995",
+          "title": "Church records, 1884-1945",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:600588",
+          "title": "Civil court cases, 1872-1949",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 21
+        },
+        {
+          "id": "koha:4519",
+          "title": "Civil minutes, 1867-1932",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 13
+        },
+        {
+          "id": "koha:607275",
+          "title": "Death records, 1903-1956",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Granite Mountain Record Vault",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:218575",
+          "title": "Deed of trust mortgages, 1877-1887",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:218537",
+          "title": "Deeds, 1853-1901",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 47
+        },
+        {
+          "id": "koha:600612",
+          "title": "Divorce records, 1911-1947",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:71607",
+          "title": "The early settlers life in Texas and the organization of Hill County/ A. Y. Kirkpatrick",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:3032063",
+          "title": "El Guiador",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:307780",
+          "title": "Evening mirror : (Hillsboro, Texas)",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4580295",
+          "title": "Frazierville community, Hill County, Texas : application for Texas historical marker/ researched and compiled by Homer W. Porter.",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1345507",
+          "title": "The heritage of Hill County, Texas/ Hill County Heritage Book Committee",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:474043",
+          "title": "Hill County (Texas) trilogy/ by Harold B. Simpson",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:541871",
+          "title": "Hill County crossroads : quarterly of the Hill County Genealogical Society",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2513498",
+          "title": "Hill County, Texas in the Civil War/ compiled by Carolyn Reeves Ericson",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1709272",
+          "title": "Hill County, Texas marriages/ transcribed by Lindsey Austin ... [et al.]",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:607283",
+          "title": "Hill County, Texas, births, 1860-1986 and indexes, 1903-1960",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2158895",
+          "title": "Hill County, Texas, births, 1903-1934 and indexes, 1903-1956",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Granite Mountain Record Vault",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:488129",
+          "title": "Hill County, Texas, marriage records, 1873-1880/ compiled by Frances Terry Ingmire",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:5354",
+          "title": "Hill County, Texas, marriage records, 1873-1934; index, 1873-1941; general birth index, 1903-1956",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1910728",
+          "title": "Hillsboro, Texas city directories 1913",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-01",
+      "guide_markdown": "# Locality Guide: Files Valley, Hill County, Texas (and Hillsboro, Hill County seat) (1820-1906)\n\n## Jurisdiction overview\n- **Formed:** Hill County organized 14 May 1853 from Navarro County (FamilySearch Wiki, Hill County, Texas Genealogy)\n- **County seat / administrative center:** Hillsboro\n- **Parent jurisdiction:** Texas, United States\n- **Population during period:** The survey returned U.S. and Texas totals only, not Hill County figures; the 1860, 1870 and 1900 Hill census images are listed in the survey\n- **Economy:** Not confirmed by this survey\n- **Ethnic composition:** Not confirmed by this survey\n- **Religious denominations:** Cumberland Presbyterian (Antioch, Hillsboro) and Baptist (Blum) church records are in the survey\n- **Key historical events:** Not confirmed by this survey\n- **Coverage of this survey:** 99 volumes match Hill, Texas; the survey's volume list shows the first page of them, and the Catalog returned 42 hits for the county (19 omitted)\n\n## Boundary changes\n- Hill County was organized 14 May 1853 from Navarro County (FamilySearch Wiki, Hill County, Texas Genealogy). Records of the area before 1853 are under Navarro County; the survey did not confirm which Navarro records cover Hill territory.\n- Files Valley is a hamlet, a standard place dated from 1876; the survey found no separate civil jurisdiction for it.\n\n## Research tips\n- **Search order:** Start with the Hill County probate minutes 1853-1934 (FamilySearch Catalog 5327) and the civil court cases 1872-1949 (catalog koha:600588), both on film from Hillsboro originals. Then the 1870 and 1900 census images, which are name-searchable. Then the 1906 Texas death record (state death registration began 1903, collection 1983324). Browse-only and full-text-only volumes come last.\n- Texas Vital Records (FamilySearch Wiki) states statewide birth and death registration began in 1903; the survey found no county death register for Hill County before then.\n- Texas County Tax Rolls 1837-1910 (collection 1827575) can place the family in Hill County between census years.\n- Church records to check: Antioch Cumberland Presbyterian Church, Hillsboro, 1884-1945 (catalog koha:772995); Blum Baptist Church minutes 1886-1902 (catalog koha:358972).\n- Alternative sources when primary records are missing: the Hill County delayed birth card index 1869-1972 (catalog koha:642231), and Texas County Marriage Records 1837-2010 (collection 1803985) for a marriage naming a parent.\n- Cemeteries: Files Valley Cemetery and Sydney Files Cemetery appear as standard places; the survey returned no registers for them.\n- Adjoining counties: the FamilySearch Wiki lists Bosque, Ellis, Johnson, Limestone, McLennan and Navarro as neighbours. The family may have crossed these lines, so search their probate and court records as well."
+    },
+    {
+      "id": "loc_002",
+      "place": "Georgia, United States",
+      "for_place": "Georgia (birthplace of Martha J Neal, about 1855; county not yet known)",
+      "time_period": "1820-1860",
+      "jurisdictions": [
+        {
+          "name": "Georgia, United States",
+          "date_range": "1788-"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1927197",
+          "title": "Georgia, County Marriages, 1785-1950",
+          "date_range": "1785-1950",
+          "person_count": 4066718,
+          "record_count": 1958434,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4130006",
+          "title": "Georgia, Tax Digests, 1787-1900",
+          "date_range": "1787-1900",
+          "person_count": 3168320,
+          "record_count": 2880488,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1999178",
+          "title": "Georgia, Probate Records, 1742-1990",
+          "date_range": "1742-1990",
+          "person_count": 31385,
+          "record_count": 203086,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2790246",
+          "title": "Georgia, Church Vital Records, 1828-1991",
+          "date_range": "1828-1991",
+          "person_count": 20086,
+          "record_count": 8086,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3438747",
+          "title": "Georgia, County Delayed Birth and Death Records, 1829-1961",
+          "date_range": "1829-1961",
+          "person_count": 256746,
+          "record_count": 99233,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1914217",
+          "title": "Georgia, Headright and Bounty Land Records, 1783-1909",
+          "date_range": "1783-1909",
+          "person_count": 123324,
+          "record_count": 123318,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3158836",
+          "title": "Georgia, Wills and Deeds, ca. 1700s-2017",
+          "date_range": "1700-2017",
+          "person_count": 41458,
+          "record_count": 1,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2019835",
+          "title": "Georgia, Andersonville Prison Records, 1862-1865",
+          "date_range": "1862-1865",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1674802",
+          "title": "Georgia, Births and Christenings, 1754-1960",
+          "date_range": "1754-1960",
+          "person_count": 55833,
+          "record_count": 21863,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2549568",
+          "title": "Georgia, Church Marriages, 1754-1960",
+          "date_range": "1754-1960",
+          "person_count": 661,
+          "record_count": 315,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932370",
+          "title": "Georgia, Civil War Service Records of Confederate Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 1776643,
+          "record_count": 1776643,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932397",
+          "title": "Georgia, Civil War Service Records of Union Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 1613,
+          "record_count": 1613,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2126718",
+          "title": "Georgia, Confederate Home Records, 1901-1930",
+          "date_range": "1901-1930",
+          "person_count": 2728,
+          "record_count": 1091,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3038333",
+          "title": "Georgia, Confederate Pension Rolls, 1861-1921",
+          "date_range": "1861-1921",
+          "person_count": 274273,
+          "record_count": 154093,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3326831",
+          "title": "Georgia, County Voter Registrations, 1844-1942",
+          "date_range": "1844-1942",
+          "person_count": 1016427,
+          "record_count": 378053,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1937238",
+          "title": "Georgia, Death Index, 1933-1998",
+          "date_range": "1933-1998",
+          "person_count": 2694778,
+          "record_count": 2701430,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1320969",
+          "title": "Georgia, Deaths, 1914-1927",
+          "date_range": "1914-1927",
+          "person_count": 914489,
+          "record_count": 305880,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1385727",
+          "title": "Georgia, Deaths, 1928-1943",
+          "date_range": "1928-1943",
+          "person_count": 1509838,
+          "record_count": 553651,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2071974",
+          "title": "Georgia, Elbert County Records, 1790-2002",
+          "date_range": "1790-2002",
+          "person_count": 80915,
+          "record_count": 35768,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2331267",
+          "title": "Georgia, Freedmen's Bureau Field Office Records, 1865-1872",
+          "date_range": "1865-1872",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2125026",
+          "title": "Georgia, Fulton County Records from the Atlanta History Center, 1827-1955",
+          "date_range": "1827-1955",
+          "person_count": 378381,
+          "record_count": 135644,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2373860",
+          "title": "Georgia, Hall County Marriages, 1950-2005",
+          "date_range": "1950-2005",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2748952",
+          "title": "Georgia, Houston County, Marriage Records, 1832-2015",
+          "date_range": "1832-2015",
+          "person_count": 436323,
+          "record_count": 119760,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1674807",
+          "title": "Georgia, Marriages, 1808-1967",
+          "date_range": "1808-1967",
+          "person_count": 1328552,
+          "record_count": 664154,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4113736",
+          "title": "Georgia, Military Discharge Records, ca.1864 - ca.1967",
+          "date_range": "1864-1967",
+          "person_count": 173421,
+          "record_count": 172666,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000217",
+          "title": "Georgia, Naturalization Records, 1790-1940",
+          "date_range": "1790-1940",
+          "person_count": 25261,
+          "record_count": 21574,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2739725",
+          "title": "Georgia, Reconstruction Registration Oath Books, 1867-1868",
+          "date_range": "1867-1868",
+          "person_count": 182110,
+          "record_count": 182111,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3326880",
+          "title": "Georgia, Washington County, Federal Census, 1890",
+          "date_range": "1890-1890",
+          "person_count": 19870,
+          "record_count": 19870,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1880573",
+          "title": "Georgia, World War II Draft Registration Cards, 1940-1945",
+          "date_range": "1940-1945",
+          "person_count": 1674620,
+          "record_count": 838609,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2311973",
+          "title": "Currentobituary.com index, 2001-2014",
+          "date_range": "2001-2014",
+          "person_count": 1726377,
+          "record_count": 1782345,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1417695",
+          "title": "United States, Freedman's Bank Records, 1865-1874",
+          "date_range": "1865-1874",
+          "person_count": 1082119,
+          "record_count": 480597,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1414908",
+          "title": "United States, Freedmen's Bureau Marriages, 1859-1873",
+          "date_range": "1859-1873",
+          "person_count": 40347,
+          "record_count": 20133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2075263",
+          "title": "United States, Internal Revenue Assessment Lists, 1862-1874",
+          "date_range": "1862-1874",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1420441",
+          "title": "United States Census (Mortality Schedule), 1850-1880",
+          "date_range": "1850-1880",
+          "person_count": 1356791,
+          "record_count": 1356791,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803955",
+          "title": "United States, Census, 1820",
+          "date_range": "1820-1820",
+          "person_count": 1226220,
+          "record_count": 1226220,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803958",
+          "title": "United States, Census, 1830",
+          "date_range": "1830-1830",
+          "person_count": 1824437,
+          "record_count": 1824437,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1786457",
+          "title": "United States, Census, 1840",
+          "date_range": "1840-1840",
+          "person_count": 2566652,
+          "record_count": 2566652,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1401638",
+          "title": "United States, Census, 1850",
+          "date_range": "1850-1850",
+          "person_count": 20224571,
+          "record_count": 20224571,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473181",
+          "title": "United States, Census, 1860",
+          "date_range": "1860-1860",
+          "person_count": 27176265,
+          "record_count": 27176265,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "The survey did not return the county of birth; the birth county of Martha J Neal must be found before county records can be searched. The survey's volume lookup for Georgia timed out, so no volume list is given.",
+        "Georgia statewide registration of births and deaths began in 1919 (full compliance 1928 for births, 1922 for deaths); marriages were recorded by county clerks from each county's creation, per FamilySearch Wiki Georgia Vital Records. Births of about 1855 therefore have no state birth record; use church, census, probate and tax records.",
+        "Some Georgia cities recorded births and deaths from 1887, inconsistently (FamilySearch Wiki Georgia Research Tips and Strategies).",
+        "Georgia has 159 counties. The FamilySearch Wiki county pages list the county boundaries and neighbours; the family may have moved across county or state lines before the 1880s, so check the Texas and Georgia records together."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "state",
+          "year": 1919,
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "state",
+          "year": 1919,
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Vital_Records"
+        },
+        {
+          "event": "marriage",
+          "level": "state",
+          "year": 1952,
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "Survey did not return Georgia census volumes (the volume lookup timed out). Check the Georgia census pages on FamilySearch Wiki once the county is known; the survey did not confirm the 1850 or 1860 census images for any county.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "3326880",
+            "1420441",
+            "1803955",
+            "1803958",
+            "1786457",
+            "1401638",
+            "1473181"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Georgia Archives, Morrow",
+          "summary": "Statewide births and deaths from 1919, so none for about 1855. Georgia Births and Christenings 1754-1960 (index only) and Georgia Church Vital Records 1828-1991 (index and images, incomplete) are substitutes.",
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1927197",
+            "3438747",
+            "1937238",
+            "1320969",
+            "1385727",
+            "2373860",
+            "2748952",
+            "1674807",
+            "1414908",
+            "1202535"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": null,
+          "summary": "Georgia Probate Records 1742-1990 (collection 1999178, index and images). Look for wills and administrations in the county of residence. The survey did not confirm the holding county office.",
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Online_Genealogy_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1999178",
+            "3158836"
+          ]
+        },
+        {
+          "type": "land",
+          "level": "state",
+          "held_at": "Georgia Archives",
+          "summary": "Georgia Headright and Bounty Land Records 1783-1909 (collection 1914217); Georgia Land Lottery 1827 and Georgia Virtual Vault colonial will books via Georgia Archives. Deed and land lottery records are covered by Georgia Wills and Deeds (collection 3158836).",
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Online_Genealogy_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1914217"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": null,
+          "summary": "Georgia Church Vital Records 1828-1991 (index and images, incomplete) and Georgia Church Marriages 1754-1960 (index and images). Denomination must be known first; the survey did not return a denomination list.",
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "2790246",
+            "1674802",
+            "2549568"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "Survey did not return Georgia military volumes. Revolutionary and Confederate records were not checked for this family.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1932370",
+            "1932397",
+            "3038333",
+            "4113736",
+            "1880573"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "Georgia newspapers are searchable through Chronicling America and Ancestry (external links returned by the survey). Survey did not confirm a title or year range for the county.",
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Research_Tips_and_Strategies",
+          "access": "unknown",
+          "collection_ids": [
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "Survey did not return Georgia cemetery registers beyond FamilySearch Catalog examples for other counties.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "tax",
+          "level": "county",
+          "held_at": null,
+          "summary": "Georgia Tax Digests 1787-1900 (collection 4130006, 3.17 million persons): substitute for census between enumerations and a way to place the family by county.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "4130006",
+            "2075263"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "Survey did not return Georgia immigration volumes; Ancestry passenger list index is external and not Georgia-specific.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "5000217"
+          ]
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": null,
+          "summary": "Survey did not return Georgia court records beyond probate and deed series. Check county superior court minutes for the county once known.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Georgia County Delayed Birth and Death Records 1829-1961 (collection 3438747, index and images) may name a parent of a child born about 1855; Georgia Headright Land records 1783-1909 and Georgia Wills and Deeds are also listed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Georgia_Vital_Records",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Georgia Archives, Morrow (Georgia's Virtual Vault)",
+          "holds": "state archives; colonial will books, death certificates and land records through its Virtual Vault",
+          "access": "free online and on site",
+          "url": "https://www.georgiaarchives.org/research"
+        },
+        {
+          "name": "Atlanta History Center",
+          "holds": "Fulton County Records 1827-1955 (indexed and images on FamilySearch collection 2125026)",
+          "access": null,
+          "url": null
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Georgia,_United_States_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Georgia_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Georgia_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Georgia_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "catalog": [
+        {
+          "id": "koha:1210455",
+          "title": "1805 Georgia land lottery, fortunate drawers and grantees/ compiled by Paul K. Graham",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:101078",
+          "title": "\"Lest we forget ...\" : marked graves in Pierce County, Georgia/ Randall M. Walker",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:4567514",
+          "title": "\"To seek a newer world\" : a history of Columbia County, Georgia/ Gerald J. Smith",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:175673",
+          "title": "12 months support-inventory and appraisement, misc. - D., 1850-1868, Hall County, Georgia : with some added genealogical data/ compiled by Sybil Wod McRay",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:168797",
+          "title": "1276 tombstone records from 44 cemeteries in Terrell County, Georgia; 1027 family bible records from Terrell County, Georgia/ collected by Mrs. Ivey C. Melton, Stone Castle Chapter, Dawson, Georgia, Daughters of the American Revolution",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:2220448",
+          "title": "The 13th Georgia Regiment : a part of the Lawton-Gordon-Evans brigade/ by Kenneth C. Collier",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "Las Vegas Nevada FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:164065",
+          "title": "142 family bible records of Baldwin County/ collected by the Nancy Hart Chapter, Milledgeville, Georgia, Daughters of the American Revolution",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:818614",
+          "title": "1490 listings of marriages of Macon and Bibb County, Georgia with one or both spouses of Jewish birth, 1823-1998/ Marian W. Kaufman, Gus B. Kaufman",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:816332",
+          "title": "1789 tax list, Greene County, Georgia/ MariLee Beatty Hageness",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:408996",
+          "title": "A 1790 census for Wilkes County, Georgia : prepared from tax returns with abstracts of the 1790 tax returns/ compiled by Frank Parker Hudson",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Richfield Utah Family History Center",
+            "HSB (Headquarters Storage Building)",
+            "Las Vegas Nevada FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:515021",
+          "title": "1796 tax list, Oglethorpe County, Georgia : with statistical information added/ Joseph T. Maddox",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1007286",
+          "title": "1797 - 1802 tax digest, Jackson County, Georgia/ transcribed by Belinda E. Savadge",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:782830",
+          "title": "1799 Tax list of Oglethorpe County, Georgia : volume GA113-1/ MariLee Beatty Hageness",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:166435",
+          "title": "An 1800 census for Lincoln County, Georgia/ compiled by Frank Parker Hudson",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:166427",
+          "title": "1800 census of Oglethorpe County, Georgia : the only extant census of 1800 within the state of Georgia, transcribed from the original and indexed/ compiled by Mary Bondurant Warren",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:749695",
+          "title": "1800 census of Oglethorpe County, Georgia : the only extant census of 1800 within the state of Georgia, transcribed from the original and indexed/ compiled by Mary Bondurant Warren",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2221670",
+          "title": "The 1800 census of Oglethorpe County, Georgia/ compiled by Mary Bondurant Warren",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "Monterey California Family History Center",
+            "Las Vegas Nevada FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:132689",
+          "title": "1800 census Oglethorpe County",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1306414",
+          "title": "1805 Georgia land lottery persons etitiled to draws/ compiled by Paul K. Graham",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:176977",
+          "title": "1805 Georgia land lottery/ transcribed and indexed by Virginia S. Wood and Ralph V. Wood",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Monterey California Family History Center",
+            "Richland Washington Family History Center"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:3007140",
+          "title": "1812 newspaper articles and notices : from issues of The Georgia Genealogist",
+          "place": "Georgia, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:1363354",
+          "title": "1820 - 1880 U.S. census of Telfair County, Georgia/ by Tad Evans",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:583361",
+          "title": "1820 census of Telfair County, Georgia/ compiled by Aurora C. Shaw",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:568120",
+          "title": "1820 U.S. census, Appling County",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:542282",
+          "title": "1820 United States census of Tattnall County, Georgia",
+          "place": "Georgia, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-01",
+      "guide_markdown": "# Locality Guide: Georgia (birthplace of Martha J Neal, about 1855; county not yet known) (1820-1860)\n\n## Jurisdiction overview\n- **Formed:** Georgia became a state on 2 January 1788 (FamilySearch Wiki, Georgia, United States Genealogy)\n- **County seat / administrative center:** Atlanta is the capital; the survey did not return county seats (Georgia has 159 counties per the Wiki)\n- **Parent jurisdiction:** United States\n- **Population during period:** State totals from the survey: 691,400 (1840), 906,200 (1850), 1,057,300 (1860); these are state figures from the survey, not the birth county's\n- **Economy:** Not confirmed by this survey\n- **Ethnic composition:** Not confirmed by this survey\n- **Religious denominations:** Church vital records 1828-1991 are in the survey; denominations not confirmed\n- **Key historical events:** Not confirmed by this survey\n- **Coverage of this survey:** The Catalog returned 9,614 hits for Georgia; the volume lookup timed out, so volume counts are missing\n\n## Boundary changes\n- Georgia was admitted as a state on 2 January 1788 (FamilySearch Wiki). The survey did not return boundary changes for the 1820-1860 period.\n- Georgia's county boundaries and neighbours are on the state's county pages on the FamilySearch Wiki; the survey did not read them. The birth county must be identified before county records can be searched.\n\n## Research tips\n- **Search order:** Identify the birth county first, using the 1850 and 1860 census and the Texas 1870 and 1900 census entries for her birthplace. Then search Georgia County Marriages 1785-1950 (collection 1927197) and Probate Records 1742-1990 (collection 1999178) for that county, which may name her parents.\n- Georgia Vital Records (FamilySearch Wiki): statewide births and deaths from 1919 and marriages from 1952; county clerks recorded marriages from each county's creation. There is no state birth record for about 1855.\n- Georgia Church Vital Records 1828-1991 (collection 2790246) and Georgia Births and Christenings 1754-1960 (collection 1674802) are index-only or incomplete; check the denomination of the family's church first.\n- Georgia Tax Digests 1787-1900 (collection 4130006) can place the family by county between census years.\n- Georgia County Delayed Birth and Death Records 1829-1961 (collection 3438747) may name a parent of a child born about 1855.\n- Georgia Archives' Virtual Vault holds colonial will books and death certificates (FamilySearch Wiki external links)."
+    }
+  ],
+  "namesakes": [
+    {
+      "id": "ns_001",
+      "person_id": "KNXW-M3T",
+      "name": "James Neal",
+      "place": "Justice Precinct 6 (south part), Hill, Texas, United States",
+      "time_period": "1900",
+      "record_ids": [
+        "ark:/61903/1:1:M3GR-RHS"
+      ],
+      "log_entry_ids": [
+        "log_007"
+      ],
+      "notes": "Not the subject on a stated ground: birth year March 1863 in Kentucky against the subject's 10 July 1884 birth in Hillsboro, Texas, a gap of about 21 years, and married by 1895 in a household of his own. The birth-year conflict is well beyond the tolerance for a 1900 census age.",
+      "created": "2026-12-01",
+      "record_persona_ids": {
+        "ark:/61903/1:1:M3GR-RHS": "p_91417742"
+      },
+      "birth_year": 1863
+    }
+  ]
+}
