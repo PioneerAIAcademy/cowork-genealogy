@@ -708,7 +708,9 @@ annotations, which key on `(test_id, dimension_source, dimension_name)`.
 > dispatcher fidelity rather than a statement about production.
 > `make e2e-relay-fidelity` is the production counterpart, over the committed
 > e2e corpus: it scores a subagent's full return against main-thread narration
-> on a real route. A run log below `harness_schema_version` 8 is reported
+> on a real route, from that call to the end of its turn (a non-step run is one
+> turn), and reports how many of a `search-external-sites` return's links reach
+> that turn's text unchanged. A run log below `harness_schema_version` 8 is reported
 > **unscorable rather than clean** — such a log records the return cut at 500
 > characters and a narration with no `thread` tag, so scoring it would read
 > this harness's own truncation, and a subagent's own words, as the relay's

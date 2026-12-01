@@ -6,9 +6,11 @@
 //
 // Runs counted: each committed eval/runlogs/e2e/<slug>/run-<ts>.json whose
 // <ts> (UTC, eval/harness/e2e/result.py timestamp_slug) is on or after the
-// cut-off (default 2026-11-30T15:27Z), and that shows Stage 1b evidence: a proof
-// summary in its final research carries `claims`, or a tool response contains
-// "Will be refused:". The rest are counted as excluded.
+// cut-off (default 2026-11-30T15:27Z), and whose `git_sha` contains Stage 1b's
+// last merge (#4768). A run that names no commit, or one this clone lacks, counts
+// when it shows Stage 1b evidence instead: a proof summary in its final research
+// carries `claims`, or a tool response contains "Will be refused:". The rest are
+// counted as excluded.
 //
 // Primary arm, live fires. In warn mode every fire came back as
 // "Will be refused: <concern>: <message>" in a writer's response. Each line is
@@ -39,6 +41,7 @@
 // Exit is always 0 (a report, not a gate), except 2 on an unreadable --since or
 // a failed --self-test.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { claimRuleFindings, questionCapFindings } from "../src/validation/claim-rules.js";
@@ -49,6 +52,8 @@ import { bareName, opsOf, readRunLog, repoRoot, runLogFiles, toolCalls } from ".
 const SRC = join(repoRoot, "packages", "engine", "mcp-server", "src");
 const E2E_FIXTURES = join(repoRoot, "eval", "tests", "e2e");
 const DEFAULT_SINCE = "2026-11-30T15:27Z";
+/** Stage 1b's last merge (#4768). A run whose `git_sha` contains it ran the staged rules. */
+const STAGE_1B_MERGE = "4eceb93f3";
 const WRITERS = new Set(["research_append", "tree_edit", "tree_correct"]);
 const argv = process.argv.slice(2);
 const VERBOSE = argv.includes("--verbose");
@@ -172,6 +177,18 @@ function parseSince(): number {
   return t;
 }
 
+/** Whether a run's `git_sha` contains Stage 1b: null when the run names no commit
+ *  or this clone does not have it. */
+function onStage1b(sha: unknown): boolean | null {
+  if (typeof sha !== "string" || !/^[0-9a-f]{7,40}$/.test(sha)) return null;
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", STAGE_1B_MERGE, sha], { cwd: repoRoot, stdio: "ignore" });
+    return true;
+  } catch (e: any) {
+    return e?.status === 1 ? false : null;
+  }
+}
+
 /** A run file's UTC start, from its run-YYYY-MM-DD_HH-MM-SS name, or NaN. */
 function runTime(file: string): number {
   const m = /^run-(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})\.json$/.exec(basename(file));
@@ -236,7 +253,8 @@ for (const file of runLogFiles("e2e")) {
   const summaries: any[] = Array.isArray(research?.proof_summaries) ? research.proof_summaries : [];
   const hasClaims = summaries.some((s) => Array.isArray(s?.claims));
   const hasWarn = calls.some((c) => typeof c.response_summary === "string" && c.response_summary.includes(WILL_BE_REFUSED));
-  if (!hasClaims && !hasWarn) {
+  const on1b = onStage1b(log.git_sha);
+  if (on1b === false || (on1b === null && !hasClaims && !hasWarn)) {
     lacking1b++;
     continue;
   }

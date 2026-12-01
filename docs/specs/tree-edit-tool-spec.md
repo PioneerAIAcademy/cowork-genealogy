@@ -732,7 +732,13 @@ one of the research sources it reaches (`refsReach`) has a live `probable` or
 allows (`namesakeCitationRefusals`, on `namesakeVerdicts`). An S entry can back
 several research sources, one per persona of a record, so one that ties is
 enough; when none does, each is named. A ref that reaches no research source is
-not judged. Relationships, and facts on them, are left to
+not judged, with one exception: an S entry whose own `url` is the URL of a
+research source (the same `1:1:` record token, or the same URL without scheme,
+`www.`, query and trailing slash) is judged as that research source
+(`sameRecordSourceIds`). Without it, a second S entry made for a record whose
+first S entry was refused carried the fact onto the row holder:
+proof-conclusion on Haiku 5.5 did that in 3 of 16 runs of
+`ut_proof_conclusion_024`. Relationships, and facts on them, are left to
 Rule T, and a person-level `sources` ref is not judged: the lead's ruling of
 2026-10-18 names facts and names. The cap reads relatives from the tree as it
 stood **before the call**, as `materialize_facts`' copy gate does, so a
