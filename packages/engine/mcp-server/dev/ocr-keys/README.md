@@ -97,6 +97,12 @@ issue #4404 write-up):
 - **luxembourg-1819, entry 37.** The reconciled reading gives father "Kuntziger"
   (candidates considered: Kuntzigen, Kunziger) and residence "Niederk[illegible]"
   (consistent with Niederkorn). The independent FamilySearch index for this
-  same entry gives father "Kuntzigne" and place "Obercorn." Two independent
-  reads of the actual page (this one and an earlier Fable draft) now disagree
-  with the published index on both points.
+  same entry gives father "Kuntzigne" and place "Obercorn." Checked 2026-12-01
+  by direct high-resolution inspection: **place resolved** — the word clearly
+  starts "Niederk-," ruling out "Ober-" as the literal text (the film's own
+  catalog metadata separately gives "Obercorn" as the register's broader
+  jurisdiction, which doesn't have to match one declarant's village). **Surname
+  still open** — the ending matches neither "Kuntziger" nor "Kuntzigne" cleanly
+  (no clear "r," no clean "e"); it reads like a rounded final loop or a
+  flourish, with no single feature to decide it, so it is left open rather
+  than forced.
