@@ -49,6 +49,7 @@ import {
   EXTERNAL_COLLECTIONS_FILE,
   loadStoredCollectionUrls,
   namesCollection,
+  storeFault,
   type StoredCollectionUrls,
 } from "../utils/external-collections-store.js";
 import { isHttpUrl, isNonNegativeInteger } from "../utils/search-helpers.js";
@@ -2348,6 +2349,7 @@ async function preflightStoredCollection(
       `externalSite.urlGenerated cannot be checked: ${EXTERNAL_COLLECTIONS_FILE} could not be read ` +
         `(${found.error}). Re-fetch the place with external_links_search({standardPlace, projectPath}), ` +
         `or log a site-wide search instead.`,
+      { cause: storeFault(found) },
     );
   }
   if (found.keys.has(collectionKey(url))) return;
@@ -3376,6 +3378,7 @@ export async function researchLogAppend(
       const logged = new Map<number, DedupeHit>();
       const stagedChecks = new Map<number, StagedCheck>();
       const preflightErrors: string[] = [];
+      let preflightFault: unknown;
       for (let i = 0; i < input.ops.length; i++) {
         try {
           const found = (await alreadyLogged(input.ops[i])) ?? alreadyWrittenNil(input.ops[i]);
@@ -3395,12 +3398,13 @@ export async function researchLogAppend(
         } catch (e) {
           if (e instanceof LogAppendError) {
             preflightErrors.push(`ops[${i}]: ${e.message}`);
+            preflightFault ??= storeFault(e);
             continue;
           }
           throw e;
         }
       }
-      if (preflightErrors.length > 0) return { ok: false, errors: preflightErrors };
+      if (preflightErrors.length > 0) return faultIfProjectRead(preflightFault, { ok: false, errors: preflightErrors });
       if (logged.size === input.ops.length) {
         return {
           ok: true,

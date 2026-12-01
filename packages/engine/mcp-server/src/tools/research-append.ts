@@ -170,6 +170,7 @@ import {
   loadStoredCollectionUrls,
   loadStoredLinkTexts,
   readExternalCollections,
+  storeFault,
   EXTERNAL_COLLECTIONS_FILE,
   type StoredCollectionUrls,
   type ExternalCollectionsDoc,
@@ -14392,6 +14393,12 @@ export async function researchAppend(
     const storedCollectionUrls = opsSetCollectionUrl(ops)
       ? await loadStoredCollectionUrls(projectPath)
       : undefined;
+    const collectionsFault = storeFault(storedCollectionUrls);
+    if (collectionsFault) {
+      throw new ResearchAppendError(`collection_url cannot be checked: ${collectionsFault.message}`, {
+        cause: collectionsFault,
+      });
+    }
     const storedLinkTexts = ops.some((o: any) => o?.section === "plans" || o?.section === "plan_items")
       ? await loadStoredLinkTexts(projectPath)
       : [];

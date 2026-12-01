@@ -12,6 +12,7 @@ import type {
   TimelineBuildResult,
 } from "../types/timeline-build.js";
 import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
+import { carryFault } from "../tool-result.js";
 import { findAnchor, isAttachmentLink } from "../utils/tree-person.js";
 import { stdDate } from "../utils/date-standardize.js";
 import {
@@ -626,7 +627,7 @@ export async function timelineBuild(
         );
     if (!stale) break;
   }
-  if (!write.ok) return { ok: false, errors: write.errors };
+  if (!write.ok) return carryFault(write, { ok: false, errors: write.errors });
   const timelineId = "entryId" in write ? write.entryId : String(mine[0]?.id ?? "");
 
   const severity = { high: 0, medium: 0, low: 0 };
