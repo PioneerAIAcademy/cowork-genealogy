@@ -10,8 +10,10 @@
  *
  *   "Returns them" = at least one response carries the text of that note.
  *   A 200 with an empty list, a 204, a 403 or a 404 means "does not return them".
- *   A thrown request, a 3xx, or a non-200 on the subject's own person read is
- *   INCONCLUSIVE — never a negative. See `verdict()`.
+ *   Every other status is INCONCLUSIVE, never a negative: a 3xx, and — since
+ *   fsFetch returns the last Response rather than throwing — a 5xx, a 429, a
+ *   401 or any other 4xx. So is a thrown request, or a non-200 on the
+ *   subject's own person read. See `verdict()`.
  *
  * Two traps this script exists to avoid, both of which produce a false negative
  * indistinguishable from a real one:
@@ -48,6 +50,7 @@
  *   "1788" in the body but not in a note   -> DOES NOT RETURN THEM
  *   301 not followed                       -> INCONCLUSIVE
  *   3xx on a notes link                    -> INCONCLUSIVE
+ *   503 on a notes link (retries spent)    -> INCONCLUSIVE
  *   every request threw                    -> INCONCLUSIVE
  *   "1788" inside a collaborate item       -> RETURNS THEM
  *   collaborate content, not that note     -> RETURNS NOTES/DISCUSSIONS, not it
@@ -418,11 +421,15 @@ export function verdict(summaries: Obj[]): Obj {
       );
       return !primary.some((r) => r.status === 200);
     });
-  const unfollowedRedirect = requests.filter(
+  // Only a 200, 204, 403 or 404 is a readable negative. Every other status says
+  // nothing about whether the notes exist: a 3xx whose body was never read, and
+  // — because `fsFetch` returns the last Response rather than throwing once the
+  // retry budget is spent (`src/utils/http.ts`) — a 5xx, a 429, a 401, or any
+  // other 4xx. Without this they fall through to DOES NOT RETURN THEM.
+  const unreadableStatus = requests.filter(
     (r) =>
       r.treePersonStatus === undefined &&
-      (r.status as number) >= 300 &&
-      (r.status as number) < 400,
+      ![200, 204, 403, 404].includes(r.status as number),
   );
 
   if (reached.length === 0) {
@@ -470,11 +477,11 @@ export function verdict(summaries: Obj[]): Obj {
       at: threw.map((r) => ({ label: r.label, error: r.error })),
     };
   }
-  if (unfollowedRedirect.length > 0) {
+  if (unreadableStatus.length > 0) {
     return {
       verdict: "INCONCLUSIVE",
-      why: "a request answered with a redirect that was not followed, so its body was never read",
-      at: unfollowedRedirect.map((r) => ({ label: r.label, status: r.status, location: r.location })),
+      why: "a request answered with a status no negative can be read from — a redirect that was not followed, or an error fsFetch returned rather than threw (5xx, 429, 401, any other 4xx)",
+      at: unreadableStatus.map((r) => ({ label: r.label, status: r.status, location: r.location })),
     };
   }
   return {
