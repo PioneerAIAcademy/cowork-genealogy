@@ -60,27 +60,38 @@ async function postAndReload(path, body, then) {
 """
 
 
-def _setup_steps() -> str:
-    """The setup steps, on both pages (the plan's D4). The plugin brings the connector, so
-    nothing is added by hand, and the connector keeps the one name the agents list their
-    tools under."""
-    return f"""<ol>
-<li>Install the plugin: on Claude's Plugins page, upload the zip you were sent. It follows your Claude
-account, so you do this once.</li>
-<li>On the plugin's Connectors tab, connect <strong>{escape(CONNECTOR_NAME)}</strong> and sign in with
-FamilySearch. That one connection covers claude.ai and Claude Desktop.</li>
-<li>In Claude's settings, open Connectors, then <strong>{escape(CONNECTOR_NAME)}</strong>, and set each of its
-tool groups to <strong>Always allow</strong>. Chosen at a prompt in Claude Desktop it is not saved, and research
-then asks before every step.</li>
+def _setup_steps(connector_url: str | None) -> str:
+    """The setup steps, on both pages (the plan's D4). The user adds the connector by its
+    address, so nothing is installed. ``connector_url`` is that address, or None when the tier
+    serves no connector sign-in (no ``OAUTH_ISSUER``): it has no address of its own to give,
+    since on the compose stack ``/mcp`` is on the tools port and not on this origin, so
+    step 1 says so instead of guessing one. The note for an earlier tester stays outside the
+    list, so the list is still the three steps."""
+    name = f"<strong>{escape(CONNECTOR_NAME)}</strong>"
+    if connector_url:
+        naming = f"Name it {name} and enter <code>{escape(connector_url)}</code>."
+    else:
+        naming = f"Name it {name}. The connector address is not configured on this server."
+    return f"""<p><strong>Tested the earlier beta?</strong> Remove its plugin first. In Claude, open Customize,
+then Plugins, then Yours. Open the {name} plugin's menu and choose Remove. It calls tools this server no
+longer has. Start a new chat afterwards.</p>
+<ol>
+<li>In Claude, open Customize, then Connectors. Choose + Add, then Add custom connector. {naming} Keep the OAuth
+client on "Use Claude's published identity". If {name} is already listed, keep it and go to step 2.</li>
+<li>Connect it and sign in with FamilySearch. That one connection covers claude.ai and Claude Desktop.</li>
+<li>Under Connectors, open {name} and set each of its tool groups to <strong>Always allow</strong>. Chosen at a
+prompt in Claude Desktop it is not saved, and Claude then asks before every call.</li>
 </ol>"""
 
 
-def signed_out_page(*, sign_in: Literal["familysearch", "dev"] | None) -> str:
+def signed_out_page(*, sign_in: Literal["familysearch", "dev"] | None, connector_url: str | None) -> str:
     """Onboarding, the plan's D4. ``sign_in`` picks this page's own sign-in control, under
     the steps: FamilySearch when it is configured, the dev-login button locally, or neither
     (a line saying sign-in is off). Connecting from Claude creates the account, so the
-    control comes after the steps."""
-    what = "to see your projects, upload a file or download your work."
+    control comes after the steps. ``connector_url`` is the address step 1 gives (see
+    ``_setup_steps``); it has no default, so a caller that forgets it fails rather than
+    shipping a page that says the connector is not configured."""
+    what = "to see your account or download your earlier work."
     if sign_in == "familysearch":
         line = f'Once you have connected, <a href="auth/familysearch/login">sign in here with FamilySearch</a> {what}'
     elif sign_in == "dev":
@@ -92,15 +103,15 @@ def signed_out_page(*, sign_in: Literal["familysearch", "dev"] | None) -> str:
         _HEAD.format(title="Genealogy Research beta")
         + f"""<h1>Genealogy Research beta</h1>
 <h2>Get started</h2>
-{_setup_steps()}
+{_setup_steps(connector_url)}
 <p>{line}</p>
 <h2>Before you start</h2>
 <ul>
-<li><strong>Where research runs.</strong> In an ordinary chat at claude.ai or in Claude Desktop. Your projects are
-kept on this server, not on your computer.</li>
-<li><strong>A paid Claude plan.</strong> Plugins need one.</li>
+<li><strong>Where research runs.</strong> In an ordinary chat at claude.ai or in Claude Desktop. This server keeps no
+research of yours.</li>
+<li><strong>Any Claude plan works.</strong> On a Free plan, this must be your one custom connector.</li>
 <li><strong>Living people.</strong> Do not store information about living people.</li>
-<li><strong>This is a beta.</strong> Nothing promises your work survives, so download what you want to keep.</li>
+<li><strong>This is a beta.</strong> Nothing is saved on this server, so copy what you want to keep from the chat.</li>
 <li><strong>No desktop extension.</strong> Turn the Genealogy Research desktop extension off on that Claude account,
 under Settings → Desktop app → Extensions on each computer, or use a second Claude account.</li>
 <li><strong>Signing in again.</strong> When FamilySearch ends your session, Claude's reply gives a sign-in link.
@@ -109,8 +120,9 @@ is plain text, so copy it into a browser. If Claude shows a "Reconnect a connect
 approve in the browser.</li>
 <li><strong>Feedback.</strong> Email it with the conversation pasted in, because this server does not store your
 conversations. Placeholder: the feedback address has not been supplied yet.</li>
-<li><strong>Team and Enterprise plans.</strong> An Owner makes the plugin available, and the connector comes
-with it.</li>
+<li><strong>Team and Enterprise plans.</strong> An Owner or Primary Owner adds the connector under Organization
+settings, then Connectors: Add, then Custom, then Web. Each person then opens Customize, then Connectors,
+finds it (tagged Custom) and chooses Connect.</li>
 </ul>
 """
         + _FOOT
@@ -125,13 +137,16 @@ def signed_in_page(
     deletion_code: str,
     projects: list[dict[str, Any]],
     openrouter_linked: bool | None,
+    connector_url: str | None,
     uploadable: frozenset[str] = frozenset(),
 ) -> str:
     """The signed-in ``/``. ``openrouter_linked`` None means linking is off, and the page
     shows no OpenRouter section at all. ``uploadable`` is the projects that get an Upload
-    link: none with UPLOADS_ENABLED off, and only ids the upload page takes. The setup steps
-    stay on the page: once sign-out also ends the connector's tokens, "sign out to see them"
-    would undo step 2."""
+    link: none with UPLOADS_ENABLED off, and only ids the upload page takes. ``projects`` are
+    the ones the earlier beta stored: this server starts none, so the section shows only when
+    there are some, for the Download links. ``connector_url`` is as for ``signed_out_page``.
+    The setup steps stay on the page: once sign-out also ends the connector's tokens, "sign
+    out to see them" would undo the connection."""
     # A user with no FamilySearch id (dev-login) is not shown as a FamilySearch account.
     who = (f"Signed in with the FamilySearch account {escape(email)} "
            f"(FamilySearch id <code>{escape(familysearch_id)}</code>)." if familysearch_id
@@ -144,19 +159,21 @@ def signed_in_page(
             name = escape(label) if isinstance(label, str) and label else "<em>Untitled project</em>"
             upload = f'<a href="upload/{pid}">Upload a file</a> · ' if p["id"] in uploadable else ""
             items.append(f'<li>{name} — {upload}<a href="api/projects/{pid}/download">Download</a></li>')
-        project_list = "<ul>\n" + "\n".join(items) + "\n</ul>"
+        projects_section = (
+            "<h2>Your earlier projects</h2>\n"
+            '<p class="note">From the earlier beta. This server starts no new ones, so download what you want to keep.</p>\n'
+            "<ul>\n" + "\n".join(items) + "\n</ul>\n"
+        )
     else:
-        project_list = '<p class="note">No projects yet. Start one from Claude.</p>'
+        projects_section = ""
     return (
         _HEAD.format(title="Genealogy Research beta")
         + f"""<h1>You're signed in</h1>
 <p>{who}</p>
 <p><strong>Go back to Claude and say "continue".</strong></p>
 <details><summary>Setup steps</summary>
-{_setup_steps()}</details>
-<h2>Your projects</h2>
-{project_list}
-{_openrouter_section(openrouter_linked)}<h2>Your account</h2>
+{_setup_steps(connector_url)}</details>
+{projects_section}{_openrouter_section(openrouter_linked)}<h2>Your account</h2>
 <p>Account id: <code>{escape(account_id)}</code><br>
 Deletion code: <code>{escape(deletion_code)}</code></p>
 <p class="note">To have your account and projects deleted, email the feedback address with both.

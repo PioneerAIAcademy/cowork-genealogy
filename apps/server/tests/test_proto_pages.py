@@ -57,16 +57,49 @@ async def test_signed_out_is_the_onboarding_and_holds_no_account_data(monkeypatc
     assert r.headers["cache-control"] == "private, no-store" and "cookie" in r.headers["vary"].lower()
 
 
-async def test_the_setup_steps_are_one_install_then_connect_then_always_allow():
-    """The plan's D4, in order: the plugin brings the connector, so nothing is added by hand
-    (no prefilled add-connector link), and Always allow is set on the connector's page, where
-    it is saved (lead, 2026-11-26)."""
+async def test_the_setup_steps_are_add_then_connect_then_always_allow():
+    """The plan's D4, in order: the connector is added by its address (no plugin to install, no
+    prefilled add-connector link), then connected, and Always allow is set on the connector's page,
+    where it is saved (lead, 2026-11-26)."""
     text = (await _home(FakeStore(), user=None)).text
     steps = text[text.index("<ol>"):text.index("</ol>")]
-    order = [steps.index("Install the plugin"), steps.index("Connectors tab"), steps.index("Always allow")]
+    order = [steps.index("Add custom connector"), steps.index("Connect it"), steps.index("Always allow")]
     assert order == sorted(order) and steps.count("<li>") == 3
+    assert "plugin" not in steps.lower(), "the list adds a connector; the plugin is only the note above it"
     assert "add-custom-connector" not in text and "Add the custom connector" not in text
     assert "auth/" not in steps, "this page's own sign-in is not a setup step: connecting creates the account"
+
+
+async def test_a_tester_of_the_earlier_beta_is_told_to_remove_its_plugin_first():
+    text = (await _home(FakeStore(), user=None)).text
+    assert "Remove its plugin first" in text and text.index("Remove its plugin first") < text.index("<ol>")
+    assert "Customize" in text and "Yours" in text and "Start a new chat afterwards" in text
+
+
+def test_the_address_is_shown_as_given_escaped_and_cannot_be_forgotten():
+    """The address comes from the tier's own settings, but it lands in markup, so it is escaped. And
+    the pages take it with no default: a caller that forgot it would ship "not configured"."""
+    given = pages.signed_out_page(sign_in=None, connector_url="https://beta.example/mcp")
+    assert "<code>https://beta.example/mcp</code>" in given
+    hostile = pages.signed_in_page(
+        email="a@example.org", familysearch_id=None, account_id="usr_a", deletion_code="c", projects=[],
+        openrouter_linked=None, connector_url='https://x.example/"><script>alert(1)</script>',
+    )
+    assert "<script>alert(1)" not in hostile and "&lt;script&gt;alert(1)" in hostile
+    with pytest.raises(TypeError):
+        pages.signed_out_page(sign_in=None)  # type: ignore[call-arg]
+
+
+async def test_with_no_connector_the_steps_say_the_address_is_not_configured_and_name_no_url():
+    """No ``OAUTH_ISSUER``: the tier signs no one in for the connector, and on the compose stack
+    ``/mcp`` is on the tools port, not this origin. A guessed address would be wrong, so the page
+    says there is none. The address itself is asserted under ``connector_on``, in
+    test_proto_connector_auth.py."""
+    for user in (None, USER_A.id):
+        text = (await _home(FakeStore(), user=user)).text
+        steps = text[text.index("<ol>"):text.index("</ol>")]
+        assert "The connector address is not configured on this server." in steps
+        assert "/mcp" not in text and "<code>http" not in steps
 
 
 async def test_only_the_feedback_address_is_still_a_placeholder():
@@ -108,21 +141,27 @@ async def test_signed_in_names_the_account_and_lists_the_callers_projects():
     assert "Ugo Stella" in r.text and 'href="api/projects/proj_title/download"' in r.text
     assert "Untitled project" in r.text and 'href="api/projects/proj_bare/download"' in r.text
     assert "proj_other" not in r.text
+    assert "Your earlier projects" in r.text and "No projects yet" not in r.text
     assert r.headers["cache-control"] == "private, no-store" and "cookie" in r.headers["vary"].lower()
 
 
 async def test_signed_in_keeps_the_setup_steps_on_the_page():
     """Signed in before finishing setup, a patron still has the steps, folded away. Never
-    "sign out to see them": once sign-out ends the connector's tokens too, that undoes step 1."""
+    "sign out to see them": once sign-out ends the connector's tokens too, that undoes the connection."""
     r = await _home(FakeStore())
     assert "<summary>Setup steps</summary>" in r.text and "Get started" not in r.text
-    assert "Install the plugin" in r.text and "Always allow" in r.text
+    assert "Add custom connector" in r.text and "Always allow" in r.text
+    assert "Install the plugin" not in r.text
     assert "Sign out to see" not in r.text
 
 
-async def test_signed_in_with_no_projects_says_so():
+async def test_signed_in_with_no_projects_shows_no_projects_section():
+    """This server starts no project, so with none from the earlier beta there is nothing to
+    list: no heading and no "start one from Claude" line that no tool could keep."""
     r = await _home(FakeStore())
-    assert r.status_code == 200 and "No projects yet" in r.text
+    assert r.status_code == 200
+    assert "Your earlier projects" not in r.text and "Your projects" not in r.text
+    assert "No projects yet" not in r.text and "Start one from Claude" not in r.text
 
 
 async def test_a_project_label_is_escaped():
