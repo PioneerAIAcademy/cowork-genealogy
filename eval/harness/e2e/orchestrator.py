@@ -2819,6 +2819,9 @@ async def _run_agent(
                                 # when a result arrives — an entry cut off by a cap
                                 # never gets one.
                                 "thread": message_thread(message),
+                                # Column 0 of this message's timeline row, which
+                                # carries no arguments (#4950).
+                                "elapsed_s": round(now - run_started, 1),
                             }
                             tool_calls.append(entry)
                             pending_tool_uses[block.id] = entry
@@ -2863,6 +2866,9 @@ async def _run_agent(
                                     tool_name=entry["tool"] if entry else None,
                                 )
                                 if entry is not None:
+                                    # Absent, like `is_error`, on a call whose
+                                    # result never arrived.
+                                    entry["result_elapsed_s"] = round(now - run_started, 1)
                                     apply_tool_result(entry, block, summary)
                                     capture_staged_transcription(entry, block.content, workspace)
                                     # spec §11 Step 0 — join caller identity onto

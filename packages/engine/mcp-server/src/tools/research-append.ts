@@ -7942,6 +7942,31 @@ export function planItemSearchedSkipInvariants(
   ];
 }
 
+/** A plan is written after a locality survey (#2039): an append to `plans` or
+ *  `plan_items` is refused while the call's end state holds no `localities`
+ *  entry, so a survey written in the same batch counts. Updates are not refused,
+ *  so a project planned before the rule can still record its searches. Whether
+ *  an entry covers the item's own place is not judged here: item jurisdictions
+ *  are free text, and a text match fails on spelling alone. */
+function unsurveyedPlanRefusals(
+  research: any,
+  ops: readonly any[],
+  fmt: (i: number, msg: string) => string,
+): string[] {
+  if (Array.isArray(research?.localities) && research.localities.length > 0) return [];
+  const appends = ops
+    .map((o, i) => ({ o, i }))
+    .filter(({ o }) => (o?.section === "plans" || o?.section === "plan_items") && o.op === "append");
+  return appends.map(({ o, i }) =>
+    fmt(
+      i,
+      `a ${o.section} append needs a locality survey first, and this project has no ` +
+      "`localities` entry. Write no plan: return to the orchestrator saying the question's jurisdiction " +
+        "needs a locality survey. It runs locality-guide, then research-plan again.",
+    ),
+  );
+}
+
 /** The objective's target record leads the first question's plan (issue #2030,
  *  `objective-target.ts`). Judged once on the call's end state, so the order
  *  items arrive in within a batch cannot matter, and only for a plan this call
@@ -14254,6 +14279,9 @@ export async function researchAppend(
     if (reweighRefusals.length > 0) {
       return fail(reweighRefusals.map((r) => fmt(r.opIndex, r.message)));
     }
+
+    const surveyRefusals = unsurveyedPlanRefusals(research, ops, fmt);
+    if (surveyRefusals.length > 0) return fail(surveyRefusals);
 
     const leadRefusals = objectiveTargetLeadRefusals(beforeResearch, research, ops);
     if (leadRefusals.length > 0) return fail(leadRefusals);
