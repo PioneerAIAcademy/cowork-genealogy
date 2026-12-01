@@ -6,6 +6,8 @@ import { cardView, currentQuestion, latestKind } from './view'
 import { nextStepWords } from './words'
 import { firstSentence, handOffLink, questionSearches } from './searches'
 import type { LogEntry } from '@genealogy/schema'
+import { linksByPerson, questionLinks, ruledOut } from './links'
+import type { ResearchDocument } from '../../contract'
 
 describe("a website search's link", () => {
   const entry = (url: unknown, tool = 'external_site') =>
@@ -20,8 +22,6 @@ describe("a website search's link", () => {
     expect(handOffLink(entry('https://x.org/', 'record_search'))).toBeNull()
   })
 })
-import { linksByPerson, questionLinks, ruledOut } from './links'
-import type { ResearchDocument } from '../../contract'
 
 describe('the current question', () => {
   it('a named question wins; an unknown name falls back', () => {

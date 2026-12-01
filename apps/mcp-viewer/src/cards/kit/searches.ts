@@ -39,26 +39,44 @@ function questionItemIds(research: ResearchDocument, questionId: string | undefi
 
 /** The open website hand-offs a question's card lists, as log entries: the engine's
  *  `awaitingUser` rows (`derived`, never re-derived here) on one of the question's plan items,
- *  or on none (a hand-off logged with no plan item belongs to no question, so every card lists
- *  it). With no question, every open hand-off. */
+ *  or on none of any plan's (a hand-off logged with no plan item, or one whose item was revised
+ *  away, belongs to no question, so every card lists it). With no question, every open one. */
 export function openHandOffs(research: ResearchDocument, derived: Derived, questionId: string | undefined): LogEntry[] {
   const items = questionItemIds(research, questionId)
+  const anyItems = questionItemIds(research, undefined)
   const byId = new Map(list(research.log).map((entry) => [entry.id, entry]))
   const out: LogEntry[] = []
   for (const row of list(derived.awaitingUser as Array<Record<string, unknown>> | null | undefined)) {
     const entry = typeof row.logId === 'string' ? byId.get(row.logId) : undefined
     if (!entry) continue
     const item = typeof row.planItemId === 'string' && row.planItemId !== '' ? row.planItemId : null
-    if (!questionId || item === null || items.has(item)) out.push(entry)
+    if (!questionId || item === null || items.has(item) || !anyItems.has(item)) out.push(entry)
   }
   return out
 }
 
-function newestFirst(entries: LogEntry[]): LogEntry[] {
-  return entries
-    .map((entry, order) => ({ entry, order }))
-    .sort((a, b) => String(b.entry.performed ?? '').localeCompare(String(a.entry.performed ?? '')) || b.order - a.order)
-    .map(({ entry }) => entry)
+/** Website hand-offs a later entry closed (the researcher's upload or "no access", which
+ *  `questionSearches` attaches by URL): that entry is the search's row, with the same link, so
+ *  the hand-off's own `partial` entry is not a second one that "found something". */
+export function closedHandOffIds(searches: LogEntry[], openIds: Set<string>): Set<string> {
+  const closing = new Set(
+    searches.filter((entry) => entry.outcome !== 'partial').map(handOffUrl).filter((url): url is string => url !== null)
+  )
+  return new Set(
+    searches
+      .filter((entry) => entry.outcome === 'partial' && !openIds.has(entry.id) && closing.has(handOffUrl(entry) ?? ''))
+      .map((entry) => entry.id)
+  )
+}
+
+function time(entry: LogEntry): number {
+  const ms = Date.parse(String(entry.performed ?? ''))
+  return Number.isNaN(ms) ? -Infinity : ms
+}
+
+/** Newest first by `performed` as a time; at the same time, the later of `searches`. */
+function newestFirst(entries: LogEntry[], position: Map<string, number>): LogEntry[] {
+  return [...entries].sort((a, b) => time(b) - time(a) || (position.get(b.id) ?? 0) - (position.get(a.id) ?? 0))
 }
 
 export interface SearchRows {
@@ -67,19 +85,19 @@ export interface SearchRows {
   earlier: number
 }
 
-/** The searches a card lists, newest first: every pinned entry (the open hand-offs and the
- *  named search), then the question's newest searches until `shown` rows. Pins are never cut,
- *  so a step's links always show; nothing marks a step's batch, so right after a step its
- *  searches are simply the newest rows. */
+/** The searches a card lists: every pinned entry first (the open hand-offs and the named
+ *  search), so a tight card cuts nothing a researcher must act on, then the newest of the rest
+ *  until `shown` rows. Nothing marks a step's batch, so right after a step its searches are
+ *  simply the newest rows. */
 export function searchRows(searches: LogEntry[], pinned: LogEntry[], shown: number): SearchRows {
+  const position = new Map(searches.map((entry, i) => [entry.id, i]))
   const listed = new Map<string, LogEntry>()
-  for (const entry of pinned) listed.set(entry.id, entry)
-  for (const entry of newestFirst(searches)) {
+  for (const entry of newestFirst(pinned, position)) listed.set(entry.id, entry)
+  for (const entry of newestFirst(searches, position)) {
     if (listed.size >= shown) break
     listed.set(entry.id, entry)
   }
-  const rows = newestFirst([...listed.values()])
-  return { rows, earlier: searches.filter((entry) => !listed.has(entry.id)).length }
+  return { rows: [...listed.values()], earlier: searches.filter((entry) => !listed.has(entry.id)).length }
 }
 
 /** A website search's link, as the page's opener will open it: https as written, http raised
