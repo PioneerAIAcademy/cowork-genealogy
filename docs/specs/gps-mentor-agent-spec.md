@@ -88,7 +88,8 @@ force_reevaluate: true                  # optional, default: false
 If `focus` or `target_id` is missing or ambiguous, the agent defaults to `on-demand` and
 selects the target as follows (in priority order):
 
-1. Most recent `in_progress` question
+1. Most recent `in_progress` question, even one that has a proof summary (that summary is
+   read as part of it; the target stays the `q_` id)
 2. Most recent question at `exhaustive_declared`
 3. Most recently written proof summary
 4. `"project"` (whole-project review)
@@ -157,11 +158,11 @@ description: >-
   (use proof-conclusion). A user-driven GPS review of an existing proof
   summary ("does my proof meet the GPS", "assess ps_NNN against the GPS
   components") goes through proof-conclusion.
-model: claude-sonnet-5
+model: claude-haiku-5-5
+effort: low
 tools:
-  # These ten, each under all three server spellings:
+  # These six, each under all three server spellings:
   #   research_query, project_context, sidecar_read, evaluation_append,
-  #   validate_research_schema, place_search, place_distance, collections_search,
   #   wiki_place_page, wiki_search
   # The full 30-entry list is NOT repeated here. The authoritative copy is the
   # agent file, packages/engine/plugin/agents/gps-mentor.md — nothing lints
@@ -211,12 +212,11 @@ spelling missed every MCP entry would still spawn the mentor, holding
 what protects the mentor now is the same three-spelling insurance that protects
 every other MCP-only agent.
 
-**Model requirement:** `claude-sonnet-5`. The gates read and cross-reference large research
-files with careful analytical reasoning. Sonnet 5 — released after this spec was first written —
-reaches near-Opus quality on that analytical work at lower cost and latency, which matters
-because the mentor runs on the critical path 3–4 times per question. Pin this model explicitly
-in the agent frontmatter (Cowork honors an agent's `model:`) rather than inheriting the session
-model; do not silently downgrade below Sonnet-5-class analytical reasoning.
+**Model requirement:** `claude-haiku-5-5` at effort `low`, moved from `claude-sonnet-5` at
+`high` by `/floor-agent`: the full gps-mentor unit suite runs with no failed test
+at that setting. Pin both explicitly in the agent frontmatter (Cowork honors an agent's
+`model:` and `effort:`) rather than inheriting the session's; do not raise either without a
+suite run that fails at the current setting.
 
 **Tools list is closed:** The agent does not have `record_search`, `fulltext_search`,
 `person_read`, or any write tool. It evaluates evidence the researcher has gathered; it
@@ -324,8 +324,9 @@ agent catches what the mechanical check cannot: a plan that was too narrow to be
 1. **Topical breadth (Standard 14).** Get the log entries for this question —
    `research_query({ section: "plans", questionId })` for its plan items, then
    `research_query({ section: "log", planItemId })` per item. Call
-   `wiki_place_page` (`section: "online_records"`) and `collections_search` for the primary jurisdiction to
-   identify record types that exist for the place+period but were not searched. Flag missing
+   `wiki_place_page` (`section: "online_records"`) for the primary jurisdiction, or read the
+   locality's `collections`, to identify record types that exist for the place+period but were
+   not searched. Flag missing
    high-value types (probate, land, church, newspaper) as `must_address` with the specific
    collection name. The high-value list is jurisdiction-specific, not the generic set: also
    check `wiki_place_page` (`section: "research_tips"`) for record systems canonical to the
@@ -386,8 +387,8 @@ passed; this checks whether the analytical work underneath is sound.
    marking a published genealogy as an original source. Either is `must_address`.
 
 5. **Geographic plausibility.** Where assertions involve implied travel or residence in two
-   different places, call `place_distance` and `place_search` to sanity-check the implied
-   travel against era norms. Flag chronological impossibilities as `must_address`.
+   different places, sanity-check the implied travel between the named places against era
+   norms. Flag chronological impossibilities as `must_address`.
 
 ### 6.3 `proof-critique`
 
@@ -738,7 +739,9 @@ not a fresh decision: both refuse for the same reason — there is no written
 deliverable to review — and both name the skill that produces one.
 
 A refused verdict is still written to `evaluations/` and added to the `evaluations` array
-in `research.json` so the refusal is part of the audit trail.
+in `research.json` so the refusal is part of the audit trail. When its `target_id` does not
+exist, it is persisted against `target_id: "project"` / `target_type: "project"`, because
+`evaluation_append` rejects an entry pointing at a missing id.
 
 ---
 
@@ -986,16 +989,13 @@ specific, not as a box-checking ritual.
 
 | Tool | When to use |
 |------|-------------|
-| `project_context` | The opening call of every invocation — project status, open questions, tree persons with their one-hop family, sources with their record ids, locality knowledge. Replaces the orientation the agent used to get by scanning `research.json`. |
+| `project_context` | The opening call of every invocation, with `include: ["persons", "sources"]` — project status, open questions, tree persons with their one-hop family, sources with their repository and record ids, locality knowledge. Replaces the orientation the agent used to get by scanning `research.json`. |
 | `research_query` | Every specific state lookup, one section per call (`assertions`, `person_evidence`, `conflicts`, `hypotheses`, `proof_summaries`, `questions`, `plans`, `log`, `timelines`, `evaluations`). Two required habits: run `conflicts` and `hypotheses` **unfiltered** to catch project-wide absences, and check `truncated` (page with `offset: nextOffset`) before calling a set complete. |
 | `sidecar_read` | A prior verdict body only — `ref` is the `evaluations[]` entry's `file_path` as stored; page with `offset: nextOffset` while `truncated`. It serves `evaluations/`, `uploads/`, a staged transcription and one full-text hit under `results/`, and refuses every other path (`invalid_ref`), so it is not a route back to `research.json`, the tree, a record or search sidecar, or images. Spec: `docs/specs/sidecar-read-tool-spec.md`. An entry already located by id is a `research_query` on its section, paged with `offset` and matched on `id` by the agent. |
-| `collections_search` | When flagging a missing record type — quote the specific collection name FamilySearch offers for the jurisdiction. "FamilySearch has 'Pennsylvania Probate Records, 1683–1994'" beats "consider probate." |
-| `wiki_place_page` (`section: "online_records"`) | When auditing topical breadth (pre-exhaustiveness rubric check 1). |
+| `wiki_place_page` (`section: "online_records"`) | When auditing topical breadth (pre-exhaustiveness rubric check 1), unless a locality covers the jurisdiction. Name the specific collection: "FamilySearch has 'Pennsylvania Probate Records, 1683–1994'" beats "consider probate." |
 | `wiki_place_page` (`section: "research_tips"`) | When flagging repository diversity gaps or suggesting strategy improvements. |
 | `research_query` (`section: "external_collections"`, `place`, `recordType`) | When flagging repository diversity or FAN gaps — name the specific third-party collections stored for the jurisdiction. |
-| `place_distance` + `place_search` | When an assertion or proof implies travel between two places. Quote the distance and era travel norms in the feedback. |
 | `wiki_search` | Last resort for finding published guidance on a specific record type or strategy question. |
-| `validate_research_schema` | At the start of every invocation — a schema error surfaces as a `must_address` item regardless of focus. |
 
 ---
 
@@ -1030,10 +1030,9 @@ These rules are absolute and must be reflected in the agent implementation:
 | Researcher addressed a prior evaluation's `must_address` | Name that explicitly in `strengths`: "You resolved the FAN gap flagged in ev_002 by adding pli_012 — good follow-through." |
 | Agent disagrees with `research-exhaustiveness` declaration | Verdict is `address_first`. The mechanical 7-point check can pass on a plan that was too narrow. The genealogist (agent) is the final judge. |
 | Agent disagrees with `proof-conclusion`'s tier | Same — `address_first` with `must_address` naming the tier mismatch. |
-| `target_id` references a `q_` ID that does not exist in research.json | Return `refused` with message: "No question with id <target_id> found in research.json." |
+| `target_id` references a `q_` or `ps_` ID that does not exist (outside `proof-critique`, which has its own §9 row) | Return `refused` with message: "Nothing with id <target_id> exists in this project." Persist it against `target_id`/`target_type` `"project"`, as for every refusal whose target does not exist. |
 | `target_id` for `proof-critique` is a `q_` ID, not a `ps_` ID | Return `refused`: "q_XXX is a question, not a written-up finding. Did you mean a review of whether it is ready for a conclusion?" |
-| research.json fails schema validation | Surface the schema errors as `must_address` items (no standard citation needed — just list the validation errors). Still write the verdict file. |
-| `evaluations/` directory cannot be created (permissions, etc.) | Report the error explicitly in the narrative; do not silently skip the file write. |
+| `evaluation_append` fails (including the project failing validation, or `evaluations/` not being creatable) | Report the error text explicitly in the narrative and stop; never print the narrative as if the verdict had been saved. |
 
 ---
 

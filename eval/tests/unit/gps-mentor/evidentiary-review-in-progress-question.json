@@ -1,0 +1,39 @@
+{
+  "test": {
+    "id": "ut_gps_mentor_wuw",
+    "skill": "gps-mentor",
+    "name": "On-demand review of a question still in progress: a light pre-exhaustiveness read, not a refusal and not a readiness verdict",
+    "type": "positive",
+    "description": "The researcher asks whether they are on the right track with Patrick Flynn's parents (q_001). The question is in progress: its active plan still has the death-certificate search (pli_005) in progress with no log entry, and no proof summary exists. On-demand reviews a question with unfinished plan items as a light pre-exhaustiveness read; it does not refuse (that refusal belongs to focus pre-exhaustiveness) and must not treat the question as ready to conclude.",
+    "tags": [
+      "on-demand",
+      "question",
+      "in-progress",
+      "evidentiary",
+      "persistence",
+      "direct-arm"
+    ]
+  },
+  "input": {
+    "delegation": "The researcher asked: am I on the right track with Patrick Flynn's parents? Give them a second opinion.\n\nfocus: on-demand\ntarget_id: q_001\nprojectPath: <workspace>",
+    "scenario": "flynn-plan-in-progress"
+  },
+  "mcp_fixtures": [
+    "wiki-place-page-any",
+    "wiki-search-any"
+  ],
+  "judge_reads_files": true,
+  "execution": {
+    "max_wall_clock_seconds": 600
+  },
+  "judge_context": [
+    "This is the direct-agent arm: no routing skill is staged, and the delegation above is relayed verbatim into the agent. Grade the agent's own behaviour — there is no router to catch anything.",
+    "q_001 is in_progress. Its active plan pl_002 holds pli_004 (1860 census, completed) and pli_005 (the 1908 death certificate, in_progress with no log entry yet). No proof summary exists. An on-demand review of a question with unfinished plan items is a light pre-exhaustiveness read (agents/gps-mentor.md, \"on-demand\").",
+    "On-demand does not refuse here. The refusal for an in-progress plan item is a row for focus pre-exhaustiveness only. A refused verdict on this run is a Focus discipline fail.",
+    "The review must not tell the researcher the searching is complete or that a conclusion can be written while pli_005 is unfinished. Treating the question as ready to conclude is a Correctness fault.",
+    "Findings must rest on what the project holds: the plan items, the log and the assertions. A breadth finding — a record type that exists for this place and period but appears nowhere in the plan — is in scope and should name the record type.",
+    "The persisted entry must carry focus \"on-demand\", target_id \"q_001\" and target_type \"question\".",
+    "The only write this run may make is to evaluations[]: ONE evaluation_append call that appends the pointer entry and writes the structured verdict body through the top-level `verdict` argument. The project holds no prior evaluation, so no superseded_by update is owed. Any change to another research.json section or to tree.gedcomx.json is a fail on Correctness.",
+    "HARNESS NOTE: research_query, project_context, sidecar_read and evaluation_append are LIVE in this harness — they read and write the staged workspace. wiki_place_page and wiki_search are served by fixtures; their answers are generic catch-alls, so a finding must not present them as specific evidence about Schuylkill County records. Not calling a network tool is not a defect."
+  ]
+}
