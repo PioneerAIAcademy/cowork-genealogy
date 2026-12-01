@@ -71,10 +71,10 @@ export function SearchCard({ view, heightLimit, actions = [], onSeeResults }: Ca
     return <Shell title="Searching" points={points} actions={actions} heightLimit={heightLimit} />
   }
 
-  // The search the results button opens: the named one, else the question's own newest (an
-  // open hand-off from no plan item has no results to show).
+  // The search the results button opens: the named one, else the question's own newest that
+  // ran (an open hand-off, on the plan or not, has run nowhere and has no results to show).
   const namedSearch = typeof input.logId === 'string' ? searches.find((entry) => entry.id === input.logId) : undefined
-  const search = namedSearch ?? thisSearch(own, undefined)
+  const search = namedSearch ?? thisSearch(own.filter((entry) => !openIds.has(entry.id)), undefined)
   const { rows, earlier } = searchRows(searches, [...open, ...(namedSearch ? [namedSearch] : [])], SEARCHES_SHOWN)
   const counts = searchCounts(searches.filter((entry) => !openIds.has(entry.id)))
   points.push({

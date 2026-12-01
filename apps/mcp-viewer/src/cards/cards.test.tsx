@@ -220,6 +220,27 @@ describe('the search card', () => {
     expect(seen).toEqual(['log_011'])
   })
 
+  it("an open hand-off on the question's plan does not take the results button either", () => {
+    const seen: string[] = []
+    const doc = withLog(COMPOUND_DOC(), website('log_090', '2026-10-09T19:30:00.000Z'))
+    doc.derived = { ...doc.derived, awaitingUser: [{ logId: 'log_090', site: 'ancestry', urlGenerated: URL, planItemId: 'pli_005' }] }
+    const { container } = render(<SearchCard view={cardView(doc, { show: 'search' })} onSeeResults={(id) => seen.push(id)} />)
+    ;(container.querySelector('button') as HTMLButtonElement).click()
+    expect(seen).toEqual(['log_011'])
+  })
+
+  it('the results button opens the newest search by time, whatever the timestamp format', () => {
+    const seen: string[] = []
+    const doc = withLog(
+      COMPOUND_DOC(),
+      website('log_090', '2026-10-09T19:40:00.500Z', { outcome: 'positive', results_ref: 'results/log_090.json' }),
+      website('log_091', '2026-10-09T19:40:00Z', { outcome: 'positive', results_ref: 'results/log_091.json' })
+    )
+    const { container } = render(<SearchCard view={cardView(doc, { show: 'search' })} onSeeResults={(id) => seen.push(id)} />)
+    ;(container.querySelector('button') as HTMLButtonElement).click()
+    expect(seen).toEqual(['log_090'])
+  })
+
   it('shows a query as written: a wildcard is not markup', () => {
     const doc = COMPOUND_DOC()
     ;(doc.research!.log!.find((e) => e.id === 'log_011') as { query: unknown }).query = { keywords: '*Hagell* +Thomas' }

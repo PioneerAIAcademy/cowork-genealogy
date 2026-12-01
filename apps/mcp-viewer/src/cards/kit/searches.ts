@@ -108,11 +108,12 @@ export function handOffLink(entry: LogEntry): string | null {
   return httpsUrl(url.replace(/^http:\/\//i, 'https://'))
 }
 
-/** The search a card is about: the named one if it is the question's, else the newest. */
+/** The search a card is about: the named one if it is the question's, else the newest by
+ *  `performed` as a time, as the rows order them. */
 export function thisSearch(searches: LogEntry[], logId: unknown): LogEntry | null {
   const named = typeof logId === 'string' ? searches.find((entry) => entry.id === logId) : undefined
   if (named) return named
-  return [...searches].sort((a, b) => String(a.performed ?? '').localeCompare(String(b.performed ?? ''))).at(-1) ?? null
+  return newestFirst(searches, new Map(searches.map((entry, i) => [entry.id, i])))[0] ?? null
 }
 
 export interface SearchCounts {

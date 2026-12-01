@@ -915,7 +915,8 @@ nothing for this.
 
 - **The connector's chat:** the search card `show_project` draws
   (`apps/mcp-viewer/src/cards/SearchCard.tsx`) lists every open hand-off in
-  `awaitingUser` on the question's plan, or on no plan item, with its link (`http`
+  `awaitingUser` on the question's plan, on no plan item, or on an item no plan holds
+  any more, with its link (`http`
   raised to `https`), whatever the reply relayed. Its other rows are the question's
   newest searches; nothing marks which searches one step ran.
 - **Not covered here:** Cowork and Desktop, which still rely on the relay.
