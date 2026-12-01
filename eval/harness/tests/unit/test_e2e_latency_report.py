@@ -301,7 +301,7 @@ def test_a_counted_sleep_under_a_minute_is_still_shown():
 
 # ---------------------------------------------------------------------------
 # Multi-query runs (#3128): their ResultMessage figures cover the last query
-# only, so the summary and the table name them instead of printing them. The
+# only (on a step-mode run, the sum of its turns), so the summary and the table name them instead of printing them. The
 # per-skill phases read the timeline and wall clock, which are whole-run.
 # ---------------------------------------------------------------------------
 
@@ -468,9 +468,8 @@ def test_by_step_keeps_a_turn_that_ran_no_step(tmp_path, capsys):
 
 
 def test_by_step_is_not_excluded_as_multi_query(tmp_path, capsys):
-    """A step-mode run is many turns on ONE session, so it emits one
-    `system:init` and `result_message_covers_last_query_only` does not flag it
-    today. If that ever changes, `--by-step` must still print: the exclusion is
+    """A step-mode run emits one `system:init` per turn, so
+    `result_message_covers_last_query_only` flags it. `--by-step` must still print: the exclusion is
     about the whole-run summary's fields, and per-turn rows are not those."""
     from e2e import latency_report
 

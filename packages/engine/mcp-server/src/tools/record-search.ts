@@ -65,6 +65,7 @@ import { searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rankSearchMatches, buildRelativeTermNote, PAGE_DEEPER_ADVICE } from "./rank-search-matches.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 // Re-exported so existing importers (and tests) keep resolving it here.
 export { parseUpstreamErrorBody };
@@ -227,7 +228,7 @@ export function applyAltNameAutoPair(input: RecordSearchInput): RecordSearchInpu
 // legs and derives each verdict from its own run.
 export function validateInput(input: RecordSearchInput): void {
   if (!input.surname && !input.recordCountry && !input.batchNumber) {
-    throw new Error(
+    throw new RoutineAnswer(
       "search needs at least one anchor: surname, recordCountry or batchNumber. Searches without an anchor are too expensive on the FamilySearch API."
     );
   }
