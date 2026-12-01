@@ -1,18 +1,10 @@
 {
-  "run_log": "v3_2026-11-03_00-20-17.json",
-  "annotator": "florencemashipei4@gmail.com",
+  "run_log": "v3_2026-11-30_15-08-52.json",
+  "annotator": "eruth937@gmail.com",
   "corrections": [
     {
       "test_id": "ut_where_else_to_search_001",
       "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_001",
-      "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
       "corrected_score": 3,
@@ -21,7 +13,7 @@
     {
       "test_id": "ut_where_else_to_search_001",
       "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
+      "dimension_name": "Correctness",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
@@ -30,6 +22,14 @@
       "test_id": "ut_where_else_to_search_001",
       "dimension_source": "rubric",
       "dimension_name": "Selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_where_else_to_search_001",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
@@ -59,7 +59,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_where_else_to_search_006",
+      "test_id": "ut_where_else_to_search_007",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": null,
@@ -67,9 +67,17 @@
       "comment": null
     },
     {
-      "test_id": "ut_where_else_to_search_006",
+      "test_id": "ut_where_else_to_search_007",
       "dimension_source": "base",
       "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_where_else_to_search_007",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
@@ -83,11 +91,27 @@
       "comment": null
     },
     {
-      "test_id": "ut_where_else_to_search_008",
+      "test_id": "ut_where_else_to_search_006",
       "dimension_source": "base",
-      "dimension_name": "Correctness",
+      "dimension_name": "Completeness",
       "llm_score": 3,
       "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_where_else_to_search_006",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_where_else_to_search_008",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": null,
+      "corrected_score": null,
       "comment": null
     },
     {
@@ -101,9 +125,17 @@
     {
       "test_id": "ut_where_else_to_search_008",
       "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": null,
-      "corrected_score": null,
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_where_else_to_search_005",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
       "comment": null
     },
     {
@@ -126,8 +158,8 @@
       "test_id": "ut_where_else_to_search_005",
       "dimension_source": "rubric",
       "dimension_name": "Selection",
-      "llm_score": 3,
-      "corrected_score": 3,
+      "llm_score": null,
+      "corrected_score": null,
       "comment": null
     },
     {
@@ -148,70 +180,6 @@
     },
     {
       "test_id": "ut_where_else_to_search_005",
-      "dimension_source": "rubric",
-      "dimension_name": "Prose",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_005",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_004",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_004",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_004",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_004",
-      "dimension_source": "rubric",
-      "dimension_name": "Grounding",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_004",
-      "dimension_source": "rubric",
-      "dimension_name": "Selection",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_004",
-      "dimension_source": "rubric",
-      "dimension_name": "Links",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_where_else_to_search_004",
       "dimension_source": "rubric",
       "dimension_name": "Prose",
       "llm_score": 3,
