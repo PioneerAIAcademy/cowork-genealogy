@@ -1,10 +1,10 @@
 {
   "id": "katalin-horak-son",
-  "name": "Katalin Horák — additional son János (b. 1844)",
+  "name": "Katalin, wife of István Banyári — additional son János (b. 1844)",
   "genre": "record-hint",
   "source_pid": "LDSJ-SXL",
   "captured": "2026-07-24",
-  "researcher_question": "Did Katalin Horák and her husband István Banyári of Kľak, Nová Baňa, Slovakia have a son named János, baptized 1 September 1844?",
+  "researcher_question": "Did István Banyári of Kľak, Nová Baňa, Slovakia and his wife Katalin have a son named János, baptized 1 September 1844?",
   "tags": {
     "question_type": "children",
     "era": "1840s",
@@ -15,7 +15,7 @@
     "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "hard",
-  "notes": "Record-hint fixture (filtered-list-samples.csv row 20, flag adds_son, confidence 3). Resolved: answerable, but differently. The baptism event (János, father István Banyári, 1 Sep 1844) is real and well-evidenced -- Probable. The tree's 'Katalin Horák' as the mother is Not Proved: no baptismal record found for this Banyári family (including the tree's own existing 1846 son) names a mother 'Horák'. Flag LDSJ-SXL's surname as unverified rather than renaming to either alternative found (Liskovics, Szeget). See README Notes for reviewers.",
+  "notes": "Record-hint fixture (filtered-list-samples.csv row 20, flag adds_son, confidence 3). Resolved: answerable, but differently. The baptism event (János, father István Banyári, 1 Sep 1844) is real and well-evidenced -- Probable. The tree's Katalin (LDSJ-SXL) as János's mother is Not Proved: his 1844 baptism names the mother Katalin (Káti) Liskovics, the 1846 baptism of the tree's son István (LDSJ-SXK) names Katalin Szeget, and no marriage record settles her maiden name. Starting tree corrected by hand (issue #4899): removed LDSJ-SXL's unsourced surname Horák (no record names a Banyári mother Horák; no substitute written in), and removed the second husband István Banyári GGC7-K79 and the son GGCQ-1B6 born 1938, with their Couple and ParentChild links. Question and findings no longer name Horák. See README, Corrected by hand. f1 is required: false (genealogist ruling): the 1844 and 1846 baptisms give István Banyári's wife two different maiden surnames (Liskovics, Szeget), leaving open two István Banyári couples in the parish, so linking János to LDSJ-SX2 specifically is an inference, the same doubt that keeps Katalin unconfirmed under f3. The 1853 baptism is recorded only by its mother (Elisabetha Szeged).",
   "hint": {
     "persona_ark": "ark:/61903/1:1:KDVC-BPY",
     "identity": "unresolved"
