@@ -1120,7 +1120,7 @@ def subject_person_errors(research: Any, tree: Any) -> list[str]:
         return []
     persons = tree.get("persons") if isinstance(tree, dict) else None
     tree_ids = (
-        {p.get("id") for p in persons if isinstance(p, dict)}
+        {p.get("id") for p in persons if isinstance(p, dict) and isinstance(p.get("id"), str)}
         if isinstance(persons, list)
         else None
     )

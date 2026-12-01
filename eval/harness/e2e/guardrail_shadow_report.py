@@ -707,11 +707,13 @@ def replay_post_hoc(
     butler-ancestry, elena-asmundsdotter-origin, naveda-spain-origin,
     victor-spenard-parents and young-marriage-1828, whose committed final trees
     still name `PID-TODO`, except victor-spenard-parents' one run, whose agent had
-    renamed the subject `I1` itself. And person ids now collide: 13 of
-    cruz-corona-ancestry's 16 committed final trees, both of jan-gallo-father's
-    and mikkel-blyeberg-father's one hold an agent-made person `I1` beside the
-    `PID-TODO` subject, which a check comparing persons by id reads as the seed's
-    subject. `--replay --since all` printed the same counts before and after.
+    renamed the subject `I1` itself. And person ids now collide: 21 committed
+    final trees hold an agent-made person `I1` beside the `PID-TODO` subject
+    (cruz-corona-ancestry 13 of 16, elena-asmundsdotter-origin 2 of 4,
+    jan-gallo-father 2 of 2, young-marriage-1828 1 of 3, and the one run each of
+    butler-ancestry, mikkel-blyeberg-father and naveda-spain-origin), which a
+    check comparing persons by id reads as the seed's subject.
+    `--replay --since all` printed the same counts before and after.
     `corpus_report --recompute`, which diffs against the same seed, did move: 5
     more recomputed violations (cruz-corona-ancestry 8 -> 9,
     elena-asmundsdotter-origin 1 -> 4, young-marriage-1828 1 -> 2).

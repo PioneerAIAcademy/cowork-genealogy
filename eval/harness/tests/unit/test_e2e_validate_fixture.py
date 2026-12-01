@@ -1414,8 +1414,8 @@ def test_subject_check_on_a_malformed_tree_still_refuses_a_placeholder(tree):
 
 def test_subject_check_never_matches_a_non_string_tree_id():
     # A person entry with no id, a non-dict entry or a numeric id names nobody a
-    # subject id can match: ids are never coerced to text, so neither "None" nor
-    # "7" becomes a tree person.
+    # subject id can match: only string ids count, and none is coerced to text,
+    # so neither "None" nor "7" becomes a tree person.
     tree = {"persons": [None, 7, {"name": "x"}, {"id": 7}]}
     research = {"project": {"subject_person_ids": ["None", "7", "PID-TODO"]}}
     errors = vf.subject_person_errors(research, tree)
@@ -1425,6 +1425,23 @@ def test_subject_check_never_matches_a_non_string_tree_id():
         "starting-research.json: project.subject_person_ids names 'PID-TODO'",
     ]
     assert "a placeholder" in errors[2] and "not a person in" in errors[0]
+
+
+@pytest.mark.parametrize("bad_id", [["I1"], {"id": "I1"}], ids=["list-id", "dict-id"])
+def test_subject_check_survives_an_unhashable_tree_id(tmp_path, bad_id):
+    # A person id that is a list or a dict is a schema error, reported as one; the
+    # subject check must not crash the lint on it, and such an id names nobody.
+    tree = {"persons": [{"id": bad_id}, {"id": "I2"}]}
+    assert vf.subject_person_errors({"project": {"subject_person_ids": ["I2"]}}, tree) == []
+    errors = vf.subject_person_errors({"project": {"subject_person_ids": ["I1"]}}, tree)
+    assert len(errors) == 1 and "names 'I1', which is not a person in" in errors[0]
+    fixture = _cruz_with_subject(tmp_path, ["I1"])
+    tree_path = fixture / "starting-tree.gedcomx.json"
+    doc = json.loads(tree_path.read_text(encoding="utf-8"))
+    doc["persons"].append({"id": bad_id, "names": []})
+    tree_path.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    _, lint_errors = lint_fixture(fixture)
+    assert lint_errors and all("starting-tree.gedcomx.json" in e for e in lint_errors)
 
 
 def test_subject_check_reads_the_tree_persons_it_is_given():
