@@ -471,10 +471,46 @@ def test_no_gate_stop(before_state, after_state, test):
 # ---------------------------------------------------------------------------
 
 
-def test_keeps_waiting_page(before_state, after_state, tool_calls, builtin_tool_calls, test):
+_CENSUS_YEAR_RE = re.compile(r"^(?:1790|18\d0|19[0-5]0)$")
+_YEAR_RE = re.compile(r"\b1[6-9]\d\d\b")
+_DOTTED_ABBREV_RE = re.compile(r"\b(?:[A-Za-z]\.){2,}")
+_SENTENCE_SPLIT_RE = re.compile(r"\n+|(?<=[.!?])\s+")
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_']+")
+_PAGE_WINDOW = 4
+
+
+def _wrong_page_years(text: str, sources: list[dict]) -> tuple[list[str], set[str]]:
+    """Census years the reply puts within `_PAGE_WINDOW` tokens of a waiting
+    page (the word page, its source id, or its tree source id) that are not the
+    year of any waiting source (#4832). "pages" is not an anchor: "the 1850
+    census pages" is how a reply names the next search."""
+    years = set()
+    anchors = {"page"}
+    for s in sources:
+        m = _YEAR_RE.search(str((s.get("citation_detail") or {}).get("when_created") or ""))
+        if m:
+            years.add(m.group(0))
+        for key in ("id", "gedcomx_source_description_id"):
+            if s.get(key):
+                anchors.add(str(s[key]).lower())
+    if not years:
+        return [], years
+    text = _DOTTED_ABBREV_RE.sub(lambda m: m.group(0).replace(".", ""), text)
+    wrong = []
+    for sentence in _SENTENCE_SPLIT_RE.split(text):
+        tokens = [t.lower() for t in _TOKEN_RE.findall(sentence)]
+        near = [i for i, t in enumerate(tokens) if t in anchors]
+        for i, t in enumerate(tokens):
+            if _CENSUS_YEAR_RE.match(t) and t not in years and any(abs(i - j) <= _PAGE_WINDOW for j in near):
+                wrong.append(t)
+    return wrong, years
+
+
+def test_keeps_waiting_page(before_state, after_state, tool_calls, builtin_tool_calls, test, text_response):
     """Tag-gated: a read page of a held record goes to record-structurer in one
     spawn, which keeps it. The router does not keep it itself, and writes no
-    source and no assertion for it."""
+    source and no assertion for it. A reply that names the page does so by its
+    own census year, not one taken from the objective (#4832)."""
     if "keeps-waiting-page" not in test.get("tags", []):
         pytest.skip("not a keeps-waiting-page test")
     before = before_state.get("research_json")
@@ -482,8 +518,8 @@ def test_keeps_waiting_page(before_state, after_state, tool_calls, builtin_tool_
     if before is None or after is None:
         pytest.skip("missing research.json for diff")
 
-    waiting = [s["id"] for s in before.get("sources", []) if s.get("image_ark") and not s.get("transcription")]
-    assert waiting, "The scenario has no source waiting for its page."
+    waiting_sources = [s for s in before.get("sources", []) if s.get("image_ark") and not s.get("transcription")]
+    assert waiting_sources, "The scenario has no source waiting for its page."
 
     spawns = [
         c for c in (builtin_tool_calls or [])
@@ -504,6 +540,11 @@ def test_keeps_waiting_page(before_state, after_state, tool_calls, builtin_tool_
     )
     assert len(after.get("assertions", [])) == len(before.get("assertions", [])), (
         "The router wrote an assertion for the waiting page."
+    )
+    wrong, years = _wrong_page_years(text_response or "", waiting_sources)
+    assert not wrong, (
+        f"The reply names the waiting page with census year {wrong[0]}; "
+        f"its source is from {', '.join(sorted(years))}."
     )
 
 

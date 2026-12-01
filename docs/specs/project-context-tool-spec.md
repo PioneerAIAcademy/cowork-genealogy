@@ -179,6 +179,7 @@ is a key this rule can drop:
   }],
   waitingPages?: [{                      // read pages of held records — §2.8; absent when none
     sourceId: string,
+    title?: string,                      // the record's name: citation_detail.what, else citation; absent when neither has text
     ref: string,                         // the staged or logged page
     index: [{                            // the record's index: the source's live assertions
       assertionId: string, role: string, factType: string, value: string,
@@ -1118,6 +1119,17 @@ answers with one `extraction_append({ attachWaitingPages: true, pageReadings })`
 (research-append spec §11.9). A page that expires from staging
 drops out. It reads every fresh staged file while any source waits, as
 `unloggedStagedSearches` does on a search.
+
+Each entry also carries `title`, the name the router gives the page to the researcher:
+the source's `citation_detail.what`, falling back to its `citation`, and omitted when
+neither is a non-empty string. Without it the router guessed the record from the
+objective and called an 1860 census page "the 1850 census page" (`ut_research_wp1`).
+**Decided (review-ready, 2026-11-27):** research.json sources carry no `title`,
+and the tree's source title is the only other place the record's name appears, but
+reading the tree here would add a second document read to `extraction_append`'s attach
+path, which calls the same function. `citation_detail.what` is required on every source
+and carries the year; `citation` alone is also required but long. The wire key is
+`title`, matching `attachedSources [{id, title}]`.
 
 ### 2.9 `owedFindings` and `status` — what the project owes, and each object's status
 

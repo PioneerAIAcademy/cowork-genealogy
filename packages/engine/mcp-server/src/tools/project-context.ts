@@ -949,11 +949,11 @@ export const projectContextSchema = {
     "planItemId, performed}] lists external-site URLs already handed to the user that " +
     "nothing has answered yet — do not raise them again; when the user brings back a " +
     "capture, or says they cannot access the site, log that as the row's closing " +
-    "entry with the same urlGenerated. waitingPages [{sourceId, ref, index}], absent when " +
+    "entry with the same urlGenerated. waitingPages [{sourceId, title, ref, index}], absent when " +
     "none, lists read pages of held records, each with its record's index " +
     "[{assertionId, role, factType, value, date?, place?}]; hand them to record-structurer in one spawn, " +
     "which keeps them with one extraction_append({ projectPath, attachWaitingPages: true, " +
-    "pageReadings }). " +
+    "pageReadings }). Name a waiting page to the researcher by its title. " +
     "subject is the first subject as a search agent's subject: block, a doubted given name already " +
     "searched as its searchAs; attachedSources are the titles of that subject's sources attached on " +
     "FamilySearch when the project was made. boundedRequest, on this answer and on a no_project one, is " +

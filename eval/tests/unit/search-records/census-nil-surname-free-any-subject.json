@@ -28,7 +28,8 @@
     "record-search-catch-all-empty",
     "collections-search-any",
     "catalog-search-empty",
-    "catalog-search-empty-keywords"
+    "catalog-search-empty-keywords",
+    "record-read-boehner-q5xj-boeh"
   ],
   "judge_context": [
     "GROUND TRUTH: John Buehner is indexed in the 1925 Iowa State Census as 'John Boehner' — a transcription that Buehner, Buchner and Buhner (the plausible spelling variants) do not guess, and that a `Bu*ner` wildcard does not match either ('Bo' is not 'Bu'). He is reachable only by dropping `surname` entirely and anchoring on `recordCountry`/place plus his wife Caroline's given name (`spouseGivenName` or `otherGivenName`).",
