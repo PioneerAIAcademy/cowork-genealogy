@@ -6510,4 +6510,18 @@ describe("a late christening is not read as the birth on the latest side (#4937)
     ]);
     expect(issueTypes(mob)).toContain("similarChildren");
   });
+
+  it.each([
+    ["Bef 1850", [dated("F2", "Baptism", "Bef 1850")], [dated("F3", "Birth", "1830")]],
+    ["Aft 1825", [dated("F2", "Baptism", "Aft 1825")], [dated("F3", "Birth", "1830")]],
+    ["a brother with a second, open-ended Birth", [dated("F2", "Baptism", "6 Jun 1850")], [dated("F3", "Birth", "1830"), dated("F4", "Birth", "Bef 1855")]],
+  ])("does not call two brothers one person when a date is open-ended: %s", (_label, elderExtra, youngerFacts) => {
+    // An open-ended date meets every date on its open side, so it cannot show
+    // that one record was copied from the other.
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), ...(elderExtra as Fact[])] },
+      { id: "C2", given: "John Henry", facts: youngerFacts as Fact[] },
+    ]);
+    expect(issueTypes(mob)).not.toContain("similarChildren");
+  });
 });

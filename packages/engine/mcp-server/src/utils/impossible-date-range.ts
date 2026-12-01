@@ -182,10 +182,13 @@ export function pairBirthReadExclusions(
   other: SimplifiedPerson,
 ): ReadonlySet<string> | null {
   if (!personHasBoundedBirth(person) || !personHasBoundedBirth(other)) return null;
-  const otherBirths = rangesOf(other.facts ?? [], BIRTH_ONLY);
-  const meetsOtherBirth = rangesOf(person.facts ?? [], CHRISTENING_LIKE_TYPES).some((c) =>
-    otherBirths.some((b) => c.range.min <= b.range.max && b.range.min <= c.range.max),
-  );
+  // Only dates bounded at both ends are compared: an open-ended one (`Bef 1850`,
+  // `Aft 1825`) meets every date on its open side, so it cannot show a copy.
+  const bounded = (r: { range: GenerousRange }) => Number.isFinite(r.range.min) && Number.isFinite(r.range.max);
+  const otherBirths = rangesOf(other.facts ?? [], BIRTH_ONLY).filter(bounded);
+  const meetsOtherBirth = rangesOf(person.facts ?? [], CHRISTENING_LIKE_TYPES)
+    .filter(bounded)
+    .some((c) => otherBirths.some((b) => c.range.min <= b.range.max && b.range.min <= c.range.max));
   return meetsOtherBirth ? null : CHRISTENING_LIKE_TYPES;
 }
 
