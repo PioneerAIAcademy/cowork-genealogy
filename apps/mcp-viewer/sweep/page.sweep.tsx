@@ -34,15 +34,13 @@ const COMPARE_EXPECTED = [
   { project: 'hannah-earnest-children--run-2026-07-22_19-18-50', personId: 'GN29-3TT', assertionId: 'a_148', tag: 'new', why: 'the tube trade occupation' }
 ]
 
-/** The link card on real data: each named question must read so, with nothing else asked of it. */
-const LINK_EXPECTED = [
-  {
-    project: 'joao-sousa-death--run-2026-11-09_20-41-44',
-    questionId: 'q_001',
-    text: /Ruled out\s*4 links rejected, 2 namesakes/,
-    why: 'the one committed end state with rejected_links, all on the subject'
-  }
-]
+/**
+ * The link card on real data: each named question must read so, with nothing else asked of it.
+ * Empty: the one committed end state with rejected_links (joao-sousa-death run-2026-11-09_20-41-44)
+ * was deleted under issue #4899, and no other committed end state, the new joao run included, has any.
+ * Add an entry when one does.
+ */
+const LINK_EXPECTED: { project: string; questionId: string; text: RegExp; why: string }[] = []
 
 interface Staged {
   name: string
