@@ -11,7 +11,7 @@
   "dependencies": {
     "@genealogy/schema": "workspace:^",
     "@genealogy/viewer-ui": "workspace:^",
-    "@modelcontextprotocol/ext-apps": "1.7.5",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
