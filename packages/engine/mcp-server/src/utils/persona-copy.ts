@@ -36,6 +36,7 @@ import {
   isInitialToken,
   nameParts,
   normGender,
+  type FactCandidate,
 } from "./record-persona.js";
 
 /** A refusal `materialize_facts` reports as `{ ok: false, errors }`. */
@@ -178,7 +179,7 @@ export function upsertName(
 /** The place texts (`placeTextKey`) a record's assertions give two or more
  *  different standard places: the record disagrees with itself about them, so
  *  none of those standard places is copied onto the tree. */
-function doubtedPlaces(research: any, recordId: unknown): Set<string> {
+export function doubtedPlaces(research: any, recordId: unknown): Set<string> {
   const byText = new Map<string, Set<string>>();
   for (const a of Array.isArray(research.assertions) ? research.assertions : []) {
     if (!isLiveAssertion(a) || a.record_id !== recordId || typeof a.place !== "string" || str(a.standard_place) === undefined) continue;
@@ -186,6 +187,42 @@ function doubtedPlaces(research: any, recordId: unknown): Set<string> {
     byText.set(key, (byText.get(key) ?? new Set<string>()).add(a.standard_place));
   }
   return new Set([...byText].filter(([, values]) => values.size > 1).map(([key]) => key));
+}
+
+/** The fact among `facts` that candidate `cand` agrees with: `factsEquivalent`
+ *  and an equal `value`. The persona copy unions its ref there instead of
+ *  minting a second fact; the evidence view collapses its rows the same way. */
+export function agreeingFact<T extends SimplifiedFact>(facts: readonly T[], cand: FactCandidate): T | undefined {
+  const candFact = candAsFact(cand);
+  return facts.find((f) => factsEquivalent(f, candFact) && str(f.value) === cand.value);
+}
+
+/** Fill each attribute `match` lacks from `cand`, never removing or replacing a
+ *  set one; a standard place only beside the same place text. Returns whether
+ *  any field changed. */
+export function fillAbsentFields(match: SimplifiedFact, cand: FactCandidate): boolean {
+  let fieldChanged = false;
+  if (str(match.date) === undefined && cand.date !== undefined) {
+    match.date = cand.date;
+    fieldChanged = true;
+  }
+  if (str(match.place) === undefined && cand.place !== undefined) {
+    match.place = cand.place;
+    fieldChanged = true;
+  }
+  if (
+    str(match.standard_place) === undefined &&
+    cand.standard_place !== undefined &&
+    placeTextKey(match.place ?? "") === placeTextKey(cand.place ?? "")
+  ) {
+    match.standard_place = cand.standard_place;
+    fieldChanged = true;
+  }
+  if (str(match.value) === undefined && cand.value !== undefined) {
+    match.value = cand.value;
+    fieldChanged = true;
+  }
+  return fieldChanged;
 }
 
 /**
@@ -260,37 +297,14 @@ export function copyPersonaFacts(
     const ref = resolveSourceRef(a, research, tree);
     const cand = factCandidate(a);
     if (cand.place !== undefined && doubted.has(placeTextKey(cand.place))) delete cand.standard_place;
-    const candFact = candAsFact(cand);
     person.facts ??= [];
-    const match = person.facts.find(
-      (f) => factsEquivalent(f, candFact) && str(f.value) === cand.value,
-    );
+    const match = agreeingFact(person.facts, cand);
 
     if (match) {
       // Same fact — corroboration. Fill any attribute the existing fact lacks
       // (never remove, never upgrade a set field) and union the ref. NEVER set
       // `primary`.
-      let fieldChanged = false;
-      if (str(match.date) === undefined && cand.date !== undefined) {
-        match.date = cand.date;
-        fieldChanged = true;
-      }
-      if (str(match.place) === undefined && cand.place !== undefined) {
-        match.place = cand.place;
-        fieldChanged = true;
-      }
-      if (
-        str(match.standard_place) === undefined &&
-        cand.standard_place !== undefined &&
-        placeTextKey(match.place ?? "") === placeTextKey(cand.place ?? "")
-      ) {
-        match.standard_place = cand.standard_place;
-        fieldChanged = true;
-      }
-      if (str(match.value) === undefined && cand.value !== undefined) {
-        match.value = cand.value;
-        fieldChanged = true;
-      }
+      const fieldChanged = fillAbsentFields(match, cand);
       const refAdded = unionRef(match, ref);
       if (refAdded) refsAttached++;
       // Only a fact that existed BEFORE this op counts as "enriched"; a

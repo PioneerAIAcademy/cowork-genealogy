@@ -42,6 +42,7 @@ import { getProjectStore } from "../store/project-store.js";
 import type { Principal } from "../auth/principal.js";
 import { owedFindings, type OwedFinding } from "../utils/owed-findings.js";
 import { conclusionStatus, type StatusRow } from "../utils/conclusion-status.js";
+import { evidenceView, type EvidenceView } from "../utils/evidence-view.js";
 import { readStartingTree } from "../utils/starting-tree.js";
 import { familyReadPersonIds } from "../utils/import-baseline.js";
 import { attachedSources, searchDelegations, subjectBlock, type SearchDelegation } from "../utils/search-delegations.js";
@@ -71,13 +72,15 @@ export const BOUNDED_REQUEST_RULE =
 /** The closed set of lists `include` may name. A list, not `includeX` booleans,
  *  because the conclusion tree (#3032) adds to it (lead, 2026-11-09).
  *  "persons" and "sources" are returned regardless of `include` until #4422
- *  stage 3 flips the default; "status" and "historicalContext" are returned only when named. */
-export const PROJECT_CONTEXT_INCLUDE = ["persons", "sources", "status", "historicalContext"] as const;
+ *  stage 3 flips the default; "status", "historicalContext" and "view" are returned only when named. */
+export const PROJECT_CONTEXT_INCLUDE = ["persons", "sources", "status", "historicalContext", "view"] as const;
 export type ProjectContextInclude = (typeof PROJECT_CONTEXT_INCLUDE)[number];
 
 export interface ProjectContextInput {
   projectPath: string;
   include?: ProjectContextInclude[];
+  /** Narrows the `view` list to these tree persons; only with include: ["view"]. */
+  personIds?: string[];
 }
 
 /** `row` without the keys whose value is null, "" or []: in this answer an
@@ -446,6 +449,9 @@ export type ProjectContextResult =
       claimKinds: string[];
       owedFindings?: OwedFinding[];
       status?: StatusRow[];
+      /** Only under `include: ["view"]`: what records say about each tree person
+       *  (src/utils/evidence-view.ts), narrowed by `personIds`. */
+      view?: EvidenceView;
       /** Only under `include: ["historicalContext"]`: the historical-context
        *  spawn for the first subject, the router appending the researcher's message. */
       historicalContext?: HistoricalContextSpawn;
@@ -503,6 +509,14 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
         errors: [`include must be an array of: ${PROJECT_CONTEXT_INCLUDE.join(", ")}.`],
         buildId,
       };
+    }
+  }
+  if (input.personIds !== undefined) {
+    if (!Array.isArray(input.personIds) || !input.personIds.every((id) => typeof id === "string")) {
+      return { ok: false, errors: ["personIds must be an array of tree person ids."], buildId };
+    }
+    if (!input.include?.includes("view")) {
+      return { ok: false, errors: ['personIds narrows the view: pass include: ["view"] with it.'], buildId };
     }
   }
 
@@ -729,6 +743,7 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
   const status = input.include?.includes("status")
     ? conclusionStatus(research, tree, await readStartingTree(input.projectPath))
     : undefined;
+  const view = input.include?.includes("view") ? evidenceView(research, tree, { personIds: input.personIds }) : undefined;
 
   const awaitingUser = awaitingUserHandOffs(research?.log).map((row) => omitEmpty(row) as ProjectContextAwaitingUser);
   const waiting = await waitingPages(input.projectPath, research);
@@ -797,6 +812,7 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     owedFindings: owed,
     questionStatuses,
     ...(status ? { status } : {}),
+    ...(view ? { view } : {}),
     ...(historicalContext ? { historicalContext } : {}),
     persons,
     sources,
@@ -889,9 +905,9 @@ export const projectContextSchema = {
     "none: their parents, other spouses (a stepparent) and children may be in Family Tree. Say " +
     "\"not in the project tree\"; say what Family Tree records only after person_read of their " +
     "pid, and only when your answer depends on it, not to summarize the project. A person " +
-    "with no pid cannot be checked. An optional include list (closed: \"persons\", \"sources\", \"status\", \"historicalContext\") names " +
-    "the larger lists you read; persons and sources are returned whether or not you pass it, status and " +
-    "historicalContext only when named. " +
+    "with no pid cannot be checked. An optional include list (closed: \"persons\", \"sources\", \"status\", \"historicalContext\", \"view\") names " +
+    "the larger lists you read; persons and sources are returned whether or not you pass it, status, " +
+    "historicalContext and view only when named. " +
     "Returns projectStatus; " +
     "objective (research.project.objective verbatim, including any stated doubt " +
     "about its premise); " +
@@ -963,7 +979,12 @@ export const projectContextSchema = {
     "order: extract (a positive search with nothing extracted), conclude (a question with tied assertions and no " +
     "proof summary), hypothesis (a supported hypothesis with no summary), encode (a likely claim no tree object " +
     "carries), then the advisory raise, claims and frame. With include: [\"status\"], status lists every tree fact " +
-    "and relationship with its status read from claims. With include: [\"historicalContext\"], historicalContext " +
+    "and relationship with its status read from claims. With include: [\"view\"], view {facts [{personId, fact, " +
+    "evidence [{assertionId, recordId}]}], relationships [{relationship, evidence, implied?, viewOnly?}]} is what " +
+    "the records found say about each tree person, computed from assertions and live links: implied marks a parent " +
+    "only as the spouse of the child's stated parent; viewOnly marks two parents of one child, never a Couple to " +
+    "write; evidence resting only on a speculative link or a denied identity is left out; personIds narrows it to " +
+    "those persons. With include: [\"historicalContext\"], historicalContext " +
     "{agent, prompt} is the historical-context step written out for the first subject: spawn the agent with " +
     "prompt as given, then a line message: and the researcher's message copied verbatim, and nothing else. " +
     "One call gives the context " +
@@ -990,11 +1011,18 @@ export const projectContextSchema = {
         items: { type: "string", enum: [...PROJECT_CONTEXT_INCLUDE] },
         description:
           'Optional closed list naming the larger lists to include. Values: "persons", "sources", "status", ' +
-          '"historicalContext". ' +
+          '"historicalContext", "view". ' +
           '"persons" and "sources" are returned whether or not you pass include. "status": every tree fact and ' +
           "relationship with its status read from proof-summary claims (well established, likely, tentative, " +
           "ruled out, set aside, from your starting tree, found in a record, …), returned only when named. " +
-          '"historicalContext": the historical-context spawn for the first subject, returned only when named.',
+          '"historicalContext": the historical-context spawn for the first subject, returned only when named. ' +
+          '"view": what the records found say about each tree person (facts and relationships with the ' +
+          "assertions behind them), returned only when named.",
+      },
+      personIds: {
+        type: "array",
+        items: { type: "string" },
+        description: 'Optional tree person ids narrowing the view to those persons; only with include: ["view"].',
       },
     },
     required: ["projectPath"],

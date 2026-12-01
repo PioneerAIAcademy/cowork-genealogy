@@ -40,15 +40,17 @@ part 2a branch, `owedFindings` included). This tool computes it host-side.
 ## 2. The tool
 
 ```typescript
-project_context({ projectPath: string, include?: ("persons" | "sources" | "status" | "historicalContext")[] })
+project_context({ projectPath: string, include?: ("persons" | "sources" | "status" | "historicalContext" | "view")[], personIds?: string[] })
 ```
 
 `include` is an optional closed list naming the larger lists to return; an
 unknown value is refused with `{ ok: false, errors, buildId }`, the errors
-reading `include must be an array of: persons, sources, status, historicalContext.`
+reading `include must be an array of: persons, sources, status, historicalContext, view.`
 `"persons"` and `"sources"` are returned whether or not they are passed (§3, "A
-projection, not a query language"); `"status"` (§2.9) and `"historicalContext"`
-(§2.2.3) are returned only when named.
+projection, not a query language"); `"status"` (§2.9), `"historicalContext"`
+(§2.2.3) and `"view"` (§2.10) are returned only when named. `personIds` narrows
+the view to those tree persons; it is refused when it is not an array of strings,
+or when `include` does not name `"view"`.
 
 Read-only: opens `research.json` and `tree.gedcomx.json`, writes nothing,
 never creates a `.bak`. Not a validator — malformed *entries* are skipped
@@ -1172,18 +1174,74 @@ starting tree, not yet checked", "from an earlier finding, no claim recorded", o
 (`src/utils/import-baseline.ts`), read against `starting-tree.gedcomx.json` when
 the project has one. Pinned by `docs/specs/schemas/conclusion-status-vectors.json`.
 
+### 2.10 `view` — what the records found say about each tree person
+
+Only under `include: ["view"]`: `view: {facts, relationships}` from
+`src/utils/evidence-view.ts` ("found in records", docs/plan/conclusion-tree.md),
+computed from `research.json` on every read and never stored. `personIds` keeps the
+fact rows of those persons and the relationship rows naming any of them.
+
+- **facts** `[{personId, fact, evidence: [{assertionId, recordId}]}]`. A record
+  persona (`record_id` and `record_role`, as `materialize_facts` selects one)
+  belongs to a tree person when a live link ties one of its one-party assertions
+  to them; a link from an assertion naming a second person (`isTwoParty`) ties no
+  persona. Each of its live assertions that `materializesToPersonFact` becomes a
+  `fact` (tree shape, snake_case: `type`, `date`, `place`, `standard_place`,
+  `value`) by `factCandidate`, a standard place the record gives two values for
+  dropped (`doubtedPlaces`), and rows that agree collapse by `agreeingFact` with
+  absent fields filled (`fillAbsentFields`), the same rules `materialize_facts`
+  copies by (`src/utils/persona-copy.ts`).
+- **relationships** `[{relationship, evidence, implied?, viewOnly?}]`, the
+  `relationship` in tree shape (`{type: "ParentChild", parent, child}` or
+  `{type: "Couple", person1, person2}`). A two-party assertion (a relationship,
+  marriage or other couple event) linked to two tree persons gives a row: the
+  person `ownPartyLinkedTo` reads as its own party (`src/utils/party-link.ts`) is
+  the assertion's subject, the other is the related party, and the stated relation
+  (`relationship_type`, else the value's words; a marriage is a couple) gives the
+  direction. A grandparent, godparent, step-, in-law, witness or informant role, and
+  a sibling, give none. A couple event each spouse carries on their own side, each
+  linked only to that spouse, joins the two only when exactly two parties of the
+  record carry a couple event (counting every party, linked or not), each party's
+  events are linked to one person, and each event names the other side
+  (`structured_value.related_person_role` is the other party's role) or, naming no
+  related role, agrees with the other side's event on date and place (both
+  present). An obituary's own marriage beside a daughter's, or two couples on one
+  census, joins no one. Within one record, the spouse of a child's stated parent is that child's
+  parent only by implication (`implied: true`), and two stated parents of one child
+  with no stated marriage between them are co-parents (`viewOnly: true`): shown,
+  never written as a Couple (Decision 17). A stated row outranks the same pair
+  implied or view-only.
+- **Hidden (Decision 19).** A row whose every assertion rests only on a
+  `speculative` link, or on a persona a denied identity claim covers (`record_id`,
+  the engine's party key and the person, as the claim rules key it), is left out.
+  A relationship row also rests on its related party: a denied tie of that person
+  to the party `related_person_role` names (or, with none named, to any other party
+  of the record) hides it. A row read from two stated pairs (implied, view-only, or
+  a couple from each spouse's side) is hidden when either pair is.
+  The module's `includeHidden` option keeps such rows with `hidden: "speculative"`
+  or `"denied"`; `project_context` does not pass it.
+- `withoutRecord(research, tree, recordId, opts?)` rebuilds the view with that
+  record's assertions taken out, so no value, label or verdict computed from it
+  survives (a date one of its assertions filled, an `implied` label it removed), for
+  a reader that must not count a record as evidence about itself (Decision 14).
+
+`dev/replay-evidence-view.ts` replays the view over the e2e runs Stage 2 names and
+reports how many minted facts and person-evidence agent edges it reproduces, each
+miss with its reason, and every child whose view shows a qualifying parent beside a
+different tree parent.
+
 ## 3. Decisions recorded
 
 - **A projection, not a query language.** The shape is stable so an agent
   prompt can say "check `persons[].parentIds`"; the only selector is `include`,
   a **closed list** of the larger lists to return (values `"persons"`,
-  `"sources"`, `"status"` and `"historicalContext"`), not open-ended field selection. A list rather
+  `"sources"`, `"status"`, `"historicalContext"` and `"view"`), not open-ended field selection. A list rather
   than `includeX` booleans because the conclusion-tree work adds `"status"` and
   `"view"` to the same list (lead, 2026-11-09). Several readers consume the tool
   (the research skill, question-selection, hypothesis-tracking,
   proof-conclusion, the viewer), and the per-object status list is too large to
-  send to every one of them by default, so `"status"` is returned only when
-  named. *Rejected:* jq-style path parameters (open-ended context cost,
+  send to every one of them by default, so `"status"` and `"view"` are returned
+  only when named. *Rejected:* jq-style path parameters (open-ended context cost,
   un-promptable). **`"persons"` and `"sources"` are returned whether or not
   `include` is passed** — the parameter is accepted and validated only for
   them, and an unknown value is refused (`ok:false`); the default then narrows
@@ -1271,7 +1329,8 @@ untouched.
 |-----------|----------|
 | `projectPath` is a real directory holding **neither** project file | `{ ok: false, reason: "no_project", errors, boundedRequest, buildId }` — the user is not in a research project, so this is an answer rather than a failure and is **not** marked `isError`. `errors[0]` is `project_context`'s own text (not shared with other tools): it ends with "While no project exists yet, a request about a named FamilySearch person starts a project first, through the research skill." One of the two reads that owed this. See the write-boundary invariants in `guardrail-enforcement-spec.md` |
 | Exactly one of `research.json` / `tree.gedcomx.json` present, or either invalid JSON — a *broken* project | `{ ok: false, errors, buildId }`, loud |
-| `include` is not an array, or names a value outside `"persons"`, `"sources"`, `"status"` and `"historicalContext"` | `{ ok: false, errors, buildId }`, loud. Checked before either file is read, so it is refused even where the folder holds no project |
+| `include` is not an array, or names a value outside `"persons"`, `"sources"`, `"status"`, `"historicalContext"` and `"view"` | `{ ok: false, errors, buildId }`, loud. Checked before either file is read, so it is refused even where the folder holds no project |
+| `personIds` is not an array of strings, or `include` does not name `"view"` | `{ ok: false, errors, buildId }`, loud, before either file is read |
 | empty project (no questions/persons/sources) | `ok: true`, with those keys left out |
 | question with a >140-char text | truncated to 139 chars + `…` |
 | person with no names / no preferred flag | `name` falls back to the first names entry, else absent |
@@ -1304,6 +1363,9 @@ untouched.
   a non-array is refused with `{ ok: false, errors, buildId }` and no `reason`, also
   on a folder with no project files; through the server, `include` is not refused as
   an unknown parameter.
+- **`view`** — the default projection carries no `view`; `include: ["view"]` with
+  `personIds` returns only rows about those persons. The view's own cases are in
+  `tests/utils/evidence-view.test.ts`.
 - **`awaitingUser`** — lists an open partial hand-off with its plan item and
   timestamp; drops it once a later entry for the same URL carries the capture,
   and when a later `error` entry records that the user could not access the site;
