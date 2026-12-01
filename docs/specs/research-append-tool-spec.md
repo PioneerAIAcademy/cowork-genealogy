@@ -319,9 +319,35 @@ research_append({
   ],
 })
 // → { ok: true, results: [{ section, op, entryId }, ...], sourceDescriptionId?,
-//     resolvedPlaces?, filesWritten, validation }
+//     resolvedPlaces?, closingSentence?, next?, filesWritten, validation }
 // on failure: { ok: false, errors: ["ops[<i>]: <msg>"], opsReceived: N } — nothing written
 ```
+
+**Closing the project (`utils/completion-close.ts`).** A call that moves
+`project.status` to `completed` returns `closingSentence`, the sentence that ends
+the researcher's part of proof-conclusion's reply ("This research is finished. If
+you'd like a second opinion on it, just ask.", with "finished for now" when a
+question's `search_stop.not_reached` names a source), and a `next` saying where
+it goes. A call that resolves the last open question and leaves the project
+`active` returns a `next` naming the completing call, unless the delegation
+passed `newQuestion: yes`. No other call gets it: every agent stamps
+`project.updated`, and only proof-conclusion may complete a project. Both forms of the call carry them. On Haiku 5.5
+proof-conclusion left out the sentence or left the project `active` in 6 of 78
+baseline runs; with these, 0 of 78 in the next full run and 2 of 40 over ten
+runs of four tests. The tool hands over that sentence only:
+three larger hand-overs (the reply's ending as a template, built from a
+paragraph the agent sent, and the whole reply) were measured and removed,
+because the agent then dropped the `---` line it otherwise writes itself
+(kept in 44 of 51 baseline runs, and in 43 of 78, 17 of 31 and 21 of 29).
+
+The completing call's `next` carries two more things. It names the three words
+kept out of the researcher's part (proof, GPS, exhaustive): `exhaustive` reached
+it in 6 of 60 completing runs of `ut_proof_conclusion_rt4` and `_d7g`, and in 0
+of 20 with the sentence. And when a current proof summary is `probable`,
+`possible` or `not_proved` with a `shortfall` other than `conflict`, it opens
+with the caller line to write, `What would advance the tier: <record>, a search
+research-plan would plan.` Without it `_rt4` named research-plan in 0 of 10
+runs; asked for at the end of `next`, 6 of 10; leading it, 15 of 20.
 
 Semantics — heterogeneous ops chosen over a homogeneous `entries` array because the
 skills' natural unit of work (one record / household / plan) spans multiple sections,
