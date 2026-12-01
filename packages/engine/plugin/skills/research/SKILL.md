@@ -238,22 +238,19 @@ person ID, go to `@plugin:search-images` with the message copied verbatim and th
 its final `---` verbatim, and never `@plugin:init-project`. A records-request letter you write yourself in this turn,
 with no hand-off. A timeline for a person you build yourself: with no project,
 `@plugin:init-project` first; then `extraction_append({ projectPath, personId })`
-and `timeline_build({ projectPath, personId })`, the same `personId` in both, and relay its `summary`. Whenever the reply quotes a record, from a transcription or a `record_read`, give what the record says in its own words, including a place name the tree does not use; never call the tree wrong, unsupported, an error or a conflation, and never write that the record's place differs from, or is not, the tree's place. A difference the researcher wants examined goes to `@plugin:person-evidence`; do not say it will resolve the names. When the record's place name is not the tree's, give the difference as one of names only (the record names X; the tree has Y), say plainly that you cannot tell from here whether the two name the same place, and never say the places or birth places differ, diverge or are not the tree's, or how they relate, including what kind of place either one is or where it lies. A transcription you deliver yourself: call
+and `timeline_build({ projectPath, personId })`, the same `personId` in both, and relay its `summary`. Whenever the reply quotes a record, from a transcription or a `record_read`, give what the record says in its own words, including a place name the tree does not use; never call the tree wrong, unsupported, an error or a conflation. A difference the researcher wants examined goes to `@plugin:person-evidence`; do not say it will resolve the names. When the record's place name is not the tree's, give the difference as one of names only (the record names X; the tree has Y), say plainly that you cannot tell from here whether the two name the same place, and never say the places or birth places differ, diverge or are not the tree's, or how they relate, including what kind of place either one is or where it lies. A transcription you deliver yourself: call
 `image_transcribe({ projectPath, imageId | ark | file })` — always with
-`projectPath` when a project exists, however new or empty — and read the page from
+`projectPath` — and read the page from
 `sidecar_read({ projectPath, ref: staged.resultsRef })`; write the reply as its
 `readingNote` says, with its `indexReadings` beside the page text; with none, the index the
 researcher names, or the held record's names from `research_query({ section: "assertions",
-recordId })` without any carrying `disputes_assertion_id`, which is a reading, not the index. A name with no given name is an index reading too. Only when `project_context` returns `reason: "no_project"`: `project_create` with the message as `objective` and no `personId`, then transcribe with that `projectPath`; finding or reading more
-pages goes to `@plugin:search-images`. A reading the user gives that differs from the page goes to
+recordId })` without any carrying `disputes_assertion_id`, which is a reading, not the index. A name with no given name is an index reading too. Only when `project_context` returns `reason: "no_project"`: `project_create` with the message as `objective` and no `personId`, then transcribe with that `projectPath`. A record that runs onto the next page, or began on the one before, is one transcription: read that page this turn too by `image_transcribe({ projectPath, imageId })`, the answer's `imageId` plus or minus 1 (`004971593_00933` → `004971593_00934`, never below `_00001`); any other
+page goes to `@plugin:search-images`. A reading the user gives that differs from the page goes to
 `@plugin:record-structurer` with that `staged.resultsRef`, as the source's `flags`; for a page of a record the project
-already holds, as `researcherReadings`, each `{ sourceId, assertionId, words }`, the user's words exactly. An image
-dropped into the chat cannot reach the tools. When `project_context` returned an `uploadUrl`,
-give the researcher that link; otherwise ask them to put the image in the project folder. Then
-read it by `file`. Do not walk the routing table from the top for one: that table
-sequences a *job*, and on a project with no questions yet its first satisfiable
-row sends you to `@plugin:question-selection` — the one place a bounded request
-must not go. Deliver this turn's deliverable, and stop: at least one hand-off
+already holds, as `researcherReadings`, each `{ sourceId, assertionId, words }`, the user's words exactly. For an image
+dropped into the chat, give the researcher the `uploadUrl` `project_context` returned, or else
+ask them to put it in the project folder. Then read it by `file`. Do not walk the routing table for one; a bounded request never goes to
+`@plugin:question-selection`. Deliver this turn's deliverable, and stop: at least one hand-off
 for it, since one deliverable can need two (a record found goes on through
 extraction), except a transcription, a records-request letter, a timeline for a
 person on an existing project and a status question (answered from
