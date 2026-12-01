@@ -29,20 +29,6 @@ all committed e2e fixtures to be about deceased persons.)
   stripped children, and leaving it in the starting tree would hint at the answer, so
   it is not carried here. Her original unsourced 1886 birth fact is removed too (see
   "Corrected by hand").
-
-## Corrected by hand
-
-`starting-tree.gedcomx.json` was edited (issue #4899, lead decision; this
-fixture has no `unstripped-tree.gedcomx.json`). A research fixture's
-starting tree carries no content its records show to be wrong.
-
-- **Removed Genevieve "Jennie" Ballard `GJGC-RJZ`'s birth fact** (1886, The
-  Bronx, unsourced). Her records give 26 Aug 1884, and an 1886 birth made her
-  look like the 1886 daughter the run must find (`f1`, Mary, b. 11 Jun 1886).
-- **Nothing was written in:** 26 Aug 1884 is not added. It is unsourced in the
-  starting tree and came from the answer-finding research.
-
-The question and both findings are unchanged.
 - Removed every source discovered during the research that names or attests to any
   of the above: the birth registrations for all four children, the fuller 1905/1910/
   1920 census re-searches, the death/burial records for Edward, and the Find a Grave
@@ -59,6 +45,22 @@ The question and both findings are unchanged.
   the connection should not be credited as having found f1 — the expected finding
   requires the birth registration and/or census cross-reference, not a guess from the
   citation text.
+
+## Corrected by hand
+
+`starting-tree.gedcomx.json` was edited (issue #4899, lead decision; this
+fixture has no `unstripped-tree.gedcomx.json`). A research fixture's
+starting tree carries no content its records show to be wrong.
+
+- **Removed Genevieve "Jennie" Ballard `GJGC-RJZ`'s birth fact** (1886, The
+  Bronx, unsourced). Her records give 26 Aug 1884, and an 1886 birth made her
+  look like the 1886 daughter the run must find (`f1`, Mary, b. 11 Jun 1886).
+- **Nothing was written in:** 26 Aug 1884 is not added. It is unsourced in the
+  starting tree and came from the answer-finding research.
+- Cleared one wrong standard place: her 1935 Residence "Same Place" (the census's
+  "same place as 1935") was standardized to Same, Manufahi, Timor-Leste.
+
+The question and both findings are unchanged.
 
 ## Expected difficulty
 

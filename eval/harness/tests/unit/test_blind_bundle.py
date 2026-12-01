@@ -327,6 +327,8 @@ from e2e.blind_bundle import (
     _DIGEST_IGNORED_FIXTURE_KEYS,
 )
 
+# A real graded record-hint run with a `hint`. Editing this fixture's expected-findings.json
+# or fixture.json, or deleting this run, means repointing these tests to another one.
 _REAL_SLUG = "ignacio-alvarado-daughter"
 _REAL_STEM = "run-2026-11-30_21-01-45"
 _REAL_HINT = {"persona_ark": "ark:/61903/1:1:NQ5N-RXV", "identity": "same"}

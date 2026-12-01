@@ -54,8 +54,21 @@ carries no content its records show to be wrong.
   death, Manuel Antonio's 1903 marriage, and Francisco Augusto's 1900
   marriage and 1967 death. So João Antonio (`L2B6-R63`) is written in as
   their father (R54–R56); no finding asks for it. His wife is not added.
-- Sources are left as they were: the simplified tree attaches none of them
-  to a person.
+- **Removed the misattached sources** (both from the person and from the
+  tree's source list):
+  - 16 of `GLRZ-VRK`'s 18: the elder brother's records (the 1865 marriage,
+    his children's baptisms, Francisco's 1905 wedding naming his father as
+    living, a marriage-register image) and records of other people (a 1961
+    death, a Brazilian entry). Kept: his own 1852 baptism (`QNCM-5VV`) and an
+    undated baptism-register image (`Q2QV-BHJ`) the records do not place.
+  - Six of `GPZT-19V`'s: the records of João Antonio's children in which the
+    Maria Correa Henriques named is his wife (Adelaide 1887, Agostinho 1872,
+    Francisco Augusto 1876, 1900 and 1967).
+  - The 1839 baptism (`9XYV-FZH`, `ark:/61903/1:1:F2W4-HXP`) on `L2B6-R63`.
+- R56 (João Antonio → Adelaide) keeps the relationship source R53 carried,
+  her 1887 baptism (`W37L-H3W`), which names him.
+- Cleared one wrong standard place: `GNWV-L77`'s Residence "bairro do Ribeiro
+  d' Alforme d' es", a Madeira locality, was standardized to Germany.
 - Gave three facts new ids where people shared one: `L2B6-R63`'s Death and
   Residence, and `KGLZ-Y77`'s Residence (shared with `L2B6-R2B`).
 

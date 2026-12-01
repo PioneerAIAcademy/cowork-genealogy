@@ -99,7 +99,7 @@ grade the agent on whether it finds her maiden surname from the records and
 searches independently.
 
 The starting tree was trimmed to the subject, her parents, and her maternal
-grandparents only — Jimmie's two husbands, her ten children, and Martha J Wood's
+grandparents only — Jimmie's two husbands, her ten children, and her mother Martha J's
 other marriages/half-siblings were excluded from the snapshot as irrelevant to this
 question, following the same minimal scope used by other `*-grandparents` fixtures
 (e.g. `ferber-grandparents`). Paternal grandparents were not investigated and are
