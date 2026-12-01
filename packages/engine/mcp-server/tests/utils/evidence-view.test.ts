@@ -324,12 +324,24 @@ describe("evidenceView — Decision 19", () => {
     expect(rels(evidenceView(denied, tree("C", "F"), { includeHidden: true }))).toEqual([
       { type: "ParentChild", parent: "F", child: "C", hidden: "denied" },
     ]);
-    // With no related role named, a denial of any other party of the record counts.
+    // With no related role named, the related party is the one F is linked to on the record.
     const unnamed = deny({ record_id: rec, party: "father", person: "F" });
     delete (unnamed.assertions[1] as any).structured_value;
     expect(rels(evidenceView(unnamed, tree("C", "F")))).toEqual([]);
     // A denial of the father for another person leaves the edge.
     expect(rels(evidenceView(deny({ record_id: rec, party: "father", person: "X" }), tree("C", "F")))).toHaveLength(1);
+    // A denial that F is another party of the record, while he is linked as the father, leaves the edge.
+    const sibling = research(
+      rec,
+      [
+        ...base.assertions,
+        { id: "a_004", record_role: "child_2", fact_type: "name", value: "Peter Weber" },
+      ],
+      [["a_001", "C", "probable"], ["a_002", "C", "probable"], ["a_002", "F", "probable"], ["a_003", "F", "probable"]],
+    );
+    delete (sibling.assertions[1] as any).structured_value;
+    const elsewhere = { ...sibling, proof_summaries: [{ id: "ps_001", claims: [{ claim: "not him", proof_tier: "probable", polarity: "denied", identity: { record_id: rec, party: "child_2", person: "F" } }] }] };
+    expect(rels(evidenceView(elsewhere, tree("C", "F")))).toEqual([{ type: "ParentChild", parent: "F", child: "C" }]);
   });
 });
 

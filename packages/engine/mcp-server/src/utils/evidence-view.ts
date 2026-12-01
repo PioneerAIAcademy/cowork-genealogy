@@ -159,22 +159,23 @@ export function evidenceView(research: any, tree: SimplifiedGedcomX, opts: Evide
   }
   const deniedFor = (a: any, personId: string) =>
     deniedTies.size > 0 && deniedTies.has(`${a.record_id}\u0000${partyKey(a) ?? ""}\u0000${personId}`);
-  // The related party of a two-party assertion: the party its
-  // `related_person_role` names, else any other party of the record.
+  // The related party of a two-party assertion: the record party the related
+  // person is linked to through a one-party assertion on that record (narrowed
+  // to `related_person_role` when one is named). With no such party, no
+  // related-party denial applies.
   const deniedRelated = (a: any, personId: string): boolean => {
     if (deniedTies.size === 0) return false;
-    const onRecord = assertions.filter((x) => x.record_id === a.record_id);
     const role = a?.structured_value?.related_person_role;
+    const named = typeof role === "string" && role.trim() !== "" ? role : null;
     const own = partyKey(a);
     const parties = new Set<string>();
-    if (typeof role === "string" && role.trim() !== "") {
-      parties.add(role);
-      for (const x of onRecord) if (x.record_role === role) parties.add(partyKey(x) ?? role);
-    } else {
-      for (const x of onRecord) {
-        const k = partyKey(x);
-        if (k !== null && k !== own) parties.add(k);
-      }
+    for (const l of links) {
+      if (l.person_id !== personId) continue;
+      const x = assertionById.get(l.assertion_id);
+      if (!x || x.record_id !== a.record_id || keys.twoParty(x)) continue;
+      if (named !== null && x.record_role !== named) continue;
+      const k = partyKey(x);
+      if (k !== null && k !== own) parties.add(k);
     }
     return [...parties].some((party) => deniedTies.has(`${a.record_id}\u0000${party}\u0000${personId}`));
   };
