@@ -1,14 +1,14 @@
 """Seed a scenario's `external-collections.json` from external-links fixtures.
 
 A scenario whose test starts with the curated list already stored (#2995) needs
-the file the real `external_links_search` would have written. Writing it by hand
-drifts from the engine's shape and byte order, so this replays fixtures through
-the same compiled store the eval mock uses (`mock_mcp._store_external_collections`).
+the file `external_links_search` used to write. Writing it by hand drifts from
+the engine's shape and byte order, so this replays fixtures through the compiled
+store (`mock_mcp._store_external_collections`).
 
     uv run python scripts/seed_external_collections.py <scenario-dir> \\
         "<standardPlace>=<fixture-name>" ["<standardPlace>=<fixture-name>" ...]
 
-Each pair is one fetch, in order, as if the agent had called
+Each pair is one fetch, in order, as if the agent had called the old
 `external_links_search({standardPlace, projectPath})`. Needs a current engine
 build (`make` in packages/engine/mcp-server). The scenario must already hold a
 research.json, as a project does.

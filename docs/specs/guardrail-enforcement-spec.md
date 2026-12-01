@@ -1790,7 +1790,7 @@ No raw `Write`, `Edit`, or `NotebookEdit` may target `research.json`,
 `tree.gedcomx.json`, `starting-tree.gedcomx.json` or `external-collections.json`
 (`PROTECTED_PROJECT_FILES`). Every write goes through an MCP tool — a validating
 one (`research_append`, `research_log_append`, `tree_edit`, `tree_correct`) for
-the first two, and `external_links_search` for `external-collections.json`; a
+the first two, and `locality_survey` for `external-collections.json`; a
 direct file write never validates.
 
 Three shipping copies, plus the unit harness — which *imports* the plugin

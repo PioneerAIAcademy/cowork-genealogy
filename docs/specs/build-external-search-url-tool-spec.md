@@ -1057,7 +1057,7 @@ collection 9093 is Michigan marriages rather than New York deaths, so nothing
 in the tool relates a collection id to what it indexes.
 
 What the project now records is where a collection came from:
-`external_links_search` stores the list FamilySearch curates for a place in
+`locality_survey` stores the list FamilySearch curates for a place in
 `external-collections.json` (`external-links-search-tool-spec.md`, "Stored
 list"), and a plan item's `collection_url` must be one of its rows
 (`research_append`). An Ancestry id on a generated URL is **backed** when its

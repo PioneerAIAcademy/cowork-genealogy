@@ -7,8 +7,6 @@
 
 export interface ImageSearchInput {
   imageGroupNumber: string;
-  /** The project the browse belongs to; with it the answer says when to log it. */
-  projectPath?: string;
   /** The film's `item`-th image group, counted among groups that hold images. */
   item?: number;
   /** With `item`: the image counted within that item, 1 = its first. */
@@ -34,6 +32,4 @@ export interface ImageSearchResult {
   place?: string | null;
   /** With `itemImage` only: the `itemImage`-th image of the item. */
   imageId?: string;
-  /** With `projectPath`, while no log entry names this group: log the browse. */
-  browseNeedsLog?: string;
 }

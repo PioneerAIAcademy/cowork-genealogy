@@ -57,8 +57,7 @@ served rows for the searched type (see "Ranking").
 | `standardPlace` | string | Yes | Standard place name (the `standardPlace` field from `place_search`, e.g. `"France"`). Resolved to a FamilySearch place ID internally. |
 | `startYear` | number (integer, 1500–2100) | No | Earliest year of interest (inclusive). When omitted, the lower bound widens to −infinity. |
 | `endYear` | number (integer, 1500–2100) | No | Latest year of interest (inclusive). When omitted, the upper bound widens to +infinity. Must be `>= startYear` when both are given. |
-| `host` | string | No | Target-site host substring (e.g. `"ancestry.com"`). Filters the inline `results[]` to links whose URL contains it (case-insensitive). The stored list is never filtered. |
-| `projectPath` | string | No | Absolute path to the active project directory. When given, the tool stores the place's full list in `external-collections.json` (see "Stored list"). Omit only outside a project. |
+| `host` | string | No | Target-site host substring (e.g. `"ancestry.com"`). Filters the inline `results[]` to links whose URL contains it (case-insensitive). |
 | `recordType` | string | No | The record type that was searched. Ranks the inline `results[]` for it (see "Ranking"); filters nothing. Trimmed and lowercased. Ranked today: `military`. Any other value is accepted, with no error, and leaves the order unchanged. A plain string, not an enum, so a client that enforces the schema cannot reject an unranked value before the tool runs. |
 
 Validation:
@@ -93,16 +92,11 @@ Examples:
 | `totalForPlace` | number | Distinct curated resources for the fetch (after dedupe, below), **before** the date filter. The only non-derivable count. |
 | `results` | `{ url, linkText, startYear?, endYear? }[]` | URLs FS curates for this place, deduplicated, year-filtered when years are given, host-filtered when `host` is given, capped at 200, and ranked for a known `recordType` (see "Ranking"). |
 | `returned` | number | How many links `results` holds, after the year and host filters and the 200 cap. |
-| `inlineCapped` | `true` \| undefined | Present when the 200 cap cut `results`. The stored list holds the full set. |
-| `stored` | `{ file, places }` \| undefined | Present when `projectPath` names a project: `external-collections.json` and the places whose entries this fetch wrote. See "Stored list". |
-| `collectionsError` | string \| undefined | Why the stored list was not written — a write failure, or a `projectPath` that is not a project folder. The search itself succeeded. |
+| `inlineCapped` | `true` \| undefined | Present when the 200 cap cut `results`. Narrow with `host`. |
 
-**No result staging (removed 2026-10).** The tool no longer writes a
-`results/.staging/` file and returns no `staged`, `stagingError`,
-`unloggedSearches` or `nilSearchNeedsLog`. The stored list is the durable copy,
-and a staged sidecar nobody logged set off the unlogged-search note on the next
-search. Sidecars staged before the change stay readable and finalizable; nothing
-migrates them.
+**No project state.** The tool takes no `projectPath`, reads and writes no
+project file, stages no result and returns no `staged`, `stagingError`,
+`unloggedSearches`, `nilSearchNeedsLog`, `stored` or `collectionsError`.
 
 Each `results[]` item:
 
@@ -174,20 +168,17 @@ back as several disagreeing rows). The tool collapses them to one row per
   name: "external_links_search",
   description:
     "Return FamilySearch-curated third-party genealogy resource URLs for a place, " +
-    "optionally filtered by year range. Use when the user wants links to external " +
-    "record collections (Ancestry, MyHeritage, FindMyPast, national archives, etc.) " +
-    "covering a specific place by standard place name. Pass a standardPlace from " +
+    "optionally filtered by year range. " +
+    "Pass a standardPlace from " +
     "place_search; add startYear/endYear to keep only collections whose date range " +
     "overlaps that window. Undated wiki/website resources for the place are always " +
     "included. With no years, every resource for the place is returned. " +
     "Pass `host` to filter to a single target site (e.g. 'ancestry.com'); the " +
-    "response returns only matching links plus `returned` (their count). Pass " +
-    "`projectPath` to store the place's full list (every year, every host) in the " +
-    "project for research_query({section: 'external_collections'}). Inline `results[]` is " +
+    "response returns only matching links plus `returned` (their count). " +
+    "Inline `results[]` is " +
     "deduplicated and capped at 200 (`inlineCapped`). A place with more than 1000 links, " +
-    "such as the United States, returns an error and no list; given `projectPath`, it is " +
-    "recorded as looked up, so build_external_search_url accepts a site-wide search for " +
-    "exactly that place. Look up a smaller place inside it for its own collections. " +
+    "such as the United States, returns an error and no list. " +
+    "Look up a smaller place inside it for its own collections. " +
     "Pass the searched `recordType` to get `results[]` ranked for it: dated rows " +
     "overlapping the years that match the type first, then other overlapping rows, then " +
     "undated matching rows, then other undated rows.",
@@ -218,8 +209,7 @@ back as several disagreeing rows). The tool collapses them to one row per
         description:
           "Optional target-site host substring (e.g. 'ancestry.com', 'findagrave.com'). " +
           "When supplied, the inline `results[]` is filtered to links whose URL contains it — " +
-          "returning the small exact set you need instead of every curated site for the place. " +
-          "The stored list is never filtered.",
+          "returning the small exact set you need instead of every curated site for the place.",
       },
       recordType: {
         type: "string",
@@ -227,13 +217,6 @@ back as several disagreeing rows). The tool collapses them to one row per
           "Optional: the record type that was searched. Ranks `results[]` for it; filters " +
           "nothing. Ranked: military. Any other value (birth, marriage, death, census, " +
           "immigration, probate, ...) is accepted and leaves the order unchanged.",
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the active project directory. When supplied, the tool stores the " +
-          "place's full list in external-collections.json, read back with " +
-          "research_query({section: 'external_collections'}). Omit only outside a project.",
       },
     },
     required: ["standardPlace"],
@@ -281,12 +264,12 @@ earlier); `count=1001` is HTTP 400. Offset paging is wrong here, not merely slow
 the endpoint's order changes on every call, so pages repeat and skip rows (six
 paged fetches of Venango's 510 gave 337–365 distinct rows).
 
-**A partial list is an error, never an answer**, and no rows are stored:
+**A partial list is an error, never an answer:**
 
 | Response | Result |
 |----------|--------|
 | no numeric `totalResults` | error: completeness cannot be told |
-| `totalResults` > 1000 | error; with `projectPath`, the place is recorded as `too_large` (below), else the error says to pass `projectPath`. Either way it names a smaller place for that place's own collections (the United States has 1,998) |
+| `totalResults` > 1000 | error: no list is returned, and the error names a smaller place for that place's own collections (the United States has 1,998) |
 | `totalResults` > rows returned | error: the list is partial |
 
 A place with no curated links answers `{"totalResults": 0, "collections": []}`,
@@ -324,72 +307,22 @@ The implementation reads `url`, `linkText`, `place`, `startYear`, `endYear`,
 
 ## Stored list (`external-collections.json`)
 
-**Decided (lead, 2026-10-05 and 2026-10-06):** with `projectPath`, the tool keeps
-every link it fetched in one host-written file at the project root, beside
-`research.json`, so later steps read real collection ids instead of recalling
-them.
+**This tool no longer writes it.** `external_links_search` keeps no
+project state: it takes no `projectPath`, writes no file, and returns neither
+`stored` nor `collectionsError`. A call returns the inline list and nothing else.
+
+`external-collections.json` is the host-written file earlier versions of the tool
+kept at the project root, beside `research.json`; the tools that read it
+describe it in their own specs. Its shape was:
 
 ```json
 { "places": { "<place>": { "rows": [ { "key", "url", "link_text", "record_types",
   "place", "cost", "content_type", "start_year", "end_year" } ] } } }
 ```
 
-- **Keyed by each link's own `place`.** A county lookup returns its state's whole
-  list plus the county's own links, so the rows are split by `place`: the state
-  entry is written once however many of its counties are fetched, and the county
-  entry holds only its own rows. The queried place always gets an entry, `rows:
-  []` when no row carries it, so "fetched, nothing specific to this place" differs
-  from "never fetched". The queried place is the caller's `standardPlace` as
-  given; a bare `"England"` therefore gets an empty entry beside the 753 rows
-  tagged `England, United Kingdom`, and `research_query({place: "England"})`
-  reaches none of them — pass `place_search`'s full name.
-- **A place too large to list is recorded, not skipped.** Decided 2026-11-11
-  (chesworthrm, reviewing the place gate): a `totalResults` > 1000 refusal stores
-  `{ "rows": [], "too_large": true }` for the queried place, so the refusal counts
-  as the lookup for `build_external_search_url`'s place gate
-  (`build-external-search-url-tool-spec.md` §3.12). It covers only that exact
-  place, never one inside it, and `project_context` reports it as `tooLarge`, not
-  as zero collections. Rows another place's fetch files under it keep the flag;
-  only a fetch of that same place clears it.
-- **The full list, always.** Every row, every year, every host: `startYear`,
-  `endYear` and `host` narrow only the inline copy.
-- **Same bytes for the same data.** Places and rows are sorted, nothing is
-  time-stamped, and the dedupe above is order-independent, so fetching a place
-  again rewrites an identical file (on the file store; a jsonb store keeps values,
-  not bytes). It is pretty-printed through `ProjectStore.writeJson`, because a
-  researcher reads it.
-- **Host-written only.** Written by `src/utils/external-collections-store.ts`
-  under `withProjectLock`, only when `classifyProjectPath` says the folder is a
-  project — never created elsewhere; a `projectPath` that is not a project is
-  reported as `collectionsError`, not skipped silently. A raw model write is
-  denied by the plugin hook and its two copies (`PROTECTED_PROJECT_FILES`). A
-  write failure never fails the search; it is reported as `collectionsError`. A
-  stored file that is not valid JSON, or not this shape, is rebuilt from the
-  fetch; any other read failure fails the write, so it cannot wipe the other
-  places' lists.
-- **Read back** by `research_query({section: "external_collections", place,
-  recordType})` and as per-place counts in `project_context`'s
-  `externalCollections`.
-- **Enforced** by `research_append` (`collection_url`), `build_external_search_url`
-  (`baseUrl`) and `research_log_append` (`externalSite.urlGenerated`): each refuses a
-  url naming a collection whose key is not stored.
-- **Shown** in the viewer's Collections section, per place and grouped by
-  record type. It reaches that section only when the file itself changes: Electron
-  `project:collections-updated`; hosted and proto
-  `{type: "document_updated", name: "external-collections.json"}`. Separately, the
-  connector's case file gets it as `collections` in the project document
-  (`project-view-tools-spec.md` says how that reaches the page and when it is null),
-  not through a file-change event, and lists it on the Sources page, in the Other
-  websites group: one closed list per place that has any rows, places in name order,
-  each row flat with its record types and years.
-- **Not validated.** It is API data, not a `research.json` section: no schema,
-  validator, `ownership.json` or `packages/schema` entry.
-
-**Rejected alternatives.** A `research.json` section: the hosted viewer re-sends
-the whole of `research.json` on every write, and the lists are about 136–211 KB
-per state. A hidden `results/.collections/<slug>.json`, and one file per place:
-the researcher should see the list, and per-link `place` keys already dedupe
-overlapping fetches inside one file.
+Rows were keyed by each link's own `place`, so a county lookup split its state's
+list from the county's own links, and a place over the 1,000-row cap was recorded
+as `{ "rows": [], "too_large": true }`.
 
 ---
 
@@ -470,12 +403,12 @@ project convention:
 | `standardPlace` resolves to SEVERAL distinct places | Throw, naming them: `"\"<name>\" matches more than one place: <candidate>; <candidate>. Pass one of these exactly as listed, including the parenthesised type, as standardPlace, or call place_search to see the full list."` Each candidate is `fullName (type)`, one per distinct placeId, capped at 8. The parenthesised `(Type)` suffix is the disambiguation grammar: passing `"Baltimore, Maryland, United States (Independent City)"` resolves to the city's placeId. |
 | HTTP 403 with the firewall's body (JSON `errorCode: "15"`, `readForbidden`) | Throw: `"FamilySearch's firewall blocked the request (403). This is NOT an empty result — which outside sites cover the place is unknown. (status 403; body: ${snippet})"`. No User-Agent or build wording. |
 | Any other HTTP 403 | Throw: `"FamilySearch refused this external-links request (403). This is NOT an empty result — which outside sites cover the place is unknown. The same request may be answered if tried again later. (status 403; body: ${snippet})"` — the body's first 120 characters. No User-Agent or build wording. |
-| HTTP 429 | Retried by `fetchWithRetry` (up to 3 attempts, 10s budget). If still 429 after exhaustion, throw: `"FamilySearch rate limit reached and did not clear within the retry budget. Wait 60 seconds and retry once. If it persists, surface this to the user."` |
+| HTTP 429 | Retried by `fetchWithRetry` (up to 3 attempts, 10s budget). If still 429 after exhaustion, throw: `"FamilySearch rate limit reached and did not clear within the retry budget. Wait 60 seconds and retry once."` |
 | Other non-2xx | Throw: `"FamilySearch external-links API error: ${status} ${statusText}."` |
-| Invalid JSON in response | Throw: `"FamilySearch returned a response that was not valid JSON. Retry once; if it persists, surface this to the user."` |
-| No numeric `totalResults` | Throw: completeness cannot be told; nothing is stored. Retry once, then surface to the user. |
-| `totalResults` > 1000 | Throw. With `projectPath` naming a project, first store the place as `too_large` (no rows) and say it now counts as looked up for a site-wide build of exactly that place; otherwise say to pass `projectPath`. Both name a smaller place for its own collections. |
-| `totalResults` > rows returned | Throw: the list is partial; nothing is stored. Retry once, then surface to the user. |
+| Invalid JSON in response | Throw: `"FamilySearch returned a response that was not valid JSON. Retry once."` |
+| No numeric `totalResults` | Throw: completeness cannot be told. Retry once. |
+| `totalResults` > 1000 | Throw: `"<name>" has <n> curated links, more than the 1000 one request can return, so no list is returned. For a smaller place inside it, look that place up instead.` |
+| `totalResults` > rows returned | Throw: the list is partial. Retry once. |
 | Zero matches after filter | Return `results: []` (with the place's `totalForPlace`). Not an error. |
 
 ---
@@ -493,16 +426,16 @@ input type `ExternalLinksSearchInput`.
 - `externalLinksSearchToolSchema` — MCP tool schema (hand-rolled JSON Schema,
   matching the existing tools' style).
 - `externalLinksSearchTool(input)` — main handler: validate, fetch once, refuse a
-  partial list, dedupe, store, filter by overlap, map to `{ url, linkText, startYear?, endYear? }`.
+  partial list, dedupe, filter by overlap, map to `{ url, linkText, startYear?, endYear? }`.
 - `fetchAll(placeId)` — the one HTTP call (`offset=0&count=1000`) with
   model-actionable error mapping.
 - Internal helpers: `includeCollection` (the overlap rule), `includeRow`.
 
 ### `packages/engine/mcp-server/src/utils/external-collections-store.ts`
 
-`collectionKey`, `dedupeCollections`, `readExternalCollections`,
-`recordExternalCollections` — the stored list (see "Stored list") — and
-`yearNum`, the year parser both files use.
+`collectionKey`, `dedupeCollections` and `yearNum`, the year parser both files
+use, are what the tool calls. `readExternalCollections` and
+`recordExternalCollections` (the stored list, see "Stored list") are not called by it.
 
 ### `packages/engine/mcp-server/src/index.ts`
 
@@ -513,10 +446,9 @@ CallTool).
 
 Vitest cases covering the happy path, the one-request fetch, the partial-list
 and oversize errors, the inline cap, error modes and handler-level guards. All use
-a stubbed global `fetch` — no real network. `tests/tools/external-links-search-store.test.ts`
-covers the dedupe and the stored list on a real temp project: byte-identical
-re-fetch, county/state split, one state copy across counties, the `research_query`
-section and `project_context` counts.
+a stubbed global `fetch` — no real network. `tests/tools/external-links-search-list.test.ts`
+covers the dedupe, the inline order and cap, and that the tool never calls the
+project store (`unboundProjectStore` installed, a stray `projectPath` ignored).
 
 ### `packages/engine/mcp-server/dev/try-external-links-search.ts`
 
@@ -535,7 +467,7 @@ API. Bypasses the MCP harness for fast debugging. Modeled on
 | 1 | Returns matching collections with url + linkText only | Happy path + field stripping |
 | 2 | Includes collections with empty start/end years | Permissive empty-year inclusion (always) |
 | 3 | Fetches the whole list in ONE request (offset=0, count=1000) — never pages | One request; inline cap 200 + `inlineCapped` |
-| 4 | Refuses a response with no totalResults / a partial list / a place over 1,000 | The three completeness errors; no rows stored, and a place over 1,000 stored as `too_large` — kept through another place's fetch, cleared by its own, shown as `tooLarge` by `project_context` (`external-links-search-store.test.ts`) |
+| 4 | Refuses a response with no totalResults / a partial list / a place over 1,000 | The three completeness errors; no list is returned, and the too-large error names no project |
 | 5 | Returns empty results cleanly for a place that resolves but has no collections | Empty-data path (`results: []`, `totalForPlace: 0`) |
 | 6 | Throws the firewall message, with its body tail, only on a 403 carrying `errorCode: "15"`; any other 403 throws the refusal with its body tail | Firewall block vs. refusal |
 | 7 | Throws an instructional error on 429 | Rate-limit error wording |
@@ -546,10 +478,11 @@ API. Bypasses the MCP harness for fast debugging. Modeled on
 | 12 | Rejects empty standardPlace without hitting the network | Handler-level guard + no fetch |
 | 13 | Host filter narrows the inline results to the target site | `host` filters `results[]` only |
 
-`tests/tools/external-links-search-store.test.ts` ("no result staging") checks
-that a call with `projectPath` stores the list but returns no `staged`,
-`stagingError`, `unloggedSearches` or `nilSearchNeedsLog` and writes no
-`results/` folder, including for a place with no links.
+`tests/tools/external-links-search-list.test.ts` ("no project state") checks
+that a call, with a stray `projectPath`, returns the list and no `stored`,
+`collectionsError`, `staged`, `stagingError`, `unloggedSearches` or
+`nilSearchNeedsLog`, and calls no project store method, including for a place
+with no links and for the refusals.
 
 ### Smoke-test script
 

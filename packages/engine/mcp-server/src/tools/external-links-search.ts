@@ -4,8 +4,6 @@ import { readForbidden } from "../utils/fs-forbidden.js";
 import { resolveStandardPlaceToPlaceId, ambiguousPlaceError } from "../utils/place-resolver.js";
 import {
   dedupeCollections,
-  recordExternalCollections,
-  EXTERNAL_COLLECTIONS_FILE,
   yearNum,
   type StoredCollectionRow,
 } from "../utils/external-collections-store.js";
@@ -22,7 +20,6 @@ export interface ExternalLinksSearchInput {
   startYear?: number;
   endYear?: number;
   host?: string;
-  projectPath?: string;
   recordType?: string;
 }
 
@@ -92,7 +89,7 @@ async function fetchAll(placeId: string): Promise<FSPlaceExternalResponse> {
   if (res.status === 429) {
     throw new Error(
       "FamilySearch rate limit reached and did not clear within the retry budget. " +
-        "Wait 60 seconds and retry once. If it persists, surface this to the user."
+        "Wait 60 seconds and retry once."
     );
   }
   if (!res.ok) {
@@ -106,7 +103,7 @@ async function fetchAll(placeId: string): Promise<FSPlaceExternalResponse> {
   } catch {
     throw new Error(
       "FamilySearch returned a response that was not valid JSON. " +
-        "Retry once; if it persists, surface this to the user."
+        "Retry once."
     );
   }
 }
@@ -140,15 +137,14 @@ export async function externalLinkRows(
   if (typeof totalResults !== "number" || !Number.isFinite(totalResults)) {
     throw new Error(
       "FamilySearch's external-links response carried no totalResults, so whether the list is " +
-        "complete cannot be told. Nothing was stored. Retry once; if it persists, surface this to the user.",
+        "complete cannot be told. Retry once.",
     );
   }
   if (totalResults > FETCH_COUNT) return { tooLarge: totalResults };
   if (totalResults > collections.length) {
     throw new Error(
       `FamilySearch returned ${collections.length} of the ${totalResults} curated links for ` +
-        `"${standardPlace}", so the list is partial. Nothing was stored. Retry once; if it persists, ` +
-        "surface this to the user.",
+        `"${standardPlace}", so the list is partial. Retry once.`,
     );
   }
 
@@ -197,25 +193,10 @@ export async function externalLinksSearchTool(
 
   const fetched = await externalLinkRows(standardPlace);
   if ("tooLarge" in fetched) {
-    // The refusal counts as the lookup (build_external_search_url's place gate,
-    // #4410): stored as too_large, it lets a site-wide build for exactly this
-    // place through, and never a place inside it.
-    let recorded = false;
-    if (input.projectPath !== undefined) {
-      try {
-        recorded = (await recordExternalCollections(input.projectPath, standardPlace, [], { tooLarge: true })) !== null;
-      } catch {
-        recorded = false;
-      }
-    }
     throw new Error(
       `"${standardPlace}" has ${fetched.tooLarge} curated links, more than the ${FETCH_COUNT} one request ` +
-        "can return, so no list is returned or stored. " +
-        (recorded
-          ? `It is recorded as looked up: build_external_search_url accepts a site-wide search for exactly ` +
-            `"${standardPlace}". For a smaller place inside it, look that place up instead.`
-          : "For a site-wide search inside a project, pass projectPath so the place is recorded as looked up; " +
-            "for a smaller place inside it, look that place up instead."),
+        "can return, so no list is returned. " +
+        "For a smaller place inside it, look that place up instead.",
     );
   }
   const rows = fetched.rows;
@@ -258,8 +239,6 @@ export async function externalLinksSearchTool(
   if (startYear != null) query.startYear = startYear;
   if (endYear != null) query.endYear = endYear;
 
-  // No result staging: `external-collections.json` is the durable copy, and a fetch
-  // is not a search the log owes an entry for (#2995).
   const out: ExternalLinksSearchResult = {
     query,
     totalForPlace,
@@ -293,23 +272,6 @@ export async function externalLinksSearchTool(
   );
   inline = order.map((i) => inline[i]);
 
-  // Keep the full list in the project (every row, every year, every host). A
-  // failure here never fails a search that succeeded; it is reported instead.
-  if (input.projectPath !== undefined) {
-    try {
-      const places = await recordExternalCollections(input.projectPath, standardPlace, rows);
-      if (places === null) {
-        out.collectionsError =
-          "Nothing was stored: projectPath does not name a project folder (one holding " +
-          "research.json or tree.gedcomx.json).";
-      } else {
-        out.stored = { file: EXTERNAL_COLLECTIONS_FILE, places };
-      }
-    } catch (error) {
-      out.collectionsError = error instanceof Error ? error.message : String(error);
-    }
-  }
-
   out.results = inline;
   out.returned = inline.length;
   return out;
@@ -319,20 +281,17 @@ export const externalLinksSearchToolSchema = {
   name: "external_links_search",
   description:
     "Return FamilySearch-curated third-party genealogy resource URLs for a place, " +
-    "optionally filtered by year range. Use when the user wants links to external " +
-    "record collections (Ancestry, MyHeritage, FindMyPast, national archives, etc.) " +
-    "covering a specific place by standard place name. Pass a standardPlace from " +
+    "optionally filtered by year range. " +
+    "Pass a standardPlace from " +
     "place_search; add startYear/endYear to keep only collections whose date range " +
     "overlaps that window. Undated wiki/website resources for the place are always " +
     "included. With no years, every resource for the place is returned. " +
     "Pass `host` to filter to a single target site (e.g. 'ancestry.com'); the " +
-    "response returns only matching links plus `returned` (their count). Pass " +
-    "`projectPath` to store the place's full list (every year, every host) in the " +
-    "project for research_query({section: 'external_collections'}). Inline `results[]` is " +
+    "response returns only matching links plus `returned` (their count). " +
+    "Inline `results[]` is " +
     "deduplicated and capped at 200 (`inlineCapped`). A place with more than 1000 links, " +
-    "such as the United States, returns an error and no list; given `projectPath`, it is " +
-    "recorded as looked up, so build_external_search_url accepts a site-wide search for " +
-    "exactly that place. Look up a smaller place inside it for its own collections. " +
+    "such as the United States, returns an error and no list. " +
+    "Look up a smaller place inside it for its own collections. " +
     "Pass the searched `recordType` to get `results[]` ranked for it: dated rows " +
     "overlapping the years that match the type first, then other overlapping rows, then " +
     "undated matching rows, then other undated rows.",
@@ -363,8 +322,7 @@ export const externalLinksSearchToolSchema = {
         description:
           "Optional target-site host substring (e.g. 'ancestry.com', 'findagrave.com'). " +
           "When supplied, the inline `results[]` is filtered to links whose URL contains it — " +
-          "returning the small exact set you need instead of every curated site for the place. " +
-          "The stored list is never filtered.",
+          "returning the small exact set you need instead of every curated site for the place.",
       },
       recordType: {
         type: "string",
@@ -372,13 +330,6 @@ export const externalLinksSearchToolSchema = {
           "Optional: the record type that was searched. Ranks `results[]` for it; filters " +
           "nothing. Ranked: military. Any other value (birth, marriage, death, census, " +
           "immigration, probate, ...) is accepted and leaves the order unchanged.",
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the active project directory. When supplied, the tool stores the " +
-          "place's full list in external-collections.json, read back with " +
-          "research_query({section: 'external_collections'}). Omit only outside a project.",
       },
     },
     required: ["standardPlace"],

@@ -241,12 +241,12 @@ describe("externalLinksSearchTool — fetches the full set", () => {
     await expect(externalLinksSearchTool({ standardPlace: "France" })).rejects.toThrow(/1 of the 999/);
   });
 
-  it("refuses a place over the 1,000-row cap and, with no project, says to pass projectPath", async () => {
+  it("refuses a place over the 1,000-row cap and says to look up a smaller place inside it", async () => {
     mockFetch.mockResolvedValueOnce(
       jsonResponse({ totalResults: 1998, collections: [{ url: "https://example.com/a" }] }),
     );
     await expect(externalLinksSearchTool({ standardPlace: "United States" })).rejects.toThrow(
-      /1998 curated links.*no list is returned or stored.*pass projectPath.*smaller place inside it/s,
+      /1998 curated links.*no list is returned\. For a smaller place inside it/s,
     );
   });
 

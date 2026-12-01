@@ -17,7 +17,6 @@ import type {
 } from "../types/image-search.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
-import { readProjectJson } from "../utils/project-io.js";
 
 const ARTIFACT_BASE =
   "https://sg30p0.familysearch.org/service/records/rms";
@@ -386,24 +385,6 @@ export async function listGroupImageIds(
   return imageIds;
 }
 
-/** The note a project's browse carries until a log entry names its group. Listing
- *  a volume is the browse search-images logs, and nothing is staged for it, so no
- *  later call can see it went unlogged (issue #2068). */
-export function browseNeedsLogNote(group: string): string {
-  return (
-    `Listing image group ${group} is a browse, and nothing is staged for it: log it with ` +
-    `\`research_log_append\`, \`tool: "image_search"\`, \`query.imageGroupNumber: "${group}"\`, ` +
-    "the outcome of what you read and no `stagedResultsRef`, even when the pages are read later or " +
-    "by the user."
-  );
-}
-
-/** Whether a log entry already names `group` as its `query.imageGroupNumber`. */
-function groupLogged(research: any, group: string): boolean {
-  const log: any[] = Array.isArray(research?.log) ? research.log : [];
-  return log.some((e) => typeof e?.query?.imageGroupNumber === "string" && e.query.imageGroupNumber.trim() === group);
-}
-
 export async function imageSearchTool(
   input: ImageSearchInput,
   principal: Principal,
@@ -412,26 +393,6 @@ export async function imageSearchTool(
    *  resolve alone (volume-bisect-tool-spec.md §8). With `item` it lowers the
    *  whole item path's deadline instead, below its 45s default. */
   opts: { timeoutMs?: number } = {}
-): Promise<ImageSearchResult> {
-  const result = await listImages(input, principal, opts);
-  if (typeof input.projectPath !== "string" || input.projectPath.trim() === "") return result;
-  const groups = [input.imageGroupNumber.trim(), result.imageGroupNumber].filter(
-    (g): g is string => typeof g === "string" && g !== "",
-  );
-  let research: any = null;
-  try {
-    research = await readProjectJson(input.projectPath, "research.json");
-  } catch {
-    // An unreadable document still owes the log: the note stays.
-  }
-  if (groups.some((g) => groupLogged(research, g))) return result;
-  return { ...result, browseNeedsLog: browseNeedsLogNote(groups[groups.length - 1]) };
-}
-
-async function listImages(
-  input: ImageSearchInput,
-  principal: Principal,
-  opts: { timeoutMs?: number },
 ): Promise<ImageSearchResult> {
   if (!input.imageGroupNumber) {
     throw new Error("image_search requires an imageGroupNumber.");
@@ -488,14 +449,11 @@ export const imageSearchSchema = {
     "of ids, each id of the form '004884748_02613'. The image at offset k " +
     "within a run is firstId with its 5-digit suffix raised by k, zero-padded. " +
     "Past 500 runs the list is cut and truncated: true is set; imageCount stays " +
-    "the full count. To read an image, pass its id to image_transcribe or " +
-    "image_read. Use volume_search first to find which image groups cover a " +
-    "place and year range. " +
+    "the full count. " +
     "For a citation like 'DGS 004528134, Item 5, Image 10', pass the bare " +
     "film number with item and itemImage: you get that image's imageId " +
     "(and the item's imageCount, imageIdRanges, imageGroupNumber and place) " +
     "without paging through the film. " +
-    "While no log entry names the group, the answer carries browseNeedsLog: log the browse as it says. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -513,9 +471,8 @@ export const imageSearchSchema = {
         description:
           "Bare film only: the film's Nth item, counted as FamilySearch's image " +
           "groups in film order (1 = the first). This is not always the " +
-          "Catalog's item number; check the returned place against the citation. " +
-          "When place is null the item could not be checked: tell the user it was " +
-          "counted by image group and may not be the Catalog's item.",
+          "Catalog's item number. " +
+          "When place is null the item could not be checked.",
       },
       itemImage: {
         type: "integer",

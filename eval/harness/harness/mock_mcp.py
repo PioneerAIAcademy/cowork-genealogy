@@ -2005,15 +2005,19 @@ def _store_external_collections(
     response: dict[str, Any],
     stored_rows: list[dict[str, Any]] | None,
 ) -> dict[str, Any]:
-    """Write external-collections.json the way the real `external_links_search` does.
+    """Write external-collections.json the way `external_links_search` used to.
+
+    No longer called for a mocked `external_links_search`: the tool keeps no
+    project state, so the mock stores nothing. `scripts/seed_external_collections.py`
+    still calls it to seed a scenario's file.
 
     Runs the COMPILED `dedupeCollections` + `recordExternalCollections`, so the
     file's shape and bytes have one definition, in external-collections-store.ts.
     The rows are the fixture's never-served `stored_rows` (raw API rows carrying
     record_type and place) or, absent those, its inline `results[]`; a row with no
-    `place` is filed under the queried place, as production does. Adds `stored`
-    (or `collectionsError` for a non-project folder) as production does. A harness
-    fault returns the response untouched and warns: it is not a production error.
+    `place` is filed under the queried place. Adds `stored` (or `collectionsError`
+    for a non-project folder). A harness fault returns the response untouched and
+    warns: it is not a production error.
     """
     store_js = _MCP_BUILD / "utils" / "external-collections-store.js"
     if not store_js.exists():
@@ -2207,19 +2211,6 @@ def create_mock_server(
                     response = {**response, "settledConflicts": settled}
                 if link_warnings:
                     response = {**response, "warningsIfLinked": link_warnings}
-
-            # Production's external_links_search stores the place's full list in
-            # external-collections.json whenever it is given a projectPath (#2995).
-            if (
-                _name == "external_links_search"
-                and _workspace is not None
-                and "error" not in response
-                and isinstance(args.get("projectPath"), str)
-                and args["projectPath"].strip()
-            ):
-                response = _store_external_collections(
-                    _workspace, args, response, _stored_rows.get(source_name)
-                )
 
             # Production ranks the served rows for a known `recordType`.
             if _name == "external_links_search" and "error" not in response:

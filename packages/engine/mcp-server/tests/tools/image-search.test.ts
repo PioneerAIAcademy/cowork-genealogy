@@ -1,8 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtemp, writeFile, rm } from "fs/promises";
-import { tmpdir } from "os";
-import { join } from "path";
 
 vi.mock("../../src/auth/refresh.js", () => ({
   getValidToken: vi.fn(),
@@ -13,6 +10,7 @@ import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
 import { callTool } from "../helpers/call-tool.js";
+import { withNoProjectStore } from "../helpers/no-project-store.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -748,51 +746,28 @@ describe("image_search — id ranges", () => {
   });
 });
 
-describe("image_search — browseNeedsLog (issue #2068)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "image-search-log-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
+describe("image_search — no project state", () => {
   const GROUP = "007621224_005_M99P-2TQ";
-  const seed = (log: unknown[]) =>
-    writeFile(join(dir, "research.json"), JSON.stringify({ log }), "utf-8");
+  // A stray `projectPath` is what a caller that still sends one would pass.
+  const STRAY = { projectPath: "/somewhere/proj_0123456789abcdef" };
 
-  it("tells a project's browse to log itself while no entry names the group", async () => {
-    await seed([{ id: "log_001", tool: "image_search", query: { imageGroupNumber: "004884748" } }]);
+  it("never calls the project store, and ignores a stray projectPath", async () => {
     mockFetch.mockResolvedValueOnce(okChildren());
-    const r = await imageSearchTool({ imageGroupNumber: GROUP, projectPath: dir }, LOCAL);
-    expect(r.imageCount).toBe(3);
-    expect(r.browseNeedsLog).toContain(`query.imageGroupNumber: "${GROUP}"`);
-    expect(r.browseNeedsLog).toContain('tool: "image_search"');
+    const { result, calls } = await withNoProjectStore(() =>
+      imageSearchTool({ imageGroupNumber: GROUP, ...STRAY } as never, LOCAL),
+    );
+    expect(result.imageCount).toBe(3);
+    expect(Object.keys(result).sort()).toEqual(["imageCount", "imageIdRanges"]);
+    expect(calls).toEqual([]);
   });
 
-  it("says nothing once an entry names the group, or with no project", async () => {
-    await seed([{ id: "log_001", tool: "image_search", query: { imageGroupNumber: ` ${GROUP} ` } }]);
-    mockFetch.mockResolvedValueOnce(okChildren());
-    const logged = await imageSearchTool({ imageGroupNumber: GROUP, projectPath: dir }, LOCAL);
-    expect(logged).not.toHaveProperty("browseNeedsLog");
-    mockFetch.mockResolvedValueOnce(okChildren());
-    const bare = await imageSearchTool({ imageGroupNumber: GROUP }, LOCAL);
-    expect(bare).not.toHaveProperty("browseNeedsLog");
-  });
-
-  it("on the item route, names the item's own group and counts a log that names it", async () => {
-    await seed([]);
+  it("calls no store on the item route either", async () => {
     serveFilm(filmGroups());
-    const first = await imageSearchTool({ imageGroupNumber: "004528134", item: 4, projectPath: dir }, LOCAL);
-    expect(first.browseNeedsLog).toContain('query.imageGroupNumber: "004528134_004_G4"');
-    await seed([{ id: "log_001", tool: "image_search", query: { imageGroupNumber: "004528134_004_G4" } }]);
-    serveFilm(filmGroups());
-    const logged = await imageSearchTool({ imageGroupNumber: "004528134", item: 4, projectPath: dir }, LOCAL);
-    expect(logged).not.toHaveProperty("browseNeedsLog");
-  });
-
-  it("keeps the note when research.json cannot be read", async () => {
-    mockFetch.mockResolvedValueOnce(okChildren());
-    const r = await imageSearchTool({ imageGroupNumber: GROUP, projectPath: dir }, LOCAL);
-    expect(r.browseNeedsLog).toContain(GROUP);
+    const { result, calls } = await withNoProjectStore(() =>
+      imageSearchTool({ imageGroupNumber: "004528134", item: 4, ...STRAY } as never, LOCAL),
+    );
+    expect(result.imageGroupNumber).toBe("004528134_004_G4");
+    expect(result).not.toHaveProperty("browseNeedsLog");
+    expect(calls).toEqual([]);
   });
 });

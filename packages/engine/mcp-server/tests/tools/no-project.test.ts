@@ -421,15 +421,14 @@ const PROJECT_MODULES = new Set([
  *   without one.
  * - `record_read`: stages the read when inside a project; the read works
  *   without one.
- * - `external_links_search`: stores external-collections.json optionally.
+ * - `external_links_search`: imports the external-collections store, whose module
+ *   imports project-io; the list itself reads and writes no project file.
  * - `locality_survey`: stages its answer and stores external-collections.json
  *   when given a project; the survey works without one.
  * - `same_person`: reads project context optionally for enrichment.
  * - `rank_search_matches`: reads project context optionally for scoring.
  * - `person_quality`: reads tree optionally for quality scoring.
  * - `image_read`: saves source image optionally when inside a project.
- * - `image_search`: reads research.json only to add browseNeedsLog; the
- *   listing works without a project.
  * - `project_create`: writes project files, but it creates them rather than
  *   reading existing ones.
  * - `volume_bisect`: imports browse-budget which classifies the project path
@@ -451,7 +450,6 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "rank_search_matches",
   "person_quality",
   "image_read",
-  "image_search",
   "project_create",
   "volume_bisect",
   "wiki_place_page",

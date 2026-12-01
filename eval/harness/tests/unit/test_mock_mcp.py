@@ -25,6 +25,7 @@ from harness.mock_mcp import (
     RANKING_SKIPPED_NOTE,
     UNLOGGED_SEARCHES_NOTE,
     _fixture_is_nil,
+    _store_external_collections,
     _tool_envelope,
     create_mock_server,
     echo_query,
@@ -2875,7 +2876,7 @@ def test_build_external_search_url_refuses_an_unfetched_place_in_the_workspace(t
     assert _logged(ws) == []
 
 
-# --- external_links_search stores the place's list (#2995) ---------------------
+# --- external_links_search keeps no project state -----------------------------
 
 _PA = "Pennsylvania, United States"
 _SCHUYLKILL = "Schuylkill, Pennsylvania, United States"
@@ -2911,70 +2912,58 @@ def _links_call(tmp_path: Path, fixtures: Path, args: dict) -> dict:
     return _extract_response_dict(_invoke(tools_by_name, "external_links_search", args))
 
 
-@pytest.mark.requires_engine_build
-def test_external_links_search_stores_stored_rows_by_each_rows_place(tmp_path):
-    """The mock writes external-collections.json through the compiled store, from the
-    fixture's never-served `stored_rows`, filing each row under its own place."""
-    rows = [
-        {"url": "https://www.ancestry.com/search/collections/7163/", "linkText": "1870 Census",
-         "place": _PA, "record_type": "Census", "cost": "paid", "content_type": "index",
-         "startYear": "1870", "endYear": "1870"},
-        {"url": "https://example.org/schuylkill-churches", "linkText": "Churches",
-         "place": _SCHUYLKILL, "record_type": "Church Records", "cost": "free",
-         "content_type": "index", "startYear": "", "endYear": ""},
-    ]
-    fixtures = _links_fixture_dir(tmp_path, rows)
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    (ws / "research.json").write_text("{}", encoding="utf-8")
-    _server, _log, tools_by_name = create_mock_server(["links"], fixtures, workspace=ws)
-    body = _extract_response_dict(_invoke(
-        tools_by_name, "external_links_search", {"standardPlace": _SCHUYLKILL, "projectPath": str(ws)}))
-
-    assert body["stored"] == {"file": "external-collections.json", "places": [_PA, _SCHUYLKILL]}
-    doc = json.loads((tmp_path / "ws" / "external-collections.json").read_text(encoding="utf-8"))
-    assert [r["key"] for r in doc["places"][_PA]["rows"]] == ["ancestry:7163"]
-    assert doc["places"][_SCHUYLKILL]["rows"][0]["record_types"] == ["Church Records"]
-    # The served rows stay production's inline shape.
-    assert all(set(r) == {"url", "linkText"} for r in body["results"])
-    # The real reader accepts the file the mock wrote: a county query reaches its
-    # own rows and its state's (acceptance #6).
-    read = _extract_response_dict(_invoke(tools_by_name, "research_query", {
-        "section": "external_collections", "place": _SCHUYLKILL, "recordType": "census"}))
-    assert read.get("ok") is True, read
-    assert [r["key"] for r in read["items"]] == ["ancestry:7163"]
+_SEED_ROWS = [
+    {"url": "https://www.ancestry.com/search/collections/7163/", "linkText": "1870 Census",
+     "place": _PA, "record_type": "Census", "cost": "paid", "content_type": "index",
+     "startYear": "1870", "endYear": "1870"},
+    {"url": "https://example.org/schuylkill-churches", "linkText": "Churches",
+     "place": _SCHUYLKILL, "record_type": "Church Records", "cost": "free",
+     "content_type": "index", "startYear": "", "endYear": ""},
+]
 
 
-@pytest.mark.requires_engine_build
-def test_external_links_search_without_stored_rows_files_results_under_the_queried_place(tmp_path):
-    fixtures = _links_fixture_dir(tmp_path, None)
+@pytest.mark.parametrize("project_path", [None, "", "   ", "REAL"])
+def test_external_links_search_stores_nothing_whatever_project_path_it_is_given(tmp_path, project_path):
+    """The tool keeps no project state, so the mock writes no file and returns neither
+    `stored` nor `collectionsError`, even for a real project folder and fixture
+    `stored_rows`; the served rows stay the inline shape."""
+    fixtures = _links_fixture_dir(tmp_path, _SEED_ROWS)
     (tmp_path / "ws").mkdir()
     (tmp_path / "ws" / "research.json").write_text("{}", encoding="utf-8")
-    body = _links_call(tmp_path, fixtures, {"standardPlace": _SCHUYLKILL, "projectPath": str(tmp_path / "ws")})
-
-    assert body["stored"]["places"] == [_SCHUYLKILL]
-    doc = json.loads((tmp_path / "ws" / "external-collections.json").read_text(encoding="utf-8"))
-    assert len(doc["places"][_SCHUYLKILL]["rows"]) == 2
-
-
-@pytest.mark.requires_engine_build
-def test_external_links_search_outside_a_project_reports_collections_error(tmp_path):
-    fixtures = _links_fixture_dir(tmp_path, None)
-    body = _links_call(tmp_path, fixtures, {"standardPlace": _SCHUYLKILL, "projectPath": str(tmp_path / "ws")})
-    assert "stored" not in body
-    assert "projectPath does not name a project folder" in body["collectionsError"]
-    assert not (tmp_path / "ws" / "external-collections.json").exists()
-
-
-@pytest.mark.parametrize("project_path", [None, "", "   "])
-def test_external_links_search_stores_nothing_without_project_path(tmp_path, project_path):
-    fixtures = _links_fixture_dir(tmp_path, None)
     args: dict = {"standardPlace": _SCHUYLKILL}
-    if project_path is not None:
+    if project_path == "REAL":
+        args["projectPath"] = str(tmp_path / "ws")
+    elif project_path is not None:
         args["projectPath"] = project_path
     body = _links_call(tmp_path, fixtures, args)
     assert "stored" not in body and "collectionsError" not in body
     assert not (tmp_path / "ws" / "external-collections.json").exists()
+    assert all(set(r) == {"url", "linkText"} for r in body["results"])
+
+
+@pytest.mark.requires_engine_build
+def test_the_seed_helper_still_writes_the_file_through_the_compiled_store(tmp_path):
+    """`scripts/seed_external_collections.py` seeds a scenario's external-collections.json
+    through `_store_external_collections`, filing each row under its own place."""
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    (ws / "research.json").write_text("{}", encoding="utf-8")
+    response = {"results": [{"url": r["url"], "linkText": r["linkText"]} for r in _SEED_ROWS]}
+    out = _store_external_collections(ws, {"standardPlace": _SCHUYLKILL}, response, _SEED_ROWS)
+
+    assert out["stored"] == {"file": "external-collections.json", "places": [_PA, _SCHUYLKILL]}
+    doc = json.loads((ws / "external-collections.json").read_text(encoding="utf-8"))
+    assert [r["key"] for r in doc["places"][_PA]["rows"]] == ["ancestry:7163"]
+    assert doc["places"][_SCHUYLKILL]["rows"][0]["record_types"] == ["Church Records"]
+
+
+@pytest.mark.requires_engine_build
+def test_the_seed_helper_reports_a_folder_that_is_not_a_project(tmp_path):
+    out = _store_external_collections(
+        tmp_path, {"standardPlace": _SCHUYLKILL}, {"results": []}, _SEED_ROWS)
+    assert "stored" not in out
+    assert "projectPath does not name a project folder" in out["collectionsError"]
+    assert not (tmp_path / "external-collections.json").exists()
 
 
 # ─── surnameVariantHints: production's own rule, computed per call (#3054) ───
