@@ -9,18 +9,6 @@
           "id": "N1",
           "given": "Robert",
           "surname": "Lord"
-        },
-        {
-          "id": "N5",
-          "given": "Robert",
-          "surname": "Brierley",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ],
-          "type": "BirthName"
         }
       ],
       "facts": [
@@ -30,13 +18,7 @@
           "date": "1858",
           "standard_date": "1858",
           "place": "Lancashire, England, United Kingdom",
-          "standard_place": "Lancashire, England, United Kingdom",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
+          "standard_place": "Lancashire, England, United Kingdom"
         },
         {
           "id": "93c636b8-061e-407b-970a-d42a73439900",
@@ -72,56 +54,6 @@
           "id": "0906131c-ffe3-451a-9500-190a9650d3e5",
           "type": "LifeSketch",
           "value": "Robert Lord\nCensus \u2022 England and Wales, Census, 1891\n\nEdit\nName\tRobert Lord\nSex\tMale\nAge\t33 years\nBirth Year (Estimated)\t1858\nBirthplace\tLancashire, England\nMarital Status\tSingle\nRelationship to Head of Household\tBrother\nEvent Type\tCensus\nEvent Date\t1891\nEvent Place\tRochdale St Chad, Lancashire, England, United Kingdom\nEvent Place (Original)\tSpotland, Lancashire, England\nEnumeration District\t8\nRegistration District\tRochdale\nHousehold Identifier\t4889992\nLine Number\t13\nPage Number\t1\nPiece/Folio\t3343/ 28\nRegistration Number\tRG12\nRobert Lord's Parents and Siblings\n\nOpen All\nAbel Brierley\nFather\nM\n58 years\nHeywood, Lancashire, England\n\nJames Brierley\nBrother\nM\n34 years\nLancashire, England\n\nName\tJames Brierley\nSex\tMale\nAge\t34 years\nBirth Year (Estimated)\t1857\nBirthplace\tLancashire, England\nMarital Status\tMarried\nRelationship to Head of Household\tHead\nEvent Type\tCensus\nEvent Date\t1891\nEvent Place\tRochdale St Chad, Lancashire, England, United Kingdom\nEvent Place (Original)\tSpotland, Lancashire, England\nEnumeration District\t8\nRegistration District\tRochdale\nHousehold Identifier\t4889992\nLine Number\t13\nPage Number\t1\nPiece/Folio\t3343/ 28\nRegistration Number\tRG12\nOther People on This Record\n\nOpen All\nFanny Brierley\nF\n35 years\nLancashire, England\n\nJames Brierley\nM\n7 years\nLancashire, England\n\nAbel Brierley\nM\n5 years\nRossendale, Lancashire, England\n\nMary Brierley\nF\n2 years\nLancashire, England\n\nMargaret Brierley\nF\n1 years\nLancashire, England\n\nEllen Lord\nF\n21 years\nLancashire, England\n\n"
-        },
-        {
-          "id": "F1",
-          "type": "Birth",
-          "date": "1866",
-          "assertion_id": "a_003",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
-        },
-        {
-          "id": "F2",
-          "type": "Residence",
-          "date": "1911",
-          "place": "Rochdale, Lancashire, England, United Kingdom",
-          "standard_place": "Rochdale, Lancashire, England, United Kingdom",
-          "assertion_id": "a_005",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
-        },
-        {
-          "id": "F3",
-          "type": "MaritalStatus",
-          "value": "Married",
-          "assertion_id": "a_006",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
-        },
-        {
-          "id": "F4",
-          "type": "Occupation",
-          "value": "Stripper and Grinder",
-          "assertion_id": "a_007",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
         }
       ]
     },
@@ -321,122 +253,55 @@
       ]
     },
     {
-      "id": "GSPY-LH7",
+      "id": "I1",
       "gender": "Female",
-      "living": false,
       "names": [
         {
           "id": "N4",
-          "given": "Ellen",
-          "surname": ""
-        },
+          "given": "Emma",
+          "surname": "Lord",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
         {
-          "id": "N6",
-          "given": "Ellen",
-          "surname": "Brierley",
+          "id": "F1",
+          "type": "Birth",
+          "place": "Castleton, Lancashire",
+          "standard_place": "Castleton, Lancashire, England, United Kingdom",
+          "assertion_id": "a_012",
           "sources": [
             {
               "ref": "S1",
               "quality": 3
             }
           ],
-          "type": "BirthName"
-        }
-      ],
-      "facts": [
-        {
-          "id": "eade5ed5-5946-46b0-bc9f-a0c01f5ef795",
-          "type": "Birth",
-          "date": "1870",
-          "standard_date": "1870",
-          "place": "Lancashire, England, United Kingdom",
-          "standard_place": "Lancashire, England, United Kingdom",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
+          "date": "Bet 1859 and 1860"
         },
         {
-          "id": "6909c403-d71b-41f6-912b-4037fa3502bf",
-          "type": "Residence",
-          "date": "1891",
-          "standard_date": "1891",
-          "place": "Rochdale St Chad, Lancashire, England, United Kingdom",
-          "standard_place": "Spotland, Lancashire, England, United Kingdom"
-        },
-        {
-          "id": "530f2351-cceb-488c-9e77-b160d075011c",
-          "type": "Death"
-        },
-        {
-          "id": "F5",
-          "type": "Birth",
-          "date": "1869",
-          "assertion_id": "a_013",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
-        },
-        {
-          "id": "F6",
-          "type": "Residence",
+          "id": "F2",
+          "type": "Census",
           "date": "1911",
-          "place": "Rochdale, Lancashire, England, United Kingdom",
+          "place": "Rochdale, CASTLETON NEAR MANCHESTER, Castleton No 2, Lancashire, England",
           "standard_place": "Rochdale, Lancashire, England, United Kingdom",
+          "assertion_id": "a_014",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "type": "MaritalStatus",
+          "value": "Married",
           "assertion_id": "a_015",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "I1",
-      "gender": "Male",
-      "names": [
-        {
-          "id": "N7",
-          "given": "James",
-          "surname": "Brierley",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ],
-          "type": "BirthName"
-        }
-      ],
-      "facts": [
-        {
-          "id": "F7",
-          "type": "Birth",
-          "date": "1895",
-          "assertion_id": "a_021",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ],
-          "place": "Rochdale, Lancashire, England, United Kingdom",
-          "standard_place": "Rochdale, Lancashire, England, United Kingdom"
-        },
-        {
-          "id": "F8",
-          "type": "Residence",
-          "date": "1911",
-          "place": "Rochdale, Lancashire, England, United Kingdom",
-          "standard_place": "Rochdale, Lancashire, England, United Kingdom",
-          "assertion_id": "a_023",
           "sources": [
             {
               "ref": "S1",
@@ -451,40 +316,51 @@
       "gender": "Female",
       "names": [
         {
-          "id": "N8",
-          "given": "Betsy",
-          "surname": "Brierley",
+          "id": "N5",
+          "given": "Bertha",
+          "surname": "Howard",
           "sources": [
             {
               "ref": "S1",
               "quality": 3
             }
-          ],
-          "type": "BirthName"
+          ]
         }
       ],
       "facts": [
         {
-          "id": "F9",
+          "id": "F4",
           "type": "Birth",
-          "date": "1899",
-          "assertion_id": "a_028",
+          "place": "Clayton Le Moors, Lancashire",
+          "standard_place": "Clayton le Moors, Lancashire, England, United Kingdom",
+          "assertion_id": "a_019",
           "sources": [
             {
               "ref": "S1",
               "quality": 3
             }
           ],
-          "place": "Rochdale, Lancashire, England, United Kingdom",
-          "standard_place": "Rochdale, Lancashire, England, United Kingdom"
+          "date": "Bet 1863 and 1864"
         },
         {
-          "id": "F10",
-          "type": "Residence",
+          "id": "F5",
+          "type": "Census",
           "date": "1911",
-          "place": "Rochdale, Lancashire, England, United Kingdom",
+          "place": "Rochdale, CASTLETON NEAR MANCHESTER, Castleton No 2, Lancashire, England",
           "standard_place": "Rochdale, Lancashire, England, United Kingdom",
-          "assertion_id": "a_030",
+          "assertion_id": "a_021",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "type": "MaritalStatus",
+          "value": "Married",
+          "assertion_id": "a_022",
           "sources": [
             {
               "ref": "S1",
@@ -496,12 +372,6 @@
     }
   ],
   "relationships": [
-    {
-      "id": "R1",
-      "type": "Couple",
-      "person1": "GSPY-NFZ",
-      "person2": "GSPY-LH7"
-    },
     {
       "id": "R2",
       "type": "Couple",
@@ -530,28 +400,23 @@
     },
     {
       "id": "S1",
-      "title": "England and Wales, Census, 1911",
-      "url": "https://www.familysearch.org/ark:/61903/1:1:X4M4-HG9"
+      "title": "Household of Robert Lord, \"England and Wales, Census, 1911\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:1P58-THD"
     },
     {
       "id": "S2",
-      "title": "England and Wales, Birth Registration Index, 1837-2008",
-      "url": "https://www.familysearch.org/ark:/61903/1:1:2XS7-L43"
+      "title": "Household of James Lord, \"England and Wales, Census, 1871\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:9MJR-71MC"
     },
     {
       "id": "S3",
-      "title": "England and Wales, Census, 1901 \u2014 Robert Brierley household, Rochdale, Lancashire",
-      "url": "https://www.familysearch.org/ark:/61903/1:1:X9G3-FRG"
+      "title": "Household of James Lord, \"England and Wales, Census, 1861\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:16HL-7DV"
     },
     {
       "id": "S4",
-      "title": "England and Wales, Census, 1891 \u2014 Ellen Brierley household, Rochdale St Chad, Lancashire",
-      "url": "https://www.familysearch.org/ark:/61903/1:1:QB58-WW2"
-    },
-    {
-      "id": "S5",
-      "title": "England and Wales, Marriage Registration Index, 1837-2005 \u2014 Griffith Brierley and Ellen, 1859, Rochdale",
-      "url": "https://www.familysearch.org/ark:/61903/1:2:99C5-MJD4"
+      "title": "Entry for Robert Lord, \"England and Wales, Death Registration Index 1837-2007\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:99XZ-XT6N"
     }
   ]
 }

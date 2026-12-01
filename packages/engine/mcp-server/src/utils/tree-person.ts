@@ -4,6 +4,7 @@
 
 import { treePidOfArk } from "./ark.js";
 import type { SimplifiedPerson } from "../types/gedcomx.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 const TREE_FILE = "tree.gedcomx.json";
 
@@ -27,7 +28,7 @@ export function findAnchor(persons: SimplifiedPerson[], personId: string): Simpl
         `(${linked.map((p) => p.id).join(", ")}); pass one of those ids.`,
     );
   }
-  throw new Error(`Person '${personId}' not found in ${TREE_FILE}.`);
+  throw new RoutineAnswer(`Person '${personId}' not found in ${TREE_FILE}.`);
 }
 
 /** Every tree person whose FamilySearch link (`ark`, read by `treePidOfArk`)

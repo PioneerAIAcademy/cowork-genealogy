@@ -206,7 +206,9 @@ research question.
 
 **Derive it, don't hand-edit it.** `e2e.author strip` always reads the
 committed `unstripped-tree.gedcomx.json` and writes the starting tree, never
-the reverse, so re-running with a different selector set is free:
+the reverse, so re-running with a different selector set is free. The one
+exception is a hand correction of wrong snapshot content (§3.6), which is
+made in `unstripped-tree.gedcomx.json` too, so a re-run keeps it:
 
 ```bash
 cd eval/harness && uv run python -m e2e.author strip --slug <slug> \
@@ -510,6 +512,7 @@ Human notes. Required content:
 - The source PID and confirmation that the person is deceased (FS
   ToS — see §10)
 - What was removed from the starting tree and why
+- What was corrected by hand in the snapshot, if anything, and why (§3.6)
 - The author's expected difficulty and any notes that would help
   someone reviewing a failed run
 - **A dated changelog of behavior shifts.** When a fixture's behavior
@@ -526,14 +529,33 @@ the tree — it lives in a historical record that FamilySearch's hinting
 matched to the tree person with unverified confidence. Nothing is
 stripped:
 
-- `starting-tree.gedcomx.json` is the snapshot **as-is** — written by
-  `strip --none` — and `unstripped-tree.gedcomx.json` is committed
-  **identical** to it, so `snapshot --check` can still audit upstream
-  drift. `e2e.author validate` enforces the equality and skips the
+- `starting-tree.gedcomx.json` is the snapshot written by
+  `strip --none`, corrected by hand as the next bullet says, and
+  `unstripped-tree.gedcomx.json` is committed **identical** to it, so
+  `snapshot --check` can still audit upstream drift (a hand correction
+  shows there as drift). `e2e.author validate` enforces the equality and skips the
   presence mirror (expected findings are extra-tree by definition).
   `make e2e-validate` and the harness's corpus test enforce it too, on
   every push, through `lint_fixture`, and both fail a record-hint
   fixture with no unstripped tree.
+- **A research fixture's starting tree is the snapshot corrected by
+  hand wherever its README or records show it wrong** (lead,
+  2026-11-27). A research task assumes the tree's facts, relationships
+  and attached sources are correct; checking them is a separate task. So
+  a research fixture — record-hint or `strip` — carries **no deliberate
+  distractor** in its tree. Remove the wrong content; write in a
+  corrected value only when no finding asks the agent to find it and a
+  source already attached in the starting tree attests it. Leave in what
+  the records do not settle, and say so in the README. On a record-hint
+  fixture, edit both tree files identically so the equality above holds.
+  On a `strip` fixture, the wrong content is in the unstripped tree too:
+  remove it from `unstripped-tree.gedcomx.json` and from the starting
+  tree alike, so a later `strip` re-run (§3.3) derives the corrected
+  starting tree rather than restoring the error. The README says what
+  was corrected by hand and why, under its own heading (§3.5).
+  Tree-checking fixtures, whose question is whether the
+  tree is right, are the exception: their wrong content is the thing
+  under test.
 - Findings drafted from an unverified hint record are a **draft
   pending adjudication**: a genealogist must confirm the hint record
   concerns the tree person before the fixture's grades are trusted.
