@@ -807,8 +807,7 @@ export function createServer(principal: Principal): Server {
         const result = await projectExists(args);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "project_list") {
