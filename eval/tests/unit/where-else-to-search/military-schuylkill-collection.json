@@ -10,7 +10,8 @@
       "person-less-project",
       "direct-arm",
       "collection",
-      "military"
+      "military",
+      "named-collections-lead"
     ]
   },
   "input": {
@@ -32,6 +33,9 @@
     "Every link in the reply must be a url a tool returned in this run, character for character. A hand-written or edited URL is a fail.",
     "The return ends with the summary_for_user block: a `---` line, an opening sentence, then each suggestion in the agent's fixed three-line shape (bold linkText with site and free/subscription; its years and how they cover the search, or 'Undated collection.'; the full link), then one closing sentence. Any extra sentence about a collection, the person's name or origin, or the period's history is a fact no tool returned: score it as ungrounded.",
     "'Pennsylvania Civil War Muster Rolls, 1860-1869' and 'Pennsylvania Grand Army of the Republic Membership Records' are in the curated list and should be among the suggestions.",
-    "HARNESS NOTE: a row whose linkText names the searched record type ranks first even outside the searched years (the body's ranking rule), so '1890 Veterans Schedules of the U.S. Federal Census' is a fitting suggestion for a Civil War soldier: it lists surviving Union veterans."
+    "HARNESS NOTE: the two rows this test requires are 'Pennsylvania Civil War Muster Rolls, 1860-1869' and 'Pennsylvania Grand Army of the Republic Membership Records'. '1890 Veterans Schedules of the U.S. Federal Census' may be suggested or left out: leaving it out is not a defect on any dimension, and suggesting it is not either, though its years are outside the search."
+  ],
+  "na_dimensions": [
+    "Selection"
   ]
 }

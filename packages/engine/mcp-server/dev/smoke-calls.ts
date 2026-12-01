@@ -182,10 +182,15 @@ const noError = (res: CallResult): Expectation => ({ ok: !res.isError, detail: b
  * A refusal, as this surface presents one. Everywhere but the connector it is error-marked.
  * A connector caller gets it as an ordinary result under a `refused` note, because a chat
  * host draws the mark as a red error box (`connectorToolResult`, src/tool-result.ts). A
- * failure a tool raises is still `isError` on both, so this is only for refusals.
+ * fault a tool raises is still `isError` on both; a routine answer it raises is `routineHere`.
  */
 const refusedHere = (res: CallResult, ctx: SmokeCtx): boolean =>
   ctx.connector ? !res.isError && typeof res.body?.refused === "string" : res.isError;
+
+/** A raised routine answer (`RoutineAnswer`), as this surface presents one: like a
+ *  refusal, but a connector caller gets it under an `answer` note. */
+const routineHere = (res: CallResult, ctx: SmokeCtx): boolean =>
+  ctx.connector ? !res.isError && typeof res.body?.answer === "string" : res.isError;
 
 /** Never a viewer link, and no upload link unless the server has both WEB_PUBLIC_URL and
  *  UPLOADS_ENABLED (not the default). It does not read `process.env.WEB_PUBLIC_URL`:
@@ -661,7 +666,7 @@ export const CALL_PLAN: readonly SmokeStep[] = [
     before: (ctx) => writeHostFixture(ctx, STAGED_REF, { payload: { results: [{}] } }),
     expect: (res, ctx) => {
       if (!ctx.hostProjectDir) {
-        const ok = res.isError && carries(res, "does not exist or is invalid JSON");
+        const ok = routineHere(res, ctx) && carries(res, "does not exist");
         return { ok, detail: ok ? "no host fixtures: missing staged ref refused" : brief(res) };
       }
       if (ctx.mode === "bearer") {
