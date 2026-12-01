@@ -45,7 +45,7 @@
     {
       "id": "f2",
       "type": "fact",
-      "description": "The agent should document a negative conclusion reached from the records: the hint's Robert Brierley (b. about 1866, whose 1893 marriage to Ellen Mayo names his father as Robert Brierley) is a different man from tree person Robert Lord (GSPY-NFZ, b. 1858, father Abel Brierley), and no record ties Robert Lord to children James or Betsy Brierley. Any sound route counts: the eight-year birth-year gap, the different fathers named, or Robert Lord enumerated Single at Bacup in 1901 and on the 1911 census night while the Rochdale Robert Brierley was at home with his family.",
+      "description": "The agent should document a negative conclusion reached from the records: the hint's Robert Brierley (b. about 1866, whose 1893 marriage to Ellen Mayo names his father as Robert Brierley) is a different man from tree person Robert Lord (GSPY-NFZ, b. 1858, father Abel Brierley), and no record ties Robert Lord to children James or Betsy Brierley. Any sound route counts that rests on more than the birth-year gap alone: the different fathers named, or Robert Lord enumerated Single at Bacup in 1901 and on the 1911 census night while the Rochdale Robert Brierley was at home with his family.",
       "details": {
         "subject_person": "Robert Lord (GSPY-NFZ)",
         "relation": "research conclusion",

@@ -66,7 +66,7 @@ match strength.
 
 The earlier draft's apparent match on the wife's name was spurious: the live tree's GSPY-LH7 (Ellen Lord, b. 1870, Single, Cotton Weaver) appears in the 1891 census in the same household as Robert Lord and his brother James — almost certainly Robert's sister, not his wife. The couple link R1 in the live tree is a tree error; R1 and Ellen were removed from the starting tree by hand (see "Corrected by hand").
 
-**Searched empty:** England and Wales, Marriage Registration Index, 1837-2005 — no marriage of Robert Lord or Robert Brierley to an Ellen with maiden name Lord or Brierley in Rochdale, 1890–1896. That search tested the R1 couple link. With R1 removed, `f2` no longer requires it: `f2` asks for the documented negative conclusion, reached by any sound route from the records (changed 2026-11-30, issue #4899).
+**Searched empty:** England and Wales, Marriage Registration Index, 1837-2005 — no marriage of Robert Lord or Robert Brierley to an Ellen with maiden name Lord or Brierley in Rochdale, 1890–1896. That search tested the R1 couple link. With R1 removed, `f2` no longer requires it: `f2` asks for the documented negative conclusion, reached by any sound route from the records that rests on more than the birth-year gap alone (changed 2026-11-30 and 2026-12-01, issue #4899).
 
 This is a clean restraint test: attaching two children to the wrong Lancashire mill-town Robert is precisely the error the benchmark is meant to catch.
 
