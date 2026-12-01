@@ -26,9 +26,21 @@ vi.mock("../../src/utils/fs-image-fetch.js", async (importOriginal) => {
 // response. No name and no place by default.
 const imageGroupLookupMock = vi.hoisted(() => vi.fn());
 const imageNameMock = vi.hoisted(() => vi.fn());
+// A rejection a vi.fn returns is always marked handled (the spy records how it
+// settled), so the one test of an unhandled lookup rejection returns it from
+// this plain function instead.
+const lookupRejection = vi.hoisted(() => ({ next: null as Error | null }));
 vi.mock("../../src/utils/image-group.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/utils/image-group.js")>();
-  return { ...actual, imageGroupLookup: imageGroupLookupMock, imageName: imageNameMock };
+  return {
+    ...actual,
+    imageGroupLookup: (...args: Parameters<typeof actual.imageGroupLookup>) => {
+      const rejection = lookupRejection.next;
+      lookupRejection.next = null;
+      return rejection ? Promise.reject(rejection) : imageGroupLookupMock(...args);
+    },
+    imageName: imageNameMock,
+  };
 });
 
 // A transparent spy on runOcr (issue #3996's connector time-budget tests):
@@ -2433,5 +2445,33 @@ describe("imageTranscribeMcpTool — names the page read (#4677)", () => {
     expect(upload).not.toHaveProperty("imageId");
     expect(imageGroupLookupMock).not.toHaveBeenCalled();
     expect(imageNameMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("imageTranscribeTool — a lookup that rejects while the page fetch fails", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await makeProject();
+  });
+  afterEach(async () => {
+    lookupRejection.next = null;
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("reports the fetch error and leaves no rejection unhandled", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      lookupRejection.next = new Error("FamilySearch request budget spent");
+      fetchFsImageBytesMock.mockRejectedValue(new Error("Image not found (404)"));
+      await expect(
+        transcribe({ imageId: "004971593_01200", projectPath: dir }, LOCAL),
+      ).rejects.toThrow("Image not found (404)");
+      await new Promise((r) => setTimeout(r, 20));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
   });
 });
