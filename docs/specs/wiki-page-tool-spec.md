@@ -162,6 +162,7 @@ anything below that.
    (`Independent City`) separates them. `County` also admits the wiki's `Parish`
    (Louisiana) and `Borough`. An unresolved or failed type lookup rejects every
    typed title, so it can cost a page but never return the wrong jurisdiction's.
+   A failed lookup is held, and raised if no page is found (step 4).
    When no ranked title matches the leaf, the same titles are matched against
    the place's names in **every** language (`getPlaceCandidateNames(…, {
    anyLanguage: true })`): the wiki titles some provinces by their local name
@@ -179,7 +180,9 @@ anything below that.
    applied to a county can only 404 or hit a same-named larger place with a 200.
    The caller broadens one jurisdiction level and calls again.
 4. If nothing resolves, throw the existing `No wiki page found for
-   "<standardPlace>".` error.
+   "<standardPlace>".` error (a `RoutineAnswer`). If a Places lookup failed on
+   the way, throw the Places error instead (a plain `Error`), so an outage is
+   never reported as "no page".
 5. A network failure or 5xx from either `/page` or `/search` bubbles up
    immediately (same as `wiki-search`); a transient server error must not be
    treated as "page not found."
@@ -362,7 +365,8 @@ again too; a continuation does not (next paragraph).
 
 **A continuation reuses the page the first call resolved.** Resolving a sub-state place costs a search
 (`POST /search`), Places API lookups and then the page `GET`. A Places lookup of the place's type that fails
-reads as an unknown type, which rejects every typed title, and a failed lookup of its names throws. Repeated
+reads as an unknown type, which rejects every typed title, and a failed lookup of its names reads as no
+names; either failure is held and thrown if no page is found. Repeated
 on every part, a Places failure on part 2 would fail a read that part 1 began, as `No wiki page found` or as
 the Places error. So `wiki_place_page` remembers what each resolution found, the slug and the `placeName`,
 in a map shared by the process and keyed by the wiki server URL, the section and the `standardPlace`. A call
@@ -388,6 +392,7 @@ the line; they cannot prove an agent reads them all.
 | Network failure | Throw: `Could not reach wiki-query-api at {url} ({cause}).` — `{cause}` is `describeFetchError`'s walk of the error's `.cause` chain (`src/utils/http.ts`), so the socket code (ETIMEDOUT, ENOTFOUND, …) is named rather than a bare "fetch failed" |
 | 404 (`wiki_read`) | Throw: `No wiki page found for "<slug>". The page may not exist in the corpus.` |
 | 404 on every candidate (`wiki_place_page`) | Throw: `No wiki page found for "<standardPlace>".` |
+| A Places lookup failed and no candidate was found (`wiki_place_page`) | Throw: `The FamilySearch place lookup for "<standardPlace>" failed (<cause>), so its wiki page could not be resolved.` |
 | `offset` not a whole number ≥ 0 (either tool) | Throw, before any network call: `offset must be a whole number ≥ 0 (got <value>). Send it as a number, not a string.` — `requireWholeNumber`, the same check and message as `sidecar_read` |
 | Missing or out-of-set `section` (`wiki_place_page`) | Throw, before any network call: `section is required and must be one of 'home', 'getting_started', 'online_records', 'research_tips'.` — the values come from `VALIDATOR_ENUMS.locality_page_section`, the same set the input schema advertises and `validate_research_schema` enforces on `pages_read[].section` |
 

@@ -296,7 +296,8 @@ def analyze_run(doc: dict, *, fixture: str, run: str) -> RunRow | str:
     `multi-query`: the run's `usage.usage` came from a ResultMessage that saw only
     its last query (`result_message_covers_last_query_only`), so its cache figures
     are a fraction of the run's and spreading them over the whole timeline would
-    price gaps against the wrong total.
+    price gaps against the wrong total. A step-mode run is flagged too, though its
+    `usage.usage` is the sum of its turns.
     """
     usage = doc.get("usage") or {}
     timeline = usage.get("timeline")

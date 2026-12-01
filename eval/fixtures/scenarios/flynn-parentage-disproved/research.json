@@ -24,20 +24,20 @@
       "resolution_assertion_ids": [],
       "search_stop": {
         "stopped_because": "question_answered",
-        "justification": "The question — whether Thomas Flynn of Ballingarry was Patrick's father — is decisively answered by the located evidence: Thomas of Ballingarry was buried 14 November 1842 (parish burial register, log_002), and Patrick was born about 1845 (1850 census age, corroborated by the 1908 death-certificate age; log_001/log_003). A death three years before the birth refutes parentage for this specific candidate, so the search that answers this question — locating Thomas's burial — is complete; no further record would overturn a chronological impossibility.",
+        "justification": "The question — whether Thomas Flynn of Ballingarry was Patrick's father — is decisively answered by the located evidence: Thomas of Ballingarry was buried 14 November 1838 (parish burial register, log_002), and Patrick was born about 1845 (1850 census age, corroborated by the 1908 death-certificate age; log_001/log_003). A death seven years before the birth refutes parentage for this specific candidate, so the search that answers this question — locating Thomas's burial — is complete; no further record would overturn a chronological impossibility.",
         "log_entry_ids": [
           "log_001",
           "log_002",
           "log_003"
         ],
         "stop_criteria": {
-          "goal_alignment": "Yes — whether Thomas of Ballingarry fathered Patrick is answered: his 1842 burial predates Patrick's ~1845 birth.",
+          "goal_alignment": "Yes — whether Thomas of Ballingarry fathered Patrick is answered: his 1838 burial predates Patrick's ~1845 birth.",
           "repository_breadth": "FamilySearch record search located the Ballingarry parish burial for Thomas and the records fixing Patrick's ~1845 birth; the decisive burial is an original parish register.",
           "original_substitution": "The Ballingarry burial register is an original source recording Thomas's death; Patrick's birth estimate rests on original census and death-certificate images.",
           "independent_verification": "Patrick's ~1845 birth is attested independently by the 1850 census age (a_002) and the 1908 death-certificate age (a_006).",
-          "evidence_class": "Original burial register giving direct evidence of Thomas's 1842 death, plus original census/death-certificate evidence of Patrick's birth year.",
+          "evidence_class": "Original burial register giving direct evidence of Thomas's 1838 death, plus original census/death-certificate evidence of Patrick's birth year.",
           "conflict_resolution": "No conflicts — the sources agree; the refutation is chronological and requires no weighing of competing evidence.",
-          "overturn_risk": "Negligible — a death three years before the birth is a decisive impossibility; the conclusion is scoped to Thomas of Ballingarry only, leaving Patrick's actual parentage an open question."
+          "overturn_risk": "Negligible — a death seven years before the birth is a decisive impossibility; the conclusion is scoped to Thomas of Ballingarry only, leaving Patrick's actual parentage an open question."
         },
         "not_reached": []
       }
@@ -117,7 +117,7 @@
       },
       "outcome": "positive",
       "results_examined": 3,
-      "notes": "Ballingarry (Co. Tipperary) Catholic parish burial register: Thomas Flynn, of Ballingarry, buried 14 November 1842. Identifiers (townland, age ~42, wife Bridget) match the Thomas Flynn the online tree names as Patrick's father. This is the man the claim refers to — and he died nearly three years before Patrick was born.",
+      "notes": "Ballingarry (Co. Tipperary) Catholic parish burial register: Thomas Flynn, of Ballingarry, buried 14 November 1838. Identifiers (townland, age ~38, wife Bridget) match the Thomas Flynn the online tree names as Patrick's father. This is the man the claim refers to — and he died nearly seven years before Patrick was born.",
       "external_site": null
     },
     {
@@ -161,21 +161,21 @@
     {
       "id": "src_002",
       "gedcomx_source_description_id": "S2",
-      "citation": "Ballingarry (County Tipperary, Ireland), Catholic parish registers, burials, Thomas Flynn, 14 November 1842; National Library of Ireland, Catholic Parish Registers; digital image, FamilySearch.org, accessed 4 May 2026.",
+      "citation": "Ballingarry (County Tipperary, Ireland), Catholic parish registers, burials, Thomas Flynn, 14 November 1838; National Library of Ireland, Catholic Parish Registers; digital image, FamilySearch.org, accessed 4 May 2026.",
       "citation_detail": {
         "who": "Roman Catholic Church, Ballingarry parish",
         "what": "Catholic parish burial register entry",
-        "when_created": "1842-11-14",
+        "when_created": "1838-11-14",
         "when_accessed": "2026-05-04",
         "where": "FamilySearch.org (NLI Catholic Parish Registers)",
-        "where_within": "Ballingarry parish, burials, 1842"
+        "where_within": "Ballingarry parish, burials, 1838"
       },
       "source_classification": "original",
       "repository": "FamilySearch",
       "access_date": "2026-05-04",
       "url": "https://www.familysearch.org/ark:/61903/1:1:BALL1842",
       "url_archived": null,
-      "notes": "Burial of Thomas Flynn of Ballingarry, 1842 — the man the online tree names as Patrick's father.",
+      "notes": "Burial of Thomas Flynn of Ballingarry, 1838 — the man the online tree names as Patrick's father.",
       "log_entry_id": "log_002"
     },
     {
@@ -254,17 +254,17 @@
       "record_id": "ark:/61903/1:1:BALL1842",
       "record_role": "deceased",
       "fact_type": "death",
-      "value": "Buried 14 November 1842, Ballingarry, County Tipperary",
+      "value": "Buried 14 November 1838, Ballingarry, County Tipperary",
       "structured_value": {
-        "year": 1842,
+        "year": 1838,
         "place": "Ballingarry, County Tipperary, Ireland"
       },
-      "date": "1842-11-14",
+      "date": "1838-11-14",
       "date_certainty": "exact",
       "place": "Ballingarry, County Tipperary, Ireland",
       "information_quality": "primary",
       "informant": "Officiating priest (contemporaneous parish register entry)",
-      "informant_bias_notes": "The decisive refuting fact: the Thomas Flynn the online tree names as Patrick's father was buried in 1842, ~3 years before Patrick was born.",
+      "informant_bias_notes": "The decisive refuting fact: the Thomas Flynn the online tree names as Patrick's father was buried in 1838, ~7 years before Patrick was born.",
       "informant_proximity": "official_duty",
       "record_basis": "stated",
       "log_entry_id": "log_002",
@@ -353,7 +353,7 @@
       "assertion_id": "a_003",
       "person_id": "I2",
       "confidence": "confident",
-      "rationale": "Burial of Thomas Flynn of Ballingarry, 1842 — identifiers (townland, age, wife Bridget) match the Thomas Flynn the online tree names as Patrick's father.",
+      "rationale": "Burial of Thomas Flynn of Ballingarry, 1838 — identifiers (townland, age, wife Bridget) match the Thomas Flynn the online tree names as Patrick's father.",
       "match_score": null,
       "created": "2026-05-04",
       "superseded_by": null
@@ -390,7 +390,7 @@
         "a_003"
       ],
       "ruled_out": true,
-      "ruled_out_reason": "Thomas Flynn of Ballingarry was buried on 14 November 1842 (Ballingarry Catholic parish burial register). Patrick was born ~1845 (1850 census age 5; corroborated by the 1908 death certificate). A man who died in 1842 cannot have fathered a child born ~1845 — the death predates the birth by nearly three years. The parentage claim, which originates from an unsourced online family tree, is chronologically impossible.",
+      "ruled_out_reason": "Thomas Flynn of Ballingarry was buried on 14 November 1838 (Ballingarry Catholic parish burial register). Patrick was born ~1845 (1850 census age 5; corroborated by the 1908 death certificate). A man who died in 1838 cannot have fathered a child born ~1845 — the death predates the birth by nearly seven years. The parentage claim, which originates from an unsourced online family tree, is chronologically impossible.",
       "notes": "This claim was carried by several online FamilySearch trees with no supporting record. It is refuted, not merely unsupported.",
       "related_question_ids": [
         "q_001"

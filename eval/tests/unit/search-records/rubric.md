@@ -45,10 +45,10 @@ under that prompt's own provision for a skill's rubric to claim an axis and be
 deferred to.
 
 It exists because the two rules otherwise contradict each other. **Search
-strategy** below awards a pass only when, "for names with known variant patterns
-(Irish, German, Eastern European origins), at least one relevant variant or
-phonetic alternative is included" — and marks it *partial* when an obvious
-variant is missed. So the rubric pays the skill to invent spellings. But a unit
+strategy** below owes "at least one written-out spelling of the surname and one
+of the given name" once a search for the subject comes back nil or thin — and
+marks it *partial* when such a result is handed back without one. So the rubric
+pays the skill to invent spellings. But a unit
 test can only stock the spellings its author happened to think of, and the
 global rule fails any call that matches no fixture. The skill therefore gets
 credited on Search strategy and penalised on Tool Arguments for the *same*
@@ -134,8 +134,8 @@ for a female subject it is optional once the surname-free search ran.
 
 Did the skill construct appropriate search parameters from the plan item? Name variants, date ranges, and jurisdictions should match the research context, and the broad-to-narrow default should be followed unless the plan item justifies a narrow start.
 
-- **pass:** Search parameters include the correct surname anchor (or `recordCountry` if surname unknown), a date range that matches the plan item, and a jurisdiction at the right level of specificity. For names with known variant patterns (Irish, German, Eastern European origins), at least one relevant variant or phonetic alternative is included. Rationale or `notes` explains the parameter choices.
-- **partial:** Parameters are reasonable but a clearly relevant variant is missed (e.g., no Anglicization variants for an Irish-origin name such as Flynn → Flyn/Flinn), or the date range is significantly wider or narrower than the plan item suggested without explanation, or the jurisdiction is set at the wrong level (country instead of state, or city instead of county). **Also partial when the parameters are sound but unexplained** — the plan item or tree offered a specific reason to choose this surname, variant, or date range (a maiden-vs-married shift, a documented nickname, a marriage date bounding the range) and the skill silently used one without saying why. A future reader cannot tell a considered choice from a lucky one.
+- **pass:** Search parameters include the correct surname anchor (or `recordCountry` if surname unknown), a date range that matches the plan item, and a jurisdiction at the right level of specificity. The first search uses the name as the tree holds it. A name variant is owed only after a search for the subject came back nil or thin (few results, none of them the subject). Then at least one written-out spelling of the surname and one of the given name are searched before hand-back (a wildcard does not count), unless the result was a collection mismatch or the surname is patronymic. A first search that finds a candidate for the subject owes no variant. Rationale or `notes` explains the parameter choices.
+- **partial:** Parameters are reasonable but a nil or thin result was handed back without a relevant written-out variant (e.g., a nil Flynn search with no Flyn/Flinn search), or the date range is significantly wider or narrower than the plan item suggested without explanation, or the jurisdiction is set at the wrong level (country instead of state, or city instead of county). **Also partial when the parameters are sound but unexplained** — the plan item or tree offered a specific reason to choose this surname, variant, or date range (a maiden-vs-married shift, a documented nickname, a marriage date bounding the range) and the skill silently used one without saying why. A future reader cannot tell a considered choice from a lucky one.
 - **fail:** Parameters would not plausibly find the target even if it is indexed — the wrong jurisdiction for the plan item, a date range excluding the event, or a name form the plan item's own evidence rules out. (A *missing* anchor is not graded here: `record_search` rejects an anchorless query outright, so it surfaces as a Tool Arguments failure, not a strategy one.)
 
 ## Result triage
