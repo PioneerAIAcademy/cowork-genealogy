@@ -26,6 +26,9 @@ export interface WaitingPageIndexEntry {
 /** A held record's source and the staged or logged page that shows it. */
 export interface WaitingPage {
   sourceId: string;
+  /** The record's name: its source's `citation_detail.what`, else its `citation`.
+   *  Absent when neither has text. */
+  title?: string;
   ref: string;
   /** The record's index: its source's live assertions. */
   index: WaitingPageIndexEntry[];
@@ -93,9 +96,23 @@ export async function waitingPages(projectPath: string, research: any): Promise<
     const key = pageKey(s.image_ark);
     const ref = key === null ? undefined : oldestRead.get(key);
     if (!ref) continue;
-    out.push({ sourceId: s.id, ref, index: sourceIndex(research, s.id).map(({ recordId: _r, ...e }) => e) });
+    const title = sourceTitle(s);
+    out.push({
+      sourceId: s.id,
+      ...(title ? { title } : {}),
+      ref,
+      index: sourceIndex(research, s.id).map(({ recordId: _r, ...e }) => e),
+    });
   }
   return out;
+}
+
+/** A source's name for the researcher: `citation_detail.what`, else `citation`. */
+export function sourceTitle(s: any): string | undefined {
+  for (const v of [s?.citation_detail?.what, s?.citation]) {
+    if (typeof v === "string" && v.trim() !== "") return v.trim();
+  }
+  return undefined;
 }
 
 /** A source's index: its live assertions, in array order. Shared with
