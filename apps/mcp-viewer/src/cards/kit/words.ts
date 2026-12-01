@@ -73,3 +73,8 @@ const DECLARED = new Set(['question_answered', 'record_exhausted', 'nothing_furt
 export function isDeclaredExhaustive(value: unknown): boolean {
   return typeof value === 'string' && DECLARED.has(value)
 }
+
+/** "1 record" / "2 records". Shared by the cards that count things. */
+export function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`
+}
