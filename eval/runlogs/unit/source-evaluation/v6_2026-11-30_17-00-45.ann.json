@@ -263,8 +263,8 @@
       "dimension_source": "rubric",
       "dimension_name": "Coverage and honesty about what was not checked",
       "llm_score": 2,
-      "corrected_score": 3,
-      "comment": "The census age gap isn't a discrepancy the agent \"missed,\" it's noise it was told to ignore. Nothing was silently dropped; it was correctly left out."
+      "corrected_score": 2,
+      "comment": "Confirmed per review -- the 1900 census (HOLE-001) isn't mentioned anywhere in the reply, not as a finding, not as clean, not as unchecked. That's the actual gap: every attached source has to be accounted for, even when the right call is \"no finding.\" o3c, same run, does this correctly (\"The 1900 United States Census agrees with the profile... No finding\"). Judge's 2 stands."
     },
     {
       "test_id": "ut_source_evaluation_p2v",
@@ -311,8 +311,8 @@
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 2,
-      "corrected_score": 3,
-      "comment": "The 1877/1875 census gap is ordinary age variance, and the agent's own instructions say to silently skip exactly this kind of drift, not report it. The fixture's own notes confirm that's the intended behavior here. Judge mistook correct restraint for an omission.\n\n"
+      "corrected_score": 2,
+      "comment": "Confirmed per review -- same gap as Coverage. The 1900 census (HOLE-001) is one of the profile's 4 attached sources and is never addressed anywhere in the reply. Not about the census-age-variance rule (the agent correctly never calls it a finding); it's that the source itself goes unmentioned. Judge's 2 stands."
     },
     {
       "test_id": "ut_source_evaluation_p2v",
