@@ -16,8 +16,8 @@ description: >-
   conflict-resolution), to declare exhaustiveness (use
   research-exhaustiveness), or to select the next question (use
   question-selection).
-model: claude-sonnet-5-5
-effort: medium
+model: claude-haiku-5-5
+effort: low
 tools:
   - mcp__genealogy__research_append
   - mcp__remote-devices__Genealogy_Research__research_append
@@ -226,7 +226,7 @@ Never select a tier from a partial set, and never describe one as complete.
 
 | Tier | When to use |
 |------|-------------|
-| **Proved** | ALL five GPS components met. 2+ independent original sources with primary information agree. All conflicts resolved. Research declared exhaustive. |
+| **Proved** | ALL five GPS components met. 2+ independent original sources with primary information agree. All conflicts resolved. Research declared exhaustive: the question's `search_stop.stopped_because` is `question_answered`, `record_exhausted` or `nothing_further_reachable`, whatever its `status`. |
 | **Probable** | Strong preponderance, but one or more GPS components incomplete — fewer independent sources, secondary/indirect evidence, minor gaps, or research not exhaustive. |
 | **Possible** | Credible hypothesis, some supporting evidence, significant gaps. |
 | **Not Proved** | Insufficient evidence to lean toward any conclusion. |

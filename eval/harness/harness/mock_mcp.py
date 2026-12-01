@@ -980,6 +980,57 @@ def _call_compiled_pure(
         return fallback
 
 
+def _rank_external_links(
+    args: dict[str, Any], response: dict[str, Any], stored_rows: list[dict[str, Any]] | None
+) -> dict[str, Any]:
+    """Production's `recordType` ranking of `external_links_search`'s inline
+    `results[]`, through the compiled `rankExternalLinks`. Reorders the served
+    rows only: none is added or dropped, and `stored_rows` is read only for each
+    row's upstream `record_type`, by url. A call with no `recordType` is served
+    exactly as the fixture holds it, with no node call. A fixture with no
+    `stored_rows` has no upstream record types, so it ranks on `linkText` alone.
+    A build predating the ranking, or a node failure, serves fixture order, with
+    a warning."""
+    record_type = args.get("recordType")
+    results = response.get("results")
+    if not isinstance(record_type, str) or not record_type.strip() or not isinstance(results, list):
+        return response
+    def url_key(url: Any) -> str:
+        # A stored row and a served row name one collection with or without a trailing slash.
+        return url.rstrip("/") if isinstance(url, str) else ""
+
+    types_by_url: dict[str, list[str]] = {}
+    for row in stored_rows or []:
+        if isinstance(row, dict) and isinstance(row.get("url"), str) and isinstance(row.get("record_type"), str):
+            types_by_url.setdefault(url_key(row["url"]), []).append(row["record_type"])
+    view = [
+        {
+            "linkText": r.get("linkText", "") if isinstance(r, dict) else "",
+            "recordTypes": types_by_url.get(url_key(r.get("url")), []) if isinstance(r, dict) else [],
+            "startYear": r.get("startYear") if isinstance(r, dict) else None,
+            "endYear": r.get("endYear") if isinstance(r, dict) else None,
+        }
+        for r in results
+    ]
+    opts: dict[str, Any] = {"recordType": record_type}
+    for key in ("startYear", "endYear"):
+        try:
+            if args.get(key) is not None:
+                opts[key] = int(args[key])
+        except (TypeError, ValueError):
+            pass
+    order = _call_compiled_pure(
+        "utils/external-links-rank.js",
+        "rankExternalLinks",
+        [view, opts],
+        consequence="external_links_search results are served in fixture order, unranked",
+        fallback=None,
+    )
+    if not isinstance(order, list) or sorted(order) != list(range(len(results))):
+        return response
+    return {**response, "results": [results[i] for i in order]}
+
+
 def _filter_searchable_volumes(response: dict[str, Any]) -> dict[str, Any]:
     """Production's `omitSearchable` post-processing (#4414), applied to a
     canned `volume_search` fixture exactly as `volumeSearchTool` applies it to
@@ -2169,6 +2220,10 @@ def create_mock_server(
                 response = _store_external_collections(
                     _workspace, args, response, _stored_rows.get(source_name)
                 )
+
+            # Production ranks the served rows for a known `recordType`.
+            if _name == "external_links_search" and "error" not in response:
+                response = _rank_external_links(args, response, _stored_rows.get(source_name))
 
             # Production's collections_search labels every row's availability.
             if (
