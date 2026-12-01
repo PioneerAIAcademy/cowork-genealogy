@@ -188,9 +188,16 @@ const IMAGES: ImageSpec[] = [
     recordType: "Protestant baptism register (Taufregister), 1854",
     note: "user-supplied (imageId 101848470_00570); fetched from FS by ARK for repeatability; two-page 1854 Taufregister spread, entries #15–19 — the bet's headline domain",
     subset: "hard",
-    languageHint:
-      "This is an 1854 German Protestant church baptism register (Taufregister). The column headers are printed in Fraktur; the entries are handwritten in Kurrent script. Columns: child's baptismal name, parents, place of birth, time of birth, place/day of baptism, officiant, and godparents (Taufzeugen).",
+    // Short form a caller could actually know (issue #4404), not the
+    // column-by-column description this used to carry:
+    //   "This is an 1854 German Protestant church baptism register
+    //   (Taufregister). The column headers are printed in Fraktur; the
+    //   entries are handwritten in Kurrent script. Columns: child's
+    //   baptismal name, parents, place of birth, time of birth,
+    //   place/day of baptism, officiant, and godparents (Taufzeugen)."
+    languageHint: "German church register, Kurrent script.",
     ark: "ark:/61903/3:1:3Q9M-CSQR-S57W",
+    keyPath: "german-kurrent.txt",
   },
   {
     slug: "luxembourg-1819",
@@ -202,6 +209,18 @@ const IMAGES: ImageSpec[] = [
     languageHint:
       "This is an 1819 Luxembourg civil birth register, handwritten in German Kurrent script.",
     ark: "ark:/61903/3:1:3QS7-897J-Q396",
+    keyPath: "luxembourg-1819.txt",
+  },
+  {
+    slug: "neubronn-1849",
+    scenario: "alpha-feedback-4337",
+    lang: "German (Kurrent)",
+    recordType: "Lutheran parish marriage register (1849)",
+    note: "feedback #4337's page: image 786 of FHL film 1732383, Neubronn Evangelical parish register, marriages 1849. The tester's corrections covered only the first of 3 entries on the page; the key here covers all 3.",
+    subset: "hard",
+    languageHint: "German church register, Kurrent script.",
+    imageId: "101829349_00786",
+    keyPath: "neubronn-1849.txt",
   },
   // -------------------------------------------------------------------------
   // Västra Karaby — the CONFIDENT-GARBAGE class. These returned clean-looking
@@ -415,6 +434,7 @@ const VARIANTS: Variant[] = [
   { key: "B_qwenThinking_raw", label: "Qwen3-VL 235B Thinking (raw)", provider: "openrouter", model: "qwen/qwen3-vl-235b-a22b-thinking", prep: false },
   { key: "C_qwenThinking_prep", label: "Qwen3-VL 235B Thinking (enhanced)", provider: "openrouter", model: "qwen/qwen3-vl-235b-a22b-thinking", prep: true },
   { key: "H_qwenInstruct_hint", label: "Qwen3-VL 235B Instruct (raw + language hint)", provider: "openrouter", model: "qwen/qwen3-vl-235b-a22b-instruct", prep: false, hint: true },
+  { key: "G_geminiFlash_hint", label: "Gemini 3.7 Flash (raw + language hint)", provider: "openrouter", model: GEMINI_MODEL, prep: false, hint: true },
 ];
 
 // $ per 1M tokens.

@@ -1,0 +1,67 @@
+Marriage register spread, page 103, year 1849, three entries.
+
+Film target (archive label, not part of the register):
+Verfilmungsstelle: Hauptstaatsarchiv Stuttgart        17x
+LANDESKIRCHLICHES ARCHIV
+Kirchenbücher d. Kirchenbezirks  Weikersheim          Bd. 3
+Neubronn
+Aufn. Film                                            Aufn. Einheit
+J002[illegible]5   (faint stamp, upper right)
+Schrift im Falz verdeckt   (label beside the right page)
+
+Page heading and printed column heads:
+103.                         1849.
+
+Left page columns: 1. Zahl der Trauungen. 2. Namen des Bräutigams und der Braut. 3. Stand, Charakter, Profession, Aufenthalts-Ort, Religion. 4. Eltern. 5. Ledig, geschieden oder verwittwet, in beiden letztern Fällen auch der Name des geschiedenen oder gestorbenen Gatten.
+
+Right page columns: 6. Geboren, wann und wo? 7. Datum der Königl. Erlaubniß zum Heirathen, wo diese erfordert wird. 8. Ort und Zeit der Proklamation. 9. Ort und Zeit der Kopulation. 10. Geistlicher der die Trauung gehalten. 11. Dispensationen. 12. Seitenzahl des Familien-Registers.
+
+Columns 1, 7 and 11 are blank in all three entries.
+
+Entry 1 (top):
+2  Namen          Johan̄ Adam Ulshöfer. — An̄a Elisabetha Habel.
+3  Stand          Schmidmeister in Edelfingen. ev. — ev.
+4  Eltern         weil. Johan̄ Melchior Ulshöfer, B. u Häcker in Edelfingen. weil. Maria Elisabetha geb. Schuman̄. — Johan̄ Wilhelm Habel, B. u Bauer in Neubron̄. Eva Maria geb. Mee der.
+5  Ledig          led. — led.
+6  Geboren        17 April 1816 zu Edelfingen. — 28 Aug. 1822 zu Neubron̄.
+8  Proklamation   Edelfingen u. Neubron̄. a. 22. 23 p. Tr: [illegible] 1 Adv. b. 22. 23 p. Tr: × 1 Epiph.
+9  Kopulation     Neubron̄, 16 Januar 1849.
+10 Geistlicher    Pf. Hochstetter
+12 Seitenzahl     (65.) [circled]
+
+Entry 2 (middle):
+2  Namen          Johan̄ Michael Gerlinger, — Eva Margaretha Gunderman̄.
+3  Stand          Häcker in Crainthal. ev. — ev.
+4  Eltern         weil. Caspar Gerlinger, B. u Häcker in Crainthal. An̄a Margaretha geb. B[illegible]lbach. — Johan̄ Leonhard Gunderman̄, B. u Bauer in Neubron̄, Maria Margaretha geb. Bock.
+5  Ledig          led. — led.
+6  Geboren        21 Dec 1819 zu Crainthal. — 9 Juni 1820 zu Neubron̄.
+8  Proklamation   Neubron̄ u. Creglingen, 2, 3, 4 S. p. Epiph.
+9  Kopulation     Neubron̄, 30 [illegible]br. 1849.
+10 Geistlicher    Pf. Hochstetter.
+12 Seitenzahl     (58.)
+
+Entry 3 (bottom):
+2  Namen          Georg Andreas Ba[illegible]. — Margaretha Barbara Egenbacher.
+3  Stand          Bauer in Auernhofen, König. Baiern, ev. — ev.
+4  Eltern         weil. Matthäus Ba[illegible], Bauer in Auernhofen in Baiern. Margaretha Barbara. — Georg Michael Egenbacher, Anwalt in Oberndorf. An̄a Margaretha geb. Küster.
+5  Ledig          led. — led.
+6  Geboren        15 Dec 1816 zu Auernhofen. — 1 Spt. 1824 zu Oberndorf.
+8  Proklamation   Neubron̄ u Auernhofen 4, 5, 6 S. p. Trini.
+9  Kopulation     Auernhofen, 15 Juli 1849.
+10 Geistlicher    Pf. Asimo[illegible]t
+12 Seitenzahl     (26.)
+
+Words marked [illegible]:
+Entry 2, marriage month: the letters "br." are clear, but the capital could be F or J. It looks most like "Febr.", yet 30 February does not exist. The banns on the 2nd to 4th Sundays after Epiphany would fit a January wedding.
+Entry 3, groom's surname (written twice): the readers split between "Bahl" and "Bast". The strokes favour "Bahl", but the capital is not this scribe's usual B.
+Entry 2, groom's mother's surname: the vowel after B is a filled-in loop; it could be "Balbach", "Bolbach" or "Belbach".
+Entry 3, clergyman: the letter before the final t is n or u, giving "Asimont" or "Asimout".
+Entry 1, banns line 5: the small sign before "1 Adv." is a blot, probably the same "u" sign used elsewhere.
+Film target stamp: one digit of the faint number is unreadable.
+
+Readings given but not certain:
+Entry 1: "Schmidmeister" — the minims between Sch and d cannot be counted. "Häcker" — the mark over the a may not be an umlaut, so possibly "Hacker". "Wilhelm" — a short bar sits above the word and one tall letter seems to be missing. "Mee"/"der." — the first e could be a c. "Epiph." — read from the word's shape, which matches the same word in entry 2. "Hochstetter" — the letters after "Hochst" are cramped.
+Entry 2: "Dec" — could be "Oct". "Bock." — could be "Book.". "Leonhard" — less likely "Bernhard". "S." after the numerals — could be "D.".
+Entry 3: "Spt." — the middle letter is p or g. "Egenbacher", "Auernhofen", "Oberndorf" — the small middle letters cannot be counted one by one. "Küster" — one reader saw "Küstler". "S." after the numerals — could be "D.". "(26.)" — less likely "(20.)".
+
+Method: each entry read independently by two readers, re-checked by a third against enlarged crops, then reconciled. The scan is 2000 px wide for the whole spread, so the small letters are only a few pixels high; a higher-resolution image would likely settle the surname and the month. A line over an n (the scribe's doubling stroke) is kept as written: n̄. Kurrent long s is given as s.
