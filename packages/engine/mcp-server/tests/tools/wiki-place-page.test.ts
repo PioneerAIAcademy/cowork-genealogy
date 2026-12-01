@@ -1,4 +1,6 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
+import { markFsRefusal } from "../../src/utils/fs-budget.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const mockGetPlaceCandidateNames = vi.hoisted(() => vi.fn());
@@ -185,6 +187,21 @@ describe("wikiPlacePageTool — home section", () => {
     );
   });
 
+  it("a failed place lookup in the name-variant fallback is a fault, not a routine answer (#4865)", async () => {
+    mockStandardPlaceToPlaceId.mockRejectedValueOnce(new Error("Places API error: 503"));
+    mockFetch.mockResolvedValue(NOT_FOUND);
+
+    const fault = await wikiPlacePageTool({ standardPlace: "Old Name", section: "home" }, LOCAL).catch(
+      (e: unknown) => e,
+    );
+    expect((fault as Error).message).toMatch(
+      /The FamilySearch place lookup for "Old Name" failed \(Places API error: 503\), so its wiki page could not be resolved/,
+    );
+    expect((fault as Error).message).not.toMatch(/No wiki page found/);
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    expect(mockStandardPlaceToPlaceId).toHaveBeenCalledWith("Old Name", {}, { raiseFault: true });
+  });
+
   it("tries additional name variants from the places API when the leaf misses", async () => {
     mockStandardPlaceToPlaceId.mockResolvedValueOnce("1927089");
     mockGetPlaceCandidateNames.mockResolvedValueOnce(["Czechia"]);
@@ -203,9 +220,9 @@ describe("wikiPlacePageTool — home section", () => {
   it("throws when every candidate 404s", async () => {
     mockFetch.mockResolvedValue(NOT_FOUND);
 
-    await expect(
-      wikiPlacePageTool({ standardPlace: "Nowhere", section: "home" }, LOCAL)
-    ).rejects.toThrow(/No wiki page found for "Nowhere"/);
+    const routine = await wikiPlacePageTool({ standardPlace: "Nowhere", section: "home" }, LOCAL).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch(/No wiki page found for "Nowhere"/);
   });
 
   it("rejects an empty/whitespace standardPlace without touching the server", async () => {
@@ -455,13 +472,63 @@ describe("wikiPlacePageTool — a sub-national home page (issue #2486 item B)", 
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("treats a failed type lookup as unknown, never as a match", async () => {
+  it("treats a failed type lookup as unknown, never as a match, and raises it as a fault (#4865)", async () => {
     mockGetPlaceById.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
     mockFetch.mockResolvedValueOnce(searchResponse(["Schuylkill County, Pennsylvania Genealogy"]));
 
-    await expect(wikiPlacePageTool({ standardPlace: SCHUYLKILL, section: "home" }, LOCAL)).rejects.toThrow(
-      /No wiki page found/
+    const fault = await wikiPlacePageTool({ standardPlace: SCHUYLKILL, section: "home" }, LOCAL).catch(
+      (e: unknown) => e,
     );
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    expect((fault as Error).message).toMatch(/place lookup .* failed \(FamilySearch API error: 503\)/);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Places outage on a county is a fault, not a routine answer (#4865)", async () => {
+    mockStandardPlaceToRepId.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
+    mockStandardPlaceToPlaceId.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
+    mockFetch.mockResolvedValueOnce(searchResponse(["Schuylkill County, Pennsylvania Genealogy"]));
+
+    const fault = await wikiPlacePageTool({ standardPlace: SCHUYLKILL, section: "home" }, LOCAL).catch(
+      (e: unknown) => e,
+    );
+    expect(fault).toBeInstanceOf(Error);
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    expect((fault as Error).message).toMatch(/503/);
+    expect(mockStandardPlaceToRepId).toHaveBeenCalledWith(SCHUYLKILL, {}, { raiseFault: true });
+    expect(mockStandardPlaceToPlaceId).toHaveBeenCalledWith(SCHUYLKILL, {}, { raiseFault: true });
+  });
+
+  it("a failed names lookup on one title still tries the next title (#4865)", async () => {
+    mockGetPlaceById.mockResolvedValueOnce(placeOfType("State"));
+    mockStandardPlaceToPlaceId.mockRejectedValue(new Error("FamilySearch API error: 503"));
+    mockFetch
+      .mockResolvedValueOnce(NOT_FOUND)
+      .mockResolvedValueOnce(NOT_FOUND)
+      .mockResolvedValueOnce(NOT_FOUND)
+      .mockResolvedValueOnce(searchResponse(["Bavaria (Kingdom), Germany Genealogy", "Bavaria, Germany Genealogy"]))
+      .mockResolvedValueOnce(pageResponse("Bavaria,_Germany_Genealogy", "# BY"));
+
+    const result = await wikiPlacePageTool({ standardPlace: "Bavaria, Germany", section: "home" }, LOCAL);
+    expect(result.url).toBe("https://www.familysearch.org/en/wiki/Bavaria,_Germany_Genealogy");
+  });
+
+  it("a later plain title still wins after a failed type lookup (#4865)", async () => {
+    mockGetPlaceById.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
+    mockFetch
+      .mockResolvedValueOnce(searchResponse(["Schuylkill County, Pennsylvania Genealogy", "Schuylkill, Pennsylvania Genealogy"]))
+      .mockResolvedValueOnce(pageResponse("Schuylkill,_Pennsylvania_Genealogy", "# S"));
+
+    const result = await wikiPlacePageTool({ standardPlace: SCHUYLKILL, section: "home" }, LOCAL);
+    expect(result.url).toBe("https://www.familysearch.org/en/wiki/Schuylkill,_Pennsylvania_Genealogy");
+  });
+
+  it("a spent FamilySearch budget is rethrown as itself, not wrapped (#4865)", async () => {
+    const spent = markFsRefusal(new Error("FamilySearch budget spent"));
+    mockStandardPlaceToRepId.mockRejectedValueOnce(spent);
+    mockFetch.mockResolvedValueOnce(searchResponse(["Schuylkill County, Pennsylvania Genealogy"]));
+
+    await expect(wikiPlacePageTool({ standardPlace: SCHUYLKILL, section: "home" }, LOCAL)).rejects.toBe(spent);
   });
 
   it("keeps diacritics in the slug", async () => {
@@ -695,10 +762,12 @@ describe("wikiPlacePageTool, a continuation reuses the page the first call resol
     expect(second.url).toBe(SCHUYLKILL_URL);
     expect(second.placeName).toBe("Schuylkill County, Pennsylvania");
 
-    // The same outage with nothing remembered is "no page": this is the failure the memo spares a
-    // continuation, and the reason the case above proves something.
+    // The same outage with nothing remembered fails: this is the failure the memo spares a
+    // continuation, and the reason the case above proves something. It is a fault, not "no page".
     __clearResolvedPagesForTests();
-    await expect(readSchuylkill(at)).rejects.toThrow(/No wiki page found/);
+    const fault = await readSchuylkill(at).catch((e: unknown) => e);
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    expect((fault as Error).message).toMatch(/place lookup .* failed/);
   });
 
   it("(3) resolves in full when no earlier call left an entry", async () => {

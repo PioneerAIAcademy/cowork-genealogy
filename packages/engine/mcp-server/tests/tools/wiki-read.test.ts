@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 const mockFetch = vi.fn();
@@ -65,9 +66,9 @@ describe("wikiReadTool", () => {
       json: async () => ({ detail: "No wiki page found" }),
     });
 
-    await expect(wikiReadTool({ url: TEST_URL }, LOCAL)).rejects.toThrow(
-      /No wiki page found for "Portugal_Genealogy"/
-    );
+    const routine = await wikiReadTool({ url: TEST_URL }, LOCAL).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch(/No wiki page found for "Portugal_Genealogy"/);
   });
 
   it("throws on non-2xx, non-404 response", async () => {

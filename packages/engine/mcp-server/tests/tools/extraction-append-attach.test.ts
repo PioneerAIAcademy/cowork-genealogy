@@ -135,7 +135,7 @@ describe("waiting pages", () => {
     await seed([source("src_001", { image_ark: ARK })]);
     const ref = await stagePage({ ark: ARK });
     const r: any = await projectContext({ projectPath: dir }, LOCAL);
-    expect(r.waitingPages).toEqual([{ sourceId: "src_001", ref, index: [] }]);
+    expect(r.waitingPages).toEqual([{ sourceId: "src_001", title: "Census src_001", ref, index: [] }]);
   });
 
   it("project_context lists each waiting page's index: its source's live assertions (#4286)", async () => {
@@ -150,8 +150,24 @@ describe("waiting pages", () => {
     const ref = await stagePage({ ark: ARK });
     const r: any = await projectContext({ projectPath: dir }, LOCAL);
     expect(r.waitingPages).toEqual([
-      { sourceId: "src_001", ref, index: [{ assertionId: "a_001", role: "child_1", factType: "name", value: "Harriet Curtis" }] },
+      { sourceId: "src_001", title: "Census src_001", ref, index: [{ assertionId: "a_001", role: "child_1", factType: "name", value: "Harriet Curtis" }] },
     ]);
+  });
+
+  it.each([
+    ["citation_detail.what wins over citation", { citation: "1860 census", citation_detail: { what: "1860 U.S. Federal Census" } }, "1860 U.S. Federal Census"],
+    ["a blank what falls back to citation", { citation: "1860 census", citation_detail: { what: "  " } }, "1860 census"],
+    ["no citation_detail falls back to citation", { citation: "1860 census", citation_detail: undefined }, "1860 census"],
+    ["neither with text gives no title", { citation: "", citation_detail: { what: "" } }, undefined],
+    ["no citation_detail and a blank citation gives no title", { citation: " ", citation_detail: undefined }, undefined],
+  ])("a waiting page's title: %s (#4832)", async (_name, fields, title) => {
+    const s: any = { ...source("src_001", { image_ark: ARK }), ...fields };
+    if (s.citation_detail === undefined) delete s.citation_detail;
+    await writeFile(join(dir, "research.json"), JSON.stringify(research([s])), "utf8");
+    await stagePage({ ark: ARK });
+    const [page] = await listed();
+    if (title === undefined) expect(page).not.toHaveProperty("title");
+    else expect(page.title).toBe(title);
   });
 
   it("an index entry carries its assertion's date and place, so a page that agrees is seen to (ut_record_structurer_010)", async () => {
@@ -173,6 +189,7 @@ describe("waiting pages", () => {
     expect(r.waitingPages).toEqual([
       {
         sourceId: "src_001",
+        title: "Census src_001",
         ref,
         index: [
           { assertionId: "a_008", role: "child_2", factType: "name", value: "Patrick Flynn" },
@@ -222,7 +239,7 @@ describe("waiting pages", () => {
       const staged = await stagePage({ ark: ARK });
       const ref = await logPage(staged);
       expect(await getProjectStore().exists(dir, staged)).toBe(false);
-      expect(await listed()).toEqual([{ sourceId: "src_001", ref, index: [] }]);
+      expect(await listed()).toEqual([{ sourceId: "src_001", title: "Census src_001", ref, index: [] }]);
       const r = await attach();
       expect(r).toMatchObject({ ok: true, attached: 1 });
       const after = await read();
@@ -242,7 +259,7 @@ describe("waiting pages", () => {
       const doc = await read();
       doc.sources.push(source("src_001", { image_ark: ARK }));
       await getProjectStore().writeJson(dir, "research.json", doc);
-      expect(await listed()).toEqual([{ sourceId: "src_001", ref, index: [] }]);
+      expect(await listed()).toEqual([{ sourceId: "src_001", title: "Census src_001", ref, index: [] }]);
     });
 
     it("is listed, attached, then not listed", async () => {

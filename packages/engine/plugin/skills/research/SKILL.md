@@ -227,7 +227,7 @@ and never answer it inline from the tree; add `@plugin:check-warnings` after it
 only when the user's message itself states a mother's 1900 or 1910 US census
 children-born and children-living counts — "are any missing?" with no counts is
 `@plugin:search-records` alone. A merge goes to `@plugin:tree-edit` only when the message instructs a merge
-of two persons already confirmed identical; a "should these be merged?" never goes
+of two persons already confirmed identical; the user's word is that confirmation, so an open identity question does not hold it back; a "should these be merged?" never goes
 to `@plugin:tree-edit`. Before handing to `@plugin:historical-context`, call
 `project_context({ projectPath, include: ["historicalContext"] })`, again when
 init-project made the project this turn; spawn the agent with `historicalContext.prompt`
@@ -407,7 +407,8 @@ message.
    | **No project** (`project_context` returns `reason: "no_project"`), no FamilySearch person ID, and the message asks for the names and details recorded in a record set (a roll, register, muster list or volume), or a named title's catalog item or DGS numbers, or to re-index one page or compare it with its FamilySearch index, rather than research on one person | `project_create` with the message as `objective` and no `personId`, then `@plugin:search-images` with the message verbatim and that `projectPath`; relay everything after its final `---` verbatim. Never `@plugin:init-project` |
    | **No project** (`project_context` returns `reason: "no_project"`), and the message states a person or objective | `@plugin:init-project`. With one present, do NOT invoke it: the project exists and the delegation is wasted. On a job it is the turn's only step: read no attached record. Relay init-project's summary verbatim, then "What do you want to verify or research? Is anything here you think is wrong, or do you know or have anything that isn't here?", and end on "Continue with `choosing the question`?" |
    | `project_context` lists **`waitingPages`** | `@plugin:record-structurer` once, with `projectPath` alone: it keeps every waiting page. Relay its reply. Then route again. |
-   | Objective but no questions | Never in the turn a bounded first message created the project (§"Bounded request or job"). A message that answers the offer of `choosing the question` (your last turn ended on it, or the message names it) and is not only "Continue.", "Keep going." or "Wrap it up." is the researcher's reply. A verify request is the reply, or with none the request `project_context`'s `nextStep` quotes from the project's creation, never the objective; it is narrow when it names a particular relationship, fact or source of the subject ("verify his parents", "her birth date is wrong", "S3 is not him"), and broad when it names none ("are his facts and relationships correct?"). A broad one is this project's whole work: `extraction_append({ projectPath, personId })` for each id in `subjectPersonIds`, then `@plugin:source-evaluation` with `projectPath`, the subject and the one request to audit the subject's attached sources (not the reply), then in the same turn `@plugin:check-warnings` with `projectPath` and the subject, and nothing else; relay both in full; when neither found anything wrong, say so; otherwise give each finding as its own next project, with the words to start it: a new project from the subject's FamilySearch person ID, answering its setup stop with that narrow request ("Verify his parents."). No "Continue with …?" line either way. In order: (1) for a narrow request, `Skill("forget-and-rederive")` with `mode: verify` and that text verbatim; (2) for each id in `project_context`'s `subjectPersonIds`: `extraction_append({ projectPath, personId })`, then `timeline_build({ projectPath, personId })`; (3) `@plugin:question-selection` (with `userPresent: no` on an `--autonomous` run), with a `researcherReply:` line holding the reply verbatim when there is one, and, when step 1 removed a relationship or fact, a `statedQuestion:` line for each as a fact question (`statedQuestion: Who were the parents of <subject>?`); a removed source alone gets no `statedQuestion:`. Report forget-and-rederive's counts when it ran, each timeline event (date, place, description) from `research_query({ projectPath, section: "timelines", personId })`, then question-selection's summary verbatim, and end on "Continue with `planning the searches`?". **Even when the message already states the question**, it is not a question until question-selection WRITES it: planning may not write `questions`, and a plan referencing an unregistered one is refused by the validator. Registration, not derivation |
+   | The message asks who a person in a record or household is, and no tree person, hypothesis, namesake or record names their relationship, even after extraction | `@plugin:research-plan` with the researcher's question (Edit on an active plan), never question-selection or person-evidence; give no kinship reading of your own |
+   | Objective but no questions | Never in the turn a bounded first message created the project (§"Bounded request or job"). A message that answers the offer of `choosing the question` (your last turn ended on it, or the message names it) and is not only "Continue.", "Keep going." or "Wrap it up." is the researcher's reply. A verify request is the reply, or with none the request `project_context`'s `nextStep` quotes from the project's creation, never the objective; it is narrow when it names a particular relationship, fact or source of the subject ("verify his parents", "her birth date is wrong", "the census record is not him"), and broad when it names none ("are his facts and relationships correct?"). A broad one is this project's whole work: `extraction_append({ projectPath, personId })` for each id in `subjectPersonIds`, then `@plugin:source-evaluation` with `projectPath`, the subject and the one request to audit the subject's attached sources (not the reply), then in the same turn `@plugin:check-warnings` with `projectPath` and the subject, and nothing else; relay both in full; when neither found anything wrong, say so; otherwise give each finding as its own next project, with the words to start it: a new project from the subject's FamilySearch person ID, answering its setup stop with that narrow request ("Verify his parents."). No "Continue with …?" line either way. In order: (1) for a narrow request, `Skill("forget-and-rederive")` with `mode: verify` and that text verbatim; (2) for each id in `project_context`'s `subjectPersonIds`: `extraction_append({ projectPath, personId })`, then `timeline_build({ projectPath, personId })`; (3) `@plugin:question-selection` (with `userPresent: no` on an `--autonomous` run), with a `researcherReply:` line holding the reply verbatim when there is one, and, when step 1 removed a relationship or fact, a `statedQuestion:` line for each as a fact question (`statedQuestion: Who were the parents of <subject>?`); a removed source alone gets no `statedQuestion:`. Report forget-and-rederive's counts when it ran, each timeline event (date, place, description) from `research_query({ projectPath, section: "timelines", personId })`, then question-selection's summary verbatim, and end on "Continue with `planning the searches`?". **Even when the message already states the question**, it is not a question until question-selection WRITES it: planning may not write `questions`, and a plan referencing an unregistered one is refused by the validator. Registration, not derivation |
    | A question with **no plan**, and no `localities` entry yet for its target jurisdiction | `@plugin:locality-guide`, then in the same turn `@plugin:research-plan`; relay both |
    | A question with **no plan**, and its jurisdiction already has a `localities` entry | `@plugin:research-plan` |
    | A log note, or your own reading, treats people as related by shared surname, place or era with **no record linking them**, and no `hypotheses` entry covers that relationship — check this before dispatching any plan item, routing to person-evidence, **or** invoking research-exhaustiveness | `@plugin:hypothesis-tracking`, naming the people and the inferred relationship. Never search, filter or reject by it until hypothesis-tracking has written the entry |
@@ -427,9 +428,9 @@ message.
    | `research-exhaustiveness` returned "not yet exhaustive" naming gaps it wants planned — a verdict, not the decline above | `@plugin:research-plan` with its whole gap list in one delegation. A FAN pivot is plan items on this question too — never a new question. When it DECLINED instead, the row above owns it: report and offer, do not pick |
    | `research-exhaustiveness` reported the declaration refused because items on the active plan are still `planned` **or `in_progress`** | `@plugin:research-plan` to **dispose of the named items** — complete each one whose search was done, or skip it with a `skip_category`. A Step 0 refusal judged no stop criteria: consult the gate again once they are disposed of. An item waiting only on the researcher's upload is left alone |
    | `research-plan` returned that a jurisdiction it must plan has no `localities` entry | `@plugin:locality-guide` for that jurisdiction, then `@plugin:research-plan` again |
-    | `proof-conclusion` wrote `<ps_id>` at tier ≥ probable **but the concluded relationship or fact is not yet in the tree (`tree_query`)** (a parentage link, a Couple, or a vital fact — e.g. the concluded death date/place, bounded expressions included; check each claim's own relationship when `claims[]` is present, not just the scalar's) | `@plugin:proof-conclusion` again for the same question — it must encode the conclusion before you proceed (see **Tree-encoding gate**) |
+    | `project_context.owedFindings` lists an **`encode`** item for a summary `proof-conclusion` wrote | `@plugin:proof-conclusion` again for that summary's question — it must encode the claim before you proceed (see **Tree-encoding gate**) |
     | A question is at `status: "exhaustive_declared"` with no `proof_summaries` entry yet | `@plugin:proof-conclusion` |
-    | All questions are `resolved` and `project.status` still `active` | **Settle the objective's coverage from `project_context` before any `tree_query`, even the Tree-encoding gate's. First check the objective, not the question list, and never the tree: a fact or relationship already in `tree.gedcomx.json` covers nothing unless a resolved question stands behind it.** An objective can hold several independent facts ("where was she born, and who were her parents" is two). If any fact the objective asks for has no question covering it, name it and spawn `@plugin:question-selection` for it in this turn (with `userPresent: no` on an `--autonomous` run), and do not continue this row — a fact with no question is a NEW question, which is the one thing question-selection is still for. A sub-question of a fact already covered is not: that is plan items on the question that covers it (§"A different question, or a steer") — a relationship already in `tree.gedcomx.json` without a resolved question behind it does not cover it, and a fact the project's questions or proofs mention but the objective does not ask for is not part of it. When every fact the objective asks for has a resolved question, go straight to the tree-encoding gate — do not call question-selection to confirm it. Once question-selection has returned "no further questions — objective answered" for the current state, treat the objective as covered. **Then verify the tree-encoding gate — do not write `completed` until it holds:** every tier-≥-probable conclusion is encoded in `tree.gedcomx.json` (see **Tree-encoding gate**; per claim where a `claims[]` breakdown exists); if not, re-invoke `@plugin:proof-conclusion` for that question. Marking a question `resolved` is not, by itself, evidence the check happened. Once it is verified, re-invoke `@plugin:proof-conclusion` for the last resolved question — its §8 owns the `project.status` write. **You never write it yourself:** a `project.status` write is refused unless it comes from `@plugin:proof-conclusion`. Then stop. |
+    | All questions are `resolved` and `project.status` still `active` | **Settle the objective's coverage from `project_context` before any `tree_query`, even the Tree-encoding gate's. First check the objective, not the question list, and never the tree: a fact or relationship already in `tree.gedcomx.json` covers nothing unless a resolved question stands behind it.** An objective can hold several independent facts ("where was she born, and who were her parents" is two). If any fact the objective asks for has no question covering it, name it and spawn `@plugin:question-selection` for it in this turn (with `userPresent: no` on an `--autonomous` run), and do not continue this row — a fact with no question is a NEW question, which is the one thing question-selection is still for. A sub-question of a fact already covered is not: that is plan items on the question that covers it (§"A different question, or a steer") — a relationship already in `tree.gedcomx.json` without a resolved question behind it does not cover it, and a fact the project's questions or proofs mention but the objective does not ask for is not part of it. When every fact the objective asks for has a resolved question, go straight to the tree-encoding gate — do not call question-selection to confirm it. Once question-selection has returned "no further questions — objective answered" for the current state, treat the objective as covered. **Then verify the tree-encoding gate — do not write `completed` until it holds:** no `encode` item is owed (see **Tree-encoding gate**); if one is, re-invoke `@plugin:proof-conclusion` for that summary's question. An owed `raise` item (a claim standing at `possible`) does not block completion. Marking a question `resolved` is not, by itself, evidence the check happened. Once it is verified, re-invoke `@plugin:proof-conclusion` for the last resolved question — its §8 owns the `project.status` write. **You never write it yourself:** a `project.status` write is refused unless it comes from `@plugin:proof-conclusion`. Then stop. |
    | All questions are `resolved` and `project.status` is `completed` | Stop — **unless the message carries a new question**, which goes to `@plugin:question-selection` (§"A different question, or a steer") |
 
    **The search step** is the question's `searches` in `project_context`:
@@ -655,40 +656,19 @@ message.
 
 ## Tree-encoding gate
 
-**A conclusion is not done until the tree reflects it.** `proof-conclusion`
-writes two things — the `proof_summaries` narrative *and* the concluded
-**relationship or fact** in `tree.gedcomx.json` (its §6, at tier ≥ probable).
-The narrative is the argument; the tree is the deliverable, where the
-researcher's answer actually lives. A proof summary whose conclusion is missing
-from the tree is a **found-but-lost** result: the question looks answered on
-paper while the tree still doesn't show it. In long runs the agent sometimes
-writes the summary and skips the tree write — so verify it, don't assume it.
+**A conclusion is not done until the tree reflects it.** After `proof-conclusion` returns, read `project_context.owedFindings`:
+each `encode` item names a summary and a claim affirmed at `probable` or better that
+no tree object carries.
 
-After `proof-conclusion` writes `<ps_id>` at tier ≥ probable:
+1. **An `encode` item is owed → re-invoke `@plugin:proof-conclusion`** for that
+   summary's question, before anything marks the question resolved.
+2. **A hard gate:** never let a question be resolved, and never let `project.status`
+   reach `"completed"`, while an `encode` item is owed.
+3. A claim at `possible`, `not_proved` or `disproved` owes no tree write; a `raise`
+   item is advisory. An `identity` claim is never an `encode` item.
 
-1. **Call `tree_query` and confirm the concluded relationship or fact is
-   present** — match the check to the question type: a `ParentChild` linking
-   the concluded parent(s) to the child for a parentage question, a `Couple`
-   for a marriage, **a `Death`/`Birth`/`Marriage` fact carrying the concluded
-   date and place on the subject person for a vital-event question**. A bounded
-   conclusion still encodes as a fact — use the proof's bounded expression as
-   the fact's `date` (e.g. `"between 1879 and 1885"`) rather than leaving the
-   fact off because no exact date was proved. **When the proof summary has a
-   `claims[]` breakdown, check each claim's relationship against THAT CLAIM'S
-   OWN `proof_tier`** — a claim at `possible` is correctly absent from the
-   tree and is not a gate failure, even though the scalar `tier` (the
-   stronger of the per-claim tiers) already reads `probable`.
-2. **If it is missing, re-invoke `@plugin:proof-conclusion` for the same question** (its
-    §6 writes the relationship or fact). Do this before anything marks the
-    question resolved.
- 3. **This is a hard gate:** never let `question-selection` mark the question
-    resolved, and never let `project.status` reach `"completed"`, while any
-    tier-≥-probable conclusion is unencoded in the tree. A run does not finish
-    with a conclusion that never reached the tree.
-
-At tier `possible` / `not_proved` / `disproved` no tree write is expected (the
-conclusion is a documented lead, not a tree assertion), so the gate is satisfied
-trivially.
+With no `claimKinds` in `project_context`, check with `tree_query` that each
+summary at `probable` or better has its concluded relationship or fact in the tree.
 
 ## Second opinion
 
@@ -842,9 +822,10 @@ has that link.
 ## A question between steps
 
 The researcher asks something rather than answering the offer — "why that
-census?", "who is this person again?". Answer it from what you hold, spawn
-**no** agent, and end with the **same** "Continue with …?" line the last turn
-offered. The turn ran no step, so nothing moves.
+census?", "who is this person again?" about someone the project already holds.
+Answer it from what you hold, spawn **no** agent, and end with the **same**
+"Continue with …?" line the last turn offered. The turn ran no step, so
+nothing moves.
 
 ## When to stop
 
@@ -852,9 +833,8 @@ Stop when one of:
 
 - `project.status == "completed"` — **`@plugin:proof-conclusion` writes
   this via `research_append`, never you**, once all questions are
-  `resolved` **and every tier-≥-probable conclusion is encoded in
-  `tree.gedcomx.json`** (Tree-encoding gate; per claim where a `claims[]`
-  breakdown exists) — see routing table
+  `resolved` **and no `encode` item is owed** (Tree-encoding gate) — see
+  routing table
 - The user explicitly halts you
 - You hit a genuine blocker (no more accessible records, an
   irreducible conflict, missing access to a required repository) —
@@ -883,12 +863,16 @@ produced, end the turn as §"Bounded request or job" says to.
 
 For an identity or completeness ask — "find this record", "is this the
 same person", "find the missing children" — report **candidates**, never
-a verdict:
+a verdict. Who an unidentified person in a record or household is goes to
+research-plan by the routing table instead:
 
 - give each candidate with how strong the match is and what was searched
   to find it;
 - **never declare the question answered on a name match.** A name is not
   an identification;
+- a specific detail on the original page (birthplace, age) that contradicts a
+  candidate counts against that candidate; never call it an enumerator error
+  to make the candidate fit;
 - end with an offer to **research it further** — never an offer to extract,
   attach, or link. Those are writes, and `search-records` forbids offering one
   on an unsettled identity. Offer the investigation, not the write.
