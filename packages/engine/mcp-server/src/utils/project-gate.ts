@@ -1,6 +1,6 @@
 // The one gate that keeps a call with no project out of every tool (lead,
 // 2026-11-19). Every activity starts a project, so every tool requires
-// `projectPath` and refuses when no project is there, except the six that manage
+// `projectPath` and refuses when no project is there, except the seven that manage
 // projects or sign-in, and `tree_gaps`. Tree-survey runs `tree_gaps` in folder mode
 // before any project exists (lead, 2026-11-23, issue #4686: a folder holds one project, so the survey
 // must not create one there); it reads FamilySearch only and writes nothing. No tool is
@@ -21,6 +21,7 @@ export const PROJECT_EXEMPT_TOOLS: ReadonlySet<string> = new Set([
   "project_create",
   "project_list",
   "project_context",
+  "project_exists",
   "login",
   "logout",
   "auth_status",

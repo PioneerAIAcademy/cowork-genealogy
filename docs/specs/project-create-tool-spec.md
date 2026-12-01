@@ -263,11 +263,11 @@ standard place '…' lies in another`. The value is kept as read, as the convert
 keeps every FamilySearch-supplied value; only the warning is new.
 
 **The result** is a summary, never the tree, held under
-`SUMMARY_MAX_CHARS` (2,000 serialized characters): `subject` (`id`,
-`familySearchId`, `name`, and `birth` / `death` as "date, place" when the read
-has them), `objective` and `title` as stored, `relatives` (each other person's `id`, `name`, and `relationship` to
+`SUMMARY_MAX_CHARS` (3,000 serialized characters): `subject` (`id`,
+`familySearchId`, `name`, `gender` when the tree records `Male` or `Female`, so a caller fills a parent slot the subject holds, and `birth` / `death` as "date, place" when the read
+has them), `objective` and `title` as stored, `defaultedObjectiveNote` (only when the stored objective is the generic default `DEFAULT_OBJECTIVE`: the fixed sentence telling the researcher the project starts with a general goal and asking what they most want to learn, which init-project relays verbatim; absent otherwise, so an agent never holds the sentence when the researcher stated an objective), `relatives` (each other person's `id`, `name`, and `relationship` to
 the subject — `spouse`; `father` / `mother` for a parent recorded Male / Female,
-`parent` when the sex is unknown; `child`, `sibling`, or `relative`), `subjectSources` (the subject's
+`parent` when the sex is unknown; `child`, `sibling`, or `relative`; plus, each only when the tree has it, `gender` (`Male` / `Female`), `parentIds` and `spouseIds`, the tree ids of that person's parents and spouses, so a caller checks any relative's parent or spouse slot before adding a stub without reading the project, since init-project holds no `project_context`), `subjectSources` (the subject's
 attached sources' titles, with no tree id, exactly as `project_context`'s `attachedSources` lists them,
 the Family Tree source left out, and never trimmed: init-project lists them by title, never by id, at
 the setup stop, which asks the researcher whether any is wrong), `counts` (`persons`,
@@ -436,7 +436,7 @@ the write ahead of the validation and watching two cases go red.
 > property, the house profile on every create; with `personId` (an injected reader serving
 > `person-read-flynn-family.json`: a merged-person redirect, a memory with
 > `text`/`image_ref`/`artifact_url`, a top-level `notes`): the tree against a
-> committed literal, the memory source exactly, the summary and its 2,000-character
+> committed literal, the memory source exactly, the summary and its 3,000-character
 > cap on a 63-relative read, a parent labelled `father` / `mother` / `parent` by
 > recorded sex, a parent and a spouse never trimmed, a scanned memory classified `original` with its note,
 > `transcription_truncated` derived and not otherwise written, the place retry
