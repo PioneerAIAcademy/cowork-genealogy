@@ -692,8 +692,11 @@ subject: {"subjectId","names","birth","death","parents"}
 - **Left out:** an item waiting on the researcher's upload (`awaitingUser`), an
   item in `exhaustedImageGroups`, an `in_progress` item already searched, and a
   fallback whose primary is `planned`, is `in_progress` and not yet searched, or
-  found something. A fallback runs once every entry its primary logged is
-  `negative`. "Searched" and "due" are `src/utils/search-due.ts`, the rule
+  found something, or that was skipped for a reason other than `inaccessible` or
+  `no_coverage` with nothing searched. A fallback runs once every entry its primary
+  logged, errors aside, is `negative`, or when its primary could not be searched:
+  skipped as `inaccessible` or `no_coverage`, or completed with only `error`
+  entries. "Searched" and "due" are `src/utils/search-due.ts`, the rule
   `nextStep` uses (§2.2).
 - **A hints item at the head of the plan goes alone**, with a `personId:` line
   read from its rationale and no subject: its verdicts can save the searches

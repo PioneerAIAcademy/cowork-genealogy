@@ -173,8 +173,8 @@ describe("searchDelegations", () => {
   });
 
   it("does not hand out again an in_progress item already searched, so a planned item behind it runs", () => {
-    // thomas-hanrahan-marriage 2026-11-30_19-28-40: four searched items filled the
-    // four slots and the planned item behind them never ran.
+    // thomas-hanrahan-marriage 2026-11-30_19-28-40: searched items were handed out
+    // again, and three of the four were searched again.
     const searched = ["pli_003", "pli_004", "pli_006", "pli_008"];
     const items = [
       ...searched.map((id) => item(id, Number(id.slice(-1)), { status: "in_progress" })),
@@ -204,6 +204,25 @@ describe("searchDelegations", () => {
     expect(searchDelegations("/p", nil, TREE, nil.questions[0], new Set()).map((d) => d.planItemId)).toEqual(["pli_002"]);
     const partial = research([primary, fallback], undefined, [{ id: "log_001", plan_item_id: "pli_001", outcome: "partial" }]);
     expect(searchDelegations("/p", partial, TREE, partial.questions[0], new Set())).toEqual([]);
+  });
+
+  it("runs a fallback whose primary could not be searched: skipped as inaccessible or no_coverage, or completed with only errors", () => {
+    const fallback = item("pli_002", 2, { fallback_for: "pli_001" });
+    const due = (primary: any, log: any[] = []): string[] => {
+      const r = research([primary, fallback], undefined, log);
+      return searchDelegations("/p", r, TREE, r.questions[0], new Set()).map((d) => d.planItemId);
+    };
+    for (const skip_category of ["inaccessible", "no_coverage"]) {
+      expect(due(item("pli_001", 1, { status: "skipped", skip_category }))).toEqual(["pli_002"]);
+    }
+    const errored = [{ id: "log_001", plan_item_id: "pli_001", outcome: "error" }];
+    expect(due(item("pli_001", 1, { status: "completed" }), errored)).toEqual(["pli_002"]);
+    // An error before a search that found nothing does not count as a find.
+    expect(due(item("pli_001", 1, { status: "completed" }), [...errored, { id: "log_002", plan_item_id: "pli_001", outcome: "negative" }])).toEqual(["pli_002"]);
+    // Still held back: skipped as answered, a find after an error, and an in_progress primary whose latest search errored.
+    expect(due(item("pli_001", 1, { status: "skipped", skip_category: "answered" }))).toEqual([]);
+    expect(due(item("pli_001", 1, { status: "completed" }), [...errored, { id: "log_002", plan_item_id: "pli_001", outcome: "positive" }])).toEqual([]);
+    expect(due(item("pli_001", 1, { status: "in_progress" }), errored)).toEqual(["pli_001"]);
   });
 
   it("searches a given name no linked record carries by its searchAs form and says so", () => {

@@ -201,9 +201,10 @@ Two things it never touches. The **calibration triple** —
 `run-<ts>.ann.json`, `run-<ts>.final-tree.gedcomx.json`,
 `run-<ts>.final-research.json` — is kept forever at any age, because
 `e2e/calibrate_judge.py` hard-errors without the tree sibling and reads
-`run-<ts>.json` never. The one exception: when a fixture's starting tree is
-corrected by hand, or its research question is changed, its runs on the old
-tree or question are removed with the change, since they were graded against a
+`run-<ts>.json` never. The one exception so far is `thomas-hanrahan-marriage`
+(lead rulings on #4444, 2026-11-27 and 2026-11-30): its starting tree was
+corrected by hand and its research question changed, and its runs on the old
+tree or question were removed with the change, since they were graded against a
 question and findings the fixture no longer has. And the four `william-ferber-origins` runs in
 `E2E_STRIP_EXEMPT`, which are the sole calibration evidence for the ToolSearch
 abort backstop: `tests/unit/test_e2e_mcp_health.py` replays them through the

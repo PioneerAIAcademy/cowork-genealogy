@@ -371,6 +371,16 @@ describe("questionStatus — the state ladder", () => {
       );
     });
 
+    it("names a planned fallback whose primary was skipped as inaccessible", () => {
+      const items = [
+        { id: "pli_4", sequence: 4, status: "skipped", skip_category: "inaccessible", repository: "ScotlandsPeople" },
+        { id: "pli_5", sequence: 5, status: "planned", repository: "FindMyPast", fallback_for: "pli_4" },
+      ];
+      expect(questionStatus(evidence(items), question()).nextStep).toBe(
+        "search-external-sites — pli_5 (FindMyPast), or research-plan — dispose of pli_5 if the evidence already answers the question",
+      );
+    });
+
     it("a planned item on a superseded plan does not count", () => {
       const s = questionStatus(evidence([{ id: "pli_1", sequence: 1, status: "planned", repository: "FamilySearch" }], "superseded"), question());
       expect(s.nextStep).toBe("research-exhaustiveness, then proof-conclusion");

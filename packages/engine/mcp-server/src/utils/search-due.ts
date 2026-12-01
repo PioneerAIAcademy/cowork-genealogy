@@ -25,16 +25,26 @@ export function isSearched(item: any, log: unknown): boolean {
   return own.length > 0 && own[own.length - 1]?.outcome !== "error";
 }
 
-/** A fallback item runs only after its primary has run and found nothing: the
- *  primary is closed, or searched, and every entry it owns is `negative`. */
+/** Skip categories saying the source could not be evaluated at all
+ *  (research-schema-spec.md, `skip_category`). */
+const UNEVALUATED = new Set(["inaccessible", "no_coverage"]);
+
+/** A fallback item runs only after its primary has run and found nothing, or
+ *  could not be run: the primary is closed, or searched, and every entry it owns
+ *  that is not an `error` is `negative`; or it was skipped as `inaccessible` or
+ *  `no_coverage`, or completed with only `error` entries. A primary skipped for
+ *  any other reason, with nothing searched, holds its fallback back. */
 export function fallbackDue(item: any, items: any[], log: unknown): boolean {
   const primaryId = typeof item?.fallback_for === "string" && item.fallback_for.trim() !== "" ? item.fallback_for : null;
   if (!primaryId) return true;
   const primary = items.find((i) => i?.id === primaryId);
   if (primary?.status === "planned") return false;
   if (primary?.status === "in_progress" && !isSearched(primary, log)) return false;
+  if (primary?.status === "skipped" && UNEVALUATED.has(primary?.skip_category)) return true;
   const entries = ownEntries(log, primaryId);
-  return entries.length > 0 && entries.every((e) => e?.outcome === "negative");
+  const ran = entries.filter((e) => e?.outcome !== "error");
+  if (primary?.status === "completed" && entries.length > 0 && ran.length === 0) return true;
+  return ran.length > 0 && ran.every((e) => e?.outcome === "negative");
 }
 
 /** An open item still due for a search: `planned`, or `in_progress` and not yet
