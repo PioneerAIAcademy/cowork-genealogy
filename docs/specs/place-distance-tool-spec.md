@@ -85,7 +85,7 @@ resolve," not "is not a standard place."
 ## 6. Consumers
 
 - **Skills:** none — the last two skill consumers (`conflict-resolution`, `timeline`) have both since converted to agents.
-- **Agents:** `conflict-resolution.md`, `gps-mentor.md`, `person-evidence.md`, `timeline.md`.
+- **Agents:** `conflict-resolution.md`, `person-evidence.md`, `timeline.md`.
 - **Shared reference:** `references/places-guidance.md` is now carried by 0
   skills — `record-extraction`, the last carrier, was deleted entirely when it
   converted to the `record-structurer` agent, and an agent body is

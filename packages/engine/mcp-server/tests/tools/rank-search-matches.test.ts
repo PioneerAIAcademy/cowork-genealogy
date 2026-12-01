@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   configureFsBudget,
@@ -41,6 +42,7 @@ import {
   STAGING_SUBDIR,
 } from "../../src/utils/results-staging.js";
 import type { FamilySearchMatch } from "../../src/types/same-person.js";
+import { fileStoreOnly } from "../helpers/store-backend.js";
 
 const getValidTokenMock = vi.mocked(getValidToken);
 const scorePairMock = vi.mocked(scorePair);
@@ -1134,7 +1136,33 @@ describe("rank_search_matches", () => {
         stagedResultsRef: `${STAGING_SUBDIR}/missing.json`,
         subjectId: SUBJECT_ID,
       }, LOCAL),
-    ).rejects.toThrow(/does not exist or is invalid JSON/);
+    ).rejects.toThrow(RoutineAnswer);
+  });
+
+  it("a staged ref that cannot be read (not a clean miss) is a fault, not a routine answer", async () => {
+    fileStoreOnly("a directory where a file was expected has no Postgres form");
+    await writeTree();
+    await mkdir(join(dir, STAGING_SUBDIR, "a-directory.json"), { recursive: true });
+    const fault = await rankSearchMatches({
+      projectPath: dir,
+      stagedResultsRef: `${STAGING_SUBDIR}/a-directory.json`,
+      subjectId: SUBJECT_ID,
+    }, LOCAL).catch((e: unknown) => e);
+    expect((fault as Error).message).toMatch(/could not be read/);
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
+  });
+
+  it("a staged file that is not JSON is a fault, not a routine answer", async () => {
+    await writeTree();
+    await mkdir(join(dir, STAGING_SUBDIR), { recursive: true });
+    await writeFile(join(dir, STAGING_SUBDIR, "broken.json"), "{not json", "utf8");
+    const call = rankSearchMatches({
+      projectPath: dir,
+      stagedResultsRef: `${STAGING_SUBDIR}/broken.json`,
+      subjectId: SUBJECT_ID,
+    }, LOCAL);
+    await expect(call).rejects.toThrow(/is invalid JSON/);
+    await expect(call).rejects.not.toThrow(RoutineAnswer);
   });
 
   it("rejects an envelope with no payload.results array", async () => {
