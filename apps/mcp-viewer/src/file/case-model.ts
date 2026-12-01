@@ -295,8 +295,8 @@ export function overturnRisk(justification: unknown): Overturn {
   // low as a verdict here would print "Unlikely to change the answer." beside a
   // Next line of "Plan the searches." A HIGH is safe to read anywhere: the engine
   // routes every non-low stop to research-plan, so "could change the answer" and
-  // "search more" agree. An unanchored low falls through to null, and the caller
-  // shows the justification itself — so its text is still never lost.
+  // "search more" agree. An unanchored low falls through to null: the assess card
+  // then shows the justification itself, but the case file shows nothing for it.
   if (match[2].toLowerCase() === 'low' && match[1].trim() !== '') return null
   // `low` carries its text too: a low decline's justification runs to ~1,100
   // characters of reasoning, and dropping it left a card saying one sentence.

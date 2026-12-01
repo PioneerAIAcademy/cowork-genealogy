@@ -3,8 +3,8 @@
 **Status:** Adopted. M0 is closed: every row of `docs/mcp-app-host-probe.md`'s record has
 an answer (2026-11-08). The fold's done-when was met on 2026-11-13 (see "The fold"). M1's
 cards and M3's case file are built and on main. Still to do: a live research run on the
-deployed server that draws the step cards; M2's step cards other than the link card (question, plan, conflict,
-and hypothesis: issues #4857 to #4860); and M3's demo script and recording. The
+deployed server that draws the step cards; M2's step cards other than the link card (question, plan
+and conflict: issues #4857 to #4859; the hypothesis and assess cards, #4860 and #4861, are built); and M3's demo script and recording. The
 router lines are in `skills/research/SKILL.md`.
 **Owner:** the MCP App session, full-time. A second session, remote-server, owns the
 door, sign-in, `project_list` and the self-hosted stack. The lead merges.
@@ -434,7 +434,7 @@ from it, and an unannotated tool defaults to "not read-only".
     characters. A low verdict keeps the anchor to stay with the engine's
     `lowOverturnRisk`, `packages/engine/mcp-server/src/utils/question-state.ts`,
     which is anchored and decides routing; an unanchored low falls through to the
-    justification, so no text is lost either way. The low-text branch recovers a
+    justification on the card, though the case file still shows nothing for it. The low-text branch recovers a
     further 3,874 characters across 4 anchored-low stops.)
   - **What the conclusion changed:** `derived`'s tree changes, kept only where they
     touch a person linked by person-evidence to one of the proof's supporting

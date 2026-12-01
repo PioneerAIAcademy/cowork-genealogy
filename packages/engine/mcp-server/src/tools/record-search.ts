@@ -38,6 +38,7 @@ import {
   echoQuery,
 } from "../utils/search-helpers.js";
 import { toArk } from "../utils/ark.js";
+import { rootFieldText } from "../utils/record-index-fields.js";
 import {
   stageSearchResults,
   unloggedStagedSearches,
@@ -45,6 +46,7 @@ import {
   UNLOGGED_SEARCHES_NOTE,
   stripQueryPlumbing,
 } from "../utils/results-staging.js";
+import { markSearchResultsInProject } from "../utils/in-project.js";
 import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "./research-log-append.js";
 import {
   compactStagedRecordSearch,
@@ -64,6 +66,7 @@ import { searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rankSearchMatches, buildRelativeTermNote, PAGE_DEEPER_ADVICE } from "./rank-search-matches.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 // Re-exported so existing importers (and tests) keep resolving it here.
 export { parseUpstreamErrorBody };
@@ -226,7 +229,7 @@ export function applyAltNameAutoPair(input: RecordSearchInput): RecordSearchInpu
 // legs and derives each verdict from its own run.
 export function validateInput(input: RecordSearchInput): void {
   if (!input.surname && !input.recordCountry && !input.batchNumber) {
-    throw new Error(
+    throw new RoutineAnswer(
       "search needs at least one anchor: surname, recordCountry or batchNumber. Searches without an anchor are too expensive on the FamilySearch API."
     );
   }
@@ -767,37 +770,13 @@ function pickFactOriginal(
 /**
  * The extraction batch a record came out of, read off the gedcomx ROOT's
  * `fields[]`. Feed it back as `batchNumber` to enumerate the rest of the batch
- * (#1592) — the step that closes the loop `collection-quirks.md` has prescribed
- * since before the input parameter existed.
- *
- * Matched on `labelId` ALONE, never on the `type` URI, and that is the whole
- * reason this is a named function rather than an inline find. The type suffix is
- * spelled BOTH `UdeBatchNbr` and `UdeBatchNumber` depending on the collection —
- * `q.batchNumber=B01883-5` and an English IGI batch return the former, while
- * collection 1494474 (Germany) and `q.batchNumber=8317102` return the latter,
- * with nothing caller-visible to predict it from. `labelId` was
- * `FS_UDE_BATCH_NBR` on every record measured, across both spellings.
- *
- * Keying on one type spelling — which is what issue #1592's own quoted payload
- * would have led to — returns nothing on the collections using the other, and a
- * batch that is present upstream but unread here is indistinguishable from a
- * record that has none, so the miss is silent. Matching type as well as labelId
- * would carry that same risk forward for a third spelling while excluding
- * nothing: no other field in the corpus uses this labelId. See
- * `dev/probe-batch-field.ts`.
- *
- * Reads only the ROOT array. `fields` also appears on persons, names, facts and
- * places, where it carries `PR_AGE` / `Role` and never a batch.
+ * (#1592). Why it matches on `labelId` alone and reads the root only:
+ * `rootFieldText`.
  */
 function extractBatchNumber(
   gedcomx: FSGedcomx | undefined,
 ): string | undefined {
-  for (const field of gedcomx?.fields ?? []) {
-    for (const value of field.values ?? []) {
-      if (value.labelId === "FS_UDE_BATCH_NBR" && value.text) return value.text;
-    }
-  }
-  return undefined;
+  return rootFieldText(gedcomx, "FS_UDE_BATCH_NBR");
 }
 
 /**
@@ -1743,7 +1722,10 @@ export async function recordSearchTool(
     answer = withKeyBeforeResults(answer, "planItemIdIgnored", PLAN_ITEM_WITHOUT_PROJECT_NOTE);
   }
 
-  return answer;
+  // Issue #4815: a row the project already cites carries `inProject: "<src id>"`.
+  // Last, on copies, so neither the staged sidecar nor the ranker sees it.
+  // Best-effort: a failed read marks nothing.
+  return await markSearchResultsInProject(input.projectPath, answer);
 }
 
 /** `out` with `key` inserted immediately before `results`, every other key in
@@ -1803,7 +1785,8 @@ export const recordSearchToolSchema = {
     "all, and the WRONG county returned a total within about a tenth of a " +
     "percent of the right one. Read a county-level total as saying almost " +
     "nothing about whether the records are in that county. Whether an `*Exact` " +
-    "place still descends to CHILD localities is NOT established.",
+    "place still descends to CHILD localities is NOT established. " +
+    "A result with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of searching for or extracting it again.",
   // The `*Exact` descriptions below state only what is specific to each
   // parameter; the rule they share lives in the tool-level description above and
   // is deliberately not repeated per parameter. They cover the effect on the

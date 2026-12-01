@@ -144,7 +144,7 @@ describe('the reviewer and the leads', () => {
     // A LOW verdict needs the anchor, to stay with the engine's lowOverturnRisk
     // (question-state.ts:596). Reading an unanchored low as a verdict would put
     // "Unlikely to change the answer." beside a Next of "Plan the searches."
-    // Null here means the caller shows the justification, so no text is lost.
+    // Null here means the assess card shows the justification; the case file shows nothing.
     expect(overturnRisk('Wrapped up at the researcher request. Overturn risk: low, nothing left.')).toBeNull()
 
     // The trap still rejects: `low` is not on a word boundary, and `high` does

@@ -10,7 +10,7 @@ import {
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
 import { readStagedResults, stageSearchResults } from "../utils/results-staging.js";
-import { recordIndexFields } from "../utils/record-index-fields.js";
+import { recordIndexFields, rootFieldText } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
 import { extractImageContextQuery } from "../utils/fs-image-fetch.js";
@@ -24,7 +24,9 @@ import type {
   StagedRecordReadElement,
 } from "../types/record-read.js";
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
+import { markRecordReadInProject } from "../utils/in-project.js";
 import { rejectedTokenMessage } from "../auth/config.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 const RECAPI_BASE =
   "https://sg30p0.familysearch.org/service/cds/recapi/records/persona";
@@ -53,6 +55,11 @@ export const recordReadSchema = {
     "`imageArk` field (a 3:1:/3:2: document-image ARK) for use with " +
     "image_read or image_transcribe — do not construct an image ARK from " +
     "the record ARK. " +
+    "A record with no `imageArk` may instead carry `imageGroupNumber`, the " +
+    "film its page is on (pass it to image_search; the page within it is not " +
+    "known, so it is a browse), and/or `externalImageUrl`, the page on another " +
+    "site, which no image tool can read: give it to the researcher to open or " +
+    "save. Both are absent when `imageArk` is present. " +
     "A top-level `birthRanges` maps a persona id to the birth years its " +
     "stated age implies (\"Bet 1838 and 1839\"): the record's event year less " +
     "the age, less one, to the event year less the age. FamilySearch's bare " +
@@ -71,6 +78,7 @@ export const recordReadSchema = {
     "(`staged.resultsRef`) for research_log_append and extraction_append; no " +
     "read returns it uncompacted. Pass the answer as merge_warnings' " +
     "`candidateGedcomx` as it is. " +
+    "A record with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of extracting it again. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -127,7 +135,9 @@ export async function recordReadMcpTool(
   input: RecordReadInput,
   principal: Principal,
 ): Promise<CompactRecordReadAnswer | RecordReadResult> {
-  return compactRecordReadAnswer(await recordReadTool(input, principal), input.recordId);
+  // Issue #4815: marked after staging, so no sidecar carries it.
+  const marked = await markRecordReadInProject(input.projectPath, await recordReadTool(input, principal), input.recordId);
+  return compactRecordReadAnswer(marked, input.recordId);
 }
 
 
@@ -215,10 +225,17 @@ export async function recordReadTool(
   // Off the RAW body's index fields, which carry the age `toSimplified` drops.
   const indexFields = recordIndexFields(body);
   const birthRanges = birthRangesFor(simplified, indexFields);
+  // Only without a page image, and only here on the live read (never staged,
+  // so never on a sidecar read): with `imageArk` the page itself is readable,
+  // and a film number beside it invites a browse of the whole film.
+  const imageGroupNumber = imageArk ? undefined : rootFieldText(body, "FS_DIGITAL_FILM_NBR");
+  const externalImageUrl = imageArk ? undefined : extractExternalImageUrl(simplified);
   const withImageArk: RecordReadResult = {
     ...simplified,
     ...(imageArk ? { imageArk } : {}),
     ...(viewerUrl ? { viewerUrl } : {}),
+    ...(imageGroupNumber ? { imageGroupNumber } : {}),
+    ...(externalImageUrl ? { externalImageUrl } : {}),
     ...(birthRanges ? { birthRanges } : {}),
   };
 
@@ -332,6 +349,29 @@ export function extractImageArk(
   return undefined;
 }
 
+// The url of the first `DigitalArtifact*` source hosted off familysearch.org:
+// the record's page image on another site (a Church History Database page for
+// the Utah pioneer overland records, feedback #4619). No image tool can fetch
+// it; it is for the researcher to open. Unlike extractImageArk, `resource_type`
+// is REQUIRED here: this runs on a live read only, where every source carries
+// it, and it keeps the Person/Record/Collection urls out.
+export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefined {
+  for (const sd of doc.sources ?? []) {
+    if (!sd.url || !sd.resource_type?.startsWith("DigitalArtifact")) continue;
+    let parsed: URL;
+    try {
+      parsed = new URL(sd.url);
+    } catch {
+      continue;
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") continue;
+    const host = parsed.hostname.toLowerCase();
+    if (host === "familysearch.org" || host.endsWith(".familysearch.org")) continue;
+    return sd.url;
+  }
+  return undefined;
+}
+
 // Resolve one record's gedcomx from a staged/finalized search sidecar by id,
 // returning it as-is. The staged search result already carries standardized
 // places from the search stage; this path does not re-standardize (and a live
@@ -373,7 +413,7 @@ async function readFromSidecar(
     (r) => typeof r?.recordId === "string" && arkToBareId(r.recordId) === wanted,
   );
   if (!match || !match.gedcomx) {
-    throw new Error(
+    throw new RoutineAnswer(
       `record '${recordId}' was not found in staged results '${resultsRef}'. ` +
         "Do a live read (omit `resultsRef`) instead, or verify the ref/id.",
     );
