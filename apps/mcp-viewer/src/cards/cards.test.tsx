@@ -523,6 +523,144 @@ describe('the link card', () => {
   })
 })
 
+describe('the assess card', () => {
+  const labels = (c: HTMLElement) => [...c.querySelectorAll('dt')].map((dt) => dt.textContent)
+  /** Clone FLYNN and put a stop on q_002, whose plan is completed. */
+  const withStop = (stop: Record<string, unknown>) => {
+    const doc = FLYNN_DOC()
+    const q = doc.research!.questions!.find((x) => x.id === 'q_002')!
+    q.search_stop = { ...q.search_stop, ...stop } as typeof q.search_stop
+    return doc
+  }
+
+  it('declared: the stop in words and its criteria, first three then a count', () => {
+    const card = drawn(FLYNN_DOC(), { show: 'assess', questionId: 'q_002' })
+    expect(card.title).toBe('Checking the search is exhaustive')
+    expect(card.text).toContain('Declared exhaustive: the question is answered')
+    // FLYNN's stop_criteria keys are in schema order (93 of 96 committed
+    // documents are); COMPOUND's are alphabetical. Both must read alike.
+    const shown = [...card.container.querySelectorAll('.stop-criteria li strong')].map((e) => e.textContent)
+    expect(shown).toEqual(['Could anything change the answer', 'Conflicts', 'Fits the goal'])
+    expect(card.text).toContain('4 more in the case file.')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('the criteria are in schema order, not the order the agent serialized them', () => {
+    // COMPOUND's stop_criteria keys are alphabetical, so raw Object.entries order
+    // would lead with Conflicts. FLYNN's are schema order. Both must read alike.
+    const card = drawn(COMPOUND_DOC(), { show: 'assess' })
+    const shown = [...card.container.querySelectorAll('.stop-criteria li strong')].map((e) => e.textContent)
+    // Doubt first: all seven keys are schema-required, so in schema order the
+    // two that carry a reason to doubt the stop would never survive the cap.
+    expect(shown).toEqual(['Could anything change the answer', 'Conflicts', 'Fits the goal'])
+  })
+
+  it('declined with a high risk: the emphasis and the text', () => {
+    const card = drawn(withStop({ stopped_because: 'resources_spent', justification: 'Overturn risk: high - the 1870 census is unsearched.' }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('the choice is yours')
+    expect(card.text).toContain('Could change the answer:')
+    expect(card.text).toContain('the 1870 census is unsearched')
+  })
+
+  it('declined with a low risk keeps its reasoning, not just the one sentence', () => {
+    const card = drawn(withStop({ stopped_because: 'resources_spent', justification: 'Overturn risk: low - exactly five baptism records, a complete enumeration.' }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('Unlikely to change the answer.')
+    expect(card.text).toContain('exactly five baptism records, a complete enumeration')
+  })
+
+  it('an unanchored low is not claimed as a verdict, but its text still shows', () => {
+    const j = 'Wrapped up at the researcher request. Overturn risk: low, the parish register is a complete enumeration.'
+    const card = drawn(withStop({ stopped_because: 'resources_spent', justification: j }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).not.toContain('Unlikely to change the answer')
+    expect(card.text).toContain('the parish register is a complete enumeration')
+  })
+
+  it('declined with no recorded risk shows the justification itself', () => {
+    const card = drawn(withStop({ stopped_because: 'resources_spent', justification: 'Wrapped up at the researcher request with two items unrun.' }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('Wrapped up at the researcher request')
+    expect(card.text).not.toContain('Could change the answer')
+    expect(card.text).not.toContain('Unlikely to change the answer')
+  })
+
+  it('blocked by a conflict reads as its own verdict, never as the declined choice', () => {
+    const card = drawn(withStop({ stopped_because: 'blocked_by_conflict', justification: 'Two records name different fathers.' }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('a conflict blocks a confident answer')
+    expect(card.text).not.toContain('the choice is yours')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('a conflict-blocked stop shows its justification, never the decline wording', () => {
+    const card = drawn(
+      withStop({ stopped_because: 'blocked_by_conflict', justification: 'Overturn risk: high - two records name different fathers.' }),
+      { show: 'assess', questionId: 'q_002' }
+    )
+    expect(card.text).toContain('two records name different fathers')
+    expect(card.text).not.toContain('Could change the answer')
+  })
+
+  it('no stop yet: the active plan open searches, not every plan', () => {
+    const card = drawn(FLYNN_DOC(), { show: 'assess', questionId: 'q_001' })
+    expect(card.text).toContain('Not yet exhaustive')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('a stop and open searches together show both', () => {
+    const doc = withStop({ stopped_because: 'resources_spent', justification: 'Wrapped up.' })
+    const plans = doc.research!.plans!
+    const active = plans.find((p) => p.id === 'pl_001')!
+    active.status = 'active'
+    active.items[0].status = 'planned'
+    const card = drawn(doc, { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('the choice is yours')
+    expect(card.text).toContain('Searching more: 1 planned search open.')
+  })
+
+  it('not reached: names the first three leads and counts the rest', () => {
+    const lead = (n: number) => ({
+      kind: n === 1 ? 'paywalled' : 'nil_search',
+      description: `Lead number ${n} description.`,
+      log_entry_id: null,
+      wiki_title: n === 1 ? 'Schuylkill County' : null
+    })
+    const doc = withStop({
+      stopped_because: 'question_answered',
+      not_reached: [1, 2, 3, 4, 5].map(lead)
+    })
+    const card = drawn(doc, { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('Lead number 1 description.')
+    expect(card.text).toContain('Lead number 3 description.')
+    expect(card.text).not.toContain('Lead number 4 description.')
+    expect(card.text).toContain('2 more in the case file.')
+    // the kind, the wiki title and the "Needs you" tag all ride along
+    expect(card.text).toContain('Behind a paywall')
+    expect(card.text).toContain('Needs you')
+    expect(card.text).toContain('FamilySearch Wiki: Schuylkill County')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('a superseded plan contributes nothing: its item shows nowhere', () => {
+    const doc = FLYNN_DOC()
+    const plans = doc.research!.plans!
+    const active = plans.find((p) => p.id === 'pl_002')!
+    plans.push({
+      ...active, id: 'pl_099', status: 'superseded',
+      items: [{ ...active.items[0], id: 'pli_099', status: 'planned', repository: 'Nowhere Archive', rationale: 'A retired rationale that must not appear.' }]
+    })
+    const card = drawn(doc, { show: 'assess', questionId: 'q_001' })
+    expect(card.text).not.toContain('Nowhere Archive')
+    expect(card.text).not.toContain('A retired rationale that must not appear')
+    // the count must not include it either: pl_002 alone has 1 open item
+    expect(card.text).toContain('Not yet exhaustive: 1 planned search open.')
+    expect(card.text).not.toContain('2 planned searches')
+  })
+
+  it('with no question at all, says so instead of drawing a bare title', () => {
+    const card = drawn({ research: {}, derived: { folderName: 'stub' } }, { show: 'assess' })
+    expect(card.title).toBe('No question to check yet')
+    expect(labels(card.container)).toEqual(['The search'])
+  })
+})
+
 describe('the hypothesis card', () => {
   const rows = (container: HTMLElement) => [...container.querySelectorAll('.people li')].map((li) => li.textContent)
 

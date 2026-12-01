@@ -3,8 +3,8 @@
 **Status:** Adopted. M0 is closed: every row of `docs/mcp-app-host-probe.md`'s record has
 an answer (2026-11-08). The fold's done-when was met on 2026-11-13 (see "The fold"). M1's
 cards and M3's case file are built and on main. Still to do: a live research run on the
-deployed server that draws the step cards; M2's step cards other than the link and question cards (plan,
-conflict and assess: issues #4858, #4859 and #4861; the hypothesis card, #4860, is built); and M3's demo script and recording. The
+deployed server that draws the step cards; M2's step cards other than the link and question cards (plan
+and conflict: issues #4858 and #4859; the hypothesis and assess cards, #4860 and #4861, are built); and M3's demo script and recording. The
 router lines are in `skills/research/SKILL.md`.
 **Owner:** the MCP App session, full-time. A second session, remote-server, owns the
 door, sign-in, `project_list` and the self-hosted stack. The lead merges.
@@ -423,9 +423,19 @@ from it, and an unannotated tool defaults to "not read-only".
   - **Link strength** is the stored `confidence` in words, per person, never per
     source.
   - **Leads:** each `not_reached` entry's kind (labelled), its `description` under
-    the prose rule, and its `wiki_title` when present. The overturn risk shows only
-    when `search_stop.justification` opens with `Overturn risk:`, and reads "could
-    change the answer" only when that says high.
+    the prose rule, and its `wiki_title` when present. A **high** overturn risk
+    shows wherever `search_stop.justification` carries `Overturn risk: high`, not
+    only at the start, with anything before the marker shown above it. A **low**
+    one must still open the justification, and now shows its own text after
+    "Unlikely to change the answer." (Changed 2026-11-30: the rule read "opens
+    with" for both. 4 committed stops record the marker after an opening
+    sentence, and since the justification reaches the page only through
+    `overturnRisk`, an anchored read showed those four nothing at all — 4,099
+    characters. A low verdict keeps the anchor to stay with the engine's
+    `lowOverturnRisk`, `packages/engine/mcp-server/src/utils/question-state.ts`,
+    which is anchored and decides routing; an unanchored low falls through to the
+    justification on the card, though the case file still shows nothing for it. The low-text branch recovers a
+    further 3,874 characters across 4 anchored-low stops.)
   - **What the conclusion changed:** `derived`'s tree changes, kept only where they
     touch a person linked by person-evidence to one of the proof's supporting
     assertions. With no starting tree, the line is omitted.
