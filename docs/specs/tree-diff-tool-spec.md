@@ -68,7 +68,8 @@ session?"
 2. **Relationships key on their ENDPOINTS AND SUBTYPE, never on `id`.** A
    `ParentChild` carries `parent`/`child` (directional); a `Couple` carries
    `person1`/`person2` (unordered — sorted before keying). Some seeded trees point
-   a relationship at a `PID-TODO` placeholder the agent re-points during the run
+   a relationship at a placeholder subject id (`I1`; older fixtures used
+   `PID-TODO`) the agent re-points during the run
    while keeping the same `id`; an id key would read that genuinely re-pointed
    relationship as unchanged. Shared with the merge tool via `relationshipKey`.
 

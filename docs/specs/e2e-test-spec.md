@@ -155,7 +155,10 @@ A pre-populated `research.json` per `research-schema-spec.md`. At
 minimum:
 
 - `project.id`, `project.objective` (set to the researcher question),
-  `project.subject_person_ids`, `project.created`, `project.updated`
+  `project.subject_person_ids`, `project.created`, `project.updated`.
+  On a PID-less fixture `subject_person_ids` names the subject's tree id
+  (`I1`), never the `PID-TODO` marker `source_pid` keeps for provenance:
+  `lint_fixture` refuses any entry containing `TODO`, in any case.
 - `project.status` = `active` (the `project_status` enum is
   `active` / `paused` / `completed` — there is no `in_progress`)
 - `researcher_profile.experience_level`, `researcher_profile.subscriptions`,

@@ -16,8 +16,9 @@
 //   - Persons key on `id`.
 //   - Relationships key on their ENDPOINTS AND SUBTYPE, never on `id`: a
 //     ParentChild carries `parent`/`child`, a Couple carries `person1`/`person2`
-//     (unordered). Some seeded trees point a relationship at a PID-TODO
-//     placeholder the agent re-points during the run, so an `id` key would read a
+//     (unordered). Some seeded trees point a relationship at a placeholder
+//     subject id (`I1`; older fixtures used `PID-TODO`) the agent re-points during
+//     the run, so an `id` key would read a
 //     genuinely re-pointed relationship as unchanged. Shared with the merge tool
 //     via `relationshipKey`. The subtype is part of the key because a Step and a
 //     Biological parent on one pair are two relationships: without it the two

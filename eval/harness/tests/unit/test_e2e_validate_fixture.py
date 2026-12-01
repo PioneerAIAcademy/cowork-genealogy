@@ -1286,3 +1286,92 @@ def test_other_identities_may_use_the_edge_check_alone(tmp_path, identity):
     _hint_fixture(tmp_path, identity, _avoid(relation="father", wrong_candidate={"name": "Robert Smith"}))
     _, errors = lint_fixture(tmp_path)
     assert not any("identity" in e for e in errors)
+
+
+# --- a placeholder subject id (issue #4910) ---------------------------
+#
+# Production's subject is a real FamilySearch id or nothing, so a subject id
+# holding "TODO" only ever came from a fixture, and a run reading one refused to
+# start in 1 of 5 committed cruz-corona runs. The cases run against a copy of the
+# real cruz-corona-ancestry fixture, so every other gate sees committed data.
+
+_CRUZ = vf.DEFAULT_FIXTURES_ROOT / "cruz-corona-ancestry"
+
+
+def _cruz_with_subject(tmp_path, subject_ids):
+    """A copy of cruz-corona-ancestry whose starting research names `subject_ids`."""
+    import shutil
+
+    dest = tmp_path / _CRUZ.name
+    shutil.copytree(_CRUZ, dest)
+    research_path = dest / "starting-research.json"
+    research = json.loads(research_path.read_text(encoding="utf-8"))
+    research["project"]["subject_person_ids"] = subject_ids
+    research_path.write_text(json.dumps(research, ensure_ascii=False), encoding="utf-8")
+    return dest
+
+
+@pytest.mark.parametrize(
+    ("subject_ids", "named"),
+    [
+        (["PID-TODO"], ["PID-TODO"]),
+        (["pid-todo"], ["pid-todo"]),
+        (["I1", "PID-TODO"], ["PID-TODO"]),
+        (["Pid-ToDo"], ["Pid-ToDo"]),
+        (["PID-TODO", "todo"], ["PID-TODO", "todo"]),
+    ],
+    ids=["planted-back", "lowercase", "second-entry", "mixed-case", "two-entries"],
+)
+def test_lint_fixture_refuses_a_todo_subject(tmp_path, subject_ids, named):
+    _, errors = lint_fixture(_cruz_with_subject(tmp_path, subject_ids))
+    assert len(errors) == len(named), errors
+    for error, sid in zip(errors, named):
+        assert f"names {sid!r}" in error
+        assert "--subject-id" in error
+
+
+@pytest.mark.parametrize("subject_ids", [["I1"], ["LKFW-9XH"], ["I1", "LKFW-9XH"], []])
+def test_lint_fixture_accepts_a_real_subject(tmp_path, subject_ids):
+    # Hard errors only: cruz-corona carries one advisory name-overlap suspect.
+    _, errors = lint_fixture(_cruz_with_subject(tmp_path, subject_ids))
+    assert errors == []
+
+
+@pytest.mark.parametrize(
+    "research",
+    [
+        {},
+        {"project": None},
+        {"project": "rp_x"},
+        {"project": {"subject_person_ids": None}},
+        {"project": {"subject_person_ids": "PID-TODO"}},
+        {"project": {"subject_person_ids": [7, None, {"id": "I1"}]}},
+        [],
+    ],
+    ids=["no-project", "null-project", "string-project", "null-ids", "string-ids", "odd-entries", "not-a-dict"],
+)
+def test_placeholder_subject_check_never_raises_on_a_malformed_shape(research):
+    # The schema check reports the shape; this check only has to survive it.
+    assert vf.placeholder_subject_errors(research) == []
+
+
+def test_a_malformed_subject_list_is_reported_by_the_schema_not_this_check(tmp_path):
+    # A bare string, not a list: the schema rejects it, and nothing raises.
+    _, errors = lint_fixture(_cruz_with_subject(tmp_path, "PID-TODO"))
+    assert errors and all("starting-research.json" in e for e in errors)
+    assert not any("--subject-id" in e for e in errors)
+
+
+def test_cli_exits_2_on_a_todo_subject(tmp_path):
+    import subprocess
+    import sys
+
+    fixture = _cruz_with_subject(tmp_path, ["PID-TODO"])
+    proc = subprocess.run(
+        [sys.executable, "-m", "e2e.validate_fixture", str(fixture)],
+        cwd=Path(vf.__file__).resolve().parents[1],
+        capture_output=True,
+        encoding="utf-8",
+    )
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "ERROR  [cruz-corona-ancestry] starting-research.json: project.subject_person_ids names 'PID-TODO'" in proc.stderr

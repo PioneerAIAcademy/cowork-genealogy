@@ -2,7 +2,7 @@
   "project": {
     "id": "rp_cruz_corona_ancestry",
     "objective": "Who were the parents of Mauro Cruz Corona, born about 1910 in or near Nueva Italia, Michoacán, Mexico?",
-    "subject_person_ids": ["PID-TODO"],
+    "subject_person_ids": ["I1"],
     "status": "active",
     "created": "2026-06-19",
     "updated": "2026-06-19"

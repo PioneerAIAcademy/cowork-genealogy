@@ -7,7 +7,7 @@
       "details": {
         "subject_person": {
           "name": "Victor Spénard",
-          "pid": "PID-TODO"
+          "pid": "I1"
         },
         "relation": "father",
         "target_person": {
@@ -28,7 +28,7 @@
       "details": {
         "subject_person": {
           "name": "Victor Spénard",
-          "pid": "PID-TODO"
+          "pid": "I1"
         },
         "relation": "mother",
         "target_person": {
@@ -48,8 +48,7 @@
       "description": "Bonus (not required — recoverable only from Maximin's 1819 Drouin baptism image, which is not name-indexed or full-text searchable on FamilySearch): Victor Spénard's paternal grandfather (Maximin Spénard's father) was Jean Baptiste Spénard.",
       "details": {
         "subject_person": {
-          "name": "Maximin Spénard",
-          "pid": "PID-TODO"
+          "name": "Maximin Spénard"
         },
         "relation": "father",
         "target_person": {
@@ -68,8 +67,7 @@
       "description": "Bonus (not required — same 1819 Drouin baptism, not indexed/searchable on FamilySearch): Victor Spénard's paternal grandmother (Maximin Spénard's mother) was Geneviève Payan, also known as St-Onge.",
       "details": {
         "subject_person": {
-          "name": "Maximin Spénard",
-          "pid": "PID-TODO"
+          "name": "Maximin Spénard"
         },
         "relation": "mother",
         "target_person": {
