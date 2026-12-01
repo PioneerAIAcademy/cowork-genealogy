@@ -202,8 +202,7 @@ describe("Input validation", () => {
         (e: Error) => e,
       );
       expect(err?.message).toContain("has no record persona at");
-      // The `p_…` warning is about the results sidecar's record personas.
-      expect(/p_… persona id/.test(err?.message ?? "")).toBe(true);
+      expect(err?.message).not.toContain("sidecar");
       // The record-persona side has no existence check.
       expect(mockFetch).toHaveBeenCalledTimes(1);
     },
@@ -241,7 +240,7 @@ describe.each([
     [200, "found"],
     [204, "living"],
     [403, "restricted"],
-  ])("a person the tree answers %i for exists: zero matches with a note", async (status) => {
+  ])("a person the tree answers %i for exists: zero matches and no error", async (status) => {
     mockJson(NOT_FOUND_BODY);
     mockTreeStatus(status);
     const r = await fn({ id: "KHZQ-SJY" }, LOCAL);
@@ -249,8 +248,7 @@ describe.each([
     expect(r.returned).toBe(0);
     expect(r.matches).toEqual([]);
     expect(r.queryArk).toBe("ark:/61903/4:1:KHZQ-SJY");
-    expect(r.note).toMatch(/no match data for this person/);
-    expect(r.note).toMatch(/not an error/);
+    expect(r).not.toHaveProperty("note");
     const [url, init] = mockFetch.mock.calls[1];
     expect(String(url)).toBe("https://api.familysearch.org/platform/tree/persons/KHZQ-SJY");
     expect(init.redirect).toBe("manual");
@@ -281,8 +279,6 @@ describe.each([
     );
     expect(err?.message).toContain("FamilySearch has no tree person at ark:/61903/4:1:ZZZZ-ZZZ");
     expect(err?.message).toContain('NOT "no matches found"');
-    // The `p_…` warning belongs to record personas only.
-    expect(/p_… persona id/.test(err?.message ?? "")).toBe(false);
   });
 
   it("gives the sign-in message on 401", async () => {
@@ -315,7 +311,7 @@ describe.each([
     mockJson(EMPTY_BODY);
     const r = await fn({ id: "KHZQ-SJY" }, LOCAL);
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(r.note).toBeUndefined();
+    expect(r).not.toHaveProperty("note");
   });
 });
 

@@ -33,10 +33,6 @@ export interface MatchByIdResult {
   title: string;
   updated: string;
   matches: MatchByIdMatch[];
-  /** Set only on a tree-person answer with zero matches because FamilySearch
-   *  holds no match data for a person who exists. Absent on every ordinary
-   *  result, so a caller that never reads it is unaffected. */
-  note?: string;
 }
 
 export interface MatchApiMatchInfo {

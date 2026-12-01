@@ -118,8 +118,7 @@ export interface PlaceSearchToolResponse {
   // response comes from one query. Must stay OPTIONAL: mcp-fixture-shape.test.ts
   // fails a new required field across the eval/fixtures/mcp files.
   matchType?: "exact" | "fuzzy";
-  // `place_search` only: the standard_place the writers store for the query
-  // text on a fact that cites no record, or null, and why. Optional for the
-  // same reason.
-  verdict?: { standardPlace: string | null; reason: string };
+  // `place_search` only: the standard place for the query text, or null with
+  // the reason. Optional for the same reason.
+  verdict?: { standardPlace: string | null; reason?: string };
 }

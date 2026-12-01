@@ -116,14 +116,13 @@ identifiers, relevance score, and short `name` are not exposed.
     "time. Takes the same input as place_search (a place name plus an optional " +
     "higher-level place as context). Where place_search returns the matching " +
     "place(s), place_search_all additionally expands each match to all of its " +
-    "historical representations — useful when boundaries or parent " +
-    "jurisdictions changed across the time period you're researching. Each " +
+    "historical representations. Each " +
     "result includes the standardized place name (standardPlace), place type, " +
     "date range, coordinates, a FamilySearch link, and (when available) a " +
     "Wikipedia link. " +
     'matchType is "exact" when the exact-name query produced these results, or ' +
     '"fuzzy" when the place you named had no exact match and these are ' +
-    "sounds-alike corrections; confirm a fuzzy one before using it. A result " +
+    "sounds-alike corrections. A result " +
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +

@@ -331,33 +331,20 @@ export async function placeSearchTool(
     input.placeName,
     input.contextName
   );
-  // What the writers store for the query text on a fact with none supplied that
-  // cites no record (place-verdict.ts), read as tree_edit reads a fact's place:
-  // `contextName` stands where the fact's other places stand, the context a
-  // bare one-part place is resolved against.
+  // The standard place for the query text (place-verdict.ts). `contextName`
+  // stands where a fact's other places stand, the context a bare one-part
+  // place is resolved against.
   const context = input.contextName ? [input.contextName] : [];
   const answer = await placeAnswer(input.placeName, [], () =>
     resolveStandardPlace(input.placeName, { contextPlaces: context }),
   );
-  const on =
-    "on a fact that cites no record and has no standard_place supplied, " +
-    (input.contextName ? `whose other places include '${input.contextName}'` : "with no other places");
   return {
     results: results.map(simplifyPlaceResult),
     matchType,
     verdict:
       answer.standardPlace !== null
-        ? {
-            standardPlace: answer.standardPlace,
-            reason:
-              `the writers store this standard_place for this place text ${on}. A supplied ` +
-              "standard_place is kept instead when it is a FamilySearch standard place, as each result is, and some " +
-              "part of the place text names it",
-          }
-        : {
-            standardPlace: null,
-            reason: `the writers store no standard_place for this place text ${on}: ${answer.reason}`,
-          },
+        ? { standardPlace: answer.standardPlace }
+        : { standardPlace: null, reason: answer.reason },
   };
 }
 
@@ -427,13 +414,11 @@ export const placeSearchToolSchema = {
     "coordinates, a FamilySearch link, and (when available) a Wikipedia link. " +
     'matchType is "exact" when the exact-name query produced these results, or ' +
     '"fuzzy" when the place you named had no exact match and these are ' +
-    "sounds-alike corrections; confirm a fuzzy one before using it. A result " +
+    "sounds-alike corrections. A result " +
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +
-    "matchedName, the search matched another part of your text, not the place. " +
-    "Use place_search_all instead when you need every historical jurisdiction a " +
-    "place has belonged to over time.",
+    "matchedName, the search matched another part of your text, not the place.",
   inputSchema: {
     type: "object",
     properties: {
@@ -464,13 +449,12 @@ export const placeSearchAllToolSchema = {
     "Takes the same input as place_search (a place name plus an optional " +
     "higher-level place as context). Where place_search returns the matching " +
     "place(s), place_search_all additionally expands each match to all of its " +
-    "historical representations — useful when boundaries or parent jurisdictions " +
-    "changed across the time period you're researching. Each result includes the " +
+    "historical representations. Each result includes the " +
     "standardized place name (standardPlace), place type, date range, coordinates, a " +
     "FamilySearch link, and (when available) a Wikipedia link. " +
     'matchType is "exact" when the exact-name query produced these results, or ' +
     '"fuzzy" when the place you named had no exact match and these are ' +
-    "sounds-alike corrections; confirm a fuzzy one before using it. A result " +
+    "sounds-alike corrections. A result " +
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +

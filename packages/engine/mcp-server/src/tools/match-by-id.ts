@@ -146,8 +146,7 @@ async function matchById(
     throw new Error(
       `FamilySearch has no ${humanId(cfg)} at ${queryArk}. The id is well-formed ` +
         `but names nothing, so this is NOT "no matches found" — re-check the id ` +
-        `you passed. For a record persona use the recordId/ARK from the search ` +
-        `result or record_read, never the results sidecar's internal p_… persona id.`,
+        `you passed.`,
     );
   }
 
@@ -164,10 +163,6 @@ async function matchById(
     matches,
   };
 }
-
-const NO_MATCH_DATA_NOTE =
-  "FamilySearch has no match data for this person, so there are no record " +
-  "hints to review. The person exists; this is not an error.";
 
 // One GET on the tree-persons endpoint, status code only, to learn whether a
 // person the match service could not resolve exists. NOT `person_read`: that
@@ -228,7 +223,6 @@ async function resolveTreePersonNotFound(
         title: body.title ?? `Matches for ${queryArk}`,
         updated: body.updated ?? "",
         matches: [],
-        note: NO_MATCH_DATA_NOTE,
       };
     case "merged": {
       const survivor = extractPersonId(response.headers.get("location") ?? "");
@@ -515,7 +509,6 @@ export const personPersonMatchesSchema = {
   name: "person_person_matches",
   description:
     "Return possible-duplicate tree-person matches for a tree person. " +
-    "Useful for finding tree merge candidates. " +
     "Input: a tree personId or 4:1: ARK. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: INPUT_SCHEMA,

@@ -462,49 +462,20 @@ export function mergeFilmNotes(notes: readonly CatalogFilmNote[]): CatalogFilmNo
 /** Characters of a value as the server sends it, compact. */
 const chars = (v: unknown): number => JSON.stringify(v).length;
 
-/** The one line a cut-short hit carries: how many entries are listed and the way
- *  back. `hydrateFor` is the `hydrate` value that reaches this hit, given only
- *  when it is fewer than the hydrate the call used. `hydrate` is a prefix count
- *  over the hits that carry an `id`, so a smaller value un-hydrates the hits below
- *  that position and leaves this one more room, while at hydrate 1, or for a hit
- *  already at the last position hydrated, "fewer" is no remedy. A search with
- *  keywords that name the item hydrates it nearly alone, so that way is always
- *  offered. Names no input the tool does not have, and not the Catalog's item
- *  record, which answers 401 without a sign-in token, so neither an agent nor a
- *  person can open it. */
-export function filmNotesHint(listed: number, total: number, hydrateFor?: number): string {
-  const way =
-    hydrateFor === undefined
-      ? "search with keywords that name this item"
-      : `call again with hydrate: ${hydrateFor}, or search with keywords that name this item`;
-  return (
-    `${listed} of ${total} film-note entries are listed, to keep this answer under the size limit. ` +
-    `For the rest, ${way}.`
-  );
-}
-
-/** The one line an answer carries when hits were left off its end. */
-function hitsOmittedHint(omitted: number): string {
-  return (
-    `${omitted} more ${omitted === 1 ? "hit was" : "hits were"} left off the end, to keep this answer ` +
-    "under the size limit. Ask with a smaller count, or a narrower query."
-  );
-}
-
 /**
  * Fit the film notes into the answer budget. They are what make an answer big
  * (a hydrated item can carry thousands), so they are the only thing cut here, and
  * the cut is a list: a hit that does not fit lists the entries that do, in the
- * order the item has them, says how many it has in `filmNotesTotal`, and carries
- * `filmNotesHint`. An entry that does not fit what is left of the hit's room is
+ * order the item has them, and says how many it has in `filmNotesTotal`. An entry
+ * that does not fit what is left of the hit's room is
  * skipped and the ones after it are still listed, so one large entry does not end
  * the list while room stays; the first entry of every reel is tried before any
  * reel's later ones, so no reel loses its numbers while another keeps more text.
- * Neither field is present on a hit that lists everything. No hit is dropped
+ * `filmNotesTotal` is absent on a hit that lists everything. No hit is dropped
  * here, nothing is cut mid-entry, and the serialized answer is never truncated.
  *
  * Every hit with film notes has a FLOOR, the least it can cost: its whole list
- * when that is no more than its cheapest cut (one entry and the two fields a cut
+ * when that is no more than its cheapest cut (one entry and the field a cut
  * adds), else that cheapest cut. All the floors are reserved first, so the answer
  * ends within `budget` whenever any allocation within it exists. What is left is
  * the SURPLUS, shared smallest demand first: with `m` hits left, a hit is offered
@@ -514,7 +485,7 @@ function hitsOmittedHint(omitted: number): string {
  * leave goes to the giant. When the floors alone do not fit, every hit is listed at
  * its floor, and the answer is as small as this tool will make it.
  *
- * Every character is counted exactly, the two fields a cut-short hit adds
+ * Every character is counted exactly, the field a cut-short hit adds
  * included. A hit is cut only when its whole list costs more than its offer, and
  * a cut stays within the offer, so a cut hit never costs as much as the whole
  * list.
@@ -535,13 +506,6 @@ export function fitFilmNotes(result: CatalogSearchResult, budget: number = ANSWE
     hits: result.hits.map((h) => (emptied.has(h) ? { ...h, filmNotes: [] } : h)),
   });
 
-  // `hydrate` is a prefix count over the hits that carry an item url, which are
-  // the hits that carry an `id`, so the value that reaches a hit is its position
-  // among them.
-  const position = new Map<CatalogHit, number>();
-  let withId = 0;
-  for (const h of result.hits) if (h.id !== undefined) position.set(h, ++withId);
-
   const plans = open.map((hit) => {
     const entries = hit.filmNotes as CatalogFilmNote[];
     const total = entries.length;
@@ -549,25 +513,13 @@ export function fitFilmNotes(result: CatalogSearchResult, budget: number = ANSWE
     // the brackets, which `base` already holds as `[]`.
     const costs = entries.map(chars);
     const need = costs.reduce((a, b) => a + b, 0) + total - 1;
-    const at = position.get(hit);
-    const hydrateFor = at !== undefined && at < result.hydrateRequested ? at : undefined;
-    // What the two fields a cut-short hit adds take, for `listed` entries. The
-    // hint's length moves only with the digits of `listed`.
-    const byDigits = new Map<number, number>();
-    const cap = (listed: number): number => {
-      const digits = String(listed).length;
-      let c = byDigits.get(digits);
-      if (c === undefined) {
-        c = chars({ filmNotesTotal: total, filmNotesHint: filmNotesHint(listed, total, hydrateFor) }) - 1;
-        byDigits.set(digits, c);
-      }
-      return c;
-    };
-    // A cut lists at least one entry and adds the two fields, so the cheapest cut of
+    // What the field a cut-short hit adds takes.
+    const cap = chars({ filmNotesTotal: total }) - 1;
+    // A cut lists at least one entry and adds the field, so the cheapest cut of
     // an item with one entry costs more than listing it: its floor is the entry.
-    const cheapestCut = costs.reduce((a, b) => Math.min(a, b)) + cap(1);
+    const cheapestCut = costs.reduce((a, b) => Math.min(a, b)) + cap;
     const floor = Math.min(need, cheapestCut);
-    return { hit, entries, costs, total, need, hydrateFor, cap, floor, demand: need - floor };
+    return { hit, entries, costs, total, need, cap, floor, demand: need - floor };
   });
 
   // What is left under the budget once the base and every floor are paid. None
@@ -595,7 +547,7 @@ export function fitFilmNotes(result: CatalogSearchResult, budget: number = ANSWE
     let content = 0;
     for (const k of [...firsts, ...laters]) {
       const next = content + (chosen.size > 0 ? 1 : 0) + p.costs[k];
-      if (next + p.cap(chosen.size + 1) <= room) {
+      if (next + p.cap <= room) {
         chosen.add(k);
         content = next;
       }
@@ -603,27 +555,25 @@ export function fitFilmNotes(result: CatalogSearchResult, budget: number = ANSWE
     const kept = p.entries.filter((_, k) => chosen.has(k));
     p.hit.filmNotes = kept;
     p.hit.filmNotesTotal = p.total;
-    p.hit.filmNotesHint = filmNotesHint(kept.length, p.total, p.hydrateFor);
-    return content + p.cap(kept.length) - p.floor;
+    return content + p.cap - p.floor;
   });
 }
 
-/** Leave the last `count` hits off `result`, and say so in the two fields. An
+/** Leave the last `count` hits off `result`, and say so in `hitsOmitted`. An
  *  answer shaped again adds to the count it already carries. */
 function leaveOff(result: CatalogSearchResult, count: number): void {
   const left = (result.hitsOmitted ?? 0) + count;
   result.hits.splice(result.hits.length - count);
   result.returned = result.hits.length;
   result.hitsOmitted = left;
-  result.hitsOmittedHint = hitsOmittedHint(left);
 }
 
 /**
  * Leave hits off the END of the list until the answer fits `budget`, or one hit
  * is left. Run on an answer whose film notes are fitted, what is left over the
  * budget is the hits themselves: at a large `count` even a hit with no detail
- * takes a few hundred characters. An answer that fits loses no hit. The two
- * fields count toward the budget, so they are in place before each measure.
+ * takes a few hundred characters. An answer that fits loses no hit. `hitsOmitted`
+ * counts toward the budget, so it is in place before each measure.
  */
 function leaveHitsOff(result: CatalogSearchResult, budget: number): void {
   while (result.hits.length > 1 && chars(result) > budget) leaveOff(result, 1);
@@ -1288,9 +1238,7 @@ export const catalogSearchSchema = {
     "finding aids — and return its top hits with their holdings detail. This " +
     "is a DIFFERENT index from collections_search, which covers indexed " +
     "record collections: a parish register that was filmed but never indexed " +
-    "is invisible there and present here. Use it to answer where the " +
-    "original records are held and whether they can be seen, and to get an " +
-    "imageGroupNumber for image_search or fulltext_search from a film note. " +
+    "is invisible there and present here. " +
     "A hit's id (e.g. 'koha:3308785') is its catalog entry number, for " +
     "citation. When the researcher pastes a Catalog link or names an entry " +
     "id, pass it as catalogId to open that one entry with all its detail. " +
@@ -1357,7 +1305,7 @@ export const catalogSearchSchema = {
         description:
           "The year you need a film for (e.g. 1836). Filters nothing: each hit whose film " +
           "notes cover that year gets `filmForYear`, with a `line` naming the register, " +
-          "the film and where it can be viewed. Relay that line word for word.",
+          "the film and where it can be viewed.",
       },
       hydrate: {
         type: "integer",
