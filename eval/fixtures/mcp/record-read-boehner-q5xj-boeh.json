@@ -1,0 +1,88 @@
+{
+  "tool": "record_read",
+  "description": "John Boehner's 1925 Iowa State Census entry (Boone County), the surname-free candidate ut_search_records_038 surfaces. Built only from the facts the search fixtures already give for Q5XJ-BOEH (record-search-buehner-surname-free-iowa-1925): no birth year or maiden name for Caroline, so reading it does not confirm the candidate.",
+  "args": {
+    "recordId": "~Q5XJ-BOEH"
+  },
+  "response": {
+    "persons": [
+      {
+        "id": "Q5XJ-BOEH",
+        "ark": "ark:/61903/1:1:Q5XJ-BOEH",
+        "gender": "Male",
+        "principal": true,
+        "names": [
+          {
+            "id": "N1",
+            "type": "BirthName",
+            "given": "John",
+            "surname": "Boehner"
+          }
+        ],
+        "facts": [
+          {
+            "type": "Birth",
+            "date": "1858",
+            "place": "Iowa, United States"
+          },
+          {
+            "type": "Census",
+            "date": "1925",
+            "place": "Boone County, Iowa, United States"
+          },
+          {
+            "type": "MaritalStatus",
+            "value": "Married"
+          }
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "title": "Iowa, State Census, 1925"
+          }
+        ]
+      },
+      {
+        "id": "P2",
+        "gender": "Female",
+        "names": [
+          {
+            "id": "N2",
+            "type": "BirthName",
+            "given": "Caroline",
+            "surname": "Boehner"
+          }
+        ],
+        "facts": [
+          {
+            "type": "Census",
+            "date": "1925",
+            "place": "Boone County, Iowa, United States"
+          }
+        ],
+        "sources": [
+          {
+            "id": "S1",
+            "title": "Iowa, State Census, 1925"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "id": "R1",
+        "type": "Couple",
+        "person1": "Q5XJ-BOEH",
+        "person2": "P2"
+      }
+    ],
+    "sources": [
+      {
+        "id": "S1",
+        "title": "Iowa, State Census, 1925",
+        "url": "https://www.familysearch.org/ark:/61903/1:1:Q5XJ-BOEH"
+      }
+    ],
+    "places": []
+  }
+}
