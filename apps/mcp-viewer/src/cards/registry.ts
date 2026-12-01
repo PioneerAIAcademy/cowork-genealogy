@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import { ConclusionCard } from './ConclusionCard'
+import { HypothesisCard } from './HypothesisCard'
 import { latestKind, type CardKind, type CardView } from './kit/view'
 import { LinkCard } from './LinkCard'
 import { SearchCard } from './SearchCard'
@@ -20,6 +21,7 @@ export const CARDS: Partial<Record<CardKind, ComponentType<CardProps>>> = {
   setup: SetupCard,
   search: SearchCard,
   link: LinkCard,
+  hypothesis: HypothesisCard,
   conclusion: ConclusionCard
 }
 

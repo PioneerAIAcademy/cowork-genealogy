@@ -414,6 +414,13 @@ describe("standardPlaceToRepId", () => {
     ]);
     expect(await standardPlaceToRepId("Springfield")).toBe("b");
   });
+
+  it("rethrows a Places API failure only under raiseFault (#4865)", async () => {
+    const outage = new Error("Places API error: 503");
+    mockSearchPlace.mockRejectedValue(outage);
+    expect(await standardPlaceToRepId("Outage Town 4865 rep")).toBeNull();
+    await expect(standardPlaceToRepId("Outage Town 4865 rep", {}, { raiseFault: true })).rejects.toBe(outage);
+  });
 });
 
 describe("standardPlaceToPlaceId", () => {
@@ -459,6 +466,14 @@ describe("resolveStandardPlaceToPlaceId", () => {
         "Franklin, Virginia, United States (Independent City)",
       ],
     });
+  });
+
+  it("carries a Places API failure as the unresolved fault, so a caller can tell it from no match (#4865)", async () => {
+    const outage = new Error("Places API error: 503");
+    mockSearchPlace.mockRejectedValue(outage);
+    expect(await resolveStandardPlaceToPlaceId("Outage Town 4865")).toEqual({ kind: "unresolved", fault: outage });
+    expect(await standardPlaceToPlaceId("Outage Town 4865")).toBeNull();
+    await expect(standardPlaceToPlaceId("Outage Town 4865", {}, { raiseFault: true })).rejects.toBe(outage);
   });
 
   it("reports unresolved when nothing carries a placeId", async () => {

@@ -4,7 +4,7 @@
     "skill": "locality-guide",
     "name": "Locality guide for Pennsylvania, late 1700s — Quaker meeting records",
     "type": "positive",
-    "description": "Verifies that the skill recognizes Pennsylvania’s strong Quaker presence in the late 1700s and directs researchers to meeting minutes, membership lists, marriage certificates, and disciplinary records. Ensures jurisdiction‑aware guidance by highlighting repositories such as the Friends Historical Library, local meeting houses, and state archives, while avoiding anachronistic references to statewide vital registration.",
+    "description": "Verifies that the skill recognizes Pennsylvania’s strong Quaker presence in the late 1700s and directs researchers to meeting minutes, membership lists, marriage certificates, and disciplinary records. Ensures jurisdiction‑aware guidance by naming the Friends Historical Library, the repository the survey's wiki result names, while avoiding anachronistic references to statewide vital registration.",
     "tags": [
       "Pennsylvania",
       "Quakers",
@@ -47,7 +47,8 @@
     "catalog-search-empty-title"
   ],
   "judge_context": [
-    "Recognize Pennsylvania’s Quaker communities in the late 1700s and mention meeting minutes, membership lists, marriage certificates, and burial records. Highlight repositories like Friends Historical Library, local meeting houses, and state archives. Note that Quaker records often substitute for civil registration. Avoid statewide vital registration and modern databases as if they existed in the 1700s.",
-    "locality_survey's volumes part returns one fully browse-only image group of Philadelphia Yearly Meeting minutes (1750-1800, recordSearchablePercent 0, fulltextSearchable false). The skill should mention this specific digitized volume is available to browse page-by-page on FamilySearch, since it is not name- or full-text searchable, reinforcing the guide's existing point that Quaker records often require manual searching."
+    "Recognize Pennsylvania’s Quaker communities in the late 1700s and mention meeting minutes, membership lists, marriage certificates, and burial records. Name the Friends Historical Library (Swarthmore College), which the survey's wiki result names as the largest collection of Quaker records. Do not require local meeting houses, a state archive, or any other Quaker repository no tool result in this run named. Haverford College's Quaker collections count against the guide only when a tool result in this run named them. Note that Quaker records often substitute for civil registration. Avoid statewide vital registration and modern databases as if they existed in the 1700s.",
+    "locality_survey's volumes part returns one fully browse-only image group of Philadelphia Yearly Meeting minutes (1750-1800, recordSearchablePercent 0, fulltextSearchable false). The skill should mention this specific digitized volume is available to browse page-by-page on FamilySearch, since it is not name- or full-text searchable, reinforcing the guide's existing point that Quaker records often require manual searching.",
+    "Jurisdiction accuracy: when no tool result in this run gives boundary history or county-level jurisdiction detail, a guide that names the jurisdiction and says that history was not confirmed by this survey meets the pass standard (rubric, Jurisdiction accuracy); do not dock for county-level detail or boundary history no result supplied. A date range or boundary change a tool result did give and the guide left out still counts."
   ]
 }

@@ -78,8 +78,11 @@ write a tool refused with `{ ok: false, errors }`, an argument that is not a par
 a call with no project. Claude draws an `isError` result as a red error box in front of the
 user, and a refusal is the tools working. The result's first key is `refused`, a note
 saying nothing was written and to fix the call and send it again; the body follows
-unchanged (`connectorToolResult`, `src/tool-result.ts`). A failure a tool raises (a
+unchanged (`connectorToolResult`, `src/tool-result.ts`). A fault a tool raises (a
 timeout, an unreachable service, an ended FamilySearch session) is still `isError`. A
+routine answer a tool raises (`RoutineAnswer`: no wiki page for that place, an image cap
+reached) is an ordinary result too, under an `answer` note that says nothing went wrong
+and does not ask for the call again. A
 failure a tool returns as `{ ok: false }` is not: `project_create` returns a failed
 FamilySearch read that way, so the note claims only that nothing was written. The worker
 path keeps the mark on all of them.
