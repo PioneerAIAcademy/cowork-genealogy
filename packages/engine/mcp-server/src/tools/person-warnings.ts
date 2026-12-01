@@ -583,8 +583,9 @@ export function hasEarlyMarriage(mob: Mob, years: number): boolean {
  * applies to the person's own birth (issue #4287), applied per child: a child's
  * christening is set aside only when THAT child has a dated Birth, so a child
  * known only from a baptism still counts, by the baptism. The similar-person
- * reads compare two persons, so there both must have a Birth
- * (`pairBirthReadExclusions`). Every read of a child's latest birth goes
+ * reads compare two persons, so there both must have a Birth and the christening
+ * must not fall within the other's Birth (`pairBirthReadExclusions`). Every read
+ * of a child's latest birth goes
  * through here or `birthReadExclusions`
  * (`latestChildBirthToBirth`, `childBirthLikeRange`,
  * `latestChildBirthToMarriage`, `latestBiologicalChildBirthToBirth`,
@@ -1098,15 +1099,18 @@ export function hasDeathBeforeChildBirthLike(mob: Mob, days: number): boolean {
  * relationship, and Java's read let that baptism keep the child in.
  */
 export function childMarriageToMarriage(mob: Mob, cutoff: number): boolean {
-  const earliestMarriage = earliestYearOfSelfFacts(
-    mob,
-    MARRIAGELIKE_FACT_TYPES,
-  );
-  if (earliestMarriage === null) return false;
-  const earliestMarriageDay = earliestDayOfSelfFacts(
-    mob,
-    MARRIAGELIKE_FACT_TYPES,
-  );
+  return childMarriedWithin(mob, cutoff) !== undefined;
+}
+
+/** The earliest-married child `childMarriageToMarriage` keys on, a skipped
+ *  prior-union child left out, or undefined when it does not fire. The check and
+ *  the warning that names a child read this one loop, so they cannot disagree. */
+function childMarriedWithin(mob: Mob, cutoff: number): SimplifiedPerson | undefined {
+  const earliestMarriage = earliestYearOfSelfFacts(mob, MARRIAGELIKE_FACT_TYPES);
+  if (earliestMarriage === null) return undefined;
+  const earliestMarriageDay = earliestDayOfSelfFacts(mob, MARRIAGELIKE_FACT_TYPES);
+  let best: SimplifiedPerson | undefined;
+  let bestMarriage = Infinity;
   for (const child of mob.getChildren()) {
     const latestChildBirthDay = latestDayOfPersonFacts(
       child,
@@ -1120,18 +1124,17 @@ export function childMarriageToMarriage(mob: Mob, cutoff: number): boolean {
     ) {
       continue;
     }
-    const earliestChildMarriage = earliestYearOfPersonFacts(
-      child,
-      MARRIAGELIKE_FACT_TYPES,
-    );
+    const earliestChildMarriage = earliestYearOfPersonFacts(child, MARRIAGELIKE_FACT_TYPES);
     if (
       earliestChildMarriage !== null &&
-      earliestChildMarriage - earliestMarriage <= cutoff
+      earliestChildMarriage - earliestMarriage <= cutoff &&
+      (best === undefined || earliestChildMarriage < bestMarriage)
     ) {
-      return true;
+      best = child;
+      bestMarriage = earliestChildMarriage;
     }
   }
-  return false;
+  return best;
 }
 
 /**
@@ -1538,13 +1541,23 @@ function relativeMobContribution(
 function relativeContribution(
   relative: SimplifiedPerson | undefined,
   types: ReadonlySet<string>,
+  antiTypes: ReadonlySet<string> | null = null,
 ): { facts: WarningFact[]; relatedPersonId?: string } {
   if (!relative) return { facts: [] };
   const contribution: { facts: WarningFact[]; relatedPersonId?: string } = {
-    facts: warningFactsOfPerson(relative, types),
+    facts: warningFactsOfPerson(relative, types, antiTypes),
   };
   if (relative.id !== undefined) contribution.relatedPersonId = relative.id;
   return contribution;
+}
+
+/** The facts `latestBirthReadYear` reads for `child`: what a latest-birth warning
+ *  cites. A christening the check set aside is not cited, since the citation is
+ *  what the researcher acts on and the gate keys a warning on its fact ids. */
+function latestBirthReadContribution(
+  child: SimplifiedPerson | undefined,
+): { facts: WarningFact[]; relatedPersonId?: string } {
+  return relativeContribution(child, BIRTHLIKE_FACT_TYPES, child ? birthReadExclusions(child) : null);
 }
 
 // ─── Warning emitters (predicate + tag → PersonWarning) ─────────────────────
@@ -1801,7 +1814,7 @@ function checkHasEarlyMarriage14(mob: Mob): PersonWarning | null {
 function checkLatestChildBirthToBirth80(mob: Mob): PersonWarning | null {
   if (!latestChildBirthToBirth(mob, 80)) return null;
   const child = childWithLatestBirthRead(mob);
-  const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
+  const childC = latestBirthReadContribution(child);
   return {
     scoreType: COHERENCE,
     issueType: LATEST_CHILD_BIRTH_TO_BIRTH_80,
@@ -1875,7 +1888,7 @@ function checkLatestChildBirthToBirthFemale45(
   if (mob.getGender() !== "Female") return null;
   if (!latestChildBirthToBirth(mob, 45)) return null;
   const child = childWithLatestBirthRead(mob);
-  const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
+  const childC = latestBirthReadContribution(child);
   return {
     scoreType: COHERENCE,
     issueType: LATEST_CHILD_BIRTH_TO_BIRTH_FEMALE_45,
@@ -1959,7 +1972,7 @@ function checkChildBirthRange40(mob: Mob): PersonWarning | null {
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       relativeContribution(earliest, BIRTHLIKE_FACT_TYPES).facts,
-      relativeContribution(latest, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(latest).facts,
     ),
     message:
       "The span between this person's earliest and latest child births is 40 or more years, which is implausible for a single parent.",
@@ -1992,7 +2005,7 @@ function checkLatestChildBirthToMarriage35(
 ): PersonWarning | null {
   if (!latestChildBirthToMarriage(mob, 35)) return null;
   const child = childWithLatestBirthRead(mob);
-  const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
+  const childC = latestBirthReadContribution(child);
   return {
     scoreType: COHERENCE,
     issueType: LATEST_CHILD_BIRTH_TO_MARRIAGE_35,
@@ -2215,8 +2228,8 @@ function checkHasDeathBeforeChildBirthFemale365(mob: Mob): PersonWarning[] {
 // ─── Self emitters that needed new predicates (childMarriage*, hasDiffSurname*) ──
 
 function checkChildMarriageToMarriage15(mob: Mob): PersonWarning | null {
-  if (!childMarriageToMarriage(mob, 15)) return null;
-  const child = childWithEarliestYear(mob, MARRIAGELIKE_FACT_TYPES);
+  const child = childMarriedWithin(mob, 15);
+  if (!child) return null;
   const childC = relativeContribution(child, MARRIAGELIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -2495,7 +2508,7 @@ function checkFemaleRelativesLatestChildBirthToBirth45(
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       c.facts,
-      relativeContribution(child, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(child).facts,
     ),
     relatedPersonId: c.relatedPersonId,
     message:
@@ -2747,7 +2760,7 @@ function checkRelativesChildBirthRange40(
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       relativeContribution(earliest, BIRTHLIKE_FACT_TYPES).facts,
-      relativeContribution(latest, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(latest).facts,
     ),
     relatedPersonId: rel.anchorId,
     message:
@@ -3460,7 +3473,7 @@ function checkRelativesLatestChildBirthToMarriage35(
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       c.facts,
-      relativeContribution(child, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(child).facts,
     ),
     relatedPersonId: c.relatedPersonId,
     message:
@@ -3484,7 +3497,7 @@ function checkRelativesLatestChildBirthToBirth80(
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       c.facts,
-      relativeContribution(child, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(child).facts,
     ),
     relatedPersonId: c.relatedPersonId,
     message:
@@ -3498,7 +3511,7 @@ function checkRelativesChildMarriageToMarriage15(
 ): PersonWarning | null {
   const rel = relativeMobs.find((r) => childMarriageToMarriage(r, 15));
   if (!rel) return null;
-  const child = childWithEarliestYear(rel, MARRIAGELIKE_FACT_TYPES);
+  const child = childMarriedWithin(rel, 15);
   const c = relativeMobContribution(rel, MARRIAGELIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -4237,7 +4250,7 @@ function checkLatestChildBirthToBirth75(mob: Mob): PersonWarning | null {
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       selfFactIds(mob, BIRTHLIKE_FACT_TYPES),
-      warningFactsOfPerson(hit.child, BIRTHLIKE_FACT_TYPES),
+      warningFactsOfPerson(hit.child, BIRTHLIKE_FACT_TYPES, birthReadExclusions(hit.child)),
     ),
     relatedPersonId: hit.child.id,
     message: `This person was about ${hit.gap} at the birth of their child ${getPersonName(hit.child)}.`,

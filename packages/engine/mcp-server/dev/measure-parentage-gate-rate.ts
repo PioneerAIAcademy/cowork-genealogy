@@ -62,22 +62,36 @@ function reportFires(corpus: Array<{ slug: string; file: string; tree: Simplifie
   const fires = new Map<string, number>();
   const threw: string[] = [];
   let persons = 0;
+  let firesOf = 0;
   for (const { slug, file, tree } of corpus) {
     const ids = (tree.persons ?? []).map((p) => p.id).filter((id): id is string => typeof id === "string");
+    // A tree counts whole or not at all: one that throws partway would otherwise
+    // leave its earlier persons and fires in the totals.
+    const treeFires: Array<{ id: string; issueType: string; relatedPersonId?: string }> = [];
     try {
       for (const id of ids) {
         const mob = new Mob(tree, id);
-        persons++;
         for (const w of calculateWarnings(mob, mob, mob, true)) {
-          fires.set(w.issueType, (fires.get(w.issueType) ?? 0) + 1);
-          if (w.issueType === FIRES_OF) console.log(`${slug}/${file}\t${id}\t${w.relatedPersonId ?? ""}`);
+          treeFires.push({ id, issueType: w.issueType, relatedPersonId: w.relatedPersonId });
         }
       }
     } catch (e) {
       threw.push(`${slug}/${file}: ${e instanceof Error ? e.message : String(e)}`);
+      continue;
+    }
+    persons += ids.length;
+    for (const w of treeFires) {
+      fires.set(w.issueType, (fires.get(w.issueType) ?? 0) + 1);
+      if (w.issueType === FIRES_OF) {
+        firesOf++;
+        console.log(`${slug}/${file}\t${w.id}\t${w.relatedPersonId ?? ""}`);
+      }
     }
   }
-  if (FIRES_OF !== undefined) return;
+  if (FIRES_OF !== undefined) {
+    console.log(`fires of ${FIRES_OF}: ${firesOf}; trees that threw: ${threw.length}`);
+    return;
+  }
   console.log(`committed e2e final trees : ${corpus.length}` + (unreadable ? ` (+${unreadable} unreadable, excluded)` : ""));
   console.log(`persons                   : ${persons}`);
   console.log(`trees that threw          : ${threw.length}`);

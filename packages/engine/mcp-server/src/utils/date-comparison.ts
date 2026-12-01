@@ -36,12 +36,14 @@ const DEFAULT_IMPERFECT_FUDGE_DAYS = 365;
  * 1818 and baptised 1850 reads as born as late as 1850. That window then covers
  * a similarly named sibling born 1830, the two no longer conflict, and
  * `similarChildren` calls two real children one person recorded twice (issue
- * #4937). When both persons have a Birth with a latest day, a christening is
- * not read as either one's birth (`pairBirthReadExclusions`), the rule
- * `person_warnings` applies to every latest-birth read. When either has none,
- * both keep their christenings, so a duplicate entered from a baptism alone
- * still meets the same baptism on the other record. The earliest read keeps
- * Java's family: a later christening cannot move it.
+ * #4937). A person's christening is not read as their birth when both persons
+ * have a Birth with a latest day and none of that person's christenings falls
+ * within a Birth of the other's (`pairBirthReadExclusions`), the rule
+ * `person_warnings` applies to every read of a child's latest birth. Otherwise
+ * the christenings stay, so a duplicate built from the other record's baptism
+ * (entered from it alone, or with its date as the Birth) still meets that
+ * baptism. The earliest read keeps Java's family: a later christening cannot
+ * move it.
  */
 function latestBirthReadDay(person: SimplifiedPerson, other: SimplifiedPerson, fudge: number): number | null {
   return getLatest(

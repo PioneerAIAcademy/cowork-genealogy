@@ -170,16 +170,23 @@ export function birthReadExclusions(person: SimplifiedPerson): ReadonlySet<strin
 }
 
 /**
- * `birthReadExclusions` for one side of a comparison between two persons: the
- * christening is set aside only when BOTH have a Birth with a latest day. A
- * duplicate entered from the baptism alone carries only that christening, and
- * setting aside the other record's copy of it would read one person as two.
+ * `birthReadExclusions` for `person`'s side of a comparison with `other`. The
+ * christening is set aside only when both have a Birth with a latest day AND no
+ * christening of `person`'s falls within a Birth of `other`'s. A duplicate is often
+ * built from the other record's baptism: entered from it alone (no Birth), or with
+ * its date as the Birth (`1850`, `Abt 1850`). Setting that shared christening aside
+ * would read one person as two.
  */
 export function pairBirthReadExclusions(
   person: SimplifiedPerson,
   other: SimplifiedPerson,
 ): ReadonlySet<string> | null {
-  return personHasBoundedBirth(person) && personHasBoundedBirth(other) ? CHRISTENING_LIKE_TYPES : null;
+  if (!personHasBoundedBirth(person) || !personHasBoundedBirth(other)) return null;
+  const otherBirths = rangesOf(other.facts ?? [], BIRTH_ONLY);
+  const meetsOtherBirth = rangesOf(person.facts ?? [], CHRISTENING_LIKE_TYPES).some((c) =>
+    otherBirths.some((b) => c.range.min <= b.range.max && b.range.min <= c.range.max),
+  );
+  return meetsOtherBirth ? null : CHRISTENING_LIKE_TYPES;
 }
 
 export interface DeathReading {
