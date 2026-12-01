@@ -16,8 +16,8 @@ function ownEntries(log: unknown, itemId: unknown): any[] {
  *  latest is not an `error` (an errored search is due again). search-records
  *  leaves an item `in_progress` after it searches, whatever it found, so such an
  *  item is waiting on extraction or disposal, not on its search. Handing it out
- *  again re-ran the same searches (thomas-hanrahan-marriage, 2026-11-30: four
- *  searched items filled the four search slots, so a planned item never ran). A
+ *  again re-ran the same searches (thomas-hanrahan-marriage, 2026-11-30: three
+ *  of four searched items handed out again were searched again). A
  *  `fs_hints` item is never counted: search-hints finishes it. */
 export function isSearched(item: any, log: unknown): boolean {
   if (item?.status !== "in_progress" || item?.record_type === "fs_hints") return false;
