@@ -119,9 +119,10 @@ const TREE_READ_SOURCE = /^FamilySearch Family Tree \(read from /;
  * The sources attached to the subject on FamilySearch when the project was made:
  * project_create keeps the read's own sources as tree `S2…` and points the
  * person's, names' and facts' refs at them. The Family Tree source itself is
- * left out. A source attached on FamilySearch later is not in the tree.
+ * left out. A source attached on FamilySearch later is not in the tree. Titles
+ * only: the main thread repeats this list to the researcher, who never sees an id.
  */
-export function attachedSources(tree: any, subjectId: string): { id: string; title: string }[] {
+export function attachedSources(tree: any, subjectId: string): string[] {
   const person = arr(tree?.persons).find((p) => p && typeof p === "object" && p.id === subjectId);
   if (!person) return [];
   const refs = new Set<string>();
@@ -134,7 +135,7 @@ export function attachedSources(tree: any, subjectId: string): { id: string; tit
   return arr(tree?.sources)
     .filter((s) => s && typeof s.id === "string" && refs.has(s.id) && typeof s.title === "string")
     .filter((s) => !TREE_READ_SOURCE.test(s.title))
-    .map((s) => ({ id: s.id as string, title: s.title as string }));
+    .map((s) => s.title as string);
 }
 
 /**

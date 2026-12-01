@@ -71,6 +71,11 @@ describe("arkToBareId", () => {
     );
   });
 
+  it("drops a trailing query string such as ?lang=en (issue #4815)", () => {
+    expect(arkToBareId("https://www.familysearch.org/ark:/61903/1:1:MHB7-S1J?lang=en")).toBe("MHB7-S1J");
+    expect(arkToBareId("ark:/61903/1:1:MHB7-S1J?lang=en")).toBe("MHB7-S1J");
+  });
+
   it("reduces a type-prefixed id", () => {
     expect(arkToBareId("1:2:HSJG-CLNF")).toBe("HSJG-CLNF");
   });

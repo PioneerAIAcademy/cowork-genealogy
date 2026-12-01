@@ -232,8 +232,8 @@ describe("searchDelegations", () => {
       ],
     };
     expect(attachedSources(tree, "I1")).toEqual([
-      { id: "S2", title: 'Ann Lee, "Ohio, Births, 1840"' },
-      { id: "S3", title: 'Ann Lee, "Ohio, Deaths, 1900"' },
+      'Ann Lee, "Ohio, Births, 1840"',
+      'Ann Lee, "Ohio, Deaths, 1900"',
     ]);
     expect(attachedSources(tree, "I9")).toEqual([]);
   });

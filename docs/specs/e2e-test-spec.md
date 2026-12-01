@@ -183,7 +183,7 @@ matters when hand-authoring:
   "researcher_profile": {
     "experience_level": "novice",
     "subscriptions": [],
-    "narration_guidance": "Plain language for someone who has never done genealogy. No identifiers, file names, tool names or field names. Never write GPS, proof, proved or exhaustive: say genealogy standards; call an answer a conclusion when it is well established and a finding otherwise; say what we searched and what we could not reach. Never sound surer than the evidence was rated: say the records show it for a well established fact or relationship, probably for a likely one and possibly for a tentative one, and never write that someone is the parent, spouse or child of another without one of these. Say match or search result, never hit; never write ARK: name the record or link to it. Do not describe your own instructions or checks. Do not narrate between actions; report once when the step is done: what was found, in one paragraph, and what happens next in one sentence."
+    "narration_guidance": "Plain language for someone who has never done genealogy. No identifiers, file names, tool names or field names, and never a tree or source id. Name people by name; the one identifier you may add is the FamilySearch ID of a person, copied from the data, and only when two people could be confused, when the person is not yet in the project tree, or when the user asks. Never write GPS, proof, proved or exhaustive: say genealogy standards; call an answer a conclusion when it is well established and a finding otherwise; say what we searched and what we could not reach. Never sound surer than the evidence was rated: say the records show it for a well established fact or relationship, probably for a likely one and possibly for a tentative one, and never write that someone is the parent, spouse or child of another without one of these. Say match or search result, never hit; never write ARK: name the record or link to it. Do not describe your own instructions or checks. Do not narrate between actions; report once when the step is done: what was found, in one paragraph, and what happens next in one sentence."
   },
   "questions": [], "plans": [], "log": [], "sources": [],
   "assertions": [], "person_evidence": [], "conflicts": [],
@@ -206,7 +206,9 @@ research question.
 
 **Derive it, don't hand-edit it.** `e2e.author strip` always reads the
 committed `unstripped-tree.gedcomx.json` and writes the starting tree, never
-the reverse, so re-running with a different selector set is free:
+the reverse, so re-running with a different selector set is free. The one
+exception is a hand correction of wrong snapshot content (§3.6), which is
+made in `unstripped-tree.gedcomx.json` too, so a re-run keeps it:
 
 ```bash
 cd eval/harness && uv run python -m e2e.author strip --slug <slug> \
@@ -510,6 +512,7 @@ Human notes. Required content:
 - The source PID and confirmation that the person is deceased (FS
   ToS — see §10)
 - What was removed from the starting tree and why
+- What was corrected by hand in the snapshot, if anything, and why (§3.6)
 - The author's expected difficulty and any notes that would help
   someone reviewing a failed run
 - **A dated changelog of behavior shifts.** When a fixture's behavior
@@ -526,18 +529,33 @@ the tree — it lives in a historical record that FamilySearch's hinting
 matched to the tree person with unverified confidence. Nothing is
 stripped:
 
-- `starting-tree.gedcomx.json` is the snapshot **as-is** — written by
-  `strip --none` — and `unstripped-tree.gedcomx.json` is committed
-  **identical** to it, so `snapshot --check` can still audit upstream
-  drift. `e2e.author validate` enforces the equality and skips the
+- `starting-tree.gedcomx.json` is the snapshot written by
+  `strip --none`, corrected by hand as the next bullet says, and
+  `unstripped-tree.gedcomx.json` is committed **identical** to it, so
+  `snapshot --check` can still audit upstream drift (a hand correction
+  shows there as drift). `e2e.author validate` enforces the equality and skips the
   presence mirror (expected findings are extra-tree by definition).
   `make e2e-validate` and the harness's corpus test enforce it too, on
   every push, through `lint_fixture`, and both fail a record-hint
-  fixture with no unstripped tree. A research task assumes the tree is
-  correct (lead, 2026-11-27), so a snapshot that is itself wrong
-  is corrected by hand in both files, which stay identical; the README
-  says what changed and why, and `snapshot --check` drift on those
-  persons is expected (`thomas-hanrahan-marriage`).
+  fixture with no unstripped tree.
+- **A research fixture's starting tree is the snapshot corrected by
+  hand wherever its README or records show it wrong** (lead,
+  2026-11-27). A research task assumes the tree's facts, relationships
+  and attached sources are correct; checking them is a separate task. So
+  a research fixture — record-hint or `strip` — carries **no deliberate
+  distractor** in its tree. Remove the wrong content; write in a
+  corrected value only when no finding asks the agent to find it and a
+  source already attached in the starting tree attests it. Leave in what
+  the records do not settle, and say so in the README. On a record-hint
+  fixture, edit both tree files identically so the equality above holds.
+  On a `strip` fixture, the wrong content is in the unstripped tree too:
+  remove it from `unstripped-tree.gedcomx.json` and from the starting
+  tree alike, so a later `strip` re-run (§3.3) derives the corrected
+  starting tree rather than restoring the error. The README says what
+  was corrected by hand and why, under its own heading (§3.5).
+  Tree-checking fixtures, whose question is whether the
+  tree is right, are the exception: their wrong content is the thing
+  under test.
 - Findings drafted from an unverified hint record are a **draft
   pending adjudication**: a genealogist must confirm the hint record
   concerns the tree person before the fixture's grades are trusted.
@@ -2115,7 +2133,7 @@ editing one unreadable line, and it had already accreted a duplicated clause.
 | `usage` | Tokens, cost, duration. See 8.1.2 for the fallback shape. |
 | `usage.per_turn` | **Step mode only** — one row per turn: `{index, step, wall_ms, sent, reply, duration_ms, duration_api_ms, num_turns, total_cost_usd}`. Written by `turn_loop.accumulate_usage`. The top-level quantities keep their whole-run meaning, so every existing reader works unchanged — but not all by summing: `total_cost_usd` and `duration_api_ms` are RUNNING totals the CLI already reports, so the latest turn's value is taken rather than the sum, which would multiply them (decided by the lead, 2026-10-26: a `ResultMessage` now arrives per TURN, and a plain assignment would have recorded only the last one and understated corpus spend quietly). `wall_ms` and `step` come from the turn rather than the `ResultMessage`. A turn that ran no step carries no `step`. Absent on every non-step run; `make e2e-latency BY_STEP=1` prints per-step p50/p90 wait and spend from it, in the order the run reached the steps, and says "no per-step data" rather than zeroes when it is absent. |
 | `usage.wrap_up_after` | **Step mode only** — the step after which the simulated researcher answered `Wrap it up.` instead of `next_reply`'s choice (`--wrap-up-after`), exercising B2's link-then-conclude path. `null` on every other run. A run with this set is **not** comparable to a step run without it: it ends deliberately early, so its turn count, spend and per-step figures all describe a shorter run. |
-| `usage_source` | `result_message` (the SDK's `ResultMessage` arrived — authoritative, except on a run with more than one query, where its tokens, turns and `duration_ms` cover the last query and its cost and `duration_api_ms` the last CLI process, §8.1.5) or `streamed_fallback` (it did not). **A step-mode run is the case this field's caveat cannot see.** The caveat is detected by `result_message_covers_last_query_only`, which counts `system:init` rows; a persistent `ClaudeSDKClient` is one CLI process emitting one init however many turns it serves, so a many-turn step run is never flagged even though a `ResultMessage` arrived per turn. What makes the figures whole-run there is not the flag but `accumulate_usage` summing them at assembly (`usage.per_turn`) — do not remove that on the strength of the flag reading clean. |
+| `usage_source` | `result_message` (the SDK's `ResultMessage` arrived — authoritative, except on a run with more than one query, where its tokens, turns and `duration_ms` cover the last query and its cost and `duration_api_ms` the last CLI process, §8.1.5) or `streamed_fallback` (it did not). **A many-turn step-mode run is flagged by this field's caveat.** The caveat is detected by `result_message_covers_last_query_only`, which counts `system:init` rows, and a step-mode run emits one per turn (every committed step-mode log at schema 8 or above has as many as it has `per_turn` rows, measured 2026-11-30), so the reports that skip flagged runs leave it out, and its `whole_run_usage` is null (§8.1.5). Its tokens, `num_turns` and `duration_ms` are not the last query's, though: `accumulate_usage` sums them over its turns at assembly (`usage.per_turn`), and on 22 of the 26 committed step runs that sum plus the subagents' tokens equals the CLI's own per-model ledger (`usage.model_usage`) apart from one small Haiku 5.5 call outside both (measured 2026-11-30). The exclusion stands for the price, not the sum: un-flagging would write `whole_run_cost_usd_estimated`, which `merge_whole_run_usage` prices at Sonnet 4.6 rates (`pricing.estimate_cost_usd`), 30x Haiku 5.5's. |
 | `usage.message_usage` | Per-assistant-message context window, split by thread: `[thread, input, cache_read, cache_creation]`. See 8.1.4. |
 | `usage.thread_windows` | Per-thread summary — `main: {peak_window_tokens, message_count}`, `sub: {message_count}`. See 8.1.4. |
 | `usage.continue_nudges` | **Runs before step mode phase 2 only; absent since.** How many times the Stop hook vetoed a voluntary yield and told the agent to resume — every class, all with the same continue text (U17). The weak-signal reading belongs to `silent`, `step` and `false_completion` in `hand_back_classes`, not to this total. |
@@ -2203,7 +2221,7 @@ Two sibling fields now carry the whole-run figure:
 |---|---|
 | `usage.whole_run_usage` | The four priced token fields, `usage.usage` plus the sum of every `subagents[].usage`. Carries exactly those four keys — the unsummable siblings (`server_tool_use`, `service_tier`, `cache_creation`, `iterations`) are dropped. |
 | `usage.whole_run_cost_usd_estimated` | `pricing.estimate_cost_usd` over that block. **Corpus basis** — a flat Sonnet table with cache writes at the 1-hour rate. The production (5-minute) basis is about 8% lower. State the basis next to any figure lifted from it. Flat by design, so the committed corpus is never re-based; per-model figures are computed at report time from tokens and `models`, never persisted. |
-| `usage.model_usage` | The SDK's own per-model ledger (`ResultMessage.model_usage`), helpers included, keyed by model id. Present only when the `ResultMessage` carried it — absent on every abort path, never null or `{}`. Like `usage.usage` it comes from the last `ResultMessage`, so on a multi-query run it covers the last query only. Its `costUSD` is the CLI's own arithmetic (CLI 2.1.139 prices every cache write at the 5-minute rate and does not know every model), so it is a reconciliation source, not the price of record. |
+| `usage.model_usage` | The SDK's own per-model ledger (`ResultMessage.model_usage`), helpers included, keyed by model id. Present only when the `ResultMessage` carried it — absent on every abort path, never null or `{}`. Like `usage.usage` it comes from the last `ResultMessage`, so on a multi-query run it covers the last query only, except on a step-mode run, where it is the CLI's running ledger for the whole session. Its `costUSD` is the CLI's own arithmetic (CLI 2.1.139 prices every cache write at the 5-minute rate and does not know every model), so it is a reconciliation source, not the price of record. |
 
 **`usage.usage` is deliberately left alone.** It is what `corpus_report`'s spend
 tally and the cost calibration read, so widening it in place would have moved every
@@ -2223,11 +2241,12 @@ Both fields are `null`, never a plausible substitute, in four cases:
 - **No main-thread token block at all.**
 - **The run had more than one query.** The SDK's `ResultMessage` reports `usage`,
   `num_turns` and `duration_ms` for the last query of a session, and a query starts
-  at each `system:init` row in `usage.timeline`: a stall-resume starts one, and so
+  at each `system:init` row in `usage.timeline`: a stall-resume starts one, so does each turn of a step-mode run, and so
   does a background subagent's `task_notification` followed by a fresh
   `system:init` (compaction emits `system:compact_boundary`, so a long run is still
   one query). On such a run `usage.usage`, `num_turns` and `duration_ms` describe
-  the last query only. `total_cost_usd` and `duration_api_ms` are per CLI process:
+  the last query only, except on a step-mode run, where `accumulate_usage` sums them
+  over its turns. `total_cost_usd` and `duration_api_ms` are per CLI process:
   they span the run when `resumes` is 0, and cover only the last process when it
   is not, because a stall-resume starts a new one. The test is
   `result_message_covers_last_query_only` in `e2e/result.py`. `make e2e-latency`

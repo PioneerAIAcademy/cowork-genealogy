@@ -1461,12 +1461,12 @@ describe("extraction_append: personId extracts and links a person's attachments"
       const failed = r.records.find((o: any) => o.status === "read_failed")!;
       expect(failed.summary).toContain("ECONNRESET");
       expect(failed.summary).not.toContain("recordIds");
-      expect(r.summary).toContain("call extraction_append again with personId 'I1'");
+      expect(r.summary).toContain("call extraction_append again with the same personId");
     });
 
     it("with a 5xx past record_read's retries, says how to retry it", async () => {
       const r = await read(() => new Error("FamilySearch recapi error: 503"), 2);
-      expect(r.summary).toContain("call extraction_append again with personId 'I1'");
+      expect(r.summary).toContain("call extraction_append again with the same personId");
     });
 
     it("otherwise, points to the record's own summary for what to do", async () => {
@@ -1663,7 +1663,8 @@ describe("extraction_append: personId extracts and links a person's attachments"
     expect(anna.length).toBeGreaterThan(0);
     expect(anna.every((pe: any) => pe.person_id === "I2" && isAttachmentLink(pe))).toBe(true);
     expect(r.linkedPersons).toEqual({ I2: anna.length });
-    expect(r.summary).toMatch(/to I2/);
+    expect(r.summary).toMatch(/of them \d+ to John Boyer\./);
+    expect(r.summary).not.toMatch(/\bI\d+\b/);
   });
 
   it("(b) links neither when two tree persons attach the same persona's id", async () => {
@@ -1896,6 +1897,7 @@ describe("extraction_append: personId extracts and links a person's attachments"
     expect(r.ok).toBe(true);
     expect(reads).toEqual([]);
     expect(r.summary).toMatch(/no attached indexed record/);
+    expect(r.summary).not.toMatch(/\bI\d+\b/);
   });
 
   it("counts a source that is not an indexed record as skipped", async () => {

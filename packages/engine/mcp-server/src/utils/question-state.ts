@@ -39,6 +39,7 @@ import { countsForLinkedRung } from "./tree-person.js";
 import { isLiveAssertion, questionAssertions } from "./assertion-liveness.js";
 import { awaitingUploadItemIds, closesHandOff, externalSiteOf } from "./awaiting-hand-offs.js";
 import { routesToFamilySearch } from "./plan-item-plausibility.js";
+import { preferredDisplayName } from "./name-helpers.js";
 import { isToolLoggedRead } from "./tool-logged-read.js";
 import { isSearchDue } from "./search-due.js";
 
@@ -362,10 +363,7 @@ export function subjectUnreached(
   linkedAssertionIds: ReadonlySet<unknown>,
 ): { unlinked: number; subjects: string[] } | null {
   if (!tree) return null;
-  const persons = new Set(arr(tree?.persons).map((p) => p?.id));
-  const subjects = arr(research?.project?.subject_person_ids).filter(
-    (id): id is string => typeof id === "string" && persons.has(id),
-  );
+  const subjects = subjectTreeIds(research, tree);
   if (subjects.length === 0) return null;
   const rejected = new Set(
     arr(research?.rejected_links).filter((r) => subjects.includes(r?.person_id)).map((r) => r?.assertion_id),
@@ -377,6 +375,22 @@ export function subjectUnreached(
     (pe) => countsForLinkedRung(pe) && ids.has(pe?.assertion_id) && subjects.includes(pe?.person_id),
   );
   return reaches ? null : { unlinked, subjects };
+}
+
+/** The project's subjects that are tree persons. */
+export function subjectTreeIds(research: any, tree: any): string[] {
+  const persons = new Set(arr(tree?.persons).map((p) => p?.id));
+  return arr(research?.project?.subject_person_ids).filter(
+    (id): id is string => typeof id === "string" && persons.has(id),
+  );
+}
+
+/** Tree persons by name, for a step the researcher is shown: the name
+ *  `project_context`'s persons row gives when `names` is passed (the surname
+ *  alone for a doubted given name), else the preferred name. */
+function personNames(tree: any, ids: readonly string[], names?: ReadonlyMap<string, string | null>): string {
+  const byId = new Map(arr(tree?.persons).map((p) => [p?.id, p]));
+  return ids.map((id) => (names ? names.get(id) : preferredDisplayName(byId.get(id))) ?? "an unnamed person").join(", ");
 }
 
 /** Tree persons linked to this question's assertions whom nothing ties to a
@@ -831,6 +845,7 @@ export function questionStatus(
   question: any,
   tree: any = null,
   owed?: readonly OwedFinding[],
+  names?: ReadonlyMap<string, string | null>,
 ): QuestionStatus {
   const qid = question?.id;
   // Computed only when an owed-finding arm is reached; questionStates passes it.
@@ -938,19 +953,19 @@ export function questionStatus(
     // `conflicts[]` cannot be what routes there — the evidence has to.
     nextStep =
       "conflict-resolution — unregistered disagreement: " +
-      disagreements.map((d) => `${d.personId} ${d.fact} (${d.assertionIds.join(", ")})`).join("; ");
+      disagreements.map((d) => `${personNames(tree, [d.personId], names)}'s ${d.fact} (${d.assertionIds.join(", ")})`).join("; ");
   } else if (parentSets.length > 0) {
     nextStep =
       "hypothesis-tracking — competing parent sets: " +
-      parentSets.map((p) => `${p.personId} (${p.parentIds.join(", ")})`).join("; ");
+      parentSets.map((p) => `${personNames(tree, [p.personId], names)} (${personNames(tree, p.parentIds, names)})`).join("; ");
   } else if (kin.length > 0) {
-    nextStep = `hypothesis-tracking — unlinked kin: ${kin.join(", ")}`;
+    nextStep = `hypothesis-tracking — unlinked kin: ${personNames(tree, kin, names)}`;
   } else if (unreached) {
     // Below the kin rung, so it changes no step that rung sets. Some links but
     // none reaching the subject: the record was linked around them, not to them.
     nextStep =
       `person-evidence — ${unreached.unlinked} of this question's ${assertions.length} assertions ` +
-      `are unlinked and none of its links reaches the project subject (${unreached.subjects.join(", ")})`;
+      `are unlinked and none of its links reaches the project subject (${personNames(tree, unreached.subjects, names)})`;
   } else if (researcherChoice(research, question, plans, itemIds)) {
     // Section B: the "not exhaustive" choice. The search stopped on resources
     // rather than on a finding, so neither searching more nor concluding is
@@ -1044,11 +1059,16 @@ export function questionStatus(
 }
 
 /** Every question's state, in document order. `tree` is optional: without it
- *  `competingParentSets` is always empty. */
-export function questionStates(research: any, tree: any = null): QuestionStatus[] {
+ *  `competingParentSets` is always empty. `names` (by person id) is the name
+ *  each step gives a person; without it, the preferred name. */
+export function questionStates(
+  research: any,
+  tree: any = null,
+  names?: ReadonlyMap<string, string | null>,
+): QuestionStatus[] {
   // The owed list is project-wide: compute it once, not once per question.
   const owed = owedFindings(research, tree);
   return arr(research?.questions)
     .filter((q) => typeof q?.id === "string")
-    .map((q) => questionStatus(research, q, tree, owed));
+    .map((q) => questionStatus(research, q, tree, owed, names));
 }

@@ -119,10 +119,12 @@ export {
 import { exampleHints } from "./research-append-examples.js";
 import { gcUnreferencedImages, sourceImageCapState } from "../utils/image-store.js";
 import { nextId } from "../utils/gedcomx-ids.js";
-import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
+import { arkToBareId, findDocumentImageArk, toArk, RECORD_TOKEN } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
+import { sourceIdsForRecordIds } from "../utils/in-project.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
+import { completionClose } from "../utils/completion-close.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
 import { normalizeRegistrationStart, normalizeRowLevels } from "../utils/registration-level.js";
 import { fillRecordTypeRows } from "../utils/locality-record-types.js";
@@ -142,7 +144,6 @@ import {
 export { countryConsistency };
 import { stdDate } from "../utils/date-standardize.js";
 import { MONTH_NUM } from "../utils/date-constants.js";
-import { treeDiff } from "./tree-diff.js";
 import {
   collectionKey,
   loadStoredCollectionUrls,
@@ -5147,19 +5148,45 @@ export function netIntroducedCitations(
     .filter((c) => c.refs.length > 0);
 }
 
+/** A record's URL reduced to what identifies the record: its `1:1:` token when
+ *  it has one, else the URL without scheme, `www.`, query or trailing slash. */
+function recordKey(url: unknown): string | null {
+  if (typeof url !== "string" || url.trim() === "") return null;
+  const token = RECORD_TOKEN.exec(url);
+  if (token) return token[1].toUpperCase();
+  return url.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+}
+
+/** The research sources an S entry stands for by URL alone, when nothing links
+ *  it to one: proof-conclusion on Haiku 5.5, refused a death fact citing the
+ *  record's own S entry, added a second S entry for the same record and cited
+ *  that (`ut_proof_conclusion_024`, 3 of 16 runs), and the fact was written. */
+export function sameRecordSourceIds(ref: string, research: any, treeSources: readonly any[] | undefined): string[] {
+  const entry = (Array.isArray(treeSources) ? treeSources : []).find((s) => s && s.id === ref);
+  const key = recordKey(entry?.url);
+  if (key === null) return [];
+  return ((Array.isArray(research?.sources) ? research.sources : []) as any[])
+    .filter((s) => s && typeof s.id === "string" && recordKey(s.url) === key)
+    .map((s) => s.id);
+}
+
 /** The check on tree writes: for each ref an introduced citation onto a person
  *  with a namesake row adds, one finding per research source the ref reaches,
  *  unless one of them has a live probable or confident link to that person
  *  that `namesakeVerdicts` allows. An S entry can back several research
  *  sources, one per persona of a record, so one tied source is enough. A ref
- *  that reaches no research source is not judged. `tree` is the tree the cap
+ *  that reaches no research source is not judged, unless its own S entry
+ *  carries the URL of a research source: a second S entry made for the same
+ *  record is that record (`sameRecordSourceIds`). `tree` is the tree the cap
  *  reads relatives from: the caller passes the tree as it stood before the
- *  call. */
+ *  call. `treeSources` are the S entries as the call leaves them, so one
+ *  added in the same call is seen. */
 export function namesakeCitationRefusals(
   research: any,
   tree: any,
   introduced: ReadonlyArray<IntroducedCitation>,
   startingPersonIds?: ReadonlySet<string>,
+  treeSources?: readonly any[],
 ): Array<{ index: number | null; message: string }> {
   if (!Array.isArray(research?.namesakes) || research.namesakes.length === 0 || introduced.length === 0) return [];
   const assertionById = new Map<string, any>(
@@ -5173,7 +5200,11 @@ export function namesakeCitationRefusals(
   const reached = new Map<string, string[]>();
   const sourcesOf = (ref: string) => {
     let ids = reached.get(ref);
-    if (!ids) reached.set(ref, (ids = [...refsReach([ref], research).sourceIds]));
+    if (!ids) {
+      ids = [...refsReach([ref], research).sourceIds];
+      if (ids.length === 0) ids = sameRecordSourceIds(ref, research, treeSources ?? tree?.sources);
+      reached.set(ref, ids);
+    }
     return ids;
   };
   const verdictsOf = new Map<string, NamesakeVerdicts | null>();
@@ -8411,6 +8442,11 @@ interface SingleSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
+  /** The sentence that ends the researcher's part, present only when this call
+   *  completed the project (`utils/completion-close.ts`). */
+  closingSentence?: string;
+  /** What to do with `closingSentence`, or the completing call still owed. */
+  next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
 }
@@ -8435,6 +8471,11 @@ interface BatchSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
+  /** The sentence that ends the researcher's part, present only when this call
+   *  completed the project (`utils/completion-close.ts`). */
+  closingSentence?: string;
+  /** What to do with `closingSentence`, or the completing call still owed. */
+  next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
   /** Set only by `extraction_append`'s EXTRACTOR MODE, which builds its own ops
@@ -8488,58 +8529,6 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   }
 }
 
-/** Tree-encoding completion check (issue #1490), shadow → WARNING.
- *
- * A tier->=-probable conclusion is expected to leave a trace in the tree. This
- * warns — never refuses, per the 2026-08-24 no-override ruling — when a
- * completed project holds such a conclusion but none of the tree persons its
- * evidence touches gained any new fact or relationship since the opening tree.
- *
- * A SHAPE match, not a foreign key: a proof summary carries no tree reference, so
- * "the conclusion's person" is the union of persons its supporting assertions have
- * person_evidence for (person_evidence is the only link table). Deliberately
- * broad — it warns only when NONE of those persons gained ANY structure — because
- * the measured fire rate is low and a noisy warning on correct work is worse than
- * a missed one. Fails open when the baseline is absent (legacy projects).
- *
- * Corpus reading (3 fires, 2 false denies on documented negatives) confirmed
- * warning-only; see docs/specs/research-append-tool-spec.md §5.2. */
-function treeEncodingCompletionWarnings(
-  research: any,
-  currentTree: SimplifiedGedcomX,
-  startingTree: SimplifiedGedcomX | null,
-): string[] {
-  if (startingTree === null) return [];
-  const gained = new Set(
-    treeDiff({ before: startingTree, after: currentTree }).personsWithNewStructure,
-  );
-  const personEvidence = Array.isArray(research?.person_evidence) ? research.person_evidence : [];
-  const warnings: string[] = [];
-  for (const ps of Array.isArray(research?.proof_summaries) ? research.proof_summaries : []) {
-    if (!ps || (ps.tier !== "proved" && ps.tier !== "probable")) continue;
-    // A summary that states claims is judged claim by claim (owed `encode`
-    // items); this shape match is Decision 24's legacy reading of one that does
-    // not, kept until Stage 1b's part 4 bodies write claims.
-    if (Array.isArray(ps.claims) && ps.claims.length > 0) continue;
-    const supporting = new Set(
-      Array.isArray(ps.supporting_assertion_ids) ? ps.supporting_assertion_ids : [],
-    );
-    const personIds = new Set<string>(
-      personEvidence
-        .filter((e: any) => e && supporting.has(e.assertion_id) && typeof e.person_id === "string")
-        .map((e: any) => e.person_id as string),
-    );
-    if (personIds.size === 0) continue; // no evidence-linked person to check
-    if ([...personIds].some((p) => gained.has(p))) continue; // encoded — no warning
-    warnings.push(
-      `proof summary ${ps.id} (tier ${ps.tier}) concludes ${ps.question_id ?? "a question"}, ` +
-        "but no tree person it draws evidence from gained a new fact or relationship this " +
-        "session. Verify the conclusion is encoded in tree.gedcomx.json — a proved/probable " +
-        "finding is normally reflected as a fact or relationship on the person it is about.",
-    );
-  }
-  return warnings;
-}
 
 /** Decision 33: completing a project while it still owes a blocking finding (a
  *  question with tied assertions and no summary; a supported hypothesis with no
@@ -13073,29 +13062,6 @@ export interface RetireAssertions {
   ids: readonly string[];
 }
 
-/**
- * The ids of the existing sources that already cover any of `bareRecordIds`,
- * read off the assertions that cite them (§3.4.1). Source-reuse detection here
- * passes one record's own id. `extraction_append`'s resend skip passes a wider
- * set: every persona ARK of a `record_read` sidecar that lists the requested id,
- * because a record extracted under one persona's ARK is the same record when
- * another persona's ARK asks for it.
- */
-export function sourceIdsForRecordIds(research: any, bareRecordIds: ReadonlySet<string>): Set<string> {
-  const out = new Set<string>();
-  for (const a of Array.isArray(research?.assertions) ? research.assertions : []) {
-    if (
-      a &&
-      typeof a.record_id === "string" &&
-      typeof a.source_id === "string" &&
-      bareRecordIds.has(arkToBareId(a.record_id))
-    ) {
-      out.add(a.source_id);
-    }
-  }
-  return out;
-}
-
 /** A tool argument as `researchAppend` reads it: one `JSON.parse` of a string that parses,
  *  nothing else. The only place that decides it, so `researchAppendFromCaller`'s guard and
  *  the apply path cannot judge different ops. */
@@ -14362,18 +14328,14 @@ export async function researchAppend(
     ];
     const anyMutation = applied.some((a) => !a.noop) || treeMutated;
 
-    // Tree-encoding completion check (issue #1490), shadow → WARNING. Only when
-    // THIS call sets project.status = "completed" — the same trigger the
-    // conflict gate uses — so it never re-warns on a later write to an
-    // already-completed project. Reads the write-once baseline; fails open (no
-    // warning) when the project predates it.
+    // Owed findings (Decision 33), only when THIS call sets project.status =
+    // "completed", so it never re-warns on a later write. Warns, never refuses.
     const completingNow = projectStatusOps(ops).some(
       (o: any) => o.op === "update" && o.fields?.status === "completed",
     );
     let treeEncodingWarnings: string[] = [];
     if (completingNow) {
       treeEncodingWarnings = [
-        ...treeEncodingCompletionWarnings(research, tree, prep.startingTree ?? null),
         ...owedCompletionWarnings(research, tree),
       ];
     }
@@ -14546,8 +14508,11 @@ export async function researchAppend(
     };
     const extras: Pick<
       BatchSuccess,
-      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide"
+      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "closingSentence" | "next"
     > = {};
+    if (anyMutation) {
+      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section)));
+    }
     const guide = localityGuideStatus(
       research,
       applied.flatMap((a) => (a.section === "localities" ? [a.entryId] : [])),
