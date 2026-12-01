@@ -91,7 +91,9 @@ def test_an_exact_ref_is_answered_without_running_node(tmp_path, monkeypatch):
     # that fell back to running the tool would still fail. The MCP-boundary
     # compactor (`compactRecordReadAnswer`) is excluded for the same reason:
     # production compacts every record_read answer, a sidecar read included.
-    excluded = ("rejectUnknownArgs", mock._RECORD_READ_COMPACTOR)
+    # So is the `inProject` mark (`markRecordReadInProject`): production marks
+    # every record_read answer given a `projectPath`, a sidecar read included.
+    excluded = ("rejectUnknownArgs", mock._RECORD_READ_COMPACTOR, "markRecordReadInProject")
     tool_calls = [c for c in calls if not any(s in (c[0] if c else "") for s in excluded)]
     assert tool_calls == []
 

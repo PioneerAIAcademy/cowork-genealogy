@@ -38,17 +38,13 @@ import { isSettledConflict, PROOF_TIER_RANK, VALIDATOR_ENUMS } from "../validati
 import { validateIntroduced } from "../validation/introduced-errors.js";
 import { sanitizeTree } from "../validation/tree-sanitize.js";
 import {
-  type AttachedBirthPair,
-  attachedBirthPairsAction,
   competingParentSets,
   conflictBlocksQuestion,
   conflictBlocksCompletion,
-  describeAttachedBirthPairs,
   conflictCoverageLogIds,
   datetimeMs,
   endsOnConflict,
   isAnalysed,
-  registeredPairConflictIds,
   questionLastSearchedMs,
   questionOwnedLogEntries,
   questionTiedAssertionIds,
@@ -81,7 +77,6 @@ import {
   resolvedAgainstIds,
   yearOf,
   type ResolvedAgainst,
-  isBirthPlaceDispute,
 } from "../utils/settled-birth-disputes.js";
 import { getDayRange, isABeforeB } from "../utils/date-helpers.js";
 import {
@@ -102,49 +97,34 @@ import { isProse, judgeSupplied, placeAnswer, unconfirmedByText } from "../utils
 import { isSuspiciousText, TRAILING_DOUBT, WITHHELD_SUSPICIOUS } from "../utils/record-extract.js";
 import { birthThresholdMiles } from "../utils/place-coords.js";
 import {
-  attachedBirthPairPlaces,
-  attachedBirths,
-  attachedBirthScopePersons,
-  attachedBirthsOf,
-  attachedPlacesFar,
   BIRTH_PLACE_FACT_TYPES,
   birthCountriesDiffer,
   birthPlacesFarApart,
-  contradictingAttachedPairs,
   contradictionIsCredible,
   lookupBirthPlaceInfo,
   placesAgreeByName,
-  readableBirthPlace,
   resolvableAssertions,
   treeBirthFact,
-  unansweredAttachedBirthPairs,
-  type AttachedBirth,
   type BirthPlaceCoords,
   type PersonLink,
-} from "../utils/attached-births.js";
-// Moved to the read-only module above so a reader tool can use the pair test;
-// re-exported so the gate's tests and dev measurements keep importing them here.
+} from "../utils/birth-places.js";
+// Re-exported so the gate's tests and dev measurements keep importing them here.
 export {
-  attachedBirthConflictsOf,
-  attachedBirthPairPlaces,
-  attachedBirthPairsByQuestion,
-  attachedBirthScopePersons,
-  attachedBirthsOf,
   birthPlaceInfo,
   lookupBirthPlaceInfo,
-  unansweredAttachedBirthPairs,
-  type AttachedBirth,
   type BirthPlaceCoords,
   type BirthPlaceInfo,
   type PersonLink,
-} from "../utils/attached-births.js";
+} from "../utils/birth-places.js";
 import { exampleHints } from "./research-append-examples.js";
 import { gcUnreferencedImages, sourceImageCapState } from "../utils/image-store.js";
 import { nextId } from "../utils/gedcomx-ids.js";
-import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
+import { arkToBareId, findDocumentImageArk, toArk, RECORD_TOKEN } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
+import { sourceIdsForRecordIds } from "../utils/in-project.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
+import { completionClose } from "../utils/completion-close.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
 import { normalizeRegistrationStart, normalizeRowLevels } from "../utils/registration-level.js";
 import { fillRecordTypeRows } from "../utils/locality-record-types.js";
@@ -1004,10 +984,25 @@ function citedEvidenceIds(text: string): Set<string> {
  *  resolved, and an update that touches the resolution (status, the kind, the
  *  winner, the value or the rationale). An unrelated edit to a conflict
  *  resolved before this rule existed is not refused. `moot` is untouched:
- *  `conflictInvariants` owns it. No override (ADR-0011, 2026-08-24). */
+ *  `conflictInvariants` owns it. No override (ADR-0011, 2026-08-24).
+ *
+ *  An `unresolved` conflict names no kind, since the kind says how one was
+ *  settled: an append that lands unresolved with one, or an update that sets
+ *  the kind or the status and leaves one in place (re-opening a resolved
+ *  conflict without clearing its kind), is refused. */
 function resolutionKindInvariants(entry: any, op: { op: string; fields?: Record<string, unknown> }): string[] {
-  if (entry?.status !== "resolved") return [];
   const fields = op.fields ?? {};
+  if (entry?.status === "unresolved") {
+    if (entry.resolution_kind == null) return [];
+    if (op.op !== "append" && !Object.hasOwn(fields, "resolution_kind") && !Object.hasOwn(fields, "status")) return [];
+    return [
+      `conflict ${entry.id ?? ""} is left unresolved but names resolution_kind ` +
+        `${JSON.stringify(entry.resolution_kind)}, which says how a conflict was settled. To resolve it, add ` +
+        "status 'resolved' to this same write; to leave it open, send resolution_kind null. Nothing was " +
+        "written, so sending it again is not a second weighing.",
+    ];
+  }
+  if (entry?.status !== "resolved") return [];
   if (op.op !== "append" && !RESOLUTION_FIELDS.some((f) => Object.hasOwn(fields, f))) return [];
   const requirements =
     "Name how it was settled with resolution_kind: 'competitor' — one competing assertion wins, " +
@@ -1052,107 +1047,6 @@ function resolutionKindInvariants(entry: any, op: { op: string; fields?: Record<
       );
     }
     return errs;
-  }
-  return [];
-}
-
-/** A resolved birthplace fact conflict's readable competitors and the tree
- *  people their live links name, sorted; null when the rule does not apply. */
-function birthPlaceConflictScope(
-  entry: any,
-  research: any,
-  personLinks?: ReadonlyArray<PersonLink>,
-): { competitors: any[]; persons: string[] } | null {
-  if (entry?.conflict_type !== "fact" || entry?.status !== "resolved") return null;
-  if (!isBirthPlaceDispute(entry.disputed_attribute)) return null;
-  const ids = new Set<string>(
-    (Array.isArray(entry.competing_assertion_ids) ? entry.competing_assertion_ids : []).filter(
-      (x: unknown): x is string => typeof x === "string",
-    ),
-  );
-  if (ids.size < 2) return null;
-  const byId = resolvableAssertions(research);
-  const competitors = [...ids].map((id) => byId.get(id)).filter((a): a is any => !!a && readableBirthPlace(a));
-  const links = personLinks ?? ((research?.person_evidence ?? []) as any[]).filter((pe: any) => pe && pe.superseded_by == null);
-  const persons = new Set<string>(
-    links
-      .filter((pe: any) => ids.has(pe.assertion_id) && typeof pe.person_id === "string")
-      .map((pe: any) => pe.person_id),
-  );
-  return { competitors, persons: [...persons].sort() };
-}
-
-/** The standard places of the attached births `attachedBirthConflictInvariants`
- *  compares for one conflict, whose other names the prefetch reads. */
-export function attachedBirthConflictPlaceNames(entry: any, research: any, personLinks?: ReadonlyArray<PersonLink>): string[] {
-  const scope = birthPlaceConflictScope(entry, research, personLinks);
-  if (!scope) return [];
-  const names: string[] = [];
-  for (const p of scope.persons) {
-    for (const b of attachedBirthsOf(p, research, personLinks)) {
-      if (!b.ruledOut && typeof b.assertion.standard_place === "string") names.push(b.assertion.standard_place);
-    }
-  }
-  for (const c of scope.competitors) if (typeof c.standard_place === "string") names.push(c.standard_place);
-  return names;
-}
-
-/** A birthplace fact conflict may not be `resolved` by choosing between the two
- *  sides of a tree person's self-contradicting attached births (#4444). When the
- *  records FamilySearch attaches to one person put their birth in different
- *  countries, that person may be two people under one tree entry: an identity
- *  question, not a fact to weigh as one person's. thomas-hanrahan-marriage resolved exactly that twice, once
- *  preferring a stranger's civil registration over the census (run 2026-11-09)
- *  and once his baptism (2026-11-16). Fires when the conflict's competitors fall
- *  on both sides of such a pair: one is, or agrees with, each. Read by country,
- *  once the place's other FamilySearch names (prefetched, as the link gate's
- *  are) have not made the pair one place: "Upper Canada, British North America"
- *  and "Ontario, Canada" never fire. A near pair never fires. */
-export function attachedBirthConflictInvariants(
-  entry: any,
-  research: any,
-  tree: any,
-  personLinks?: ReadonlyArray<PersonLink>,
-  birthPlaceCoords?: BirthPlaceCoords,
-): string[] {
-  const scope = birthPlaceConflictScope(entry, research, personLinks);
-  if (!scope) return [];
-  const { competitors, persons } = scope;
-  for (const p of persons) {
-    const birth = treeBirthFact(tree, p);
-    if (!birth) continue;
-    // The arm's own tests: the pair it reads as contradicting, and its "near",
-    // so a competitor named by a historical jurisdiction, or within the distance
-    // band, falls on the side it really is.
-    const near = (x: any, y: any) => !attachedPlacesFar(x, y, birth, birthPlaceCoords);
-    const live = attachedBirthsOf(p, research, personLinks).filter((b) => !b.ruledOut).map((b) => b.assertion);
-    for (const [x, y] of contradictingAttachedPairs(live, birth, birthPlaceCoords)) {
-      const withX = competitors.find((c) => near(c, x) && !near(c, y));
-      const withY = competitors.find((c) => near(c, y) && !near(c, x));
-      if (!withX || !withY) continue;
-      const pair = { personId: p, a: x, b: y };
-      const others = { ...research, conflicts: (research?.conflicts ?? []).filter((c: any) => c?.id !== entry?.id) };
-      const byId = new Map<string, any>((others.conflicts as any[]).map((c: any) => [c?.id, c]));
-      // A conflict that already weighs the pair is not weighed again: only the
-      // researcher's rejection lifts this rule then.
-      const weighed = registeredPairConflictIds(others, pair).filter((id) => isAnalysed(byId.get(id)));
-      const next =
-        weighed.length > 0
-          ? `Leave this conflict unresolved: ${weighed.sort().join(", ")} already weighs who these records belong to, ` +
-            `and the researcher's rejection of the attachment that is not theirs (a rejected_links entry) settles it.`
-          : `Leave this conflict unresolved and ${attachedBirthPairsAction([pair], others)}; ` +
-            `it may be resolved by preferring the record that belongs ` +
-            `to '${p}', and the researcher's own rejection of the attachment that is not theirs (a ` +
-            `rejected_links entry) also settles it.`;
-      return [
-        `conflict '${entry.id ?? "(new)"}' cannot be 'resolved' by preferring one side: its competitors ` +
-          `'${withX.id}' ('${withX.place}') and '${withY.id}' ('${withY.place}') follow the two records ` +
-          `FamilySearch attaches to '${p}' that put that person's birth too far apart to be one birth ('${x.place}', ` +
-          `assertion '${x.id}'; '${y.place}', assertion '${y.id}'). A tree person whose own attached records ` +
-          `disagree like this may be two people under one entry, which is an identity question, not a fact ` +
-          `to weigh as one person's. ${next}`,
-      ];
-    }
   }
   return [];
 }
@@ -1788,8 +1682,6 @@ interface ContradictionScope {
   birth: any;
   sameRecord: any[];
   resolvedAgainst: ResolvedAgainst;
-  /** The tree person's births from records FamilySearch attaches to them (#4444). */
-  attached: AttachedBirth[];
 }
 
 /** What the gate compares for one link, or null when the link is out of scope:
@@ -1863,103 +1755,7 @@ function contradictionScope(
     birth,
     sameRecord,
     resolvedAgainst: resolvedAgainstIds(research, assertionById),
-    // Only a record stating a birth place can side with an attached birth, so
-    // only then are they read, and only then are their places looked up.
-    attached: sameRecord.some(readableBirthPlace)
-      ? attachedBirths(entry.person_id, research, assertionById, personLinks)
-      : [],
   };
-}
-
-/** How the proof gate's finding reads, matched by tests and the guard case. */
-export const ATTACHED_BIRTH_PROOF_FINDING = "attached births that cannot both be theirs";
-
-/** A proof may not stand over a family whose own FamilySearch-attached records
- *  put one person's birth too far apart to be one birth (#4444), until a
- *  conflict has weighed which record is that person's. Such a person may be two
- *  people under one tree entry, and the records that reach the family through
- *  the other one are a stranger's: thomas-hanrahan-marriage offered an Irish
- *  couple's 1868 marriage for a Saratoga couple on 2026-11-09 and 2026-11-17,
- *  reading their merged children's Irish baptisms as corroboration, and never
- *  opened a conflict, so neither the link arm nor the conflict rule ran. Every
- *  tier but `disproved`, resolved question or not: a `not_proved` summary still
- *  offers its answer. Scope is `attachedBirthScopePersons`, the identity rung's
- *  own; the pair test is the arm's, with the other names the prefetch read.
- *  Pre-call research: a batch may not open the conflict and spend it here. The
- *  tool decides only that the question must be asked; conflict-resolution
- *  answers it (lead, 2026-11-13: contradicting tree facts may be handled in a
- *  tool; resolving by preferring one record, the user, 2026-11-18). */
-export function attachedBirthProofInvariants(
-  entry: any,
-  preCallResearch: any,
-  tree: any,
-  coords?: BirthPlaceCoords,
-): string[] {
-  const tier = gatedSummary(entry)?.tier;
-  if (typeof tier !== "string" || tier === "disproved") return [];
-  const qid = entry?.question_id;
-  if (typeof qid !== "string" || qid === "") return [];
-  const pairs = unansweredAttachedBirthPairs(attachedBirthScopePersons(preCallResearch, tree, qid), preCallResearch, tree, coords);
-  if (pairs.length === 0) return [];
-  return [
-    `proof_summaries ${entry.id ?? "(new entry)"}: the family this proof bears on carries ` +
-      `${ATTACHED_BIRTH_PROOF_FINDING}: ${describeAttachedBirthPairs(pairs)}. A tree person whose own ` +
-      `attached records put their birth too far apart to be one birth may be two people under one ` +
-      `entry, and a record that reaches this family through the other one is a stranger's. Decline ` +
-      `to conclude and name conflict-resolution as the next step, to ` +
-      `${attachedBirthPairsAction(pairs, preCallResearch)}, with '${qid}' in blocks_question_ids, and ` +
-      `weigh which record belongs to the family this question is about; it may resolve the conflict by ` +
-      `preferring that record. The researcher's rejection of one attachment (a rejected_links entry) ` +
-      `also answers it.`,
-  ];
-}
-
-/** How the attached-births arm's pair finding begins: the only finding a
- *  rejection of one attachment lifts. Matched at the start, where no place text is. */
-const ATTACHED_PAIR_FINDING = "the tree person's own attached records disagree on birthplace";
-
-/** How the arm's ruled-out finding begins: the rejection already exists, so no
- *  conflict and no further rejection lifts it. Matched at the start. */
-const RULED_OUT_FINDING = "the researcher ruled an attached record not this person";
-
-/** The record's birth places that side with one of the tree person's
- *  contradicting attached births, or with one the researcher ruled not theirs
- *  (#4444): one clause, or null. */
-function attachedBirthFinding(
-  scope: ContradictionScope,
-  coords?: BirthPlaceCoords,
-  unresolvedIsNear = false,
-): string | null {
-  const { birth, sameRecord, attached } = scope;
-  if (attached.length < 2) return null;
-  const near = (x: any, y: any) => !attachedPlacesFar(x, y, birth, coords, unresolvedIsNear);
-  const live = attached.filter((b) => !b.ruledOut).map((b) => b.assertion);
-  const ruledOut = attached.filter((b) => b.ruledOut).map((b) => b.assertion);
-  const pairs = contradictingAttachedPairs(live, birth, coords, unresolvedIsNear);
-  // No settled conflict releases the record's side either. A conflict that
-  // set the record's birth aside against one of the attached births is an agent
-  // weighing the tree's attachments: a `moot` one with both analyses releases
-  // every competitor, and would lift the cap from exactly the link it guards.
-  for (const b of sameRecord) {
-    if (!readableBirthPlace(b)) continue;
-    const sided = pairs.find(([x, y]) => near(b, x) && !near(b, y));
-    if (sided) {
-      const [x, y] = sided;
-      return (
-        `${ATTACHED_PAIR_FINDING} ('${x.place}', assertion ` +
-        `'${x.id}'; '${y.place}', assertion '${y.id}'), and the record states '${b.place}' ` +
-        `(assertion '${b.id}'), which sides with one of them`
-      );
-    }
-    const z = ruledOut.find((r) => near(b, r) && live.every((l) => !near(b, l)));
-    if (z) {
-      return (
-        `${RULED_OUT_FINDING} ('${z.place}', assertion '${z.id}'), and the record states ` +
-        `'${b.place}' (assertion '${b.id}'), which agrees with that birthplace and with none still attached`
-      );
-    }
-  }
-  return null;
 }
 
 /** The record's birth-place assertions that disagree with the tree's Birth
@@ -1986,7 +1782,7 @@ function disagreeingBirthPlaces(scope: ContradictionScope): any[] {
  *  its scope: `coordNames`, both sides of every disagreeing pair whose countries
  *  are not already known to differ, for the distance test; `aliasNames`, whose
  *  other FamilySearch names are read too: both sides of every birth place that
- *  disagrees with the tree's, and the attached-births arm's places (#4444). */
+ *  disagrees with the tree's. */
 export function birthPlaceLookups(
   entry: any,
   research: any,
@@ -2005,14 +1801,6 @@ export function birthPlaceLookups(
     if (birthCountriesDiffer(a, scope.birth)) continue;
     if (typeof a.standard_place !== "string" || typeof birthStd !== "string") continue;
     coordNames.push(a.standard_place, birthStd);
-  }
-  if (scope.attached.length >= 2) {
-    for (const a of [...scope.attached.map((b) => b.assertion), ...scope.sameRecord.filter(readableBirthPlace)]) {
-      if (typeof a.standard_place === "string") {
-        coordNames.push(a.standard_place);
-        aliasNames.push(a.standard_place);
-      }
-    }
   }
   return { coordNames, aliasNames };
 }
@@ -2084,10 +1872,6 @@ function contradictionFindings(
     }
   }
 
-  // ── attached births (#4444) ─────────────────────────────────────────────
-  const attachedFinding = attachedBirthFinding(scope, birthPlaceCoords, unresolvedIsNear);
-  if (attachedFinding) findings.push(attachedFinding);
-
   return findings;
 }
 
@@ -2117,17 +1901,7 @@ export function coreIdentifierContradictionInvariants(
       `'resolved' preferring another assertion, or 'moot' carrying independence_analysis and ` +
       `weighing_analysis (a moot still caps with only a resolution_rationale, or while any ` +
       `identity conflict names that record's person). A confident wrong identity is worse ` +
-      `than an unlinked one.` +
-      (findings.some((f) => f.startsWith(ATTACHED_PAIR_FINDING))
-        ? ` Where the tree person's own attached records disagree, a fact conflict between them ` +
-          `does not lift this: what does is the researcher's own rejection of the attachment that ` +
-          `is not this person's (a rejected_links entry carrying their words). Until then the ` +
-          `link is 'speculative'.`
-        : "") +
-      (findings.some((f) => f.startsWith(RULED_OUT_FINDING))
-        ? ` Where the record agrees with an attachment the researcher ruled is not this person, no ` +
-          `conflict lifts this either: the researcher has already ruled, and the link is 'speculative'.`
-        : ""),
+      `than an unlinked one.`,
   ];
 }
 
@@ -5374,19 +5148,45 @@ export function netIntroducedCitations(
     .filter((c) => c.refs.length > 0);
 }
 
+/** A record's URL reduced to what identifies the record: its `1:1:` token when
+ *  it has one, else the URL without scheme, `www.`, query or trailing slash. */
+function recordKey(url: unknown): string | null {
+  if (typeof url !== "string" || url.trim() === "") return null;
+  const token = RECORD_TOKEN.exec(url);
+  if (token) return token[1].toUpperCase();
+  return url.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+}
+
+/** The research sources an S entry stands for by URL alone, when nothing links
+ *  it to one: proof-conclusion on Haiku 5.5, refused a death fact citing the
+ *  record's own S entry, added a second S entry for the same record and cited
+ *  that (`ut_proof_conclusion_024`, 3 of 16 runs), and the fact was written. */
+export function sameRecordSourceIds(ref: string, research: any, treeSources: readonly any[] | undefined): string[] {
+  const entry = (Array.isArray(treeSources) ? treeSources : []).find((s) => s && s.id === ref);
+  const key = recordKey(entry?.url);
+  if (key === null) return [];
+  return ((Array.isArray(research?.sources) ? research.sources : []) as any[])
+    .filter((s) => s && typeof s.id === "string" && recordKey(s.url) === key)
+    .map((s) => s.id);
+}
+
 /** The check on tree writes: for each ref an introduced citation onto a person
  *  with a namesake row adds, one finding per research source the ref reaches,
  *  unless one of them has a live probable or confident link to that person
  *  that `namesakeVerdicts` allows. An S entry can back several research
  *  sources, one per persona of a record, so one tied source is enough. A ref
- *  that reaches no research source is not judged. `tree` is the tree the cap
+ *  that reaches no research source is not judged, unless its own S entry
+ *  carries the URL of a research source: a second S entry made for the same
+ *  record is that record (`sameRecordSourceIds`). `tree` is the tree the cap
  *  reads relatives from: the caller passes the tree as it stood before the
- *  call. */
+ *  call. `treeSources` are the S entries as the call leaves them, so one
+ *  added in the same call is seen. */
 export function namesakeCitationRefusals(
   research: any,
   tree: any,
   introduced: ReadonlyArray<IntroducedCitation>,
   startingPersonIds?: ReadonlySet<string>,
+  treeSources?: readonly any[],
 ): Array<{ index: number | null; message: string }> {
   if (!Array.isArray(research?.namesakes) || research.namesakes.length === 0 || introduced.length === 0) return [];
   const assertionById = new Map<string, any>(
@@ -5400,7 +5200,11 @@ export function namesakeCitationRefusals(
   const reached = new Map<string, string[]>();
   const sourcesOf = (ref: string) => {
     let ids = reached.get(ref);
-    if (!ids) reached.set(ref, (ids = [...refsReach([ref], research).sourceIds]));
+    if (!ids) {
+      ids = [...refsReach([ref], research).sourceIds];
+      if (ids.length === 0) ids = sameRecordSourceIds(ref, research, treeSources ?? tree?.sources);
+      reached.set(ref, ids);
+    }
     return ids;
   };
   const verdictsOf = new Map<string, NamesakeVerdicts | null>();
@@ -6109,7 +5913,7 @@ function questionsBlockedBy(conflict: any, research: any): string[] {
  *  most foundational; a conflict it leaves open (its body keeps an identity
  *  question answered "different people" unresolved) is picked every pass,
  *  and the others are never weighed: thomas-hanrahan-marriage 2026-11-18 14:12
- *  re-weighed c_003 three times and appended an analysed c_004 while c_001 and
+ *  (final documents in tests/fixtures/conflict-reweigh/) re-weighed c_003 three times and appended an analysed c_004 while c_001 and
  *  c_002 sat bare until the tool-call cap. Every conflict is weighed once before
  *  any is weighed again (GPS: every conflict is addressed).
  *
@@ -8138,6 +7942,31 @@ export function planItemSearchedSkipInvariants(
   ];
 }
 
+/** A plan is written after a locality survey (#2039): an append to `plans` or
+ *  `plan_items` is refused while the call's end state holds no `localities`
+ *  entry, so a survey written in the same batch counts. Updates are not refused,
+ *  so a project planned before the rule can still record its searches. Whether
+ *  an entry covers the item's own place is not judged here: item jurisdictions
+ *  are free text, and a text match fails on spelling alone. */
+function unsurveyedPlanRefusals(
+  research: any,
+  ops: readonly any[],
+  fmt: (i: number, msg: string) => string,
+): string[] {
+  if (Array.isArray(research?.localities) && research.localities.length > 0) return [];
+  const appends = ops
+    .map((o, i) => ({ o, i }))
+    .filter(({ o }) => (o?.section === "plans" || o?.section === "plan_items") && o.op === "append");
+  return appends.map(({ o, i }) =>
+    fmt(
+      i,
+      `a ${o.section} append needs a locality survey first, and this project has no ` +
+      "`localities` entry. Write no plan: return to the orchestrator saying the question's jurisdiction " +
+        "needs a locality survey. It runs locality-guide, then research-plan again.",
+    ),
+  );
+}
+
 /** The objective's target record leads the first question's plan (issue #2030,
  *  `objective-target.ts`). Judged once on the call's end state, so the order
  *  items arrive in within a batch cannot matter, and only for a plan this call
@@ -8638,6 +8467,11 @@ interface SingleSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
+  /** The sentence that ends the researcher's part, present only when this call
+   *  completed the project (`utils/completion-close.ts`). */
+  closingSentence?: string;
+  /** What to do with `closingSentence`, or the completing call still owed. */
+  next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
 }
@@ -8662,6 +8496,11 @@ interface BatchSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
+  /** The sentence that ends the researcher's part, present only when this call
+   *  completed the project (`utils/completion-close.ts`). */
+  closingSentence?: string;
+  /** What to do with `closingSentence`, or the completing call still owed. */
+  next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
   /** Set only by `extraction_append`'s EXTRACTOR MODE, which builds its own ops
@@ -10566,7 +10405,6 @@ function applyOne(
       Object.prototype.hasOwnProperty.call(conflictFields, "status")
     ) {
       invariantErrors.push(...uncertainPreferenceInvariants(resultEntry, research));
-      invariantErrors.push(...attachedBirthConflictInvariants(resultEntry, research, tree, personLinks, birthPlaceCoords));
     }
   }
   // Either side, as declarationStatusInvariants: an update setting only the
@@ -11105,10 +10943,6 @@ function applyOne(
     // does not satisfy this precondition. Gated only on the entry's standing
     // tier (not_proved/disproved pass), not on which fields this op touches.
     invariantErrors.push(...competingParentSetsInvariants(gated, preCallResearch, tree));
-    // #4444. Same reading: pre-call research and tree, the entry's standing tier
-    // rather than the fields this op touches, so a narrative edit to a summary
-    // already standing over a merged family is held too.
-    invariantErrors.push(...attachedBirthProofInvariants(resultEntry, preCallResearch, tree, birthPlaceCoords));
     // Judged only when THIS op sets what the budget reads: an append always does,
     // an update when it names the narrative or the vehicle. An unrelated edit to
     // a summary already over budget is not told again, and neither is a narrative
@@ -11671,8 +11505,7 @@ function createdAssertionIds(research: any, ops: ResearchAppendOp[]): Set<string
 
 /** Coordinates for every standard place the contradiction gate's distance test
  *  will need on this batch's person_evidence ops, and the other FamilySearch
- *  names of those the place arms and the attached-births conflict rule compare,
- *  under one budget: the two lookups run side by side, so a slow names read
+ *  names of those the place arms compare, under one budget: the two lookups run side by side, so a slow names read
  *  never costs a place its coordinates. The ops are replayed in order, the way
  *  `applyOne` will apply them: an assertions update changes the assertion later
  *  links compare, and an update's link is its post-merge one. An update retiring
@@ -11694,30 +11527,6 @@ async function prefetchBirthPlaceCoords(
     if (op.section === "assertions" && op.op === "update" && typeof op.entryId === "string") {
       const cur = assertions.get(op.entryId);
       if (cur) assertions.set(op.entryId, { ...cur, ...fields });
-      continue;
-    }
-    if (op.section === "conflicts") {
-      // The ops `applyOne` checks the attached-births conflict rule on.
-      if (op.op === "update" && !("preferred_assertion_id" in fields) && !("status" in fields)) continue;
-      const prior = op.op === "update" ? ((research?.conflicts ?? []) as any[]).find((c: any) => c?.id === op.entryId) ?? {} : {};
-      const conflict = op.op === "update" ? { ...prior, ...fields } : (op as any).entry;
-      for (const n of attachedBirthConflictPlaceNames(conflict, research, personLinks)) {
-        names.push(n);
-        withNames.add(n);
-      }
-      continue;
-    }
-    if (op.section === "proof_summaries") {
-      // The proof gate's pairs, read as the identity rung reads them
-      // (`attachedBirthPairPlaces`). None for a summary the gate does not judge.
-      const prior = op.op === "update" ? ((research?.proof_summaries ?? []) as any[]).find((s: any) => s?.id === op.entryId) ?? {} : {};
-      const summary = op.op === "update" ? { ...prior, ...fields } : (op as any).entry;
-      const qid = summary?.question_id;
-      if (typeof qid !== "string" || qid === "" || gatedSummary(summary)?.tier === "disproved") continue;
-      const pairs = unansweredAttachedBirthPairs(attachedBirthScopePersons(research, tree, qid), research, tree);
-      const { coordNames, aliasNames } = attachedBirthPairPlaces(pairs);
-      names.push(...coordNames);
-      for (const n of aliasNames) withNames.add(n);
       continue;
     }
     if (op.section !== "person_evidence") continue;
@@ -13278,29 +13087,6 @@ export interface RetireAssertions {
   ids: readonly string[];
 }
 
-/**
- * The ids of the existing sources that already cover any of `bareRecordIds`,
- * read off the assertions that cite them (§3.4.1). Source-reuse detection here
- * passes one record's own id. `extraction_append`'s resend skip passes a wider
- * set: every persona ARK of a `record_read` sidecar that lists the requested id,
- * because a record extracted under one persona's ARK is the same record when
- * another persona's ARK asks for it.
- */
-export function sourceIdsForRecordIds(research: any, bareRecordIds: ReadonlySet<string>): Set<string> {
-  const out = new Set<string>();
-  for (const a of Array.isArray(research?.assertions) ? research.assertions : []) {
-    if (
-      a &&
-      typeof a.record_id === "string" &&
-      typeof a.source_id === "string" &&
-      bareRecordIds.has(arkToBareId(a.record_id))
-    ) {
-      out.add(a.source_id);
-    }
-  }
-  return out;
-}
-
 /** A tool argument as `researchAppend` reads it: one `JSON.parse` of a string that parses,
  *  nothing else. The only place that decides it, so `researchAppendFromCaller`'s guard and
  *  the apply path cannot judge different ops. */
@@ -14494,6 +14280,9 @@ export async function researchAppend(
       return fail(reweighRefusals.map((r) => fmt(r.opIndex, r.message)));
     }
 
+    const surveyRefusals = unsurveyedPlanRefusals(research, ops, fmt);
+    if (surveyRefusals.length > 0) return fail(surveyRefusals);
+
     const leadRefusals = objectiveTargetLeadRefusals(beforeResearch, research, ops);
     if (leadRefusals.length > 0) return fail(leadRefusals);
 
@@ -14747,8 +14536,11 @@ export async function researchAppend(
     };
     const extras: Pick<
       BatchSuccess,
-      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide"
+      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "closingSentence" | "next"
     > = {};
+    if (anyMutation) {
+      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section)));
+    }
     const guide = localityGuideStatus(
       research,
       applied.flatMap((a) => (a.section === "localities" ? [a.entryId] : [])),

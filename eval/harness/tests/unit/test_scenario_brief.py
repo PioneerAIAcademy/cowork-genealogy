@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import re
 import shutil
-from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -278,21 +277,10 @@ def test_forced_readme_on_a_brief_only_scenario_is_not_stateless(tmp_path: Path)
     assert "(stateless test)" not in _render(brief.text)
 
 
-# --- Every referenced scenario has a brief, or is on a list that only shrinks ---
-
-WITHOUT_BRIEF_LIST = Path(__file__).with_name("scenarios_without_brief.txt")
-
-# How many names the list may hold. A wave of briefs lowers it by the names it removes, so a
-# name can only join the list by raising this number, which a reviewer sees.
-WITHOUT_BRIEF_CAP = 61
+# --- Every referenced scenario has a brief ---
 
 _ID_SHAPE = re.compile(r"([A-Za-z]+_?)(\d+)")
 _ID_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-/:.])([A-Za-z]+_?)(\d+)(?![A-Za-z0-9_\-])")
-
-
-def _read_list(path: Path) -> list[str]:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    return [ln.strip() for ln in lines if ln.strip() and not ln.lstrip().startswith("#")]
 
 
 def _entries(directory: Path) -> set[str]:
@@ -301,39 +289,16 @@ def _entries(directory: Path) -> set[str]:
     return {p.name for p in directory.iterdir()} if directory.is_dir() else set()
 
 
-def brief_guard_violations(
-    tests_dir: Path, scenarios_dir: Path, listed: list[str], cap: int = WITHOUT_BRIEF_CAP
-) -> list[str]:
-    """Issue #2478. Each scenario a unit test references has a `judge-brief.md`
-    unless it is on the list; the list holds exactly `cap` names, in byte order,
-    with no repeats, each one existing, referenced and still without a brief."""
+def brief_guard_violations(tests_dir: Path, scenarios_dir: Path) -> list[str]:
+    """Issue #2478. Each scenario a unit test references has a `judge-brief.md`."""
     referenced = _referenced_scenarios(tests_dir)
     dirs = _entries(scenarios_dir)
     has_brief = {name for name in dirs if "judge-brief.md" in _entries(scenarios_dir / name)}
-    out: list[str] = []
-    if len(listed) != cap:
-        out.append(
-            f"the list holds {len(listed)} names and its cap is {cap}: a wave lowers the cap by the "
-            f"names it removes, and a new scenario writes a brief instead of joining the list"
-        )
-    if listed != sorted(listed):
-        out.append("the list is not sorted (byte order: `LC_ALL=C sort`, or Python's sorted())")
-    counts = Counter(listed)
-    for name in sorted(n for n, c in counts.items() if c > 1):
-        out.append(f"{name}: listed more than once")
-    for name in sorted(counts):
-        if name not in dirs:
-            out.append(f"{name}: listed, but no scenario directory has exactly that name")
-        elif name in has_brief:
-            out.append(f"{name}: has a judge-brief.md now, so remove it from the list")
-        elif name not in referenced:
-            out.append(f"{name}: no unit test references it any more, so remove it from the list")
-    for name in sorted(referenced - set(counts) - has_brief):
-        out.append(
-            f"{name}: a unit test reads it and it has no judge-brief.md; write one "
-            f"(docs/specs/unit-test-spec.md §3.1)"
-        )
-    return out
+    return [
+        f"{name}: a unit test reads it and it has no judge-brief.md; write one "
+        f"(docs/specs/unit-test-spec.md §3.1)"
+        for name in sorted(referenced - has_brief)
+    ]
 
 
 def _fixture_values(scenario_dir: Path) -> set[str]:
@@ -397,10 +362,8 @@ def brief_id_violations(scenario_dir: Path, prefixes: set[str]) -> list[str]:
     ]
 
 
-def test_every_referenced_scenario_has_a_brief_or_is_listed() -> None:
-    listed = _read_list(WITHOUT_BRIEF_LIST)
-    assert listed, "the list is empty: delete it and this list check with it (issue #2478's last step)"
-    assert brief_guard_violations(UNIT_TESTS_DIR, SCENARIOS_DIR, listed) == []
+def test_every_referenced_scenario_has_a_brief() -> None:
+    assert brief_guard_violations(UNIT_TESTS_DIR, SCENARIOS_DIR) == []
 
 
 def test_every_brief_names_only_ids_its_fixture_holds() -> None:
@@ -422,76 +385,29 @@ def _guard_corpus(tmp_path: Path, scenarios: dict[str, bool]) -> tuple[Path, Pat
     return tests_dir, scenarios_dir
 
 
-def _violations(tests_dir: Path, scenarios_dir: Path, listed: list[str]) -> list[str]:
-    return brief_guard_violations(tests_dir, scenarios_dir, listed, cap=len(listed))
-
-
 def test_guard_fails_a_new_scenario_with_no_brief(tmp_path: Path) -> None:
-    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"old": False, "planted": False})
-    violations = _violations(tests_dir, scenarios_dir, ["old"])
+    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"old": True, "planted": False})
+    violations = brief_guard_violations(tests_dir, scenarios_dir)
     assert len(violations) == 1 and violations[0].startswith("planted: a unit test reads it")
 
 
 def test_guard_passes_a_new_scenario_with_a_brief(tmp_path: Path) -> None:
-    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"old": False, "new": True})
-    assert _violations(tests_dir, scenarios_dir, ["old"]) == []
+    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"old": True, "new": True})
+    assert brief_guard_violations(tests_dir, scenarios_dir) == []
 
 
-def test_guard_fails_a_new_scenario_added_to_the_list(tmp_path: Path) -> None:
-    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"old": False, "planted": False})
-    violations = brief_guard_violations(tests_dir, scenarios_dir, ["old", "planted"], cap=1)
-    assert len(violations) == 1 and violations[0].startswith("the list holds 2 names and its cap is 1")
-
-
-def test_guard_fails_a_wave_that_does_not_lower_the_cap(tmp_path: Path) -> None:
-    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"a": False, "b": True})
-    violations = brief_guard_violations(tests_dir, scenarios_dir, ["a"], cap=2)
-    assert violations == [
-        "the list holds 1 names and its cap is 2: a wave lowers the cap by the names it removes, "
-        "and a new scenario writes a brief instead of joining the list"
-    ]
-
-
-def test_guard_fails_a_listed_scenario_that_now_has_a_brief(tmp_path: Path) -> None:
-    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"a": False, "b": True})
-    assert _violations(tests_dir, scenarios_dir, ["a", "b"]) == [
-        "b: has a judge-brief.md now, so remove it from the list"
-    ]
-
-
-@pytest.mark.parametrize(
-    ("listed", "expected"),
-    [
-        (["b", "a"], "the list is not sorted (byte order: `LC_ALL=C sort`, or Python's sorted())"),
-        (["a", "a", "b"], "a: listed more than once"),
-        (["a", "b", "gone"], "gone: listed, but no scenario directory has exactly that name"),
-        (["A", "b"], "A: listed, but no scenario directory has exactly that name"),
-    ],
-)
-def test_guard_fails_a_malformed_list(tmp_path: Path, listed: list[str], expected: str) -> None:
-    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"a": False, "b": False})
-    assert expected in _violations(tests_dir, scenarios_dir, listed)
-
-
-def test_guard_fails_a_listed_scenario_no_test_reads(tmp_path: Path) -> None:
-    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"a": False})
-    _scenario(scenarios_dir, "orphan", readme=README_TEXT, brief=None)
-    assert _violations(tests_dir, scenarios_dir, ["a", "orphan"]) == [
-        "orphan: no unit test references it any more, so remove it from the list"
-    ]
+def test_guard_fails_a_referenced_scenario_with_no_directory(tmp_path: Path) -> None:
+    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"old": True})
+    (tests_dir / "gone.json").write_text(json.dumps({"input": {"scenario": "gone"}}), encoding="utf-8")
+    violations = brief_guard_violations(tests_dir, scenarios_dir)
+    assert len(violations) == 1 and violations[0].startswith("gone: a unit test reads it")
 
 
 def test_guard_does_not_take_a_miscased_brief_file(tmp_path: Path) -> None:
-    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"old": False, "new": False})
+    tests_dir, scenarios_dir = _guard_corpus(tmp_path, {"old": True, "new": False})
     (scenarios_dir / "new" / "Judge-Brief.md").write_text(BRIEF_TEXT, encoding="utf-8")
-    violations = _violations(tests_dir, scenarios_dir, ["old"])
+    violations = brief_guard_violations(tests_dir, scenarios_dir)
     assert len(violations) == 1 and violations[0].startswith("new: a unit test reads it")
-
-
-def test_list_file_reads_names_and_skips_comments(tmp_path: Path) -> None:
-    path = tmp_path / "list.txt"
-    path.write_text("# header\n\n  alpha  \nbeta\n# trailing\n", encoding="utf-8")
-    assert _read_list(path) == ["alpha", "beta"]
 
 
 PREFIXES = {"a_", "log_", "p_", "I", "R", "N", "RT"}

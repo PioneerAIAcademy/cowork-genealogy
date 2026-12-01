@@ -667,6 +667,11 @@ Text only, no image block:
                              // Present ONLY with no project, or when staged is null (staging failed), and then
                              // cut at INLINE_TRANSCRIPTION_MAX_CHARS. imageTranscribeTool's in-process return
                              // always carries it whole.
+  imageId?: string           // the FamilySearch image read, <film>_<image number> ("004971593_00933"):
+                             // an imageId input as given; for an ark read in a project, the name its
+                             // resolver answers (§5.5.1, the coverage place), absent when that gives none;
+                             // never for a file or a memory. The page before or after is that image
+                             // number minus or plus 1, zero padding kept.
   viewerUrl?: string         // FamilySearch viewer URL for the image.
                              // Present for imageId and ark inputs; absent for file and memoryArtifactUrl.
                              // DGS: https://www.familysearch.org/search/film/<dgs>?i=<n-1> (zero-indexed,
@@ -730,7 +735,11 @@ metadata fetch `image_search` uses):
 
 1. **The film.** An `imageId` names it (`004884748_02613` is film `004884748`), and so
    does a DGS distribution URL. An image ARK is asked once: its resolver URL with
-   `Accept: application/json` answers `{ name: "007156564_00250", apid, … }`.
+   `Accept: application/json` answers `{ name: "007156564_00250", apid, … }`. That name
+   is also the answer's `imageId`, and it is kept when a later step fails, so a group that
+   refuses its place still names the page. A record that continues onto the next page, or
+   began on the one before, is then read on the main thread with that `imageId`'s image
+   number plus or minus 1, with no image search.
 2. **The group.** `group-service/group/{film}/apid`, then `group-service/group/{apid}`,
    the metadata `image_search`'s `item` reads its place from.
 3. **The place.** The trailing segments every `coverages[].place` shares: a film of one
@@ -738,7 +747,8 @@ metadata fetch `image_search` uses):
    whose coverages end in different countries gives none.
 
 Each request has a 10 s timeout and retry budget, and the lookup runs beside the page
-fetch and the OCR. The place is cached per film, and the film per ARK, for the life of
+fetch and the OCR (`imageGroupLookup`, one call for the name and the place, so the ARK is
+asked once). The place is cached per film, and the image name per ARK, for the life of
 the process. Cached: an answer (a place, a group with no coverage place, an image name
 that is no image), and a 403 (a restricted group) or a 404 on any of its requests (the
 ARK, `group/{film}/apid`, `group/{apid}`), as no place. Anything else is asked again
@@ -868,10 +878,13 @@ fetch the page and does not run the OCR. It returns that reading, and the answer
   again under this call's `query`, with the earlier read's `model`, `content_type`,
   `size_bytes`, `image_ref` and place, and the tool logs it under this call's `planItemId`
   with this call's outcome (§5.5.1). A second look at a page for another person is its own
-  log entry. The retained scan is rewritten (`refreshSourceImage`), so the image GC's TTL
+  log entry. Its `imageId` is the input's for an `imageId` read; for an `ark` read the
+  image name alone is looked up (`imageName`, sharing the ARK cache, so at most one request
+  when the process has not cached it), and any failure there, a spent FamilySearch budget
+  included, only leaves `imageId` out: the read itself needs no FamilySearch call. The retained scan is rewritten (`refreshSourceImage`), so the image GC's TTL
   (§8.5) restarts as it does on a fresh read.
-- **The image cap (§5.8) is not consulted:** nothing is fetched, and the cap counts
-  distinct images.
+- **The image cap (§5.8) is not consulted:** no image is fetched (the name lookup above
+  fetches no image), and the cap counts distinct images.
 
 Why (lead, 2026-11-26): in 15 tester sessions 30 of 214 reads repeated an image already
 read in the session, and one census page read five times came back as five different
@@ -1719,6 +1732,15 @@ Mirror `tests/tools/wiki-search.test.ts` (stub global `fetch`, mock the
   boundary with a `truncationNotice`, keeps `found`, sets no `truncated`, and
   serializes to 37,000 characters or fewer from a 40,000-character page; the
   compactor is idempotent on every leg (same two files).
+- **The page's name**: an `ark` read in a project returns the lookup's
+  `imageId` at the top level of the compacted answer, from one `imageGroupLookup`; an
+  `imageId` read returns its own; a lookup with no name gives none and still stages the
+  place; a reused `ark` read names the page through `imageName` alone, and still answers,
+  with no `imageId`, when that throws; a `file` read names none and looks nothing up.
+  `tests/utils/image-group.test.ts`: one ARK request yields both the name and the place,
+  the name survives a group 403/404 or network failure, a resolver 403/400, a non-JSON body
+  or a non-image name gives none, an imageId or DGS URL needs no request, and `imageName`
+  shares the ARK cache.
 - **No key** → LLM-instruction error, **and `fetch` to OpenRouter is never
   called** (fail closed).
 - **OpenRouter non-2xx** → clean `OpenRouter OCR failed: …`.
