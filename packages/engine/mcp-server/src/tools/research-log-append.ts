@@ -23,7 +23,7 @@ import { isToolLoggedRead } from "../utils/tool-logged-read.js";
 import { VALIDATOR_ENUMS } from "../validation/validator.js";
 import { validateIntroduced } from "../validation/introduced-errors.js";
 import { sanitizeTree } from "../validation/tree-sanitize.js";
-import { atomicWriteJson, readProjectJson, formatIssues, withProjectLock, isInsideProject, assertInsideProject, projectRelativeRef } from "../utils/project-io.js";
+import { atomicWriteJson, readProjectJson, formatIssues, withProjectLock, isInsideProject, assertInsideProject, projectRelativeRef, faultIfProjectRead } from "../utils/project-io.js";
 import {
   checkStagedResults,
   consumeStagedResults,
@@ -2786,7 +2786,7 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new LogAppendError(e instanceof Error ? e.message : String(e));
+    throw new LogAppendError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
@@ -3566,7 +3566,7 @@ export async function researchLogAppend(
       },
     };
   } catch (e) {
-    if (e instanceof LogAppendError) return { ok: false, errors: [e.message] };
+    if (e instanceof LogAppendError) return faultIfProjectRead(e.cause, { ok: false, errors: [e.message] });
     throw e;
   }
   });

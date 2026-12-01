@@ -891,7 +891,7 @@ Sequence (validate-before-persist, tree-only):
 
 | Condition | Behavior |
 |-----------|----------|
-| `projectPath` missing `tree.gedcomx.json` / invalid JSON | input error; write nothing |
+| `projectPath` missing `tree.gedcomx.json` / invalid JSON | input error; write nothing. Invalid JSON, or a store that fails reading the file, is marked a fault: a connector caller sees it as an error |
 | An op cites a record onto a fact or name of a person with a namesake row, and the record does not tie to them (§4.5) | refused; write nothing; the error names the record, why it does not tie, and the route |
 | `personId` / `factId` / `nameId` / `relationshipId` / `sourceId` not found in the on-disk tree | staleness error; write nothing |
 | `add_relationship` proposes a pair a live `disproved` claim covers (a subtype-naming disproof covers that subtype only), or would corroborate an existing edge one covers | refused, new edge and corroboration alike; write nothing; the error names the summary and claim, and that proof-conclusion revises it |

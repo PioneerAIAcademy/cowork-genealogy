@@ -17,6 +17,10 @@ import { censusChildrenGapTool } from "../../src/tools/census-children-gap.js";
 import { treeForget } from "../../src/tools/tree-forget.js";
 import { researchQuery } from "../../src/tools/research-query.js";
 import { mergeTreePersons } from "../../src/tools/merge-tree-persons.js";
+import { treeEdit } from "../../src/tools/tree-edit.js";
+import { materializeFacts } from "../../src/tools/materialize-facts.js";
+import { researchAppendFromCaller } from "../../src/tools/research-append.js";
+import { researchLogAppend } from "../../src/tools/research-log-append.js";
 
 let root: string;
 let projectPath: string;
@@ -68,6 +72,21 @@ const tools: Array<[string, (p: string) => Promise<unknown>]> = [
   ["tree_forget", (p) => treeForget({ projectPath: p, forget: [{ selector: "birth-of", personId: "I1" }], dryRun: true } as never)],
   ["research_query", (p) => researchQuery({ projectPath: p, section: "log" } as never)],
   ["merge_tree_persons", (p) => mergeTreePersons({ projectPath: p, survivorId: "I1", duplicateId: "I2" } as never)],
+  ["tree_edit", (p) => treeEdit({ projectPath: p, ops: [{ operation: "update_person", personId: "I1", gender: "Female" }] } as never)],
+  ["materialize_facts", (p) => materializeFacts({ projectPath: p, ops: [{ assertionId: "a_001" }] } as never)],
+  [
+    "research_append",
+    (p) => researchAppendFromCaller({ projectPath: p, section: "objectives", op: "append", entry: { text: "x" } } as never, null),
+  ],
+  [
+    "research_append (plan form)",
+    (p) =>
+      researchAppendFromCaller(
+        { projectPath: p, plan: { objective_id: "obj_001", title: "x" }, planItems: [{ description: "x" }] } as never,
+        null,
+      ),
+  ],
+  ["research_log_append", (p) => researchLogAppend({ projectPath: p, ops: [{ tool: "record_search", query: { surname: "x" }, resultCount: 0 }] } as never)],
 ];
 
 describe("a returned project-read fault is tagged (#4865)", () => {
@@ -85,7 +104,7 @@ describe("a returned project-read fault is tagged (#4865)", () => {
   it.each(tools)("%s: a missing project file is still a refusal", async (_n, run) => {
     const half = join(root, `half-${_n}`);
     await seedProject(realStore, half, "Half");
-    const missing = _n === "research_query" ? "research.json" : "tree.gedcomx.json";
+    const missing = /^research_/.test(_n) ? "research.json" : "tree.gedcomx.json";
     await rm(join(half, missing));
     const result = (await run(half)) as { ok?: boolean; errors?: string[] };
     expect(result.ok).toBe(false);
