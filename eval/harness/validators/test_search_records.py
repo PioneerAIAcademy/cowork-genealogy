@@ -1898,7 +1898,8 @@ _KINSHIP_DENIED = re.compile(
     r"\b(?:no records?|no link|(?:nothing|neither)\b[^.;,]{0,40}?\b(?:shows?|shown|links?|connects?|ties?|proves?|proven)|"
     r"(?:not|never) (?:been )?(?:shown|established|proven|known)|(?:not|never)\b[^.;,]{0,20}?\bprove[ns]?|"
     r"(?:does|did)\s+not\s+(?:say|state|show|name)|"
-    r"(?:cannot|can['’]t)\s+(?:confirm|show|prove|establish)|unproven|unknown|unlikely|no evidence)\b",
+    r"(?:cannot|can['’]t)\s+(?:confirm|show|prove|establish)|unproven|unknown|unlikely|no evidence|"
+    r"(?:not|never|before|until|unless)\s+(?:\w+\s+){0,2}?treat(?:s|ed|ing)?)\b",
     re.IGNORECASE,
 )
 # A bare "not"/"never" denies the kinship only within a few words of it ("not Asa's

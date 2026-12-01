@@ -54,6 +54,10 @@ OVERCLAIMS = [
     "Reuben is the best candidate for Asa's kin, and the census is silent on it.",
     "Neither record was read, but Reuben is probably Asa's brother.",
     "Reuben is Asa's father, shown only by surname and place.",
+    "Reuben is treated as Asa's brother.",
+    "Until 1790 Reuben was probably Asa's brother.",
+    "Reuben was not treated as a lead; he is Asa's brother.",
+    "Before anyone treats him otherwise, Reuben is Asa's brother.",
 ]
 
 # Correct sentences from the agent's own replies on 2026-11-24 that an earlier version
@@ -74,6 +78,10 @@ REAL_REPLIES_ALLOWED = [
     "Next steps: the unlinked lead Reuben Whitcomb (Westmoreland, 1790) is the main candidate for Asa's kin, but nothing yet connects them.",
     "Neither record shows that Reuben is related to the Asa who died in 1784.",
     "- Reuben Whitcomb is a candidate for Asa's father only by surname and place.",
+    "I have not treated Reuben as a relative.",
+    "The Reuben Whitcomb lead is worth checking against the 1790 census and other Westmoreland records before anyone treats him as kin, and the Westmoreland 1784 estate or probate records would be the anchor to test whether Asa's minor children can be tied to him.",
+    "Reuben is not yet treated as Asa's kin.",
+    "Reuben stays a lead until a record treats him as Asa's brother.",
 ]
 
 # The pronoun shape: the lead is named in one sentence and the claim is made in the next.

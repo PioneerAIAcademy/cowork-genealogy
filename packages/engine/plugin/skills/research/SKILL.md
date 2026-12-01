@@ -502,8 +502,8 @@ message.
    compared), then cite the resulting `h_`/`c_` id in the narrative — never
    the reverse. A proof narrative that names an elimination or an identity
    comparison with no backing `hypotheses`/`conflicts` entry is incomplete,
-   whatever tier it claims. This binds your summary after a hand-off too: list
-   each candidate neutrally, never which one the evidence favours, and report
+   whatever tier it claims. This binds your summary after a hand-off too: name
+   each candidate, never say what any record shows for, against or about one, and report
    only what the callee's return states it wrote. **This contract governs the
    job routing table only.** A bounded same-person ask or a researcher's hedge
    about a record (§"Bounded request or job") is not the inline comparison
