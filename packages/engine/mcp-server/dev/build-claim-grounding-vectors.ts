@@ -17,9 +17,22 @@
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { execFileSync } from "node:child_process";
 import { recordIdOf } from "../src/utils/settled-birth-disputes.js";
 
 const repo = join(import.meta.dirname, "..", "..", "..", "..");
+
+// A run deleted under issue #4899 is read from the commit before its deletion.
+function readRun(rel: string): string {
+  try {
+    return readFileSync(join(repo, rel), "utf-8");
+  } catch (err: any) {
+    if (err?.code !== "ENOENT") throw err;
+    const gone = execFileSync("git", ["log", "-1", "--diff-filter=D", "--format=%H", "--", rel], { cwd: repo, encoding: "utf-8" }).trim();
+    if (!gone) throw new Error(`${rel} is missing and no commit deleting it was found (uncommitted deletion, shallow clone, or a wrong label key).`);
+    return execFileSync("git", ["show", `${gone}^:${rel}`], { cwd: repo, encoding: "utf-8", maxBuffer: 1 << 28 });
+  }
+}
 const labelsDir = join(import.meta.dirname, "..", "tests", "fixtures", "claim-grounding-labels");
 const outPath = join(import.meta.dirname, "..", "tests", "fixtures", "claim-grounding-vectors.json");
 
@@ -45,7 +58,7 @@ const proofs: Record<string, any> = {};
 for (const [labelId, label] of Object.entries(labels)) {
   const [slug, run, psId] = String(label.key).split("/");
   const research = JSON.parse(
-    readFileSync(join(repo, "eval", "runlogs", "e2e", slug, `run-${run}.final-research.json`), "utf-8"),
+    readRun(`eval/runlogs/e2e/${slug}/run-${run}.final-research.json`),
   );
   const ps = (research.proof_summaries ?? []).find((p: any) => p?.id === psId);
   if (!ps) throw new Error(`${labelId}: ${psId} not in ${slug} run-${run}`);

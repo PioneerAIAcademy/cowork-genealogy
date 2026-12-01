@@ -267,12 +267,17 @@ export function LeadsList({ question }: { question: Question }) {
   if (leads.length === 0 && !risk) return null
   return (
     <ul className="file-list">
+      {risk?.before && <li className="file-item">{<Prose text={risk.before} index={index} />}</li>}
       {risk?.level === 'high' && (
         <li className="file-item lead-risk">
           <strong>Could change the answer:</strong> <Prose text={risk.text} index={index} inline />
         </li>
       )}
-      {risk?.level === 'low' && <li className="file-item">Unlikely to change the answer.</li>}
+      {risk?.level === 'low' && (
+        <li className="file-item">
+          Unlikely to change the answer. <Prose text={risk.text} index={index} inline />
+        </li>
+      )}
       {leads.map((lead, i) => (
         <li key={i} id={`case-lead-${question.id}-${i}`} className="file-item">
           <strong>{leadKindWords(lead.kind)}</strong>

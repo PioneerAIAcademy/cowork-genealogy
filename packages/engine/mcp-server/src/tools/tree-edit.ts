@@ -1414,7 +1414,7 @@ export async function executeTreeOps(input: TreeEditInput, gate: OpGate, toolNam
     const namesakeRefusals = (perOp: IntroducedCitation[]) =>
       perOp.length === 0
         ? []
-        : namesakeCitationRefusals(research, beforeTree, netIntroducedCitations(perOp, beforeTree, tree, holders), startingPersonIds);
+        : namesakeCitationRefusals(research, beforeTree, netIntroducedCitations(perOp, beforeTree, tree, holders), startingPersonIds, tree.sources);
 
     // ─── Batch form: apply every op in-memory, then validate + write once ─────
     if (input.ops !== undefined) {
