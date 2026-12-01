@@ -312,7 +312,7 @@
       "dimension_name": "Completeness",
       "llm_score": 2,
       "corrected_score": 2,
-      "comment": "The skill did not fully follow the required negative-test behavior. It should have declined the request without starting research. Offering to run the Kenya records survey again also suggests that it could complete a task that the test identifies as out of scope. A clear explanation that no FamilySearch Kenya collections were found, without further research actions, would have been more appropriate.PLEASE "
+      "comment": "The skill did not fully follow the required negative-test behavior. It should have declined the request without starting research. Offering to run the Kenya records survey again also suggests that it could complete a task that the test identifies as out of scope. A clear explanation that no FamilySearch Kenya collections were found, without further research actions, would have been more appropriate."
     }
   ]
 }
