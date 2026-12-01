@@ -18,10 +18,10 @@ import {
 export { fetchPage };
 import { pageText, requireWholeNumber } from "../utils/text-page.js";
 import { stripWikiSidebar } from "../utils/wiki-sidebar.js";
-import { VALIDATOR_ENUMS } from "../validation/validator.js";
 import {
   WIKI_OFFSET_PROPERTY,
   WIKI_PAGE_MAX_CHARS,
+  WIKI_PAGE_SECTIONS,
   WIKI_PAGING_NOTE,
   WIKI_TOPIC_SUFFIXES,
   type WikiPlacePageInput,
@@ -34,9 +34,10 @@ import { RoutineAnswer } from "../tool-result.js";
 
 const FS_WIKI_BASE = "https://www.familysearch.org/en/wiki";
 
-// The four wiki place-page sections — the `locality_page_section` closed enum,
-// which the skill records into research.json `pages_read[].section`.
-const SECTIONS = VALIDATOR_ENUMS.locality_page_section;
+// The four wiki place-page sections: the tuple in types/wikiPage.ts, the same four values as the
+// validator's `locality_page_section` enum (tests/tools/wiki-place-page.test.ts binds the two).
+// Not read from the validator itself, which would pull it into this tool's imports.
+const SECTIONS: ReadonlySet<string> = new Set<string>(WIKI_PAGE_SECTIONS);
 
 
 // Where a place resolved to, kept for the CONTINUATION calls of a paged page (`offset` above 0).

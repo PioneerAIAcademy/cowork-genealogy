@@ -433,8 +433,6 @@ const PROJECT_MODULES = new Set([
  *   reading existing ones.
  * - `volume_bisect`: imports browse-budget which classifies the project path
  *   for cap tracking; the bisect itself works without a project.
- * - `wiki_place_page`: imports the validator for enum checks, whose module
- *   imports `isInsideProject`; the page fetch works without a project.
  * - `project_list`: takes no projectPath; it reports which projects exist,
  *   and an empty answer is its no-project case.
  */
@@ -452,7 +450,6 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "image_read",
   "project_create",
   "volume_bisect",
-  "wiki_place_page",
   "project_list",
 ]);
 
