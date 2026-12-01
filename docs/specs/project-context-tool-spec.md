@@ -363,9 +363,9 @@ exists and gates nothing. A superseded verdict does not count — a
 replacement is itself present and satisfies the join; if nothing replaced it, the
 critique no longer stands.
 
-`nextStep` orders by what blocks what: **an unweighed attached-births identity
-question** outranks **an unsettled conflict that has weighed everything**, which
-outranks **a conflict that wants evidence already planned**, which
+`nextStep` orders by what blocks what: **an unsettled conflict that has
+weighed everything** outranks **a conflict that wants evidence already
+planned**, which
 outranks an unresolved conflict, which outranks a question
 with no linked assertion, which outranks an unregistered disagreement, which
 outranks competing parent sets, which outrank unlinked kin, which outranks
@@ -373,30 +373,6 @@ a partly-linked question that never reaches the subject, which outranks
 **the researcher's choice**, which
 outranks a missing resolve, which outranks a missing summary. A missing critique
 is never a next step.
-
-**An unweighed attached-births identity question comes first.** When a
-person in the question's family (the project's subjects and everyone live-linked
-to an assertion extracted for the question, each with one tree hop) carries two
-FamilySearch-attached births too far apart to be one birth, and no conflict has
-weighed them (an analysed identity conflict naming either record through any
-assertion of the same record party, or an analysed
-fact conflict naming both), `nextStep` is `conflict-resolution — identity: <p>'s
-attached births <a> ('<place>') and <b> ('<place>') cannot both be theirs; <action>,
-blocking <q>`, whether or not the question is resolved. `<p>` is the name the
-person's `persons` row gives, never their id; the spawn carries the ids on a `personIds:` line
-(§2.2.2). `<action>` names the
-conflict already registered for a pair (an identity conflict naming either record,
-or a fact conflict naming both, not yet analysed) as `weigh <c> (registered, not yet
-analysed)`, and asks for `open a conflict_type 'identity' conflict naming the two
-records for <p>` only where none is: told to open one beside an unweighed `c_002`,
-an orchestrator asked for it to be registered again (thomas-hanrahan-marriage,
-2026-11-18). project_context computes the pairs with research_append's
-own scope, pair test and place lookup (`attachedBirthPairsByQuestion`), so the
-rung names exactly the pairs `research_append` refuses a proof summary on; it is
-above every rung that names proof-conclusion because that refusal holds every
-tier but `disproved`, and a lower rung would send proof-conclusion back to it.
-project_view's card reads the same pairs; a caller of `questionStates` that
-passes none (the dev replays) never sees this rung.
 
 **An unsettled conflict that has weighed everything ends the research** (step
 mode, section E; decision 12). When the question is unresolved and every open
@@ -516,12 +492,17 @@ capture has not come back does not count, because it is an open hand-off. Otherw
 the lowest-sequence `planned` or `in_progress` item on a plan that is still active
 decides, skipping any item that waits only on the researcher's upload — the same
 skip the rest of this ladder applies, so a question whose only open item is waiting
-names no search — and any `in_progress` item (not `fs_hints`) whose own log entries
-are all `negative`. search-records leaves an item `in_progress` after a search that
-found nothing, for re-planning; picking it again re-ran the same searches turn after
-turn (kenneth-quass-death, 2026-11-26: one item nine times). The same picker names the
+names no search — any `in_progress` item (not `fs_hints`) already searched, and a
+fallback whose primary has not come back empty. An item is searched when it owns a log
+entry other than a page read the tool logged, and the latest is not an `error` (an
+errored search is due again). search-records leaves an item `in_progress` after it
+searches, whatever it found, for extraction or re-planning; picking it again re-ran the
+same searches turn after turn (kenneth-quass-death, 2026-11-26: one item nine times;
+thomas-hanrahan-marriage, 2026-11-30: four searched items took every search slot). This
+"due for a search" rule is `src/utils/search-due.ts`, shared with `searches` (§2.2.1),
+so the step named and the spawns handed out agree. The same picker names the
 search for a conflict that wants new evidence. Once nothing is left to search, a
-question holding such items reports `research-plan — dispose of <ids> (searched,
+question holding `in_progress` items whose own entries are all `negative` reports `research-plan — dispose of <ids> (searched,
 nothing found), then research-exhaustiveness and proof-conclusion`: research-plan's
 Dispose mode closes each as `completed`, because every gate reads `in_progress` as
 unfinished work (the declaration, `hasOpenWork`, the unsettled-conflict ending, the
@@ -531,14 +512,15 @@ Any other repository reports `search-external-sites — <item id> (<repository>)
 the routing table's own split for that row. With no such item left, the question
 reports `research-exhaustiveness`.
 
-A question at `evidence-gathered` reports `research-exhaustiveness` only when no
-item on its active plan is `planned`. With planned items it reports
+A question at `evidence-gathered` with no `planned` item due for a search reports what
+the dispatch arm reports once nothing is left: the disposal of its searched-out items
+first, then `research-exhaustiveness, then proof-conclusion`. With planned items due it reports
 `<search lane> — next item <id>, or research-plan — dispose of <ids> if the
 evidence already answers the question` (the external lane keeps its own form,
 `search-external-sites — <id> (<repo>)`, and an `fs_hints` item reads
 `search-hints — <id>`): the search is offered first so a still-needed item is not
-skipped by default. `in_progress` items, and a planned item waiting only on the
-researcher's upload, do not change it. Over the
+skipped by default. An `in_progress` item, a planned item waiting only on the
+researcher's upload, and a planned fallback not yet due do not change it. Over the
 corpus on 2026-11-02 (every scenario, unit-test state and e2e final state, 484
 question entries) this moves 13 entries off `research-exhaustiveness`: 3 scenarios
 and 10 e2e final states. An uncited entry does not move it back to extraction: agents log an
@@ -598,7 +580,7 @@ each person's `persons` row name or "an unnamed person". A person-naming step
 names each person as their `persons` row does, so a doubted given name gives the
 surname alone (`unsupportedGivenName`). No person-naming step names
 a tree id, because the main thread repeats `nextStep` to the researcher: the
-identity, unregistered-disagreement (`<name>'s <fact> (<assertion ids>)`),
+unregistered-disagreement (`<name>'s <fact> (<assertion ids>)`),
 competing-parent-sets (`<name> (<parent names>)`), unlinked-kin and
 unreached-subject steps all name people, and the ids go in the spawn (§2.2.2). It
 fires on an unresolved question that no `hypotheses` entry lists in
@@ -708,9 +690,14 @@ subject: {"subjectId","names","birth","death","parents"}
   name search. A plan written before the markers has none, and the router reads
   a browse-only item's rationale itself (research/SKILL.md, the browse row).
 - **Left out:** an item waiting on the researcher's upload (`awaitingUser`), an
-  item in `exhaustedImageGroups`, and a fallback whose primary is still open or
-  found something. A fallback runs once every entry its primary logged is
-  `negative`.
+  item in `exhaustedImageGroups`, an `in_progress` item already searched, and a
+  fallback whose primary is `planned`, is `in_progress` and not yet searched, or
+  found something, or that was skipped for a reason other than `inaccessible` or
+  `no_coverage` with nothing searched. A fallback runs once every entry its primary
+  logged, errors aside, is `negative`, or when its primary could not be searched:
+  skipped as `inaccessible` or `no_coverage`, or completed with only `error`
+  entries. "Searched" and "due" are `src/utils/search-due.ts`, the rule
+  `nextStep` uses (§2.2).
 - **A hints item at the head of the plan goes alone**, with a `personId:` line
   read from its rationale and no subject: its verdicts can save the searches
   behind it.
@@ -813,8 +800,7 @@ and the `nextStep` text:
   `userPresent: yes`, which the router
   turns to `no` on a wrap-up turn and in an autonomous run;
 - conflict-resolution: one `competingAssertionIds:` line per unregistered
-  disagreement, or `conflictIds:` for an open conflict; for the identity step, a
-  `personIds:` line with the tree ids of the people whose births are paired;
+  disagreement, or `conflictIds:` for an open conflict;
 - hypothesis-tracking: one `personId:`/`parentIds:` line per competing parent set, and for unlinked kin a `personIds:` line with their tree ids.
 
 research-plan gets none: its rung does not know whether the question's
