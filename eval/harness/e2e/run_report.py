@@ -265,7 +265,7 @@ def render(
         f"  compliance       {compliance}",
     ]
     if result_message_covers_last_query_only(usage):
-        out.append("  multi-query run  turns, main tokens and main cost cover only the last query;"
+        out.append("  multi-query run  turns, main tokens and main cost cover only the last query (on a step-mode run, the sum of its turns);"
                    " run cost covers only the part after the last resume if the run resumed")
     if log.get("error"):
         out.append(f"  run error        {log['error']}")

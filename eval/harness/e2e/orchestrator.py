@@ -1637,7 +1637,10 @@ def merge_whole_run_usage(
     5. **More than one query** (`result_message_covers_last_query_only`) ->
        `(None, None)`. The ResultMessage counted the last query only, so the main
        block is a fraction of the run's and adding the subagents to it would give
-       a figure that looks complete and is not (#3128). Summing each query's
+       a figure that looks complete and is not (#3128). A step-mode run's block is
+       already the sum of its turns (`accumulate_usage`); it is nulled here too,
+       because the estimate below prices every token at Sonnet 4.6 rates, 30x Haiku
+       5.5's. Summing each query's
        ResultMessage would recover almost none of the corpus: a query cut off by a
        stall never emits one.
 
@@ -2995,7 +2998,7 @@ async def _run_agent(
                         # to have happened. This branch is NOT reachable only at
                         # t=0: a resume after a stall (resume_on_stall, which a
                         # run without step mode can take) re-spawns the CLI — and with it the MCP server
-                        # — and emits a FRESH init. If that second spawn fails 40
+                        # — and emits a FRESH init (each turn of a step-mode run emits one too). If that second spawn fails 40
                         # minutes into a run that already did real, tool-backed
                         # research, aborting would raise before
                         # write_result_files and throw all of it away while
@@ -3033,7 +3036,9 @@ async def _run_agent(
                         # Persisted on every run, healthy ones included: `init`
                         # arrives before any tool call, so this lands at
                         # tool_calls_before 0 and tells a reader whether the
-                        # surface was there at all.
+                        # surface was there at all. A step-mode run gets one per
+                        # turn, and `relay_fidelity_report.py` reads them as its
+                        # turn boundaries.
                         narration.append(
                             {
                                 "tool_calls_before": len(tool_calls),
@@ -3264,10 +3269,10 @@ async def _run_agent(
     # turn's ResultMessage (lead, 2026-10-26). Each turn emits its own
     # `system:init`, so `result_message_covers_last_query_only` flags every
     # many-turn step run as multi-query, and the reports that skip flagged runs
-    # leave it out. That exclusion is what keeps them honest: on the 26 committed
-    # step runs (2026-11-30) the summed token block priced by
-    # `pricing.estimate_cost_usd` comes to a median 0.52x of `total_cost_usd`
-    # (0.16x to 30x), against 0.83x on non-step runs.
+    # leave it out. The summed block is sound (with the subagents it equals the
+    # CLI's `model_usage` ledger on 22 of the 26 committed step runs, 2026-11-30);
+    # the exclusion is kept because `merge_whole_run_usage` would price it at
+    # Sonnet 4.6 rates (`pricing.estimate_cost_usd`), 30x Haiku 5.5's.
     if _step_turns:
         _accumulated = accumulate_usage(_step_turns)
         if _accumulated:

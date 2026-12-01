@@ -499,12 +499,15 @@ def compute_production_counts(
             out["eligible"] += 1
             exact_key = (call_turn[idx], tail.strip())
             norm_key = (call_turn[idx], normalize(tail))
-            if relay.count(exact_key[1]) > claimed_exact.get(exact_key, 0):
+            # Every exact occurrence is a normalized one too, so a free normalized
+            # occurrence gates both: two tails that differ only in markdown share it.
+            norm_free = normalize(relay).count(norm_key[1]) > claimed_norm.get(norm_key, 0)
+            if norm_free and relay.count(exact_key[1]) > claimed_exact.get(exact_key, 0):
                 claimed_exact[exact_key] = claimed_exact.get(exact_key, 0) + 1
                 claimed_norm[norm_key] = claimed_norm.get(norm_key, 0) + 1
                 out["exact"] += 1
                 out["normalized"] += 1
-            elif normalize(relay).count(norm_key[1]) > claimed_norm.get(norm_key, 0):
+            elif norm_free:
                 claimed_norm[norm_key] = claimed_norm.get(norm_key, 0) + 1
                 out["normalized"] += 1
             else:
