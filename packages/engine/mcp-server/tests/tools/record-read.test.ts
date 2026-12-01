@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { makeLocalProject } from "../helpers/seed-project.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
@@ -594,9 +595,9 @@ describe("recordReadTool — sidecar mode (resultsRef)", () => {
       tool: "record_search",
       response: stagedResponse(),
     });
-    await expect(
-      recordReadTool({ recordId: "NOPE-99", resultsRef: handle!.resultsRef, projectPath: dir }, LOCAL),
-    ).rejects.toThrow(/not found in staged results/);
+    const routine = await recordReadTool({ recordId: "NOPE-99", resultsRef: handle!.resultsRef, projectPath: dir }, LOCAL).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch(/not found in staged results/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 

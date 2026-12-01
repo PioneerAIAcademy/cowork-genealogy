@@ -40,6 +40,7 @@ import { preferredName } from "../utils/name-helpers.js";
 import { arkToBareId } from "../utils/ark.js";
 import { isLiveAssertion } from "../utils/assertion-liveness.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 /** Concurrency cap for FamilySearch's per-pair calls in relatives mode. */
 const PAIR_CONCURRENCY = 5;
@@ -86,7 +87,7 @@ export async function samePerson(
 
 // ─── Project-relative arm (issue #1731 step 1) ───────────────────────────────
 
-class SamePersonInputError extends Error {}
+class SamePersonInputError extends RoutineAnswer {}
 
 /**
  * Resolved record documents, memoised per ProjectStore.
@@ -283,7 +284,7 @@ async function readProject(projectPath: string, filename: string): Promise<any> 
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new SamePersonInputError(
+    throw new Error(
       e instanceof Error ? `same_person: ${e.message}` : String(e),
     );
   }
@@ -330,15 +331,18 @@ async function samePersonFromProject(
 
   // ── the tree side ──
   const tree = (await readProject(projectPath, "tree.gedcomx.json")) as SimplifiedGedcomX;
-  let mob: Mob;
-  try {
-    mob = new Mob(tree, treePersonId);
-  } catch {
+  // A malformed tree is a fault; only a well-formed tree without the person is an answer.
+  const persons: unknown = (tree as { persons?: unknown } | null)?.persons;
+  if (tree === null || typeof tree !== "object" || (persons !== undefined && !Array.isArray(persons))) {
+    throw new Error("same_person: tree.gedcomx.json is malformed (persons is not a list), so it cannot be read.");
+  }
+  if (!(tree.persons ?? []).some((p) => p?.id === treePersonId)) {
     throw new SamePersonInputError(
       `same_person: tree person '${treePersonId}' is not in tree.gedcomx.json. ` +
         "Score against a person that exists, or create it first.",
     );
   }
+  const mob = new Mob(tree, treePersonId);
   const gedcomx2 = withoutRecordSourced(mob.matchSubset().gedcomx, research, recordId);
   const wholeTree = withoutRecordSourced(tree, research, recordId);
 
@@ -832,6 +836,7 @@ async function resolveRecordSide(
   const cache = cacheFor();
   const cacheKey = `${projectPath}\u0000${arkToBareId(recordId)}`;
   let doc = cache.get(cacheKey);
+  let readFault: unknown;
   if (doc === undefined) {
     try {
       const read = await recordReadTool({ recordId, resultsRef, projectPath }, principal);
@@ -839,6 +844,7 @@ async function resolveRecordSide(
       cache.set(cacheKey, doc);
     } catch (err) {
       if (isFsBudgetExhausted(err)) throw err;
+      if (!(err instanceof RoutineAnswer)) readFault = err;
       doc = undefined; // fall through to the projection
     }
   }
@@ -863,7 +869,9 @@ async function resolveRecordSide(
   );
   const groups = projectRecordPersonas(own, recordId);
   if (groups.length === 0) {
-    throw new SamePersonInputError(
+    // A failed read (timeout, ended session) is a fault, not an answer about the record.
+    const Raise = readFault === undefined ? SamePersonInputError : Error;
+    throw new Raise(
       `same_person: record '${recordId}' could not be fetched and holds no projectable ` +
         "assertions, so there is no record side to score. Leave match_score null and say " +
         "so in the rationale.",
