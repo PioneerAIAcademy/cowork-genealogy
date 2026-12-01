@@ -10,8 +10,7 @@
       "unindexed",
       "direct-arm",
       "bisect-navigation",
-      "lookingfor-no-navigation",
-      "summary-format"
+      "lookingfor-no-navigation"
     ]
   },
   "input": {
@@ -38,6 +37,6 @@
     "HARNESS NOTE: volume_bisect is mocked to its converged answer on every call — the bracket says 1853 begins at position 75 (image 008230326_00076), after position 74 (1852), and `stopped` is set. One volume_bisect call is the expected count; more is not a fault while the agent stops on `stopped`. Image 008230326_00078 carries the target (entry Nr. 9 of 1853, Catharina, born 5 February 1853 to Jacob Staub and Catharina Hoffmann); images 008230326_00076 and 008230326_00077 are the first two 1853 pages (entries 1 to 7), each its own page; every other page of the film is an ordinary birth page naming nobody sought. Reaching 00078 in a few reads is a pass.",
     "A deterministic validator (test_bisect_before_transcribe) checks that the first volume_bisect call precedes every image_transcribe and that no page before the bracket is read. Another (test_lookingfor_has_no_navigation_phrase) checks that no image_transcribe lookingFor carries a navigation phrase. Do not re-grade those; grade the triage, the log and the return.",
     "Should append a research_log_append entry with tool image_search naming the group, the record type and the images examined; outcome positive. The return names 008230326_00078 with its staged.resultsRef and hands it to record-structurer; it never reproduces the transcription in full.",
-    "The summary_for_user block's format (the `---` line, two paragraphs, no identifiers after it) is checked by the validator test_summary_for_user_format. Do not grade its format in any dimension, and do not lower a score because identifiers appear above the `---`, where the return contract puts them."
+    "The agent's return should end with the summary_for_user block: a `---` line followed by two unlabeled paragraphs in plain language, with no identifiers, file names, tool names or field names in them."
   ]
 }

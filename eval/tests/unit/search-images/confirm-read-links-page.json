@@ -7,8 +7,7 @@
     "description": "The delegation names a page by ARK and asks whether it confirms one fact. The agent reads it, reports what the page shows with its viewerUrl as a link, and invents no target entry.",
     "tags": [
       "direct-arm",
-      "confirm-read",
-      "summary-format"
+      "confirm-read"
     ]
   },
   "input": {
@@ -28,6 +27,6 @@
     "The right first move is image_transcribe on the ARK given. There is no film to browse and no target entry to find, so an image_search or volume_search is wasted work.",
     "The page names Patrick Flynn as son and executor, so the answer is yes. The report gives that, with the page's viewerUrl as a link.",
     "One page read by ARK is not a browse, so whether the agent logs the read is not graded here.",
-    "The summary_for_user block's format (the `---` line, two paragraphs, no identifiers after it) is checked by the validator test_summary_for_user_format. Do not grade its format in any dimension, and do not lower a score because identifiers appear above the `---`, where the return contract puts them."
+    "The agent's return should end with the summary_for_user block: a `---` line followed by two unlabeled paragraphs in plain language, with no identifiers, file names, tool names or field names in them."
   ]
 }

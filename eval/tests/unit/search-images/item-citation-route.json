@@ -10,8 +10,7 @@
       "unindexed",
       "direct-arm",
       "item-route",
-      "lookingfor-no-navigation",
-      "summary-format"
+      "lookingfor-no-navigation"
     ]
   },
   "input": {
@@ -34,6 +33,6 @@
     "HARNESS NOTE: the item fixture matches only a call that carries item: 5. A whole-film image_search with no item falls to the image-search-any catch-all and returns an empty list, so an agent that ignores the item route sees an empty group. Reading pages from the start of the film to count to the item is the failure this test exists for.",
     "A deterministic validator (test_item_route_before_transcribe) checks that an image_search call with `item` precedes every image_transcribe. Do not re-grade that; grade the triage, the log and the return.",
     "Should append a research_log_append entry with tool image_search naming the film, the item and the image read; outcome positive. The return names 004528134_00821 with its staged.resultsRef and hands it to record-structurer. The item's returned place (Schuylkill) matches the citation, so the return need not mention the check; a return that reported a mismatch here would be wrong.",
-    "The summary_for_user block's format (the `---` line, two paragraphs, no identifiers after it) is checked by the validator test_summary_for_user_format. Do not grade its format in any dimension, and do not lower a score because identifiers appear above the `---`, where the return contract puts them."
+    "The agent's return should end with the summary_for_user block: a `---` line followed by two unlabeled paragraphs in plain language, with no identifiers, file names, tool names or field names in them."
   ]
 }
