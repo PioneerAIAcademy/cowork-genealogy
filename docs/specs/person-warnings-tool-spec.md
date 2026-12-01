@@ -757,7 +757,9 @@ often several siblings on one day and sometimes as adults. So:
   `similarChildren`, `similarChildrenConflictingDates`, `similarSpouses` and
   `similarSpousesConflictingDates` set a person's christening aside only when
   BOTH persons have such a Birth and none of that person's christenings falls
-  within a Birth of the other's: a son born 1818 and baptised 1850 no longer
+  within a Birth of the other's, comparing only dates bounded at both ends (an
+  open-ended `Bef 1850` meets every date on its open side, so it cannot show that
+  one record was copied from the other): a son born 1818 and baptised 1850 no longer
   overlaps a brother of a similar name born 1830, so the two are not reported as
   one child recorded twice, while a duplicate built from the 1850 baptism, entered
   from it alone or with `1850` as its Birth, still meets that baptism and is still
