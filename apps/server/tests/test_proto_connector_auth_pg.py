@@ -340,3 +340,28 @@ async def test_a_seed_key_goes_on_the_row_the_call_inserts_and_on_no_other(pg_ds
     # With no seed, a new row has no key.
     bare = await store.upsert_user("third@example.org", "THI-1", accept_terms=True)
     assert sql(pg_dsn, "SELECT openrouter_key_enc FROM users WHERE id = %s", (bare.id,)) == [(None,)]
+
+
+# ── a call that names no project ─────────────────────────────────────────────────
+
+
+async def test_a_call_that_names_no_project_writes_nothing_and_leaves_the_token_alone(pg_dsn, tools, connector_on):
+    """The lite server takes no project. A token from the real flow makes calls that name none,
+    through the real door, and nothing they do writes to Postgres or touches the token's row.
+    `login` and `logout` are the tools: they need no network and no store, and a connector's
+    `logout` is a message, since the web tier's sign-out is what ends the token."""
+    import json
+
+    _fake_fs(connector_on, email=EMAIL, fs_id="PAT-2")
+    async with _web(pg_dsn) as c:
+        token = await _connect(c)
+    before = sql(pg_dsn, "SELECT * FROM connector_tokens")
+    assert len(before) == 1, "the flow made one token; an empty list would compare equal to anything"
+    for name in ("login", "logout"):
+        result = await call_tool(tools, _bearer(token), name, {})
+        text = result_text(result)
+        assert not result.isError, text
+        assert "refused" not in json.loads(text) and "No project" not in text, text
+    for table in ("projects", "documents", "blobs", "staging", "turns"):
+        assert sql(pg_dsn, f"SELECT count(*) FROM {table}") == [(0,)], table
+    assert sql(pg_dsn, "SELECT * FROM connector_tokens") == before
