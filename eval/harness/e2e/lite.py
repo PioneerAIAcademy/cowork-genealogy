@@ -1,0 +1,187 @@
+"""Lite runs (spec §17): Opus with the MCP-lite server, no plugin, no project.
+
+A lite run asks the fixture's research question, with the subject's FamilySearch ID,
+of a model holding only the genealogy server's tools: no skills, no agents, no plugin
+hooks, no research.json, no tree.gedcomx.json. The server is ``build/index.js`` as for
+every run; once it serves only the lite list (issue #4960) that is all the model sees.
+The run is graded from its final reply, not from a tree.
+
+This module holds what the runner, its tests and the grading path read, so they cannot
+disagree:
+
+- ``ANSWER_HIDING_DENIALS``: tools refused by bare name in every lite run. Each reads
+  live Family Tree, where the answer the fixture stripped was never removed.
+- ``STARTING_TREE_TOOLS``: answered from the fixture's starting tree by the engine
+  (a config key) once that switch lands after issue #4961; refused until then, so no
+  run reads them from live Family Tree.
+- ``DENY=`` adds more, per run, by bare name; the run log records the whole list.
+- The run log: ``eval/runlogs/e2e-lite/<slug>/run-<ts>.json`` beside
+  ``run-<ts>.final-reply.md`` (the reply, which a grader reads) and ``run-<ts>.ann.json``.
+  Never under ``eval/runlogs/e2e/``, which about twenty readers walk as old-stack runs.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+#: Not imported from ``e2e.orchestrator``: this module stays importable on its own.
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+LITE_SCHEMA_VERSION = 1
+
+DEFAULT_LITE_MODEL = "claude-opus-5-5"
+
+DEFAULT_LITE_RUNLOGS = REPO_ROOT / "eval" / "runlogs" / "e2e-lite"
+
+MCP_PREFIX = "mcp__genealogy__"
+
+#: Refused in every lite run (lead, 2026-12-01). Each reads live Family Tree, where the
+#: answer the fixture stripped was never removed: `person_search` finds the parents by
+#: name, `person_record_matches` hands over the subject's attached records, and
+#: `record_person_matches` and `source_attachments` name the tree persons a record
+#: matches or is attached to, which for a parent's record are the real parents.
+ANSWER_HIDING_DENIALS: tuple[str, ...] = (
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+)
+
+#: Answered from the fixture's starting tree once the engine switch lands (after issue
+#: #4961); until then refused, so no lite run reads them from live Family Tree.
+STARTING_TREE_TOOLS: tuple[str, ...] = ("person_read", "person_ancestors")
+
+DENIAL_REASON = (
+    "reads live Family Tree, which still holds the answer this benchmark stripped; "
+    "recover it from records instead (record_search, record_read, fulltext_search, "
+    "image_search, image_transcribe)"
+)
+
+#: Built-in Claude Code tools refused by name as well as dropped with ``tools=[]``, so
+#: a CLI that ignores one setting is still held by the other.
+BUILTIN_BACKSTOP: tuple[str, ...] = (
+    "Agent", "Task", "Bash", "BashOutput", "KillShell", "WebFetch", "WebSearch",
+    "NotebookEdit", "TodoWrite", "Skill", "Read", "Write", "Edit", "MultiEdit",
+    "Glob", "Grep", "ToolSearch", "ExitPlanMode", "SlashCommand",
+)
+
+_BARE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def parse_deny(raw: str | None) -> tuple[str, ...]:
+    """``DENY=a,b`` as bare tool names, in order, once each. A name that is not a bare
+    tool name (``mcp__…``, a space, an upper-case letter) is refused rather than
+    silently matching nothing."""
+    names: list[str] = []
+    for part in (raw or "").split(","):
+        name = part.strip()
+        if not name:
+            continue
+        if not _BARE.match(name) or "__" in name:
+            raise ValueError(f"DENY takes bare tool names (e.g. person_read), not {name!r}")
+        if name not in names:
+            names.append(name)
+    return tuple(names)
+
+
+MANIFEST = REPO_ROOT / "packages" / "engine" / "mcp-server" / "manifest.json"
+
+
+def manifest_tool_names() -> frozenset[str]:
+    """Every tool the genealogy server serves (``manifest.json`` equals the server's
+    tool list, pinned by the engine's packaging test)."""
+    return frozenset(t["name"] for t in json.loads(MANIFEST.read_text(encoding="utf-8"))["tools"])
+
+
+def unknown_tools(names: tuple[str, ...], served: frozenset[str] | None = None) -> list[str]:
+    """``DENY=`` names the server does not serve. A misspelt name would deny nothing
+    while the run log said it was denied, so the runner refuses it before starting."""
+    known = manifest_tool_names() if served is None else served
+    return [n for n in names if n not in known]
+
+
+def denied_tools(extra: tuple[str, ...] = ()) -> tuple[str, ...]:
+    """Every tool a lite run refuses by bare name: the answer-hiding set, the
+    starting-tree tools until they are served, then the run's ``DENY=``."""
+    out: list[str] = []
+    for name in (*ANSWER_HIDING_DENIALS, *STARTING_TREE_TOOLS, *extra):
+        if name not in out:
+            out.append(name)
+    return tuple(out)
+
+
+def bare_tool_name(name: str) -> str:
+    return name.removeprefix(MCP_PREFIX)
+
+
+def lite_prompt(researcher_question: str, subject_pid: str | None) -> str:
+    """The fixture's question verbatim, and the subject's FamilySearch ID when the
+    fixture has a real one. Nothing else: no method, no project, no tool hint."""
+    question = researcher_question.strip()
+    if subject_pid:
+        return f"{question}\n\nThe subject's FamilySearch ID is {subject_pid}."
+    return question
+
+
+def real_pid(pid: str | None) -> str | None:
+    """``source_pid`` unless it is missing or a placeholder (``PID-TODO``)."""
+    if not isinstance(pid, str) or not pid.strip() or pid.strip().upper().startswith("PID-TODO"):
+        return None
+    return pid.strip()
+
+
+def off_surface_tools(listed: list[str] | None) -> list[str]:
+    """Tools a session lists that a lite run must not have: anything that is not a
+    genealogy server tool. The first init may list few or none of the server's own
+    tools, since a healthy server is often still connecting then, so only extras count."""
+    return sorted(t for t in listed or [] if not t.startswith(MCP_PREFIX))
+
+
+def final_reply(narration: list[dict[str, Any]] | None, tool_call_count: int) -> str | None:
+    """Every main-thread assistant text after the run's last tool call, joined: the
+    reply. Not only the last block, which would drop an answer followed by a sign-off."""
+    parts = [
+        str(e.get("text") or "")
+        for e in narration or []
+        if e.get("kind") == "assistant"
+        and e.get("thread") == "main"
+        and e.get("tool_calls_before") == tool_call_count
+    ]
+    text = "\n\n".join(p for p in parts if p.strip())
+    return text or None
+
+
+def every_usable_call_failed(tool_calls: list[dict[str, Any]] | None, denied: tuple[str, ...]) -> bool:
+    """True when the run called tools it was allowed and not one call succeeded: the
+    server or its sign-in failed, so the reply is the model's memory, not research. A
+    run that called no allowed tool at all is graded: the model chose not to."""
+    attempts = [
+        c for c in tool_calls or []
+        if str(c.get("tool") or "").startswith(MCP_PREFIX)
+        and bare_tool_name(str(c.get("tool"))) not in denied
+    ]
+    return bool(attempts) and all(c.get("is_error") for c in attempts)
+
+
+def lite_log_paths(runlog_root: Path, slug: str, ts: str) -> dict[str, Path]:
+    """The lite run's files, named alike so a reader finds the set from any one. The
+    ``.final-`` infix keeps every run-log reader from taking the reply for a run."""
+    base = runlog_root / slug / f"run-{ts}"
+    return {
+        "log": Path(f"{base}.json"),
+        "reply": Path(f"{base}.final-reply.md"),
+        "ann": Path(f"{base}.ann.json"),
+    }
+
+
+_RUN_LOG_NAME = re.compile(r"^run-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$")
+
+
+def is_lite_log(path: Path) -> bool:
+    """A lite run's main log (``run-<timestamp>.json``), never one of its siblings."""
+    return bool(_RUN_LOG_NAME.match(path.name))

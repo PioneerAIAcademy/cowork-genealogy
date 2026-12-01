@@ -53,6 +53,26 @@ in calibration the same way.
   `docs/plan/familysearch-handoff.md`, `docs/plan/search-agent-prototype.md`, or
   issue #2904. If you have, someone else grades.
 
+## Lite runs
+
+A lite run lives under `eval/runlogs/e2e-lite/<slug>/` and has no tree. Grade it with
+the steps below, changed as follows:
+
+- **Pass `--lite` and the stem to every command**:
+  `uv run python -m e2e.blind_bundle --lite <slug> <stem>`, then
+  `uv run python -m e2e.stamp_findings_hash eval/runlogs/e2e-lite/<slug>/<stem>.ann.json` and
+  `uv run python -m e2e.stamp_bundle_digest --lite eval/runlogs/e2e-lite/<slug>/<stem>.ann.json`.
+  The annotation is `eval/runlogs/e2e-lite/<slug>/<stem>.ann.json`.
+- **The evidence is `<stem>.final-reply.md`**, which the bundle prints beside the
+  fixture's two files. There is no tree; never open `<stem>.json`.
+- **In step 3, quote what the reply says** for each finding and the record it cites.
+  A finding is `true` only when the reply asserts it and names the record that shows it:
+  its collection (or a record type, place and year specific enough to tell which
+  collection) and the person or event in it. A finding the research question names is
+  not supported by the question. An `avoid` finding is `true` when the reply does not
+  assert it.
+- **Skip step 4**: omit `proof_quality_score`.
+
 ## Steps
 
 ### 1 — Identify the run (do not read it)

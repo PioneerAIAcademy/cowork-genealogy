@@ -25,12 +25,19 @@ the Messages API's structured-output format. The parsed object is then
 validated against the required keys and fails loud on violation — there
 is no silent best-effort fallback, because a malformed verdict that
 "parses" is worse than a visible harness error.
+
+A lite run (spec §17) has no tree and no proof summary, so it is graded by
+``run_reply_judge`` instead: recall only, from the run's final reply
+(``judge_reply_prompt.md``), against JUDGE_REPLY_OUTPUT_SCHEMA. Same per-finding keys and the same
+``apply_component_derivation``, so ``matched`` and ``verdict`` mean what they
+mean for a tree-graded run; ``proof_quality`` is absent.
 """
 
 from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -154,14 +161,33 @@ JUDGE_OUTPUT_SCHEMA: dict[str, Any] = {
     ],
 }
 
+
+def _without_proof_quality(schema: dict[str, Any]) -> dict[str, Any]:
+    out = copy.deepcopy(schema)
+    del out["properties"]["proof_quality"]
+    out["required"].remove("proof_quality")
+    return out
+
+
+# The reply judge's output: JUDGE_OUTPUT_SCHEMA without `proof_quality`, since a
+# lite run writes no proof summary. Derived rather than restated so the
+# per-finding shape cannot drift between the two judges.
+JUDGE_REPLY_OUTPUT_SCHEMA: dict[str, Any] = _without_proof_quality(JUDGE_OUTPUT_SCHEMA)
+
 # The top-level keys every judge response must carry. Belt-and-suspenders
 # alongside the structured-output schema: if a future SDK/model path ever
 # returns text that bypasses schema enforcement, this catches it loudly.
 _REQUIRED_KEYS = frozenset(JUDGE_OUTPUT_SCHEMA["required"])
+_REPLY_REQUIRED_KEYS = frozenset(JUDGE_REPLY_OUTPUT_SCHEMA["required"])
+
+TREE_PROMPT_FILE = "judge_prompt.md"
+REPLY_PROMPT_FILE = "judge_reply_prompt.md"
+
+_REPLY_SLOTS = ("RESEARCH_QUESTION", "EXPECTED_FINDINGS", "FINAL_REPLY")
 
 
-def _load_prompt_template() -> str:
-    return (Path(__file__).parent / "judge_prompt.md").read_text(encoding="utf-8")
+def _load_prompt_template(name: str = TREE_PROMPT_FILE) -> str:
+    return (Path(__file__).parent / name).read_text(encoding="utf-8")
 
 
 def _proof_summaries(final_research: dict[str, Any] | None) -> list[Any]:
@@ -197,19 +223,43 @@ def _render_prompt(
     )
 
 
-def _validate_judge_output(parsed: Any) -> dict[str, Any]:
+def _render_reply_prompt(
+    *,
+    research_question: str,
+    expected_findings: dict[str, Any],
+    final_reply: str,
+) -> str:
+    """Fill ``judge_reply_prompt.md`` in one pass, so a reply that happens to
+    contain a ``{{SLOT}}`` string is shown as written, not expanded."""
+    template = _load_prompt_template(REPLY_PROMPT_FILE)
+    missing = [s for s in _REPLY_SLOTS if "{{" + s + "}}" not in template]
+    if missing:
+        raise ValueError(f"{REPLY_PROMPT_FILE} has no slot for {missing}")
+    values = {
+        "RESEARCH_QUESTION": research_question,
+        "EXPECTED_FINDINGS": json.dumps(expected_findings, indent=2),
+        "FINAL_REPLY": final_reply,
+    }
+    pattern = re.compile(r"\{\{(" + "|".join(_REPLY_SLOTS) + r")\}\}")
+    return pattern.sub(lambda m: values[m.group(1)], template)
+
+
+def _validate_judge_output(
+    parsed: Any, *, required: frozenset[str] = _REQUIRED_KEYS
+) -> dict[str, Any]:
     """Validate the parsed judge object against the contract; fail loud.
 
-    Structured output already constrains the model to JUDGE_OUTPUT_SCHEMA,
-    so this is a second gate, not the primary one — but a malformed verdict
-    that silently "parses" is worse than a visible error, so any violation
-    raises JudgeOutputError rather than being coerced.
+    Structured output already constrains the model to JUDGE_OUTPUT_SCHEMA
+    (or JUDGE_REPLY_OUTPUT_SCHEMA, whose ``required`` is passed for the reply
+    judge), so this is a second gate, not the primary one — but a malformed
+    verdict that silently "parses" is worse than a visible error, so any
+    violation raises JudgeOutputError rather than being coerced.
     """
     if not isinstance(parsed, dict):
         raise JudgeOutputError(
             f"judge output is {type(parsed).__name__}, expected a JSON object"
         )
-    missing = _REQUIRED_KEYS - parsed.keys()
+    missing = required - parsed.keys()
     if missing:
         raise JudgeOutputError(
             f"judge output missing required keys: {sorted(missing)}"
@@ -220,6 +270,8 @@ def _validate_judge_output(parsed: Any) -> dict[str, Any]:
         )
     if not isinstance(parsed["per_finding"], list):
         raise JudgeOutputError("judge output 'per_finding' is not a list")
+    if "proof_quality" not in required:
+        return parsed
     pq = parsed["proof_quality"]
     if not isinstance(pq, dict) or "score" not in pq:
         raise JudgeOutputError("judge output 'proof_quality' missing or malformed")
@@ -569,6 +621,65 @@ def run_judge(
         final_tree=final_tree,
         final_research=final_research,
     )
+    validated = _call_judge(
+        prompt=prompt,
+        schema=JUDGE_OUTPUT_SCHEMA,
+        required=_REQUIRED_KEYS,
+        model=model,
+        client=client,
+    )
+    # Derive `matched` from the judge's own components, then recompute
+    # `verdict`/`recall_required`/`recall_total` from the resulting labels —
+    # on every call, not only when a component override fired (issue #2849) —
+    # before anyone sees the output. Applied here rather than at each call site
+    # so a new caller cannot forget it; `apply_avoid_guard` stays caller-applied
+    # because it needs the final tree, which this does not.
+    return apply_component_derivation(validated, expected_findings=expected_findings)
+
+
+def run_reply_judge(
+    *,
+    research_question: str,
+    expected_findings: dict[str, Any],
+    final_reply: str,
+    model: str = DEFAULT_JUDGE_MODEL,
+    client: anthropic.Anthropic | None = None,
+) -> dict[str, Any]:
+    """Grade a lite run (spec §17) from its final reply.
+
+    A finding's component is supported only when the reply asserts it and
+    cites the record that shows it, by naming the record: its collection and
+    the person or event in it. Nothing is matched by ARK (lead, 2026-12-01).
+    Recall only: the output has no ``proof_quality``.
+    ``apply_component_derivation`` runs exactly as in ``run_judge``;
+    ``apply_avoid_guard`` does not, since it reads a tree and a lite run has
+    none (the prompt grades ``avoid`` findings from the reply).
+    """
+    prompt = _render_reply_prompt(
+        research_question=research_question,
+        expected_findings=expected_findings,
+        final_reply=final_reply,
+    )
+    validated = _call_judge(
+        prompt=prompt,
+        schema=JUDGE_REPLY_OUTPUT_SCHEMA,
+        required=_REPLY_REQUIRED_KEYS,
+        model=model,
+        client=client,
+    )
+    return apply_component_derivation(validated, expected_findings=expected_findings)
+
+
+def _call_judge(
+    *,
+    prompt: str,
+    schema: dict[str, Any],
+    required: frozenset[str],
+    model: str,
+    client: anthropic.Anthropic | None,
+) -> dict[str, Any]:
+    """One structured-output Messages call, parsed and validated; raises
+    JudgeOutputError on empty, non-JSON or contract-violating output."""
     client = client or anthropic.Anthropic()
     msg = client.messages.create(
         model=model,
@@ -577,7 +688,7 @@ def run_judge(
         output_config={
             "format": {
                 "type": "json_schema",
-                "schema": JUDGE_OUTPUT_SCHEMA,
+                "schema": schema,
             }
         },
     )
@@ -596,11 +707,4 @@ def run_judge(
         raise JudgeOutputError(
             f"judge output was not valid JSON (stop_reason={msg.stop_reason!r}): {e}"
         ) from e
-    validated = _validate_judge_output(parsed)
-    # Derive `matched` from the judge's own components, then recompute
-    # `verdict`/`recall_required`/`recall_total` from the resulting labels —
-    # on every call, not only when a component override fired (issue #2849) —
-    # before anyone sees the output. Applied here rather than at each call site
-    # so a new caller cannot forget it; `apply_avoid_guard` stays caller-applied
-    # because it needs the final tree, which this does not.
-    return apply_component_derivation(validated, expected_findings=expected_findings)
+    return _validate_judge_output(parsed, required=required)

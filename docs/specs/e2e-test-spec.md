@@ -24,7 +24,8 @@ third, non-judge axis: **compliance** — did the GPS guardrail skills
 actually run (§7.5). Recall and compliance are reported separately and
 reported beside an `outcome` gate that carries the genealogical verdict (§7.2.1). Per-PR
 regression coverage is the job of unit tests (see `unit-test-spec.md`);
-e2e is run on demand, one test at a time.
+e2e is run on demand, one test at a time. A lite run (§17) asks the same fixtures of
+a model with no plugin and is graded from its final reply instead of a tree.
 
 **What this benchmark does and does not claim.** Recall measures fact
 recovery, not sound reasoning — an agent can recover a right answer from
@@ -1122,7 +1123,7 @@ surfaces the answer; allow tools keyed off a record the agent had to find
 first, and tools that read the local stripped tree.
 
 In an autonomous run the harness **denies these tools for the entire run**
-(a single-ask run does not; §16):
+(a single-ask run does not, §16; a lite run has its own set, §17.3):
 
 - `person_read` — reads the subject's facts/relationships off the live tree
 - `person_ancestors` — reads the subject's parent chain off the live tree
@@ -2942,3 +2943,136 @@ Every run is live and billed (FamilySearch and the model) and is not cached.
 Each fixture's README records the measured figure from the run log's
 `usage.whole_run_cost_usd_estimated`, with the date measured.
 
+
+## 17. Lite runs
+
+A lite run asks an autonomous fixture's question of Opus 5.5 holding only the
+genealogy MCP server: no plugin (no skills, agents or plugin hooks), no project
+(no `research.json`, no `tree.gedcomx.json`), one turn. It is graded from the
+model's final reply, not from a tree. It measures the MCP-lite product, where the
+model brings the method and the server only answers.
+
+`make e2e-lite-run TEST=<slug> [DENY=<tool>,<tool>] [DRY_RUN=1]` runs
+`e2e.run_lite`, a runner of its own: it imports the orchestrator's fixture loading
+and result helpers and adds no path to the orchestrator. `DRY_RUN=1` prints what
+the run would send (model, tools, denials, budget, prompt, the empty workspace)
+and stops before any session; the environment is not printed. It exits 0 when the
+run is graded, 1 when it ended ungraded (no reply, or the judge failed), and 2 when
+it never happened.
+
+### 17.1 Directories
+
+- Fixtures: the autonomous ones, `eval/tests/e2e/<slug>/`, read only. A lite run
+  needs no fixture of its own.
+- Run logs: `eval/runlogs/e2e-lite/<slug>/run-<timestamp>.json`, beside
+  `run-<timestamp>.final-reply.md` (the reply, which a grader reads) and the
+  grader's `run-<timestamp>.ann.json`.
+
+The run logs are a **sibling** of `eval/runlogs/e2e/`, for §16.1's reason: about
+twenty readers walk that tree as old-stack runs, so a lite run there would count in
+every pass rate and panel trend, and the grading gate would demand a tree-based
+annotation. "Beside the last old-stack run" means a comparison table in a PR body,
+not the same directory. Old-stack runs are made from a worktree at the
+`old-server` tag; main serves only the lite tool list.
+
+### 17.2 How the run runs
+
+- **The prompt** is the fixture's `researcher_question`, then
+  `The subject's FamilySearch ID is <source_pid>.` when `source_pid` is a real ID.
+  Nothing else: no `/research` prefix, no method, no instruction to read the person
+  first. A fixture whose `source_pid` is the `PID-TODO` placeholder gets the
+  question alone.
+- **The session** (`build_lite_options`): an empty temporary workspace,
+  `setting_sources=[]`, `tools=[]` (no built-in tools) and the built-ins named again
+  in `disallowed_tools`, the genealogy server as every run spawns it, tool search
+  off, the model `claude-opus-5-5` unless overridden, and effort left to the CLI.
+  The only hook is the run's PreToolUse hook: no relay, routing or sources note.
+- **One turn.** No continue nudges and no stall resume, as in single-ask (§16.3).
+- **Caps** are the fixture's (§6), the same ones its old-stack run had, so the two
+  compare like for like; most fixtures set none and get the defaults. `max_cost_usd`
+  is passed as the CLI's own `max_budget_usd`, so it ends the run when reached; a
+  budget stop is recorded as `cost_cap`, a turn-cap stop as `max_turns`. The tool-call
+  cap is enforced in the hook. A run that a cap or the clock cuts off before its final
+  result keeps the token usage the stream reported (`usage_source:
+  "streamed_fallback"`), as an autonomous run does.
+- **At session start**, a session that lists any tool that is not a genealogy
+  server tool ends `lite_tool_surface`: the options did not bind. A server that is
+  unavailable ends `mcp_unavailable`, as in §6.
+- **Never happened** (exit 2, nothing written): `lite_tool_surface`,
+  `mcp_unavailable`, or a run whose every call to an allowed tool failed, since its
+  reply is the model's memory, not research. A run that called no allowed tool is
+  graded: the model chose not to.
+- **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
+  `denied_tools`, the prompt, the engine commit, the final reply and the judge's
+  output, beside the usual `tool_calls`, `narration`, `usage`, `aborted_reason`,
+  `blocked_tree_reads` and `blocked_context_calls`. Time is `usage.duration_ms`
+  (and `usage.wall_clock_seconds`), the tool-call count is `len(tool_calls)`, and
+  cost is in `usage`: `total_cost_usd` is the CLI's own figure, at the run's model,
+  while `whole_run_cost_usd_estimated` prices every token at Sonnet 4.6's rate
+  (`pricing.estimate_cost_usd`), so it is not an Opus figure.
+
+### 17.3 The hidden-answer rule
+
+The fixtures strip the answer from a well-researched Family Tree, and live Family
+Tree still holds it. In every lite run the hook refuses, by bare name, each tool
+that reads live Family Tree: `person_search`, `person_record_matches`,
+`person_person_matches`, `record_person_matches`, `source_attachments`,
+`person_quality` and `tree_gaps`. `person_search` finds the parents by name;
+`person_record_matches` hands over the subject's attached records; and
+`record_person_matches` and `source_attachments` name the tree persons a record
+matches or is attached to, which for a parent's record are the real parents.
+
+`person_read` and `person_ancestors` are what a session starts from, so they answer
+from the fixture's `starting-tree.gedcomx.json` instead of live Family Tree, in the
+shape the live tool returns. Until the engine serves them that way, the hook refuses
+them too, so no run reads them from live Family Tree.
+
+`DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
+a name that is not a bare tool name is refused before anything runs. The fixture's
+own `blocked_tools` still apply (§6.1). Every refused call is recorded in
+`blocked_tree_reads` (`blocked_by: "lite"` or `"fixture"`), and the run log lists
+every denied tool.
+
+A fixture whose question names its answer keeps that question, so the comparison
+with its old-stack run is like for like; the reply judge credits such a finding only
+when the reply cites the record that shows it (§17.4).
+
+### 17.4 Grading from the reply
+
+**The final reply** is every main-thread assistant text after the run's last tool
+call, joined; not only the last text block, which would drop an answer followed by a
+sign-off.
+
+`judge.run_reply_judge` grades it with `judge_reply_prompt.md`, against the same
+output schema as the tree judge less `proof_quality` (a lite run writes no proof).
+The prompt keeps the tree judge's finding-matching rules, its link and detail
+components (a detail never scores), its required and optional handling and its
+treatment of `avoid` findings, read from the reply. A link is supported only when the
+reply **asserts** it (a hedge is unsupported) and **cites the record that shows it**:
+it names the record: its collection (or a record type, place and year specific enough
+to tell which collection, e.g. "1920 U.S. census, Fayette County, Iowa") and the person
+or event in it. A claim whose only support is the research question itself, which may
+name an answer the agent must still find in a record, is unsupported. An ARK or link may
+accompany the citation but does not replace it, and a Family Tree person ID is not a
+record. The same `apply_component_derivation` runs on its output; `apply_avoid_guard`
+does not, since it reads a tree.
+
+**What nothing checks:** whether the reply judge's supported and unsupported labels
+are right. A unit test proves the plumbing, a planted reply in and labels out, not the
+judgement; only grading the runs checks that.
+
+### 17.5 Annotating a lite run
+
+The blind grading path takes `--lite` and an explicit stem:
+`e2e.blind_bundle --lite <slug> <stem>`, `e2e.stamp_findings_hash`, and
+`e2e.stamp_bundle_digest --lite <stem>.ann.json`. The bundle is the fixture's
+`expected-findings.json`, its `fixture.json` without the hint, and the run's
+`.final-reply.md`; never `run-<timestamp>.json`, which holds the judge's grade. The
+digest hashes the reply as text, so a tampered reply fails it. `calibrate_judge --lite`
+compares the reply judge with those annotations. The `grade-e2e-run` skill says how to
+grade from the reply.
+
+### 17.6 Cost
+
+Every lite run is live and billed (FamilySearch, the model and the judge) and is not
+cached.

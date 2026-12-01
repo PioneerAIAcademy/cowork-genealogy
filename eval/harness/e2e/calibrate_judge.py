@@ -41,11 +41,20 @@ is read from the fixture and the run-log siblings at calibration time.
 Proof-quality agreement is reported alongside but does not gate. Inspect every
 disagreement; the disagreements are the signal, not the headline number.
 
+## Lite runs (spec §17)
+
+``--lite`` calibrates the reply judge (``judge.run_reply_judge``) against the
+annotations under ``eval/runlogs/e2e-lite/``. A lite case's evidence is
+``<stem>.final-reply.md``, not a tree, and
+the tree-based ``apply_avoid_guard`` is not applied: the reply prompt grades
+``avoid`` findings itself. Proof quality is not scored; a lite run has no proof.
+
 ## Usage (from eval/harness/)
 
   uv run python -m e2e.calibrate_judge                # default roots
   uv run python -m e2e.calibrate_judge --dry-run      # no API calls; classify only
   uv run python -m e2e.calibrate_judge --runlog-root P --fixtures-root P
+  uv run python -m e2e.calibrate_judge --lite         # lite runs, the reply judge
 """
 
 from __future__ import annotations
@@ -63,6 +72,7 @@ from e2e.env import ENV_FILE, load_env_file
 from e2e.judge import derive_verdict  # shared with apply_avoid_guard; re-exported for our callers
 from e2e.avoid_guard import read_starting_state
 from e2e.blind_bundle import bundle_digest, bundle_paths
+from e2e.lite import DEFAULT_LITE_RUNLOGS, lite_log_paths
 from e2e.provenance import findings_hash
 
 
@@ -122,10 +132,13 @@ def grade_case(
     model: str,
     client: Any | None = None,
     run_judge=judge_module.run_judge,
+    run_reply_judge=None,
 ) -> CaseResult:
     """Run the judge on one case and compare to the human labels.
 
-    `run_judge` is injectable so tests can drive this without an API call.
+    `run_judge` and `run_reply_judge` are injectable so tests can drive this
+    without an API call. A lite case (``mode == "lite"``) goes to the reply
+    judge, as the lite run itself does, with no avoid guard.
     """
     cid = str(case.get("id", "?"))
     result = CaseResult(case_id=cid)
@@ -133,28 +146,39 @@ def grade_case(
     human_pf: dict[str, str] = human["per_finding"]
     human_notes: dict[str, str] = human.get("notes") or {}
     result.human_verdict = human["verdict"]
+    lite = case.get("mode") == "lite"
 
     try:
-        judge_output = run_judge(
-            research_question=case["research_question"],
-            expected_findings=case["expected_findings"],
-            final_tree=case["final_tree"],
-            final_research=case.get("final_research"),
-            model=model,
-            client=client,
-        )
-        # Calibration must measure the grader the pipeline actually runs,
-        # which is judge + avoid-guard (the deterministic §3.4.1 backstop),
-        # not the raw model output.
-        judge_output = judge_module.apply_avoid_guard(
-            judge_output,
-            expected_findings=case["expected_findings"],
-            final_tree=case["final_tree"],
-            final_research=case.get("final_research"),
-            starting_tree=case.get("starting_tree"),
-            starting_research=case.get("starting_research"),
-            subject_person_ids=case.get("subject_person_ids"),
-        )
+        if lite:
+            reply_judge = run_reply_judge or judge_module.run_reply_judge
+            judge_output = reply_judge(
+                research_question=case["research_question"],
+                expected_findings=case["expected_findings"],
+                final_reply=case["final_reply"],
+                model=model,
+                client=client,
+            )
+        else:
+            judge_output = run_judge(
+                research_question=case["research_question"],
+                expected_findings=case["expected_findings"],
+                final_tree=case["final_tree"],
+                final_research=case.get("final_research"),
+                model=model,
+                client=client,
+            )
+            # Calibration must measure the grader the pipeline actually runs,
+            # which is judge + avoid-guard (the deterministic §3.4.1 backstop),
+            # not the raw model output.
+            judge_output = judge_module.apply_avoid_guard(
+                judge_output,
+                expected_findings=case["expected_findings"],
+                final_tree=case["final_tree"],
+                final_research=case.get("final_research"),
+                starting_tree=case.get("starting_tree"),
+                starting_research=case.get("starting_research"),
+                subject_person_ids=case.get("subject_person_ids"),
+            )
     except Exception as e:  # noqa: BLE001 — record, don't abort the sweep
         result.error = f"{type(e).__name__}: {e}"
         return result
@@ -176,7 +200,7 @@ def grade_case(
             result.finding_disagreements.append(msg)
 
     # Proof-quality agreement, only when the human labeled it.
-    if "proof_quality_score" in human:
+    if "proof_quality_score" in human and not lite:
         result.human_pq = human["proof_quality_score"]
         result.judge_pq = (judge_output.get("proof_quality") or {}).get("score")
         result.pq_agreed = result.judge_pq == result.human_pq
@@ -262,8 +286,14 @@ def _group_by_slug(results: list[CaseResult]) -> dict[str, list[CaseResult]]:
 def load_annotated_runs(
     runlog_root: Path,
     fixtures_root: Path,
+    *,
+    lite: bool = False,
 ) -> tuple[list[dict[str, Any]], list[LoaderProblem]]:
     """Discover + classify every ``<slug>/run-<ts>.ann.json`` under runlog_root.
+
+    With *lite*, rung 5 reads the lite run's ``<stem>.final-reply.md`` in place
+    of the final tree and research, rung 8 digests the lite bundle, and each
+    case carries ``mode: "lite"`` and ``final_reply``.
 
     Returns ``(included_cases, problems)``. Never aborts mid-walk: each problem
     excludes only its one file. The classification order matters — an *incomplete*
@@ -336,25 +366,37 @@ def load_annotated_runs(
             err(f"fixture for slug '{slug}' unreadable ({e})")
             continue
 
-        # 5. final-tree sibling (the judge's input)
-        tree_path = ann_path.parent / f"{stem}.final-tree.gedcomx.json"
-        if not tree_path.exists():
-            err(f"{tree_path.name} missing — nothing to grade")
-            continue
-        try:
-            final_tree = json.loads(tree_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
-            err(f"{tree_path.name} unreadable ({e})")
-            continue
-        research_path = ann_path.parent / f"{stem}.final-research.json"
-        starting_tree, starting_research = read_starting_state(fixture_dir)
-        final_research = None
-        if research_path.exists():
-            try:
-                final_research = json.loads(research_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
-                err(f"{research_path.name} unreadable ({e})")
+        # 5. the judge's input: the final tree (+ research), or for a lite run
+        #    the final reply.
+        if lite:
+            reply_path = lite_log_paths(runlog_root, slug, stem[len("run-"):])["reply"]
+            if not reply_path.exists():
+                err(f"{reply_path.name} missing — nothing to grade")
                 continue
+            try:
+                final_reply = reply_path.read_text(encoding="utf-8").rstrip("\n")
+            except (OSError, UnicodeDecodeError) as e:
+                err(f"final reply unreadable ({e})")
+                continue
+        else:
+            tree_path = ann_path.parent / f"{stem}.final-tree.gedcomx.json"
+            if not tree_path.exists():
+                err(f"{tree_path.name} missing — nothing to grade")
+                continue
+            try:
+                final_tree = json.loads(tree_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
+                err(f"{tree_path.name} unreadable ({e})")
+                continue
+            research_path = ann_path.parent / f"{stem}.final-research.json"
+            starting_tree, starting_research = read_starting_state(fixture_dir)
+            final_research = None
+            if research_path.exists():
+                try:
+                    final_research = json.loads(research_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError, UnicodeDecodeError) as e:
+                    err(f"{research_path.name} unreadable ({e})")
+                    continue
 
         # 6. id/key drift — keys must equal the fixture's finding ids
         findings = expected.get("findings") or []
@@ -381,8 +423,9 @@ def load_annotated_runs(
                 continue
 
         # 8. blind-bundle provenance — a stamped blind_bundle_digest must
-        #    still match the current content of the 4 files the blind grader
-        #    reads (expected-findings, fixture, final-tree, final-research).
+        #    still match the current content of the files the blind grader
+        #    reads (expected-findings, fixture, and final-tree + final-research,
+        #    or a lite run's final reply).
         #    Catches any post-grading edit to those files. Absent = legacy
         #    grade from before the check: grandfathered (same policy as rung 7).
         stored_bundle = ann.get("blind_bundle_digest")
@@ -390,11 +433,11 @@ def load_annotated_runs(
         if bundle_digest_present:
             paths = bundle_paths(
                 slug, stem,
-                fixtures_root=fixtures_root, runlogs_root=runlog_root,
+                fixtures_root=fixtures_root, runlogs_root=runlog_root, lite=lite,
             )
             current_bundle = bundle_digest(paths)
             if stored_bundle != current_bundle:
-                err("blind_bundle_digest mismatch — one of the 4 graded files "
+                err("blind_bundle_digest mismatch — one of the graded files "
                     "changed since grading; re-grade or delete")
                 continue
 
@@ -426,6 +469,18 @@ def load_annotated_runs(
             human["notes"] = notes
         if "proof_quality_score" in ann:
             human["proof_quality_score"] = ann["proof_quality_score"]
+        if lite:
+            cases.append({
+                "id": f"{slug}/{stem}",
+                "mode": "lite",
+                "research_question": fixture.get("researcher_question", ""),
+                "expected_findings": expected,
+                "final_reply": final_reply,
+                "human": human,
+                "findings_hash_present": findings_hash_present,
+                "blind_bundle_digest_present": bundle_digest_present,
+            })
+            continue
         # Subject id(s) for the avoid guard's edge check — a real
         # source_pid plus final_research's project.subject_person_ids.
         subject_ids: set[str] = set()
@@ -507,8 +562,15 @@ def main(argv: list[str] | None = None) -> int:
         description="Measure judge-vs-human agreement against committed run annotations.",
     )
     parser.add_argument(
-        "--runlog-root", type=Path, default=DEFAULT_RUNLOG_ROOT,
-        help=f"Root of e2e run logs + .ann.json grades. Default: {DEFAULT_RUNLOG_ROOT}",
+        "--runlog-root", type=Path, default=None,
+        help=(
+            f"Root of e2e run logs + .ann.json grades. Default: {DEFAULT_RUNLOG_ROOT}; "
+            f"with --lite, {DEFAULT_LITE_RUNLOGS}"
+        ),
+    )
+    parser.add_argument(
+        "--lite", action="store_true",
+        help="Calibrate the reply judge against lite-run annotations (spec §17).",
     )
     parser.add_argument(
         "--fixtures-root", type=Path, default=DEFAULT_FIXTURES_ROOT,
@@ -523,6 +585,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Classify annotations without calling the judge API.",
     )
     args = parser.parse_args(argv)
+    if args.runlog_root is None:
+        args.runlog_root = DEFAULT_LITE_RUNLOGS if args.lite else DEFAULT_RUNLOG_ROOT
 
     if not args.runlog_root.is_dir():
         print(
@@ -533,7 +597,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    cases, problems = load_annotated_runs(args.runlog_root, args.fixtures_root)
+    cases, problems = load_annotated_runs(args.runlog_root, args.fixtures_root, lite=args.lite)
     warnings = [p for p in problems if p.severity == "warn"]
     errors = [p for p in problems if p.severity == "error"]
     # Legacy grades from before the content-drift check (rung 7): included and
