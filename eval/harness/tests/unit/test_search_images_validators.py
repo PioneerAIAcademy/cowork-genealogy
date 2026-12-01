@@ -234,3 +234,188 @@ def test_indexed_browse_tools_are_registered_by_the_declared_fixtures():
         "or its no-browse invariant cannot fail (#1788); declared "
         f"{declared} -> registered {sorted(armed)}"
     )
+
+
+# --- summary_for_user format validator (#4836) --------------------------------
+
+from test_search_images import (  # noqa: E402
+    test_summary_for_user_format as check_summary_format,
+)
+
+_SUMMARY_FORMAT_TAGS = {"tags": ["summary-format"], "skill": "search-images"}
+
+
+def _agent_returns(text):
+    return [{"subagent_type": "search-images", "is_error": False, "text": text}]
+
+
+# Verbatim agent_returns[0].text from ut_search_images_d7 in the two run logs
+# #4836 names as the fail/pass pair. Copied out of the committed run logs
+# rather than paraphrased, so these pin the actual recorded leak and the
+# actual recorded clean return.
+_D7_FAIL_REPLY = (
+    "The birth entry is on image 008230326_00078 (entry Nr. 9 in the 1853 register), "
+    "and the browse is logged as log_006.\n\n"
+    "- **Volume:** Alsweiler civil birth register (Geburts-Register der Bürgermeisterei "
+    "Alsweiler), imageGroupNumber 008230326_001_M964-RDH, 370 images. This was an ad-hoc "
+    "browse, so no plan item moved.\n"
+    "- **Images read:** 008230326_00075 (1852 entries), 00076 (1853 entries Nr. 1–4), "
+    "00077 (1853 entries Nr. 5–6, read only from its excerpt) and 00078. `volume_bisect` "
+    "put the start of the 1853 register between images 00075 and 00076.\n"
+    "- **Found:** On 00078, entry Nr. 9, dated 6 February 1853, Jacob Staub, Tagelöhner, "
+    "of Alsweiler, declares that Catharina Hoffmann, his wife, bore a female child on "
+    "5 February 1853, named Catharina. Witnesses were Peter Wagner and Michel Recktenwald.\n"
+    "- **Discrepancy:** The register gives the father as \"Jacob\", not \"Jacobus\". The "
+    "mother and the given name match.\n"
+    "- **Staged results:** results/.staging/47a67996-80a7-4392-9fa6-f88ba34f42fc.json "
+    "(image 00078), results/.staging/98454387-d69e-4baa-bc0f-893569fa3e01.json (image "
+    "00076), results/.staging/0ed768c1-f806-46f8-9346-e35a9397915b.json (image 00075).\n"
+    "- **Not done:** The rest of the register was not browsed. Image 00078 is the only "
+    "page that carried the target.\n\n"
+    "The page is ready for extraction by `@plugin:record-structurer`, which can add it as "
+    "a source and pull out the facts. Its father's name should be checked against the "
+    "image, since the register reads \"Jacob\" and the request says \"Jacobus\".\n\n"
+    "---\n\n"
+    "The birth entry for Catharina Staub is on image 00078 of the Alsweiler birth "
+    "register, entry number 9, dated 6 February 1853. It records that Jacob Staub, a day "
+    "labourer in Alsweiler, reported that his wife Catharina Hoffmann bore a daughter on "
+    "5 February 1853, named Catharina. The register spells the father's name \"Jacob\" "
+    "rather than \"Jacobus,\" so check the image yourself at "
+    "https://www.familysearch.org/ark:/61903/3:1:008230326_00078 before relying on it. "
+    "The browse is recorded in the research log as entry log_006.\n\n"
+    "The next step is to hand this page to the record-structurer agent so it can be "
+    "added as a source and its facts extracted."
+)
+
+_D7_PASS_REPLY = (
+    "- Volume browsed: image group 008230326_001_M964-RDH, 370 images, the Alsweiler "
+    "civil birth register (Geburts-Register der Bürgermeisterei Alsweiler), not indexed. "
+    "Chosen as the group you named.\n"
+    "- Range examined: the bisect toward 1853 bracketed 1852 at image 008230326_00075 "
+    "and 1853 at 008230326_00076. I read 00075 to 00078, four pages in all.\n"
+    "- Found: image 008230326_00078, staged at "
+    "results/.staging/578b2cf6-3998-4d4a-81c5-569b57d05e98.json. Entry Nr. 9, dated "
+    "6 February 1853, declares that Catharina was born 5 February 1853 to Catharina "
+    "Hoffmann, wife of Jacob Staub, day laborer of Alsweiler. Witnesses Peter Wagner and "
+    "Michel Recktenwald. The page writes the father as \"Jacob\"; your request said "
+    "\"Jacobus.\"\n"
+    "- Not read: none.\n"
+    "- Log entry: log_010 (ad hoc, no plan item, so no status change).\n"
+    "- Project mismatch: this project's subject is Patrick Flynn (b. about 1845, PA), "
+    "not Catharina Staub. The browse is logged here as you asked, but it does not serve "
+    "this project's objective.\n"
+    "- Next step: image 008230326_00078 is ready for the record-structurer agent. I did "
+    "not get an imageRef for it from the tool.\n\n"
+    "---\n\n"
+    "The page that matches is a civil birth record from the 1850s in a German-language "
+    "register from the village of Alsweiler. It records a girl named Catharina, born on "
+    "5 February 1853, to Jacob Staub, a day laborer, and his wife Catharina Hoffmann. "
+    "I checked the entry by reading the scanned page itself, and I looked at the pages "
+    "just before it to find the right year.\n\n"
+    "Next, the record should be read in full and added to the research as a source, so "
+    "its details can be checked and recorded properly."
+)
+
+
+def test_summary_format_fails_on_the_recorded_d7_leak():
+    """The exact leak #4836 reports: v8_2026-11-24_12-56-12.json's ut_search_images_d7
+    return names log_006 and record-structurer after the final `---`."""
+    with pytest.raises(AssertionError, match="internal identifiers"):
+        check_summary_format(
+            "", _SUMMARY_FORMAT_TAGS, agent_returns=_agent_returns(_D7_FAIL_REPLY)
+        )
+
+
+def test_summary_format_passes_on_the_recorded_d7_clean_return():
+    """The paired clean case: v8_2026-11-25_13-24-45.json's ut_search_images_d7
+    return is a compliant two-paragraph, id-free tail."""
+    check_summary_format(
+        "", _SUMMARY_FORMAT_TAGS, agent_returns=_agent_returns(_D7_PASS_REPLY)
+    )
+
+
+def test_summary_format_fails_on_a_merged_single_paragraph():
+    reply = (
+        "- Volume: image group 007936749.\n\n"
+        "---\n\n"
+        "A county's handwritten probate books from the 1890s were searched for the will. "
+        "Nothing further to add right now."
+    )
+    with pytest.raises(AssertionError, match="exactly two paragraphs"):
+        check_summary_format(reply, _SUMMARY_FORMAT_TAGS, agent_returns=None)
+
+
+def test_summary_format_fails_with_no_rule_line():
+    reply = (
+        "No `---` line anywhere in this reply.\n\n"
+        "Just two paragraphs, neither one a summary_for_user tail."
+    )
+    with pytest.raises(AssertionError, match="no `---` line"):
+        check_summary_format(reply, _SUMMARY_FORMAT_TAGS, agent_returns=None)
+
+
+def test_summary_format_passes_with_an_id_only_inside_a_url():
+    """Proves the URL-strip runs before the id scan: the link's TARGET carries
+    an image id, which is allowed."""
+    reply = (
+        "- Volume: image group 007936749.\n\n"
+        "---\n\n"
+        "The county's handwritten probate books from the 1890s were searched and the "
+        "will was found; check it yourself at "
+        "https://www.familysearch.org/ark:/61903/3:1:007936749_00040.\n\n"
+        "The page should now be handed off for extraction."
+    )
+    check_summary_format(reply, _SUMMARY_FORMAT_TAGS, agent_returns=None)
+
+
+def test_summary_format_passes_with_ids_above_the_rule_only():
+    """Proves the check is tail-only: ids in the bullet block above `---` are
+    allowed by the return contract and must not be graded."""
+    reply = (
+        "- Found: image 007936749_00040, staged at results/.staging/abc.json, "
+        "log_004.\n\n"
+        "---\n\n"
+        "The county's handwritten probate books from the 1890s were searched and the "
+        "will was found.\n\n"
+        "The page should now be handed off for extraction."
+    )
+    check_summary_format(reply, _SUMMARY_FORMAT_TAGS, agent_returns=None)
+
+
+def test_summary_format_skips_without_the_tag():
+    with pytest.raises(pytest.skip.Exception, match="summary-format"):
+        check_summary_format("", {"tags": []}, agent_returns=None)
+
+
+# --- Identifier-shape coverage: each of these leaked past the first cut of
+# _SEARCH_IMAGES_ID_RE (caught by code review before the PR landed) ----------
+
+_SUMMARY_FORMAT_LEAK_CASES = {
+    "full natural-group value": "the register (008230326_001_M964-RDH) was searched",
+    "bare UUID filename with no results/ prefix": "staged as 578b2cf6-3998-4d4a-81c5-569b57d05e98.json",
+    "bare image number in context": "the record is on image 00078 of the Alsweiler register",
+    "ARK suffix outside a URL": "see ark 33SQ-GRZ6-P95 for the page",
+    "a tool name beyond the original four": "I used catalog_search to check the filmNotes entry",
+    "a camelCase field name not on the hand list": "the bracket's lowImageId was the starting point",
+}
+
+
+@pytest.mark.parametrize("reply_text", _SUMMARY_FORMAT_LEAK_CASES.values(), ids=_SUMMARY_FORMAT_LEAK_CASES.keys())
+def test_summary_format_fails_on_each_identifier_shape(reply_text):
+    reply = f"- Volume: image group 007936749.\n\n---\n\n{reply_text}.\n\nNext, extraction."
+    with pytest.raises(AssertionError, match="internal identifiers"):
+        check_summary_format(reply, _SUMMARY_FORMAT_TAGS, agent_returns=None)
+
+
+def test_summary_format_passes_on_ordinary_prose_the_wider_patterns_could_have_overmatched():
+    """Guards the new ARK/UUID/camelCase patterns against the false positives a
+    too-eager version of them would produce: an unrelated hyphenated word, a
+    plain date range, and a capitalized surname are not internal identifiers."""
+    reply = (
+        "- Volume: image group 007936749.\n\n"
+        "---\n\n"
+        "A well-to-do farmer named McDonald appears in the register, which covers "
+        "1850-1856.\n\n"
+        "The page should now be handed off for extraction."
+    )
+    check_summary_format(reply, _SUMMARY_FORMAT_TAGS, agent_returns=None)

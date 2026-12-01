@@ -57,6 +57,12 @@ DORMANT: dict[str, str] = {
         "(ut_question_selection_003, _005, _006, _008, _d03); the validator was "
         "kept and no test carries the tag yet"
     ),
+    "summary-format": (
+        "PR #4991 landed test_summary_for_user_format with no test tagged: "
+        "about 1 in 5 search-images returns meets the format, so a tagged test "
+        "fails rule 6; issue #4854 tags d3, d7, d8 and d10 once search-images.md "
+        "raises the rate"
+    ),
 }
 
 
