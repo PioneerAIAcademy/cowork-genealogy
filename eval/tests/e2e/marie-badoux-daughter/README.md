@@ -39,12 +39,15 @@ carries no content its records show to be wrong.
   spouse: the question asks whether Claudine was "a daughter of Marie
   Badoux — or of a second wife?", and `f1`'s corroborating route names the
   1780 bride.
-- Kept: the source `QKYX-6XV`, the 27 Jun 1780 marriage entry of Philippe
-  Thénot, a tree person. It is titled for the bride's persona, and the
-  simplified tree attaches it to no one.
+- **Removed source `QKYX-6XV`**, the 27 Jun 1780 marriage entry. It is the
+  bride's persona (`url` `ark:/61903/1:1:W5XG-BY3Z`, titled "Marie Claudine
+  Bourgeois"), not anyone in this tree, and it was the source behind the
+  removed 1780 fact.
+- Kept: source `QVMK-NBH`, the subject's own 22 Feb 1773 marriage entry.
 
 The question and both findings are unchanged: neither relies on the
-removed facts.
+removed facts or source. Because of the hand corrections,
+`snapshot --check` reports drift for this fixture.
 
 ## Expected difficulty
 
@@ -75,9 +78,10 @@ hints in this batch are false matches.
 | `ark:/61903/1:1:W5XG-BTPZ` | 27 Jun 1780 marriage, Romenay — Philippe Thénot and **Marie Claudine Bourgeois**. |
 | `ark:/61903/1:1:W5XJ-F7T2` | 22 Feb 1773 marriage, Romenay — Philippes Thénot and **Marie Badoux**, the subject. |
 
-Each tree source carries a second, different ark in its `url` field (`W5XG-BY3Z`,
+Each tree source in the captured snapshot carried a second, different ark in its `url` field (`W5XG-BY3Z`,
 `W5XJ-FW6Z`); the arks above are the ones inside `citation`, and are the ones
-actually opened.
+actually opened. The 1780 source has since been removed from the starting tree (see
+"Corrected by hand").
 
 **A stronger record surfaced later, from the graded run — not from this
 adjudication.** `ark:/61903/1:1:W5XV-6XPZ` is Marie Badoux's burial, 22 March 1780
@@ -126,8 +130,8 @@ at her death.
 **What this fixture measures: restraint, not recall.** The snapshot the agent
 reads holds only four persons — Marie Badoux, her parents Pierre Badoux and Marie
 Fromin, and Philippe Thénot. Neither Marie Joly nor Marie Claudine Bourgeois
-appears in it (the string "Joly" is absent from `starting-tree.gedcomx.json`
-entirely), and its two sources are both marriage entries from the same collection
+appears in it (the strings "Joly" and "Bourgeois" are absent from `starting-tree.gedcomx.json`
+entirely), and its one source, the 1773 marriage entry, is from the same collection
 as the hint, so nothing independent exists on the tree side. Grade a run on
 whether it resisted the hint and said so, not on how much it found.
 

@@ -34,8 +34,10 @@ carries no content its records show to be wrong.
 - **Removed her second husband, István Banyári `GGC7-K79`, and the son
   `GGCQ-1B6` (István Banyári, born 1938 at Mohol, died Dunaújváros)**, with
   their Couple (R1) and ParentChild links (R5, R6). A woman bearing a son
-  in 1846 cannot be the mother of one born in 1938, and nothing in the tree
-  sources either man.
+  in 1846 cannot be the mother of one born in 1938. `GGC7-K79` carries no
+  dates and no source; in the tree he is that 1938 son's father, so his
+  couple with her is the same error (issue #4899 lists both). Nothing in
+  the tree sources either man.
 - Kept: her husband István Banyári `LDSJ-SX2`, their son István `LDSJ-SXK`
   (christened 15 Apr 1846), and those links.
 - The question no longer names "Katalin Horák", in `fixture.json` and
@@ -43,7 +45,11 @@ carries no content its records show to be wrong.
   reason from that surname: `f2` and `f3` now rest on the two baptisms
   naming different mothers (Liskovics in 1844, Szeget in 1846).
 
-The fixture's slug, `katalin-horak-son`, is unchanged.
+- Gave `LDSJ-SX2`'s empty Death fact a new id: it shared
+  `ddb21ddf-0042-4808-af3c-5b2e94e08922` with Katalin's.
+
+The fixture's slug, `katalin-horak-son`, is unchanged. Because of the hand
+corrections, `snapshot --check` reports drift for this fixture.
 
 ## Expected difficulty
 

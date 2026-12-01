@@ -42,8 +42,16 @@ carries no content its records show to be wrong.
   own personas on the 1900 act) and `SYXS-SC8` (the 1877 Genova
   transcription of her Lima baptism).
 
+Left as they are: the two kept sources' FamilySearch citations read "Entry for
+Paolo Andrea Vaglio and Angelo, 26 Jul 1900", and `7PM9-W4L`'s citation links
+`ark:/61903/1:1:X3G7-XG52`, Paolo's persona (its `url` is hers, `X3G7-XG5Y`).
+So the starting tree names the husband and the wedding date; `f2` asks the
+agent to establish from the record that this marriage is hers, which those
+citations do not do on their own.
+
 The question and both findings are unchanged: neither repeats the wrong
-parents or the wrong source.
+parents or the wrong source. Because of the hand corrections,
+`snapshot --check` reports drift for this fixture.
 
 ## Expected difficulty
 
@@ -153,11 +161,13 @@ edges attaching Angelo Vaglio (twice) and Maria Fereccio to `G4Z4-RJ1` were
 removed, and her birth date corrected from `1866` to `about 10 May 1866`. The
 starting tree was not re-snapshotted (`docs/specs/e2e-test-spec.md` §3.5); the
 wrong parents were removed from it by hand instead (see "Corrected by hand"
-above), and its birth stays `1866`. `snapshot --check` went from **16
-DRIFT lines to 19** at the time: five added and two removed, not five on top of sixteen. The
+above), and its birth stays `1866`. Before the hand correction,
+`snapshot --check` went from **16 DRIFT lines to 19**: five added and two removed, not five on top of sixteen. The
 two `person changed upstream` lines for `PQWR-XH7` and `PQWR-QB9` were **replaced
 by** `person gone upstream` lines, because the pair are no longer her relatives
-at all. Added (the hand correction changes these again):
+at all. Those five lines, listed below, no longer apply: the starting tree
+now lacks the pair and their links too, and the hand correction's own removals
+show as drift instead. Added at the time:
 
 ```
 person gone upstream: PQWR-XH7 (Angelo Vaglio)
