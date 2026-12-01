@@ -716,8 +716,8 @@ describe("personReadTool", () => {
 
   // #4865: a person FamilySearch does not hold is an answer; a 403 (also Imperva's
   // block) and a 5xx are faults.
-  it("raises 404 and 410 as RoutineAnswer, and 403 as a plain error (#4865)", async () => {
-    for (const [status, routine] of [[404, true], [410, true], [403, false]] as const) {
+  it("raises 404 and 410 as RoutineAnswer, and 403 and 401 as plain errors (#4865)", async () => {
+    for (const [status, routine] of [[404, true], [410, true], [403, false], [401, false]] as const) {
       mockFetch.mockReset();
       mockFetch.mockResolvedValue({ ok: false, status, statusText: "x", json: () => Promise.resolve({}), headers: new Headers() });
       const err = await personReadTool({ personId: "X" }, LOCAL).catch((e: unknown) => e);

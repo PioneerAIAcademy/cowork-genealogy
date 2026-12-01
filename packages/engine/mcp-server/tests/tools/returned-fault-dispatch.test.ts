@@ -147,15 +147,20 @@ describe("a project store that fails (#4865)", () => {
     },
   );
 
-  it("a missing project file is still a refusal on the connector", async () => {
-    const half = join(root, "half");
-    await seedProject(realStore, half, "Half");
-    await rm(join(half, "tree.gedcomx.json"));
-    const { isError, body } = await call(connector, "tree_query", { projectPath: half });
-    expect(isError).toBe(false);
-    expect(body.refused).toBe(CONNECTOR_REFUSAL_NOTE);
-    expect(body.errors.join(" ")).toMatch(/tree\.gedcomx\.json not found in projectPath/);
-  });
+  it.each(["tree_query", "project_context", "timeline_build", "source_screen"])(
+    "a missing project file is still a refusal on the connector: %s",
+    async (name) => {
+      const half = join(root, `half-${name}`);
+      await seedProject(realStore, half, "Half");
+      await rm(join(half, "tree.gedcomx.json"));
+      const args: Record<string, unknown> = { projectPath: half };
+      if (name !== "tree_query" && name !== "project_context") args.personId = "I1";
+      const { isError, body } = await call(connector, name, args);
+      expect(isError).toBe(false);
+      expect(body.refused).toBe(CONNECTOR_REFUSAL_NOTE);
+      expect(body.errors.join(" ")).toMatch(/tree\.gedcomx\.json not found in projectPath/);
+    },
+  );
 
   it("an unbound store (a connector call naming no project the store serves) stays a refusal", async () => {
     setProjectStore(unboundProjectStore("This call named no project."));

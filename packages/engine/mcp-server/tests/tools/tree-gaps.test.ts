@@ -117,6 +117,7 @@ describe("treeGapsTool", () => {
       [() => json({}, 410), true],
       [() => json({ persons: [] }), true], // the ancestry read names no root
       [() => json({}, 403), false],
+      [() => json({}, 401), false],
     ] as const) {
       route({ "/tree/ancestry": ancestry });
       const err = await treeGapsTool({ personId: "NOPE-123" }, LOCAL).catch((e: unknown) => e);
