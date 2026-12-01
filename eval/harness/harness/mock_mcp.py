@@ -565,6 +565,11 @@ _UPLOAD_READ_PLAN_JS = _MCP_BUILD / "utils" / "upload-read-plan.js"
 # staging — a Python restatement would grade the agent against a log entry
 # production never wrote.
 _RESEARCH_LOG_APPEND_JS = _MCP_BUILD / "tools" / "research-log-append.js"
+# record_search and record_read mark a record the project already cites with
+# `inProject: "<src id>"` (issue #4815), after staging, from research.json and
+# the logged record_read sidecars. The mock marks a canned answer through the
+# same compiled functions, so a unit run sees the mark production would send.
+_IN_PROJECT_JS = _MCP_BUILD / "utils" / "in-project.js"
 
 _UNKNOWN_ARGS_JS = _MCP_BUILD / "utils" / "unknown-args.js"
 
@@ -757,6 +762,52 @@ def _surname_variant_hints(args: dict[str, Any], response: dict[str, Any]) -> di
 
 #: `FULLTEXT_ADVICE_KEYS` in `utils/fulltext-advice.ts`, in serialization order.
 FULLTEXT_ADVICE_KEYS: tuple[str, ...] = ("nameFieldRetry", "tooManyResults", "wordListRead")
+
+
+def _mark_in_project(tool_name: str, args: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]:
+    """Production's `inProject` mark (issue #4815) on a served `record_search`
+    or `record_read` answer, through the compiled `markSearchResultsInProject` /
+    `markRecordReadInProject`, with the call's own `projectPath` and `recordId`.
+
+    Called after staging, as production marks, so no sidecar carries it. `store=True` (the default) because it READS project state: under
+    `--store pg` the prelude binds the store the rest of the run uses. Returns
+    the answer unchanged, with a warning, when the build predates it or node
+    fails: a harness fault must not read as the record not being in the project.
+    """
+    if not _compiled_module_present(
+        _IN_PROJECT_JS, f"{tool_name} answers will carry no inProject mark"
+    ):
+        return response
+    call = (
+        "markSearchResultsInProject(input.projectPath, input.response)"
+        if tool_name == "record_search"
+        else "markRecordReadInProject(input.projectPath, input.response, input.recordId)"
+    )
+    script = (
+        "import { markSearchResultsInProject, markRecordReadInProject }"
+        f" from '{_node_module_url(_IN_PROJECT_JS)}';"
+        " import { readFileSync } from 'node:fs';"
+        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
+        f" process.stdout.write(JSON.stringify(await {call}));"
+    )
+    payload = {
+        "projectPath": args.get("projectPath"),
+        "response": response,
+        "recordId": args.get("recordId"),
+    }
+    try:
+        proc = _run_node_eval(script, json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG)
+        out = proc.stdout.strip()
+        if proc.returncode != 0 or not out:
+            raise RuntimeError(proc.stderr.strip()[:300] or f"exit {proc.returncode}")
+        marked = json.loads(out)
+        return marked if isinstance(marked, dict) else response
+    except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as e:
+        warnings.warn(
+            f"mock {tool_name} could not compute inProject ({e}); the answer carries no mark",
+            stacklevel=2,
+        )
+        return response
 
 
 def _write_nil_log(args: dict[str, Any]) -> dict[str, Any]:
@@ -2373,6 +2424,16 @@ def create_mock_server(
             if _name == "record_read" and isinstance(response, dict) and "indexFields" in response:
                 response = {k: v for k, v in response.items() if k != "indexFields"}
 
+            # The inProject mark (issue #4815), after staging, as production's
+            # `recordReadMcpTool` adds it.
+            if (
+                _name == "record_read"
+                and isinstance(response, dict)
+                and "error" not in response
+                and str(args.get("projectPath") or "").strip()
+            ):
+                response = _mark_in_project("record_read", dict(args), response)
+
             # Production's server compacts every record_read answer at the MCP
             # boundary (#4415): after staging, so the sidecar stays full, and with
             # the agent's own `recordId`. The extraction_append records map below
@@ -2563,6 +2624,19 @@ def create_mock_server(
             # placed last so the order matches.
             if isinstance(response, dict) and SURNAME_VARIANT_HINTS_KEY in response:
                 response = _place_before_results(response, SURNAME_VARIANT_HINTS_KEY)
+
+            # The inProject mark (issue #4815): last, on the served rows, as
+            # production's record_search adds it after staging. A nil search
+            # has no rows and spawns no process.
+            if (
+                _name == "record_search"
+                and isinstance(response, dict)
+                and "error" not in response
+                and str(args.get("projectPath") or "").strip()
+                and isinstance(response.get("results"), list)
+                and response["results"]
+            ):
+                response = _mark_in_project("record_search", dict(args), response)
 
             entry["response"] = response
             entry["response_fixture"] = source_name

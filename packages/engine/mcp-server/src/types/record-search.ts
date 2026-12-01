@@ -266,6 +266,12 @@ export interface RecordSearchResult {
   deathDate?: string;
   deathPlace?: string;
   events: RecordSearchEvent[];
+  /** The project source that already cites this record (issue #4815), via
+   *  `citingSources`: an assertion's `record_id` names this row's
+   *  `recordId` or another persona ARK of the same household. Absent on a miss
+   *  or with no `projectPath`. Added to copies after staging, so the staged
+   *  sidecar never carries it. */
+  inProject?: string;
   // ── Ranking annotations ─────────────────────────────────────────────────
   // Present only when the search ranked (subjectId + projectPath + staged).
   // They live on the row rather than on a parallel list because two lists of
