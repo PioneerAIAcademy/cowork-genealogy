@@ -7,6 +7,7 @@ import {
   assertKnownGroupNames,
   conceptIdsForGroups,
 } from "../utils/record-type-groups.js";
+import { RoutineAnswer } from "../tool-result.js";
 import { resolveStandardPlaceToPlaceId, placeIdToRepIds, ambiguousPlaceError } from "../utils/place-resolver.js";
 import { fetchFulltextSearchable } from "../utils/fulltext-searchable.js";
 import { formatYearRange } from "../utils/search-helpers.js";
@@ -451,7 +452,9 @@ export async function volumeSearchTool(
     throw ambiguousPlaceError(input.standardPlace, resolution.candidates);
   }
   if (resolution.kind === "unresolved") {
-    throw new Error(
+    // A Places API failure is a fault; only a name that matches nothing is an answer.
+    const Raise = resolution.fault === undefined ? RoutineAnswer : Error;
+    throw new Raise(
       `Could not resolve "${input.standardPlace}" to a single place; ` +
         "use place_search to get a standard place name first."
     );
