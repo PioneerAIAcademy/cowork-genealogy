@@ -22,13 +22,27 @@ all committed e2e fixtures to be about deceased persons.)
   relationship connecting her to the family. Her existence is a strong pointer toward
   the stripped children, and this fixture does not grade her recovery separately, so
   she is not part of the starting state.
-- Restored the already-linked daughter Genevieve "Jennie" Ballard to her **original,
-  uncorrected** state: a single birth fact (1886, no month/day, unsourced) and a
+- Restored the already-linked daughter Genevieve "Jennie" Ballard to her original
   single name. The finished research also corrected her birth date to 26 Aug 1884 and
   discovered she was previously recorded as "Jane"/"Janette" Twohig before marriage —
   that correction was a byproduct of the same research pass that found the two
   stripped children, and leaving it in the starting tree would hint at the answer, so
-  it is reverted here.
+  it is not carried here. Her original unsourced 1886 birth fact is removed too (see
+  "Corrected by hand").
+
+## Corrected by hand
+
+`starting-tree.gedcomx.json` was edited (issue #4899, lead decision; this
+fixture has no `unstripped-tree.gedcomx.json`). A research fixture's
+starting tree carries no content its records show to be wrong.
+
+- **Removed Genevieve "Jennie" Ballard `GJGC-RJZ`'s birth fact** (1886, The
+  Bronx, unsourced). Her records give 26 Aug 1884, and an 1886 birth made her
+  look like the 1886 daughter the run must find (`f1`, Mary, b. 11 Jun 1886).
+- **Nothing was written in:** 26 Aug 1884 is not added. It is unsourced in the
+  starting tree and came from the answer-finding research.
+
+The question and both findings are unchanged.
 - Removed every source discovered during the research that names or attests to any
   of the above: the birth registrations for all four children, the fuller 1905/1910/
   1920 census re-searches, the death/burial records for Edward, and the Find a Grave

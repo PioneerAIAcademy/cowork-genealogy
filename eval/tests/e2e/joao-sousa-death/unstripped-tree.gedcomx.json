@@ -34,17 +34,6 @@
           "standard_date": "13 Jan 1852",
           "place": "Câmara de Lobos, Madeira, Portugal",
           "standard_place": "Câmara de Lobos, Madeira, Portugal"
-        },
-        {
-          "id": "c627907d-ae36-44d3-9cab-0b9fef89e415",
-          "type": "Occupation",
-          "value": "lavrador"
-        },
-        {
-          "id": "f3b34baf-2caf-419e-ab66-b5df1aef2fe4",
-          "type": "Residence",
-          "place": "Câmara de Lobos, Madeira, Portugal",
-          "standard_place": "Câmara de Lobos, Madeira, Portugal"
         }
       ],
       "sources": [
@@ -1152,27 +1141,11 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
-          "type": "Birth",
-          "date": "1839",
-          "standard_date": "1839",
-          "place": "Câmara de Lobos, Madeira, Portugal",
-          "standard_place": "Câmara de Lobos, Madeira, Portugal"
-        },
-        {
-          "id": "40f0a628-7c4f-4a56-89af-dcdc1099d457",
-          "type": "Christening",
-          "date": "10 Nov 1839",
-          "standard_date": "10 Nov 1839",
-          "place": "Sao Sabastião, Câmara de Lobos, Funchal, Madeira, Portugal",
-          "standard_place": "Portugal"
-        },
-        {
-          "id": "f1e514fe-d22c-45c0-ae4b-c14cb21b15a0",
+          "id": "443cb5f1-8a60-4019-8d2f-3dbd61e0bcf8",
           "type": "Death"
         },
         {
-          "id": "272688ba-9db5-4a83-94df-1744d94ed9fd",
+          "id": "90e8a6fb-3448-45c5-8166-fd9583ddc847",
           "type": "Residence",
           "place": "Câmara de Lobos, Funchal, Portugal",
           "standard_place": "Câmara de Lobos, Madeira, Portugal"
@@ -1311,7 +1284,7 @@
           "type": "Death"
         },
         {
-          "id": "272688ba-9db5-4a83-94df-1744d94ed9fd",
+          "id": "95598c7a-6f32-47f4-afed-b0f4495af514",
           "type": "Residence",
           "place": "Funchal, Madeira, Portugal",
           "standard_place": "Funchal, Madeira, Portugal"
@@ -2089,33 +2062,6 @@
   ],
   "relationships": [
     {
-      "id": "R1",
-      "type": "Couple",
-      "person1": "GLRZ-VRK",
-      "person2": "GLR8-HVG",
-      "facts": [
-        {
-          "id": "755ca843-fe57-4893-8163-d034396e79ca",
-          "type": "Marriage",
-          "date": "30 de abril de 1865",
-          "standard_date": "30 Apr 1865"
-        },
-        {
-          "id": "6d98103d-0c51-4fd3-8d6b-284c7e05870d",
-          "type": "Marriage",
-          "date": "30 April 1865",
-          "standard_date": "30 Apr 1865",
-          "place": "Câmara de Lobos, Madeira, Portugal",
-          "standard_place": "Câmara de Lobos, Madeira, Portugal"
-        }
-      ],
-      "sources": [
-        {
-          "ref": "W7XL-KQG"
-        }
-      ]
-    },
-    {
       "id": "R2",
       "type": "Couple",
       "person1": "GPZT-LZN",
@@ -2144,22 +2090,10 @@
       "child": "GLRZ-VRK"
     },
     {
-      "id": "R5",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "LRJX-PH6"
-    },
-    {
       "id": "R6",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "LRJX-PH6"
-    },
-    {
-      "id": "R7",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLTD-J41"
     },
     {
       "id": "R8",
@@ -2168,39 +2102,16 @@
       "child": "GLTD-J41"
     },
     {
-      "id": "R9",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLT8-4J9"
-    },
-    {
       "id": "R10",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "GLT8-4J9"
     },
     {
-      "id": "R11",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLT8-QHG"
-    },
-    {
       "id": "R12",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "GLT8-QHG"
-    },
-    {
-      "id": "R13",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "PZFJ-J9Z",
-      "sources": [
-        {
-          "ref": "W7KY-X3W"
-        }
-      ]
     },
     {
       "id": "R14",
@@ -2214,22 +2125,10 @@
       ]
     },
     {
-      "id": "R15",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLTD-FST"
-    },
-    {
       "id": "R16",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "GLTD-FST"
-    },
-    {
-      "id": "R17",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLT8-Y25"
     },
     {
       "id": "R18",
@@ -2238,22 +2137,10 @@
       "child": "GLT8-Y25"
     },
     {
-      "id": "R19",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GQCD-33W"
-    },
-    {
       "id": "R20",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "GQCD-33W"
-    },
-    {
-      "id": "R21",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLRH-4W9"
     },
     {
       "id": "R22",
@@ -2430,27 +2317,22 @@
       "child": "GNWV-L77"
     },
     {
-      "id": "R51",
+      "id": "R54",
       "type": "ParentChild",
-      "parent": "GPZT-19V",
+      "parent": "L2B6-R63",
       "child": "PQ26-CNV"
     },
     {
-      "id": "R52",
+      "id": "R55",
       "type": "ParentChild",
-      "parent": "GPZT-19V",
+      "parent": "L2B6-R63",
       "child": "GP87-B77"
     },
     {
-      "id": "R53",
+      "id": "R56",
       "type": "ParentChild",
-      "parent": "GPZT-19V",
-      "child": "PH1T-3NS",
-      "sources": [
-        {
-          "ref": "W37L-H3W"
-        }
-      ]
+      "parent": "L2B6-R63",
+      "child": "PH1T-3NS"
     }
   ],
   "sources": [

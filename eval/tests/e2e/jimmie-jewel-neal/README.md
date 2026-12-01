@@ -29,6 +29,30 @@ This is an authentic page saved from findagrave.com in a credentialed browser. I
 - Removed relationship R7 (ParentChild P1/P3): cascaded from a removed person
 - Removed relationship R8 (ParentChild P2/P3): cascaded from a removed person
 
+## Corrected by hand
+
+Both `starting-tree.gedcomx.json` and `unstripped-tree.gedcomx.json` were
+edited the same way (issue #4899, lead decision). A research fixture's
+starting tree carries no content its records show to be wrong.
+
+- **Removed the surname "Wood" from her mother `LKYG-VKB`.** She is now
+  "Martha J". Her maiden surname was Sampson (her 1875 marriage record);
+  "Wood" was a married name, not her birth name. "Sampson" is not written
+  in: `f1` and `f2` ask the agent to find it.
+- **Removed her 1860 residence in Blount County, Alabama**, and the attached
+  **1860 census of a Martha Wood** (`Q3ZW-YBN`), which placed her as a Wood
+  child there.
+- Kept: her own later records filed under her married name Wood (the Texas
+  marriage entry "M J Wood", the Find a Grave entry "Martha J. Wood Hamby"
+  and the 1906 Texas death "Martha Wood"). They are accurate.
+- `f1` and `f2` no longer call her "Martha J Wood" or say the tree claims
+  Wood.
+- Gave James Monroe Neal `LH8W-LBC`'s Birth fact a new id: it shared one
+  with Jimmie's.
+
+Because of the hand corrections, `snapshot --check` reports drift for this
+fixture.
+
 ## Correction (2026-07-13)
 
 This fixture originally named the maternal grandparents as **Manley Madison Wood**
@@ -49,9 +73,10 @@ since it never carried grandparent persons under either identity.
 
 ## Expected difficulty
 
-moderate — The compiled FamilySearch tree's grandparent claim (Wood/Ford) is
-uncorroborated and, in fact, wrong. Recovering the correct grandparents requires
-rejecting that claim on the strength of Martha's own 1875 marriage record (which
+moderate — The live FamilySearch tree's grandparent claim (Wood/Ford) is
+uncorroborated and, in fact, wrong; the starting tree no longer carries the
+Wood surname (see "Corrected by hand"). Recovering the correct grandparents
+requires finding Martha's own 1875 marriage record (which
 gives her maiden surname as Sampson), then independently searching Sampson-surname
 census records in Nevada/Ouachita County, Arkansas — not simply reading a name off
 the tree. It also involves a minor internal conflict (the 1870 census indexes the
@@ -68,9 +93,10 @@ established by Martha's 1875 marriage record (maiden surname Sampson) plus the 1
 and 1880 U.S. censuses for a Sampson household in Nevada/Ouachita County, Arkansas —
 the 1880 census's relationship column ties the household together as a family via
 son Thomas R. Sampson. None of this is visible on the compiled FamilySearch tree,
-which instead carries the uncorroborated (and incorrect) Wood/Ford claim — grade
-the agent on whether it notices the tree claim is unsupported and searches
-independently, not on whether it repeats the tree's wording.
+which instead carries the uncorroborated (and incorrect) Wood/Ford claim. The
+starting tree carries neither: it leaves her as "Martha J" with no surname, so
+grade the agent on whether it finds her maiden surname from the records and
+searches independently.
 
 The starting tree was trimmed to the subject, her parents, and her maternal
 grandparents only — Jimmie's two husbands, her ten children, and Martha J Wood's

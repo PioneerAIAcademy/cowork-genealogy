@@ -327,9 +327,9 @@ from e2e.blind_bundle import (
     _DIGEST_IGNORED_FIXTURE_KEYS,
 )
 
-_JOAO_SLUG = "joao-sousa-death"
-_JOAO_STEM = "run-2026-10-13_17-30-36"
-_JOAO_HINT = {"persona_ark": "ark:/61903/1:1:6YP6-D37M", "identity": "unresolved"}
+_REAL_SLUG = "ignacio-alvarado-daughter"
+_REAL_STEM = "run-2026-11-30_21-01-45"
+_REAL_HINT = {"persona_ark": "ark:/61903/1:1:NQ5N-RXV", "identity": "same"}
 
 
 def _drop_hint(obj: dict) -> dict:
@@ -337,28 +337,28 @@ def _drop_hint(obj: dict) -> dict:
     return obj
 
 
-def _copy_joao(tmp_path: Path) -> tuple[Path, Path, str]:
-    """Copy the real graded joao-sousa-death run into tmp; return its stamped digest.
+def _copy_real(tmp_path: Path) -> tuple[Path, Path, str]:
+    """Copy a real graded record-hint run into tmp; return its stamped digest.
 
     The copied fixture.json loses any ``hint``, so every test starts from the
     pre-backfill state the grade was stamped against, whatever main holds.
     """
     fixtures = tmp_path / "fixtures"
     runlogs = tmp_path / "runlogs"
-    shutil.copytree(DEFAULT_FIXTURES_ROOT / _JOAO_SLUG, fixtures / _JOAO_SLUG)
-    _rewrite_json(fixtures / _JOAO_SLUG / "fixture.json", _drop_hint)
-    (runlogs / _JOAO_SLUG).mkdir(parents=True)
+    shutil.copytree(DEFAULT_FIXTURES_ROOT / _REAL_SLUG, fixtures / _REAL_SLUG)
+    _rewrite_json(fixtures / _REAL_SLUG / "fixture.json", _drop_hint)
+    (runlogs / _REAL_SLUG).mkdir(parents=True)
     for suffix in (".ann.json", ".final-tree.gedcomx.json", ".final-research.json"):
-        name = _JOAO_STEM + suffix
-        shutil.copy2(DEFAULT_RUNLOGS_ROOT / _JOAO_SLUG / name, runlogs / _JOAO_SLUG / name)
-    ann = json.loads((runlogs / _JOAO_SLUG / f"{_JOAO_STEM}.ann.json").read_text(encoding="utf-8"))
+        name = _REAL_STEM + suffix
+        shutil.copy2(DEFAULT_RUNLOGS_ROOT / _REAL_SLUG / name, runlogs / _REAL_SLUG / name)
+    ann = json.loads((runlogs / _REAL_SLUG / f"{_REAL_STEM}.ann.json").read_text(encoding="utf-8"))
     return fixtures, runlogs, ann["blind_bundle_digest"]
 
 
-def _joao_digests(fixtures: Path, runlogs: Path) -> tuple[str, str]:
-    real = bundle_digest(bundle_paths(_JOAO_SLUG, _JOAO_STEM,
+def _real_digests(fixtures: Path, runlogs: Path) -> tuple[str, str]:
+    real = bundle_digest(bundle_paths(_REAL_SLUG, _REAL_STEM,
                                       fixtures_root=fixtures, runlogs_root=runlogs))
-    local = _bundle_digest_local(_JOAO_SLUG, _JOAO_STEM, fixtures, runlogs)
+    local = _bundle_digest_local(_REAL_SLUG, _REAL_STEM, fixtures, runlogs)
     return real, local
 
 
@@ -372,20 +372,20 @@ def test_ignored_fixture_keys_agree_across_implementations():
     assert _DIGEST_IGNORED_FIXTURE_KEYS == _LOCAL_IGNORED_KEYS == ("hint",)
 
 
-def test_joao_copy_reproduces_stamped_digest(tmp_path):
-    fixtures, runlogs, stamped = _copy_joao(tmp_path)
-    assert _joao_digests(fixtures, runlogs) == (stamped, stamped)
+def test_real_copy_reproduces_stamped_digest(tmp_path):
+    fixtures, runlogs, stamped = _copy_real(tmp_path)
+    assert _real_digests(fixtures, runlogs) == (stamped, stamped)
 
 
 @pytest.mark.parametrize("edit,indent", [
-    (lambda m: {**m, "hint": _JOAO_HINT}, 2),
+    (lambda m: {**m, "hint": _REAL_HINT}, 2),
     (lambda m: {**m, "hint": None}, 2),
-    (lambda m: {"hint": _JOAO_HINT, **m}, 4),
+    (lambda m: {"hint": _REAL_HINT, **m}, 4),
 ], ids=["hint-object-appended", "hint-null", "hint-object-first-reindented"])
 def test_hint_backfill_keeps_stamped_digest(tmp_path, edit, indent):
-    fixtures, runlogs, stamped = _copy_joao(tmp_path)
-    _rewrite_json(fixtures / _JOAO_SLUG / "fixture.json", edit, indent=indent)
-    assert _joao_digests(fixtures, runlogs) == (stamped, stamped)
+    fixtures, runlogs, stamped = _copy_real(tmp_path)
+    _rewrite_json(fixtures / _REAL_SLUG / "fixture.json", edit, indent=indent)
+    assert _real_digests(fixtures, runlogs) == (stamped, stamped)
 
 
 def _set(key, value):
@@ -396,22 +396,22 @@ def _set(key, value):
 
 
 def _set_nested_hint(obj):
-    obj["tags"]["hint"] = _JOAO_HINT
+    obj["tags"]["hint"] = _REAL_HINT
     return obj
 
 
 @pytest.mark.parametrize("filename,edit", [
-    ("fixture.json", _set("researcher_question", "When did João Gomes de Sousa die?")),
+    ("fixture.json", _set("researcher_question", "When was Angela baptized?")),
     ("fixture.json", _set("notes", "")),
-    ("fixture.json", _set("hints", _JOAO_HINT)),
+    ("fixture.json", _set("hints", _REAL_HINT)),
     ("fixture.json", _set_nested_hint),
-    ("expected-findings.json", _set("hint", _JOAO_HINT)),
+    ("expected-findings.json", _set("hint", _REAL_HINT)),
 ], ids=["researcher_question", "notes", "hints-key", "nested-tags-hint",
         "hint-in-expected-findings"])
 def test_any_other_change_still_moves_digest(tmp_path, filename, edit):
-    fixtures, runlogs, stamped = _copy_joao(tmp_path)
-    _rewrite_json(fixtures / _JOAO_SLUG / filename, edit)
-    real, local = _joao_digests(fixtures, runlogs)
+    fixtures, runlogs, stamped = _copy_real(tmp_path)
+    _rewrite_json(fixtures / _REAL_SLUG / filename, edit)
+    real, local = _real_digests(fixtures, runlogs)
     assert real != stamped
     assert local != stamped
 
@@ -419,9 +419,9 @@ def test_any_other_change_still_moves_digest(tmp_path, filename, edit):
 def test_hint_backfill_passes_both_rung_8_checks(tmp_path):
     from e2e.calibrate_judge import load_annotated_runs
 
-    fixtures, runlogs, _ = _copy_joao(tmp_path)
-    fixture_json = fixtures / _JOAO_SLUG / "fixture.json"
-    _rewrite_json(fixture_json, lambda m: {**m, "hint": _JOAO_HINT})
+    fixtures, runlogs, _ = _copy_real(tmp_path)
+    fixture_json = fixtures / _REAL_SLUG / "fixture.json"
+    _rewrite_json(fixture_json, lambda m: {**m, "hint": _REAL_HINT})
     assert validate_e2e_annotations(runlogs, fixtures) == []
     cases, problems = load_annotated_runs(runlogs, fixtures)
     assert [p for p in problems if p.severity == "error"] == []
