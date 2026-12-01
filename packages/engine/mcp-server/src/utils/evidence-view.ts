@@ -24,6 +24,7 @@ import { ownPartyLinkedTo, type PartyKeys } from "./party-link.js";
 import { recordParties } from "./settled-birth-disputes.js";
 import { isRelationshipEstablishing } from "./source-ref-resolver.js";
 import { relationshipCategory, subjectRoleInValue } from "./relationship-category.js";
+import { joinDate } from "./claim-join.js";
 import type { PersonLink } from "./attached-births.js";
 
 /** Why a row is left out unless asked for (Decision 19). */
@@ -158,6 +159,25 @@ export function evidenceView(research: any, tree: SimplifiedGedcomX, opts: Evide
   }
   const deniedFor = (a: any, personId: string) =>
     deniedTies.size > 0 && deniedTies.has(`${a.record_id}\u0000${partyKey(a) ?? ""}\u0000${personId}`);
+  // The related party of a two-party assertion: the party its
+  // `related_person_role` names, else any other party of the record.
+  const deniedRelated = (a: any, personId: string): boolean => {
+    if (deniedTies.size === 0) return false;
+    const onRecord = assertions.filter((x) => x.record_id === a.record_id);
+    const role = a?.structured_value?.related_person_role;
+    const own = partyKey(a);
+    const parties = new Set<string>();
+    if (typeof role === "string" && role.trim() !== "") {
+      parties.add(role);
+      for (const x of onRecord) if (x.record_role === role) parties.add(partyKey(x) ?? role);
+    } else {
+      for (const x of onRecord) {
+        const k = partyKey(x);
+        if (k !== null && k !== own) parties.add(k);
+      }
+    }
+    return [...parties].some((party) => deniedTies.has(`${a.record_id}\u0000${party}\u0000${personId}`));
+  };
 
   // ── facts ──────────────────────────────────────────────────────────────
   // persona key -> person -> strongest one-party link and whether it is denied.
@@ -257,7 +277,7 @@ export function evidenceView(research: any, tree: SimplifiedGedcomX, opts: Evide
     for (const o of ownLinks) {
       for (const r of otherLinks) {
         if (o.person_id === r.person_id) continue;
-        const denied = deniedFor(a, o.person_id);
+        const denied = deniedFor(a, o.person_id) || deniedRelated(a, r.person_id);
         const weakest = Math.min(strengthOf(o.confidence), strengthOf(r.confidence));
         const hidden: HiddenReason | undefined = denied ? "denied" : weakest <= 1 ? "speculative" : undefined;
         const support: Support = { assertionId: a.id, recordId: a.record_id, ...(hidden ? { hidden } : {}) };
@@ -271,29 +291,57 @@ export function evidenceView(research: any, tree: SimplifiedGedcomX, opts: Evide
   }
 
   // A couple event each spouse carries on their own side, linked only to that
-  // spouse: two such parties on one record are the couple.
-  const sideOnly = new Map<string, Map<string, { persons: Set<string>; supports: Support[] }>>();
+  // spouse. Every party of the record carrying a couple event counts, linked or
+  // not: exactly two must, each linked to one person, and each event must name
+  // the other side (`related_person_role`), or, where it names none, agree with
+  // the other side's event on date and place.
+  const coupleSides = new Map<string, Map<string, any[]>>();
   for (const a of assertions) {
     if (!(String(a.fact_type ?? "").toLowerCase() === "marriage" || isCoupleEventFactType(a.fact_type))) continue;
     if (typeof a.record_id !== "string" || typeof a.record_role !== "string") continue;
-    const onA = linksByAssertion.get(a.id) ?? [];
-    if (onA.length !== 1 || !ownPartyLinkedTo(a, onA[0], a.record_id, assertionById, links, keys)) continue;
-    const byParty = sideOnly.get(a.record_id) ?? new Map<string, { persons: Set<string>; supports: Support[] }>();
-    const side = byParty.get(a.record_role) ?? { persons: new Set<string>(), supports: [] };
-    const l = onA[0];
-    const hidden: HiddenReason | undefined = deniedFor(a, l.person_id) ? "denied" : strengthOf(l.confidence) <= 1 ? "speculative" : undefined;
-    side.persons.add(l.person_id);
-    side.supports.push({ assertionId: a.id, recordId: a.record_id, ...(hidden ? { hidden } : {}) });
-    byParty.set(a.record_role, side);
-    sideOnly.set(a.record_id, byParty);
+    const byParty = coupleSides.get(a.record_id) ?? new Map<string, any[]>();
+    byParty.set(a.record_role, [...(byParty.get(a.record_role) ?? []), a]);
+    coupleSides.set(a.record_id, byParty);
   }
-  for (const [recordId, byParty] of sideOnly) {
-    const sides = [...byParty.values()];
-    if (sides.length !== 2 || sides.some((x) => x.persons.size !== 1)) continue;
-    const [x, y] = sides.map((side) => [...side.persons][0]);
+  const sameEvent = (x: any, y: any) => {
+    const dx = joinDate(x?.date);
+    const px = typeof x?.place === "string" ? placeTextKey(x.place) : "";
+    return dx !== null && px !== "" && dx === joinDate(y?.date) && px === (typeof y?.place === "string" ? placeTextKey(y.place) : "");
+  };
+  for (const [recordId, byParty] of coupleSides) {
+    if (byParty.size !== 2) continue;
+    const [[roleX, listX], [roleY, listY]] = [...byParty.entries()];
+    const namesOther = (a: any, otherRole: string, otherList: any[]) => {
+      const related = a?.structured_value?.related_person_role;
+      if (typeof related === "string" && related.trim() !== "") return related === otherRole;
+      return otherList.some((b) => sameEvent(a, b));
+    };
+    if (!listX.every((a) => namesOther(a, roleY, listY)) || !listY.every((a) => namesOther(a, roleX, listX))) continue;
+    const side = (list: any[]) => {
+      const persons = new Set<string>();
+      const supports: Support[] = [];
+      for (const a of list) {
+        const onA = linksByAssertion.get(a.id) ?? [];
+        if (onA.length !== 1 || !ownPartyLinkedTo(a, onA[0], recordId, assertionById, links, keys)) continue;
+        const l = onA[0];
+        const hidden: HiddenReason | undefined = deniedFor(a, l.person_id)
+          ? "denied"
+          : strengthOf(l.confidence) <= 1
+            ? "speculative"
+            : undefined;
+        persons.add(l.person_id);
+        supports.push({ assertionId: a.id, recordId, ...(hidden ? { hidden } : {}) });
+      }
+      return { persons, supports };
+    };
+    const sx = side(listX);
+    const sy = side(listY);
+    if (sx.persons.size !== 1 || sy.persons.size !== 1) continue;
+    const [x] = [...sx.persons];
+    const [y] = [...sy.persons];
     if (x === y) continue;
     const list = statedByRecord.get(recordId) ?? [];
-    for (const side of sides) for (const support of side.supports) list.push({ kind: "Couple", a: x, b: y, support });
+    for (const support of bothSides(sx.supports, sy.supports)) list.push({ kind: "Couple", a: x, b: y, support });
     statedByRecord.set(recordId, list);
   }
 
@@ -383,13 +431,18 @@ export function evidenceView(research: any, tree: SimplifiedGedcomX, opts: Evide
   };
 }
 
-/** `view` without record `recordId`: its assertions leave every row's
- *  evidence, and a row left with none is dropped. What `same_person` may send
- *  beside a score of that record (Decision 14). */
-export function withoutRecord(view: EvidenceView, recordId: string): EvidenceView {
-  const strip = <T extends { evidence: ViewEvidence[] }>(rows: readonly T[]): T[] =>
-    rows
-      .map((r) => ({ ...r, evidence: r.evidence.filter((e) => e.recordId !== recordId) }))
-      .filter((r) => r.evidence.length > 0);
-  return { facts: strip(view.facts), relationships: strip(view.relationships) };
+/** The view of `research` with record `recordId`'s assertions taken out,
+ *  rebuilt rather than filtered, so no value, label or verdict computed from
+ *  that record survives. What `same_person` may send beside a score of that
+ *  record (Decision 14). */
+export function withoutRecord(
+  research: any,
+  tree: SimplifiedGedcomX,
+  recordId: string,
+  opts: EvidenceViewOptions = {},
+): EvidenceView {
+  const assertions = (Array.isArray(research?.assertions) ? research.assertions : []).filter(
+    (a: any) => a?.record_id !== recordId,
+  );
+  return evidenceView({ ...research, assertions }, tree, opts);
 }

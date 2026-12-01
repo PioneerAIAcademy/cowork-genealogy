@@ -153,20 +153,71 @@ describe("evidenceView — relationships", () => {
   });
 
   it("joins a couple whose marriage each spouse carries on their own side", () => {
-    // cruz-corona-ancestry run-2026-09-21_23-54-48: the groom's and the bride's
-    // marriage assertions are each linked only to their own spouse.
-    const rec = "ark:/61903/1:1:QGWQ-MCFV";
+    // cruz-corona-ancestry run-2026-09-21_23-54-48, ark:/61903/1:1:XSF1-89NS: the
+    // groom's and the bride's marriage assertions are each linked only to their
+    // own spouse, name no related role, and agree on date and place.
+    const rec = "ark:/61903/1:1:XSF1-89NS";
+    const marriage = { fact_type: "marriage", date: "1941-02-21", place: "Parácuaro, Michoacán, México" };
     const r = research(
       rec,
       [
         { id: "a_001", record_role: "groom", fact_type: "name", value: "Mauro Cruz" },
-        { id: "a_004", record_role: "groom", fact_type: "marriage", value: "Married Esperanza Ramirez" },
+        { id: "a_004", record_role: "groom", value: "Married Esperanza Ramirez at Parácuaro, Michoacán, México, 21 February 1941", ...marriage },
         { id: "a_013", record_role: "bride", fact_type: "name", value: "Esperanza Ramirez" },
-        { id: "a_016", record_role: "bride", fact_type: "marriage", value: "Married Mauro Cruz" },
+        { id: "a_016", record_role: "bride", value: "Married Mauro Cruz at Parácuaro, Michoacán, México, 21 February 1941", ...marriage },
       ],
       [["a_001", "I1", "confident"], ["a_004", "I1", "confident"], ["a_013", "I4", "probable"], ["a_016", "I4", "probable"]],
     );
     expect(rels(evidenceView(r, tree("I1", "I4")))).toEqual([{ type: "Couple", person1: "I1", person2: "I4" }]);
+    // Each naming the other side's role joins them too, with no date or place.
+    const named = structuredClone(r);
+    for (const a of named.assertions as any[]) {
+      if (a.fact_type !== "marriage") continue;
+      delete a.date;
+      delete a.place;
+      a.structured_value = { related_person_role: a.record_role === "groom" ? "bride" : "groom" };
+    }
+    expect(rels(evidenceView(named, tree("I1", "I4")))).toEqual([{ type: "Couple", person1: "I1", person2: "I4" }]);
+  });
+
+  it("does not join two people who each married someone else on one record", () => {
+    // An obituary: the deceased's own 1920 marriage, and the daughter's 1950 one.
+    const rec = "obituary:smith-1960";
+    const r = research(
+      rec,
+      [
+        { id: "a_001", record_role: "deceased", fact_type: "name", value: "John Smith" },
+        { id: "a_002", record_role: "deceased", fact_type: "marriage", date: "1920", place: "Columbus, Ohio" },
+        { id: "a_003", record_role: "daughter", fact_type: "name", value: "Mary Jones" },
+        { id: "a_004", record_role: "daughter", fact_type: "marriage", date: "1950", place: "Dayton, Ohio" },
+      ],
+      [["a_001", "D", "probable"], ["a_002", "D", "probable"], ["a_003", "M", "probable"], ["a_004", "M", "probable"]],
+    );
+    expect(rels(evidenceView(r, tree("D", "M")))).toEqual([]);
+    // Naming a role that is not the other side does not join them either.
+    const husband = structuredClone(r);
+    (husband.assertions[3] as any).structured_value = { related_person_role: "husband" };
+    (husband.assertions[3] as any).date = "1920";
+    (husband.assertions[3] as any).place = "Columbus, Ohio";
+    expect(rels(evidenceView(husband, tree("D", "M")))).toEqual([]);
+  });
+
+  it("does not join two husbands when two couples on a census carry marriages", () => {
+    // Head and wife married 1880, the son and his wife 1905; only the two men are in the tree.
+    const rec = "ark:/61903/1:1:CENS-TWO";
+    const r = research(
+      rec,
+      [
+        { id: "a_001", record_role: "head", fact_type: "name", value: "Adam Hale" },
+        { id: "a_002", record_role: "head", fact_type: "marriage", date: "1880", place: "Ohio" },
+        { id: "a_003", record_role: "wife", fact_type: "marriage", date: "1880", place: "Ohio" },
+        { id: "a_004", record_role: "son", fact_type: "name", value: "Ben Hale" },
+        { id: "a_005", record_role: "son", fact_type: "marriage", date: "1905", place: "Ohio" },
+        { id: "a_006", record_role: "daughter_in_law", fact_type: "marriage", date: "1905", place: "Ohio" },
+      ],
+      [["a_001", "A", "probable"], ["a_002", "A", "probable"], ["a_004", "B", "probable"], ["a_005", "B", "probable"]],
+    );
+    expect(rels(evidenceView(r, tree("A", "B")))).toEqual([]);
   });
 
   it("gives no edge for a link to a person outside the tree", () => {
@@ -250,6 +301,36 @@ describe("evidenceView — Decision 19", () => {
     other.proof_summaries[0].claims[0].identity.person = "I9";
     expect(evidenceView(other, tree("I2", "I3", "I5")).facts.some((f) => f.personId === "I3")).toBe(true);
   });
+
+  it("hides a relationship whose related party a denied identity claim covers", () => {
+    // A baptism: the child's own assertion names the father; the denial is the father's.
+    const rec = "ark:/61903/1:1:BAPT-001";
+    const base = research(
+      rec,
+      [
+        { id: "a_001", record_role: "child", fact_type: "name", value: "Anna Weber" },
+        { id: "a_002", record_role: "child", fact_type: "relationship", value: "child of Georg Weber", structured_value: { relationship_type: "child", related_person_role: "father" } },
+        { id: "a_003", record_role: "father", fact_type: "name", value: "Georg Weber" },
+      ],
+      [["a_001", "C", "probable"], ["a_002", "C", "probable"], ["a_002", "F", "probable"], ["a_003", "F", "probable"]],
+    );
+    expect(rels(evidenceView(base, tree("C", "F")))).toEqual([{ type: "ParentChild", parent: "F", child: "C" }]);
+    const deny = (identity: object) => ({
+      ...base,
+      proof_summaries: [{ id: "ps_001", claims: [{ claim: "not him", proof_tier: "probable", polarity: "denied", identity }] }],
+    });
+    const denied = deny({ record_id: rec, party: "father", person: "F" });
+    expect(rels(evidenceView(denied, tree("C", "F")))).toEqual([]);
+    expect(rels(evidenceView(denied, tree("C", "F"), { includeHidden: true }))).toEqual([
+      { type: "ParentChild", parent: "F", child: "C", hidden: "denied" },
+    ]);
+    // With no related role named, a denial of any other party of the record counts.
+    const unnamed = deny({ record_id: rec, party: "father", person: "F" });
+    delete (unnamed.assertions[1] as any).structured_value;
+    expect(rels(evidenceView(unnamed, tree("C", "F")))).toEqual([]);
+    // A denial of the father for another person leaves the edge.
+    expect(rels(evidenceView(deny({ record_id: rec, party: "father", person: "X" }), tree("C", "F")))).toHaveLength(1);
+  });
 });
 
 describe("evidenceView — personIds and withoutRecord", () => {
@@ -262,20 +343,42 @@ describe("evidenceView — personIds and withoutRecord", () => {
     ]);
   });
 
-  it("drops one record's evidence, and each row left with none", () => {
+  it("rebuilds without one record, so no value or label from it survives", () => {
+    // Record X: the 1891 census (Edwin's birth ~1853 in Staffordshire, Hannah
+    // only implied as John's mother). Record Y: a later record giving Edwin's birth
+    // with no date or place, and stating Hannah is John's mother.
     const base = research(CENSUS, censusAssertions, censusLinks);
-    const other = "ark:/61903/1:1:Q27F-Z3WX";
-    base.assertions.push({ id: "a_100", record_id: other, source_id: "src_002", record_role: "head", fact_type: "birth", date: "~1853" } as any);
-    base.person_evidence.push({ id: "pe_100", assertion_id: "a_100", person_id: "I2", confidence: "probable" });
-    const v = evidenceView(base, tree("I2", "I3", "I5"));
-    const birth = v.facts.find((f) => f.personId === "I2" && f.fact.type === "Birth")!;
-    expect(birth.evidence.map((e) => e.recordId)).toEqual([CENSUS, other]);
+    const y = "ark:/61903/1:1:Q27F-Z3WX";
+    const onY = (id: string, role: string, fact_type: string, extra: Row = {}) =>
+      ({ id, record_id: y, source_id: "src_002", record_role: role, fact_type, value: "", ...extra }) as any;
+    base.assertions.push(
+      onY("a_100", "head", "birth"),
+      onY("a_101", "mother", "name", { value: "Hannah Grice" }),
+      onY("a_102", "child", "name", { value: "John Grice" }),
+      onY("a_103", "child", "relationship", { structured_value: { relationship_type: "child", related_person_role: "mother" } }),
+    );
+    base.person_evidence.push(
+      { id: "pe_100", assertion_id: "a_100", person_id: "I2", confidence: "probable" },
+      { id: "pe_101", assertion_id: "a_101", person_id: "I3", confidence: "probable" },
+      { id: "pe_102", assertion_id: "a_102", person_id: "I5", confidence: "probable" },
+      { id: "pe_103", assertion_id: "a_103", person_id: "I5", confidence: "probable" },
+      { id: "pe_104", assertion_id: "a_103", person_id: "I3", confidence: "probable" },
+    );
+    const t = tree("I2", "I3", "I5");
+    const v = evidenceView(base, t);
+    const birthOf = (view: EvidenceView) => view.facts.find((f) => f.personId === "I2" && f.fact.type === "Birth")!;
+    expect(birthOf(v).fact).toMatchObject({ date: "~1853", place: "Staffordshire, England" });
+    expect(birthOf(v).evidence.map((e) => e.recordId)).toEqual([CENSUS, y]);
+    expect(rels(v)).toContainEqual({ type: "ParentChild", parent: "I3", child: "I5" });
 
-    const without = withoutRecord(v, CENSUS);
-    expect(without.relationships).toEqual([]);
-    expect(without.facts).toHaveLength(1);
-    expect(without.facts[0].evidence).toEqual([{ assertionId: "a_100", recordId: other }]);
-    // The input view is not changed.
-    expect(v.facts.find((f) => f.personId === "I2" && f.fact.type === "Birth")!.evidence).toHaveLength(2);
+    const withoutX = withoutRecord(base, t, CENSUS);
+    expect(birthOf(withoutX).fact).toEqual({ type: "Birth" });
+    expect(birthOf(withoutX).evidence).toEqual([{ assertionId: "a_100", recordId: y }]);
+    expect(rels(withoutX)).toEqual([{ type: "ParentChild", parent: "I3", child: "I5" }]);
+
+    // Without Y, Hannah is John's mother only by implication again.
+    expect(rels(withoutRecord(base, t, y))).toContainEqual({ type: "ParentChild", parent: "I3", child: "I5", implied: true });
+    // The documents are not changed.
+    expect(base.assertions.filter((a: any) => a.record_id === CENSUS)).toHaveLength(censusAssertions.length);
   });
 });

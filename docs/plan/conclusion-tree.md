@@ -430,7 +430,7 @@ None of the three suites carries an xfail marker, so `rule10_no_xfail_markers` a
 **What changes**
 - **A new `src/utils/evidence-view.ts`** computes "found in records" for each tree person from assertions and `pe_` links.
   - **Facts** use `materialize_facts`' mapping. `toTreeFactType`, `materializesToPersonFact` and the skip sets are already shared in `src/utils/record-persona.ts`. The agree-collapse rule (`factsEquivalent` plus an equal `value`, filling absent fields and unioning refs) is still inline in `src/tools/materialize-facts.ts`; it moves into `record-persona.ts` rather than being copied.
-  - **Relationships** come from assertions with live `pe_` links to both endpoints, with direction from `ownPartyLinkedTo` (moved out of `src/tools/research-append.ts` into a shared util).
+  - **Relationships** come from assertions with live `pe_` links to both endpoints, with direction from `ownPartyLinkedTo` (moved out of `src/tools/research-append.ts` into a shared util). A record can also hold the edge on each spouse's own side: the groom's marriage linked only to him and the bride's only to her (cruz-corona-ancestry 2026-09-21, the one agent Couple the both-endpoints rule missed). Those two join only when exactly two parties of the record carry a couple event, linked or not, each linked to one person, and each event names the other side's role or, naming none, agrees with the other's date and place; an obituary's own marriage beside a daughter's joins no one.
     - Spouse-of-parent pairs are labelled implied.
     - Co-parent pairs are view-only.
   - Evidence resting only on a speculative link, or on a persona a live denied identity claim covers, is hidden unless asked for (Decision 19).

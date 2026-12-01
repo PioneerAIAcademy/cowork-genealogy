@@ -1183,8 +1183,13 @@ fact rows of those persons and the relationship rows naming any of them.
   (`relationship_type`, else the value's words; a marriage is a couple) gives the
   direction. A grandparent, godparent, step-, in-law, witness or informant role, and
   a sibling, give none. A couple event each spouse carries on their own side, each
-  linked only to that spouse, joins the two when the record has exactly two such
-  parties. Within one record, the spouse of a child's stated parent is that child's
+  linked only to that spouse, joins the two only when exactly two parties of the
+  record carry a couple event (counting every party, linked or not), each party's
+  events are linked to one person, and each event names the other side
+  (`structured_value.related_person_role` is the other party's role) or, naming no
+  related role, agrees with the other side's event on date and place (both
+  present). An obituary's own marriage beside a daughter's, or two couples on one
+  census, joins no one. Within one record, the spouse of a child's stated parent is that child's
   parent only by implication (`implied: true`), and two stated parents of one child
   with no stated marriage between them are co-parents (`viewOnly: true`): shown,
   never written as a Couple (Decision 17). A stated row outranks the same pair
@@ -1192,11 +1197,16 @@ fact rows of those persons and the relationship rows naming any of them.
 - **Hidden (Decision 19).** A row whose every assertion rests only on a
   `speculative` link, or on a persona a denied identity claim covers (`record_id`,
   the engine's party key and the person, as the claim rules key it), is left out.
+  A relationship row also rests on its related party: a denied tie of that person
+  to the party `related_person_role` names (or, with none named, to any other party
+  of the record) hides it. A row read from two stated pairs (implied, view-only, or
+  a couple from each spouse's side) is hidden when either pair is.
   The module's `includeHidden` option keeps such rows with `hidden: "speculative"`
   or `"denied"`; `project_context` does not pass it.
-- `withoutRecord(view, recordId)` removes one record's assertions from every row's
-  evidence and drops the rows left with none, for a reader that must not count a
-  record as evidence about itself (Decision 14).
+- `withoutRecord(research, tree, recordId, opts?)` rebuilds the view with that
+  record's assertions taken out, so no value, label or verdict computed from it
+  survives (a date one of its assertions filled, an `implied` label it removed), for
+  a reader that must not count a record as evidence about itself (Decision 14).
 
 `dev/replay-evidence-view.ts` replays the view over the e2e runs Stage 2 names and
 reports how many minted facts and person-evidence agent edges it reproduces, each

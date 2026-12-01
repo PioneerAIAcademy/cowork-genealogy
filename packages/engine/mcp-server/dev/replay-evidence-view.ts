@@ -17,16 +17,15 @@
 //
 //   npx tsx dev/replay-evidence-view.ts [--verbose]
 //
-// Offline; reads committed files only. Exit is always 0: a different count is
-// read and named, not a failure.
+// Offline; reads every input (final research, tree, run log, starting tree) as
+// committed at f73a26962. Exit is always 0: a different count is read and named,
+// not a failure.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { evidenceView, type EvidenceView, type ViewRelationship } from "../src/utils/evidence-view.js";
 import { isLiveAssertion } from "../src/utils/assertion-liveness.js";
 import { isTwoParty, materializesToPersonFact } from "../src/utils/record-persona.js";
-import { bareName, opsOf, readRunLog, repoRoot, responseOf, toolCalls } from "./runlog-calls.js";
+import { bareName, opsOf, repoRoot, responseOf, toolCalls } from "./runlog-calls.js";
 
 const COMMIT = "f73a26962";
 const SINCE = "2026-09-01";
@@ -41,8 +40,11 @@ function runsAtCommit(): string[] {
     .filter((f) => f !== EXCLUDED);
 }
 
+/** A file as committed at COMMIT, parsed: the counts do not move with the working tree. */
 function readJson(path: string): any {
-  return JSON.parse(readFileSync(join(repoRoot, path), "utf-8"));
+  return JSON.parse(
+    execFileSync("git", ["show", `${COMMIT}:${path}`], { cwd: repoRoot, encoding: "utf-8", maxBuffer: 256 * 1024 * 1024 }),
+  );
 }
 
 const pairKey = (r: any): string | null => {
@@ -141,12 +143,14 @@ for (const run of runs) {
   const viewByPair = new Map<string, ViewRelationship>();
   for (const r of all.relationships) viewByPair.set(pairKey(r.relationship)!, r);
   const seen = new Set<string>();
-  const log = readRunLog(run) as any;
+  const log = readJson(run);
   const treePersons = new Set((tree.persons ?? []).map((p: any) => p.id));
   // A merge's absorbed person reads as its survivor ([survivor, absorbed] pairs).
   const survivorOf = new Map<string, string>();
   for (const call of toolCalls(log?.tool_calls ?? [])) {
     if (bareName(call) !== "merge_tree_persons" || call.is_error === true) continue;
+    const merged = responseOf(call);
+    if (merged ? merged.ok === false : /"ok"\s*:\s*false/.test(String(call.response_summary ?? ""))) continue;
     for (const pair of Array.isArray(call.args?.merges) ? call.args.merges : []) {
       if (Array.isArray(pair) && pair.length === 2) survivorOf.set(String(pair[1]), String(pair[0]));
     }
@@ -244,13 +248,13 @@ function list(title: string, rows: Miss[]) {
 }
 
 console.log(`Evidence-view replay over ${runs.length} e2e runs (committed at ${COMMIT}, dated >= ${SINCE}, less ${EXCLUDED}).`);
-console.log(`\nMinted facts (final-tree facts carrying assertion_id): ${mintedHit} of ${minted} reproduced (spec target: 511 of 518).`);
+console.log(`\nMinted facts (final-tree facts carrying assertion_id): ${mintedHit} of ${minted} reproduced (spec target: 341 of 345).`);
 console.log(`  of those, ${mintedHitHidden} only with hidden rows shown (Decision 19)`);
 console.log(`  non-import facts with no assertion_id: ${added}; a shown view row of the same type and date: ${addedHit}`);
 console.log(
-  `\nPerson-evidence agent edges (accepted add_relationship, one per pair per run): ${edgesTyped + edgesViewOnly} of ${edges} reproduced (spec target: 152 of 152).`,
+  `\nPerson-evidence agent edges (accepted add_relationship, one per pair per run): ${edgesTyped + edgesViewOnly} of ${edges} reproduced (spec target: 154 of 154).`,
 );
-console.log(`  with their stored type: ${edgesTyped} (of which implied spouse-of-parent: ${edgesImplied}) (spec target: 142)`);
+console.log(`  with their stored type: ${edgesTyped} (of which implied spouse-of-parent: ${edgesImplied}) (spec target: 144)`);
 console.log(`  co-parent pairs, view-only: ${edgesViewOnly} (spec target: 10)`);
 console.log(`  of those reproduced, ${edgesHidden} only with hidden rows shown (Decision 19)`);
 list("Minted facts not reproduced", mintedMiss);

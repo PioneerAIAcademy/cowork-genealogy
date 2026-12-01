@@ -984,7 +984,7 @@ export const projectContextSchema = {
     "the records found say about each tree person, computed from assertions and live links: implied marks a parent " +
     "only as the spouse of the child's stated parent; viewOnly marks two parents of one child, never a Couple to " +
     "write; evidence resting only on a speculative link or a denied identity is left out; personIds narrows it to " +
-    "those persons. With include: [\"historicalContext\"],historicalContext " +
+    "those persons. With include: [\"historicalContext\"], historicalContext " +
     "{agent, prompt} is the historical-context step written out for the first subject: spawn the agent with " +
     "prompt as given, then a line message: and the researcher's message copied verbatim, and nothing else. " +
     "One call gives the context " +
