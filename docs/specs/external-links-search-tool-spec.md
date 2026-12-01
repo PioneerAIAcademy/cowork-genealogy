@@ -44,6 +44,10 @@ dropped from the schema rather than papered over with client-side
 filtering. The contract is "URLs whose date range overlaps the
 window," not "URLs of a specific record category."
 
+That still holds: the upstream parameter is never sent, and no row is dropped by
+type. The tool's own optional `recordType` input only **orders** the
+served rows for the searched type (see "Ranking").
+
 ---
 
 ## Input
@@ -55,6 +59,7 @@ window," not "URLs of a specific record category."
 | `endYear` | number (integer, 1500–2100) | No | Latest year of interest (inclusive). When omitted, the upper bound widens to +infinity. Must be `>= startYear` when both are given. |
 | `host` | string | No | Target-site host substring (e.g. `"ancestry.com"`). Filters the inline `results[]` to links whose URL contains it (case-insensitive). The stored list is never filtered. |
 | `projectPath` | string | No | Absolute path to the active project directory. When given, the tool stores the place's full list in `external-collections.json` (see "Stored list"). Omit only outside a project. |
+| `recordType` | string | No | The record type that was searched. Ranks the inline `results[]` for it (see "Ranking"); filters nothing. Trimmed and lowercased. Ranked today: `military`. Any other value is accepted, with no error, and leaves the order unchanged. A plain string, not an enum, so a client that enforces the schema cannot reject an unranked value before the tool runs. |
 
 Validation:
 
@@ -86,7 +91,7 @@ Examples:
 |-------|------|-------------|
 | `query` | object | Echo of the input: `{ standardPlace, startYear?, endYear? }`. Only includes the years that were actually provided. |
 | `totalForPlace` | number | Distinct curated resources for the fetch (after dedupe, below), **before** the date filter. The only non-derivable count. |
-| `results` | `{ url, linkText, startYear?, endYear? }[]` | URLs FS curates for this place, deduplicated, year-filtered when years are given, host-filtered when `host` is given, and capped at 200. |
+| `results` | `{ url, linkText, startYear?, endYear? }[]` | URLs FS curates for this place, deduplicated, year-filtered when years are given, host-filtered when `host` is given, capped at 200, and ranked for a known `recordType` (see "Ranking"). |
 | `returned` | number | How many links `results` holds, after the year and host filters and the 200 cap. |
 | `inlineCapped` | `true` \| undefined | Present when the 200 cap cut `results`. The stored list holds the full set. |
 | `stored` | `{ file, places }` \| undefined | Present when `projectPath` names a project: `external-collections.json` and the places whose entries this fetch wrote. See "Stored list". |
@@ -182,7 +187,10 @@ back as several disagreeing rows). The tool collapses them to one row per
     "deduplicated and capped at 200 (`inlineCapped`). A place with more than 1000 links, " +
     "such as the United States, returns an error and no list; given `projectPath`, it is " +
     "recorded as looked up, so build_external_search_url accepts a site-wide search for " +
-    "exactly that place. Look up a smaller place inside it for its own collections.",
+    "exactly that place. Look up a smaller place inside it for its own collections. " +
+    "Pass the searched `recordType` to get `results[]` ranked for it: dated rows " +
+    "overlapping the years that match the type first, then other overlapping rows, then " +
+    "undated matching rows, then other undated rows.",
   inputSchema: {
     type: "object",
     properties: {
@@ -212,6 +220,13 @@ back as several disagreeing rows). The tool collapses them to one row per
           "When supplied, the inline `results[]` is filtered to links whose URL contains it — " +
           "returning the small exact set you need instead of every curated site for the place. " +
           "The stored list is never filtered.",
+      },
+      recordType: {
+        type: "string",
+        description:
+          "Optional: the record type that was searched. Ranks `results[]` for it; filters " +
+          "nothing. Ranked: military. Any other value (birth, marriage, death, census, " +
+          "immigration, probate, ...) is accepted and leaves the order unchanged.",
       },
       projectPath: {
         type: "string",
@@ -408,6 +423,40 @@ the handler before any network call.
 
 ---
 
+## Ranking
+
+Given a `recordType` with a pattern in `RECORD_TYPE_PATTERNS`
+(`src/utils/external-links-rank.ts`; today `military` only), the tool reorders the
+inline `results[]` with `rankExternalLinks`. It runs **after** the depth sort, the
+`host` filter and the 200 cap, so it changes neither which rows are served nor
+the rule that the cap falls on the state's long list. It is a stable sort into five tiers:
+
+1. a dated row overlapping the years, matching the type;
+2. any other dated row overlapping the years;
+3. an undated row matching the type;
+4. any other undated row;
+5. a dated row outside the years. The live tool has already filtered these out when
+   years are given; the eval mock's fixtures keep them.
+
+A row matches when its `linkText`, or one of its upstream `record_types` (from the
+stored row), matches the pattern as whole words. Military:
+`\b(military|army|navy|marines?|muster|regiments?|soldiers?|sailors?|veterans?|pensions?|pensioners?|draft|enlist\w*|bounty|war)\b`,
+so "Grand Army of the Republic" matches and "Land Warrants" does not. The
+generic words (`pension`, `draft`, `bounty`, `war`) also match some non-military
+titles, such as a mothers' pension list. On a military search such a row ranks
+early but is never dropped. With no
+`recordType`, or one with no pattern, the order is exactly the unranked order.
+
+Why: told to rank "rows naming the searched record type" first, the
+where-else-to-search agent put a federal tax list above "Pennsylvania Grand Army of
+the Republic Membership Records" on 2 of 10 runs of a Civil War search
+(2026-11-27). That title does not say "military", so the agent left it to the tool's
+own order, where the tax list came first. The match is decidable from the call's arguments and the rows, so the
+tool makes it (ADR-0011). Another type gets a pattern when a measured miss calls for
+one. The eval mock runs the same compiled function (`mock_mcp._rank_external_links`).
+
+---
+
 ## Error Handling
 
 All thrown errors are written as **instructions to the LLM**, per the
@@ -419,7 +468,8 @@ project convention:
 | `endYear < startYear` (both provided) | Throw: `"endYear must be greater than or equal to startYear. Re-read the tool's input schema and retry with corrected arguments."` |
 | `standardPlace` resolves to NOTHING | Throw: `"Could not resolve \"<name>\" to a FamilySearch place. Use place_search to get a standard place name first."` |
 | `standardPlace` resolves to SEVERAL distinct places | Throw, naming them: `"\"<name>\" matches more than one place: <candidate>; <candidate>. Pass one of these exactly as listed, including the parenthesised type, as standardPlace, or call place_search to see the full list."` Each candidate is `fullName (type)`, one per distinct placeId, capped at 8. The parenthesised `(Type)` suffix is the disambiguation grammar: passing `"Baltimore, Maryland, United States (Independent City)"` resolves to the city's placeId. |
-| HTTP 403 | Throw: `"FamilySearch rejected the request (403 Forbidden). This usually means a User-Agent block — check that the MCP server is running an unmodified build."` |
+| HTTP 403 with the firewall's body (JSON `errorCode: "15"`, `readForbidden`) | Throw: `"FamilySearch's firewall blocked the request (403). This is NOT an empty result — which outside sites cover the place is unknown. (status 403; body: ${snippet})"`. No User-Agent or build wording. |
+| Any other HTTP 403 | Throw: `"FamilySearch refused this external-links request (403). This is NOT an empty result — which outside sites cover the place is unknown. The same request may be answered if tried again later. (status 403; body: ${snippet})"` — the body's first 120 characters. No User-Agent or build wording. |
 | HTTP 429 | Retried by `fetchWithRetry` (up to 3 attempts, 10s budget). If still 429 after exhaustion, throw: `"FamilySearch rate limit reached and did not clear within the retry budget. Wait 60 seconds and retry once. If it persists, surface this to the user."` |
 | Other non-2xx | Throw: `"FamilySearch external-links API error: ${status} ${statusText}."` |
 | Invalid JSON in response | Throw: `"FamilySearch returned a response that was not valid JSON. Retry once; if it persists, surface this to the user."` |
@@ -487,7 +537,7 @@ API. Bypasses the MCP harness for fast debugging. Modeled on
 | 3 | Fetches the whole list in ONE request (offset=0, count=1000) — never pages | One request; inline cap 200 + `inlineCapped` |
 | 4 | Refuses a response with no totalResults / a partial list / a place over 1,000 | The three completeness errors; no rows stored, and a place over 1,000 stored as `too_large` — kept through another place's fetch, cleared by its own, shown as `tooLarge` by `project_context` (`external-links-search-store.test.ts`) |
 | 5 | Returns empty results cleanly for a place that resolves but has no collections | Empty-data path (`results: []`, `totalForPlace: 0`) |
-| 6 | Throws an instructional error on 403 | Rate-limit / WAF error wording |
+| 6 | Throws the firewall message, with its body tail, only on a 403 carrying `errorCode: "15"`; any other 403 throws the refusal with its body tail | Firewall block vs. refusal |
 | 7 | Throws an instructional error on 429 | Rate-limit error wording |
 | 8 | Throws a retry-once error on generic 5xx | Transient-error wording |
 | 9 | Throws an instructional error on malformed JSON | Parse-failure handling |
@@ -545,4 +595,5 @@ npx @modelcontextprotocol/inspector node build/index.js
 - OAuth (this endpoint is public).
 - Deduplication of repeated URLs (FS-side data quality issue; flagged
   as future product decision).
-- `recordType` filtering (FS endpoint does not honor the param).
+- `recordType` filtering (FS endpoint does not honor the param). The tool's own
+  `recordType` input only orders `results[]` (see "Ranking"); no row is dropped.

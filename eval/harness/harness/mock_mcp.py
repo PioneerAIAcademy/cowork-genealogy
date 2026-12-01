@@ -565,6 +565,11 @@ _UPLOAD_READ_PLAN_JS = _MCP_BUILD / "utils" / "upload-read-plan.js"
 # staging — a Python restatement would grade the agent against a log entry
 # production never wrote.
 _RESEARCH_LOG_APPEND_JS = _MCP_BUILD / "tools" / "research-log-append.js"
+# record_search and record_read mark a record the project already cites with
+# `inProject: "<src id>"` (issue #4815), after staging, from research.json and
+# the logged record_read sidecars. The mock marks a canned answer through the
+# same compiled functions, so a unit run sees the mark production would send.
+_IN_PROJECT_JS = _MCP_BUILD / "utils" / "in-project.js"
 
 _UNKNOWN_ARGS_JS = _MCP_BUILD / "utils" / "unknown-args.js"
 
@@ -759,6 +764,52 @@ def _surname_variant_hints(args: dict[str, Any], response: dict[str, Any]) -> di
 FULLTEXT_ADVICE_KEYS: tuple[str, ...] = ("nameFieldRetry", "tooManyResults", "wordListRead")
 
 
+def _mark_in_project(tool_name: str, args: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]:
+    """Production's `inProject` mark (issue #4815) on a served `record_search`
+    or `record_read` answer, through the compiled `markSearchResultsInProject` /
+    `markRecordReadInProject`, with the call's own `projectPath` and `recordId`.
+
+    Called after staging, as production marks, so no sidecar carries it. `store=True` (the default) because it READS project state: under
+    `--store pg` the prelude binds the store the rest of the run uses. Returns
+    the answer unchanged, with a warning, when the build predates it or node
+    fails: a harness fault must not read as the record not being in the project.
+    """
+    if not _compiled_module_present(
+        _IN_PROJECT_JS, f"{tool_name} answers will carry no inProject mark"
+    ):
+        return response
+    call = (
+        "markSearchResultsInProject(input.projectPath, input.response)"
+        if tool_name == "record_search"
+        else "markRecordReadInProject(input.projectPath, input.response, input.recordId)"
+    )
+    script = (
+        "import { markSearchResultsInProject, markRecordReadInProject }"
+        f" from '{_node_module_url(_IN_PROJECT_JS)}';"
+        " import { readFileSync } from 'node:fs';"
+        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
+        f" process.stdout.write(JSON.stringify(await {call}));"
+    )
+    payload = {
+        "projectPath": args.get("projectPath"),
+        "response": response,
+        "recordId": args.get("recordId"),
+    }
+    try:
+        proc = _run_node_eval(script, json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG)
+        out = proc.stdout.strip()
+        if proc.returncode != 0 or not out:
+            raise RuntimeError(proc.stderr.strip()[:300] or f"exit {proc.returncode}")
+        marked = json.loads(out)
+        return marked if isinstance(marked, dict) else response
+    except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as e:
+        warnings.warn(
+            f"mock {tool_name} could not compute inProject ({e}); the answer carries no mark",
+            stacklevel=2,
+        )
+        return response
+
+
 def _write_nil_log(args: dict[str, Any]) -> dict[str, Any]:
     """Production's own `researchLogAppend` for a nil `record_search` (#4527).
 
@@ -927,6 +978,57 @@ def _call_compiled_pure(
     except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as e:
         warnings.warn(f"compiled {export} failed in node ({e}); {consequence}", stacklevel=3)
         return fallback
+
+
+def _rank_external_links(
+    args: dict[str, Any], response: dict[str, Any], stored_rows: list[dict[str, Any]] | None
+) -> dict[str, Any]:
+    """Production's `recordType` ranking of `external_links_search`'s inline
+    `results[]`, through the compiled `rankExternalLinks`. Reorders the served
+    rows only: none is added or dropped, and `stored_rows` is read only for each
+    row's upstream `record_type`, by url. A call with no `recordType` is served
+    exactly as the fixture holds it, with no node call. A fixture with no
+    `stored_rows` has no upstream record types, so it ranks on `linkText` alone.
+    A build predating the ranking, or a node failure, serves fixture order, with
+    a warning."""
+    record_type = args.get("recordType")
+    results = response.get("results")
+    if not isinstance(record_type, str) or not record_type.strip() or not isinstance(results, list):
+        return response
+    def url_key(url: Any) -> str:
+        # A stored row and a served row name one collection with or without a trailing slash.
+        return url.rstrip("/") if isinstance(url, str) else ""
+
+    types_by_url: dict[str, list[str]] = {}
+    for row in stored_rows or []:
+        if isinstance(row, dict) and isinstance(row.get("url"), str) and isinstance(row.get("record_type"), str):
+            types_by_url.setdefault(url_key(row["url"]), []).append(row["record_type"])
+    view = [
+        {
+            "linkText": r.get("linkText", "") if isinstance(r, dict) else "",
+            "recordTypes": types_by_url.get(url_key(r.get("url")), []) if isinstance(r, dict) else [],
+            "startYear": r.get("startYear") if isinstance(r, dict) else None,
+            "endYear": r.get("endYear") if isinstance(r, dict) else None,
+        }
+        for r in results
+    ]
+    opts: dict[str, Any] = {"recordType": record_type}
+    for key in ("startYear", "endYear"):
+        try:
+            if args.get(key) is not None:
+                opts[key] = int(args[key])
+        except (TypeError, ValueError):
+            pass
+    order = _call_compiled_pure(
+        "utils/external-links-rank.js",
+        "rankExternalLinks",
+        [view, opts],
+        consequence="external_links_search results are served in fixture order, unranked",
+        fallback=None,
+    )
+    if not isinstance(order, list) or sorted(order) != list(range(len(results))):
+        return response
+    return {**response, "results": [results[i] for i in order]}
 
 
 def _filter_searchable_volumes(response: dict[str, Any]) -> dict[str, Any]:
@@ -2119,6 +2221,10 @@ def create_mock_server(
                     _workspace, args, response, _stored_rows.get(source_name)
                 )
 
+            # Production ranks the served rows for a known `recordType`.
+            if _name == "external_links_search" and "error" not in response:
+                response = _rank_external_links(args, response, _stored_rows.get(source_name))
+
             # Production's collections_search labels every row's availability.
             if (
                 _name == "collections_search"
@@ -2318,6 +2424,16 @@ def create_mock_server(
             if _name == "record_read" and isinstance(response, dict) and "indexFields" in response:
                 response = {k: v for k, v in response.items() if k != "indexFields"}
 
+            # The inProject mark (issue #4815), after staging, as production's
+            # `recordReadMcpTool` adds it.
+            if (
+                _name == "record_read"
+                and isinstance(response, dict)
+                and "error" not in response
+                and str(args.get("projectPath") or "").strip()
+            ):
+                response = _mark_in_project("record_read", dict(args), response)
+
             # Production's server compacts every record_read answer at the MCP
             # boundary (#4415): after staging, so the sidecar stays full, and with
             # the agent's own `recordId`. The extraction_append records map below
@@ -2465,6 +2581,27 @@ def create_mock_server(
                                 {**response, _advice_key: _ft_advice[_advice_key]}, _advice_key
                             )
 
+            # tree_gaps sets each hole's `question` with the compiled
+            # `withQuestions`, so a canned hole carries the question production
+            # would send and no fixture holds a copy.
+            if (
+                _name == "tree_gaps"
+                and isinstance(response, dict)
+                and "error" not in response
+                and isinstance(response.get("gaps"), list)
+                and response["gaps"]
+            ):
+                response = {
+                    **response,
+                    "gaps": _call_compiled_pure(
+                        "utils/tree-gap-question.js",
+                        "withQuestions",
+                        [response["gaps"]],
+                        consequence="tree_gaps holes will carry no `question`",
+                        fallback=response["gaps"],
+                    ),
+                }
+
             # Production answers a projectless `planItemId` with a note rather
             # than dropping it (issue #4527), and that is the one branch the
             # `projectPath` gate above cannot reach. Without it a projectless
@@ -2487,6 +2624,19 @@ def create_mock_server(
             # placed last so the order matches.
             if isinstance(response, dict) and SURNAME_VARIANT_HINTS_KEY in response:
                 response = _place_before_results(response, SURNAME_VARIANT_HINTS_KEY)
+
+            # The inProject mark (issue #4815): last, on the served rows, as
+            # production's record_search adds it after staging. A nil search
+            # has no rows and spawns no process.
+            if (
+                _name == "record_search"
+                and isinstance(response, dict)
+                and "error" not in response
+                and str(args.get("projectPath") or "").strip()
+                and isinstance(response.get("results"), list)
+                and response["results"]
+            ):
+                response = _mark_in_project("record_search", dict(args), response)
 
             entry["response"] = response
             entry["response_fixture"] = source_name
@@ -2563,9 +2713,91 @@ def create_mock_server(
         )(_guard_unknown_args("person_quality", pq_handler, call_log, workspace))
     )
 
+    # show_project: production adds it for a connector caller only, so only a hosted
+    # test advertises it.
+    hosted_paths = _hosted_store(manifest or {})
+    show_schema = _load_show_project_schema() if hosted_paths is not None else None
+    if show_schema is not None and hosted_paths is not None:
+        tools.append(
+            tool("show_project", show_schema["description"], show_schema["inputSchema"])(
+                _make_show_project_handler(show_schema["inputSchema"], set(hosted_paths), call_log)
+            )
+        )
+
     server = create_sdk_mcp_server(name="genealogy", version="1.0.0", tools=tools)
     tools_by_name = {t.name: t for t in tools}
     return server, call_log, tools_by_name
+
+
+_show_project_schema_cache: dict[str, Any] | None = None
+
+
+def _load_show_project_schema() -> dict[str, Any] | None:
+    """`show_project`'s description and input schema from the compiled
+    `connectorProjectViewSchemas` (`build/tools/project-view.js`), or None when the
+    build cannot be read. Cached once it loads."""
+    global _show_project_schema_cache
+    if _show_project_schema_cache is not None:
+        return _show_project_schema_cache
+    module = _MCP_BUILD / "tools" / "project-view.js"
+    script = (
+        f"import {{ connectorProjectViewSchemas }} from '{_node_module_url(module)}';"
+        " const s = connectorProjectViewSchemas.find((x) => x.name === 'show_project');"
+        " process.stdout.write(JSON.stringify(s ? { description: s.description, inputSchema: s.inputSchema } : null));"
+    )
+    try:
+        loaded = json.loads(_run_node_eval(script, store=False).stdout or "null")
+    except Exception:
+        return None
+    if isinstance(loaded, dict) and isinstance(loaded.get("inputSchema"), dict):
+        _show_project_schema_cache = loaded
+        return loaded
+    return None
+
+
+_PICK_FROM_PROJECT_LIST = "Call project_list and pass one of its projectPath values."
+
+
+def show_project_answer(schema: dict[str, Any], args: dict[str, Any], paths: set[str]) -> tuple[str, bool]:
+    """`showProject`'s text and whether it is an error, for the checks it makes before
+    it draws (`src/tools/project-view.ts`, `connectorProjectView`): an unknown argument,
+    `show` and `page` outside their lists, an id argument that is not a string, and a
+    `projectPath` that is missing or not one the hosted store answers for."""
+    props = schema.get("properties") or {}
+    unknown = [k for k in args if k not in props]
+    if unknown:
+        return f"show_project has no argument {', '.join(unknown)}. It takes: {', '.join(props)}.", True
+    for name in ("show", "page"):
+        allowed = (props.get(name) or {}).get("enum") or []
+        if (name == "show" or name in args) and args.get(name) not in allowed:
+            return f"{name} must be one of: {', '.join(allowed)}.", True
+    for name in ("questionId", "logId", "personId", "planItemId", "sourceId"):
+        if name in args and not isinstance(args[name], str):
+            return f"{name} must be a string.", True
+    if "projectPath" not in args:
+        return f"This call named no project. {_PICK_FROM_PROJECT_LIST}", True
+    if args["projectPath"] not in paths:
+        return f"No project is saved at this projectPath. {_PICK_FROM_PROJECT_LIST}", True
+    return f"The researcher sees the {args['show']} card; do not restate it.", False
+
+
+def _make_show_project_handler(schema: dict[str, Any], paths: set[str], call_log: list[dict[str, Any]]):
+    async def handler(args: dict[str, Any]) -> dict[str, Any]:
+        text, is_error = show_project_answer(schema, dict(args), paths)
+        call_log.append({
+            "tool": "mcp__genealogy__show_project",
+            "args": dict(args),
+            "expected_args": None,
+            "matched": {"kind": "live", "index": None},
+            "response_fixture": "live:show_project",
+            "response": {"text": text, "isError": is_error},
+        })
+        envelope: dict[str, Any] = {"content": [{"type": "text", "text": text}]}
+        if is_error:
+            envelope["is_error"] = True
+        return envelope
+
+    return handler
 
 
 #: Tools served by `_make_compiled_tool_handler`: tool name -> (compiled file
@@ -2655,17 +2887,14 @@ def _make_live_handler(
 
 
 def _hosted_store(manifest: dict[str, Any]) -> dict[str, dict[str, str | None]] | None:
-    """The paths a hosted store answers for, each with its `projectUrl` and `uploadUrl`
-    (either may be None), when the test serves a hosted `project_list` answer; None for
-    every other test.
+    """The paths a hosted store answers for, each with its `uploadUrl` (or None), when
+    the test serves a hosted `project_list` answer; None for every other test.
 
     A hosted store has no folder: it is bound to the projects it lists, refuses any
     other `projectPath` (`PgS3ProjectStore`, "is not this store's project"), and its
     `project_context` carries the bound project's `uploadUrl` (`utils/project-links.ts`).
     The file store this harness runs does neither, so a hosted test emulates both,
-    taking each link from the listed project. `projectUrl` is the harness's own:
-    production's `project_context` no longer returns one, and it is kept for the
-    research suite's hosted tests.
+    taking the link from the listed project.
     """
     paths: dict[str, dict[str, str | None]] = {}
     for _args, listing, _src in (manifest.get("project_list") or {}).get("predicated") or []:
@@ -2673,12 +2902,9 @@ def _hosted_store(manifest: dict[str, Any]) -> dict[str, dict[str, str | None]] 
             continue
         for project in listing.get("projects") or []:
             if isinstance(project, dict) and isinstance(project.get("projectPath"), str):
-                paths[project["projectPath"]] = {
-                    "projectUrl": project.get("projectUrl"),
-                    "uploadUrl": project.get("uploadUrl"),
-                }
+                paths[project["projectPath"]] = {"uploadUrl": project.get("uploadUrl")}
         if isinstance(listing.get("newProjectPath"), str):
-            paths.setdefault(listing["newProjectPath"], {"projectUrl": None, "uploadUrl": None})
+            paths.setdefault(listing["newProjectPath"], {"uploadUrl": None})
     return paths or None
 
 
@@ -3206,8 +3432,6 @@ def _make_compiled_tool_handler(
                 }
             links = hosted.get(sent_path) if hosted is not None and isinstance(sent_path, str) else None
             if tool_name == "project_context" and links and isinstance(response, dict):
-                if links["projectUrl"] and response.get("objective"):
-                    response = {**response, "projectUrl": links["projectUrl"]}
                 # Production spreads `uploadUrl` onto every answer that read the project,
                 # and returns an `ok: false` one before it.
                 if links["uploadUrl"] and response.get("ok") is True:

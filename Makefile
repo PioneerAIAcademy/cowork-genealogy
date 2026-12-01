@@ -957,9 +957,11 @@ unit-relay-fidelity: ## How much of an agent's return survives the main thread's
 	cd eval/harness && uv run python scripts/relay_fidelity_report.py
 
 .PHONY: e2e-relay-fidelity
-e2e-relay-fidelity: ## How much of a subagent's return survives the relay on a REAL route — offline report over committed e2e run logs: make e2e-relay-fidelity [TEST=<slug>] [SINCE=14|all|YYYY-MM-DD]
+e2e-relay-fidelity: ## How much of a subagent's return survives the relay on a REAL route, scored to the end of its turn, plus search-external-sites link survival — offline report over committed e2e run logs: make e2e-relay-fidelity [TEST=<slug>] [SINCE=14|all|YYYY-MM-DD]
 	# The production counterpart of unit-relay-fidelity above, which measures
-	# the harness dispatcher. Windowed to 14 days like every aggregating e2e
+	# the harness dispatcher. A return is scored against the main thread's words
+	# up to the end of its turn, and search-external-sites links are counted
+	# whole. Windowed to 14 days like every aggregating e2e
 	# reader; SINCE=all opts out. Reports its denominators: a log below
 	# harness_schema_version 8 records an Agent return cut at 500 chars and a
 	# narration with no `thread` tag, so it is unscorable rather than clean.
@@ -1126,7 +1128,7 @@ malachi-up: ## Build and start the stack, the edge last; EDGE=off leaves port 80
 	$(MALACHI) up
 
 .PHONY: malachi-check
-malachi-check: ## Health, routes, deployed sha, disk: [BASE_URL=] [EDGE=off] [PUBLIC=1] [REACH=1]
+malachi-check: ## Health, routes, deployed sha, disk, and tool calls signed in as the env file's CHECK_EMAIL: [BASE_URL=] [EDGE=off] [PUBLIC=1] [REACH=1]
 	$(MALACHI) check
 
 .PHONY: malachi-logs
@@ -1358,7 +1360,8 @@ e2e-corpus: ## Three axes + violation detail over recent committed e2e runs: mak
 	# (the stored field is a floor; pre-detector runs record none) and prints a
 	# spend line (recorded / estimated / unrecoverable, never blended). CALIBRATE=1
 	# reports the estimate's measured accuracy over runs carrying both, less the
-	# multi-query runs, whose tokens cover their last query only (#1484, #3128).
+	# multi-query runs, whose tokens cover their last query only, or on a step-mode run the
+	# sum of its turns (#1484, #3128).
 	cd eval/harness && uv run python -m e2e.corpus_report $(if $(TEST),--test $(TEST),) $(if $(SINCE),--since $(SINCE),) $(if $(RECOMPUTE),--recompute,) $(if $(CALIBRATE),--calibrate-cost,)
 
 .PHONY: e2e-panel

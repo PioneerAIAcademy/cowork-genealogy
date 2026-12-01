@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { questionStatus, questionStates } from "../../src/utils/question-state.js";
+import { preferredDisplayName } from "../../src/utils/name-helpers.js";
 import { ATTACHMENT_LINK_RATIONALE, countsForProofGate, isAttachmentLink } from "../../src/utils/tree-person.js";
 import { unlinkedProofInvariants } from "../../src/tools/research-append.js";
 
@@ -32,9 +33,14 @@ const doc = (extra: Record<string, unknown> = {}) => ({
 
 describe("questionStatus — the state ladder", () => {
   it("framed: a question with no plan", () => {
-    const s = questionStatus(doc(), question());
+    const s = questionStatus(doc({ localities: [{ id: "loc_001" }] }), question());
     expect(s.state).toBe("framed");
     expect(s.nextStep).toBe("research-plan");
+  });
+
+  it("framed with no place surveyed yet: the plan step opens with locality-guide", () => {
+    expect(questionStatus(doc(), question()).nextStep).toBe("locality-guide, then research-plan");
+    expect(questionStatus(doc({ localities: [] }), question()).nextStep).toBe("locality-guide, then research-plan");
   });
 
   it("planned: a plan exists for this question", () => {
@@ -563,7 +569,7 @@ describe("questionStatus — a question with no linked assertion routes to perso
   });
 
   it("a question with no assertions yet is not affected", () => {
-    expect(questionStatus(doc(), question()).nextStep).toBe("research-plan");
+    expect(questionStatus(doc({ localities: [{ id: "loc_001" }] }), question()).nextStep).toBe("research-plan");
   });
 });
 
@@ -644,7 +650,7 @@ describe("questionStatus — unregistered disagreements route to conflict-resolu
     expect(s.unregisteredDisagreements).toEqual([
       { personId: "I2", fact: "birth place", assertionIds: ["a_1", "a_2", "a_3"] },
     ]);
-    expect(s.nextStep).toMatch(/^conflict-resolution — unregistered disagreement: I2 birth place/);
+    expect(s.nextStep).toMatch(/^conflict-resolution — unregistered disagreement: an unnamed person's birth place \(a_1, a_2, a_3\)/);
   });
 
   it("a birth's place and a birthplace assertion compare as one fact", () => {
@@ -843,7 +849,7 @@ describe("questionStatus — competing parent sets route to hypothesis-tracking"
   it("a subject with four parents and no hypotheses is the next step", () => {
     const s = questionStatus(withSubject(), question(), tree);
     expect(s.competingParentSets).toEqual([{ personId: "I1", parentIds: ["I2", "I3", "I4", "I5"] }]);
-    expect(s.nextStep).toMatch(/^hypothesis-tracking — competing parent sets: I1/);
+    expect(s.nextStep).toMatch(/^hypothesis-tracking — competing parent sets: an unnamed person \(an unnamed person, /);
   });
 
   it("two hypotheses related to the question clear it", () => {
@@ -918,14 +924,14 @@ describe("questionStatus — unlinked kin routes to hypothesis-tracking", () => 
   const step = (research: any, tree: any, qid = Q): string | null =>
     questionStatus(research, research.questions.find((q: any) => q.id === qid), tree).nextStep;
 
-  it("fires on the sibling-premise scenario with I2 and I3", () => {
+  it("fires on the sibling-premise scenario, naming I2 and I3 by name", () => {
     const { research, tree } = load(SIBLINGS);
-    expect(step(research, tree)).toBe("hypothesis-tracking — unlinked kin: I2, I3");
+    expect(step(research, tree)).toBe("hypothesis-tracking — unlinked kin: Nora Stowers, Lois E. Stowers");
   });
 
   it("fires on the marriage-only scenario, whose parents have no child link", () => {
     const { research, tree } = load("flynn-marriage-only-no-child-link");
-    expect(step(research, tree)).toBe("hypothesis-tracking — unlinked kin: I2, I3");
+    expect(step(research, tree)).toBe("hypothesis-tracking — unlinked kin: Thomas Flynn, Mary Doyle");
   });
 
   it("is silent when the tree records the relationship (the subject's recorded parent)", () => {
@@ -960,7 +966,7 @@ describe("questionStatus — unlinked kin routes to hypothesis-tracking", () => 
     const i2Record = s.research.assertions.find((a: any) => a.id === "a_001").record_id;
     s.research.assertions.push({ ...s.research.assertions[0], id: "a_900", record_id: i2Record });
     s.research.person_evidence.push({ id: "pe_900", assertion_id: "a_900", person_id: "I1" });
-    expect(step(s.research, s.tree)).toBe("hypothesis-tracking — unlinked kin: I3");
+    expect(step(s.research, s.tree)).toBe("hypothesis-tracking — unlinked kin: Lois E. Stowers");
   });
 
   it("with no record_id, a shared source_id is the shared record, and a different one is not", () => {
@@ -968,7 +974,7 @@ describe("questionStatus — unlinked kin routes to hypothesis-tracking", () => 
     for (const a of s.research.assertions) delete a.record_id;
     s.research.assertions.push({ ...s.research.assertions[0], id: "a_900", source_id: "src_900" });
     s.research.person_evidence.push({ id: "pe_900", assertion_id: "a_900", person_id: "I1" });
-    expect(step(s.research, s.tree)).toBe("hypothesis-tracking — unlinked kin: I2, I3");
+    expect(step(s.research, s.tree)).toBe("hypothesis-tracking — unlinked kin: Nora Stowers, Lois E. Stowers");
     s.research.assertions.find((a: any) => a.id === "a_900").source_id = "src_001";
     expect(step(s.research, s.tree)).not.toMatch(KIN);
   });
@@ -986,17 +992,17 @@ describe("questionStatus — unlinked kin routes to hypothesis-tracking", () => 
       const s = load(SIBLINGS);
       s.tree.persons.push({ id: "I4" });
       s.tree.relationships = relationships;
-      expect(step(s.research, s.tree)).toBe("hypothesis-tracking — unlinked kin: I3");
+      expect(step(s.research, s.tree)).toBe("hypothesis-tracking — unlinked kin: Lois E. Stowers");
     }
   });
 
   it("a superseded link, or a person absent from the tree, is not a candidate", () => {
     const s = load(SIBLINGS);
     for (const pe of s.research.person_evidence) if (pe.person_id === "I3") pe.superseded_by = "pe_999";
-    expect(step(s.research, s.tree)).toBe("hypothesis-tracking — unlinked kin: I2");
+    expect(step(s.research, s.tree)).toBe("hypothesis-tracking — unlinked kin: Nora Stowers");
     const t = load(SIBLINGS);
     t.tree.persons = t.tree.persons.filter((p: any) => p.id !== "I3");
-    expect(step(t.research, t.tree)).toBe("hypothesis-tracking — unlinked kin: I2");
+    expect(step(t.research, t.tree)).toBe("hypothesis-tracking — unlinked kin: Nora Stowers");
   });
 
   it("is silent with no tree and on a resolved question", () => {
@@ -1010,10 +1016,19 @@ describe("questionStatus — unlinked kin routes to hypothesis-tracking", () => 
     const s = load(SIBLINGS);
     s.tree.relationships = ["I5", "I6", "I7"].map((parent) => ({ type: "ParentChild", parent, child: "I1" }));
     s.research.person_evidence.push({ id: "pe_900", assertion_id: "a_001", person_id: "I1" });
-    expect(step(s.research, s.tree)).toMatch(/^hypothesis-tracking — competing parent sets: I1/);
+    expect(step(s.research, s.tree)).toMatch(/^hypothesis-tracking — competing parent sets: Elizabeth Stouer \(an unnamed person, /);
     const c = load(SIBLINGS);
     c.research.conflicts = [{ id: "c_001", status: "unresolved", competing_assertion_ids: ["a_001", "a_005"] }];
     expect(step(c.research, c.tree)).toMatch(/^conflict-resolution/);
+  });
+
+  it("names no tree id, so the researcher is never shown one (#4669)", () => {
+    const s = load(SIBLINGS);
+    expect(step(s.research, s.tree)).not.toMatch(/\b[FINRS]\d+\b/);
+    s.tree.persons.find((p: any) => p.id === "I3").names = [];
+    expect(step(s.research, s.tree)).toBe(
+      "hypothesis-tracking — unlinked kin: Nora Stowers, an unnamed person",
+    );
   });
 });
 
@@ -1036,7 +1051,7 @@ describe("questionStatus — a partly-linked question that never reaches the sub
     const { research, tree } = load(PE7);
     expect(step(research, tree)).toBe(
       "person-evidence — 6 of this question's 7 assertions are unlinked and none of its " +
-        "links reaches the project subject (I1)",
+        "links reaches the project subject (Patrick Flynn)",
     );
   });
 
@@ -1060,7 +1075,7 @@ describe("questionStatus — a partly-linked question that never reaches the sub
     research.rejected_links = [{ id: "rj_1", assertion_id: leftovers[0].id, person_id: "I1", created: "2026-11-24" }];
     expect(step(research, tree)).toBe(
       "person-evidence — 5 of this question's 7 assertions are unlinked and none of its " +
-        "links reaches the project subject (I1)",
+        "links reaches the project subject (Patrick Flynn)",
     );
     research.rejected_links = leftovers.map((a: any, i: number) => ({
       id: `rj_${i + 1}`, assertion_id: a.id, person_id: "I1", created: "2026-11-24",
@@ -1503,6 +1518,84 @@ describe("questionStatus — a conflict that wants new evidence (section E)", ()
   });
 });
 
+describe("questionStatus — an item searched with nothing found is not searched again", () => {
+  const conflict = {
+    id: "cf_1",
+    status: "unresolved",
+    blocks_question_ids: [Q],
+    independence_analysis: "The certificate and the memorial disagree on the place.",
+  };
+  const plans = (items: Record<string, unknown>[]) => [{ id: "pl_1", question_id: Q, status: "active", items }];
+  const searched = (id: string, ...outcomes: string[]) =>
+    outcomes.map((outcome, n) => ({ id: `log_${id}_${n}`, plan_item_id: id, tool: "record_search", outcome }));
+
+  it("a conflict whose evidence searches all came back empty disposes of them, then goes to exhaustiveness", () => {
+    // kenneth-quass-death, 2026-11-26: pli_004 was searched nine times because the
+    // conflict arm kept naming the in_progress item search-records leaves after a nil.
+    const d = doc({
+      plans: plans([
+        { id: "pli_4", status: "in_progress", sequence: 4, repository: "FamilySearch" },
+        { id: "pli_6", status: "in_progress", sequence: 6, repository: "FamilySearch" },
+      ]),
+      log: [...searched("pli_4", "negative", "negative"), ...searched("pli_6", "negative")],
+      conflicts: [conflict],
+    });
+    // Disposed first: an in_progress item holds the declaration, hasOpenWork, the
+    // unsettled-conflict ending and the new-question gate.
+    expect(questionStatus(d, question()).nextStep).toBe(
+      "research-plan — dispose of pli_4, pli_6 (searched, nothing found), then research-exhaustiveness and proof-conclusion",
+    );
+  });
+
+  it("names the next item still to search, past one searched with nothing found", () => {
+    const d = doc({
+      plans: plans([
+        { id: "pli_4", status: "in_progress", sequence: 4, repository: "FamilySearch" },
+        { id: "pli_7", status: "planned", sequence: 7, repository: "Ancestry" },
+      ]),
+      log: searched("pli_4", "negative"),
+      conflicts: [conflict],
+    });
+    expect(questionStatus(d, question()).nextStep).toBe("search-external-sites — pli_7 (Ancestry)");
+  });
+
+  it("an item whose search errored is searched again", () => {
+    const d = doc({
+      plans: plans([{ id: "pli_4", status: "in_progress", sequence: 4, repository: "FamilySearch" }]),
+      log: searched("pli_4", "negative", "error"),
+      conflicts: [conflict],
+    });
+    expect(questionStatus(d, question()).nextStep).toBe("search-records");
+  });
+
+  it("an fs_hints item searched with nothing found still goes back to search-hints", () => {
+    const d = doc({
+      plans: plans([{ id: "pli_h", status: "in_progress", sequence: 1, record_type: "fs_hints", repository: "FamilySearch" }]),
+      log: searched("pli_h", "negative"),
+      conflicts: [conflict],
+    });
+    expect(questionStatus(d, question()).nextStep).toBe("search-hints — pli_h");
+  });
+
+  it("with no conflict, a question whose only item was searched with nothing found disposes of it first", () => {
+    const d = doc({
+      plans: plans([{ id: "pli_4", status: "in_progress", sequence: 4, repository: "FamilySearch" }]),
+      log: searched("pli_4", "negative"),
+    });
+    expect(questionStatus(d, question()).nextStep).toBe(
+      "research-plan — dispose of pli_4 (searched, nothing found), then research-exhaustiveness and proof-conclusion",
+    );
+  });
+
+  it("once the searched-out items are disposed of, the question goes to exhaustiveness", () => {
+    const d = doc({
+      plans: plans([{ id: "pli_4", status: "completed", sequence: 4, repository: "FamilySearch" }]),
+      log: searched("pli_4", "negative"),
+    });
+    expect(questionStatus(d, question()).nextStep).toBe("research-exhaustiveness, then proof-conclusion");
+  });
+});
+
 describe("questionStatus — the dispatch arm skips an item waiting on an upload (section I)", () => {
   it("names the next search past an upload-waiting item, with no conflict open", () => {
     const d = doc({
@@ -1574,5 +1667,49 @@ describe("questionStatus — owed-finding arms (issue #3032 Stage 1b)", () => {
       person_evidence: [{ id: "pe_001", assertion_id: "a_1", person_id: "I1", confidence: "confident", superseded_by: null }],
     });
     expect(questionStatus(d, question(), tree).nextStep ?? "").not.toMatch(/^proof-conclusion — hypothesis/);
+  });
+});
+
+/** Issue #4669: the main thread repeats `nextStep` to the researcher, so no
+ *  scenario's next step may name a tree id. The spawns carry the ids. */
+describe("questionStatus — no next step names a tree id", () => {
+  const SCENARIOS = join(resolve(__dirname, "../../../../.."), "eval/fixtures/scenarios");
+  const scenarios = readdirSync(SCENARIOS).filter(
+    (d) => existsSync(join(SCENARIOS, d, "research.json")) && existsSync(join(SCENARIOS, d, "tree.gedcomx.json")),
+  );
+
+  it("covers the scenarios that reach a person-naming step", () => {
+    expect(scenarios.length).toBeGreaterThan(50);
+  });
+
+  it.each(scenarios)("%s", (scenario) => {
+    const read = (f: string): any => JSON.parse(readFileSync(join(SCENARIOS, scenario, f), "utf-8"));
+    const steps = questionStates(read("research.json"), read("tree.gedcomx.json")).map((q) => q.nextStep ?? "");
+    for (const step of steps) expect(step).not.toMatch(/\b[FINRS]\d+\b/);
+  });
+
+  it.each([
+    ["research-unregistered-census-conflicts", "unregistered disagreement: "],
+    ["research-competing-parent-sets-no-hypotheses", "competing parent sets: "],
+    ["unregistered-sibling-premise-scopes-searches", "unlinked kin: "],
+    ["flynn-household-skeleton", "reaches the project subject ("],
+  ])("%s names each person as the names map gives", (scenario, step) => {
+    const read = (f: string): any => JSON.parse(readFileSync(join(SCENARIOS, scenario, f), "utf-8"));
+    const tree = read("tree.gedcomx.json");
+    const names = new Map<string, string | null>(tree.persons.map((p: any) => [p.id, `Shown${p.id.slice(1)}`]));
+    const next = questionStates(read("research.json"), tree, undefined, names)[0].nextStep ?? "";
+    expect(next).toContain(step);
+    expect(next).toMatch(/Shown\d/);
+    for (const p of tree.persons) {
+      const preferred = preferredDisplayName(p);
+      if (preferred) expect(next).not.toContain(preferred);
+    }
+  });
+
+  it("names the identity step's person as the names map gives", () => {
+    const tree = { persons: [{ id: "I1", names: [{ id: "N1", given: "Bridget", surname: "Flynn" }] }] };
+    const pair = { personId: "I1", a: { id: "a_1", place: "Cork" }, b: { id: "a_2", place: "Kerry" } };
+    const next = questionStatus(doc(), question(), tree, [pair], undefined, new Map([["I1", "Flynn"]])).nextStep ?? "";
+    expect(next).toContain("identity: Flynn's attached births");
   });
 });

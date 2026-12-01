@@ -25,6 +25,7 @@ import { disputeGroups, isResearcherReading, liveSuccessorId } from "../utils/pa
 import { assertionReferrers, personsNamedFromRetracted } from "../utils/assertion-retirement.js";
 import {
   compoundJurisdictionError,
+  hintsReviewRecordTypeError,
   outsideSiteJurisdictionError,
   planItemFlags,
   planWindowFlag,
@@ -56,6 +57,14 @@ import {
 } from "../utils/question-state.js";
 import { atomicWriteJson, atomicWriteBoth, readProjectJson, formatIssues, withProjectLock } from "../utils/project-io.js";
 import { coerceJsonArg, jsonParseFailure, V8_POSITION_SUFFIX } from "../utils/coerce-json-arg.js";
+import {
+  canonicalOps,
+  isPlanForm,
+  planFormError,
+  planFormMessage,
+  planFormOps,
+  resolvePlanFormPlanId,
+} from "./research-append-forms.js";
 import {
   readMatchScores,
   findRecordedScore,
@@ -132,10 +141,12 @@ export {
 import { exampleHints } from "./research-append-examples.js";
 import { gcUnreferencedImages, sourceImageCapState } from "../utils/image-store.js";
 import { nextId } from "../utils/gedcomx-ids.js";
-import { arkToBareId, findDocumentImageArk, toArk } from "../utils/ark.js";
+import { arkToBareId, findDocumentImageArk, toArk, RECORD_TOKEN } from "../utils/ark.js";
 import { personaFor } from "../utils/record-persona-select.js";
 import { PERSONA_BEARING_PRODUCERS, findFulltextHit, isAcceptedHint, readStagedResults, sidecarReader } from "../utils/results-staging.js";
+import { sourceIdsForRecordIds } from "../utils/in-project.js";
 import { isStopGateSatisfied, getStoppedBecause } from "../utils/question-stop.js";
+import { completionClose } from "../utils/completion-close.js";
 import { GUIDE_SECTION_MAX_CHARS, LOCALITY_GUIDE_OUTLINE, mergeGuideSection } from "../utils/locality-guide-sections.js";
 import { normalizeRegistrationStart, normalizeRowLevels } from "../utils/registration-level.js";
 import { fillRecordTypeRows } from "../utils/locality-record-types.js";
@@ -155,7 +166,6 @@ import {
 export { countryConsistency };
 import { stdDate } from "../utils/date-standardize.js";
 import { MONTH_NUM } from "../utils/date-constants.js";
-import { treeDiff } from "./tree-diff.js";
 import {
   collectionKey,
   loadStoredCollectionUrls,
@@ -194,6 +204,7 @@ import { isFsBudgetExhausted } from "../utils/fs-budget.js";
 import type { FulltextSearchableLoader } from "../types/volume-search.js";
 import { awaitingUploadItemIds } from "../utils/awaiting-hand-offs.js";
 import type { CollectionCatalogLoader, CollectionCounts } from "../types/collection.js";
+import { CATALOG_READ_BUDGET_MS, readCatalog, type CollectionCatalog } from "../utils/collection-catalog.js";
 import { claimRuleFindings, questionCapFindings } from "../validation/claim-rules.js";
 import { owedFindings } from "../utils/owed-findings.js";
 import { applyRuleMode, ruleMode, summaryConcern, treeConcern } from "../validation/rule-modes.js";
@@ -2848,6 +2859,129 @@ function refLessAddedPersonInvariants(
   ];
 }
 
+const normName = (s: unknown): string =>
+  typeof s === "string" ? s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim() : "";
+
+/** The name a `name` assertion gives: its `structured_value` given and surname
+ *  when it holds either, else its human-readable `value`. */
+function assertedName(assertion: any): string {
+  const sv = assertion?.structured_value;
+  if (sv && typeof sv === "object" && (normName(sv.given) !== "" || normName(sv.surname) !== "")) {
+    return normName(`${sv.given ?? ""} ${sv.surname ?? ""}`);
+  }
+  return normName(assertion?.value);
+}
+
+/** Whether `assertion`, a `name` assertion, gives the name one of the person's
+ *  names carries. A structured value is compared on the parts it holds; a
+ *  `value` against the name with and without its prefix and suffix. */
+function nameAssertionNamesPerson(assertion: any, person: any): boolean {
+  const names = (Array.isArray(person?.names) ? person.names : []) as any[];
+  const sv = assertion?.structured_value;
+  const given = sv && typeof sv === "object" ? normName(sv.given) : "";
+  const surname = sv && typeof sv === "object" ? normName(sv.surname) : "";
+  const value = normName(assertion?.value);
+  return names.some((n) => {
+    if (given !== "" || surname !== "") {
+      return (given === "" || normName(n?.given) === given) && (surname === "" || normName(n?.surname) === surname);
+    }
+    if (value === "") return false;
+    const core = `${n?.given ?? ""} ${n?.surname ?? ""}`;
+    return [core, `${core} ${n?.suffix ?? ""}`, `${n?.prefix ?? ""} ${core}`, `${n?.prefix ?? ""} ${core} ${n?.suffix ?? ""}`]
+      .some((form) => normName(form) === value);
+  });
+}
+
+/** Whether every record this person's refs reach is `recordId`, compared as one
+ *  record whatever ARK spelling each assertion carries. `mintedFromThisRecord`
+ *  compares the strings, so two spellings of one record read as two records. */
+function mintedFromRecordAlone(
+  personId: string,
+  recordId: string,
+  research: any,
+  tree: any,
+  startingPersonIds: ReadonlySet<string>,
+): boolean {
+  if (importedPerson(personId, research, startingPersonIds)) return false;
+  const person = ((tree?.persons ?? []) as any[]).find((p: any) => p?.id === personId);
+  if (!person) return false;
+  const refs = personSourceRefs(person);
+  if (refs.size === 0) return false;
+  const { recordIds } = refsReach(refs, research);
+  return recordIds.size > 0 && [...recordIds].every((r) => sameRecord(r, recordId));
+}
+
+/** #4749: a person minted from a record is the persona that record names, so
+ *  every one-party fact of that persona is linked to it at `probable`: not
+ *  `speculative` (the record names the person; doubt about whether the stub is
+ *  someone else in the tree belongs in the rationale), and not `confident` (no
+ *  other record yet; once a second record is linked and materialized onto the
+ *  person it is no longer minted from this one alone). `mode` "assert" judges an
+ *  append, a re-point or a revival; "raise" judges an update that raises the tier,
+ *  which can only over-reach to `confident`. An in-place update that lowers a tier
+ *  is never judged; a re-point or revival is judged as a new link. Silent with no starting-tree baseline, which cannot tell a pre-existing
+ *  person whose other refs no research source cites from one minted here (as
+ *  `blankAddedPerson`). Silent for a person with a namesake (the namesake cap lowers links on
+ *  purpose), a link declaring `core_identifier_conflict` (accepted only at
+ *  `speculative`), an attachment link, negative evidence, a two-party assertion,
+ *  a person no live name assertion of that persona names, and a role the record
+ *  gives more than one name. */
+export function mintedStubTierInvariants(
+  entry: any,
+  research: any,
+  tree: any,
+  startingPersonIds: ReadonlySet<string> | undefined,
+  batchAssertions: Map<string, any> | undefined,
+  mode: "assert" | "raise",
+): string[] {
+  const personId = entry?.person_id;
+  if (typeof personId !== "string" || entry.superseded_by || isAttachmentLink(entry)) return [];
+  if (!startingPersonIds || startingPersonIds.size === 0) return [];
+  if (typeof entry.core_identifier_conflict === "string" && entry.core_identifier_conflict.trim() !== "") return [];
+  const tier = entry.confidence;
+  if (tier === "probable" || (mode === "raise" && tier !== "confident")) return [];
+  const pool = [
+    ...((research?.assertions ?? []) as any[]),
+    ...(batchAssertions ? [...batchAssertions.values()] : []),
+  ].filter((a) => a && isLiveAssertion(a));
+  const assertion =
+    batchAssertions?.get(entry.assertion_id) ?? pool.find((a: any) => a?.id === entry.assertion_id);
+  if (!assertion || isTwoParty(assertion.fact_type)) return [];
+  const recordId = assertion.record_id;
+  const role = assertion.record_role;
+  if (typeof recordId !== "string" || recordId === "" || typeof role !== "string" || role === "") return [];
+  if (role === "absent" || recordBasisOf(assertion) === "absent") return [];
+  if (!mintedFromRecordAlone(personId, recordId, research, tree, startingPersonIds)) return [];
+  if (((research?.namesakes ?? []) as any[]).some((r: any) => r?.person_id === personId)) return [];
+  if (derivedNamesakePairs(tree, personId).length > 0) return [];
+  const person = ((tree?.persons ?? []) as any[]).find((p: any) => p?.id === personId);
+  // The persona: its record_persona_id when the linked assertion carries one,
+  // else its role. A role several people share (a census `child`) names more
+  // than one person, and then which of them the stub is cannot be read here.
+  const personaId = typeof assertion.record_persona_id === "string" && assertion.record_persona_id !== ""
+    ? assertion.record_persona_id
+    : null;
+  const personaNames = pool.filter(
+    (a: any) =>
+      a.fact_type === "name" &&
+      sameRecord(a.record_id, recordId) &&
+      recordBasisOf(a) !== "absent" &&
+      (personaId !== null ? a.record_persona_id === personaId : a.record_role === role),
+  );
+  if (new Set(personaNames.map(assertedName).filter((n) => n !== "")).size !== 1) return [];
+  if (!personaNames.some((a: any) => nameAssertionNamesPerson(a, person))) return [];
+  return [
+    `person_evidence links '${entry.assertion_id}' to '${personId}' at '${tier}', but '${personId}' was ` +
+      `minted from this record's ${role}, so every one-party fact of that ${role} is linked to it at ` +
+      `'probable': the record names this person, and no other record corroborates them yet. ` +
+      (tier === "confident"
+        ? `'confident' opens once a second record is linked and materialized onto '${personId}'.`
+        : `Doubt about whether '${personId}' is someone already in the tree goes in the rationale, ` +
+          `not in the tier.`) +
+      ` Write it at 'probable'.`,
+  ];
+}
+
 /** Every source ref a tree person carries. Person-level refs count too (#2696):
  *  "only source ref" means every ref the person carries, and person_read
  *  attaches FamilySearch's at this level. */
@@ -5242,19 +5376,45 @@ export function netIntroducedCitations(
     .filter((c) => c.refs.length > 0);
 }
 
+/** A record's URL reduced to what identifies the record: its `1:1:` token when
+ *  it has one, else the URL without scheme, `www.`, query or trailing slash. */
+function recordKey(url: unknown): string | null {
+  if (typeof url !== "string" || url.trim() === "") return null;
+  const token = RECORD_TOKEN.exec(url);
+  if (token) return token[1].toUpperCase();
+  return url.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+}
+
+/** The research sources an S entry stands for by URL alone, when nothing links
+ *  it to one: proof-conclusion on Haiku 5.5, refused a death fact citing the
+ *  record's own S entry, added a second S entry for the same record and cited
+ *  that (`ut_proof_conclusion_024`, 3 of 16 runs), and the fact was written. */
+export function sameRecordSourceIds(ref: string, research: any, treeSources: readonly any[] | undefined): string[] {
+  const entry = (Array.isArray(treeSources) ? treeSources : []).find((s) => s && s.id === ref);
+  const key = recordKey(entry?.url);
+  if (key === null) return [];
+  return ((Array.isArray(research?.sources) ? research.sources : []) as any[])
+    .filter((s) => s && typeof s.id === "string" && recordKey(s.url) === key)
+    .map((s) => s.id);
+}
+
 /** The check on tree writes: for each ref an introduced citation onto a person
  *  with a namesake row adds, one finding per research source the ref reaches,
  *  unless one of them has a live probable or confident link to that person
  *  that `namesakeVerdicts` allows. An S entry can back several research
  *  sources, one per persona of a record, so one tied source is enough. A ref
- *  that reaches no research source is not judged. `tree` is the tree the cap
+ *  that reaches no research source is not judged, unless its own S entry
+ *  carries the URL of a research source: a second S entry made for the same
+ *  record is that record (`sameRecordSourceIds`). `tree` is the tree the cap
  *  reads relatives from: the caller passes the tree as it stood before the
- *  call. */
+ *  call. `treeSources` are the S entries as the call leaves them, so one
+ *  added in the same call is seen. */
 export function namesakeCitationRefusals(
   research: any,
   tree: any,
   introduced: ReadonlyArray<IntroducedCitation>,
   startingPersonIds?: ReadonlySet<string>,
+  treeSources?: readonly any[],
 ): Array<{ index: number | null; message: string }> {
   if (!Array.isArray(research?.namesakes) || research.namesakes.length === 0 || introduced.length === 0) return [];
   const assertionById = new Map<string, any>(
@@ -5268,7 +5428,11 @@ export function namesakeCitationRefusals(
   const reached = new Map<string, string[]>();
   const sourcesOf = (ref: string) => {
     let ids = reached.get(ref);
-    if (!ids) reached.set(ref, (ids = [...refsReach([ref], research).sourceIds]));
+    if (!ids) {
+      ids = [...refsReach([ref], research).sourceIds];
+      if (ids.length === 0) ids = sameRecordSourceIds(ref, research, treeSources ?? tree?.sources);
+      reached.set(ref, ids);
+    }
     return ids;
   };
   const verdictsOf = new Map<string, NamesakeVerdicts | null>();
@@ -7423,7 +7587,8 @@ function unanchoredRemovalMessage(removed: UnanchoredRemoval): string {
   return (
     `the last open question is resolved, so the minted persons no relationship connects to an ` +
     `imported person were removed from the tree: ${parts.join("; ")}. Tell the researcher, by ` +
-    `name, which persons were removed.`
+    `name, which persons were removed. They are gone: name none of them in a claim, a tree edit ` +
+    `or a later write, and do not add them back.`
   );
 }
 
@@ -8073,6 +8238,18 @@ function outsideSiteJurisdictionInvariants(item: any, storedLinkTexts: readonly 
   return error ? [`plan_items[${item?.id ?? "(new)"}]: ${error}`] : [];
 }
 
+/** A hints-review item carries `record_type: "fs_hints"` (`hintsReviewRecordTypeError`,
+ *  #4828). Checked on an append and on a change to `rationale` or `record_type`
+ *  only, so an item written before the rule stays editable by a status change. */
+function hintsReviewRuleInputsChanged(stored: any, next: any): boolean {
+  return stored?.rationale !== next?.rationale || stored?.record_type !== next?.record_type;
+}
+
+function hintsReviewRecordTypeInvariants(item: any): string[] {
+  const error = hintsReviewRecordTypeError(item ?? {});
+  return error ? [`plan_items[${item?.id ?? "(new)"}]: ${error}`] : [];
+}
+
 /** The seven `skip_category` values, for the refusal message. Kept as a literal
  *  rather than read from the schema: the validator already enforces membership,
  *  and what this list is for is telling the agent what to pick. */
@@ -8435,8 +8612,13 @@ export interface ResearchAppendInput {
   // Batch form — supply ops; when present the single-op fields above (edits included) are ignored.
   // Every op applies to one in-memory document; the tool validates once and
   // writes once (all-or-nothing). Ids assigned earlier in the batch are visible
-  // to later ops (the allocators scan the live document).
+  // to later ops (the allocators scan the live document). An op may also carry
+  // its payload beside `section`/`op` instead of in `entry`/`fields`
+  // (research-append-forms.ts).
   ops?: ResearchAppendOp[];
+  // Plan form — one new plan and its items, converted into the batch above.
+  plan?: Record<string, unknown>;
+  planItems?: Record<string, unknown>[];
   // Composite persist: create the tree.gedcomx.json `S` entry for this call's
   // single sources append op and stamp its `gedcomx_source_description_id`.
   sourceDescription?: SourceDescriptionInput;
@@ -8488,6 +8670,11 @@ interface SingleSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
+  /** The sentence that ends the researcher's part, present only when this call
+   *  completed the project (`utils/completion-close.ts`). */
+  closingSentence?: string;
+  /** What to do with `closingSentence`, or the completing call still owed. */
+  next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
 }
@@ -8512,6 +8699,11 @@ interface BatchSuccess {
   skippedDerivedLinks?: string[];
   unresolvedPlaces?: string[];
   guide?: LocalityGuideStatus[];
+  /** The sentence that ends the researcher's part, present only when this call
+   *  completed the project (`utils/completion-close.ts`). */
+  closingSentence?: string;
+  /** What to do with `closingSentence`, or the completing call still owed. */
+  next?: string;
   filesWritten: string[];
   validation: { valid: true; warnings: string[] };
   /** Set only by `extraction_append`'s EXTRACTOR MODE, which builds its own ops
@@ -8565,58 +8757,6 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   }
 }
 
-/** Tree-encoding completion check (issue #1490), shadow → WARNING.
- *
- * A tier->=-probable conclusion is expected to leave a trace in the tree. This
- * warns — never refuses, per the 2026-08-24 no-override ruling — when a
- * completed project holds such a conclusion but none of the tree persons its
- * evidence touches gained any new fact or relationship since the opening tree.
- *
- * A SHAPE match, not a foreign key: a proof summary carries no tree reference, so
- * "the conclusion's person" is the union of persons its supporting assertions have
- * person_evidence for (person_evidence is the only link table). Deliberately
- * broad — it warns only when NONE of those persons gained ANY structure — because
- * the measured fire rate is low and a noisy warning on correct work is worse than
- * a missed one. Fails open when the baseline is absent (legacy projects).
- *
- * Corpus reading (3 fires, 2 false denies on documented negatives) confirmed
- * warning-only; see docs/specs/research-append-tool-spec.md §5.2. */
-function treeEncodingCompletionWarnings(
-  research: any,
-  currentTree: SimplifiedGedcomX,
-  startingTree: SimplifiedGedcomX | null,
-): string[] {
-  if (startingTree === null) return [];
-  const gained = new Set(
-    treeDiff({ before: startingTree, after: currentTree }).personsWithNewStructure,
-  );
-  const personEvidence = Array.isArray(research?.person_evidence) ? research.person_evidence : [];
-  const warnings: string[] = [];
-  for (const ps of Array.isArray(research?.proof_summaries) ? research.proof_summaries : []) {
-    if (!ps || (ps.tier !== "proved" && ps.tier !== "probable")) continue;
-    // A summary that states claims is judged claim by claim (owed `encode`
-    // items); this shape match is Decision 24's legacy reading of one that does
-    // not, kept until Stage 1b's part 4 bodies write claims.
-    if (Array.isArray(ps.claims) && ps.claims.length > 0) continue;
-    const supporting = new Set(
-      Array.isArray(ps.supporting_assertion_ids) ? ps.supporting_assertion_ids : [],
-    );
-    const personIds = new Set<string>(
-      personEvidence
-        .filter((e: any) => e && supporting.has(e.assertion_id) && typeof e.person_id === "string")
-        .map((e: any) => e.person_id as string),
-    );
-    if (personIds.size === 0) continue; // no evidence-linked person to check
-    if ([...personIds].some((p) => gained.has(p))) continue; // encoded — no warning
-    warnings.push(
-      `proof summary ${ps.id} (tier ${ps.tier}) concludes ${ps.question_id ?? "a question"}, ` +
-        "but no tree person it draws evidence from gained a new fact or relationship this " +
-        "session. Verify the conclusion is encoded in tree.gedcomx.json — a proved/probable " +
-        "finding is normally reflected as a fact or relationship on the person it is about.",
-    );
-  }
-  return warnings;
-}
 
 /** Decision 33: completing a project while it still owes a blocking finding (a
  *  question with tied assertions and no summary; a supported hypothesis with no
@@ -9830,6 +9970,27 @@ function stampWeighedLogEntryIds(entry: any, op: ResearchAppendOp, research: any
   entry.weighed_log_entry_ids = covered;
 }
 
+/** A `search_stop` the op writes with a `stopped_because` cites every log entry the question owns
+ *  (`questionOwnedLogEntries`: each plan's items, every plan, and the uploads
+ *  closing their hand-offs), then any other entry the caller cited, such as an
+ *  ad-hoc search. A caller listing only the active plan's entries left the
+ *  earlier plans' searches out of the declaration. */
+function stampSearchStopLogEntryIds(entry: any, op: ResearchAppendOp, research: any): void {
+  const written: Record<string, unknown> = (op.op === "append" ? op.entry : op.fields) ?? {};
+  if (!Object.prototype.hasOwnProperty.call(written, "search_stop")) return;
+  const stop = entry?.search_stop;
+  if (!stop || typeof stop !== "object" || Array.isArray(stop)) return;
+  if (stop.stopped_because == null) return;
+  const ids: string[] = [];
+  for (const e of questionOwnedLogEntries(research, entry?.id)) {
+    if (typeof e?.id === "string" && !ids.includes(e.id)) ids.push(e.id);
+  }
+  for (const id of Array.isArray(stop.log_entry_ids) ? stop.log_entry_ids : []) {
+    if (typeof id === "string" && !ids.includes(id)) ids.push(id);
+  }
+  if (ids.length > 0 || "log_entry_ids" in stop) stop.log_entry_ids = ids;
+}
+
 function applyOne(
   research: any,
   op: ResearchAppendOp,
@@ -10324,6 +10485,7 @@ function applyOne(
     throw new ResearchAppendError(`unknown op '${op.op}' (expected 'append' or 'update')`);
   }
   if (section === "conflicts") stampWeighedLogEntryIds(resultEntry, op, research);
+  if (section === "questions") stampSearchStopLogEntryIds(resultEntry, op, research);
 
   // Section invariants the project validator does not already enforce.
   const invariantErrors: string[] = [];
@@ -10542,6 +10704,9 @@ function applyOne(
         if (item && outsideSiteRuleInputsChanged(storedItem, item)) {
           invariantErrors.push(...outsideSiteJurisdictionInvariants(item, storedLinkTexts));
         }
+        if (item && hintsReviewRuleInputsChanged(storedItem, item)) {
+          invariantErrors.push(...hintsReviewRecordTypeInvariants(item));
+        }
         invariantErrors.push(...planItemCompletionRecordTypeInvariants(item, research));
         invariantErrors.push(...planItemVoidSearchInvariants(item, research, fulltextSearchable));
         // Inline `items[]` on a `plans` op reaches the same field, so the skip
@@ -10636,6 +10801,9 @@ function applyOne(
     }
     if (op.op === "append" || outsideSiteRuleInputsChanged(storedItem, resultEntry)) {
       invariantErrors.push(...outsideSiteJurisdictionInvariants(resultEntry, storedLinkTexts));
+    }
+    if (op.op === "append" || hintsReviewRuleInputsChanged(storedItem, resultEntry)) {
+      invariantErrors.push(...hintsReviewRecordTypeInvariants(resultEntry));
     }
     if (op.op === "append" || Object.prototype.hasOwnProperty.call(itemFields, "collection_url")) {
       invariantErrors.push(
@@ -10764,6 +10932,17 @@ function applyOne(
     if ((reRaising || raisedFromSpeculative) && !resultEntry.superseded_by) {
       invariantErrors.push(
         ...refLessAddedPersonInvariants(resultEntry, research, tree, startingPersonIds, batchAssertions, attachmentLink),
+      );
+    }
+    const raisedTier =
+      op.op === "update" &&
+      !!priorPair &&
+      (CONFIDENCE_RANK[resultEntry.confidence] ?? -1) > (CONFIDENCE_RANK[String(priorPair.confidence)] ?? -1);
+    if ((reRaising || raisedTier) && !attachmentLink) {
+      invariantErrors.push(
+        ...mintedStubTierInvariants(
+          resultEntry, research, tree, startingPersonIds, batchAssertions, reRaising ? "assert" : "raise",
+        ),
       );
     }
     // An attachment link is only ever superseded. Raising it in place would skip
@@ -11798,10 +11977,6 @@ function localityCollectionLists(ops: readonly unknown[]): Array<[number, Record
   });
   return out;
 }
-
-/** FamilySearch's collection catalog as `researchAppendFromCaller` read it before
- *  the lock, or `"unavailable"` when that read failed. */
-export type CollectionCatalog = ReadonlyMap<string, CollectionCounts> | "unavailable";
 
 /** The most collections one locality's fill leaves it holding, place and core
  *  national rows together. The largest place list in 18 surveyed places was New
@@ -13145,29 +13320,6 @@ export interface RetireAssertions {
   ids: readonly string[];
 }
 
-/**
- * The ids of the existing sources that already cover any of `bareRecordIds`,
- * read off the assertions that cite them (§3.4.1). Source-reuse detection here
- * passes one record's own id. `extraction_append`'s resend skip passes a wider
- * set: every persona ARK of a `record_read` sidecar that lists the requested id,
- * because a record extracted under one persona's ARK is the same record when
- * another persona's ARK asks for it.
- */
-export function sourceIdsForRecordIds(research: any, bareRecordIds: ReadonlySet<string>): Set<string> {
-  const out = new Set<string>();
-  for (const a of Array.isArray(research?.assertions) ? research.assertions : []) {
-    if (
-      a &&
-      typeof a.record_id === "string" &&
-      typeof a.source_id === "string" &&
-      bareRecordIds.has(arkToBareId(a.record_id))
-    ) {
-      out.add(a.source_id);
-    }
-  }
-  return out;
-}
-
 /** A tool argument as `researchAppend` reads it: one `JSON.parse` of a string that parses,
  *  nothing else. The only place that decides it, so `researchAppendFromCaller`'s guard and
  *  the apply path cannot judge different ops. */
@@ -13881,30 +14033,6 @@ export function planEntryLinkExpansion(
   return { derived, refusals };
 }
 
-/** How long a caller's write waits on the catalog before stamping null counts. A
- *  cold read can run past 30s (2 of 51 in the committed e2e logs took 33s and 36s), and Cowork's bridge aborts a call at 60s
- *  (`COWORK_CALL_ABORT_MS`), which the write's own place lookups also spend. The
- *  read keeps running and fills the cache for the next write. */
-export const CATALOG_READ_BUDGET_MS = 20_000;
-
-/** `loadCatalog`, or `"unavailable"` when it fails or outlasts the budget. A spent
- *  FamilySearch budget is a refusal, not a failed read, and is rethrown. */
-async function readCatalog(loadCatalog: CollectionCatalogLoader): Promise<CollectionCatalog> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<"unavailable">((done) => {
-    timer = setTimeout(() => done("unavailable"), CATALOG_READ_BUDGET_MS);
-  });
-  const read = loadCatalog().catch((err: unknown) => {
-    if (isFsBudgetExhausted(err)) throw err;
-    return "unavailable" as const;
-  });
-  try {
-    return await Promise.race([read, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 /** `research_append` as an MCP caller reaches it. Assertions are written only by
  *  `extraction_append`, which calls `researchAppend` directly and so never meets
  *  this check. A caller may update one existing assertion's
@@ -14019,7 +14147,14 @@ export async function researchAppendFromCaller(
   // `input.ops` itself, so writing it back made a batch stringified twice arrive there
   // still a string, which it decoded a second time, after this guard had read the
   // string as an empty list. It is a string after one decode and so is refused.
-  const decodedOps = decodeArg(input.ops) as ResearchAppendOp[] | undefined;
+  const plan = decodeArg(input.plan);
+  const planItems = decodeArg(input.planItems);
+  const planForm =
+    isPlanForm(input) && planFormError({ ops: input.ops, section: input.section, plan, planItems }) === null;
+  const rawOps = planForm
+    ? planFormOps(plan as Record<string, unknown>, planItems as Record<string, unknown>[])
+    : decodeArg(input.ops);
+  const decodedOps = (Array.isArray(rawOps) ? canonicalOps(rawOps).ops : rawOps) as ResearchAppendOp[] | undefined;
   const decodedFields = decodeArg(input.fields) as Record<string, unknown> | undefined;
   const isBatch = decodedOps !== undefined;
   const ops = isBatch
@@ -14067,12 +14202,30 @@ export async function researchAppend(
 ): Promise<ResearchAppendResult> {
   const { projectPath } = input;
 
+  input.plan = decodeArg(input.plan) as Record<string, unknown> | undefined;
+  input.planItems = decodeArg(input.planItems) as Record<string, unknown>[] | undefined;
+  if (isPlanForm(input)) {
+    const formError = planFormError(input);
+    if (formError) return { ok: false, errors: [formError] };
+    const { plan, planItems, ...rest } = input;
+    const result = await researchAppend({ ...rest, ops: planFormOps(plan!, planItems!) }, options);
+    if (result.ok) return result;
+    return { ok: false, errors: result.errors.map(planFormMessage) };
+  }
+
   // Recover object/array args the model serialized as JSON strings (see
   // coerceJsonArg) before any shape checks, so a correct-but-stringified batch
   // isn't rejected as "`ops` must be a non-empty array" and driven into a slow
   // one-op-per-call fallback. Once: a value still a string after one decode is
   // not recovered, and is refused.
   input.ops = decodeArg(input.ops) as ResearchAppendOp[] | undefined;
+  if (Array.isArray(input.ops)) {
+    const canonical = canonicalOps(input.ops);
+    if (canonical.errors.length > 0) {
+      return { ok: false, errors: canonical.errors, opsReceived: input.ops.length };
+    }
+    input.ops = canonical.ops as ResearchAppendOp[];
+  }
   input.entry = decodeArg(input.entry) as Record<string, unknown> | undefined;
   input.fields = decodeArg(input.fields) as Record<string, unknown> | undefined;
   input.edits = decodeArg(input.edits) as NarrativeEdit[] | undefined;
@@ -14099,6 +14252,7 @@ export async function researchAppend(
     const research = await readJson(projectPath, "research.json");
     const stale = options.precondition?.(research);
     if (stale) return fail([stale]);
+    resolvePlanFormPlanId(input.ops, nextResearchId(Array.isArray(research.plans) ? research.plans : [], "pl_"));
     // Snapshot BEFORE any op in this call/batch applies — see
     // proofSummaryInvariants. Must be taken here, not read off `research`
     // later, since applyOne mutates `research` in place per op.
@@ -14399,7 +14553,13 @@ export async function researchAppend(
     const removalWarnings: string[] = [];
     let removedPersons = false;
     if (closesLastOpenQuestion(beforeResearch, research)) {
-      const unanchored = unanchoredMintedPersonIds(tree, research, (id) => pidOrStartingPerson(id, prep.startingPersonIds));
+      const writtenSummaryIds = new Set(applied.filter((a) => a.section === "proof_summaries").map((a) => a.entryId));
+      const unanchored = unanchoredMintedPersonIds(
+        tree,
+        research,
+        (id) => pidOrStartingPerson(id, prep.startingPersonIds),
+        writtenSummaryIds,
+      );
       if (unanchored.length > 0) {
         removalWarnings.push(unanchoredRemovalMessage(removeUnanchoredPersons(tree, research, unanchored)));
         removedPersons = true;
@@ -14409,7 +14569,8 @@ export async function researchAppend(
     // The namesake cap (issue #3363), judged once on the call's end state, so op
     // order cannot matter: a link and the row, assertion or tie it depends on
     // may arrive in any order within the call.
-    const namesakeMsgs = namesakeMessages({ research: beforeResearch }, { research, tree }, applied, prep.startingPersonIds, fmt, prep.startingTree);
+    const recordArks = await namesakeRowRecordArks({ research: beforeResearch }, { research }, applied, readResults);
+    const namesakeMsgs = namesakeMessages({ research: beforeResearch }, { research, tree }, applied, prep.startingPersonIds, fmt, prep.startingTree, recordArks);
 
     const opWarnings = [...prep.warnings, ...applied.flatMap((a) => a.warnings ?? []), ...retire.warnings, ...movedDerived.warnings];
     // Folded into locals rather than mutated onto `prep`: both the mutation test
@@ -14425,18 +14586,14 @@ export async function researchAppend(
     ];
     const anyMutation = applied.some((a) => !a.noop) || treeMutated;
 
-    // Tree-encoding completion check (issue #1490), shadow → WARNING. Only when
-    // THIS call sets project.status = "completed" — the same trigger the
-    // conflict gate uses — so it never re-warns on a later write to an
-    // already-completed project. Reads the write-once baseline; fails open (no
-    // warning) when the project predates it.
+    // Owed findings (Decision 33), only when THIS call sets project.status =
+    // "completed", so it never re-warns on a later write. Warns, never refuses.
     const completingNow = projectStatusOps(ops).some(
       (o: any) => o.op === "update" && o.fields?.status === "completed",
     );
     let treeEncodingWarnings: string[] = [];
     if (completingNow) {
       treeEncodingWarnings = [
-        ...treeEncodingCompletionWarnings(research, tree, prep.startingTree ?? null),
         ...owedCompletionWarnings(research, tree),
       ];
     }
@@ -14463,7 +14620,8 @@ export async function researchAppend(
     // A plan short of its question's date window (issue #2424). Judged once per
     // question on the call's end state, so op order in a batch cannot matter, and
     // only on an op that can change coverage — a search agent's status-only item
-    // update leaves the span alone and must not re-warn on every search.
+    // update leaves the span alone and must not re-warn on every search. The
+    // census-years note also reads record_type and jurisdiction.
     const endPlans: any[] = Array.isArray(research?.plans) ? research.plans : [];
     const planQuestion = (planId: unknown) => endPlans.find((p) => p?.id === planId)?.question_id;
     const windowQuestionIds = new Set<string>();
@@ -14474,7 +14632,9 @@ export async function researchAppend(
         else if (o.fields && "items" in o.fields) qid = planQuestion(o.entryId);
       } else if (o.section === "plan_items") {
         const f = o.op === "append" ? null : (o.fields ?? {});
-        if (!f || "date_range" in f || f.status === "skipped") qid = planQuestion(o.planId);
+        if (!f || "date_range" in f || "record_type" in f || "jurisdiction" in f || f.status === "skipped") {
+          qid = planQuestion(o.planId);
+        }
       }
       if (typeof qid === "string") windowQuestionIds.add(qid);
     }
@@ -14606,8 +14766,11 @@ export async function researchAppend(
     };
     const extras: Pick<
       BatchSuccess,
-      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide"
+      "sourceDescriptionId" | "sourceReuse" | "resolvedPlaces" | "unresolvedPlaces" | "skippedDerivedLinks" | "guide" | "closingSentence" | "next"
     > = {};
+    if (anyMutation) {
+      Object.assign(extras, completionClose(beforeResearch, research, applied.map((a) => a.section)));
+    }
     const guide = localityGuideStatus(
       research,
       applied.flatMap((a) => (a.section === "localities" ? [a.entryId] : [])),
@@ -14861,6 +15024,245 @@ export function namesakeRowLogCheck(
   return findings;
 }
 
+/** The upper-cased `n:n:ID` core of a FamilySearch ARK in any form, or null. */
+function arkCore(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const m = /^ark:\/61903\/(\d:\d:[A-Za-z0-9.-]+)$/.exec(toArk(v));
+  return m ? m[1].toUpperCase() : null;
+}
+
+/** A record id's core when it is a record persona's (1:1:), else null: an
+ *  image or full-text id names a page, which can hold several people. */
+function personaArkCore(v: unknown): string | null {
+  const core = arkCore(v);
+  return core !== null && core.startsWith("1:1:") ? core : null;
+}
+
+/** The rows a call appended, or whose `record_ids` it changed, each with the
+ *  last op that wrote it. A row the call leaves listing the same records is
+ *  not judged again. */
+function namesakeRowsWritten(
+  before: { research: any },
+  after: { research: any },
+  applied: ReadonlyArray<{ section: string; entryId: string; noop?: boolean }>,
+): Array<{ row: any; index: number }> {
+  const rows = (Array.isArray(after.research?.namesakes) ? after.research.namesakes : []) as any[];
+  const was = (Array.isArray(before.research?.namesakes) ? before.research.namesakes : []) as any[];
+  const lastOp = new Map<string, number>();
+  applied.forEach((a, i) => {
+    if (a.section === "namesakes" && !a.noop) lastOp.set(a.entryId, i);
+  });
+  const cores = (r: any) =>
+    JSON.stringify([...new Set((Array.isArray(r?.record_ids) ? r.record_ids : []).map(personaArkCore).filter(Boolean))].sort());
+  const out: Array<{ row: any; index: number }> = [];
+  for (const [id, index] of lastOp) {
+    const row = rows.find((r) => r && r.id === id);
+    if (!row) continue;
+    const prior = was.find((r) => r && r.id === id);
+    if (prior && cores(prior) === cores(row)) continue;
+    out.push({ row, index });
+  }
+  return out;
+}
+
+/** Per persona (by ARK core) of a call's written namesake rows, the 1:2 records
+ *  its own search hits place it in (`records`, a hit's `recordArk`), and, for
+ *  those whose persons include a second person of the row's given name, how many
+ *  people of that given name each holds (`shared`). */
+export type NamesakeSidecarRecords = ReadonlyMap<
+  string,
+  { records: ReadonlySet<string>; shared: ReadonlyMap<string, number> }
+>;
+
+/** Reads `NamesakeSidecarRecords` from the rows' own search sidecars. */
+export async function namesakeRowRecordArks(
+  before: { research: any },
+  after: { research: any },
+  applied: ReadonlyArray<{ section: string; entryId: string; noop?: boolean }>,
+  readResults: (ref: string) => Promise<any[] | null>,
+): Promise<Map<string, { records: Set<string>; shared: Map<string, number> }>> {
+  const out = new Map<string, { records: Set<string>; shared: Map<string, number> }>();
+  const logById = logIndex(after.research);
+  for (const { row } of namesakeRowsWritten(before, after, applied)) {
+    const wanted = new Set((Array.isArray(row.record_ids) ? row.record_ids : []).map(personaArkCore).filter(Boolean));
+    if (wanted.size === 0) continue;
+    const given = rowGivenWords(row.name);
+    for (const logId of Array.isArray(row.log_entry_ids) ? row.log_entry_ids : []) {
+      const entry = logById.get(logId);
+      if (!entry || !PERSONA_BEARING_PRODUCERS.has(entry.tool) || typeof entry.results_ref !== "string") continue;
+      for (const hit of (await readResults(entry.results_ref)) ?? []) {
+        const persona = personaArkCore(hit?.recordId);
+        const record = arkCore(hit?.recordArk);
+        if (persona === null || record === null || !wanted.has(persona)) continue;
+        if (!out.has(persona)) out.set(persona, { records: new Set(), shared: new Map() });
+        const links = out.get(persona)!;
+        links.records.add(record);
+        const persons = (Array.isArray(hit?.gedcomx?.persons) ? hit.gedcomx.persons : []) as any[];
+        const named = given.words.size > 0 ? persons.filter((p) => sharesRowGivenName(p, given)).length : 0;
+        if (named > 1) links.shared.set(record, Math.max(named, links.shared.get(record) ?? 0));
+      }
+    }
+  }
+  return out;
+}
+
+/** The 1:2 records whose live name assertions give two or more people of the
+ *  row's given name, each with how many, a person in a record being its
+ *  `record_persona_id`, else its `record_role`. */
+function recordsSharingGivenName(assertions: readonly any[], given: RowGiven): Map<string, number> {
+  const people = new Map<string, Set<string>>();
+  for (const a of assertions) {
+    if (a?.fact_type !== "name" || typeof a?.value !== "string") continue;
+    const record = arkCore(a?.record_document_id);
+    if (record === null) continue;
+    const words = rowGivenWords(a.value).words;
+    if (![...words].some((w) => given.words.has(w))) continue;
+    const who = `${arkCore(a?.record_id) ?? ""}|${a?.record_persona_id ?? a?.record_role ?? ""}`;
+    if (!people.has(record)) people.set(record, new Set());
+    people.get(record)!.add(who);
+  }
+  return new Map([...people].filter(([, who]) => who.size > 1).map(([record, who]) => [record, who.size]));
+}
+
+/** A namesake row records someone the tree does not hold (issue #2475, the row
+ *  from feedback issue #4660). One finding per row the call wrote that lists a
+ *  record persona the tree already cites on another person sharing the row's
+ *  given name, or that another row for the same `person_id` already lists. The
+ *  row's own subject is never the holder: they often appear in the same record
+ *  in another role. A record reaches the tree through the 1:2 records its
+ *  assertions were read from (`record_document_id`), the row's own search hits
+ *  (`recordArks`), or a tree source whose url is the persona itself. A 1:2
+ *  record that holds a second person of the row's given name (a father and son
+ *  both John) is not followed: the tree may cite it for that other person. */
+export function namesakeKnownRecordCheck(
+  before: { research: any },
+  after: { research: any; tree: any },
+  applied: ReadonlyArray<{ section: string; entryId: string; noop?: boolean }>,
+  recordArks: NamesakeSidecarRecords = new Map(),
+): Array<{ index: number; message: string }> {
+  const written = namesakeRowsWritten(before, after, applied);
+  if (written.length === 0) return [];
+  const research = after.research;
+  const tree = after.tree;
+  const assertions = ((Array.isArray(research?.assertions) ? research.assertions : []) as any[]).filter(isLiveAssertion);
+  const documents = new Map<string, Set<string>>();
+  for (const a of assertions) {
+    const persona = personaArkCore(a?.record_id);
+    const record = arkCore(a?.record_document_id);
+    if (persona === null || record === null) continue;
+    if (!documents.has(persona)) documents.set(persona, new Set());
+    documents.get(persona)!.add(record);
+  }
+  const sourceUrl = new Map<string, string>();
+  for (const s of (Array.isArray(tree?.sources) ? tree.sources : []) as any[]) {
+    const core = arkCore(s?.url);
+    if (typeof s?.id === "string" && core !== null) sourceUrl.set(s.id, core);
+  }
+  const citing = ((Array.isArray(tree?.persons) ? tree.persons : []) as any[])
+    .filter((p) => p && typeof p.id === "string")
+    .map((p) => {
+      const cites = new Map<string, string>();
+      for (const node of [...(Array.isArray(p.facts) ? p.facts : []), ...(Array.isArray(p.names) ? p.names : [])]) {
+        for (const ref of bareRefsOf(node)) {
+          const core = sourceUrl.get(ref);
+          if (core !== undefined && !cites.has(core)) cites.set(core, ref);
+        }
+      }
+      return { person: p, cites };
+    })
+    .filter((c) => c.cites.size > 0);
+  const nameOf = (p: any) => {
+    const n = (Array.isArray(p?.names) ? p.names : [])[0];
+    return [n?.given, n?.surname].filter((x) => typeof x === "string" && x !== "").join(" ");
+  };
+  // Each tree person's live links, as `<1:2 record>|<record_persona_id>`.
+  const assertionById = new Map(assertions.filter((a) => typeof a?.id === "string").map((a) => [a.id, a]));
+  const linkedPersonas = new Map<string, Set<string>>();
+  for (const e of (Array.isArray(research?.person_evidence) ? research.person_evidence : []) as any[]) {
+    if (!e || e.superseded_by || typeof e.person_id !== "string") continue;
+    const a = assertionById.get(e.assertion_id);
+    const record = arkCore(a?.record_document_id);
+    if (record === null || typeof a?.record_persona_id !== "string") continue;
+    if (!linkedPersonas.has(e.person_id)) linkedPersonas.set(e.person_id, new Set());
+    linkedPersonas.get(e.person_id)!.add(`${record}|${a.record_persona_id}`);
+  }
+  const rows = (Array.isArray(research?.namesakes) ? research.namesakes : []) as any[];
+  const findings: Array<{ index: number; message: string }> = [];
+  for (const { row, index } of written) {
+    const given = rowGivenWords(row.name);
+    const about = [row.name, row.place, row.time_period].filter((x) => typeof x === "string" && x !== "");
+    const label = `The namesakes row${about.length > 0 ? ` for ${about.join(", ")}` : ""}`;
+    const listed = (Array.isArray(row.record_ids) ? row.record_ids : []) as unknown[];
+    const held: string[] = [];
+    const repeated: string[] = [];
+    const sharedByAssertions = recordsSharingGivenName(assertions, given);
+    for (const id of listed) {
+      const persona = personaArkCore(id);
+      if (persona === null) continue;
+      const sidecar = recordArks.get(persona);
+      const shared = new Map(sharedByAssertions);
+      for (const [r, n] of sidecar?.shared ?? []) shared.set(r, Math.max(n, shared.get(r) ?? 0));
+      const viaRecord = [...(documents.get(persona) ?? []), ...(sidecar?.records ?? [])];
+      const records = new Set([persona, ...viaRecord.filter((r) => !shared.has(r))]);
+      const stamped = row.record_persona_ids?.[String(id)];
+      const subject = citing.find((c) => c.person.id === row.person_id);
+      const subjectNamed = subject !== undefined && sharesRowGivenName(subject.person, given);
+      // A record holding two or more people of the row's given name counts for a
+      // holder linked to the row's own persona in it; one holding exactly two
+      // also when the row's same-named subject cites it, being the other one.
+      const heldIn = (c: { person: any; cites: Map<string, string> }) => [
+        ...[...records].filter((r) => c.cites.has(r)),
+        ...viaRecord.filter(
+          (r) => shared.has(r) && c.cites.has(r) && (
+            (shared.get(r) === 2 && subjectNamed && subject!.cites.has(r)) ||
+            (typeof stamped === "string" && (linkedPersonas.get(c.person.id)?.has(`${r}|${stamped}`) ?? false))
+          ),
+        ),
+      ];
+      const holders = citing.filter(
+        (c) => c.person.id !== row.person_id && given.words.size > 0 && sharesRowGivenName(c.person, given) &&
+          heldIn(c).length > 0,
+      );
+      if (holders.length > 0) {
+        held.push(
+          `'${String(id)}' is cited on ` +
+            holders
+              .map((c) => {
+                const ref = c.cites.get(heldIn(c)[0]);
+                return `tree person '${c.person.id}' (${nameOf(c.person)}, source '${ref}')`;
+              })
+              .join(" and "),
+        );
+      }
+      const other = rows.find(
+        (r) => r && r.id !== row.id && r.person_id === row.person_id &&
+          (Array.isArray(r.record_ids) ? r.record_ids : []).some((x: unknown) => personaArkCore(x) === persona),
+      );
+      if (other) repeated.push(`'${String(id)}' is already on namesakes row '${other.id}'`);
+    }
+    if (held.length > 0) {
+      findings.push({
+        index,
+        message:
+          `${label} records someone the tree does not hold, yet ${held.join("; ")}. Nothing was written. ` +
+          `If the record is that tree person's, leave it off this row: a person in the tree is not an unknown ` +
+          `namesake of '${row.person_id}'. If the tree cites it on them by mistake, return \`Hand-back: tree-edit\` ` +
+          `so the citation is corrected first.`,
+      });
+    }
+    if (repeated.length > 0) {
+      findings.push({
+        index,
+        message:
+          `${label} repeats a record another row for '${row.person_id}' lists: ${repeated.join("; ")}. ` +
+          `Nothing was written. A record persona is one person, so update that row instead, adding this ` +
+          `search's log entry to its log_entry_ids.`,
+      });
+    }
+  }
+  return findings;
+}
+
 /** The namesake cap's findings on a call, each labelled with the batch index of the op
  *  it is keyed to. `applied` is in step with the findings' own indexes. */
 function namesakeMessages(
@@ -14870,9 +15272,11 @@ function namesakeMessages(
   startingPersonIds: ReadonlySet<string>,
   fmt: (i: number, msg: string) => string,
   startingTree: SimplifiedGedcomX | null,
+  recordArks: NamesakeSidecarRecords = new Map(),
 ): string[] {
   return [
     ...namesakeRowLogCheck(before, after, applied),
+    ...namesakeKnownRecordCheck(before, after, applied, recordArks),
     ...namesakeCallCheck(before, after, applied, startingPersonIds, startingTree),
     ...circularCorroborationCallCheck(before, after, applied, startingTree),
   ].map((f) =>
@@ -15056,6 +15460,7 @@ async function everyOpFailure(c: {
     }
     const stamped = await stampNamesakePersonas(doc, ops, applied, c.readResults);
     await fillNamesakeBirthYears(doc, linkedPersonIds(doc, applied), c.readResults, stamped);
+    const recordArks = await namesakeRowRecordArks({ research: before.research }, { research: doc }, applied, c.readResults);
     const validation = await validateIntroduced(
       { research: before.research, tree: before.tree },
       { research: doc, tree: c.tree },
@@ -15063,7 +15468,7 @@ async function everyOpFailure(c: {
     );
     const found = documentFailure({
       validation,
-      namesake: namesakeMessages({ research: before.research }, { research: doc, tree: c.tree }, applied, c.startingPersonIds, fmt, c.startingTree),
+      namesake: namesakeMessages({ research: before.research }, { research: doc, tree: c.tree }, applied, c.startingPersonIds, fmt, c.startingTree, recordArks),
       doc,
       ops: applied.map((a) => ops[a.opIndex]),
       applied,
@@ -15226,6 +15631,9 @@ export const researchAppendSchema = {
           "fields/edits/planId are ignored. Use this to persist a whole record at once.",
         items: {
           type: "object",
+          description:
+            "One mutation: section, op, and the entry's fields (append) or the changed " +
+            "fields (update) directly beside them.",
           properties: {
             section: {
               type: "string",
@@ -15248,6 +15656,19 @@ export const researchAppendSchema = {
           },
           required: ["section", "op"],
         },
+      },
+      plan: {
+        type: "object",
+        description:
+          "A new research plan: its plans entry (question_id, status, created), WITHOUT " +
+          "an id. Send with `planItems`, and without `ops` or `section`.",
+      },
+      planItems: {
+        type: "array",
+        description:
+          "The new plan's items in sequence order, each a plan_items entry WITHOUT an id " +
+          "or planId: the tool attaches every item to the plan it creates.",
+        items: { type: "object" },
       },
       sourceDescription: {
         type: "object",

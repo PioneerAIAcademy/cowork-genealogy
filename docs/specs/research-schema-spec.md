@@ -305,7 +305,7 @@ described under "Who actually writes a row" below.
 
 | Section | Written by | Read by | Mutation rule |
 |---------|-----------|---------|---------------|
-| `project` | init-project (objective, title, subject_person_ids — at creation), the main conversation (objective, when the user asks), proof-conclusion (status, updated); `research_append` (status `completed` → `active`, by tool identity, when a write leaves a question unresolved) | all | Mutable (status, updated, objective). Any skill may refresh `updated` alone — it is a per-session activity ping. `objective` is rewritable by the main thread only — the plugin hook denies it to every subagent. `title` and `subject_person_ids` are **set-once**: `research_append` refuses to rewrite one that already holds a value, because every later step plans against them, so they are fixed for the life of the project |
+| `project` | init-project (objective, title, subject_person_ids, verify_request — at creation), the main conversation (objective, when the user asks), proof-conclusion (status, updated); `research_append` (status `completed` → `active`, by tool identity, when a write leaves a question unresolved) | all | Mutable (status, updated, objective). Any skill may refresh `updated` alone — it is a per-session activity ping. `objective` is rewritable by the main thread only — the plugin hook denies it to every subagent. `title` and `subject_person_ids` are **set-once**: `research_append` refuses to rewrite one that already holds a value, because every later step plans against them, so they are fixed for the life of the project |
 | `researcher_profile` | init-project (at creation, fixed values); any caller may correct a field later | all (every skill reads `narration_guidance`) | Mutable, deliberately **not** set-once — a researcher who picked the wrong experience level needs a route that is not starting over. Written through `research_append` as a singleton section. Optional: the object is created on its first real write, and an agent must never fabricate one, since a wrong profile is indistinguishable downstream from a real one while an absent one has a working fallback everywhere |
 | `questions` | question-selection (new questions); research-exhaustiveness (`status` up through `exhaustive_declared`, `search_stop`); proof-conclusion (`status` → `resolved`, `resolved` date, `resolution_assertion_ids` on the question being concluded) | research-plan, all downstream | Mutable; never delete. **A question is never retired** — `question_status` has no supersede value, so `status` only advances through the transitions in the Written-by column. An overtaken question stays as it is. A `resolved` write is additionally refused by `research_append` unless a proof summary already references the question. Two further `research_append` preconditions guard the exhaustiveness pair: `status: "exhaustive_declared"` requires `search_stop.stopped_because` to be a stop-gate value (`question_answered`, `record_exhausted`, or `nothing_further_reachable`) — checked from either side, on the post-merge entry — and a gate-value `stopped_because` is refused while an item on the question's **active** plan is `in_progress` **or `planned`** (checked against the pre-call snapshot, since plan-item completion is the search work's step — a superseded or completed plan's items never block, or a re-planned question could never be declared) |
 | `plans` | research-plan; search-records, search-external-sites, search-full-text, search-images, search-hints (`items[].status`); `extraction_append` (`items[].status`, `in_progress` → `completed` only, by tool identity) | log, question-selection | Mutable; old plans set to `superseded`, never deleted. research-plan owns plan and item structure; the search skills update only an item's `status` after executing it (search-hints sets the status of its `fs_hints` review item) |
@@ -549,6 +549,7 @@ Single object (not an array).
 | `created` | string | yes | ISO 8601 date |
 | `updated` | string | yes | ISO 8601 date |
 | `title` | string | no | Agent-written concise session name (3-6 words), like a Claude chat title — summarizes the objective for the session list. Absent on legacy projects, where the control plane derives one from `objective`. |
+| `verify_request` | string | no | The researcher's own words, from the message that started the project, asking to verify a particular relationship, fact or source of the subject or saying one is wrong ("verify his parents"). Written by `project_create`'s `verifyRequest` at creation, never afterwards. While the project has no question, `project_context`'s `nextStep` quotes it, so the first question's turn removes it as a clean slate (`tree_forget` with `cleanSlate`) before choosing the question. Absent when the opening message asked for nothing in particular to be verified. |
 
 ### 5.1.1 `researcher_profile`
 
@@ -600,7 +601,7 @@ Array of question objects.
 |-------|------|----------|-------------|
 | `stopped_because` | `stopped_because` or null | yes | Why searching stopped; null on a newly created question. The three stop-gate values permit `status: "exhaustive_declared"` and the two CONCLUSIVE tiers, `proved` and `disproved`; `probable`, `possible` and `not_proved` are writable on a non-gate stop too, which is what lets the "not exhaustive" choice offer concluding at all; the two non-gate values keep `in_progress` |
 | `justification` | string or null | no | Prose explaining why the search stopped |
-| `log_entry_ids` | string[] | yes | Log entry IDs supporting the stop claim (required non-empty when `stopped_because` is a gate value) |
+| `log_entry_ids` | string[] | yes | Log entry IDs supporting the stop claim (required non-empty when `stopped_because` is a gate value). On a write that sets `search_stop` with a non-null `stopped_because`, `research_append` fills it with every entry the question owns, on every plan's items and the uploads closing their hand-offs (`questionOwnedLogEntries`, the set `weighed_log_entry_ids` uses), followed by any other entry the caller cited |
 | `stop_criteria` | object or null | yes | Null when `stopped_because` is null or a non-gate value; required object when `stopped_because` is a gate value. Always present as a key (null, not omitted) for consistency. See below |
 | `not_reached` | object[] | yes | Sources that could not be reached, each with `kind`, `description`, `log_entry_id` and `wiki_title` (both nullable). May be empty. See below |
 
@@ -1051,10 +1052,11 @@ assertion must exist. `project_context.claimKinds` lists the kinds the running
 engine accepts.
 
 **The scalar `tier` may not exceed the strongest claim**, when it stands at
-`possible` or better (see §7 for why). **The tree-encoding gate (proof-conclusion §6)
-reads per claim when `claims` is present, and falls back to the scalar when it
-is absent** — a claim at `possible` stays off the tree even though the scalar,
-backed by a stronger claim, may already read `probable`. Splitting a question into
+`possible` or better (see §7 for why). **The tree-encoding gate reads per claim**: an owed `encode`
+item is an affirmed claim at `probable` or better that no tree object carries, so a
+claim at `possible` stays off the tree even though the scalar, backed by a stronger
+claim, may already read `probable`. A legacy summary with no claims raises only the
+advisory `claims` item. Splitting a question into
 separate paternity/maternity questions remains available, but only when the
 two parents need genuinely different research plans (different jurisdictions,
 different record sets) — not merely different evidence strength, which
@@ -1178,8 +1180,8 @@ the minted person it names (`research-append-tool-spec.md` §5.11).
 **Only the researcher creates a rejection** (lead, 2026-10-20). A rejection is the
 researcher's statement that a record is not this person. The person-evidence agent
 writes one only when the researcher clearly says the pair is not a match; when they
-are unsure, it neither links nor rejects. In an autonomous or "Keep going" turn a
-weak match is simply left unlinked. The engine cannot see who spoke, so each row
+are unsure, it neither links nor rejects. In an autonomous or wrap-up turn a weak
+match is simply left unlinked. The engine cannot see who spoke, so each row
 carries the researcher's exact words in `researcher_words`: a hedge read as a no,
 or a rejection written in a turn the researcher never spoke in, is then visible in
 the viewer and in feedback triage. That makes a slip visible, not impossible.

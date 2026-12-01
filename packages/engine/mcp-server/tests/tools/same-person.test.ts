@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { mkdtemp, rm, writeFile, readdir, readFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -16,6 +17,7 @@ import { having, notHaving } from "../helpers/narrow.js";
 import type { SimplifiedGedcomX, SimplifiedPerson } from "../../src/types/gedcomx.js";
 import type { SamePersonApiResponse } from "../../src/types/same-person.js";
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
+import { fileStoreOnly } from "../helpers/store-backend.js";
 import { findRecordedScore, readMatchScores } from "../../src/utils/match-scores.js";
 
 const mockFetch = vi.fn();
@@ -366,7 +368,7 @@ describe("samePerson", () => {
         ok: false,
         status: 403,
         statusText: "Forbidden",
-        json: async () => ({ errorCode: "15", description: "This request was blocked by our security service" }),
+        text: async () => JSON.stringify({ errorCode: "15", description: "This request was blocked by our security service" }),
       });
 
       await expect(
@@ -1325,9 +1327,70 @@ describe("samePerson — project-relative arm", () => {
 
     it("says so when the assertion does not exist", async () => {
       await project();
-      await expect(
-        samePerson({ projectPath: dir, assertionId: "a_nope", treePersonId: "I1" }, LOCAL),
-      ).rejects.toThrow(/no assertion 'a_nope'/);
+      const routine = await samePerson({ projectPath: dir, assertionId: "a_nope", treePersonId: "I1" }, LOCAL).catch(
+        (e: unknown) => e,
+      );
+      expect(routine).toBeInstanceOf(RoutineAnswer);
+      expect((routine as Error).message).toMatch(/no assertion 'a_nope'/);
+    });
+
+    it("a corrupt research.json is a fault, not a routine answer (#4865)", async () => {
+      fileStoreOnly("a document that is not JSON has no Postgres form");
+      await project();
+      await writeFile(join(dir, "research.json"), "{not json", "utf-8");
+      const fault = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(
+        (e: unknown) => e,
+      );
+      expect((fault as Error).message).toMatch(/research\.json is not valid JSON/);
+      expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    });
+
+    it("a tree whose persons is not a list is a fault, not 'person not in tree' (#4865)", async () => {
+      await project();
+      await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify({ persons: {} }), "utf-8");
+      const fault = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(
+        (e: unknown) => e,
+      );
+      expect((fault as Error).message).toMatch(/tree\.gedcomx\.json is malformed/);
+      expect(fault).not.toBeInstanceOf(RoutineAnswer);
+    });
+
+    it("a missing tree person is a routine answer", async () => {
+      await project();
+      const routine = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I99" }, LOCAL).catch(
+        (e: unknown) => e,
+      );
+      expect(routine).toBeInstanceOf(RoutineAnswer);
+    });
+
+    // #4865: "could not be fetched and holds no projectable assertions" is an
+    // answer only when record_read itself answered; a failed read is a fault.
+    describe("a record with nothing to project", () => {
+      const unprojectable = () => {
+        const r = research();
+        for (const a of r.assertions) delete a.record_role;
+        return r;
+      };
+
+      it("is a routine answer when record_read answered", async () => {
+        await project(unprojectable());
+        recordReadMock.mockRejectedValue(new RoutineAnswer("record 'X' was not found in staged results"));
+        const routine = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(
+          (e: unknown) => e,
+        );
+        expect((routine as Error).message).toMatch(/could not be fetched and holds no projectable/);
+        expect(routine).toBeInstanceOf(RoutineAnswer);
+      });
+
+      it("is a fault when record_read failed", async () => {
+        await project(unprojectable());
+        recordReadMock.mockRejectedValue(new Error("FamilySearch record API error: 503"));
+        const fault = await samePerson({ projectPath: dir, assertionId: "a_005", treePersonId: "I1" }, LOCAL).catch(
+          (e: unknown) => e,
+        );
+        expect((fault as Error).message).toMatch(/could not be fetched and holds no projectable/);
+        expect(fault).not.toBeInstanceOf(RoutineAnswer);
+      });
     });
 
     it("says so when the record holds no persona for the requested role", async () => {

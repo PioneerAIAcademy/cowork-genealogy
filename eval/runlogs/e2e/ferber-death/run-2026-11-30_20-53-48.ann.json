@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "false"
+  },
+  "proof_quality_score": null,
+  "notes": {
+    "f1": "Run stopped at step 4 after record-structurer could not read the bundled PDF; its two FamilySearch death searches used 1908–1960 and missed 1903."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "a0ecfe4b7bacb934bd19fe2f8cf687cbb3d40da6557e436619ee9fb85dd0c182",
+  "blind_bundle_digest": "977667a972b777895556bb1ba686824a8603942e0ef7760d5bc55acde531fca5"
+}

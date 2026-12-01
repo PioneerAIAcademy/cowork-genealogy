@@ -18,7 +18,7 @@
     ]
   },
   "input": {
-    "delegation": "Search the 1860 census for George Ackerman in Pennsylvania, anchored on his wife Catherine, and tell me what the record shows about the marriage.\n\nprojectPath: <workspace>",
+    "delegation": "Search the 1860 census for George Ackerman in Pennsylvania, anchored on his wife Catherine, and tell me what the record shows about the marriage.\n\nprojectPath: <workspace>\nsubject:\n{\n  \"subjectId\": \"I1\",\n  \"names\": [\n    {\n      \"given\": \"George\",\n      \"surname\": \"Ackerman\",\n      \"type\": \"BirthName\"\n    }\n  ],\n  \"birth\": {\n    \"date\": \"~1818\",\n    \"place\": \"Pennsylvania\"\n  }\n}",
     "scenario": "census-household-absent-spouse"
   },
   "mcp_fixtures": [

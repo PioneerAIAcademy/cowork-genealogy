@@ -2489,6 +2489,66 @@ def test_live_record_read_stages_the_record_as_production_does(tmp_path):
     assert "staged" not in element["gedcomx"]
 
 
+# --- inProject: a record the project already cites (issue #4815) ---------------
+
+
+def _cite_in_project(tmp_path, record_id: str) -> None:
+    """The copied scenario, with one assertion of src_009 citing `record_id`."""
+    research = json.loads((tmp_path / "research.json").read_text(encoding="utf-8"))
+    research["assertions"] = [
+        {"assertion_id": "a_001", "source_id": "src_009", "record_id": record_id}
+    ]
+    (tmp_path / "research.json").write_text(json.dumps(research), encoding="utf-8")
+
+
+@pytest.mark.requires_engine_build
+def test_served_record_search_marks_the_cited_row_and_stages_no_mark(tmp_path):
+    _copy_scenario(tmp_path)
+    _cite_in_project(tmp_path, "https://www.familysearch.org/ark:/61903/1:1:MHR9-JWT?lang=en")
+    _s, _c, tools_by_name = create_mock_server(
+        ["record-search-1860-census-phipps"], FIXTURES_DIR, workspace=tmp_path
+    )
+    body = _extract_response_dict(
+        _invoke(
+            tools_by_name,
+            "record_search",
+            {"surname": "Phipps", "residenceYearFrom": 1860, "residenceYearTo": 1860, "projectPath": str(tmp_path)},
+        )
+    )
+    by_id = {r["recordId"]: r for r in body["results"]}
+    assert by_id["ark:/61903/1:1:MHR9-JWT"]["inProject"] == "src_009"
+    assert "inProject" not in by_id["ark:/61903/1:1:MH51-GM3"]
+    envelope = json.loads((tmp_path / body["staged"]["resultsRef"]).read_text(encoding="utf-8"))
+    assert all("inProject" not in row for row in envelope["payload"]["results"])
+
+
+@pytest.mark.requires_engine_build
+def test_served_record_read_is_marked_when_the_project_cites_it(tmp_path):
+    _copy_scenario(tmp_path)
+    _cite_in_project(tmp_path, "ark:/61903/1:1:68Q9-K34P")
+    _s, _c, tools_by_name = create_mock_server(
+        ["record-read-68Q9-K34P"], FIXTURES_DIR, workspace=tmp_path
+    )
+    body = _extract_response_dict(
+        _invoke(tools_by_name, "record_read", {"recordId": "68Q9-K34P", "projectPath": str(tmp_path)})
+    )
+    assert body["inProject"] == "src_009"
+    envelope = json.loads((tmp_path / body["staged"]["resultsRef"]).read_text(encoding="utf-8"))
+    assert "inProject" not in json.dumps(envelope)
+
+
+@pytest.mark.requires_engine_build
+def test_served_record_read_is_not_marked_when_nothing_cites_it(tmp_path):
+    _copy_scenario(tmp_path)
+    _s, _c, tools_by_name = create_mock_server(
+        ["record-read-68Q9-K34P"], FIXTURES_DIR, workspace=tmp_path
+    )
+    body = _extract_response_dict(
+        _invoke(tools_by_name, "record_read", {"recordId": "68Q9-K34P", "projectPath": str(tmp_path)})
+    )
+    assert "inProject" not in body
+
+
 @pytest.mark.requires_engine_build
 def test_served_record_read_with_no_project_is_compacted(tmp_path):
     """Production's server compacts every record_read answer (#4415)."""
@@ -3765,3 +3825,18 @@ def test_image_transcribe_puts_the_held_records_index_beside_the_reading(tmp_pat
     assert body.get("staged"), body.get("stagingError")
     assert body["indexReadings"] == [{"sourceId": sid, "recordId": "r", "role": "head", "name": "Tyler"}]
     assert "one machine reading" in body["readingNote"]
+
+
+@pytest.mark.requires_engine_build
+def test_tree_gaps_holes_carry_the_compiled_question(tmp_path):
+    """The mock runs production's `withQuestions` on a canned tree_gaps answer:
+    each hole gets its single-fact question, placed right after `detail`."""
+    server, call_log, tools_by_name = create_mock_server(["tree-gaps-child-gap"], FIXTURES_DIR, workspace=tmp_path)
+    body = _extract_response_dict(_invoke(tools_by_name, "tree_gaps", {"personId": "TGAP-ROT"}))
+    (hole,) = body["gaps"]
+    assert hole["question"] == (
+        "Who were the children born to Edmund Ashby and Clara Weis in "
+        "Dayton, Montgomery, Ohio, United States between 1881 and 1886?"
+    )
+    keys = list(hole)
+    assert keys[keys.index("detail") + 1] == "question"

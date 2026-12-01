@@ -40,6 +40,7 @@ import { isLiveAssertion, questionAssertions } from "./assertion-liveness.js";
 import { recordPartyKeys } from "./settled-birth-disputes.js";
 import { awaitingUploadItemIds, closesHandOff, externalSiteOf } from "./awaiting-hand-offs.js";
 import { routesToFamilySearch } from "./plan-item-plausibility.js";
+import { preferredDisplayName } from "./name-helpers.js";
 import { isToolLoggedRead } from "./tool-logged-read.js";
 
 export type QuestionState =
@@ -132,10 +133,45 @@ function searchStepFor(item: any): string {
  *  arrived. */
 function nextUnexecutedItem(research: any, plans: any[]): any | null {
   const waitingOnUpload = awaitingUploadItemIds(research?.log);
+  const searchedOut = searchedOutItemIds(research, plans);
   const items = openItems(plans)
-    .filter((i) => !waitingOnUpload.has(i?.id))
+    .filter((i) => !waitingOnUpload.has(i?.id) && !searchedOut.has(i?.id))
     .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0));
   return items[0] ?? null;
+}
+
+/** The step once nothing is left to search. Items searched with nothing found
+ *  are still `in_progress`, and every gate reads that as unfinished work: the
+ *  declaration, `hasOpenWork`, the unsettled-conflict ending and the new-question
+ *  gate. So research-plan's Dispose mode closes them first (it completes a search
+ *  that ran, even when it found nothing), and only then does the question go to
+ *  research-exhaustiveness and proof-conclusion (lead, 2026-11-26). */
+function searchSpentStep(research: any, plans: any[]): string {
+  const waitingOnUpload = awaitingUploadItemIds(research?.log);
+  const ids = [...searchedOutItemIds(research, plans)].filter((id) => !waitingOnUpload.has(id)).sort();
+  return ids.length > 0
+    ? `research-plan — dispose of ${ids.join(", ")} (searched, nothing found), then ` +
+        "research-exhaustiveness and proof-conclusion"
+    : "research-exhaustiveness, then proof-conclusion";
+}
+
+/** `in_progress` items already searched with nothing found: every entry they own
+ *  is `negative`. search-records leaves such an item `in_progress`
+ *  for re-planning, so it is executed, not due again; picking it re-ran the same
+ *  searches turn after turn and the question never reached a conclusion
+ *  (kenneth-quass-death, 2026-11-26: one item searched 9 times). A `fs_hints`
+ *  item is never searched out: search-hints finishes it. */
+function searchedOutItemIds(research: any, plans: any[]): Set<any> {
+  const entries = arr(research?.log);
+  const out = new Set<any>();
+  for (const item of openItems(plans)) {
+    if (item?.status !== "in_progress" || item?.record_type === "fs_hints") continue;
+    const own = entries.filter((e) => e?.plan_item_id === item?.id);
+    if (own.length > 0 && own.every((e) => e?.outcome === "negative")) {
+      out.add(item?.id);
+    }
+  }
+  return out;
 }
 
 /** The `planned`/`in_progress` items on a plan that is active or status-less. */
@@ -327,10 +363,7 @@ export function subjectUnreached(
   linkedAssertionIds: ReadonlySet<unknown>,
 ): { unlinked: number; subjects: string[] } | null {
   if (!tree) return null;
-  const persons = new Set(arr(tree?.persons).map((p) => p?.id));
-  const subjects = arr(research?.project?.subject_person_ids).filter(
-    (id): id is string => typeof id === "string" && persons.has(id),
-  );
+  const subjects = subjectTreeIds(research, tree);
   if (subjects.length === 0) return null;
   const rejected = new Set(
     arr(research?.rejected_links).filter((r) => subjects.includes(r?.person_id)).map((r) => r?.assertion_id),
@@ -342,6 +375,22 @@ export function subjectUnreached(
     (pe) => countsForLinkedRung(pe) && ids.has(pe?.assertion_id) && subjects.includes(pe?.person_id),
   );
   return reaches ? null : { unlinked, subjects };
+}
+
+/** The project's subjects that are tree persons. */
+export function subjectTreeIds(research: any, tree: any): string[] {
+  const persons = new Set(arr(tree?.persons).map((p) => p?.id));
+  return arr(research?.project?.subject_person_ids).filter(
+    (id): id is string => typeof id === "string" && persons.has(id),
+  );
+}
+
+/** Tree persons by name, for a step the researcher is shown: the name
+ *  `project_context`'s persons row gives when `names` is passed (the surname
+ *  alone for a doubted given name), else the preferred name. */
+function personNames(tree: any, ids: readonly string[], names?: ReadonlyMap<string, string | null>): string {
+  const byId = new Map(arr(tree?.persons).map((p) => [p?.id, p]));
+  return ids.map((id) => (names ? names.get(id) : preferredDisplayName(byId.get(id))) ?? "an unnamed person").join(", ");
 }
 
 /** Tree persons linked to this question's assertions whom nothing ties to a
@@ -808,7 +857,11 @@ export function registeredPairConflictIds(research: any, pair: AttachedBirthPair
  *  matters: told to open a conflict, an orchestrator asked for John's pair to be
  *  registered again while c_002 sat unweighed (thomas-hanrahan-marriage,
  *  2026-11-18 14:12). */
-export function attachedBirthPairsAction(pairs: readonly AttachedBirthPair[], research: any): string {
+export function attachedBirthPairsAction(
+  pairs: readonly AttachedBirthPair[],
+  research: any,
+  name: (personId: string) => string = (id) => id,
+): string {
   const registered = new Set<string>();
   const unregistered: string[] = [];
   for (const pair of pairs) {
@@ -821,15 +874,18 @@ export function attachedBirthPairsAction(pairs: readonly AttachedBirthPair[], re
     parts.push(`weigh ${[...registered].sort().join(", ")} (registered, not yet analysed)`);
   }
   if (unregistered.length > 0) {
-    parts.push(`open a conflict_type 'identity' conflict naming the two records for ${unregistered.join(", ")}`);
+    parts.push(`open a conflict_type 'identity' conflict naming the two records for ${unregistered.map(name).join(", ")}`);
   }
   return parts.join("; ");
 }
 
 /** The pairs as one clause: the identity rung's text and the proof gate's. */
-export function describeAttachedBirthPairs(pairs: readonly AttachedBirthPair[]): string {
+export function describeAttachedBirthPairs(
+  pairs: readonly AttachedBirthPair[],
+  name: (personId: string) => string = (id) => id,
+): string {
   return pairs
-    .map(({ personId, a, b }) => `${personId}'s attached births ${a?.id} ('${a?.place}') and ${b?.id} ('${b?.place}')`)
+    .map(({ personId, a, b }) => `${name(personId)}'s attached births ${a?.id} ('${a?.place}') and ${b?.id} ('${b?.place}')`)
     .join("; ");
 }
 
@@ -862,6 +918,7 @@ export function questionStatus(
   tree: any = null,
   attachedBirthPairs: readonly AttachedBirthPair[] = [],
   owed?: readonly OwedFinding[],
+  names?: ReadonlyMap<string, string | null>,
 ): QuestionStatus {
   const qid = question?.id;
   // Computed only when an owed-finding arm is reached; questionStates passes it.
@@ -927,9 +984,10 @@ export function questionStatus(
     // #4444. First, because research_append refuses every proof summary of this
     // question (any tier but disproved, resolved or not) until a conflict has
     // weighed each pair: a rung below one that names proof-conclusion would loop.
+    const name = (id: string): string => personNames(tree, [id], names);
     nextStep =
-      `conflict-resolution — identity: ${describeAttachedBirthPairs(attachedBirthPairs)} cannot both ` +
-      `be theirs; ${attachedBirthPairsAction(attachedBirthPairs, research)}, blocking ${qid}`;
+      `conflict-resolution — identity: ${describeAttachedBirthPairs(attachedBirthPairs, name)} cannot both ` +
+      `be theirs; ${attachedBirthPairsAction(attachedBirthPairs, research, name)}, blocking ${qid}`;
   } else if (!resolved && unsettledConflictWeighed(research, openConflictIds, plans, itemIds)) {
     // Section E. The summary is the terminal marker: once proof-conclusion has
     // written one with `shortfall: "conflict"`, at the tier the evidence reaches,
@@ -960,9 +1018,9 @@ export function questionStatus(
       ? "extraction (extraction_append for FamilySearch records, record-structurer for any other source)"
       : item
         ? searchStepFor(item)
-        // Unreachable — `hasOpenWork`'s items are a subset of the picker's and
-        // both apply the same upload skip.
-        : "research-exhaustiveness, then proof-conclusion";
+        // Every open item is waiting on an upload or was searched with nothing
+        // found: the conflict's evidence search is over (lead, 2026-11-26).
+        : searchSpentStep(research, plans);
   } else if (openConflictIds.length > 0) {
     nextStep = `conflict-resolution — unresolved ${openConflictIds.join(", ")}`;
   } else if (noneLinked && summaries.length === 0) {
@@ -976,19 +1034,19 @@ export function questionStatus(
     // `conflicts[]` cannot be what routes there — the evidence has to.
     nextStep =
       "conflict-resolution — unregistered disagreement: " +
-      disagreements.map((d) => `${d.personId} ${d.fact} (${d.assertionIds.join(", ")})`).join("; ");
+      disagreements.map((d) => `${personNames(tree, [d.personId], names)}'s ${d.fact} (${d.assertionIds.join(", ")})`).join("; ");
   } else if (parentSets.length > 0) {
     nextStep =
       "hypothesis-tracking — competing parent sets: " +
-      parentSets.map((p) => `${p.personId} (${p.parentIds.join(", ")})`).join("; ");
+      parentSets.map((p) => `${personNames(tree, [p.personId], names)} (${personNames(tree, p.parentIds, names)})`).join("; ");
   } else if (kin.length > 0) {
-    nextStep = `hypothesis-tracking — unlinked kin: ${kin.join(", ")}`;
+    nextStep = `hypothesis-tracking — unlinked kin: ${personNames(tree, kin, names)}`;
   } else if (unreached) {
     // Below the kin rung, so it changes no step that rung sets. Some links but
     // none reaching the subject: the record was linked around them, not to them.
     nextStep =
       `person-evidence — ${unreached.unlinked} of this question's ${assertions.length} assertions ` +
-      `are unlinked and none of its links reaches the project subject (${unreached.subjects.join(", ")})`;
+      `are unlinked and none of its links reaches the project subject (${personNames(tree, unreached.subjects, names)})`;
   } else if (researcherChoice(research, question, plans, itemIds)) {
     // Section B: the "not exhaustive" choice. The search stopped on resources
     // rather than on a finding, so neither searching more nor concluding is
@@ -1016,7 +1074,11 @@ export function questionStatus(
     // the transition now. The completion gate still lets it pass.
     nextStep = "proof-conclusion — resolved with no proof summary";
   } else if (state === "framed") {
-    nextStep = "research-plan";
+    // A project with no localities entry at all has surveyed no place, so the plan
+    // step opens with locality-guide (issue #4791, stop 3). Whether an entry covers
+    // this question's own place is research-plan's to judge, and it hands back.
+    const surveyed = Array.isArray(research?.localities) && research.localities.length > 0;
+    nextStep = surveyed ? "research-plan" : "locality-guide, then research-plan";
   } else if (state === "evidence-gathered") {
     // Not preempted by an uncited positive/partial entry: agents log
     // inconclusive searches as `partial` and link lists as `positive`, and those
@@ -1054,8 +1116,7 @@ export function questionStatus(
     // planned or searching, nothing to extract: the next unexecuted item decides
     // between the routing table's two search destinations, by its repository.
     const item = nextUnexecutedItem(research, plans);
-    if (!item) nextStep = "research-exhaustiveness, then proof-conclusion";
-    else nextStep = searchStepFor(item);
+    nextStep = item ? searchStepFor(item) : searchSpentStep(research, plans);
   }
 
   // Copied verbatim, never re-mapped or re-validated: this tool skips malformed
@@ -1076,15 +1137,17 @@ export function questionStatus(
 
 /** Every question's state, in document order. `tree` is optional: without it
  *  `competingParentSets` is always empty. `attachedBirthPairs` (by question id)
- *  is optional: without it the identity rung never fires. */
+ *  is optional: without it the identity rung never fires. `names` (by person id)
+ *  is the name each step gives a person; without it, the preferred name. */
 export function questionStates(
   research: any,
   tree: any = null,
   attachedBirthPairs?: ReadonlyMap<string, readonly AttachedBirthPair[]>,
+  names?: ReadonlyMap<string, string | null>,
 ): QuestionStatus[] {
   // The owed list is project-wide: compute it once, not once per question.
   const owed = owedFindings(research, tree);
   return arr(research?.questions)
     .filter((q) => typeof q?.id === "string")
-    .map((q) => questionStatus(research, q, tree, attachedBirthPairs?.get(q.id) ?? [], owed));
+    .map((q) => questionStatus(research, q, tree, attachedBirthPairs?.get(q.id) ?? [], owed, names));
 }

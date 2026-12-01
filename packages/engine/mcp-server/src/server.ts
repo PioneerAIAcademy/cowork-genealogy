@@ -12,6 +12,7 @@ import type { Principal } from "./auth/principal.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
+  type CallToolRequest,
   ListResourcesRequestSchema,
   ListToolsRequestSchema,
   ReadResourceRequestSchema,
@@ -108,7 +109,7 @@ import {
 import { projectLinks } from "./utils/project-links.js";
 import { treeEdit, type TreeEditInput } from "./tools/tree-edit.js";
 import { treeCorrect, type TreeCorrectInput } from "./tools/tree-correct.js";
-import { treeForget, type TreeForgetInput } from "./tools/tree-forget.js";
+import { treeForgetTool, type TreeForgetInput } from "./tools/tree-forget.js";
 import {
   researchAppendFromCaller,
   type ResearchAppendInput,
@@ -153,7 +154,7 @@ import { getNameVariants, type GetNameVariantsInput } from "./tools/name-variant
 import { allToolSchemas } from "./tool-schemas.js";
 // Tools that report failure by RETURNING `{ ok: false }` rather than throwing
 // need `isError` set explicitly — the catch arms below cannot see them.
-import { writerToolResult, type OkFalseResult } from "./tool-result.js";
+import { connectorToolResult, markRefusal, thrownToolResult, writerToolResult, type OkFalseResult } from "./tool-result.js";
 import { readBuildInfo } from "./utils/build-info.js";
 import { rejectUnknownArgs } from "./utils/unknown-args.js";
 import { projectGateRefusal } from "./utils/project-gate.js";
@@ -201,7 +202,7 @@ export function createServer(principal: Principal): Server {
   // auto-compaction cycle that makes the agent re-fetch what it already had.
   // Nothing downstream parses the formatting; a human debugging a transcript can
   // pipe it through `jq`. See docs/plan/research-performance-2026-07-27.md §C6.
-  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+  const callTool = async (request: CallToolRequest) => {
     // `rejectUnknownArgs` skips a tool outside `allToolSchemas`, so these two check
     // their own arguments. Every other surface falls through to `Unknown tool`.
     if (view && isProjectViewTool(request.params.name)) {
@@ -217,10 +218,10 @@ export function createServer(principal: Principal): Server {
     // refused here, before any arm, instead of being dropped by the handler.
     const unknownArgs = rejectUnknownArgs(request.params.name, request.params.arguments);
     if (unknownArgs !== null) {
-      return {
-        content: [{ type: "text", text: JSON.stringify({ error: unknownArgs }) }],
+      return markRefusal({
+        content: [{ type: "text" as const, text: JSON.stringify({ error: unknownArgs }) }],
         isError: true
-      };
+      });
     }
 
     // The one project gate (utils/project-gate.ts): every tool but the six that manage projects or sign-in, and tree_gaps, that
@@ -231,10 +232,10 @@ export function createServer(principal: Principal): Server {
       ? await projectGateRefusal(request.params.name, request.params.arguments)
       : null;
     if (noProject !== null) {
-      return {
-        content: [{ type: "text", text: JSON.stringify({ error: noProject }) }],
+      return markRefusal({
+        content: [{ type: "text" as const, text: JSON.stringify({ error: noProject }) }],
         isError: true
-      };
+      });
     }
 
     if (request.params.name === "wikipedia_search") {
@@ -245,11 +246,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "catalog_search") {
@@ -260,11 +257,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "place_search") {
@@ -275,11 +268,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "place_search_all") {
@@ -290,11 +279,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "login") {
@@ -305,11 +290,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "logout") {
@@ -320,11 +301,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "auth_status") {
@@ -335,11 +312,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "collections_search") {
@@ -350,11 +323,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "wiki_search") {
@@ -365,11 +334,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "place_distance") {
@@ -380,11 +345,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "place_population") {
@@ -395,11 +356,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "external_links_search") {
@@ -410,11 +367,7 @@ export function createServer(principal: Principal): Server {
         const result: ExternalLinksSearchResult & OkFalseResult = await externalLinksSearchTool(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "locality_survey") {
@@ -423,11 +376,7 @@ export function createServer(principal: Principal): Server {
         const result = await localitySurveyTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "image_read") {
@@ -441,11 +390,7 @@ export function createServer(principal: Principal): Server {
           ],
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true,
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "volume_bisect") {
@@ -454,11 +399,7 @@ export function createServer(principal: Principal): Server {
         const result = await volumeBisectTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true,
-        };
+        return thrownToolResult(error);
       }
     }
 
@@ -469,11 +410,7 @@ export function createServer(principal: Principal): Server {
         const result: ImageTranscribeToolResponse & OkFalseResult = await imageTranscribeMcpTool(args, principal);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true,
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "record_search") {
@@ -485,14 +422,10 @@ export function createServer(principal: Principal): Server {
         // search result and reports `nilLogRefused`), so this never marks an
         // error; the intersection is the same idiom external_links_search uses
         // above, and it surfaces an `ok: false` correctly if one is ever added.
-        const result: RecordSearchToolResponse & OkFalseResult = await recordSearchTool(args, principal);
+        const result: RecordSearchToolResponse & OkFalseResult = await recordSearchTool(args, principal, { loadCatalog: collectionCatalogLoader(principal) });
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "person_search") {
@@ -503,11 +436,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "same_person") {
@@ -518,11 +447,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "person_record_matches") {
@@ -533,11 +458,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "record_person_matches") {
@@ -548,11 +469,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "person_person_matches") {
@@ -563,11 +480,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "record_record_matches") {
@@ -578,11 +491,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "person_read") {
@@ -593,11 +502,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "person_ancestors") {
@@ -608,11 +513,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "tree_gaps") {
@@ -623,11 +524,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "record_read") {
@@ -638,11 +535,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "fulltext_search") {
@@ -653,11 +546,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "wiki_read") {
@@ -668,11 +557,7 @@ export function createServer(principal: Principal): Server {
           content: [{ type: "text", text: JSON.stringify(result) }]
         };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return {
-          content: [{ type: "text", text: JSON.stringify({ error: message }) }],
-          isError: true
-        };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "wiki_place_page") {
@@ -681,8 +566,7 @@ export function createServer(principal: Principal): Server {
         const result = await wikiPlacePageTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "validate_research_schema") {
@@ -691,8 +575,7 @@ export function createServer(principal: Principal): Server {
         const result = await validateResearchSchema(args);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "source_attachments") {
@@ -701,8 +584,7 @@ export function createServer(principal: Principal): Server {
         const result = await sourceAttachmentsTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "image_search") {
@@ -711,8 +593,7 @@ export function createServer(principal: Principal): Server {
         const result = await imageSearchTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "image_index") {
@@ -721,8 +602,7 @@ export function createServer(principal: Principal): Server {
         const result = await imageIndexTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "person_warnings") {
@@ -731,8 +611,7 @@ export function createServer(principal: Principal): Server {
         const result = await personWarningsTool(args);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "source_screen") {
@@ -741,8 +620,7 @@ export function createServer(principal: Principal): Server {
         const result = await sourceScreenTool(args, principal);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "person_quality") {
@@ -751,8 +629,7 @@ export function createServer(principal: Principal): Server {
         const result = await personQualityTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "merge_warnings") {
@@ -761,8 +638,7 @@ export function createServer(principal: Principal): Server {
         const result = await mergeWarnings(args);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "volume_search") {
@@ -771,8 +647,7 @@ export function createServer(principal: Principal): Server {
         const result = await volumeSearchTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "merge_tree_persons") {
@@ -781,8 +656,7 @@ export function createServer(principal: Principal): Server {
         const result = await mergeTreePersons(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "materialize_facts") {
@@ -791,18 +665,16 @@ export function createServer(principal: Principal): Server {
         const result = await materializeFacts(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "research_log_append") {
       try {
         const args = request.params.arguments as unknown as ResearchLogAppendInput;
-        const result = await researchLogAppend(args);
+        const result = await researchLogAppend(args, { loadCatalog: collectionCatalogLoader(principal) });
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "convert_calendar") {
@@ -811,8 +683,7 @@ export function createServer(principal: Principal): Server {
         const result = convertCalendar(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "census_children_gap") {
@@ -821,8 +692,7 @@ export function createServer(principal: Principal): Server {
         const result = await censusChildrenGapTool(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "timeline_build") {
@@ -831,8 +701,7 @@ export function createServer(principal: Principal): Server {
         const result = await timelineBuild(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "build_external_search_url") {
@@ -841,8 +710,7 @@ export function createServer(principal: Principal): Server {
         const result = await buildExternalSearchUrlTool(args, await projectLinks(principal));
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "tree_edit") {
@@ -851,8 +719,7 @@ export function createServer(principal: Principal): Server {
         const result = await treeEdit(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "tree_correct") {
@@ -861,18 +728,16 @@ export function createServer(principal: Principal): Server {
         const result = await treeCorrect(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "tree_forget") {
       try {
         const args = request.params.arguments as unknown as TreeForgetInput;
-        const result = await treeForget(args);
+        const result = await treeForgetTool(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "extraction_append") {
@@ -883,8 +748,7 @@ export function createServer(principal: Principal): Server {
         const result = await extractionAppend(args, principal);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "research_append") {
@@ -897,8 +761,7 @@ export function createServer(principal: Principal): Server {
         );
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "evaluation_append") {
@@ -907,8 +770,7 @@ export function createServer(principal: Principal): Server {
         const result = await evaluationAppend(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "rank_search_matches") {
@@ -917,8 +779,7 @@ export function createServer(principal: Principal): Server {
         const result = await rankSearchMatches(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "project_context") {
@@ -927,8 +788,7 @@ export function createServer(principal: Principal): Server {
         const result = await projectContext(args, principal);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "tree_query") {
@@ -937,8 +797,7 @@ export function createServer(principal: Principal): Server {
         const result = await treeQuery(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "project_list") {
@@ -946,8 +805,7 @@ export function createServer(principal: Principal): Server {
         const result = await projectList();
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "research_query") {
@@ -956,8 +814,7 @@ export function createServer(principal: Principal): Server {
         const result = await researchQuery(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "project_create") {
@@ -966,8 +823,7 @@ export function createServer(principal: Principal): Server {
         const result = await projectCreate(args, principal);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "sidecar_read") {
@@ -976,8 +832,7 @@ export function createServer(principal: Principal): Server {
         const result = await sidecarRead(args);
         return writerToolResult(result);
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     if (request.params.name === "get_name_variants") {
@@ -986,11 +841,17 @@ export function createServer(principal: Principal): Server {
         const result = await getNameVariants(args);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
-        const message = error instanceof Error ? error.message : "Unknown error";
-        return { content: [{ type: "text", text: JSON.stringify({ error: message }) }], isError: true };
+        return thrownToolResult(error);
       }
     }
     throw new Error(`Unknown tool: ${request.params.name}`);
+  };
+  // A connector caller's refusals and raised routine answers (`RoutineAnswer`) are
+  // ordinary results (`connectorToolResult`): a host
+  // draws `isError` as a red error box in front of the user. Every other surface is as it was.
+  server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    const result = await callTool(request);
+    return connector ? connectorToolResult(result) : result;
   });
   return server;
 }

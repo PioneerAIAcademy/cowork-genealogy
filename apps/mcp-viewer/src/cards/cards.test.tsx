@@ -1,16 +1,17 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { ProjectDocument } from '../contract'
+import { SHOW_VALUES, type ProjectDocument } from '../contract'
 import { leftoverIds } from '../rules/id-check'
 import { cardView } from './kit/view'
-import { CARDS, cardKind } from './registry'
-import { COMPOUND_DOC, FLYNN_DOC, FLYNN_PARENT_CONFLICT, FLYNN_WITH_STATED_CONFLICT, MCANDREW_DOC, status } from './test-views'
+import { CARDS, cardFor, cardKind } from './registry'
+import { SearchCard } from './SearchCard'
+import { COMPOUND_DOC, FLYNN_DOC, FLYNN_PARENT_CONFLICT, FLYNN_WITH_HYPOTHESES, FLYNN_WITH_STATED_CONFLICT, MCANDREW_DOC, RETIRED_SOURCE, status } from './test-views'
 
 afterEach(cleanup)
 
 function drawn(document: ProjectDocument, input: Record<string, unknown>, heightLimit?: number) {
   const view = cardView(document, input)
-  const Card = CARDS[cardKind(input.show, view)]
+  const Card = cardFor(cardKind(input.show, view))
   const { container } = render(<Card view={view} heightLimit={heightLimit} />)
   const text = (container.textContent ?? '').replace(/\s+/g, ' ').trim()
   return {
@@ -116,12 +117,12 @@ describe('the search card', () => {
   it('a logId input picks that search, and offers its results only when it has them', () => {
     const seen: string[] = []
     const view = cardView(COMPOUND_DOC(), { show: 'search', logId: 'log_002' })
-    const { container, rerender } = render(<CARDS.search view={view} onSeeResults={(id) => seen.push(id)} />)
+    const { container, rerender } = render(<SearchCard view={view} onSeeResults={(id) => seen.push(id)} />)
     expect(container.textContent).toContain('This search')
     expect(container.textContent).toContain('It found something.')
     ;(container.querySelector('button') as HTMLButtonElement).click()
     expect(seen).toEqual(['log_002'])
-    rerender(<CARDS.search view={cardView(COMPOUND_DOC(), { logId: 'log_001' })} onSeeResults={() => {}} />)
+    rerender(<SearchCard view={cardView(COMPOUND_DOC(), { logId: 'log_001' })} onSeeResults={() => {}} />)
     expect(container.querySelector('button')).toBeNull()
   })
 
@@ -200,20 +201,132 @@ describe('the link card', () => {
   })
 })
 
+describe('the hypothesis card', () => {
+  const rows = (container: HTMLElement) => [...container.querySelectorAll('.people li')].map((li) => li.textContent)
+
+  it('active, supported and ruled out each read in words; the ruled-out one gives its reason', () => {
+    const card = drawn(FLYNN_WITH_HYPOTHESES(), { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.title).toBe('Sorting out the competing identities')
+    expect(rows(card.container)).toEqual([
+      'Patrick Flynn was the son of Thomas Flynn. (still being tested): Supported by 2 records, contradicted by 1 record.',
+      'Patrick Flynn was the son of Timothy Flynn. (supported so far): Supported by 1 record, contradicted by 0 records.',
+      'Patrick Flynn was the son of Michael Flynn.Michael Flynn died before Patrick was born.Supported by 0 records, contradicted by 1 record.'
+    ])
+    expect(card.text).toContain('Still standing')
+    expect(card.text).toContain('Ruled out')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('counts records, not assertions, and leaves out a superseded or missing assertion', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    // h_002 cites two assertions from one record: "1 record". h_001 also cites a retired one and an unknown id.
+    expect(rows(card.container)[0]).toContain('Supported by 2 records, contradicted by 1 record')
+    expect(rows(card.container)[1]).toContain('Supported by 1 record, contradicted by 0 records')
+    expect(doc.research!.hypotheses![0].supporting_assertion_ids).toContain('a_090')
+    expect(doc.research!.assertions!.find((a) => a.source_id === RETIRED_SOURCE)).toBeTruthy()
+    // Leave h_001 only the retired and the unknown ids: neither is a live record, so none support it.
+    doc.research!.hypotheses![0].supporting_assertion_ids = ['a_090', 'a_999']
+    cleanup()
+    const again = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(rows(again.container)[0]).toContain('Supported by 0 records, contradicted by 1 record')
+  })
+
+  it('groups by status: a stale ruled_out flag on an active hypothesis still draws as standing', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    doc.research!.hypotheses![0].ruled_out = true
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(rows(card.container)[0]).toContain('(still being tested)')
+  })
+
+  it('a hypothesis with no records cited either way says so instead of two zeros', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    Object.assign(doc.research!.hypotheses![1], { supporting_assertion_ids: [], contradicting_assertion_ids: [] })
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(rows(card.container)[1]).toBe('Patrick Flynn was the son of Timothy Flynn. (supported so far): No records cited for or against it yet.')
+    expect(card.text).not.toContain('Supported by 0 records, contradicted by 0 records')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('names three hypotheses per point and counts the rest', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    const standing = doc.research!.hypotheses![0]
+    doc.research!.hypotheses!.push(
+      ...[4, 5, 6].map((n) => ({ ...standing, id: `h_00${n}`, claim: `Claim number ${n}.` }))
+    )
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.text).toContain('2 more in the case file.')
+    expect(card.text).not.toContain('Claim number 6.')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('competing parents with no hypotheses: one flat list, never paired', () => {
+    const doc = FLYNN_DOC()
+    doc.research!.hypotheses = []
+    doc.derived!.questions = [
+      status('q_001', 'critiqued'),
+      status('q_002', 'evidence-gathered', { competingParentSets: [{ personId: 'I1', parentIds: ['I2', 'I3', 'I4'] }] })
+    ]
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.text).toContain('has 3 parents in the tree, and the tree does not say which go together:')
+    expect(rows(card.container)).toHaveLength(3)
+    expect(card.text).not.toContain('No competing identities')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('competing parents with one hypothesis shows both points', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    doc.research!.hypotheses = doc.research!.hypotheses!.slice(0, 1)
+    doc.derived!.questions = [
+      status('q_001', 'critiqued'),
+      status('q_002', 'evidence-gathered', { competingParentSets: [{ personId: 'I1', parentIds: ['I2', 'I3', 'I4'] }] })
+    ]
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.text).toContain('Still standing')
+    expect(card.text).toContain('Competing parents in the tree')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('a question with neither says so in one line', () => {
+    const doc = FLYNN_DOC()
+    doc.research!.hypotheses = []
+    const card = drawn(doc, { show: 'hypothesis', questionId: 'q_002' })
+    expect(card.text).toContain('No competing identities set out for this question yet.')
+    expect(card.text).not.toContain('Still standing')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('names the next step in words', () => {
+    const doc = FLYNN_WITH_HYPOTHESES()
+    doc.derived!.questions = [status('q_001', 'critiqued'), status('q_002', 'evidence-gathered', { nextStep: 'hypothesis-tracking: q_002' })]
+    expect(drawn(doc, { show: 'hypothesis', questionId: 'q_002' }).text).toContain('Weigh the competing sets of parents.')
+  })
+})
+
 describe('the registry', () => {
   it('latest follows the question: concluded shows the conclusion, evidence gathered the link card', () => {
     expect(drawn(MCANDREW_DOC(), { show: 'latest' }).title).toBe('The conclusion')
     expect(drawn(FLYNN_DOC(), { show: 'latest', questionId: 'q_002' }).title).toBe('Linking records to people')
   })
 
-  it('every step has a card, and a stub names the question', () => {
+  it('every built card draws with no id left in it', () => {
     for (const show of Object.keys(CARDS)) {
       const card = drawn(COMPOUND_DOC(), { show })
       expect(card.title).toBeTruthy()
       expect(leftoverIds(card.text)).toEqual([])
       cleanup()
     }
-    expect(drawn(COMPOUND_DOC(), { show: 'hypothesis' }).text).toContain('Where was Elizabeth Mariah Barker')
+  })
+
+  it('a step with no card yet draws what latest draws', () => {
+    const unbuilt = SHOW_VALUES.filter((show) => show !== 'latest' && show !== 'file' && !Object.hasOwn(CARDS, show))
+    expect(unbuilt).toContain('question')
+    for (const show of unbuilt) {
+      const latest = drawn(FLYNN_DOC(), { show: 'latest', questionId: 'q_002' }).title
+      cleanup()
+      expect(drawn(FLYNN_DOC(), { show, questionId: 'q_002' }).title).toBe(latest)
+      cleanup()
+    }
   })
 
   it('a value that is no step, even an inherited name, follows latest', () => {

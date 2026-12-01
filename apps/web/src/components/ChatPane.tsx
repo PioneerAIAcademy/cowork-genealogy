@@ -3,7 +3,7 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import React from 'react'
 import { useResearchDataOptional } from '@genealogy/viewer-ui'
-import { SchemaIdText } from './SchemaIdText'
+import { chatMarkdownComponents } from './chatMarkdownComponents'
 import { DecisionCard } from './DecisionCard'
 import { toolLabel, humanizeToolNames } from './toolLabel'
 import { chipTarget } from './chipTarget'
@@ -286,34 +286,10 @@ export default function ChatPane({
     [research]
   )
   const hasSchemaId = research?.hasId
-  // react-markdown hands a paragraph's children through; only the STRING children are
-  // prose. Non-string children are already-parsed nodes (emphasis, code, links) and
-  // are passed through untouched, so markdown keeps working exactly as before.
+  // The chat bubble's react-markdown overrides live in one shared factory so the test
+  // exercises ChatPane's own overrides, not a copy that can drift from it (#4582).
   const mdComponents = useMemo(
-    () => ({
-      p: ({ children }: { children?: React.ReactNode }): React.JSX.Element => (
-        <p>
-          {React.Children.map(children, (child) =>
-            typeof child === 'string' ? (
-              <SchemaIdText text={child} onOpen={openSchemaId} hasId={hasSchemaId} />
-            ) : (
-              child
-            )
-          )}
-        </p>
-      ),
-      li: ({ children }: { children?: React.ReactNode }): React.JSX.Element => (
-        <li>
-          {React.Children.map(children, (child) =>
-            typeof child === 'string' ? (
-              <SchemaIdText text={child} onOpen={openSchemaId} hasId={hasSchemaId} />
-            ) : (
-              child
-            )
-          )}
-        </li>
-      )
-    }),
+    () => chatMarkdownComponents(openSchemaId, hasSchemaId),
     [openSchemaId, hasSchemaId]
   )
   // Reasoning blocks are hidden by default: the lay user never asked for the
@@ -394,8 +370,7 @@ export default function ChatPane({
   // `queued` flag, which only the tab that sent it knows about.
   const [queuedOnServer, setQueuedOnServer] = useState(false)
   // Step mode: the replies this turn admits, from `turn_done.options`. Empty whenever
-  // the turn made no offer -- and whenever the host answered for the researcher under
-  // "Keep going", because then there is no choice left to put to them.
+  // the turn made no offer.
   const [options, setOptions] = useState<string[]>([])
   const { detached, follow, scrollToBottom } = useStickToBottom(scrollRef)
 
@@ -476,29 +451,11 @@ export default function ChatPane({
     const off = conn.on((msg: WsMessage) => {
       if (msg.type === 'agent_event') applyEvent(msg.event as Record<string, unknown>)
       else if (msg.type === 'user_msg') {
-        if (msg.auto === true) {
-          // The host answered for the researcher under "Keep going", so the same
-          // transition a typed reply makes applies -- and no tab sent this one, so
-          // nothing else will make it. `busy` is the single thing that retires the
-          // offer; the server also leaves `options` off a turn it answered itself,
-          // so the buttons never appear for the researcher to race.
-          setOutcome(null)
-          setOutcomeKind(null)
-          setBusy(true)
-        }
         // Replayed transcript on (re)connect — the server only sends user_msg
-        // during history replay; live input is added locally in send(). The one
-        // LIVE user_msg is the host's own reply (`auto`), which no tab sent and so
-        // has no local bubble: it must be drawn here, or a run of step turns shows
-        // the agent answering messages nobody can see.
+        // during history replay; live input is added locally in send().
         setMessages((prev) => [
           ...prev,
-          {
-            role: 'user',
-            text: stripOpeningTurn(String(msg.text ?? '')),
-            tools: [],
-            auto: msg.auto === true
-          }
+          { role: 'user', text: stripOpeningTurn(String(msg.text ?? '')), tools: [] }
         ])
       } else if (msg.type === 'status' && msg.state === 'chat_ready') {
         setReady(true)
@@ -656,13 +613,8 @@ export default function ChatPane({
           {messages.map((m, i) => (
             <div
               key={i}
-              className={`${m.role === 'user' ? 'msgUser' : 'msgAssistant'}${m.auto ? ' msgAuto' : ''}`}
+              className={m.role === 'user' ? 'msgUser' : 'msgAssistant'}
             >
-              {/* The host answered for the researcher under "Keep going". It keeps the
-                  user bubble -- it is their message and their run -- but a reader
-                  scrolling back must be able to tell what they chose from what the run
-                  sent on their behalf, and the bubble alone cannot say. */}
-              {m.auto && <div className="msgAutoNote">sent automatically</div>}
               {/* Chips render WHERE THEY ARRIVED, not all above the prose. `blocks`
                   carries arrival order; without it a turn stacks every chip above
                   every paragraph -- 36 in one stretch of the captured session. Older

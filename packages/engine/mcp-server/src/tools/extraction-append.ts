@@ -47,6 +47,7 @@ import {
   type ExtractResult,
 } from "../utils/record-extract.js";
 import { readProjectJson } from "../utils/project-io.js";
+import { preferredDisplayName } from "../utils/name-helpers.js";
 import {
   listStagedEnvelopes,
   checkStagedResults,
@@ -54,6 +55,8 @@ import {
   locateStagedRef,
   readResultsEnvelope,
   readStagedResults,
+  sidecarHitIds,
+  personaGroups,
   resolveStagedRef,
   splitHitRef,
   STAGING_SUBDIR,
@@ -62,7 +65,7 @@ import {
 } from "../utils/results-staging.js";
 import { deedFormulaErrors } from "../utils/deed-formula.js";
 import { recordImageReadCap } from "../utils/image-store.js";
-import { waitingPages, pageKey } from "../utils/waiting-pages.js";
+import { waitingPages, pageKey, sourceTitle } from "../utils/waiting-pages.js";
 import { extractImageArk } from "./record-read.js";
 import { RECORD_TOKEN, arkToBareId } from "../utils/ark.js";
 import { selectSubjectPersona } from "../utils/record-persona-select.js";
@@ -74,7 +77,8 @@ import type { RecordReadInput, RecordReadResult } from "../types/record-read.js"
 import { researchLogAppend, type ResearchLogAppendOp } from "./research-log-append.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
 import { describeFetchError, isFetchTimeout } from "../utils/http.js";
-import { sourceIdsForRecordIds, activePlanItems, canonicalFactKey } from "./research-append.js";
+import { activePlanItems, canonicalFactKey } from "./research-append.js";
+import { citingSources, projectSourcesForRecord, reusableLogEntry, sourceIdsForRecordIds } from "../utils/in-project.js";
 import { findAnchor, collectSourceRefs, ATTACHMENT_LINK_RATIONALE } from "../utils/tree-person.js";
 import { isRejectedPair } from "../utils/rejected-links.js";
 import { isLiveAssertion, RETRACTED } from "../utils/assertion-liveness.js";
@@ -303,62 +307,6 @@ function srcIdOf(result: ResearchAppendResult): string | undefined {
 }
 
 /**
- * The log entry this record already has, which extraction cites instead of
- * logging a second one. Two kinds, the first found wins:
- *
- * - `hint`: the entry an accepted FamilySearch hint left. That is the LATEST
- *   `person_record_matches` verdict naming the record's ark, when it is
- *   positive and no assertion cites it yet; a later negative verdict rejects
- *   the hint. `search-hints` logs it with no sidecar, because the hint stages
- *   nothing, so the record is still read live and only the entry is reused.
- *   Without that the hint's own entry stays unreferenced and the router sends
- *   the record back to extraction on every pass.
- * - `read`: the latest uncited `record_read` of this record whose sidecar still
- *   holds it. The read is reused rather than repeated. A census row is reused
- *   only when it carries `indexFields`, the per-persona index data an older
- *   read did not stage. Any doubt about the sidecar falls back to a live read.
- */
-async function reusableLogEntry(
-  projectPath: string,
-  research: any,
-  bareId: string,
-  citedLogIds: ReadonlySet<unknown>,
-): Promise<{ logId: string; resultsRef: string | null; kind: "hint" | "read" } | undefined> {
-  const log: any[] = Array.isArray(research.log) ? research.log : [];
-  const verdicts = log.filter(
-    (e) =>
-      e?.tool === "person_record_matches" &&
-      typeof e?.query?.recordId === "string" &&
-      arkToBareId(e.query.recordId) === bareId,
-  );
-  const latest = verdicts[verdicts.length - 1];
-  if (latest?.outcome === "positive" && !citedLogIds.has(latest.id) && typeof latest.id === "string") {
-    return { logId: latest.id, resultsRef: null, kind: "hint" };
-  }
-  const reads = log.filter(
-    (e) =>
-      e?.tool === "record_read" &&
-      typeof e?.id === "string" &&
-      typeof e?.results_ref === "string" &&
-      typeof e?.query?.recordId === "string" &&
-      arkToBareId(e.query.recordId) === bareId &&
-      !citedLogIds.has(e.id),
-  );
-  for (const e of reads.reverse()) {
-    try {
-      const rows = await readStagedResults(projectPath, e.results_ref);
-      const row: any = rows.find((r: any) => typeof r?.recordId === "string" && arkToBareId(r.recordId) === bareId);
-      if (!row?.gedcomx) continue;
-      if (detectRecordType(row.gedcomx) === "census" && !row.indexFields) continue;
-      return { logId: e.id, resultsRef: e.results_ref, kind: "read" };
-    } catch {
-      continue;
-    }
-  }
-  return undefined;
-}
-
-/**
  * A question claims a record extracted before it existed (lead, 2026-10-20):
  * the ids are appended to every assertion of that record that lacks one, and
  * never removed. The update arm validates the merged entry, so an assertion
@@ -429,21 +377,13 @@ async function completePlanItems(
     return undefined;
   }
   const log: any[] = Array.isArray(research.log) ? research.log : [];
-  const extracted = [...bareIds].filter((b) => sourceIdsForRecordIds(research, widen(b)).size > 0);
+  const extracted = [...bareIds].filter((b) => projectSourcesForRecord(research, groups, b).size > 0);
   if (extracted.length === 0) return undefined;
   const sidecarCache = new Map<string, Set<string>>();
   const listed = async (ref: string, tool: string): Promise<Set<string>> => {
     let ids = sidecarCache.get(ref);
     if (!ids) {
-      ids = new Set<string>();
-      const key = tool === "fulltext_search" ? "id" : "recordId";
-      try {
-        for (const r of (await readStagedResults(projectPath, ref)) as any[]) {
-          if (typeof r?.[key] === "string") ids.add(arkToBareId(r[key]));
-        }
-      } catch {
-        // An unreadable sidecar lists nothing; the item stays as it is.
-      }
+      ids = await sidecarHitIds(projectPath, ref, tool);
       sidecarCache.set(ref, ids);
     }
     return ids;
@@ -480,39 +420,6 @@ async function completePlanItems(
   }
   if (completed.length === 0 && errors.length === 0) return undefined;
   return errors.length > 0 ? { completed, errors } : { completed };
-}
-
-/**
- * Bare record id -> every persona ARK (bare) of the `record_read` sidecar that
- * lists it, itself included. A record is extracted under the ARK of the persona
- * that requested it, so the father in a baptism and the child name the same
- * record by two ids; widening by the sidecar's `persons[].ark` makes them one.
- * An unreadable sidecar adds nothing.
- */
-async function personaGroups(projectPath: string, research: any): Promise<Map<string, Set<string>>> {
-  const groups = new Map<string, Set<string>>();
-  const log: any[] = Array.isArray(research?.log) ? research.log : [];
-  for (const e of log) {
-    if (e?.tool !== "record_read" || typeof e?.results_ref !== "string") continue;
-    let rows: any[];
-    try {
-      rows = (await readStagedResults(projectPath, e.results_ref)) as any[];
-    } catch {
-      continue;
-    }
-    for (const row of rows) {
-      const ids = new Set<string>();
-      if (typeof row?.recordId === "string") ids.add(arkToBareId(row.recordId));
-      for (const person of Array.isArray(row?.gedcomx?.persons) ? row.gedcomx.persons : []) {
-        if (typeof person?.ark === "string") ids.add(arkToBareId(person.ark));
-      }
-      if (ids.size < 2) continue;
-      const merged = new Set<string>(ids);
-      for (const id of ids) for (const x of groups.get(id) ?? []) merged.add(x);
-      for (const id of merged) groups.set(id, merged);
-    }
-  }
-  return groups;
 }
 
 /**
@@ -691,6 +598,8 @@ async function personIdMode(
   const relationshipOnly = [...viaRelationship.keys()].filter((b) => !sourceIdByBare.has(b));
   const skippedNote =
     skipped > 0 ? ` ${skipped} attached source${skipped === 1 ? " is" : "s are"} not indexed records; not extracted.` : "";
+  const treePersons = new Map((Array.isArray(tree?.persons) ? tree.persons : []).map((p: any) => [p?.id, p]));
+  const nameOf = (id: string): string => preferredDisplayName(treePersons.get(id)) ?? "an unnamed person";
   if (sourceIdByBare.size === 0 && relationshipOnly.length === 0) {
     return {
       ok: true,
@@ -698,7 +607,7 @@ async function personIdMode(
       extracted: 0,
       linked: 0,
       skipped,
-      summary: `${person.id}: no attached indexed record exists on the person or the person's relationships, so nothing was extracted or linked.${skippedNote}`,
+      summary: `${nameOf(person.id)}: no attached indexed record exists on the person or the person's relationships, so nothing was extracted or linked.${skippedNote}`,
     };
   }
 
@@ -896,13 +805,13 @@ async function personIdMode(
   const extracted = extraction.records.filter((o) => o.status === "extracted").length;
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const parts = [
-    `${person.id}: ${plural(sourceIdByBare.size, "attached indexed record", "attached indexed records")}` +
+    `${nameOf(person.id)}: ${plural(sourceIdByBare.size, "attached indexed record", "attached indexed records")}` +
       (relationshipOnly.length > 0 ? ` and ${relationshipOnly.length} more on the person's relationships` : ""),
     `${extracted} extracted`,
     `${plural(linked, "assertion", "assertions")} linked as unverified attachments`,
   ];
   const others = Object.entries(linkedPersons);
-  if (others.length > 0) parts.push(`of them ${others.map(([id, n]) => `${n} to ${id}`).join(", ")}`);
+  if (others.length > 0) parts.push(`of them ${others.map(([id, n]) => `${n} to ${nameOf(id)}`).join(", ")}`);
   if (alreadyLinked > 0) parts.push(`${plural(alreadyLinked, "persona", "personas")} left as linked already`);
   if (unlinkable > 0) parts.push(`${plural(unlinkable, "record", "records")} extracted but not linked (no persona to link)`);
   if (ambiguous > 0) parts.push(`${plural(ambiguous, "persona", "personas")} not linked, because their claims conflict`);
@@ -920,7 +829,7 @@ async function personIdMode(
     parts.push(
       `${plural(passing.length, "record", "records")} could not be read (${passing.join(", ")}), so nothing from ` +
         `${them(passing.length)} extracted or linked: call extraction_append again with ` +
-        `personId '${person.id}' to retry ${passing.length === 1 ? "it" : "them"}; what this call wrote is not written twice`,
+        `the same personId to retry ${passing.length === 1 ? "it" : "them"}; what this call wrote is not written twice`,
     );
   }
   if (lasting.length > 0) {
@@ -1021,11 +930,7 @@ async function recordIdsMode(
         continue;
       }
     }
-    let existing = sourceIdsForRecordIds(research, widen(bare));
-    if (existing.size > 0 && sourceIdsForRecordIds(research, new Set([bare])).size === 0) {
-      const pending = await reusableLogEntry(input.projectPath, research, bare, citedLogIds);
-      if (pending) existing = new Set();
-    }
+    const existing = await citingSources(input.projectPath, research, bare, widen(bare), citedLogIds);
     if (existing.size > 0) {
       const srcId = [...existing][0];
       o.status = "already_extracted";
@@ -1635,7 +1540,7 @@ async function attachWaitingPagesMode(
 
   const titles = kept.map((id) => {
     const source = sourceById.get(id);
-    return typeof source?.citation_detail?.what === "string" ? source.citation_detail.what : id;
+    return sourceTitle(source) ?? id;
   });
   const lead =
     kept.length > 0

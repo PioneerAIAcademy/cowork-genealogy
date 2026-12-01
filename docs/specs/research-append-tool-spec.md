@@ -284,7 +284,7 @@ a batch, its `results[i]` carries `op: "update"`.
 `validation.warnings` carries non-blocking advisories: `standard_place` that
 could not be resolved (§3.6), tree-heal notes, an already-`exhaustive_declared`
 no-op, and the write-boundary advisories of §5.1–§5.7 (sources without
-assertions, tree-encoding completion, a corrected assertion with no linked fact,
+assertions, owed findings at completion, a corrected assertion with no linked fact,
 a transcription without a page, unsourced timeline events, a namesake row over
 untied links, a narrative over its vehicle's word budget).
 
@@ -319,9 +319,35 @@ research_append({
   ],
 })
 // → { ok: true, results: [{ section, op, entryId }, ...], sourceDescriptionId?,
-//     resolvedPlaces?, filesWritten, validation }
+//     resolvedPlaces?, closingSentence?, next?, filesWritten, validation }
 // on failure: { ok: false, errors: ["ops[<i>]: <msg>"], opsReceived: N } — nothing written
 ```
+
+**Closing the project (`utils/completion-close.ts`).** A call that moves
+`project.status` to `completed` returns `closingSentence`, the sentence that ends
+the researcher's part of proof-conclusion's reply ("This research is finished. If
+you'd like a second opinion on it, just ask.", with "finished for now" when a
+question's `search_stop.not_reached` names a source), and a `next` saying where
+it goes. A call that resolves the last open question and leaves the project
+`active` returns a `next` naming the completing call, unless the delegation
+passed `newQuestion: yes`. No other call gets it: every agent stamps
+`project.updated`, and only proof-conclusion may complete a project. Both forms of the call carry them. On Haiku 5.5
+proof-conclusion left out the sentence or left the project `active` in 6 of 78
+baseline runs; with these, 0 of 78 in the next full run and 2 of 40 over ten
+runs of four tests. The tool hands over that sentence only:
+three larger hand-overs (the reply's ending as a template, built from a
+paragraph the agent sent, and the whole reply) were measured and removed,
+because the agent then dropped the `---` line it otherwise writes itself
+(kept in 44 of 51 baseline runs, and in 43 of 78, 17 of 31 and 21 of 29).
+
+The completing call's `next` carries two more things. It names the three words
+kept out of the researcher's part (proof, GPS, exhaustive): `exhaustive` reached
+it in 6 of 60 completing runs of `ut_proof_conclusion_rt4` and `_d7g`, and in 0
+of 20 with the sentence. And when a current proof summary is `probable`,
+`possible` or `not_proved` with a `shortfall` other than `conflict`, it opens
+with the caller line to write, `What would advance the tier: <record>, a search
+research-plan would plan.` Without it `_rt4` named research-plan in 0 of 10
+runs; asked for at the end of `next`, 6 of 10; leading it, 15 of 20.
 
 Semantics — heterogeneous ops chosen over a homogeneous `entries` array because the
 skills' natural unit of work (one record / household / plan) spans multiple sections,
@@ -435,7 +461,8 @@ The **persisted shape is byte-identical** to the single-op form; `ops` changes o
 the number of write calls (the reason batching is low-risk). One exception, added
 with the plan rules in §5: a `plans` append is **not** legal on its own, because
 its plan must end the call carrying an item, so for that one section the batch
-form is the shape rather than a convenience.
+form, or the plan form that converts into it (§3.3.1), is the shape rather than a
+convenience.
 
 **Stringified-argument tolerance.** The model occasionally serializes a large or
 deeply nested argument as a JSON **string** rather than inline JSON — the ~25 KB
@@ -456,6 +483,54 @@ driving the model into a slow one-op-per-call fallback (the root cause of the
 `record-extraction` eval wall-clock timeouts, 2026-06-30). `tree_edit` applies the
 same tolerance to its `ops` and single-op nested objects (and to
 `sourceDescription` here).
+
+### 3.3.1 Flat ops and the plan form — two inputs that convert into the batch
+
+Haiku 5.5 miscounts closing brackets in a long `ops` batch whose payload sits one
+level down in `entry`/`fields`, and in one that repeats `section`/`op`/`planId` on
+every item. Claude Code streams tool input unchecked (`eager_input_streaming`), so
+the malformed call is refused before the tool sees it and the agent rewrites it
+whole. Two input forms remove those shapes. Both convert into the
+canonical batch before anything reads the call (`src/tools/research-append-forms.ts`),
+so validation, the all-or-nothing write and every refusal are the batch's.
+
+- **Flat op.** Any key on an op other than `section`, `op`, `entry`, `entryId`,
+  `fields`, `edits`, `guideSection`, `surveyRef` and `planId` is payload: it moves
+  under `entry` on an `append` and under `fields` on an `update`. The call's own
+  arguments (`projectPath`, `resolveStandardPlace`, `sourceDescription`) are never
+  payload: sent on an op they stay there, unread, as before. The call's `verdict`
+  argument is not among them, because `verdict` is also a required field of
+  `hit_verdicts` and `evaluations` entries, so on an op it is payload. An op carrying
+  payload both ways is refused (`ops[i]: carries both …`), writing nothing.
+  Measured over 503 committed run logs (31,384 batch ops), 41 ops carried keys
+  beside their wrapper: 24 `resolveStandardPlace` (excluded above), 13
+  `superseded_by` on calls refused for other reasons, and 4 stray note keys. So the
+  refusal changes the outcome of at most those 4. An op
+  with no payload keys, or whose `op` is neither value, is left for the batch's
+  own checks. No research.json entry has a top-level field with one of those nine
+  names, so no payload key is ever read as an op key. Wrapped ops are unchanged,
+  and a batch may mix both.
+- **Plan form.** `plan` (the plans entry) and `planItems` (its items, in sequence
+  order) in place of `ops` or `section`, never beside them. It becomes the
+  `plans` append followed by one `plan_items` append per item. Each item's
+  `planId` is the id the plan is about to get, `nextResearchId(research.plans, "pl_")`,
+  read under the project lock, so the caller never predicts it. `fallback_for`
+  still names the primary's predicted `pli_` id. A refusal is re-addressed: an
+  `ops[0]` prefix reads `plan`, `ops[k]` reads `planItems[k-1]`, and `opsReceived`
+  is dropped. A whole-document error keeps its document path
+  (`plans[N]/items[k]`), whose `k` is the item's `planItems` index.
+
+The same conversion is mirrored in three other readers of the call:
+- the plugin hook (`guard_project_files.py`, `_ops`), whose ownership gates read
+  `entry`/`fields`;
+- the eval harness (`eval/harness/harness/research_append_ops.py`), which the
+  validators, the guardrail checks (`skill_invocation.py`) and the replay
+  (`replay.py`) all read through;
+- the beta worker's write record (`apps/server/proto/worker/writer_record.py`),
+  which records a plan-form write as `plans,plan_items`.
+
+A flat payload sent both ways is merged in the hook and the harness rather than
+refused, so a gate sees every field the call carries.
 
 ### 3.4 Composite persist (`sourceDescription`) — D1
 
@@ -504,6 +579,16 @@ record-extraction consolidation; see
   by an analysis write (one carrying `independence_analysis`) that does not send it and by any write that leaves the
   conflict settled, so a stale declaration cannot end the research on evidence that
   has moved. A write carrying neither leaves it as it was.
+- **`search_stop.log_entry_ids` stamp (questions).** A question write that sets
+  `search_stop` with a non-null `stopped_because` gets `log_entry_ids` filled with every entry the question owns
+  (`questionOwnedLogEntries`: the entries on every plan's items, superseded plans
+  included, and each upload closing one of their hand-offs), in log order, followed
+  by any other entry the caller cited, such as an ad-hoc search logged with no plan
+  item. Another question's entries are never added. A write that does not set
+  `search_stop`, or clears it (`stopped_because: null`), leaves the list as sent. The caller's list only ever grows: a
+  research-exhaustiveness decline in `ut_research_exhaustiveness_001` listed only the
+  active plan's entries in 4 of 5 runs (`make eval-health`, 2026-11-26), though the
+  agent body asks for every plan's.
 - **Scope: `S` entry only.** The composite's tree write is
   limited to the source-description `S` entry — `research_append` **owns S-entry
   creation** but never writes names or relationships into `tree.gedcomx.json`,
@@ -1345,6 +1430,7 @@ audit's recommendation #5):
 | `proof_summaries` append/update, tier above `not_proved` | **lead ruling 10 (2026-11-05):** rejected when it cites (top level or a claim) an assertion in a dispute group — a disputed index assertion or a reading disputing one — unless the narrative or a claim's `claim`/`finding` text **names every reading**. Literal form: each reading's `value`, with `[?]` removed, whitespace collapsed and case folded, matches `(?<![\p{L}\p{N}])<reading>(?![\p{L}\p{N}])` (flag `u`) in the same-normalized text; a shorter reading counts only where it is not inside a longer reading that contains it ("Harriet" inside "Harriet Ann"). A paraphrase ("the page gives a different name") does not satisfy it — the accepted direction. A proof that cites the researcher's own reading (a disputing assertion under a `user_provided` entry) is settled and not checked; one that cites the index value or the page's `[?]` reading in that group is still checked. Runs on every write of the summary, not only one that touches the narrative, so a summary written before the page was read is refused on its next edit. A `confident` link or a conflict preference written before the page was read is left as written: those rules run on write only, and this gate is what catches a conclusion leaning on one. The refusal names both exits: write both readings in, or stop citing the value | lead ruling 10, 2026-11-05 |
 | `person_evidence` append, or update that moves a live link onto a new pair or revives a retired one | rejected when `rejected_links` names that exact `(assertion_id, person_id)` pair. The refusal quotes the researcher's `reason` when one was given. Exact pair only: rejecting "this record is not Mary" says nothing about her sister or about another record for Mary. An edit to a link that already exists (a rationale, a lower tier, a supersede) is not refused | `rejectedLinkInvariants`; `research-schema-spec.md` §5.14 |
 | `person_evidence` append, or update that moves a live link onto a new pair, revives a retired one, or raises a `speculative` link, at `probable` or `confident` | **rejected when the person is a `blankAddedPerson`**: added during this research (not a FamilySearch id, not in `starting-tree.gedcomx.json`, holding no attachment link) and carrying no source ref on its node, names, facts or any relationship it is in, with no namesake (a `namesakes` row, or a same-named relative in the tree): the namesake cap decides that person's links, and a speculative link must not let a record land on it first. `tree_edit add_person` makes such a person, so nothing records which record it came from, and the link would vouch for it anyway. A stub the researcher stated carries its source on the relationship and is not blank. The refusal names the order that keeps `same_person` ahead of the write: a `speculative` link with its score, then the `materialize_facts` call that writes the persona onto the person (with the linked assertion's `recordId` and `recordRole`, and for a two-party assertion the named-party form as well), then raising the link. `materialize_facts` writes onto a blank added person once any live link ties the record to it (`tree-materialization-spec.md`, the link rule); with no link at all the write would make the person read as minted from the record, and the link after it would need no score. Silent at `speculative`, which asserts no identity; with no starting-tree baseline, which cannot tell an imported person from an added one; for an attachment link; for a retired link; and for negative evidence (`record_role` or `record_basis` `absent`, an assertion written before the `record_basis` rename included), since no persona can be materialized from an absence. Reads the live tree | Measured 2026-11-04 over the committed e2e final documents: 1,121 of June and July's 6,113 links pointed at a person with no ref on any name or fact, and 8 of the 5,061 since August (3 persons: 2 record-derived stubs, 1 negative-evidence link, now exempt). `refLessAddedPersonInvariants`, `blankAddedPerson` |
+| `person_evidence` append, re-point, revival, or update that raises the tier, of a one-party assertion | rejected when every record the linked person's source refs reach is the assertion's record (compared as one record whatever ARK spelling each assertion carries) and the person was not imported, and the record's live `name` assertions for that persona (its `record_persona_id` when the assertion carries one, else its role), not absent, give exactly one name and it is one the person carries (a structured value on the parts it holds, else the `value` against the name with or without its prefix and suffix), unless the tier is `probable`. A role the record gives more than one name (a census `child`) is not judged, since which person the stub is cannot be read from it. An append, re-point or revival is refused at `speculative` or `confident`; a raise only at `confident`; an in-place update that lowers the tier (same pair, still live) is never judged, while a re-point or revival is judged as a new link. The record names this person, so the stub's own facts are `probable`: not `speculative` (doubt about whether the stub is someone already in the tree belongs in the rationale) and not `confident` (no second record yet; once one is linked and materialized onto the person, `mintedFromThisRecord` is false and the cap lifts). Silent with no starting-tree baseline, which cannot tell a pre-existing person whose other refs no research source cites from one minted here; for a person with a namesake (a `namesakes` row or a derived pair), whose links the namesake cap lowers on purpose; for a link declaring `core_identifier_conflict`, accepted only at `speculative`; for an attachment link; for negative evidence; and for a two-party assertion | `mintedStubTierInvariants`. Measured at 6cf1d8560 by `npx tsx dev/replay-minted-stub-tier.ts` over every live link in 258 committed e2e final states: refuses 302 of 13,037, 286 `confident` (every one in a run from July to September, already against person-evidence's "do not use confident for a brand-new stub") and 16 `speculative` (11 stubs of one 2026-11-18 thomas-hanrahan-marriage run, 4 of a 2026-07-21 wilkins-marriage stub kept apart pending a conflict, 1 of a 2026-09-16 marina-lopez-parents stub minted from a mis-indexed persona). Over 176 committed unit runs that wrote links (1,712 links, 684 of them in scenarios with the baseline the rule needs) it refuses 2, both `ut_person_evidence_014`'s committed `speculative` link of the will's James Flynn, judged against the baseline `flynn-stub-needed` gained with this rule |
 | `rejected_links` append | **`researcher_words` is a non-empty string**: the researcher's own message saying the pair is not a match, verbatim. Only the researcher rejects a pair (lead, 2026-10-20), and the engine cannot see who spoke, so the quoted words make a rejection written on a hedge, or in a turn the researcher never spoke in, visible. Required here and optional in the JSON Schema, so a row written before the field existed still validates. **The same write undoes the link**: every live `person_evidence` entry on that exact pair gets `superseded_by: "<rj_ id>"`, and every fact on that tree person carrying the pair's `assertion_id` is removed, unless the fact's `sources[]` also carries a `ref` other than the `gedcomx_source_description_id` of the assertion's research source. Another ref means another record (`materialize_facts` stamps `assertion_id` only when it mints a fact and adds a ref when it corroborates one), so that fact is kept and named in the response. A fact with no `assertion_id` is never removed, and names and relationships carry none, so the response names the person and says they may still carry names or relationships from that record. Nothing changes when the pair has no live link. All-or-nothing with the rest of the call. **`rejected_links` update** may set only `reason`: re-pointing a rejection would move it onto a linked pair without retiring the link, and `researcher_words` is a record | Lead ruling 2026-10-20; `retireRejectedLinks`; `research-schema-spec.md` §5.14 |
 | `person_evidence` link a call asserts at `probable`/`confident` (an append, a re-point, an un-supersede or a raise) to a person with a `namesakes` row | **A recorded namesake caps the link at `speculative` unless something in its source ties it to the person.** One check, `namesakeCallCheck` over `assertedNamesakeVerdicts`, runs once on the call's end state, after the ops and §3.1's fact rewrite and before whole-document validation, so a row, an assertion and a tie may come in any op order. It judges only the links the call asserts: live at `probable`/`confident` after the call with an (`assertion_id`, `person_id`) pairing that was not before, or with a confidence above the strongest live link of that pairing before the call. A standing link, even one from before the row, is not re-judged, and a link from an absent-basis assertion is never judged and never ties. So a call that retires the only tie of a standing link is not refused: the link then stands untied, §5.6 lists it whenever a row of its person is written, and `materialize_facts` copies nothing through it (tree-materialization-spec §4.3). No committed document records a row, so no committed run shows it; the first runs that write rows measure it. Tree writes are judged as well: a record cited onto a row holder's fact or name through `tree_edit` or `tree_correct` must tie (`tree-edit-tool-spec.md` §4.5). In `namesakeVerdicts` the link's source R is its assertion's `source_id`; tie (a) reads R's document instead when every live assertion of R carries `record_document_id` (§3.5), so a party of another document of the source does not tie the link, and the refusal names the document. Tie (b)'s same-source skip, the co-resident exclusion, the created-from-this-source rule and the verdict's `source` stay on the `source_id`, so a split adds no voucher. And a party is the bare record id with the party `recordPartyKeyer` reads across that record (the persona id, else the role, read as the core identifier row reads it), so personas a source keeps on separate record ids stay apart. The link speaks for its own party, unless its assertion names a second person (`isTwoParty`) and no one-party assertion of that party on R is linked to the person; then it speaks for the parties of R whose one-party assertions are linked to the person at any confidence, possibly none. Either tie allows it. **(a)** Another live `probable`/`confident` link from R, by a party it does not speak for, to the person's spouse, parent or child in the tree (`gatherRelatives`) who has a given name of their own (`givenNameProblem`: not a placeholder, and not one that only repeats the given name of their own spouse, the way an unnamed wife is recorded: {prefix "Mrs.", given "James"}, "Wife of James" or "Mrs. J." for the wife of James) and was not made from R alone (`mintedFromThisSource`: every research source that relative's refs reach cites R's `S` entry; never a FamilySearch or starting-tree person), and whom the record does not give another relation (the role check): it fails when a party the link speaks for heads the household (role `head`, `head_of_household` or `self`; a numbered head is not read) and the co-party's role (`wife`, `husband`, `spouse`, `son`, `daughter`, `child`, `father`, `mother` or `parent`, any `_<n>` suffix dropped) names another relation, or when a relationship statement on R between the two, whose type and value agree, does; or, R stating nothing between them, when the two parties' roles do, read as circular corroboration reads them (`coPartyRelation`, either way round: a `father` beside a `mother`, or a `father_of_<x>` beside a `mother_of_<x>`, is her spouse, a `father_of_<x>` the parent of the `<x>`, so the `<x>` his child; a co-party assertion naming a second person and linked to the person it names is read by the role it names, `related_person_role`; chesworthrm, 2026-10-29). Only roles of the principal's own family are read (the principal, a spouse or head, and a parent of the principal: a grandparent such as `paternal_grandfather` or `father_of_father` reads wrongly there), only from the person's own one-party assertions on R (a link naming the person shows no role of theirs), and a numbered head is not. A two-party co-party assertion linked to the party it names is not checked. **(b)** An occupation, or a street address (a residence or census value that is no date, differs from its place and carries a house number: `#12`, `house 12`, `no. 12`, a number before a street name, past a direction letter or as an ordinal street, or after a street word as in `Hauptstraße 12`; a number from 1000 to 2200 before a name with no street word is a year, and a number after a division word, as in `District No. 7`, `Ward 12` or `Route 2`, is the division's), on R for a party the link speaks for (its own, if none), equal case-folded to the same field on the own assertion of another source's link to the person that was live at `probable` or better both before and after the call: a link cannot vouch in the call that writes it. The voucher must itself be allowed (grounding: the allowed set grows from the links tie (a) holds, through allowed vouchers, until nothing changes), and neither record may list a second party with the same first given name and surname, which the match could not tell apart (the co-resident exclusion). Grounding, the co-resident exclusion and the role check are the lead's items 6 and 7, ruled 2026-10-18. **The age exemption** (Dallan, 2026-11-05; chesworthrm and Dallan, 2026-11-06): a row does not cap a link whose record is dated less than 12 years (`NAMESAKE_MINOR_AGE`) after the row's `birth_year` (§5.6, the stamp) when the record makes the link's persona an adult: its role, any `_<n>` suffix dropped, is `head`, `head_of_household` or `self` (`HOUSEHOLD_HEADS`; `principal` alone is not one), or it holds an `office` on the record. The record's date is its latest dated event or office, any party (`pairRecordFacts`' `dated`), never a birth, christening or baptism, never the source's `when_created` and never a year read from a value. Each of those could make the namesake look younger than at the record: a household lists its members' births, so a younger brother's would date a census his elder brother heads. A row with no `birth_year`, or a record with no dated event, lifts nothing. A link no row caps is judged as a person with no row is (§5.9): with a namesake in the tree, by the pair tests and ties (a) and (b); with none, it stands on the exemption, one `{ kind: "age", row, age, marker }` tie per lifted row. A link that stands only on the exemption or the pair tests vouches for nothing (grounding). The partner check (§5.9) judges by ties (a) and (b) alone, so a partner's row the record would lift does not take the person's tie. A research-added row holder with no source ref, whose links the blank person gate leaves to the cap (row above), can so take a `probable` link that gate would refuse without the row, as a pair member's link the pair tests allow already can. Findings come before any whole-document validation error, op-indexed to the last op that wrote each link; the call writes nothing and appends the `person_evidence` worked example. Each opens `confidence '<c>' is not available on link '<pe>' to '<P>': namesake(s) of '<P>' are recorded (<ns_id>: <name>, <place>, <time_period>), and nothing in source '<src>' ties assertion '<a>' to '<P>'.` (a row from the same call reads `added in this call: …`), naming only the rows that still cap the link (a link only a namesake in the tree still caps gets §5.9's refusal), gives a clause for each tie that failed, and names the two ways out: write it `speculative` naming the namesake in the rationale, or first link what ties it. **Known let-throughs**, each a labelled `known_let_through` case: a co-party the agent links to a same-named relative; a relative with no sources, never read as made from the record; a relationship recorded from the record being tied, to a relative whose refs reach another record; a son's own household linked to his father and tied by the occupation they share; a two-party assertion linked to the person and to a relative, with nothing one-party of the person's party linked, which ties itself (refusing it would narrow tie (a) too; with no committed instance it stays a known let through under the lead's scope note of 2026-10-18). **Second caller:** `merge_tree_persons`, through `mergeNamesakeRefusals`, judges each live `probable`/`confident` link of one pair member as a link to the other when that other holds a row, on whichever side of the pair, on the pre-merge project with only the row holder's own pre-merge links vouching and a spouse, parent or child of the row holder whom the same call merges with someone judged as the person the merge makes, and refuses the merge if one fails (`merge-gedcomx-spec.md` §5b.2). Labelled cases: `packages/engine/mcp-server/tests/guard-cases/namesake-tie.json`, replayed through `namesakeTieInvariants` | Tie rules and the merge: the lead's answers of 2026-10-16. **Refuses nothing today**: 0 of 560 tracked research documents carry the section; its writers, the search-records, search-images and search-full-text agents, record a row once a search, page or transcript hit rules a same-named person out. With a row planted on every person holding a live `probable`/`confident` link across 211 committed e2e final states, each such link judged with every other as a voucher, it refuses **2,260** of 10,011 reading relatives from the final tree, among them 385 of the 2,297 subject links (43 in fixtures whose hint is the subject's own record, 45 a namesake's, 297 unlabelled) and 26 of 129 in must-fire fixtures, and **6,266** reading them from the starting tree (subject 894: 101 / 50 / 743; must-fire 31 of 129). Reading parties with `recordPartyKeyer`, as the cap now does, clears 69 final tree refusals and 24 starting tree ones against the per assertion key on the 212 final states at `b89d6add0`, 19 and 12 of them subject links (12 each in fixtures whose hint is the subject's own record, none whose hint is a namesake's), and changes no write time verdict, must fire refusal or voided tie. Allowed only through a co-party on another record id of the same source: 310 (119 from the starting tree); by occupation alone: 6 (0); by street address alone: none. A source holding two documents, mikkel-blyeberg-father's `src_004` (found by reading the 27 multi-record sources), let 2 links through, 4 with any cross-document tie, reading relatives from the final tree (none from the starting tree). Tie (a) now splits such a source by `record_document_id`; the committed runs carry no `results/` sidecars, so none of their assertions carries the field and the replay is unchanged by construction. At write time, over the 63 committed runs whose `person_evidence` `harness.replay` rebuilds exactly (of the 210 with a fixture), 187 calls carry `person_evidence` ops and 153 of them assert 3,509 links: it refuses **959** in 88 calls reading relatives from the final tree (subject 17 / 41 / 67) and **1,656** in 114 reading the relationships, refs and sources the run had recorded by the call (subject 22 / 46 / 136). The 47 must-fire links (8 hint records in georg-gajdosch-spouse and robert-lord-children, 2 runs) are all judged: 31 refused on the recorded relationships, 22 on the final tree; X9G3-FRG's 12 and NKKY-C2T's 4 (a co-party linked to a same-named relative) pass on both, and the final tree also passes the 2026-09-16 georg-gajdosch-spouse run's 9, tied through a Couple the run recorded from a marriage after linking it. Item 14b's two-party set clears 7 links on the final tree and adds no refusal; judging by source rather than one source per record clears the 310 (119) and adds none; and 11 (12) links are allowed only through their own assertion linked to a relative, the let-through above. Of the links it refuses, grounding voided a tie for 20 (33); the co-resident exclusion changes no committed verdict, and the role check none until it read roles: since then (2026-10-29) it voids a tie for 22 (2), refusing 2,333 rather than 2,311, every one a parent's entry linked to the child as well (birkeland-parents-1817 4, hannah-earnest-children 4, laurie-scotland-parents 4, angelina-aiello-parents 2, crowther-parents-marriage 2, ferber-grandparents 2, susan-miller-birth 2, wardell-parents 2). Measured at ed4f73911 by `packages/engine/mcp-server/dev/measure-namesake-cap.ts`, which runs `eval/harness/scripts/dump_namesake_call_states.py` for the write-time figures |
 | `person_evidence` link a call asserts at `probable`/`confident` (the same links as the namesake cap above) to a person with a namesake in the tree: a parent, child or sibling of the same first given name, not known to be of the other sex | **A namesake in the tree caps the link at `speculative` unless the record tells the two apart** (§5.9). The same check, `namesakeCallCheck` over `assertedNamesakeVerdicts`, now judges a person who holds no row but forms such a pair, through `namesakeVerdicts` with `derivedPairs`. The link stands when tie (a) or (b) holds and the record would not tie the namesake as well, the namesake's siblings read among their relatives, or when the record still fits the person and rules every partner out by age, lifespan, adult role, the same record or the family limit, on dates from records other than this one. A link a row still caps needs tie (a) or (b), since a pair test says nothing about a stranger; a row holder's link the age exemption frees from every row (row above) is judged by the pair tests as a person with no row is. An `office` the persona holds counts as an adult role there. `materialize_facts`' copy gate reads pairs the same way (tree-materialization-spec §4.3). |
@@ -1370,9 +1456,10 @@ audit's recommendation #5):
 | `plan_items` append/update newly setting **`status: "skipped"`**, and a `plans` op's inline `items` doing the same | **must carry `skip_category`**, unless the item was already `skipped` before this call. A `plan_items` update setting `skipped` additionally must not change `rationale`; the skip detail goes in `skip_reason` | A skipped item records a decision, and the exhaustiveness gate has to tell "decided not to" from "could not reach it" — the two route differently, and only `inaccessible` and `no_coverage` are eligible for the decisive-record exception. Measured over the e2e corpus: **38 leftover items across 9 declarations of 181, all 38 carrying a `rationale` and none a skip reason**, so the distinction was unrecoverable from the document. Keeping `rationale` unchanged on the same op is what stops the skip detail overwriting the item's original purpose; it goes in `skip_reason`. `planItemSkipInvariants` |
 | `plan_items` append/update setting **`collection_url`**, and a `plans` op's inline `items` doing the same | **must name a collection in `external-collections.json`**, under any stored place, compared by collection key (`ancestry:<id>`, so `/search/collections/<id>/` and `?dbid=<id>` are one collection); an update that leaves the field unchanged is not re-checked | A plan item names a collection FamilySearch curates for the place, never one recalled from memory. Omit the field for a site-wide search. `collectionUrlInvariants` |
 | A `plan_items` append, or an inline item of a `plans` append, whose `repository` is not FamilySearch and that has no `collection_url` | **a warning, never a refusal**, listing the stored collections that fit it: rows of a stored place whose first part names a part of the item's jurisdiction, narrowed to its record type | The agent sees its choices as it writes. The free-text jurisdiction is matched loosely, which a hint can afford and a refusal could not. Silent when nothing fits or nothing is stored. `storedCollectionsHint` |
-| A `plans` append, a `plans` update carrying `items`, a `plan_items` append, or a `plan_items` update setting `date_range` or `status: "skipped"`, on a question with a `date_window` | **a warning, never a refusal**, when the span of the question's live plan items (no `superseded` plan, no `skipped` item) leaves more than half of the window uncovered; once per question per call, on the end state | A plan can stop short of the years its question needs, which a lifetime cannot stand in for — [`guardrail-enforcement-spec.md` §"A plan should reach its question's date window"](guardrail-enforcement-spec.md#a-plan-should-reach-its-questions-date-window) |
+| A `plans` append, a `plans` update carrying `items`, a `plan_items` append, or a `plan_items` update setting `date_range`, `record_type`, `jurisdiction` or `status: "skipped"`, on a question with a `date_window` | **a warning, never a refusal**, when the span of the question's live plan items (no `superseded` plan, no `skipped` item) leaves more than half of the window uncovered, and, when a live item is a US federal census item, naming each US federal census year in the window (never 1890 or after 1950) that no US federal census item covers (a skipped one counts); once per question per call, on the end state | A plan can stop short of the years its question needs, which a lifetime cannot stand in for — [`guardrail-enforcement-spec.md` §"A plan should reach its question's date window"](guardrail-enforcement-spec.md#a-plan-should-reach-its-questions-date-window) |
 | A `plan_items` append, a `plan_items` update that changes `jurisdiction`, or an inline item of a `plans` op whose `jurisdiction` changed | **refused** when the `jurisdiction` splits on "and", "or", "&", ";" or "/" into two or more parts and every part sits inside, or encloses, a recorded `localities[].place` (the same tail match as the locality warning) | search-records hands a plan item's jurisdiction to `record_search` as its one `residencePlace`, so "Alabama and Texas, United States" names no searchable place. Requiring every part to be a researched locality is what leaves a single place with a joiner in its name ("Lewis and Clark County, Montana") alone; an elided part ("Smith County and Hill County, Texas") is not caught. Not applied to an edit that leaves a stored item's jurisdiction unchanged, even one re-sending it, so an item written before the rule stays editable. A two-place jurisdiction with one part the project has not researched ("Alabama and Georgia" where only Alabama is recorded) passes. The message tells the agent to write one item per place. | `compoundJurisdictionError` |
 | A `plan_items` append, a `plan_items` update that changes `jurisdiction` or where `repository` and `record_type` route the item, or an inline item of a `plans` op whose `jurisdiction` or routing changed (a respelling that routes the same way, `""` for a missing repository or `familysearch` for `FamilySearch`, is no change) | **refused** when the router (`searchStepFor`) sends the item to FamilySearch agents (`routesToFamilySearch`): a `fs_hints` item whatever its `repository` (search-hints), otherwise a `repository` matching `familysearch` (case-insensitive) or blank (search-records) — and `jurisdiction` names an outside site, as a whole word or phrase, both sides lower-cased with `&` read as "and" and hyphens and whitespace runs as one space: a display name of a `build_external_search_url` site (`OUTSIDE_SITE_NAMES`; a test fails until every advertised site is named; `digital_newspaper_archive` is generic and has none; Find a Grave, BillionGraves and Newspapers.com do not count inside a FamilySearch collection title, the name, up to three words, then "index" or "indexes", with up to three characters of punctuation before it: "Find a Grave Index", "Newspapers.com Obituary Index", "Find a Grave (index)"; "(Ancestry index)" still counts, as no FamilySearch collection is so titled), or a `link_text` of the project's `external-collections.json` that is not one comma segment of its own row's `place` and **looks like a site** (`looksLikeSite`): a domain ("Genealogy.net"), or two or more words, not made only of record words and numbers (`RECORD_WORDS`: "Parish Registers", "1871 Census", "National Archives"), holding a fixed site name or a site word (archive(s), library/libraries, society, newspaper(s), digital) — and never one naming FamilySearch, nor one followed by "film" or "microfilm" in the same way, which is film FamilySearch holds ("Texas State Library and Archives microfilm"), as "National Archives" film is (live rows include "images at FamilySearch" and "Vermont Historical Society and the FamilySearch Library"). The refusal quotes a `link_text` as stored. "National Archives" and "NARA" are not fixed names either: FamilySearch holds National Archives film. A missing or malformed `external-collections.json` narrows the check to the fixed names and never refuses on its own | The router dispatches a plan item on its one `repository`, so a site written into a FamilySearch item's jurisdiction goes to FamilySearch agents only and is never searched (the Hagell alpha session of 2026-11-18: its `pli_006`, `jurisdiction: "Utah Territory and outside papers (Utah Digital Newspapers, Chronicling America)"`, left both archives unsearched for 68 minutes). **Reads `jurisdiction` only, never `rationale`** (decided 2026-11-20): a jurisdiction is a place, so a site there is never a passing mention, while of 103 FamilySearch items whose rationale names a site (84 on the fixed name list, none with an `external_site` log entry on the item) about 80 are FamilySearch collection titles ("Find a Grave Index") or availability notes. The `link_text` half is what catches a state archive, which has no fixed name. Its two cuts are measured: every live row word-bounded refused "Alabama (statewide search, …)" on the one-word row "Search"; a row listing a place's own page under the place's name ("New York" under "New York, United States", "South Africa") refused 87 ordinary jurisdictions. **A stored `link_text` is ignored unless it looks like a site**, rather than read as one unless cut: live `link_text`s are mostly collection titles ("Civil Marriage Records, 1894-1896", "Passenger Lists") and smaller places ("Los Angeles" under a California row), and no word list cuts them all. Over the live rows of the corpus's own localities, 839 of the 7,363 `link_text`s that are two or more words or a domain look like a site (archives, libraries, societies, newspaper sites, domains) and 6,524 do not; the sites lost are the ones whose name carries no site word ("Magyar Levéltári Portál", "Vision of Britain"). Missing one costs a search; refusing a sound FamilySearch item costs a plan. Printed by the replay below, through the shipped `looksLikeSite`. The `repository` trigger is wider than the compound row's because this rule reads `repository`: an edit moving a site's item onto FamilySearch opens the same gap. **Replay: 0 of 1,756** FamilySearch items (0 of them with a blank repository, counted by the guard's own `routesToFamilySearch`) across 252 e2e final states refused, each run matched against the live rows of its own `localities[]` (93 of 101 places resolved; 8 ambiguous names contributed no rows), re-run on this rule by `packages/engine/mcp-server/dev/replay-outside-site-guard.ts`. The corpus is autonomous one-turn runs. Not covered: a site named in `repository` itself beside FamilySearch (3 corpus items, `"FamilySearch (collection 2285732); FreeBMD; LancashireBMD"`), and a site named only in `rationale` (about 20 items; a research-plan prose change). The message tells the agent to write a separate item per site whose `repository` is the site, so search-external-sites runs it | `outsideSiteJurisdictionError`, `siteLinkTexts` |
+| A `plan_items` append, a `plan_items` update that changes `rationale` or `record_type`, or an inline item of a `plans` op whose `rationale` or `record_type` changed | **refused** when `rationale` starts with `Review pending FamilySearch hints on` (case-insensitive, leading whitespace allowed) and `record_type` is not `fs_hints`. Anchored to the start: "FamilySearch hints" mid-sentence is an ordinary item. The message names the fix: set `record_type: "fs_hints"` on the item, and write any record search it also describes as a separate item | `agentFor` routes by `record_type`, so the hints-review item research-plan prescribes (`sequence: 1`, `record_type: "fs_hints"`) goes to a record-search agent when it carries another type, and the pending hints are never reviewed (`ut_research_plan_prof`, `ut_research_plan_subj`). **Refuse, not normalize** (review-ready, 2026-11-26), like the two jurisdiction rows above: the logged bad items also carry a jurisdiction, a date range and record-search prose in the same rationale, so a silent rewrite to `fs_hints` would hide that the agent merged two items, and a refusal costs one retry. **Population:** 3 of 53 hints-rationale items in `eval/runlogs` had the wrong type (`other` twice, `church` once, all on claude-sonnet-4-6), 0 of 26 in `eval/runlogs/e2e`, and 0 non-hints items mention "pending FamilySearch hints" (measured 2026-11-26 by a structured walk of every plan-item object carrying `rationale` and `record_type`; a new run log moves it). An edit changing neither field (a status change) leaves an item written before the rule editable | `hintsReviewRecordTypeError` |
 | A `plans` append, a `plans` update carrying `items`, a `plan_items` append, or a `plan_items` update changing `sequence`, `jurisdiction`, `record_type` or `fallback_for`, on a plan for the **first** question | **refused** when `project.objective` names a target record (an explicit record noun: "baptism record", "death certificate", "1851 census") and the place of that event (the first capitalised word after "in"/"at", or "of" for a census, in the clause after the event's own verb: "born … in Kongsberg"), some item searches that record at that place (its `jurisdiction` contains the place and no place the objective ties to a different event, and its `record_type` fits the event), and the earliest such item either does not lead the plan or is a `fallback_for` an item that does not search it. Judged once per plan on the call's end state. Silent when no item searches the target, so an objective the parser misreads can never refuse; not applied to a plan that already buried the target before the call, so a plan written before the rule stays editable. The message names the item to move to sequence 1, or the `fallback_for` to clear, and says the rule applies only when the objective states both the record and its place | An alpha feedback session: the objective asked for a Kongsberg baptism and the plan put it at sequence 6 of 11, behind Trysil burial work that re-derived what the objective already stated; the session spent 3h18m in Trysil images and never searched Kongsberg. Lead decision 2026-08-31: a writer precondition, with the refusal rate measured before merging. Measured 2026-11-19 over the 241 first-question plans in the committed e2e corpus: it applies to **1** and refuses **0** (`npx tsx dev/measure-objective-target-lead.ts`). `objectiveTargetLeadError` |
 | any section | a **required-object field** holding a primitive is rejected — `search_stop`, `external_site`, `citation_detail`. Absent and null stay with the required-field check, which already reports them, so the message is never doubled. `search_stop` renamed from `exhaustive_declaration` (2026-10-07) | The three sites opened with `if (typeof X === "object" && X !== null)`, which is right about not crashing and silent about everything else: a primitive skipped the whole block, so `citation_detail: "Schuylkill County registrar, certificate 24601"` validated clean while `research.schema.json` requires the six-key object. **Measured cost, per ADR-0011 limit 2, measured at 9a0eb98e5: 17 of 323 (5.3%), in 4 run-log files across 3 e2e fixtures.** The denominator is stated because it moves with the method: count `sources` ops with `op: "append"` in the `args` of every `tool_calls[]` entry whose tool is **`research_append`**, over the tracked files under `eval/runlogs/` excluding `.ann.json`, and take those whose `entry.citation_detail` is non-null. That gives 323 supplying the field, 306 objects and 17 strings. The primary figure does not depend on the method: it comes out the same under every traversal and op filter tried. A parenthetical here used to give the both-writers total as well, and it is deleted rather than corrected: three people produced three different values for it across three review rounds, one of them mine from a throwaway script, while the 17 never moved. Re-derive it if you need it. All of it sits in the e2e logs; the unit run logs carry no `citation_detail` at all. Nothing teaches the string form — `citation/SKILL.md` and `record-extractor.md` both teach the six keys — so the satisfying shape is the only documented one. Unlike the `stop_criteria` row above, the owning skill running does not prevent this shape: all 17 come from e2e runs that invoked `record-extraction` and ran the `record-extractor` agent, so its `0 of 241 writes made by runs that invoked the owning skill` has no analogue here. The satisfiability argument rests on the 5.3% rate alone. Run granularity: the `tool_calls[]` records carry `tool` and `args` only, so this shows the skill and agent ran, not that the agent made the write |
 | `sources` append or update | **`original` needs stored evidence**: refused when the call's end state leaves a source `original` that it was not before, or an `original` that had evidence with none, and the source has no non-empty `transcription`, no non-empty `image_filename` and no FamilySearch document-image ARK (`3:1:`/`3:2:`, `findDocumentImageArk`) in `url`. `image_ark` does not count: the extractor stamps it on every index read. Exempt: a batch with at least one assertion append, every one `record_role: "absent"` (the absence browse). An `original` that never had evidence stays writable | `guardrail-enforcement-spec.md` §5 "`original` needs stored evidence"; lead ruling 2026-09-02 |
@@ -1517,11 +1604,12 @@ that did nothing.
   compel extraction (`guardrail-enforcement-spec.md` §2). It is the proportionate
   first lever, not the last word.
 
-### 5.2 Tree-encoding completion advisory (warning, not a precondition)
+### 5.2 Owed-findings completion advisory (warning, not a precondition)
 
 A **warning** — never a rejection — emitted on the successful write that sets
 `project.status: "completed"`. It rides `validation.warnings` and never touches
-`ok`. Two arms:
+`ok`, and fires only on the call that *sets* `completed`, so it never re-warns on a
+later write to an already-completed project.
 
 - **Owed findings (Decision 33 of `docs/plan/conclusion-tree.md`).** Each owed
   item that blocks completion (`conclude`: a question with tied assertions and no
@@ -1531,57 +1619,18 @@ A **warning** — never a rejection — emitted on the successful write that set
   same list `project_context.owedFindings` serves. Over the 181 completed
   committed e2e runs, 0 carry a blocking item; on the 3 whose summaries carry
   claims, `encode` fires 0 times (`dev/replay-owed-findings.ts`).
-- **The legacy shape match, for claim-less summaries only.** When a
-  tier-≥-`probable` proof summary that states **no claims** has evidence persons
-  none of whom gained any new fact or relationship since the opening tree, it
-  warns. Implemented as `treeEncodingCompletionWarnings` in `research-append.ts`,
-  using the `tree_diff` tool against the write-once `starting-tree.gedcomx.json`
-  baseline. A summary that states claims is judged by `encode` instead. This arm
-  is Decision 24's legacy reading and stays until Stage 1b's part 4 bodies write
-  claims, when it is removed.
-
-- **Why a baseline file.** `research_append` loads only the *current* tree, so it
-  cannot tell a conclusion this session encoded from a fact already seeded. The
-  baseline is the opening tree, copied write-once at project creation; the diff
-  against it is what isolates this session's work.
-- **A shape match, not a foreign key — so warn, not deny.** A proof summary
-  carries no machine-readable tree reference. The subject is approximated as the
-  union of persons the summary's `supporting_assertion_ids` have `person_evidence`
-  for (`person_evidence` is the only link table). That approximation is why this
-  is advisory: it cannot certify *which* conclusion a given tree edit encodes,
-  only that *some* structure appeared for *some* evidence person. Deliberately
-  broad — it warns only when NONE of those persons gained ANY structure.
+- **The legacy shape match is gone (Stage 1b part 4c).** Until the proof-conclusion
+  body wrote claims, a claim-less summary at `probable` or better was checked by
+  diffing the tree against `starting-tree.gedcomx.json` for any new structure on its
+  evidence persons. It was a shape match, not a foreign key, and 2 of its 3 corpus
+  fires were documented negative conclusions with nothing to encode. Claims make
+  `encode` exact, so a claim-less summary now raises only the advisory `claims`
+  owed item. The baseline file stays: the import test (Decision 7) reads it.
 - **Why warn and not refuse (lead ruling, 2026-08-24).** Gates ship with no
   override mechanism until one is observed refusing correct work in the field. A
-  wrong refusal then hard-blocks a researcher from finishing correct work with no
-  route out — worse on the hosted path, where the sandbox has no text-editor
-  escape. A shape-match gate cannot clear that bar, so it ships warn-only.
-- **The fire rate, measured before shipping.** Over the committed e2e corpus
-  (`make e2e-guardrail-shadow REPLAY=1 SINCE=all`, the §11.5 shadow family), 3
-  tier-≥-probable conclusions — in 3 of the 158 committed runs scanned — added no
-  new tree structure. The gate keys facts on a content signature (type, date,
-  place, value), so filling in a date or narrowing a place on a seeded fact reads
-  as new structure rather than a false fire; on standardized data this matches
-  the shadow signature the figure is measured from. The diff also counts a fact
-  gained on a relationship present in both trees — a Marriage dated onto an
-  already-seeded Couple — so a proved marriage on a pre-existing couple is not a
-  false fire. This re-measurement corrected a first-pass 32/22% that had
-  mis-classified parentage questions naming a birth date as birth questions.
-- **Fails open on a missing baseline.** A project created before the baseline
-  shipped has no `starting-tree.gedcomx.json`; the check returns no warning rather
-  than treating every fact as new. Fires only on the call that *sets* `completed`,
-  so it never re-warns on a later write to an already-completed project.
-- **2026-09-23 reading of the 3 fires.**
-  `anders-monsen-ancestry/run-2026-07-09_18-51-04.json` is a true positive: a
-  bounded Marriage fact (date and place both recovered) was encodable but not
-  encoded. The other two are false denies — documented negative conclusions
-  with nothing to encode: `joseph-david-daughter/run-2026-07-27_20-46-04.json`
-  ("did not have a daughter named Elizabeth A.") and
-  `mary-mcandrew-son/run-2026-08-23_03-19-50.json` ("five recorded children
-  are the only ones"). 2 of 3 fires being false denies on documented negatives
-  is why this stays warn-only. The condition to revisit it: a machine-readable
-  signal that a conclusion has nothing to encode, so a negative conclusion
-  stops reading as a missed one.
+  wrong refusal hard-blocks a researcher from finishing correct work with no
+  route out, worse on the hosted path, where the sandbox has no text-editor
+  escape. Completion refuses only after Stage 1c measures the owed-item fire rate.
 
 ### 5.3 Corrected-assertion-with-no-linked-fact nudge (warning, not a precondition)
 
@@ -1793,6 +1842,40 @@ is listed, and the name sentence only when a name is. It rides
   its record, and no persona can be stamped. A pool row, which lists no record,
   is not judged. A row written before this rule stays editable in its other
   fields. It binds for every agent that writes the section.
+- **A row records someone the tree does not hold** (`namesakeKnownRecordCheck`).
+  Judged on each row a call
+  appends, or whose record personas an update changes, on the call's end state,
+  for each listed record persona (a `1:1:` ark; an image or full-text id names a
+  page that can hold several people and is not judged):
+  - **Refused when another tree person already cites the record.** The record
+    persona reaches a 1:2 record through the assertions read from it
+    (`record_document_id`) and through the row's own persona-bearing search
+    hits (`recordArk`, read from the sidecars of its `log_entry_ids`), and a
+    tree source whose `url` is that record, or the persona itself, cites it. It
+    trips when the source is cited on a fact or name of a tree person other than
+    the row's `person_id` who shares a given word with the row's `name` (the
+    words `sharesRowGivenName` reads). The row's own subject never trips it: they
+    often appear in the same record in another role. A 1:2 record that holds a
+    second person of the row's given name (a father and son both John, read from
+    the hit's GedcomX persons or from two people's name assertions in that record,
+    a person being its `record_persona_id`, else its `record_role`) counts only
+    for a tree person with a live `person_evidence` link to an assertion of that
+    record whose `record_persona_id` is the row's own stamped persona
+    (`record_persona_ids`), or, when it holds exactly two such people, also when
+    the row's `person_id` shares that given name and cites the record too, since
+    the subject is then the other one. Otherwise the tree may cite it for the
+    other one, and the row is accepted. A source whose `url` is the persona
+    itself always counts. The message names each
+    tree person and the source, says to leave the record off the row if it is
+    theirs, and to return `Hand-back: tree-edit` if the tree cites it on them by
+    mistake. The shape it was built for, from an alpha session of 2026-11-18: 7
+    of 9 rows for a son recorded his same-named father, tree person I2, whose
+    sources they cited.
+  - **Refused when another row for the same `person_id` already lists it.** A
+    record persona is one person; the message names the earlier row and says to
+    update it, adding the search's log entry.
+  A row written before this rule whose record personas the call leaves as they
+  were is not judged.
 - **The fill in** (chesworthrm, 2026-11-06). When a call's applied
   `person_evidence` ops name a person, each of that person's rows with no
   `birth_year` gets one by the same lookup (`fillNamesakeBirthYears`), before the
@@ -3944,7 +4027,7 @@ document: {
   persons: [{                          // IN SOURCE ORDER — array order is enumeration order
     id: string,                        // local only; relationships refer to it
     principal?: true,
-    household?: string,                // only when one text covers several households
+    household?: string,                // census of 2+ persons: on every person, the family number the page gives, else its dwelling number, else "1", "2", … by household in page order
     names:  [{ given?: string, surname?: string,  // EVERY name the text gives, the one it shows first first;
                type?: "birth" | "married" | "nickname" | "also_known_as",  // only where the text says which
                uncertain?: true, note?: string }],  // each name is its own `name` assertion, its type in structured_value
@@ -3994,10 +4077,17 @@ tries to classify is refused by the schema. It is not left to a prompt.
 - any unknown key, at any depth — the classification fields above included;
 - `recordType` or `documentForm` outside its enum;
 - `recordType: "census"` without `census`, or `census` on anything else;
+- a census of two or more persons on which any person lacks a non-empty string `household`, naming those persons;
 - a person with no `names[0]`, or a name with neither `given` nor `surname`;
 - a relationship naming an `id` not in `persons`, or naming one person twice;
 - a `computed` entry naming an attribute the fact does not carry;
 - an empty `persons`.
+
+**`household` on a census (2026-11-26).** Roles are assigned per household, and the record-structurer run
+`v6_2026-11-25_15-46-42` (run 0) sent a two-dwelling 1860 page with no `household` on any of its eight
+persons, so the second dwelling's head was written as `household_member_4` of the first; every person of a
+census of two or more therefore needs it, not only where some carry it, while a one-person census is exempt.
+The rule checks only that each value is there: a page of two families sent under one number is not refused.
 
 #### What code decides from the document
 
@@ -4190,6 +4280,10 @@ there is no `same_person` gate. Checking the attachments is a separate request.
   relationships returns `ok: true` with nothing written, the skipped count, and
   a summary saying no attached indexed record exists on the person or the
   person's relationships.
+- **Summary names people.** Person mode's `summary` names the person, and each
+  other person it linked to, by preferred name ("an unnamed person" when there is
+  none), never by tree id: the main thread repeats it to the researcher. The ids
+  stay in `linkedPersons`.
 - **Extraction** goes through the record-id path (§11.6), with no
   `questionIds`. Each record's source cites the tree `S` the import already
   made for it (`gedcomx_source_description_id`, matched on the bare `1:1:` id,

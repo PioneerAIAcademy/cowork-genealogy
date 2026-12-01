@@ -1,4 +1,5 @@
 import type { Principal } from "../auth/principal.js";
+import type { CollectionCatalogLoader } from "../types/collection.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import {
   toSimplified,
@@ -37,6 +38,7 @@ import {
   echoQuery,
 } from "../utils/search-helpers.js";
 import { toArk } from "../utils/ark.js";
+import { rootFieldText } from "../utils/record-index-fields.js";
 import {
   stageSearchResults,
   unloggedStagedSearches,
@@ -44,6 +46,7 @@ import {
   UNLOGGED_SEARCHES_NOTE,
   stripQueryPlumbing,
 } from "../utils/results-staging.js";
+import { markSearchResultsInProject } from "../utils/in-project.js";
 import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "./research-log-append.js";
 import {
   compactStagedRecordSearch,
@@ -51,6 +54,8 @@ import {
 } from "../utils/staged-compaction.js";
 import { readProjectJson } from "../utils/project-io.js";
 import { fsFetch } from "../utils/fs-fetch.js";
+import { readForbidden } from "../utils/fs-forbidden.js";
+import { DEFAULT_RETRY_BUDGET_MS, isFetchTimeout } from "../utils/http.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
 import {
   isSubCountryPlace,
@@ -61,6 +66,7 @@ import { searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
 import { rankSearchMatches, buildRelativeTermNote, PAGE_DEEPER_ADVICE } from "./rank-search-matches.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 // Re-exported so existing importers (and tests) keep resolving it here.
 export { parseUpstreamErrorBody };
@@ -71,8 +77,10 @@ const FS_SEARCH_URL =
 // Per-attempt ceiling for the FamilySearch search fetch. FS search can be slow;
 // without a timeout a stalled connection hangs until the OS/transport kills it,
 // which surfaces upstream as a dead turn mid-search rather than an actionable
-// error (issue #1316). Retried by fetchWithRetry (default 3 attempts within a
-// 10s budget), so worst-case wall time is ~25s + budget.
+// error (issue #1316). A timed-out attempt is NOT retried: it outlasts
+// fetchWithRetry's 10s budget (DEFAULT_RETRY_BUDGET_MS), so the loop stops after
+// it, and worst-case wall time is ~25s. A network error, 429 or 5xx that
+// answers quickly is still retried within that budget.
 const SEARCH_TIMEOUT_MS = 25_000;
 
 const PAGINATION_CAP = 4999;
@@ -221,7 +229,7 @@ export function applyAltNameAutoPair(input: RecordSearchInput): RecordSearchInpu
 // legs and derives each verdict from its own run.
 export function validateInput(input: RecordSearchInput): void {
   if (!input.surname && !input.recordCountry && !input.batchNumber) {
-    throw new Error(
+    throw new RoutineAnswer(
       "search needs at least one anchor: surname, recordCountry or batchNumber. Searches without an anchor are too expensive on the FamilySearch API."
     );
   }
@@ -762,37 +770,13 @@ function pickFactOriginal(
 /**
  * The extraction batch a record came out of, read off the gedcomx ROOT's
  * `fields[]`. Feed it back as `batchNumber` to enumerate the rest of the batch
- * (#1592) — the step that closes the loop `collection-quirks.md` has prescribed
- * since before the input parameter existed.
- *
- * Matched on `labelId` ALONE, never on the `type` URI, and that is the whole
- * reason this is a named function rather than an inline find. The type suffix is
- * spelled BOTH `UdeBatchNbr` and `UdeBatchNumber` depending on the collection —
- * `q.batchNumber=B01883-5` and an English IGI batch return the former, while
- * collection 1494474 (Germany) and `q.batchNumber=8317102` return the latter,
- * with nothing caller-visible to predict it from. `labelId` was
- * `FS_UDE_BATCH_NBR` on every record measured, across both spellings.
- *
- * Keying on one type spelling — which is what issue #1592's own quoted payload
- * would have led to — returns nothing on the collections using the other, and a
- * batch that is present upstream but unread here is indistinguishable from a
- * record that has none, so the miss is silent. Matching type as well as labelId
- * would carry that same risk forward for a third spelling while excluding
- * nothing: no other field in the corpus uses this labelId. See
- * `dev/probe-batch-field.ts`.
- *
- * Reads only the ROOT array. `fields` also appears on persons, names, facts and
- * places, where it carries `PR_AGE` / `Role` and never a batch.
+ * (#1592). Why it matches on `labelId` alone and reads the root only:
+ * `rootFieldText`.
  */
 function extractBatchNumber(
   gedcomx: FSGedcomx | undefined,
 ): string | undefined {
-  for (const field of gedcomx?.fields ?? []) {
-    for (const value of field.values ?? []) {
-      if (value.labelId === "FS_UDE_BATCH_NBR" && value.text) return value.text;
-    }
-  }
-  return undefined;
+  return rootFieldText(gedcomx, "FS_UDE_BATCH_NBR");
 }
 
 /**
@@ -1013,10 +997,20 @@ async function fetchSearchPage(
     // network failure: rethrown marked, so the agent reads "try again in about
     // N seconds" rather than a transient error that was never retried.
     if (isFsBudgetExhausted(err)) throw err;
+    if (isFetchTimeout(err)) {
+      // A timeout at least as long as the retry budget leaves no time for a
+      // second attempt, so saying "after retries" here was false (#4707).
+      const notRetried = timeoutMs >= DEFAULT_RETRY_BUDGET_MS ? " and was not retried" : "";
+      throw new Error(
+        `FamilySearch record search timed out after ${Math.round(timeoutMs / 1000)}s` +
+          `${notRetried}. This is a transient failure, NOT an empty result — ` +
+          `coverage is unknown.`
+      );
+    }
     const detail = err instanceof Error ? err.message : String(err);
     throw new Error(
       `FamilySearch record search did not complete after retries ` +
-        `(network timeout or transient error): ${detail}. This is a transient ` +
+        `(network or transient error): ${detail}. This is a transient ` +
         `failure, NOT an empty result — coverage is unknown.`
     );
   }
@@ -1026,8 +1020,21 @@ async function fetchSearchPage(
       throw new SearchSessionRejected(await rejectedTokenMessage(principal, "FamilySearch session not accepted; call the login tool to re-authenticate."));
     }
     if (response.status === 403) {
+      // Only the firewall's own `errorCode: "15"` body is a firewall block; its
+      // cause is not shown, so the message names none. Any other 403 is
+      // FamilySearch refusing this search. Both carry the body tail, which is
+      // how they are diagnosed from a feedback bundle (#4707).
+      const forbidden = await readForbidden(response);
+      if (forbidden.firewall) {
+        throw new Error(
+          "FamilySearch's firewall blocked the request (403). This is NOT an empty " +
+            `result — coverage is unknown. (status 403; body: ${forbidden.snippet})`
+        );
+      }
       throw new Error(
-        "FamilySearch search blocked the request. The User-Agent header was rejected by the WAF — check that the MCP server is running an unmodified build."
+        "FamilySearch refused this record search (403). This is NOT an empty " +
+          "result — coverage is unknown. The same search may be answered if " +
+          `tried again later. (status 403; body: ${forbidden.snippet})`
       );
     }
     if (response.status === 400) {
@@ -1072,7 +1079,16 @@ export interface RecordSearchOptions {
    *  Default true. Scripts that measure FamilySearch's own place matching pass
    *  false, since the union would hide the very difference they measure. */
   expandPlaces?: boolean;
+  /** The collection catalog through the caller's session, for the browse-only
+   *  check on this tool's own nil log write (`research-log-editor-spec.md` §8.7).
+   *  Bound at dispatch (`server.ts`); absent, the write is not checked. */
+  loadCatalog?: CollectionCatalogLoader | null;
 }
+
+/** How long the nil log write waits on a cold catalog. Shorter than
+ *  `research_log_append`'s own default: it stacks on this search's time under
+ *  Cowork's 60s abort, and the check fails open. */
+export const NIL_LOG_CATALOG_BUDGET_MS = 10_000;
 
 const PLACE_FIELDS: readonly PlaceField[] = EVENT_GROUPS.map((g) => `${g.prefix}Place` as PlaceField);
 /** Most searches one call fans out to (the product over its place fields). */
@@ -1512,21 +1528,20 @@ export async function recordSearchTool(
   // and the cut runs whether or not ranking did, so `results` never exceeds
   // `count` (issue #4067).
   if (expandedPool) out.results = out.results.slice(offset, offset + count);
-  // A ranked expansion cannot page (offset is refused above), and its ranking
-  // summary was computed over the whole pool: make both describe the page.
-  if (expandedPool && rankedPool) {
-    out.hasMore = false;
-    if (out.ranked) {
-      out.ranked.returnedCount = out.results.length;
-      const note = buildRelativeTermNote(out.results);
-      if (note) out.ranked.relativeTermNote = note;
-      else delete out.ranked.relativeTermNote;
-      if (out.ranked.diagnostic) {
-        out.ranked.diagnostic = out.ranked.diagnostic.replace(
-          PAGE_DEEPER_ADVICE,
-          "raise `count` (up to 100) or narrow the query",
-        );
-      }
+  // A ranked expansion's ranking summary was computed over the whole pool: make
+  // it describe the page. `hasMore` stays what the merged list says, that rows
+  // exist past the ones shown. The way to them is a larger `count`: `offset` is
+  // refused above, and its message says so.
+  if (expandedPool && rankedPool && out.ranked) {
+    out.ranked.returnedCount = out.results.length;
+    const note = buildRelativeTermNote(out.results);
+    if (note) out.ranked.relativeTermNote = note;
+    else delete out.ranked.relativeTermNote;
+    if (out.ranked.diagnostic) {
+      out.ranked.diagnostic = out.ranked.diagnostic.replace(
+        PAGE_DEEPER_ADVICE,
+        "raise `count` (up to 100) or narrow the query",
+      );
     }
   }
 
@@ -1668,7 +1683,7 @@ export async function recordSearchTool(
       planItemId: input.planItemId ?? null,
       notes: typeof input.note === "string" && input.note.trim() !== "" ? input.note.trim() : null,
       writtenBy: "record_search",
-    });
+    }, { loadCatalog: opts.loadCatalog ?? null, catalogBudgetMs: NIL_LOG_CATALOG_BUDGET_MS });
     if (logged.ok && "logId" in logged) {
       // Key order (spec § Key order): everything the agent needs at the moment
       // of a nil arrives ahead of `results`, which a size bound drops first.
@@ -1707,7 +1722,10 @@ export async function recordSearchTool(
     answer = withKeyBeforeResults(answer, "planItemIdIgnored", PLAN_ITEM_WITHOUT_PROJECT_NOTE);
   }
 
-  return answer;
+  // Issue #4815: a row the project already cites carries `inProject: "<src id>"`.
+  // Last, on copies, so neither the staged sidecar nor the ranker sees it.
+  // Best-effort: a failed read marks nothing.
+  return await markSearchResultsInProject(input.projectPath, answer);
 }
 
 /** `out` with `key` inserted immediately before `results`, every other key in
@@ -1767,7 +1785,8 @@ export const recordSearchToolSchema = {
     "all, and the WRONG county returned a total within about a tenth of a " +
     "percent of the right one. Read a county-level total as saying almost " +
     "nothing about whether the records are in that county. Whether an `*Exact` " +
-    "place still descends to CHILD localities is NOT established.",
+    "place still descends to CHILD localities is NOT established. " +
+    "A result with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of searching for or extracting it again.",
   // The `*Exact` descriptions below state only what is specific to each
   // parameter; the rule they share lives in the tool-level description above and
   // is deliberately not repeated per parameter. They cover the effect on the

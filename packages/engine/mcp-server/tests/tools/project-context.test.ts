@@ -1,10 +1,17 @@
 import { CLAIM_KINDS } from "../../src/validation/validator.js";
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from "vitest";
-import { mkdtemp, mkdir, writeFile, rm, utimes } from "fs/promises";
-import { join } from "path";
+import { mkdtemp, mkdir, writeFile, rm, utimes, readFile } from "fs/promises";
+import { dirname, join } from "path";
+import { fileURLToPath } from "url";
 import { tmpdir } from "os";
 
-import { projectContext, projectContextSchema } from "../../src/tools/project-context.js";
+import {
+  BOUNDED_REQUEST_RULE,
+  FIRST_QUESTION_NEXT_STEP,
+  firstQuestionNextStep,
+  projectContext,
+  projectContextSchema,
+} from "../../src/tools/project-context.js";
 import { __usePlaceTableForTests } from "../../src/utils/place-resolver.js";
 import { createPhippsProject, PIDS } from "../helpers/phipps-read.js";
 import {
@@ -35,6 +42,19 @@ describe("project_context", () => {
     await writeFile(join(dir, "research.json"), JSON.stringify(research, null, 2));
     await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(tree, null, 2));
   }
+
+  it("names a person in a step as the persons row does, surname alone for a doubted given name", async () => {
+    const scenario = join(dirname(fileURLToPath(import.meta.url)), "../../../../../eval/fixtures/scenarios/research-competing-parent-sets-no-hypotheses");
+    const research = JSON.parse(await readFile(join(scenario, "research.json"), "utf-8"));
+    const tree = JSON.parse(await readFile(join(scenario, "tree.gedcomx.json"), "utf-8"));
+    research.assertions.find((a: any) => a.id === "a_013").value = "Robert Tarrent";
+    await writeProject(research, tree);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.persons?.find((p) => p.id === "I1")?.name).toBe("Tarrant");
+    expect(r.questionStatuses?.[0]?.nextStep).toContain("competing parent sets: Tarrant (");
+  });
 
   it("projects a populated project: open questions, persons, sources with recordIds", async () => {
     await writeProject(
@@ -118,6 +138,53 @@ describe("project_context", () => {
       },
       { id: "src_003", repository: "NARA", gedcomxSourceDescriptionId: "S2", assertionCount: 0 },
     ]);
+  });
+
+  it.each([
+    ["a subject and no question", { subject_person_ids: ["I1"], status: "active" }, undefined, true],
+    ["an empty questions list", { subject_person_ids: ["I1"], status: "active" }, [], true],
+    ["a question already", { subject_person_ids: ["I1"], status: "active" }, [{ id: "q_001", question: "Q?", status: "open" }], false],
+    ["no subject", { status: "active" }, undefined, false],
+    ["a completed project", { subject_person_ids: ["I1"], status: "completed" }, undefined, false],
+  ])("names the first question's steps as a top-level nextStep only on %s (#4791)", async (_label, project, questions, shown) => {
+    await writeProject(
+      {
+        project: { id: "rp_001", objective: "Verify his parents.", created: "2026-01-01", updated: "2026-01-01", ...project },
+        ...(questions ? { questions } : {}),
+      },
+      { persons: [{ id: "I1", gender: "Male", names: [{ given: "Anton", surname: "Vogt" }] }], relationships: [], sources: [] },
+    );
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    if (shown) {
+      expect(r.nextStep).toBe(FIRST_QUESTION_NEXT_STEP);
+      expect(r.nextStep).not.toMatch(/objective/);
+      expect(r.nextStep).toMatch(/Skill\("forget-and-rederive"\) with mode: verify/);
+      expect(r.nextStep).toMatch(/extraction_append\(\{ projectPath, personId \}\) and timeline_build/);
+      expect(r.nextStep).toMatch(/^For the research router only; an agent it spawned ignores this/);
+      expect(r.nextStep).toMatch(/Not on a bounded request/);
+      expect(r.nextStep).toMatch(/not in the turn that created the project/);
+    } else {
+      expect(r.nextStep).toBeUndefined();
+    }
+  });
+
+  it("quotes the opening verify request in the first question's nextStep (#4791)", async () => {
+    await writeProject(
+      {
+        project: {
+          id: "rp_001", objective: "Verify his parents.", status: "active", created: "2026-01-01",
+          updated: "2026-01-01", subject_person_ids: ["I1"], verify_request: "Verify his parents.",
+        },
+      },
+      { persons: [{ id: "I1", gender: "Male", names: [{ given: "Anton", surname: "Vogt" }] }], relationships: [], sources: [] },
+    );
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    if (!r.ok) throw new Error(r.errors.join("; "));
+    expect(r.nextStep).toBe(firstQuestionNextStep("Verify his parents."));
+    expect(r.nextStep).toContain('The researcher asked, when the project was created: "Verify his parents."');
+    expect(r.nextStep).toMatch(/First Skill\("forget-and-rederive"\) with mode: verify/);
+    expect(firstQuestionNextStep(undefined)).toBe(FIRST_QUESTION_NEXT_STEP);
   });
 
   it("gives each person its one-hop family from the tree's edges (#2537)", async () => {
@@ -412,6 +479,7 @@ describe("project_context", () => {
       buildId: readBuildInfo().version,
       projectStatus: "active",
       objective: "Fresh",
+      boundedRequest: BOUNDED_REQUEST_RULE,
       // Absent here: an optional section counts 0, a required one is null
       // because research_query would refuse it.
       sectionCounts: Object.fromEntries(
@@ -540,7 +608,7 @@ describe("project_context", () => {
       // waitingPages and uploadUrl need a staged page and a hosted store; their own tests show them.
       expect(keys(r)).toEqual(
         [
-          "ok", "buildId", "projectStatus", "objective", "subjectPersonIds", "subject", "attachedSources", "narrationGuidance", "subscriptions",
+          "ok", "buildId", "projectStatus", "objective", "boundedRequest", "subjectPersonIds", "subject", "attachedSources", "narrationGuidance", "subscriptions",
           "openQuestions", "owedFindings", "questionStatuses", "persons", "sources", "localities", "nationalCollections", "awaitingUser",
           "exhaustedImageGroups", "claimKinds", "externalCollections", "sectionCounts",
           "unregisteredDisagreementCount", "uploads", "uploadsAre",
@@ -1091,6 +1159,61 @@ describe("project_context", () => {
     });
   });
 
+  // The router reads this answer just before it routes, so the bounded-request rule rides
+  // here, on the project answer and on the no-project one a new folder gets.
+  describe("boundedRequest", () => {
+    it("rides on a project's answer and on a folder with no project, not on a broken one", async () => {
+      await writeProject({ project: { status: "active" }, questions: [], sources: [], assertions: [] }, { persons: [] });
+      const populated = await projectContext({ projectPath: dir }, LOCAL);
+      expect(populated.ok).toBe(true);
+      if (populated.ok) expect(populated.boundedRequest).toBe(BOUNDED_REQUEST_RULE);
+
+      await rm(join(dir, "tree.gedcomx.json")); // broken project: one file of two
+      const broken = await projectContext({ projectPath: dir }, LOCAL);
+      expect(broken.ok).toBe(false);
+      if (!broken.ok) expect(broken.boundedRequest).toBeUndefined();
+
+      await rm(join(dir, "research.json")); // not a project at all
+      const none = await projectContext({ projectPath: dir }, LOCAL);
+      expect(none.ok).toBe(false);
+      if (!none.ok) {
+        expect(none.reason).toBe("no_project");
+        expect(none.boundedRequest).toBe(BOUNDED_REQUEST_RULE);
+      }
+    });
+
+    it("names the record's owner, the step a bounded turn never runs, and the attached-record read", () => {
+      expect(BOUNDED_REQUEST_RULE).toMatch(/^For the research router only; an agent it spawned ignores this and does its own task\. /);
+      expect(BOUNDED_REQUEST_RULE).toContain("after init-project when there is no project yet, and the turn never runs question-selection");
+      expect(BOUNDED_REQUEST_RULE).toContain("a person's children or siblings, or whether they are complete;");
+      expect(BOUNDED_REQUEST_RULE).toContain("For a record, or for a person's children or siblings, that agent is search-records");
+      expect(BOUNDED_REQUEST_RULE).toContain('its turn ends on search-records\' "Continue with …?" offer');
+      expect(BOUNDED_REQUEST_RULE).toContain(
+        "A message that asks to research something else instead of the project's current question is not one: it is " +
+          "a different question (research/SKILL.md, \"A genuinely different question\").",
+      );
+      expect(BOUNDED_REQUEST_RULE).toContain(
+        "A bounded request that asks for more than one thing runs only the first one's agent this turn and names the rest.",
+      );
+      expect(BOUNDED_REQUEST_RULE).toContain(
+        "For a review of attached sources that agent is source-evaluation, which reads them: the router reads none of " +
+          "them itself, and its turn ends on that review and an offer of the next step.",
+      );
+      expect(BOUNDED_REQUEST_RULE).toContain(
+        "A requested record that attachedSources already lists is not searched for: read it with person_read and name it.",
+      );
+      expect(BOUNDED_REQUEST_RULE).toContain(
+        "A children or siblings ask starts from what is attached: the brief tells search-records to read each census " +
+          "attached to the person with record_read before any search (tree_query gives each source's url, which " +
+          "record_read takes as recordId)",
+      );
+    });
+
+    it("leaves a research plan out of the list, since a plan on a new folder stops after init-project", () => {
+      expect(BOUNDED_REQUEST_RULE).not.toMatch(/\bplan\b/);
+    });
+  });
+
   // #2108 / #2031: proves the field reaches the payload, not just the helper.
   it("questionStatuses carries storedStatus, including where it disagrees with state", async () => {
     await writeProject(
@@ -1635,7 +1758,7 @@ describe("project_context — searches on a search step (spec §2.2.1)", () => {
 
   it("carries no searches when the next step is not a search", async () => {
     const row = await contextFor([]);
-    expect(row.nextStep).toBe("research-plan");
+    expect(row.nextStep).toBe("locality-guide, then research-plan");
     expect(row.searches).toBeUndefined();
   });
 });

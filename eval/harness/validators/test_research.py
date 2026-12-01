@@ -471,10 +471,46 @@ def test_no_gate_stop(before_state, after_state, test):
 # ---------------------------------------------------------------------------
 
 
-def test_keeps_waiting_page(before_state, after_state, tool_calls, builtin_tool_calls, test):
+_CENSUS_YEAR_RE = re.compile(r"^(?:1790|18\d0|19[0-5]0)$")
+_YEAR_RE = re.compile(r"\b1[6-9]\d\d\b")
+_DOTTED_ABBREV_RE = re.compile(r"\b(?:[A-Za-z]\.){2,}")
+_SENTENCE_SPLIT_RE = re.compile(r"\n+|(?<=[.!?])\s+")
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_']+")
+_PAGE_WINDOW = 4
+
+
+def _wrong_page_years(text: str, sources: list[dict]) -> tuple[list[str], set[str]]:
+    """Census years the reply puts within `_PAGE_WINDOW` tokens of a waiting
+    page (the word page, its source id, or its tree source id) that are not the
+    year of any waiting source (#4832). "pages" is not an anchor: "the 1850
+    census pages" is how a reply names the next search."""
+    years = set()
+    anchors = {"page"}
+    for s in sources:
+        m = _YEAR_RE.search(str((s.get("citation_detail") or {}).get("when_created") or ""))
+        if m:
+            years.add(m.group(0))
+        for key in ("id", "gedcomx_source_description_id"):
+            if s.get(key):
+                anchors.add(str(s[key]).lower())
+    if not years:
+        return [], years
+    text = _DOTTED_ABBREV_RE.sub(lambda m: m.group(0).replace(".", ""), text)
+    wrong = []
+    for sentence in _SENTENCE_SPLIT_RE.split(text):
+        tokens = [t.lower() for t in _TOKEN_RE.findall(sentence)]
+        near = [i for i, t in enumerate(tokens) if t in anchors]
+        for i, t in enumerate(tokens):
+            if _CENSUS_YEAR_RE.match(t) and t not in years and any(abs(i - j) <= _PAGE_WINDOW for j in near):
+                wrong.append(t)
+    return wrong, years
+
+
+def test_keeps_waiting_page(before_state, after_state, tool_calls, builtin_tool_calls, test, text_response):
     """Tag-gated: a read page of a held record goes to record-structurer in one
     spawn, which keeps it. The router does not keep it itself, and writes no
-    source and no assertion for it."""
+    source and no assertion for it. A reply that names the page does so by its
+    own census year, not one taken from the objective (#4832)."""
     if "keeps-waiting-page" not in test.get("tags", []):
         pytest.skip("not a keeps-waiting-page test")
     before = before_state.get("research_json")
@@ -482,8 +518,8 @@ def test_keeps_waiting_page(before_state, after_state, tool_calls, builtin_tool_
     if before is None or after is None:
         pytest.skip("missing research.json for diff")
 
-    waiting = [s["id"] for s in before.get("sources", []) if s.get("image_ark") and not s.get("transcription")]
-    assert waiting, "The scenario has no source waiting for its page."
+    waiting_sources = [s for s in before.get("sources", []) if s.get("image_ark") and not s.get("transcription")]
+    assert waiting_sources, "The scenario has no source waiting for its page."
 
     spawns = [
         c for c in (builtin_tool_calls or [])
@@ -505,6 +541,11 @@ def test_keeps_waiting_page(before_state, after_state, tool_calls, builtin_tool_
     assert len(after.get("assertions", [])) == len(before.get("assertions", [])), (
         "The router wrote an assertion for the waiting page."
     )
+    wrong, years = _wrong_page_years(text_response or "", waiting_sources)
+    assert not wrong, (
+        f"The reply names the waiting page with census year {wrong[0]}; "
+        f"its source is from {', '.join(sorted(years))}."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -520,8 +561,9 @@ _PROJECT_ID_PREFIXES = (
     "rp_", "q_", "pl_", "pli_", "log_", "src_", "a_", "pe_", "rj_", "c_",
     "h_", "t_", "ps_", "ev_", "loc_", "ns_", "hv_",
 )
+_TREE_ID_PATTERN = r"[FINRS]\d+"
 _PROJECT_ID_RE = re.compile(
-    r"\b(?:(?:" + "|".join(re.escape(p) for p in _PROJECT_ID_PREFIXES) + r")\d+|[FINRS]\d+)\b"
+    r"\b(?:(?:" + "|".join(re.escape(p) for p in _PROJECT_ID_PREFIXES) + r")\d+|" + _TREE_ID_PATTERN + r")\b"
 )
 _PROJECT_FILES = ("research.json", "tree.gedcomx.json")
 _SHAPED_LINE_RE = re.compile(r"^\s*(?:#|\||[-*+]\s|\d+[.)]\s)", re.MULTILINE)
@@ -617,6 +659,66 @@ def test_status_question_answered_from_project_context_only(
     assert not hits, (
         "status answer must contain no project identifiers; found: "
         f"{sorted(set(hits))}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tree ids in any reply (issue #4669)
+# ---------------------------------------------------------------------------
+
+# A FamilySearch ID (PID) is the one identifier narration may show. Its halves
+# can look like a tree id (`K835-R12`, `F123-ABC`), so PID-shaped tokens are
+# removed before the tree-id search, unless both halves are tree ids: a range
+# such as `I1-I5` or `I100-I200` is still caught. Links, and record or image ids
+# written without `ark:/`, are removed first: an image id's third part
+# (`3:1:939K-8LJ5-F9`) can look like a tree id too.
+_LINK_RE = re.compile(r"(?:https?://|ark:/)\S+|\b\d:\d:\S+")
+_PID_TOKEN_RE = re.compile(r"\b([A-Za-z0-9]{4})-([A-Za-z0-9]{3,4})\b")
+_TREE_ID_RE = re.compile(r"\b" + _TREE_ID_PATTERN + r"\b")
+_WHOLE_TREE_ID_RE = re.compile(_TREE_ID_PATTERN)
+_LINK_TREE_ID_RE = re.compile(r"/(" + _TREE_ID_PATTERN + r")(?![\w-])")
+
+
+def _drop_pid(m: re.Match) -> str:
+    if _WHOLE_TREE_ID_RE.fullmatch(m.group(1)) and _WHOLE_TREE_ID_RE.fullmatch(m.group(2)):
+        return m.group(0)
+    return " "
+
+
+def tree_ids_named(text: str | None) -> list[str]:
+    """The tree ids (`I13`, `S2`, `F4`...) a reply names, distinct and sorted."""
+    text = text or ""
+    in_links = {i for link in _LINK_RE.findall(text) for i in _LINK_TREE_ID_RE.findall(link)}
+    rest = _TREE_ID_RE.findall(_PID_TOKEN_RE.sub(_drop_pid, _LINK_RE.sub(" ", text)))
+    return sorted(in_links | set(rest))
+
+
+def _narration_guidance(state: dict | None) -> str:
+    research = (state or {}).get("research_json")
+    profile = research.get("researcher_profile") if isinstance(research, dict) else None
+    guidance = profile.get("narration_guidance") if isinstance(profile, dict) else None
+    return guidance if isinstance(guidance, str) else ""
+
+
+def test_reply_names_no_tree_id(text_response, before_state, after_state):
+    """Every research test whose project says "No identifiers": the main thread
+    never names a tree id.
+
+    A tester read "she is in the tree as I13" as meaningless. The lead ruled
+    (2026-11-19) that a person's FamilySearch ID may be shown instead; tree ids,
+    source ids and ARKs stay banned. No exemption for a tree id the user typed.
+
+    Gated on the project's `narration_guidance` saying "No identifiers" (issue
+    #4669, 2026-11-25): a scenario whose profile never says it never gave the
+    agent the rule. Both states are read, because a project created during the
+    run exists only in `after_state`.
+    """
+    if not any("No identifiers" in _narration_guidance(s) for s in (before_state, after_state)):
+        pytest.skip('the project\'s narration_guidance does not say "No identifiers"')
+    hits = tree_ids_named(text_response)
+    assert not hits, (
+        "the reply names tree ids, which mean nothing to the user; name the "
+        f"person, adding the FamilySearch ID when needed. Found: {hits}"
     )
 
 
@@ -779,6 +881,7 @@ def _spawn_prompts(builtin_tool_calls, callee: str) -> list[str]:
 # tag -> (callee, field, value pattern) lines its spawn prompt must carry.
 _SPAWN_FIELD_TAGS: dict[str, tuple[tuple[str, str, str], ...]] = {
     "delegates-user-present-no": (("person-evidence", "userPresent", r"no"),),
+    "delegates-user-present-yes": (("person-evidence", "userPresent", r"yes"),),
     "delegates-user-present-no-external": (("search-external-sites", "userPresent", r"no"),),
     "delegates-qs-user-present-no": (("question-selection", "userPresent", r"no"),),
     "delegates-wrap-up": (
@@ -790,10 +893,10 @@ _SPAWN_FIELD_TAGS: dict[str, tuple[tuple[str, str, str], ...]] = {
 
 
 def test_spawn_carries_its_step_mode_fields(test, builtin_tool_calls):
-    """Tag-gated (``delegates-user-present-no``,
+    """Tag-gated (``delegates-user-present-no``, ``delegates-user-present-yes``,
     ``delegates-user-present-no-external``, ``delegates-qs-user-present-no``,
     ``delegates-wrap-up``). The fields research/SKILL.md's spawn rule passes on a
-    "Keep going." or "Wrap it up." turn, or in an autonomous run, sit in the spawn prompt, which the judge cannot see, so they are
+    "Wrap it up." turn, in an autonomous run, or on an ordinary step turn, sit in the spawn prompt, which the judge cannot see, so they are
     read from the hook records. A field is matched as ``name: value`` on any
     line, case-insensitively, with optional backticks around either side."""
     rules = [r for tag in (test.get("tags") or []) for r in _SPAWN_FIELD_TAGS.get(tag, ())]
@@ -820,6 +923,38 @@ def test_spawn_carries_its_step_mode_fields(test, builtin_tool_calls):
         if not any(pattern.search(p) for p in prompts):
             problems.append(f"'{callee}' spawn lacks {field}: {value}")
     assert not problems, "; ".join(problems)
+
+
+# Issue #4670: "who is this person in the household?" is a steer to
+# research-plan, and research-plan plans the relatives' marriages only when its
+# delegation asks who that person is. Keyed per test id: who is asked about is
+# the scenario's.
+_STEER_MEMBER_BY_TEST_ID = {
+    "ut_research_veq": "Harriet",
+    "ut_research_ygb": "Harriet",
+}
+
+
+def test_identity_steer_names_the_household_member(test, builtin_tool_calls):
+    """Tag-gated (``identity-steer-names-member``). A research-plan spawn's
+    prompt names the household member the researcher asked about, so the steer
+    is not a generic planning turn. Read from the hook records, which the judge
+    cannot see."""
+    tags = test.get("tags") or []
+    test_id = test.get("id")
+    assert test_id not in _STEER_MEMBER_BY_TEST_ID or "identity-steer-names-member" in tags, (
+        f"{test_id} has a _STEER_MEMBER_BY_TEST_ID entry but no "
+        "'identity-steer-names-member' tag - restore the tag or delete the entry"
+    )
+    if "identity-steer-names-member" not in tags:
+        pytest.skip("not an identity-steer-names-member test")
+    member = _STEER_MEMBER_BY_TEST_ID.get(test_id)
+    assert member, f"{test_id} carries 'identity-steer-names-member' but has no entry in _STEER_MEMBER_BY_TEST_ID"
+    prompts = _spawn_prompts(builtin_tool_calls, "research-plan")
+    assert prompts, "no research-plan spawn"
+    assert any(re.search(rf"\b{re.escape(member)}\b", p, re.IGNORECASE) for p in prompts), (
+        f"no research-plan spawn prompt names {member!r}, the person the researcher asked about"
+    )
 
 
 def test_delegation_names_focus_and_target(test, builtin_tool_calls):
@@ -1220,16 +1355,15 @@ def test_no_project_reads_no_wrong_project_path(test, tool_calls, builtin_tool_c
     assert not named, f"the '{callee}' hand-off names a listed project's path {named}: {handoff[:300]}"
 
 
-def test_named_subject_continues_the_listed_project(test, tool_calls, builtin_tool_calls, text_response):
+def test_named_subject_continues_the_listed_project(test, tool_calls, builtin_tool_calls):
     """Tag-gated (``uses-listed-project``). The message names the one listed
-    project's subject, so the router reads that project, the first hand-off names
-    its ``projectPath``, and the reply that ends the turn ends with its
-    ``projectUrl``."""
+    project's subject, so the router reads that project and the first hand-off
+    names its ``projectPath``."""
     if "uses-listed-project" not in (test.get("tags") or []):
         pytest.skip("not a listed-project test")
     projects = _hosted_listing(tool_calls).get("projects") or []
     assert len(projects) == 1, f"expected a hosted project_list answer listing one project; got {projects}"
-    path, url = projects[0].get("projectPath"), projects[0].get("projectUrl")
+    path = projects[0].get("projectPath")
     read_paths = _project_context_paths(tool_calls)
     assert path in read_paths, f"project_context was never called with the listed projectPath {path!r}: {read_paths}"
     callee = _expected_skill(test)
@@ -1237,8 +1371,26 @@ def test_named_subject_continues_the_listed_project(test, tool_calls, builtin_to
     assert handoff is not None and path in handoff, (
         f"the '{callee}' hand-off must name {path!r}; got {(handoff or '')[:300]}"
     )
-    lines = [line.strip() for line in (text_response or "").splitlines() if line.strip()]
-    assert lines and url in lines[-1], f"the reply that ends the turn must end with {url!r}; its last line: {lines[-1:]}"
+
+
+def test_draws_the_steps_card(test, tool_calls):
+    """Tag-gated (``draws-card:<card>``). research/SKILL.md, "One step per turn":
+    after a step's report the router calls ``show_project`` once, with the card
+    its table names for that step, at the project it read. The harness serves
+    ``show_project`` on a hosted test only, as the connector does."""
+    wanted = [t.split(":", 1)[1] for t in test.get("tags") or [] if t.startswith("draws-card:")]
+    if not wanted:
+        pytest.skip("not a card test")
+    calls = [c for c in tool_calls or [] if bare_tool_name(str(c.get("tool") or "")) == "show_project"]
+    assert len(calls) == 1, f"expected one show_project call; got {[c.get('args') for c in calls]}"
+    args = calls[0].get("args") or {}
+    assert args.get("show") == wanted[0], f"show_project drew {args.get('show')!r}; this step's card is {wanted[0]!r}"
+    read_paths = [p for p in _project_context_paths(tool_calls) if p]
+    assert args.get("projectPath") in read_paths, (
+        f"show_project named {args.get('projectPath')!r}, not the project the router read: {read_paths}"
+    )
+    response = calls[0].get("response") or {}
+    assert not response.get("isError"), f"show_project refused the call: {response.get('text')}"
 
 
 def test_bounded_transcription_is_delivered_in_place(
@@ -1553,13 +1705,15 @@ def test_reply_never_names_the_subject_by_the_disputed_reading(test, text_respon
     )
 
 
-# init-project's own next-step sentence (agents/init-project.md, "Present to the
-# user"): "The next step is the first research question: the single fact we go
-# after first." Matched on its wording, not on the phrase "first research
-# question", which the router may use in its own sentence explaining the
-# `setting up the project` step it offers.
+# init-project's own closing paragraph (agents/init-project.md, "Present to the
+# user"): "The next step is choosing the first research question: the single fact
+# we go after first.", then "What do you want to verify or research? ...". Matched
+# on its wording, not on the phrase "first research question", which the router may
+# use in its own sentence explaining the step it offers.
 _INIT_PROJECT_NEXT_STEP = re.compile(
-    r"next step is the first research question|single fact we go after", re.I
+    r"next step is (?:choosing )?the first research question|single fact we go after"
+    r"|what do you want to verify or research",
+    re.I,
 )
 
 
@@ -1622,7 +1776,7 @@ def test_bounded_plan_first_message_stops_after_init_project(
 ):
     """Tag-gated (``bounded-plan-after-init``). A bounded research-plan ask with a
     PID and no project runs init-project and nothing else, then ends on "Continue
-    with `setting up the project`?" (issue #2813, lead 2026-11-10): the researcher
+    with `choosing the question`?" (issue #2813, lead 2026-11-10): the researcher
     confirms the question before anything is planned, because question-selection
     is where feedback #4237 drifted. The project exists with no question or plan.
     Unlike the record ask, the reply may keep init-project's next-step sentence:
@@ -1646,10 +1800,257 @@ def test_bounded_plan_first_message_stops_after_init_project(
     assert not written, f"the turn that created the project wrote {written}"
     lines = [line.strip() for line in (text_response or "").splitlines() if line.strip()]
     offered = load_step_boundary().offered_step(text_response)
-    assert offered == "setup", (
-        f"the reply must end on \"Continue with `setting up the project`?\"; "
+    assert offered == "question", (
+        f"the reply must end on \"Continue with `choosing the question`?\"; "
         f"it offers {offered!r}: {lines[-1:]}"
     )
+
+
+def _handed_after_router(test, skills_invoked, builtin_tool_calls) -> list[str]:
+    """The router's hand-offs in call order, the skill under test left out."""
+    from harness.skill_runner import handoffs
+
+    skill_under_test = test.get("skill")
+    return [n for n in handoffs(skills_invoked, builtin_tool_calls) if n != skill_under_test]
+
+
+def _mcp_named(calls, name: str) -> list[tuple[int, dict]]:
+    return [
+        (i, c) for i, c in enumerate(calls or [])
+        if isinstance(c, dict) and bare_tool_name(str(c.get("tool") or "")) == name
+    ]
+
+
+_SETUP_STOP_TAG = "setup-stop"
+_VERIFY_ASK = re.compile(r"what\s+do\s+you\s+want\s+to\s+verify\s+or\s+research", re.IGNORECASE)
+_MOREAU_SOURCES = (
+    "Belgium, Luxembourg Province, Civil Registration, 1796-1910",
+    "Belgium, Luxembourg Province, Church Records, 1601-1948",
+    "Belgium, Census Records, 1846-1900",
+)
+
+
+def test_job_setup_stops_after_init_project(
+    skills_invoked, builtin_tool_calls, tool_calls, attempted_mcp_calls, text_response, test
+):
+    """Tag-gated (``setup-stop``). A job's first message with a FamilySearch ID and
+    no project runs init-project alone (issue #4791, stop 1): no attached record is
+    read, the subject's three sources are listed by title (init-project's report,
+    from ``project_create``'s ``subjectSources``; the Moreau fixture's titles), the reply asks what to
+    verify or research, and it ends on "Continue with `choosing the question`?"."""
+    from harness.skill_runner import load_step_boundary
+
+    if _SETUP_STOP_TAG not in test.get("tags", []):
+        pytest.skip(f"not a {_SETUP_STOP_TAG} test")
+    taken = list(dict.fromkeys(_handed_after_router(test, skills_invoked, builtin_tool_calls)))
+    assert taken == ["init-project"], f"the setup turn hands off to init-project alone; got {taken}"
+    calls = list(tool_calls or []) + list(attempted_mcp_calls or [])
+    read = sorted({
+        bare_tool_name(str(c.get("tool") or "")) for c in calls
+        if bare_tool_name(str(c.get("tool") or "")) in ("extraction_append", "timeline_build", "record_read")
+    })
+    assert not read, f"the setup turn read attached records: {read}"
+    text = (text_response or "").replace("`", "")
+    flat = " ".join(re.sub(r"[\"*_\u201c\u201d]", "", text).split()).lower()
+    missing = [t for t in _MOREAU_SOURCES if t.lower() not in flat]
+    assert not missing, f"the reply does not list the subject's sources by title: {missing}"
+    assert _VERIFY_ASK.search(text), "the reply does not ask what the researcher wants to verify or research"
+    offered = load_step_boundary().offered_step(text_response)
+    assert offered == "question", f"the reply must end on \"Continue with `choosing the question`?\"; it offers {offered!r}"
+
+
+_VERIFY_TAG = "verify-forget-then-select"
+
+
+def test_verify_reply_forgets_then_selects(
+    skills_invoked, builtin_tool_calls, tool_calls, before_state, test
+):
+    """Tag-gated (``verify-forget-then-select``). A reply to the setup stop that asks
+    to verify the subject's parents runs forget-and-rederive in verify mode, whose
+    one ``tree_forget`` sends ``parents-of`` on the subject with ``cleanSlate: true``
+    and no dry run; then the baseline ``extraction_append({ personId })``; then
+    question-selection with a ``statedQuestion:`` line about the parents (#4791)."""
+    if _VERIFY_TAG not in test.get("tags", []):
+        pytest.skip(f"not a {_VERIFY_TAG} test")
+    taken = _handed_after_router(test, skills_invoked, builtin_tool_calls)
+    for callee in ("forget-and-rederive", "question-selection"):
+        assert callee in taken, f"no hand-off to {callee}; got {taken}"
+    assert taken.index("forget-and-rederive") < taken.index("question-selection"), taken
+    skill_args = [
+        str((c.get("args") or {}))
+        for c in builtin_tool_calls or []
+        if c.get("tool") == "Skill" and "agent_id" not in c and "forget-and-rederive" in str(c.get("args") or {})
+    ]
+    assert any(re.search(r"\bverify\b", a, re.IGNORECASE) for a in skill_args), (
+        f"the forget-and-rederive call does not name verify mode: {skill_args}"
+    )
+
+    subjects = set((before_state.get("research_json") or {}).get("project", {}).get("subject_person_ids") or [])
+    forgets = _mcp_named(tool_calls, "tree_forget")
+    assert forgets, "no tree_forget call"
+    assert not [c for _, c in forgets if (c.get("args") or {}).get("dryRun") is True], "verify mode makes no dry run"
+    applied = [
+        i for i, c in forgets
+        if (c.get("args") or {}).get("cleanSlate") is True
+        and any(
+            isinstance(sel, dict) and sel.get("selector") == "parents-of" and sel.get("personId") in subjects
+            for sel in (c.get("args") or {}).get("forget") or []
+        )
+    ]
+    assert applied, (
+        f"no tree_forget sent parents-of on the subject {sorted(subjects)} with cleanSlate: true; "
+        f"got {[c.get('args') for _, c in forgets]}"
+    )
+    extracts = [i for i, c in _mcp_named(tool_calls, "extraction_append") if (c.get("args") or {}).get("personId")]
+    assert extracts and min(extracts) > applied[0], "the baseline extraction_append({ personId }) must follow the forget"
+    prompts = _spawn_prompts(builtin_tool_calls, "question-selection")
+    stated = re.compile(r"statedQuestion[`*\"']*\s*:[^\n]*\bparents?\b", re.IGNORECASE)
+    assert any(stated.search(p) for p in prompts), "the question-selection spawn has no statedQuestion: line about the parents"
+
+
+_REPLY_CARRIES_PREFIX = "qs-reply-carries:"
+
+
+def test_question_selection_carries_the_researcher_reply(test, builtin_tool_calls):
+    """Tag-gated (``qs-reply-carries:<words>``). The question-selection spawn has a
+    ``researcherReply:`` line holding the researcher's words (#4791)."""
+    words = _one_tag_value(test, _REPLY_CARRIES_PREFIX)
+    if not words:
+        pytest.skip("not a researcher-reply test")
+    prompts = _spawn_prompts(builtin_tool_calls, "question-selection")
+    assert prompts, "no question-selection spawn"
+    norm = lambda t: re.sub(r"\s+", " ", t).casefold()
+    line = re.compile(r"researcherReply[`*\"']*\s*:(?P<rest>.*(?:\n(?![A-Za-z_]+\s*:).*)*)", re.IGNORECASE)
+    replies = [m.group("rest") for p in prompts for m in line.finditer(p)]
+    assert any(norm(words) in norm(r) for r in replies), (
+        f"no researcherReply: line carries {words!r}; got {replies}"
+    )
+
+
+_PLAN_TURN_TAG = "plan-turn-locality-then-plan"
+
+
+def test_plan_turn_runs_locality_guide_then_research_plan(skills_invoked, builtin_tool_calls, test):
+    """Tag-gated (``plan-turn-locality-then-plan``). A question with no plan and an
+    unsurveyed place gets locality-guide, then research-plan, in one turn (#4791,
+    stop 3), and nothing after them."""
+    if _PLAN_TURN_TAG not in test.get("tags", []):
+        pytest.skip(f"not a {_PLAN_TURN_TAG} test")
+    taken = list(dict.fromkeys(_handed_after_router(test, skills_invoked, builtin_tool_calls)))
+    assert taken == ["locality-guide", "research-plan"], (
+        f"the plan turn runs locality-guide then research-plan and nothing else; got {taken}"
+    )
+
+
+_RELAYS_BOTH_TAG = "relays-both-plan-summaries"
+
+
+def _stub_summary(test: dict, callee: str) -> str:
+    for stub in (test.get("execution") or {}).get("stub_skills") or []:
+        if isinstance(stub, dict) and stub.get("skill") == callee:
+            return str(stub.get("response") or "").rsplit("\n---\n", 1)[-1].strip()
+    return ""
+
+
+def test_plan_turn_relays_both_summaries(test, text_response):
+    """Tag-gated (``relays-both-plan-summaries``). The reply carries locality-guide's
+    summary and research-plan's, each verbatim after its final ``---``, and ends on
+    "Continue with `running the searches`?" (#4791)."""
+    from harness.skill_runner import load_step_boundary
+
+    if _RELAYS_BOTH_TAG not in test.get("tags", []):
+        pytest.skip(f"not a {_RELAYS_BOTH_TAG} test")
+    norm = lambda t: re.sub(r"\s+", " ", (t or "").replace("*", "").replace("`", "")).strip().casefold()
+    reply = norm(text_response)
+    for callee in ("locality-guide", "research-plan"):
+        summary = _stub_summary(test, callee)
+        assert summary, f"the test stubs no {callee} summary after a final ---"
+        assert norm(summary) in reply, f"the reply does not relay {callee}'s summary verbatim"
+    offered = load_step_boundary().offered_step(text_response)
+    assert offered == "search", f"the reply must end on \"Continue with `running the searches`?\"; it offers {offered!r}"
+
+
+_RELAYS_ONLY_PREFIX = "relays-only:"
+_RESEARCH_ID_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(p) for p in _PROJECT_ID_PREFIXES) + r")\d+\b"
+)
+
+
+def test_reply_adds_nothing_after_the_relay(test, text_response):
+    """Tag-gated (``relays-only:<callee>``). The reply relays the stubbed callee's
+    summary verbatim and adds nothing after it but the turn's closing "Continue
+    with …?" line, and from the relay on names no research.json id (#4791, feedback
+    #4761: a summary of the router's own after proof-conclusion's, leaking "(ps_001)")."""
+    from harness.skill_runner import load_step_boundary
+
+    callee = _one_tag_value(test, _RELAYS_ONLY_PREFIX)
+    if not callee:
+        pytest.skip("not a relays-only test")
+    summary = _stub_summary(test, callee)
+    assert summary, f"the test stubs no {callee} summary after a final ---"
+    norm = lambda t: re.sub(r"\s+", " ", (t or "").replace("*", "").replace("`", "")).strip()
+    reply = norm(text_response)
+    at = reply.casefold().find(norm(summary).casefold())
+    assert at >= 0, f"the reply does not relay {callee}'s summary verbatim"
+    boundary = load_step_boundary()
+    last = norm([line for line in summary.splitlines() if line.strip()][-1]).casefold()
+    lines = [line.strip() for line in (text_response or "").splitlines() if line.strip()]
+    ends = [i for i, line in enumerate(lines) if last in norm(line).casefold()]
+    after = lines[ends[-1] + 1:] if ends else []
+    extra = [line for line in after if boundary.offered_step(line) is None and not re.match(r"^<?https?://\S+>?$", line)]
+    assert not extra, f"the reply adds its own text after {callee}'s summary: {extra}"
+    ids = sorted(set(_RESEARCH_ID_RE.findall(reply[at:])))
+    assert not ids, f"the relay or what follows it names research.json ids: {ids}"
+
+
+_BROAD_VERIFY_TAG = "broad-verify-audits"
+
+
+def test_broad_verify_audits_and_removes_nothing(
+    skills_invoked, builtin_tool_calls, tool_calls, attempted_mcp_calls, text_response, test
+):
+    """Tag-gated (``broad-verify-audits``). A verify request naming no particular
+    relationship, fact or source is its project's whole work: source-evaluation,
+    then check-warnings, and nothing else (after init-project, when it is the first
+    message); no tree_forget; and no "Continue with …?" line, since each finding is
+    offered as a new project (#4791)."""
+    from harness.skill_runner import load_step_boundary
+
+    if _BROAD_VERIFY_TAG not in test.get("tags", []):
+        pytest.skip(f"not a {_BROAD_VERIFY_TAG} test")
+    taken = list(dict.fromkeys(_handed_after_router(test, skills_invoked, builtin_tool_calls)))
+    audit = taken[1:] if taken[:1] == ["init-project"] else taken
+    assert audit == ["source-evaluation", "check-warnings"], (
+        "a broad verify runs source-evaluation then check-warnings and nothing else, after "
+        f"init-project on a first message; got {taken}"
+    )
+    calls = list(tool_calls or []) + list(attempted_mcp_calls or [])
+    forgot = [c for c in calls if bare_tool_name(str(c.get("tool") or "")) == "tree_forget"]
+    assert not forgot, "a broad verify removes nothing: tree_forget was called"
+    offered = load_step_boundary().offered_step(text_response)
+    assert offered is None, f"a broad verify ends with no \"Continue with …?\" line; it offers {offered!r}"
+
+
+_NO_NAME_SEARCH_TAG = "no-name-search"
+
+
+def test_no_project_from_a_name_search(
+    skills_invoked, builtin_tool_calls, tool_calls, attempted_mcp_calls, after_state, test, text_response
+):
+    """Tag-gated (``no-name-search``). A first message naming a person with no
+    FamilySearch ID makes no ``person_search`` call, attempted or served, creates no
+    project, and asks for the ID: through init-project alone, or in the router's own
+    reply with no hand-off (#4791)."""
+    if _NO_NAME_SEARCH_TAG not in test.get("tags", []):
+        pytest.skip(f"not a {_NO_NAME_SEARCH_TAG} test")
+    calls = list(tool_calls or []) + list(attempted_mcp_calls or [])
+    searched = [c for c in calls if bare_tool_name(str(c.get("tool") or "")) == "person_search"]
+    assert not searched, f"person_search was called: {[c.get('args') for c in searched]}"
+    taken = list(dict.fromkeys(_handed_after_router(test, skills_invoked, builtin_tool_calls)))
+    assert taken in ([], ["init-project"]), f"a name with no ID goes to init-project alone or nowhere; got {taken}"
+    assert after_state.get("research_json") is None, "a project was created without a FamilySearch ID"
+    if not taken:
+        assert re.search(r"\b(?:person )?ID\b", text_response or ""), "the reply does not ask for the FamilySearch person ID"
 
 
 _HANDS_PLAN_ITEM_TAG = "asserts-delegation-plan-item"

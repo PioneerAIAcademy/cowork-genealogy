@@ -283,14 +283,16 @@ class E2eResult:
     # `is_error: true` entry is a policy denial, not an upstream failure.
     blocked_tree_reads: list[dict[str, Any]] = field(default_factory=list)
 
-    # Calls the per-context policy denied. TWO arms, and only `tool` tells them
-    # apart — `blocked_by` is "context" for both:
+    # Calls the per-context policy denied. THREE arms, and only `tool` tells them
+    # apart — `blocked_by` is "context" for all three:
     #   - a `SUBAGENT_ONLY_TOOLS` tool on the main thread: `image_read` (whose
     #     base64 would overflow the transport), since #1273 Item 1, and since
     #     issue #3528 every tool only agents hold (the shipped hook's
     #     AGENT_ONLY_TOOLS). `extraction_append` (the record-extractor's write,
     #     #942) was a member until issue #2937 removed it from the set. No run
     #     committed before #3528 carries this arm.
+    #   - a MAIN_THREAD_DENIED tool on the main thread (the shipped hook's map):
+    #     `person_search`, since issue #4791.
     #   - an owned-section `research_append` (#1273): a caller wrote a section it
     #     does not own. NOT main-thread-only — `owner_denied`'s `out_of_lane` rule
     #     fires for a named subagent reaching outside its own sections. Every
@@ -598,11 +600,13 @@ def result_message_covers_last_query_only(usage: Any) -> bool:
     The SDK's ResultMessage reports `usage`, `num_turns` and `duration_ms` for the
     last query of a session. A query starts at each `system:init` row in
     `usage.timeline`, and a run gets a second one from a stall-resume or from a
-    background subagent's `task_notification` followed by a fresh `system:init`.
+    background subagent's `task_notification` followed by a fresh `system:init`,
+    and so does each turn of a step-mode run.
     Compaction emits `system:compact_boundary`, so a long run is still one query.
 
     On a flagged run `usage.usage`, `num_turns` and `duration_ms` describe the last
-    query only. `total_cost_usd` and `duration_api_ms` are per CLI process: they span
+    query only, except on a step-mode run, where `accumulate_usage` sums them over its
+    turns. `total_cost_usd` and `duration_api_ms` are per CLI process: they span
     the run when `resumes` is 0, and cover only the last process when it is not,
     because a stall-resume starts a new one.
 

@@ -126,9 +126,9 @@ so a corrected re-send finds every one. Several checks run over every op before 
 op is applied: the staged ref itself (it exists under `results/.staging/` and its
 `tool` matches), a staged ref named by two ops (`ops[j]: stagedResultsRef '…' is also
 ops[i]'s` — with removal deferred, both would finalize it), the §8.2 census check,
-the §8.3 query check, the §8.4 filtered-nil-retry check and the §8.5
+the §8.3 query check, the §8.4 filtered-nil-retry check, the §8.5
 pinned-nil-retry check (both batch-aware — an unfiltered or unpinned sibling in
-the same batch clears it). So a bad ref in op[1] is refused
+the same batch clears it) and the §8.7 browse-only check. So a bad ref in op[1] is refused
 before op[0] writes a sidecar. These checks run over **every** op before the call
 refuses, and the refusal lists each failing op's `ops[i]: <msg>`, so one corrected
 re-send can fix them all; the batch still writes all or nothing.
@@ -154,7 +154,12 @@ and `next: string`, present only when the call logged a report-only agent's own
 entry (`source_evaluation`, `check_warnings`, `translation`, `convert_dates`,
 `validate_schema`): it tells the agent to return the report it just logged, in
 full, as its reply — not a note that it was logged, and not a pointer to text it
-wrote before the call, which the caller never receives.
+wrote before the call, which the caller never receives. A `convert_dates` entry
+with `notes` also carries `replyStart: string`, those stored `notes` and a `---`
+line, and its `next` says to paste `replyStart` whole as the start of the reply:
+on Haiku 5.5 convert-dates wrote its short report a second time in other words
+(4 of 51 runs), so the reply no longer matched the log. The other four report
+tools are not echoed.
 
 **camelCase at the boundary; snake_case on disk.** The tool renames on persist
 (`planItemId → plan_item_id`, `resultsExamined → results_examined`,
@@ -421,6 +426,7 @@ it searches (`applyAltNameAutoPair`), so a log naming that half is true.
 | `stagedResultsRef` given for a nil search (`results_examined: 0`, `outcome: negative`) | allowed but discouraged; the caller should omit results for nil searches per §5.4.1. Not for an `image_transcribe` page read, which keeps its ref whatever it found (next row) |
 | `tool` is `image_transcribe` (compared trimmed, lower-cased, hyphens as underscores, any `mcp__` or `mcp__<server>__` prefix dropped) with no `stagedResultsRef` (absent, `null` or `"null"`), unless `outcome: "error"` with `resultsExamined` 0 | input error, raised before any op is applied and before the required-fields check; write nothing. The message names `tool: "user_provided"` for a reading no image tool made and the `staged.resultsRef` (or a re-run with `projectPath`) for a page `image_transcribe` read, adds `tool: "image_search"` only for an entry whose `query` lists or spans several pages and names no `file`, and never names `image_read`. A tool named in a variant spelling is also told to name it `image_transcribe`, as the staged file records it. Rule, reasons and what it lets through: `search-result-staging-spec.md` §6.1 |
 | `tool` is `image_read` (compared the same way) and its `query` names a `file` | input error, raised before any op is applied; write nothing. `image_read` takes no `file`, so the entry is a mislabelled upload; the message names `user_provided` and `image_transcribe` with `projectPath` and that `file`. See `search-result-staging-spec.md` §6.1 |
+| `tool` is `image_search` (compared the same way), `outcome: "negative"`, `resultsExamined` 0 and `resultsAvailable` above 0 (both read through `coerceJsonArg`) | input error, raised before any op is applied; write nothing. Nothing was read, so the browse cannot say the record is absent. The message names the volume's image count and `outcome: "error"` for page reads that failed or `outcome: "partial"` for pages left unread or handed to the user. It also says that a browse that did read pages keeps `negative` with `resultsExamined` set to the pages read, since `search-images.md` asks for `resultsExamined: 0` on every nil browse. A targeted `negative` that read any page, an empty volume (`resultsAvailable` 0) and an unknown count (`null`) pass. Measured 2026-11-30 over the e2e corpus: 2 of 86 `image_search` browse entries, both reads that failed (HTTP 403, an image over the transport cap). A coverage ratio was measured and dropped: 5 of the 6 low-ratio `negative` browses since 2026-10-15 were index-guided or found the volume held no such section, and the 20-image browse cap logs an unfinished browse `partial` |
 | A `record_search` op, no `stagedResultsRef`, whose plan item and plumbing-stripped `query` match an entry carrying `written_by: "record_search"` | that entry is returned with `alreadyLogged: true` and nothing is written. `record_search` writes a nil's own entry, and this absorbs an agent's habitual re-log of it. It never applies to the tool's own write (which carries the internal `writtenBy`), so a genuine second search on the same query is logged as the second event it is. Matched on FULL query equality: a looser key would swallow a different nil on the same plan item, and a swallowed negative is the asymmetric error. The cost: a hand-typed query differing by one key misses the match and a second entry lands |
 | A tool-written nil whose log produces `escalationDue` | the text is appended to that entry's own `notes`, after the agent's pre-search note, between the append and the validate. The agent writes no after-the-result note. Escalation only — no coverage or browse-only line |
 | `query` is prose rather than an object, on a read-style entry (`record_read`, `image_transcribe`, `image_read`) | **not reached** — the MCP input schema rejects it first. An ARK is dense with `:` and `/`, so a sentence containing one fails JSON parsing and the call is refused *before* the tool runs: nothing is logged and the turn is spent. This is why `search-records`' Step 5 prescribes a canonical key per read-style tool (`{"recordId": …}`, `{"recordIds": [...]}`, `{"imageArk": …}`). The mechanism belongs here rather than in the body, per CLAUDE.md's no-explanatory-prose rule; as of 2026-10-03 the body still restates it, and moving it out edits a snapshot input, so it waits on the next paid `search-records` eval release |
@@ -438,8 +444,11 @@ it searches (`applyAltNameAutoPair`), so a log naming that half is true.
 | a `fulltext_search` entry returned zero hits with a post-search filter set (`place`, `recordPlace0`–`3`, `recordType`, `yearFrom`/`yearTo`) and no unfiltered retry — a sibling `fulltext_search` with the same `keywords`/`nlQuery` whose filter-key set is a strict subset of this op's, in the same batch or already in `log[]` | input error; write nothing, and in a batch no op's staged file is consumed. The message names the filter keys and the exact unfiltered `fulltext_search` call to make, then says to log both in one batch. Exempt: a `name`-field query and a query with no `keywords`/`nlQuery` term. Keyed on zero hits, not `outcome`. See §8.4 |
 | a `record_search` entry returned zero hits pinned to a `collectionId` and no unpinned retry — a sibling `record_search` with no `collectionId` whose name fields (`givenName`, `surname`, `givenNameAlt`, `surnameAlt`, and any key ending in `GivenName`/`Surname`) equal this op's after Unicode NFC normalization, trimming, ignoring case, and alternate-name auto-pairing, in the same batch or already in `log[]` (a sibling logged `error` does not count) | input error; write nothing, and in a batch no op's staged file is consumed. The message names the pinned `collectionId` and the exact unpinned `record_search` call to make (without paging), then says to log both in one batch. Exempt: a query with no name field. Keyed on zero hits, not `outcome`. See §8.5 |
 | a `record_search` op logged `negative` or `error` whose staged rows include a record the project tree cites on the staged query's `subjectId`, when that record is what the search was for | input error, raised before any op is applied; write nothing, and in a batch no op's staged file is consumed. The message names the record, the tree source ids and the subject, and asks for `positive` or `partial`. See §8.6 |
+| an op logged `negative` or `partial` whose search was pinned to a collection `collectionAvailability` calls browse-only — `query.collectionId` on a `record_search` op, or the collection of a FamilySearch name-search `externalSite.urlGenerated` (a `q.*` term present; not a landing page or a full-text URL) | input error; write nothing. The message names the collection, its counts, `outcome: "error"` with a note as the only way to log it, and search-images. When §8.5 also fires, both messages. Fails open: no catalog, a spent budget or a slow read writes the op with a warning. See §8.7 |
 | an `external_site` op's `urlGenerated` names a collection whose key is not in `external-collections.json`, and either the url is not in the log or the op opens a new hand-off (`partial`, `captureReceived: false`) | input error, raised in the preflight pass so a batch names every refused op; write nothing. The message names the fix: a site-wide search, a stored url from `research_query`, or — with nothing stored or the file unreadable — `external_links_search` first |
 | `notes` (single-entry, or any op's) arrives JSON-escaped: no real newline once leading and trailing whitespace is ignored, at least two literal `\n`, and at least one literal `\n` that opens a table row (`\|`) or heading (`#`) | decoded, then handled as if sent decoded, with no warning. It decodes only `\n \r \t \" \\ \/ \uXXXX`; any other backslash (`\|`, `\*`, `\'`) is kept as sent. A second pass runs if the result still looks escaped, and no more than two. A trailing `"` is dropped first when it is the only unescaped quote in the note, since it is the escaped string's own closing quote. The decode runs before every precondition and before persistence, so the census check (§8.2) and validation judge the stored text. `unescapeJsonNotes` |
+| `notes` (single-entry, or any op's) ends in a full stop, optional whitespace, a `"`, then nothing but `"`, `,`, `}`, `]`, `>` and whitespace, and the text up to that full stop holds an even number of the double quotation marks that pair with the straight one (`"`, `“`, `”`, `„`, `‟`; a backslash before one does not discount it; guillemets, which pair only with each other and double as separators, single marks and primes are not counted) | everything after the full stop is dropped, then handled as if sent so, with no warning. It is the model writing the JSON string's own closing quote, and what follows it, into the value: survey-surname's table on Haiku low ended `stated.","` and, once before, `stated.">`, which fails its suite's check that the table ends with the hedge, and other agents' logged notes end `required."` or `relationship."}`. The even count keeps a quote the note opened (`than "Prussia."`, `reads “born at Leeds."`, `reads „born at Leeds."`); a quote after anything but a full stop is kept (`5 ft 11"`, `5 ft 11",`, `{"surname":"Smith"}`, `[sic "Dixen"]`). The cost: an odd number of stray counted marks earlier in the note (an inch mark, a ditto written `"` or `„`) makes a quoted closing sentence lose its closing quote and keeps a real leak in place, and a quotation opened with a guillemet and closed with a straight quote loses its closing quote. It runs after the JSON-escape decode above, so a leak escaped with the table is dropped too, and before every precondition. `dropLeakedJsonTail` |
+| `notes` (single-entry, or any op's) holds a markdown table written with no rule row: a block of two or more consecutive rows of two or more pipe-separated cells (outer pipes optional; a list item, a blockquote, a heading, indented code and any line between two code-fence lines (` ``` ` or `~~~`, toggled on and off) are not rows), no rule row anywhere in it, a second row no wider than the first, and both rows starting with a pipe or neither | a rule row, `| --- |` for each cell of the first row, indented and line-ended like it, is inserted after the first row, then handled as if sent so, with no warning. survey-surname wrote its six-column header straight onto the data rows on Haiku low and, once, on medium, which renders as text and fails its suite's check that each table has a header over a rule row. The cost: two consecutive plain lines whose pipe counts meet those terms become a two-row table; a pipe caption glued directly onto an unframed table reads as its header; and a malformed rule row (em dashes, `=`, no `-`) stays as a data row under the added one. It runs after the two repairs above and before every precondition. `addMissingTableRule` |
 
 ### 8.1 Non-blocking warnings (never fail the op)
 
@@ -1136,6 +1145,62 @@ reads the tree already loaded under the project lock. No override (ADR-0011).
 The refusal count and the command that measured it are in
 `guardrail-enforcement-spec.md`.
 
+### 8.7 A precondition that blocks: a name search in a browse-only collection
+
+An op logged `negative` or `partial` is refused when its search was pinned to a
+collection FamilySearch has almost no index for. A name search there finds
+nothing about most of the collection's records, so its zero is not evidence of
+absence. In the alpha session that prompted the rule, four name searches in
+"Mississippi, Probate Records, 1781-1930" (six indexed persons over four million
+page images) came back empty, were logged as negatives, and the question was
+closed on them; the probate files were never read.
+
+**The collection** is `query.collectionId` on a `record_search` op (a string or a
+whole number, from the staged echo when the op has a staged ref, as in §8.3), or the
+collection of a FamilySearch name-search `externalSite.urlGenerated`, whatever the
+op's `tool` or `site` says. A FamilySearch URL is one whose host is
+`familysearch.org` or a subdomain; its collection is `f.collectionId=<id>` or a
+`/search/collection/<id>` path, and it is a name search only when it carries a
+`q.*` term. A collection's landing page with no `q.*` term is where a browse
+starts, and a `/search/full-text/` URL reads the page images themselves, so
+neither is judged.
+
+**Browse-only** is `collectionAvailability(personCount, imageCount)`, the one
+label `collections_search`, `research_append`'s locality stamp, `project_context`
+and the research plan already read: no indexed person, or fewer than one per
+thousand page images. A second threshold here would let the log refuse a search
+the planner was told is name-searchable, or take one it was told is browse-only.
+The rule first proposed, no persons or no records with fewer than 100 persons,
+was measured against the live catalog and dropped: the shared label decides every
+case it was written for the same way (a collection with three persons and millions
+of records but no page images stays name-searchable, because its person count
+decides alone), and of the few collections where the two disagree, the shared
+label is right on each. The counts come from the catalog, read through the
+caller's own session (`collectionCatalogLoader`, bound in `server.ts`), never from
+prose. A collection the catalog does not list passes.
+
+`positive` and `error` pass: a hit in the small index is real, and an errored
+search is not a nil. The refusal names the collection's title and counts, says
+not to log the search as `negative` or `partial` and that it stays refused even
+in a batch with an unpinned retry, says that if it is logged at all it is logged
+`error` with a note (which also closes an open hand-off for that URL, §2.3), and
+sends the agent to browse the page images with search-images (`image_search`).
+When §8.5 also fires on the op, both messages are returned, this one first.
+
+**It fails open.** The catalog is read before the project lock, and only when an
+op could trip the rule. Any failure — no session, a spent FamilySearch budget, a
+read past its budget (`CATALOG_READ_BUDGET_MS` from an MCP call; a shorter one from
+`record_search`, below) — writes the op and adds one warning that the check did
+not run. A false allow is preferred to a false deny (ADR-0011 limit 1). A caller
+that passes no loader — a direct call, the unit eval's mock — is not checked.
+
+`record_search`'s own nil write (it logs a zero-hit search itself) meets the same
+rule with its caller's loader, under a shorter catalog budget because it stacks on
+the search's own time under Cowork's call limit. A pinned nil in a browse-only
+collection comes back as `nilLogRefused` carrying the message, and nothing is
+logged. The replay over the committed run logs is in
+`guardrail-enforcement-spec.md`.
+
 ---
 
 ## 9. Test plan (vitest)
@@ -1234,6 +1299,25 @@ The refusal count and the command that measured it are in
   subject that is not a tree person, and a cited source with no url or a non-ARK
   url. The refusal tests fail with the call removed from either the single or
   the batch path.
+- **Browse-only collection check (§8.7)** — refused, with nothing written and the
+  message naming browse-only and the collection's title, each with the unpinned
+  same-name retry already in `log[]` so §8.5 is clear: a `record_search` pinned to
+  a browse-only collection logged `negative`, the same logged `partial`, with a
+  stringified `query`, with `collectionId` sent as a number, a staged
+  `record_search` whose staged query is pinned there, and an `external_site`
+  capture of a FamilySearch name search in either URL shape. Refused in a batch
+  with its unpinned retry, naming only that op. Both messages when §8.5 also
+  fires. Allowed: a name-searchable collection, one with persons but no page
+  images, one with no records counted but many persons, the browse-only collection
+  logged `positive` or `error`, its bare landing page, the same parameter on
+  another host, and any op when no loader is given. A throwing loader and a spent
+  FamilySearch budget each write and warn. Through `createServer`, the
+  `research_log_append` arm refuses (the loader is bound); `record_search`'s own
+  nil write in a browse-only collection returns `nilLogRefused` and logs nothing.
+  Each fails with the rule removed, with the URL dropped from the resolver, with
+  the `q.*` requirement removed, with only the first message kept, with a staged
+  ref not reading the catalog, with a numeric id ignored, with the full-text
+  exclusion removed, and with either loader unbound.
 - **JSON-escaped notes (§8)** — decoded and stored with real newlines, single
   and batched: `\n`, `\"`, `\t` and `\uXXXX` escapes, a whole household table, a
   table escaped twice, one with a single real leading or trailing newline, an
@@ -1245,6 +1329,36 @@ The refusal count and the command that measured it are in
   and the empty string. The census check judges the decoded text: a hedged
   escaped table passes and an unhedged one is refused, with or without a
   trailing real newline.
+- **A leaked closing quote in notes (§8)**: dropped, singly and in a batch, after a
+  full stop: `","`, `">`, `"}`, `"}]`, `"},`, `",`, `", "`, a bare `"` (also before a
+  newline), a doubled `"","`, a quote after a newline, whitespace before the quote
+  or between it and the delimiter, a table whose quotes pair, a leak after a
+  `„...“` pair, a guillemet pair, a lone `»` or `›` separator, paragraphs each opened
+  with `«`, apostrophes and other single marks, and a JSON-escaped table with the
+  leak outside or inside the escaping. Left unchanged: an inch mark (alone, before
+  `,` or `}`, or in a list), a quoted value ending the note after an inch mark, a
+  quote the note opened with `"`, `“`, `”`, `„` or `‟` (also after a curly or low
+  pair, or a lone `»` separator), a prime before a quoted closing sentence, a quote
+  after a letter or before `]` or `>`, `,"`, a note that is only `","`, one quote with
+  a backslash before it, a leak with a backslash before its quote, `","` mid-note and
+  the empty string. The known costs are pinned (a stray ditto written `"` or `„`, both
+  ways; an inch mark before a quoted closing sentence; a guillemet closed by a
+  straight quote), and three long delimiter runs are read in linear time.
+- **A table with no rule row (§8)**: a rule row is added under a header written
+  straight onto its rows, framed or unframed, indented (the rule indented the same),
+  starting the note, in each of two tables, in a two-column table, over rows that
+  leave the last cell off, with CRLF line ends, with an escaped pipe in a cell, in
+  d6's two failing notes as logged, under an indented header over unindented rows,
+  under a pipe caption glued onto an unframed table (the known cost), and in a
+  JSON-escaped framed table, and is stored so
+  through a single call. Left unchanged: a table with its rule row (framed,
+  colon-aligned or unframed), a rule row lower down, a one-row block, a wider second
+  row, pipe text on one line or with a wider second line, bullet and numbered items,
+  a blockquoted table with or without its rule row, fenced, indented and
+  tab-indented code, a heading holding a pipe, a prose line glued above a framed
+  table,
+  single-cell rows, no pipe, and the empty string. A long `|-` line is read in linear
+  time.
 - **An image entry with no image call behind it (§8)**: refused, with nothing
   written: an `image_transcribe` entry with no staged ref (singly, in a batch where
   the sibling's staged file is kept, with the ref `null` or `"null"`, under a

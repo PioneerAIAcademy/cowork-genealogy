@@ -33,6 +33,7 @@ from harness.instrument import (
     _normalise_locals,
     _resolve_harness_module,
     _sha,
+    canonical_dump,
 )
 
 
@@ -210,7 +211,7 @@ def _render_graph_nodes(validators_dir: Path) -> list[tuple[str, str, ast.stmt]]
                 elif called in mod.imports:
                     pending.append(mod.imports[called])
             elif isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load):
-                # A function PASSED BY VALUE is render code too. `_render` takes
+                # A function PASSED BY VALUE is render code too. `_render_kept_calls` takes
                 # its live-args strategy as a parameter -- `_live_args_omitted`,
                 # `_live_args_as_is`, `_live_args_string_capped` are handed in,
                 # never called by name here -- so following only `ast.Call` left
@@ -253,7 +254,7 @@ def _judge_render_hash_cached(validators_dir: str) -> str:
     module = _DropMessages().visit(module)
     _normalise_locals(module)
     keys = [f"{mod}:{name}" for mod, name, _ in nodes]
-    dumped = ast.dump(module, annotate_fields=True, include_attributes=False)
+    dumped = canonical_dump(module)
     return _sha("\n".join(keys) + "\n" + dumped)
 
 
