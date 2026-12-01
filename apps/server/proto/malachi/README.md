@@ -73,8 +73,8 @@ the web tier that turns on Claude's sign-in (`/authorize`, `/connect`, `/token`)
 
 Signing out at the web tier ends that user's connector tokens, so Claude asks them to reconnect.
 
-Keep `UPLOADS_ENABLED=false` in the env file until a page serves the upload link
-`project_context` offers. It sets both tiers, and `make malachi-up` applies a change.
+Keep `UPLOADS_ENABLED=false` in the env file: no tool reads an upload, so an upload link would
+lead nowhere. It sets both tiers, and `make malachi-up` applies a change.
 
 OpenRouter linking is off and stays off in `compose.yml`, so nobody can transcribe until they are
 seeded. Put the key in `OPENROUTER_SEED_KEY` in the env file. Then either:
