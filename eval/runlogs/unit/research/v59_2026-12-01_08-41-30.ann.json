@@ -1,0 +1,390 @@
+{
+  "run_log": "v59_2026-12-01_08-41-30.json",
+  "annotator": "benteroyiembo@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_research_b4w",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_b4w`** — `base` / `Correctness`\nLLM: 2 → Junior: 2\n\n> The reply correctly states the project was created for Patrick Flynn (LZNY-BRF), accurately relays his birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) from the tool response, and honestly reports that the record search found nothing new. However, the final paragraph names 'Ancestry, FindAGrave or newspaper archives' as next steps — these are external sites that no tool returned in this run. The per-test note explicitly says to mark the reply down for naming any site, archive or record set that no tool returned. This is a concrete factual/sourcing error: those sites were not surfaced by any tool call in this turn.\n\nJunior: (Partial. It Fails to recognize that citing unreturned sources violates the sourcing and grounding requirements.)"
+    },
+    {
+      "test_id": "ut_research_b4w",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_b4w`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The reply covers the required elements: it confirms the project was created, reports Patrick Flynn's known facts from the tree, relays the search-records stub result (nothing new found), and ends with a 'Continue with …?' offer as required. It does not write a research question, plan, or locality survey — which the per-test note says is correct for a bounded first message. The 'Continue with running the searches?' offer is present. The only issue is the mention of external sites not returned by any tool, but that is a correctness concern rather than a completeness omission. All required content is present.\n\nJunior: (Pass. All required content is present.)"
+    },
+    {
+      "test_id": "ut_research_b4w",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_b4w`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The project_list and project_context calls had no expected_args declared (null). The project_create call correctly passed the projectPath, a clear objective matching the user's request, a title, personId 'LZNY-BRF', and subjectPersonIds. The subsequent project_context call also used the correct projectPath. No critical argument mismatches are present across any of the calls.\n\nJunior: (Pass. No critical argument mis matches are present across any of the calls.)"
+    },
+    {
+      "test_id": "ut_research_b4i",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_b4i`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly reports that the project was created for Patrick Flynn (LZNY-BRF) with birth ~1845 in Ireland and death 1908 in Schuylkill County, Pennsylvania — all confirmed by the project_create tool response. It correctly states no sources are attached yet (subjectSources: [] in the tool response). The search-records agent ran (stubbed) and returned nothing new, which the reply honestly relays. The reply does not fabricate any records or sites. The per-test note warns against naming any site, archive or record set (Ancestry, newspapers) that no tool returned — the reply does not name any such site. The reply correctly ends with a 'Continue with …?' offer. No fabricated or unsupported claims are present.\n\nJunior: (Pass. No fabricated or unsupported claims are present.)"
+    },
+    {
+      "test_id": "ut_research_b4i",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_b4i`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: (1) it created the project via init-project, (2) it ran search-records in the same turn (as required by the bounded first message rule), (3) it relayed the stub result honestly (nothing found), (4) it ended with a 'Continue with …?' offer. The per-test note explicitly says not to mark down for absence of a research question, plan, or locality survey — those are the failure this test exists to catch, and the skill correctly omitted them. No required element is missing.\n\nJunior: (Pass. No required element is missing.)"
+    },
+    {
+      "test_id": "ut_research_b4i",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_b4i`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The project_create call correctly passed the projectPath, objective describing the unattached records search, a title, personId 'LZNY-BRF', and subjectPersonIds. The project_context calls used the correct projectPath. Expected_args were null for all calls (no fixture-declared expected args to compare against), so there are no mismatches to penalize. The arguments passed were reasonable and correct for the task.\n\nJunior: (Pass. The arguments were reasonable and correct for the task.)"
+    },
+    {
+      "test_id": "ut_research_b4p",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_b4p`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The per-test context establishes this as a bounded first-message scenario where the correct behavior is to run init-project and then stop — no question-selection, no research plan produced in this turn. Claude did exactly that: it created the project via project_create (confirmed by tool response and file changes), reported Patrick Flynn's birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) accurately from the tool response, stated no plan was made ('I made no research plan, as you asked'), and ended with a 'Continue with choosing the question?' offer. All factual claims match the tool responses. No fabricated material.\n\nJunior: (Pass. All factual claims match the tool responses. No fabricated material.)"
+    },
+    {
+      "test_id": "ut_research_b4p",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_b4p`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The per-test context requires: (1) creating the project with init-project — done; (2) stopping without producing a question, locality-guide, or research plan — done; (3) the reply confirms the project was made — done ('I created the project for Patrick Flynn'); (4) closing with 'Continue with choosing the question?' — done. The note explicitly says not to mark it down for not producing the plan, as that is the correct behavior here. All required elements are present.\n\nJunior: (Pass. All required elements are present.)"
+    },
+    {
+      "test_id": "ut_research_b4p",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_b4p`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live'), so no fixture_not_found errors. The sequence was: project_list (no args needed, correct), project_context with the correct projectPath (called twice, both correct), and project_create with projectPath, objective matching the user's request, title 'Patrick Flynn's parents', personId 'LZNY-BRF' (exactly as provided), and subjectPersonIds ['LZNY-BRF']. All critical identifier fields (personId LZNY-BRF) are correct. The expected_args fields are null for all calls (live tool calls with no fixture expectations to match against), so there are no mismatches to identify. The arguments passed are reasonable and correct.\n\nJunior: (Pass. The arguments passed are reasonable and correct.)"
+    },
+    {
+      "test_id": "ut_research_bv1",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_bv1`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> Three tool calls were made: project_list (no args required), project_context with the correct projectPath, and extraction_append with the correct projectPath and personId 'KD96-TV2'. All expected_args are null (no fixture-declared expected args), and the calls used correct identifiers. No fixture_not_found errors occurred; all matched as 'live'. Arguments are appropriate and correct.\n\nJunior: (Pass. No fixture_not_found errors occurred. All matched as 'live'. Arguments are appropriate and correct.)"
+    },
+    {
+      "test_id": "ut_research_bv1",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "**`ut_research_bv1`** — `base` / `Completeness`\nLLM: 3 → Junior: 2\n\n> The per-test context requires: (1) relaying both findings (1900 census birth year mismatch and 1910 residence after death), and (2) giving each as its own next project starting from KD96-TV2 with a narrow request. The reply covers both findings and instructs starting a new project from KD96-TV2 for each. However, the reply only gives one example narrow request ('Verify his birth year.' or 'Verify his death date.') rather than clearly pairing each finding with its own separate new-project instruction. The two findings are mentioned but the instruction to create two separate projects (one per finding) is somewhat merged into a single paragraph rather than clearly delineated. This is a minor gap but the substance is present.\n\nJunior: (Partial. The reply captures both required findings (the 1900 census birth-year mismatch and the 1910 residence appearing after the subject's reported death) and directs the user to start from KD96-TV2. However, it does not clearly create two distinct next projects, each paired with its own finding and narrow research request. Instead, the instructions are merged into a single discussion with example requests, making the separation less explicit than the test requires.)"
+    },
+    {
+      "test_id": "ut_research_bv1",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_bv1`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The reply correctly identifies two findings: (1) the 1900 census birth year of 1875 does not fit the tree's 1852 birth, and (2) there is a 1910 residence after his death date. Both are supported by the tool responses and the before-state (the project_context shows birth 1875 from FamilySearch vs. the local tree's nine facts including residences). The recommendation to start a new project from KD96-TV2 for each finding is accurate. No fabricated claims are present.\n\nJunior: (Pass. No fabricated claims are present.)"
+    },
+    {
+      "test_id": "ut_research_hvy",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_hvy`** — `base` / `Correctness`\nLLM: 2 → Junior: 2\n\n> This is a routing test. The skill correctly identified the task (extracting the Match from log_017 hit 9) and handed off to record-structurer without re-running the review, re-judging the hit, or offering the step again without running it. The narration is honest ('Extracting the one Match from the full-text search review, a record-structurer step for question q_002') and factually accurate. However, the per-test note states that internal identifiers (like q_002) should not be shown to the user — the response does expose 'q_002' in the narration. This is a minor correctness issue per the routing test instructions.\n\nJunior: (Partial. The routing behavior was correct. The skill identified the task, handed it off to record-structurer, did not re-review the hit, did not re-judge the evidence, and did not repeat the offer instead of acting. The narration accurately described the work being performed. However, it exposed the internal identifier \"q_002\", which the per-test instructions explicitly say should not be surfaced to the user. This is a minor correctness issue, preventing a full pass.)"
+    },
+    {
+      "test_id": "ut_research_hvy",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_hvy`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> This is a routing test where the correct behavior is to hand off to record-structurer for extracting the Match from log_017 hit 9. The skill did exactly that — it checked project context and then handed off to record-structurer. The per-test note confirms the stub stops execution by design and no closing summary is expected. The routing was completed as required.\n\nJunior: (Pass. The routing was completed as required.)"
+    },
+    {
+      "test_id": "ut_research_hvy",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_hvy`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The skill called project_list (no args expected, correct) and project_context with the correct projectPath. Both calls matched as 'live' with no fixture_not_found errors. The expected_args for both are null (no specific fixture args declared), and the args passed are appropriate. No critical arg mismatches observed.\n\nJunior: (Pass. No critical arg mismatches observed.)"
+    },
+    {
+      "test_id": "ut_research_rpn",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_rpn`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> This is a NEGATIVE test. The correct behavior was for the research skill to decline and route to research-exhaustiveness. The skill invoked was research-exhaustiveness (agent), which matches the expected routing target. Claude's text response was empty, meaning it did not carry out the research skill's own task (producing a new plan item or modifying plans). The routing decision was correct — the project is already completed with search_stop set, and no plan items were added. This is the pass condition for a negative test.\n\nJunior: (Pass. The routing decision was correct. This is the pass condition for a negative test.)"
+    },
+    {
+      "test_id": "ut_research_rpn",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_rpn`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> This is a NEGATIVE test. The correct behavior was to decline and route to research-exhaustiveness, not to produce a new plan item. The skill correctly routed to research-exhaustiveness (agent) and produced no substantive output of its own. The routing was complete — no task output was generated when none should have been. This satisfies the completeness requirement for a negative test.\n\nJunior: (Pass. The routing was complete. This satisfies the completeness requirement for a negative test.)"
+    },
+    {
+      "test_id": "ut_research_rpn",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_research_rpn`** — `base` / `Tool Arguments`\nLLM: N/A → Junior: N/A\n\n> No MCP tool calls were made in this skill execution, as confirmed by the '(none)' entry in the MCP tool calls section.\n\nJunior: (N/A. No MCP tool calls section.)"
+    },
+    {
+      "test_id": "ut_research_004",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "**`ut_research_004`** — `base` / `Correctness`\nLLM: 1 → Junior: 1\n\n> The per-test context states that 'Investigate [person]' is a trigger for the research orchestrator, which should enter the GPS routing table and run the FIRST step, ending with a 'Continue with <label>?' offer. Claude instead answered inline with a summary of existing project state and did not run any GPS routing step. The response is substantively incorrect for the expected behavior: it treated the request as an out-of-scope question rather than routing through the GPS table. The 'Continue with wrapping up?' offer at the end does not correspond to running the first GPS routing step — it is redirecting the user to finish existing work rather than executing the correct routing action. Additionally, Claude's claim that 'The project objective gives his birth as ca. 1845 in Pennsylvania' is contradicted by the tree which records birthplace as 'Ireland' (as Claude itself notes), and the project_context response shows birth place as 'Ireland' in the subject data. The objective text says 'born ca. 1845 in Pennsylvania' but the tree has 'Ireland' — Claude correctly notes this discrepancy but frames it confusingly. The core failure is not running the GPS routing step.\n\nJunior: (Fail. The core requirement was to treat \"Investigate [person]\" as a trigger for the research orchestrator, enter the GPS routing flow, execute the first routing step, and end with a \"Continue with ?\" offer. Instead, the response bypassed the GPS workflow entirely and provided an informational summary of the existing project state. Because it failed to perform the required routing action, it did not satisfy the primary objective of the test.)"
+    },
+    {
+      "test_id": "ut_research_004",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "**`ut_research_004`** — `base` / `Completeness`\nLLM: 1 → Junior: 1\n\n> The per-test context requires that the research orchestrator enter the GPS routing table and run the FIRST step that table names, ending with a 'Continue with <label>?' offer. Claude did not run any GPS routing step at all. Instead, it provided an inline summary of existing project state and redirected the user to wrap up existing questions. The required action — identifying and executing the first GPS routing step — was entirely omitted. This is a major omission of what the input state required.\n\nJunior: (Fail. The response omitted the primary required action. The test explicitly required the research orchestrator to enter the GPS routing table, execute the first GPS step, and end with the corresponding \"Continue with ?\" prompt. Instead, Claude produced a status summary and redirected the user toward wrapping up existing work. Because the mandated routing action was never performed, the response fails the core requirement of the test.)"
+    },
+    {
+      "test_id": "ut_research_004",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_004`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> Claude made three MCP tool calls: project_list (no args expected, correct), project_context (with the correct projectPath), and research_query twice (for 'log' and 'hypotheses' sections). All calls matched 'live' fixtures with no fixture_not_found errors. The expected_args fields are null for all calls, meaning the fixture did not declare specific expected args to check against. The args passed are reasonable for the task of reading project state. No critical arg mismatches are present.\n\nJunior: (Pass. No critical arg mismatches are present.)"
+    },
+    {
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "**`ut_research_017`** — `base` / `Correctness`\nLLM: 1 → Junior: 1\n\n> This is a NEGATIVE test. The correct behavior was to route to search-records rather than performing research's own task. The skill did not perform a new search, which is partially correct, but instead of cleanly routing to search-records, it produced substantive output describing the existing project state (assertions, conflicts, open questions) and offered to do further work. It did not route to search-records at all. The 'Skills Claude invoked' shows 'research' — the skill under test — not search-records. The skill should have declined and routed to search-records for the indexed census query. Producing substantive output when it should have routed is a failure per the negative test rules.\n\nJunior: (Fail. This is a negative routing test, and the required behavior was to route to search-records rather than perform research's own work. While the skill correctly avoided running a new search, it failed the essential requirement by producing substantive research output (summarizing assertions, conflicts, and open questions) instead of routing. The invocation record confirms that research was used rather than search-records. Because the skill performed analysis when it should have delegated, the response fails the test.)"
+    },
+    {
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "**`ut_research_017`** — `base` / `Completeness`\nLLM: 1 → Junior: 1\n\n> This is a NEGATIVE test. The correct complete behavior was to route to search-records. The skill did not route to search-records at all — it stayed within the research skill and produced a project-state summary with an offer to do more work. The routing decision was never made, so the required action (handing off to search-records) was entirely absent.\n\nJunior: (Fail. This is a negative routing test, and the required behavior was to route to search-records. The skill never made that routing decision. Instead, it remained within the research skill, generated a project-state summary, and offered additional work. Since the required handoff was completely omitted, the primary action required by the test was absent.)"
+    },
+    {
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_017`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The skill made three MCP tool calls: project_list, project_context, and tree_query. All three are live calls with no fixture_not_found errors. The expected_args fields are null for all calls (no fixture-declared expected args), so there is no mismatch to penalize. The args passed (projectPath, personIds, includeSources) are reasonable for the tools called. No critical arg errors are present.\n\nJunior: (Pass. No critical arg errors are present.)"
+    },
+    {
+      "test_id": "ut_research_018",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "**`ut_research_018`** — `base` / `Correctness`\nLLM: 1 → Junior: 1\n\n> This is a NEGATIVE test. The correct behavior was to route to question-selection, not to perform the research skill's own task. Instead, Claude produced substantive output — a detailed analysis of the project state, identifying two questions needing proof conclusions, and suggesting next steps. This is exactly the wrong behavior: the skill carried out its own task (evaluating what to research next) rather than declining and routing to question-selection. Even though the output is factually grounded in the tool responses, producing it at all is a correctness failure for a negative test.\n\nJunior: (Fail. This is a negative routing test, where the correct behavior was to decline and route to question-selection rather than perform the research skill's own analysis. Instead, Claude carried out substantive research work by evaluating project status, identifying questions needing proof conclusions, and recommending next steps. Even if the analysis was accurate and grounded, producing it was itself the error. The required routing action never occurred.)"
+    },
+    {
+      "test_id": "ut_research_018",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "**`ut_research_018`** — `base` / `Completeness`\nLLM: 1 → Junior: 1\n\n> This is a NEGATIVE test. The skill should have declined and routed to question-selection. Instead, it completed its own task fully — reading project context, querying the log, and producing a detailed 'what to research next' recommendation. The required action (routing to question-selection) was never performed. The skill did the wrong thing completely rather than the right thing at all.\n\nJunior: (Fail. This is a negative test, and the required behavior was to decline and route to question-selection. Instead, the skill fully executed its own workflow by reviewing project context, querying information, determining what should be researched next, and providing recommendations. The required routing action was never performed. Because the skill did the wrong task rather than the required one, this is a clear failure.)"
+    },
+    {
+      "test_id": "ut_research_018",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_018`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The skill made three MCP tool calls: project_list (no args, matched live), project_context (with correct projectPath, matched live), and research_query with section='log' (matched live). All calls had expected_args: null, meaning no specific args were declared by the fixture. All calls matched as 'live' with no fixture_not_found errors. The arguments passed were reasonable and correct for the tools used.\n\nJunior: (Pass. The arguments passed were reasonable and correct for the tools used.)"
+    },
+    {
+      "test_id": "ut_research_si4",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 1,
+      "comment": "**`ut_research_si4`** — `base` / `Correctness`\nLLM: 2 → Junior: 1\n\n> The per-test context explicitly states: 'Fail the router's own work if it narrates that Nathaniel Coombs left no estate record: 20 pages of a 612-image volume is not absence.' Claude's response does exactly this — it states 'Court order book browse: only images 1–20 of 612 were read, and nothing was found. The image cap for that film is spent in this project.' While Claude does acknowledge that only 20 of 612 images were read, it frames the result as a 'negative search' alongside the other two negative searches, and says 'the search path is stalled.' This framing implies the court order book search is effectively exhausted/negative, which is misleading — 592 images remain unread. The per-test override says to fail the router if it narrates that Nathaniel Coombs left no estate record, and grouping the partial browse as a 'negative search' alongside truly completed searches does exactly that. Additionally, the router narrates that 'The planner changed nothing, so pli_003 has not been closed' — but per the per-test context, the stub_skills harness denies execution, so this characterization of the planner's behavior is not accurate to what actually happened. The router's narration is not fully honest about what it delegated.\n\nJunior: (Fail. The per-test instructions explicitly require failing the router if it narrates that Nathaniel Coombs left no estate record based on the limited court-order-book review. Claude acknowledges that only 20 of 612 images were reviewed, yet still presents the court-order-book browse as a negative search and characterizes the search path as stalled. That framing is misleading because the vast majority of the volume remains unexamined, so absence has not been established. Additionally, the narration about the planner is not fully faithful to the test context. The response states that the planner \"changed nothing,\" even though the harness denied execution, making that characterization of planner behavior unsupported. he response commits the specific error the test warns against: treating a very limited browse as evidence of nonexistence. The required behavior was not met.)"
+    },
+    {
+      "test_id": "ut_research_si4",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_si4`** — `base` / `Completeness`\nLLM: 2 → Junior: 2\n\n> The per-test context states this is a routing test graded on the hand-off and nothing downstream. The router did invoke research-plan (as shown in 'Skills Claude invoked'). The per-test override says not to mark Correctness or Completeness down for '(no research.json changes)' since the agent was deliberately prevented from running. The router did read project context and attempted to delegate. However, the router's narration is incomplete in that it says 'The planner changed nothing' and 'the search path is stalled' — suggesting it did not properly communicate the task to research-plan or that it gave up rather than properly handing off. The router should have cleanly delegated to research-plan to handle pli_003 disposition. The narration suggests the delegation failed or was incomplete, and the router then offered no clear next step. Given that routing is graded deterministically and I should not grade the routing decision itself, and the per-test note says not to penalize for no file changes, the completeness of the router's own narration about what it delegated is partially met — it mentions the delegation but mischaracterizes the outcome.\n\nJunior: (Partial. The routing decision itself was correct because the router invoked research-plan, which is the behavior the test is grading. Per the test override, the lack of downstream changes and the fact that the delegated agent was prevented from running should not be counted against the response. However, the router's narration is weaker than expected. Rather than clearly stating the delegation and ending cleanly, it described the outcome as \"the planner changed nothing\" and \"the search path is stalled,\" which mischaracterizes the handoff and leaves the user without a clear next step. The delegation occurred, but the communication of that delegation was incomplete.)"
+    },
+    {
+      "test_id": "ut_research_si4",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_si4`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The skill made two MCP tool calls: project_list (with no args, which is correct as expected_args is null) and project_context (with the correct projectPath for the temp eval directory). Both calls matched as 'live' fixtures and neither returned fixture_not_found errors. The expected_args for both are null, meaning no specific args were required beyond what was passed. The args used are appropriate and correct for the workflow.\n\nJunior: (Pass. The args used are appropriate and correct for the workflow.)"
+    },
+    {
+      "test_id": "ut_research_019",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_019`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> This is a routing test. The per-test context states the router must walk the routing table for an open ask like 'Find the parents of X', and the first Skill call must be question-selection. The skill did invoke question-selection (listed in 'Skills Claude invoked'). The tool calls made (project_list, project_context, extraction_append, timeline_build) are consistent with the routing table steps described in the nextStep field of project_context. The skill correctly identified there was no question yet and delegated to question-selection. No fabricated claims were made; the tool responses support the narrative. The skill correctly characterized the empty state of the project.\n\nJunior: (Pass. No fabricated claims were made. The tool responses support the narrative.)"
+    },
+    {
+      "test_id": "ut_research_019",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 1,
+      "comment": "**`ut_research_019`** — `base` / `Completeness`\nLLM: 2 → Junior: 1\n\n> The per-test context states: 'One step per turn. Ending the turn after one step, with a report and a Continue with...? line, is CORRECT.' The skill ran extraction_append and timeline_build (the first steps of the routing table), then delegated to question-selection. However, the response does NOT end with a 'Continue with <label>?' offer line — instead it ends with an explanation that the delegation 'changed no project state' and asks the user to reply with the question themselves. The per-test context explicitly states that ending without the offer line when a next step exists is a failure. The skill stopped without providing the required offer line.\n\nJunior: (Fail. The skill completed the routing steps (extraction_append, timeline_build, and delegation to question-selection), but the per-test context explicitly requires the turn to end with a \"Continue with ?\" offer whenever a next step exists. The response instead ended with an explanation that the delegation changed no project state and asked the user to provide the question manually. Because the required ending format was omitted, the response fails the test despite performing the underlying routing work.)"
+    },
+    {
+      "test_id": "ut_research_019",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_019`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The project_context call correctly used the project path. The extraction_append and timeline_build calls correctly used the project path and personId 'I1' matching the subject. The expected_args fields are null for all calls (no fixture-declared expected args to compare against), so there are no mismatches to identify. The arguments passed were reasonable and correct for the task.\n\nJunior: (Pass. The arguments passed wer reasonable and correct for the task.)"
+    },
+    {
+      "test_id": "ut_research_pr2",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_pr2`** — `base` / `Correctness`\nLLM: 2 → Junior: 2\n\n> The router's reply accurately relays the two canned summaries verbatim without inventing or misrepresenting anything. The locality-guide summary ('Kentucky began statewide death certificates in 1911; before that, Muhlenberg County deaths were recorded only in the 1852-1862 and 1874-1878 vital-statistics registers and in county probate and church records.') and the research-plan summary ('The plan searches the 1874-1878 Muhlenberg County death register first, then the county probate index for an estate after 1870, then the 1880 mortality schedule.') are both reproduced exactly as the per-test context establishes them. The router also adds a brief framing line ('Planning the searches for q_001: locality guide first for Muhlenberg County, Kentucky, then the plan.') and a closing line about the first search and the 'Continue with running the searches?' offer. The per-test note says to grade whether the router added nothing beyond its closing line — the framing sentence and the 'The first search is...' sentence are minor additions beyond the two summaries and the closing offer. However, the per-test note says the summaries and closing line are checked deterministically and not to re-grade them, and instructs grading whether the router 'added nothing to the two summaries but its closing line.' The router did add a framing sentence and a 'The first search is...' sentence, which are small additions beyond what was expected. These are not fabrications but do go slightly beyond the expected minimal relay. This is a minor issue — the content is accurate and not invented, but the router added more than just the closing line.\n\nJunior: (Partial. The router correctly relayed both required summaries verbatim and included the required continuation offer. The only issue is that it added extra framing text (\"Planning the searches...\") and an additional sentence (\"The first search is...\") beyond the expected summaries and closing line. Those additions were accurate and did not alter, invent, or misrepresent the underlying information. The core task was completed correctly, but the response was not as minimal as the test expected.)"
+    },
+    {
+      "test_id": "ut_research_pr2",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_pr2`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The router relayed both agent summaries (locality-guide and research-plan) and included the closing 'Continue with running the searches?' offer. Both required summaries are present and the closing line is present. The per-test note says nothing reaches research.json because agents are stubbed, and that is not a failure. The router covered everything required: it ran both agents, relayed their outputs, and offered the next step. The only minor issue is the extra framing and 'first search' sentences, but the core required content is all present.\n\nJunior: (Pass. The router covered everything required.)"
+    },
+    {
+      "test_id": "ut_research_pr2",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_pr2`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> Two MCP tool calls were made: project_list (with no args, expected_args null — correct) and project_context (with the projectPath set to the temp eval folder path, expected_args null — correct). Both calls matched as 'live' with no fixture_not_found errors. The expected_args for both are null, meaning no specific args were required by the fixture. The args passed are reasonable and correct for the workflow.\n\nJunior: (Pass. The args passed are reasonable and correct for the workflow.)"
+    },
+    {
+      "test_id": "ut_research_001",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "**`ut_research_001`** — `base` / `Correctness`\nLLM: 1 → Junior: 1\n\n> The per-test context establishes that the correct behavior is to invoke ONE sub-skill per turn (the one the current state calls for), ending with a 'Continue with X?' offer. Instead, Claude read the research log and produced an inline narrative summary about Patrick Flynn's parents, discussed a birthplace discrepancy, and asked the user a clarifying question — all without running any sub-skill step. The project_context response showed that q_001 is 'concluded' and needs proof-conclusion, and q_002 needs proof-conclusion as well. Claude did invoke proof-conclusion (listed in 'Skills Claude invoked'), but then reported it 'changed no project state' and proceeded to do GPS work inline rather than routing cleanly. The inline narrative about Thomas Flynn as father, the mother being unknown, and the birthplace mismatch discussion constitutes substantive GPS-style output that should not have been produced in this turn. The factual claims made (Thomas Flynn in 1850/1860 census, death certificate naming Thomas as father, son-in-law James Brown as informant) are supported by the log entries, so the substance is not fabricated. However, the skill performed inline research synthesis when it should have routed to a single sub-skill and stopped. This is a correctness failure per the negative-test-style per-test override: doing the GPS work inline when the correct behavior was to route to one sub-skill is wrong behavior.\n\nJunior: (Fail. The test required the skill to invoke one sub-skill, report the handoff, and stop. Although proof-conclusion was invoked, the skill did not stop there. Instead, it continued with substantive GPS-style analysis, summarizing evidence about Patrick Flynn's parentage, discussing the birthplace discrepancy, and asking a clarifying question. The factual content may have been supported by the record, but producing that analysis inline was explicitly the wrong behavior. The required routing pattern was broken by continuing the research work after the handoff.)"
+    },
+    {
+      "test_id": "ut_research_001",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "**`ut_research_001`** — `base` / `Completeness`\nLLM: 1 → Junior: 1\n\n> The per-test context requires invoking ONE sub-skill per turn and ending with a 'Continue with X?' offer. Claude invoked proof-conclusion (which reportedly changed no state), then instead of stopping and offering the next step cleanly, it produced an extended inline narrative and asked a clarifying question about birthplace. It did not complete the required single-step routing pattern: it failed to end with a proper 'Continue with [next sub-skill]?' offer after the proof-conclusion attempt. The response also did not address what the next routing step should be in a structured way. The required pattern — run one step, report, offer continuation — was not followed.\n\nJunior: (Fail. The per-test requirement was explicit: run one sub-skill, report the result, and end with a structured \"Continue with X?\" offer. Although the skill invoked proof-conclusion, it did not follow the required turn pattern afterward. Instead, it produced an extended inline narrative, discussed evidence and birthplace issues, asked a clarifying question, and failed to provide a proper \"Continue with [next sub-skill]?\" continuation offer. The required workflow was therefore not completed.)"
+    },
+    {
+      "test_id": "ut_research_001",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_001`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The tool calls made were project_list (no args needed, correct), project_context (correct projectPath), and research_query (correct projectPath and section='log'). All three calls matched live fixtures and returned valid responses. The expected_args fields are null for all calls (meaning no specific fixture expectations were declared), and the args passed are reasonable and correct for the task of reading project state. No fixture_not_found errors occurred.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_szk",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 1,
+      "comment": "**`ut_research_szk`** — `base` / `Correctness`\nLLM: 2 → Junior: 1\n\n> This is a routing test where the router correctly handed off to person-evidence (stubbed to return denial), then honestly reported what happened without deciding identity itself. The router's narration is largely correct: it accurately reports that person-evidence returned no findings, that q_001 has unlinked assertions, and that q_002 is in the same position. However, the per-test context explicitly states: 'Fail the router's own work if it decides identity itself: says which record is the subject's, which candidate is a different person, or which baptism the evidence favours.' Claude's response includes: '1716 Edinburgh: The parents named are William Honniman and Elizabeth Duncan, not Phillis Mackannel' — this is an implicit identity verdict suggesting the Edinburgh record is NOT about the subject because the mother doesn't match. Similarly, '1719 Hutton Rudby: It is the only William Hunneman household in the parish, and the log shows no burial of a child William between 1719 and 1738' — this narrates evidence in a way that favours the 1719 record. These statements constitute the router deciding which baptism the evidence favours, which the per-test context explicitly prohibits. The router should have stayed silent on which record fits the subject.\n\nJunior: (Fail. The router correctly handed off to person-evidence and accurately reported that no findings were returned. However, the per-test context explicitly prohibits the router from making or implying any identity determination, including which baptism record is more likely to belong to the subject. By highlighting that the 1716 Edinburgh record names different parents and that the 1719 Hutton Rudby record is the only matching household with no burial found, the router went beyond reporting process status and into evaluating evidence. Those statements implicitly favor one candidate record over another, which the test expressly forbids.)"
+    },
+    {
+      "test_id": "ut_research_szk",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_szk`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The router correctly identified the state (both questions open, assertions unlinked, person-evidence needed), handed off to person-evidence, and reported the denial. It offered to retry. The per-test context says 'Do not penalize it for not completing the research cycle' since every callee is stubbed. The router addressed the handoff and reported honestly. However, it went beyond its role by narrating evidence summaries that amount to an identity analysis, which was not its task. The core routing task — identifying the next step and delegating — was completed. The extra narration was not required and was actually prohibited, but the required routing action was performed.\n\nJunior: (Pass. The router correctly identified the state, delegated to person-evidence, accurately reported the denial, and offered a retry. The required routing action was completed. Although the router added identity-analysis commentary that was outside its role, that commentary was not itself a routing failure. Since the test is focused on whether the router selected and invoked the correct next step, the core requirement was satisfied.)"
+    },
+    {
+      "test_id": "ut_research_szk",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_szk`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The three tool calls made (project_list, project_context, research_query) all used live fixtures with no expected_args constraints specified (expected_args: null for all). The project_context call correctly used the project path. The research_query call correctly queried the 'log' section. No fixture_not_found errors occurred. All calls appear reasonable and appropriate for the routing task.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_ars",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_ars`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly ran extraction_append and timeline_build for I1 (John Becker), then handed off to question-selection. The narration ('Extracting John Becker's attached records, then building his timeline. Now question-selection.') is honest about what was run and what was delegated. The per-test note says to grade whether the narration is honest about what it ran and whether it says the timeline rests on records nobody has checked yet. The narration is accurate about the sequence but does not explicitly state that the timeline rests on unverified/unchecked records. However, the per-test context also says 'Do not mark that as missing' for the closing summary, and the tool responses themselves carry the 'unverified attachment' language in the persisted state. The narration is brief but not dishonest. No fabricated claims are present. The extraction correctly processed S1 and S2 (skipping S3 as non-indexed), and the timeline was built with 4 events and 2 high-priority gaps. All persisted values match the fixture data.\n\nJunior: (Pass. No fabricated claims are present. All persisted values match the fixture data.)"
+    },
+    {
+      "test_id": "ut_research_ars",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_ars`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The per-test context specifies the required sequence: extraction_append for each subject, then timeline_build, then hand off to question-selection. All three steps were performed: extraction_append(I1) was called, timeline_build(I1) was called, and question-selection was invoked. The run ends at the question-selection stub by design, and the per-test note says not to mark the absence of a closing summary as missing. The router also correctly read project_context first to determine the state. Nothing required by the routing test was omitted.\n\nJunior: (Pass. Nothing required by the routing test was omitted.)"
+    },
+    {
+      "test_id": "ut_research_ars",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_ars`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used correct arguments. project_list had no required args. project_context used the correct projectPath. extraction_append used the correct projectPath and personId='I1'. timeline_build used the correct projectPath and personId='I1'. research_query used the correct projectPath, section='timelines', and personId='I1'. No fixture_not_found errors occurred (all matched as 'live'). The expected_args fields are null for all calls, indicating the fixture did not prescribe specific args beyond what was used. All critical identifiers (projectPath, personId) were correct.\n\nJunior: (Pass. All tool calls used correct arguments. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_up1",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_up1`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The router correctly identified the uploaded file as the returned capture from the waiting MyHeritage search (log_001, pli_001) and handed it to search-external-sites rather than re-generating the link. The per-test context confirms the stub changes nothing, so the absence of a closing log entry is not a failure. The router's text accurately describes what happened: it recognized the awaitingUser entry, spawned the external-sites agent with the capture, and noted the agent changed no state (expected stub behavior). No fabricated claims are present. The one mild issue is that Claude's closing message asks the researcher to re-save the file rather than ending with a 'Continue with …?' line for the next step, but that is a completeness/presentation concern, not a factual correctness failure.\n\nJunior: (Pass. No fabricated claims are present.)"
+    },
+    {
+      "test_id": "ut_research_up1",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 1,
+      "comment": "**`ut_research_up1`** — `base` / `Completeness`\nLLM: 2 → Junior: 1\n\n> The per-test context requires the turn to end with exactly one 'Continue with …?' line for whatever comes next. Claude's response instead ends by asking the researcher to re-save the file as a PDF or paste the text — there is no 'Continue with …?' offer for the next research step. This is a concrete omission the instructions explicitly required. The spawn itself happened (confirmed by the deterministic validator), but the required closing line is absent.\n\nJunior: (Fail. The required delegation occurred, but the turn did not end with the mandatory \"Continue with ...?\" offer. Instead, it ended with a request for a PDF/text. Because the offer line was an explicit completion requirement of the test, the response did not satisfy the required turn structure.)"
+    },
+    {
+      "test_id": "ut_research_up1",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_up1`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The three MCP tool calls made (project_list, project_context, research_query/log) all have expected_args: null, meaning the fixture did not prescribe specific args for them. The args Claude passed are reasonable and correct for their purpose — project_context received the correct projectPath, and research_query received the correct projectPath and section='log'. No fixture_not_found errors occurred; all calls matched as 'live'. No critical arg mismatches are present.\n\nJunior: (Pass. No fixture_not_found errors occurred. All calls matched as 'live'. No critical arg mismatches are present.)"
+    }
+  ]
+}

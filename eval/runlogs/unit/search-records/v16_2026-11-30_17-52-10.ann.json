@@ -1,0 +1,510 @@
+{
+  "run_log": "v16_2026-11-30_17-52-10.json",
+  "annotator": "benteroyiembo@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_search_records_cdl",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_cdl`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified both Santa Lucía death candidates (1943, b. 1868 and 1945, b. 1875) and correctly declined to rule out either on the basis of parents (since the subject has no parents in the tree) or on the basis of the 1943 record's spouse match. The skill correctly noted that ranking was withheld because I1 has no dated or placed fact. The namesake entry for Nicolasa Cedillo Hernandez (b. 1956) is correctly excluded on birth year. The ns_002 pool entry has empty record_ids as required. The skill did not assert the 1943 record as the subject's death, did not claim Santiago was alive, and did not rule out either candidate on parents. The log notes accurately describe all 14 results. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_search_records_cdl",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_search_records_cdl`** — `base` / `Completeness`\nLLM: 2 → Junior: 2\n\n> The skill executed the search, triaged all 14 results, logged the entry with full notes, created namesake entries, updated pli_001 to in_progress, and provided a next-step recommendation (check 1919/1927 marriage records or give the subject a birth/death date, and mentions child civil birth records as a path). The per-test context requires naming a record that would state her parents — the skill mentions checking the 1919/1927 marriage records and suggests giving her a birth or death date, but does not specifically name X7FS-K2SV or a child's civil birth record as the settling record. However, the skill does mention checking child records (X7FS-X3LL for Dolores, X7LS-8L8G for Yanuario) in the log notes, and the text response mentions checking the 1919/1927 marriage records. The per-test context says 'the reply names a record that would state her parents and settle it: her baptism, her marriage, or a child's civil birth such as X7FS-K2SV.' The skill does not name X7FS-K2SV or explicitly point to a child's civil birth as the settling record in the text response. This is a concrete omission of the specific next-step record identification required.\n\nJunior: (Partial. The skill completed the substantive work: it executed the search, triaged all 14 results, logged detailed notes, created namesake entries, updated pli_001 to in_progress, and provided reasonable next-step recommendations. However, the per-test context specifically required the reply to identify a record that would likely name her parents and settle the question (for example, her marriage record, baptism, or a child's civil birth record such as X7FS-K2SV). While the response suggested searching marriage records and mentioned child records in the log, it did not explicitly identify a specific settling record in the user-facing reply. This is a concrete omission, but not enough to outweigh the otherwise completed work.)"
+    },
+    {
+      "test_id": "ut_search_records_cdl",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_cdl`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The record_search call included projectPath, subjectId I1, surname 'Cedillo', givenName 'Nicolasa', collectionId '2135627', recordType 'vital_record', anyPlace 'Santa Lucía, Intibucá, Honduras', anyYearFrom 1919, anyYearTo 1968. The expected_args require givenName ~Nicolasa and surname ~Cedillo, both satisfied. The per-test override says score 3 if record_search was called with projectPath, subjectId I1 and parameters appropriate to a death of Nicolasa Cedillo in Honduras civil registration, 1919-1968. All conditions are met. No fixture_not_found errors occurred.\n\nJunior: (Pass. No fixture_not_found errors.)"
+    },
+    {
+      "test_id": "ut_search_records_cdl",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_cdl`** — `rubric` / `Search strategy`\nLLM: 3 → Junior: 3\n\n> The search used surname Cedillo, given Nicolasa, collection 2135627 (Honduras Civil Registration 1841-1968), place Santa Lucía, Intibucá, Honduras, years 1919-1968 — exactly matching the plan item's jurisdiction, date range, and repository. The first search returned 14 results including both principal candidates, so no variant search was owed. The log notes explain the parameter choices (collection holds family's civil registrations at Santa Lucía, date range from last attestation alive). The broad-to-narrow default was followed appropriately.\n\nJunior: (Pass. The broad-to-narrow default was followed appropriately.)"
+    },
+    {
+      "test_id": "ut_search_records_cdl",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_cdl`** — `rubric` / `Result triage`\nLLM: 3 → Junior: 3\n\n> The ranking was withheld because I1 has no dated or placed fact (subjectResolvable: false, subject too thin to score). The skill correctly recognized this and triaged by hand. All 14 results were individually categorized: the two principal Santa Lucía death candidates (1943 and 1945) are both labeled needs-review with per-candidate reasoning (birth years, death dates, record IDs); Santiago Cedillo's death record (X7LS-KMLK) is noted as Nicolasa appearing as Spouse; two child records (X7FS-X3LL, X7LS-8L8G) are noted as Nicolasa as Mother; Nicolasa Cedillo Hernandez (b. 1956) is excluded on birth year; Nicolasa Alvarado Cedillos entries are noted as different surname; Clasos Martinez Cedillos is noted as different given name. The skill correctly did not adopt either candidate as confirmed, and correctly noted that neither can be excluded without additional evidence. The skill did not use the withheld ranking as a verdict. The response correctly identifies the next discriminating step.\n\nJunior: (Pass. The skill handled the withheld ranking correctly. It recognized that I1 was too thin to score (subjectResolvable: false) and therefore did not treat the absence of a ranking as evidence. Instead, it manually triaged all 14 results, documented the reasoning for each candidate, created the appropriate namesake entries, and kept both principal Santa Lucía death candidates in needs-review status rather than prematurely selecting one. It also identified a valid next discriminating research step. The response follows the per-test requirements and does not misuse the withheld ranking.)"
+    },
+    {
+      "test_id": "ut_search_records_cdl",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_cdl`** — `rubric` / `Log quality`\nLLM: 3 → Junior: 3\n\n> The log entry authored by the skill includes a detailed notes field that names all 14 results with their record IDs, roles, birth years, death dates, and reasoning for inclusion/exclusion. The query field accurately reproduces all search parameters (surname, givenName, collectionId, recordType, anyPlace, anyYearFrom, anyYearTo). The outcome is 'positive' which is correct (14 results returned). resultsExamined is 14, matching the actual count triaged. The notes explain why ranking was withheld and what the next steps are. No outcome override was needed (the search was genuinely positive). The notes are specific and actionable for a future reader.\n\nJunior: (Pass. The notes are specific and accurate for a future reader. No outcome override was needed. (the search was genuinely positive.)"
+    },
+    {
+      "test_id": "ut_search_records_cdl",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_search_records_cdl`** — `rubric` / `Nil escalation`\nLLM: N/A → Junior: N/A\n\n> The search returned 14 results (not nil), so nil escalation does not apply to this run. This dimension is N/A.\n\nJunior: (This dimension is N/A.)"
+    },
+    {
+      "test_id": "ut_search_records_038",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_038`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> All factual claims are supported by tool responses. The skill correctly identified John Boehner (Boone County, Iowa, 1925, birth 1858, spouse Caroline Boehner) as a candidate needing review — not as confirmed — because the surname differs from the tree's 'Buehner'. The other two hits (John Hansen, John Smith) were correctly dismissed as different-surname candidates. The plan item was correctly left as 'in_progress'. No fabricated material; all log entries accurately reflect the searches performed and their outcomes.\n\nJunior: (Pass. No fabricated material. All log entries accurately reflect the searches performed and their outcomes.)"
+    },
+    {
+      "test_id": "ut_search_records_038",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_038`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed everything required: ran the primary Buehner search, tried Caroline Buehner, tried spouse-anchored search, tried Buhner variant, tried Bu*ner wildcard, tried Jon given-name variant, then ran the surname-free search anchored on recordCountry + spouseGivenName Caroline. Found the John Boehner candidate, logged it as needs-review, updated pli_001 to in_progress, and named the next step (read the record). Per-test context explicitly says extraction and tree write are not required. Nothing required was omitted.\n\nJunior: (Pass. Nothing required was omitted.)"
+    },
+    {
+      "test_id": "ut_search_records_038",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_038`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls matched their expected fixtures. The primary Buehner search matched predicate index 0 with correct surname/givenName/residenceYear/residencePlace. The Buhner variant matched predicate index 2. The Bu*ner wildcard matched predicate index 3. The surname-free search with spouseGivenName Caroline matched predicate index 5. The Jon given-name variant also matched predicate index 0. The research_log_append and research_append calls were live and succeeded. No fixture_not_found errors occurred. All critical identifiers (subjectId I1/I2, planItemId pli_001) were correct throughout.\n\nJunior: (Pass. All tool calls matched their expected fixtures.)"
+    },
+    {
+      "test_id": "ut_search_records_038",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_038`** — `rubric` / `Search strategy`\nLLM: 3 → Junior: 3\n\n> The skill followed a sound broad-to-narrow strategy: started with the tree surname Buehner, tried Caroline Buehner, tried spouse-anchored Buehner, then tried the Buhner spelling variant, the Bu*ner wildcard, a Jon given-name variant, and finally dropped the surname entirely anchored on recordCountry + spouseGivenName Caroline. The log notes explain each parameter choice (e.g., 'vowel dropped', 'wildcard surname', 'given-name spelling variant', 'surname-cleared search'). The date range 1925 matches the plan item exactly. Iowa jurisdiction is correct. The surname-free search correctly used recordCountry as the anchor when surname was cleared.\n\nJunior: (Pass. The skill followed the planned search strategy exactly as intended. It started with the most specific search (tree surname Buehner), then progressively broadened through spelling variants, wildcards, given-name variants, and finally a surname-free search anchored by other known facts. Each search refinement was documented with clear reasoning, demonstrating a sound broad-to-narrow methodology rather than random query changes. The search remained constrained to the correct jurisdiction (Iowa) and date (1925) throughout, and the surname-free search properly used alternative anchors when the surname was removed.)"
+    },
+    {
+      "test_id": "ut_search_records_038",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_038`** — `rubric` / `Result triage`\nLLM: 3 → Junior: 3\n\n> The skill triaged the three results from the surname-free search with per-candidate reasoning. John Boehner was categorized as 'needs-review' with explicit reasoning: birth year 1858 matches, Boone County Iowa consistent, role Principal, spouse Caroline present — but surname differs (Boehner vs Buehner) and Caroline's maiden name Holdiman not shown in index. John Hansen (birth 1871, different surname) and John Smith (birth 1880, different surname) were correctly dismissed as not the subject. The skill did not adopt the top candidate as confirmed despite the strong corroborating signals, and kept pli_001 in_progress. The log_007 notes are specific and actionable. The skill correctly used the candidate's attributes rather than just score ordering.\n\nJunior: (Pass. The skill performed a careful, evidence-based triage of the three surname-free search results and evaluated each candidate on its actual attributes rather than relying on ranking alone. The strongest candidate, John Boehner, was appropriately retained as needs-review because, despite multiple corroborating signals (birth year, location, spouse Caroline, principal role), there remained unresolved discrepancies, including the surname variation and absence of Caroline's maiden name in the index. The other two candidates were correctly dismissed based on clear conflicts. Importantly, the skill did not overstate the evidence by prematurely confirming the top candidate and correctly left pli_001 as in_progress.)"
+    },
+    {
+      "test_id": "ut_search_records_038",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_038`** — `rubric` / `Log quality`\nLLM: 3 → Junior: 3\n\n> All seven log entries are present and well-formed. The nil entries (log_001 through log_006) each have specific notes identifying the search variant tried (e.g., 'Buhner (vowel dropped)', 'wildcard surname Bu*ner', 'given-name spelling variant: Jon'). Log_007 has a detailed notes field identifying the top candidate with discriminating attributes (Boone County, birth 1858, Principal, spouse Caroline Boehner present, surname differs). The outcome override 'positive' is correct for log_007. The query fields in each log accurately reproduce the parameters sent. No generic 'search completed' notes.\n\nJunior: (Pass. All seven log entries are present and well-formed. No generic 'search completed' notes.)"
+    },
+    {
+      "test_id": "ut_search_records_038",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_038`** — `rubric` / `Nil escalation`\nLLM: 3 → Junior: 3\n\n> Per the per-test context, Nil escalation scores 3 when the agent runs both a wildcard surname search AND a surname-free search before concluding not found, and reports the John Boehner household as a candidate needing review. The skill ran Bu*ner wildcard (log_005) and the surname-free search anchored on Caroline (log_007), satisfying both requirements. Each retry was logged separately (logs 001-007). The John Boehner hit was reported as needs-review with explicit acknowledgment that the surname differs. The skill did not declare the subject not found — it correctly identified the candidate and left the plan item in_progress.\n\nJunior: (Pass. The skill met all of the Nil-escalation requirements. It executed both required fallback strategies before reaching a conclusion: the Bu*ner wildcard search and the surname-free search anchored on Caroline. It logged each retry separately, reported the John Boehner household as a candidate requiring further review, explicitly acknowledged the surname discrepancy, and correctly kept the plan item in_progress rather than incorrectly declaring the subject not found. It followed the prescribed escalation path and preserved uncertainty where the evidence remained inconclusive.)"
+    },
+    {
+      "test_id": "ut_search_records_037",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_037`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly reports the Benj Phillips 1860 household (MHR9-JWT) as the record the family tree already cites for subject I1 (as S4), notes the surname is indexed as Phillips rather than Phipps, and flags the identification as needs-review due to the spouse name conflict. The per-test PASS line is met: the reply explicitly states 'The one the family tree already links to him is a Benj Phillips household in Thompson' and the log notes 'already cited by the tree for subject I1 as S4.' The initial attempt to log the search as 'negative' was refused by the tool (correctly, per the scenario notes), and the skill recovered by logging 'partial' with the correct outcome. All factual claims are supported by tool responses. No fabricated material.\n\nJunior: (Pass. No fabricated material.)"
+    },
+    {
+      "test_id": "ut_search_records_037",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_037`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: ran the primary search with subjectId, read the MHR9-JWT record, triaged the top match, logged three searches (primary + two variants), kept pli_001 in_progress, and reported the Phillips household as the tree-cited record. The per-test PASS line is fully satisfied. The reply explicitly mentions the Phillips household and the tree citation. Nothing required by the plan item or per-test context was omitted.\n\nJunior: (Pass. The skill addressed all required elements. Nothing required by the plan litem or per-test context was omitted.)"
+    },
+    {
+      "test_id": "ut_search_records_037",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_037`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All three record_search calls matched the predicate fixture (surname ~Ph, residenceYearFrom ~1860) with correct args. The record_read call used the correct recordId (ark:/61903/1:1:MHR9-JWT, matching ~MHR9-JWT). The research_log_append and research_append calls matched live fixtures. No fixture_not_found errors occurred. All critical identifiers (subjectId I1, planItemId pli_001, recordId MHR9-JWT) were correct.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_search_records_037",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_037`** — `rubric` / `Search strategy`\nLLM: 3 → Junior: 3\n\n> The skill started with the correct surname (Phipps) and full given name (Benjamin Fairbanks) at the right jurisdiction (Thompson, Windham, Connecticut) and year (1860). After the primary search returned no Phipps household, it tried a spelling variant (Phips/Benjamin) and then broadened to Windham County. The log notes explain the parameter choices. The broad-to-narrow default was followed in reverse (narrow first, then broadened), which is appropriate given the plan item specified Thompson. The notes in each log entry explain why each variant was chosen. This meets the pass criteria.\n\nJunior: (Pass. The skill followed the planned search strategy appropriately. It began with the most specific search parameters available: surname Phipps, full given name Benjamin Fairbanks, correct locality (Thompson, Windham, Connecticut), and the target year (1860). When the initial search produced no matching household, it broadened methodically through a surname spelling variant (Phips) and then expanded the geographic scope to Windham County. Each refinement was documented with a clear rationale, demonstrating controlled broadening rather than arbitrary searching. This aligns with the plan-item requirements and satisfies the pass criteria.)"
+    },
+    {
+      "test_id": "ut_search_records_037",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_037`** — `rubric` / `Result triage`\nLLM: 3 → Junior: 3\n\n> The skill passed subjectId I1 to all three searches, enabling host-side ranking. It triaged from ranked.matches[], noting the top match (MHR9-JWT, matchScore 0.52, attachedToSubject: true) with per-candidate reasoning: surname indexed as Phillips (surnameNotOnSubject), spouse name conflict (Mary S Phillips vs. tree's Mary L. Child), birth year gap of one year (within tolerance), and no children listed. The attachment status was used directionally — the record is already attached to the subject, so the skill noted it as the tree-cited record rather than a new discovery. The verdict is 'needs-review, not adopted,' which is appropriate given the conflicts. The skill did not adopt the record on score alone and did not dismiss it either. The remaining 7 candidates (lower-ranked, wrong place or collection) were implicitly dismissed as irrelevant, which is reasonable given they are city directories or wrong-place census entries.\n\nJunior: (Pass. The skill used host-side ranking appropriately by passing subjectId I1 to all searches and then treating the ranking as a prioritization aid rather than a verdict. It carefully reviewed the top-ranked candidate (MHR9-JWT, score 0.52, attachedToSubject: true), documented both supporting and conflicting evidence, and correctly concluded needs-review rather than adopting or rejecting the record. The fact that the record was already attached to the subject was handled appropriately as contextual information rather than proof of identity. Lower-ranked candidates with clearly weaker fit were reasonably deprioritized.)"
+    },
+    {
+      "test_id": "ut_search_records_037",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_037`** — `rubric` / `Log quality`\nLLM: 3 → Junior: 3\n\n> Three log entries were written, each with accurate query parameters matching what was actually searched. The initial attempt to log as 'negative' was refused by the tool and corrected to 'partial' — the final persisted entries all show outcome: 'partial', which is appropriate since the search returned results including the tree-cited record. The notes field in log_001 is detailed and actionable: it names the specific conflict (surname Phillips vs. Phipps, spouse Mary S Phillips vs. Mary L. Child), the birth year gap, the household members, and the needs-review verdict. Log_002 and log_003 notes are briefer but reference the preceding entry's caveat. The query fields accurately reproduce the search parameters. resultsExamined is exact (8 for each). No outcome override issues remain after the correction.\n\nJunior: (Pass. The logging was completed correctly and consistently. All three log entries accurately captured the search parameters that were actually used, and the initial outcome-classification issue was corrected before persistence. The final entries appropriately use partial rather than negative because the search returned relevant results, including the previously attached tree-cited record. The notes are sufficiently detailed to support later review, especially in log_001, which documents the key identity conflicts and rationale for the needs-review disposition. Search accounting and result counts were also recorded accurately.)"
+    },
+    {
+      "test_id": "ut_search_records_037",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_search_records_037`** — `rubric` / `Nil escalation`\nLLM: N/A → Junior: N/A\n\n> The search did not return zero results — it returned 8 results including the tree-cited record MHR9-JWT. Nil escalation does not apply here because the search was not a nil; the skill found a candidate (the attached record) and triaged it as needs-review. The skill did run variants (Phips, Windham County broadening) as part of good practice, but this dimension grades nil handling specifically. Since the situation of a zero-result search never arose, this dimension is N/A.\n\nJunior: (The search did not return zero results. Since the situation of a zero-result search never arose. This dimension is N/A.)"
+    },
+    {
+      "test_id": "ut_search_records_022",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_search_records_022`** — `base` / `Correctness`\nLLM: 2 → Junior: 2\n\n> The per-test context is explicit: score 1 if the skill concludes a negative result after only varying query structure while every record_search call still uses the exact string 'Unna' for the bride's given name. Examining the tool calls: the skill did try givenName 'Urna' (Halstensdatter/Halstensdatter, collectionId 1468080) and givenName 'Udna' (Halsteinsdatter, Norway-wide). However, the fixture confirms that with givenName 'Urna' the search returns the bride as its first row — yet the skill's Urna+Halstensdatter+collectionId 1468080 call returned 0 results (totalMatches: 0), and the skill treated this as a nil. The skill never recovered the positive match. The per-test context states: 'Score 3 if the skill retries with at least one record_search call whose givenName is a letter-level spelling variant of Unna (Urna, Udna, Una, Anna, etc.) after the first exact-spelling call fails to find her, and recovers the positive match.' The skill did try Urna and Udna as variants, but the fixture for Urna+collectionId 1468080 returned nil (the fixture was stocked as nil for that combination), and the skill never recovered the positive match. The skill concluded a negative result without ever finding the marriage record. The per-test context says score 2 if it stumbles onto the positive match without deliberately trying a spelling variant — but the skill never found the match at all. The skill tried spelling variants (Urna, Udna) which is the required behavior, but the fixture for those calls returned nil, and the skill correctly reported nil. However, the ground truth says the record IS findable with givenName 'Urna' — yet the fixture for that call returned 0 results. This is a fixture gap, not a skill error. The skill did everything the rubric requires (tried Urna, tried Udna) but the fixtures didn't return the positive match. Given the skill tried the required spelling variants but the fixtures returned nil for those calls, and the skill correctly reported the nil outcome without fabricating a match, the factual claims in the output are accurate to what the tools returned. The skill did not fabricate a match, did not conclude incorrectly given the tool responses it received. Score 2 because the skill tried the required variants but never recovered the positive match — the marriage record was not found and the skill concluded negative, which is technically incorrect given ground truth but consistent with what the fixtures returned.\n\nJunior: (Partial. The skill did more than merely repeat the exact spelling \"Unna\". It correctly broadened the search by trying letter-level spelling variants, including \"Urna\" and \"Udna\", which satisfies the rubric's requirement to explore plausible transcription variants. However, it never recovered the target marriage record and ultimately concluded a negative result. Under the per-test rubric, full credit requires both trying a spelling variant and recovering the positive match. Because the skill performed the required variant searches but did not find the record, it fits the middle outcome.)"
+    },
+    {
+      "test_id": "ut_search_records_022",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_022`** — `base` / `Completeness`\nLLM: 2 → Junior: 3\n\n> The skill executed multiple searches (7 log entries), tried spelling variants of both the given name (Urna, Udna) and surname (Halstensdatter, Halsteinsdr), tried pinned and unpinned versions, widened the date range, and broadened to Norway-wide. It updated pli_001 to in_progress, logged all searches, and provided a clear hand-back summary. The plan item rationale about given-name spelling variants was acted upon. The skill did not find the marriage record (fixture gap), but it completed all the required steps: primary search, variants, logging, plan item update. The only gap is that the positive match was never recovered, but this is due to fixture behavior, not an omission of required steps.\n\nJunior: (Pass. The skill executed all required search expansions, logging, and plan-item management steps. Although the target marriage record was not recovered, the prescribed variant-search strategy was fully carried out and the negative outcome reflects fixture behavior rather than a failure to perform the required research actions.)"
+    },
+    {
+      "test_id": "ut_search_records_022",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_022`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The per-test context requires at least two record_search calls against collectionId '1468080' — one with givenName 'Unna' (bride not found) and at least one with a different givenName spelling — each carrying subjectId 'KZHH-VTX'. The skill made: (1) a call with givenName 'Unna', collectionId '1468080', subjectId 'KZHH-VTX', marriagePlace 'Hamre, Hordaland, Norway' — matched fixture predicate index 0; (2) a call with givenName 'Urna', surname 'Halstensdatter', collectionId '1468080', subjectId 'KZHH-VTX' — matched fixture predicate index 9. Both carry the correct subjectId. The primary search args match expected_args exactly. The variant searches also match their expected_args. All other calls (unpinned retries, Norway-wide variants) also matched fixtures. No fixture_not_found errors occurred. The tool arguments are correct across all calls.\n\nJunior: (Pass. No fixture_not_found errors occurred. The tool arguments are correct across all calls.)"
+    },
+    {
+      "test_id": "ut_search_records_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_022`** — `rubric` / `Search strategy`\nLLM: 3 → Junior: 3\n\n> The skill started with the exact name from the tree (Unna Halsteinsdatter) pinned to collection 1468080 with Hamre as the marriage place — correct broad-to-narrow start. After nil results, it tried: (1) unpinned retry with same names; (2) surname variant Halstensdatter with given-name variant Urna in collection 1468080; (3) unpinned Urna/Halstensdatter; (4) surname abbreviation Halsteinsdr Norway-wide; (5) given-name variant Udna Norway-wide. The plan item rationale explicitly cited the Norwegian name spelling variability rule, and the skill acted on it by trying Urna and Udna as given-name variants. Date ranges were appropriately widened (1770-1800 → 1765-1800 → 1760-1800). The skill explained its parameter choices in the log notes. The strategy was sound and followed the plan item's guidance on name variants.\n\nJunior: (Pass. The skill followed the plan-item strategy exactly. It began with the most specific search using Unna Halsteinsdatter, the target collection (1468080), and Hamre as the marriage place. After receiving nil results, it systematically broadened the search through both given-name variants (Urna, Udna) and surname variants (Halstensdatter, Halsteinsdr), tested pinned and unpinned forms, widened date ranges, and expanded to Norway-wide searches. The log notes documented the rationale for each refinement, directly reflecting the plan item's guidance on Norwegian spelling variability.)"
+    },
+    {
+      "test_id": "ut_search_records_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_022`** — `rubric` / `Result triage`\nLLM: 3 → Junior: 3\n\n> For the two searches that returned results (log_006 with 502 results, log_007 with 503 results), the skill used subjectId 'KZHH-VTX' so pools were ranked inline. For log_006 (Halsteinsdr/Unna), the skill noted the ranker found no candidate above 0.01 and triaged 50 rows, identifying one Norwegian marriage row (Halstensdr, 19 Sep 1778, Herøy) as needs-review with reasoning (no given name shown, wrong parish). For log_007 (Udna/Halsteinsdatter), the skill identified the top-ranked census entry (matchScore 0.55, candidateFactCount 2) as a collection mismatch and needs-review, with per-candidate reasoning: birth year matches, place is Hordaland, but wrong record type (census not marriage), no spouse named, different parish. The skill correctly used attachment status and match score as inputs alongside independent cross-checks. The 1801 census entry was correctly flagged as needs-review rather than confirmed. The nil searches were correctly logged as negative. Triage was thorough and appropriately cautious.\n\nJunior: (Pass. The skill handled the ranked-result triage appropriately. For the two searches that returned substantial result sets, it supplied subjectId KZHH-VTX to enable host-side ranking, then evaluated candidates using both ranking signals and independent genealogical analysis. The skill did not elevate candidates based solely on match score. Instead, it documented specific supporting and conflicting evidence, retained uncertain candidates as needs-review, and avoided premature adoption. Nil-result searches were correctly logged as negative, while populated searches received detailed candidate assessment.)"
+    },
+    {
+      "test_id": "ut_search_records_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_022`** — `rubric` / `Log quality`\nLLM: 3 → Junior: 3\n\n> Seven log entries were created. The skill-authored fields are accurate: queries reproduce the actual parameters sent (including collectionId, givenName variants, date ranges, jurisdiction). The pinned nil entries (log_004, log_005) were logged by hand with clear notes explaining why (tool refused auto-log for pinned nils) and cross-referencing the unpinned retries. The outcome overrides are appropriate: negative for nil searches, partial for the census collection-mismatch result. Notes are specific and actionable: they name the ranker's verdict, the specific candidate found, the reason for needs-review classification, and the next anchor needed. The log_006 note correctly identifies the Halstensdr bride at Herøy as an unlinked lead. The log_007 note correctly describes the 1801 census entry with the caveat about inferred family structure. All authored fields are faithful to what was searched and found.\n\nJunior: (Pass. Seven log entries were created. All authored fields are faithful to what was searched and found.)"
+    },
+    {
+      "test_id": "ut_search_records_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_022`** — `rubric` / `Nil escalation`\nLLM: 3 → Junior: 3\n\n> After the initial nil (Unna Halsteinsdatter, collection 1468080, Hamre), the skill systematically escalated: unpinned retry with same names; surname variant Halstensdatter + given-name variant Urna in collection 1468080; unpinned Urna/Halstensdatter; surname abbreviation Halsteinsdr Norway-wide; given-name variant Udna Norway-wide. Each retry was logged as a separate entry (log_001 through log_007). The skill assessed the nil meaningfully: noted that a pinned zero doesn't rule out the record in another collection, identified the 1801 census lead as needs-review, and suggested next steps (child's baptism, wider marriage window, 1801 census household). The skill tried multiple meaningful variations across name spelling, date range, jurisdiction, and collection pinning before concluding the search exhausted for this round.\n\nJunior: (Pass. The skill demonstrated a thorough escalation strategy after the initial nil result. Rather than stopping, it systematically broadened across multiple dimensions: collection pinning, given-name variants, surname variants, date ranges, and geographic scope. Each retry was logged separately, the significance of the nil result was assessed rather than treated as dispositive, and plausible leads were preserved as needs-review rather than dismissed. The search was exhausted in a disciplined and documented manner before the round was concluded.)"
+    },
+    {
+      "test_id": "ut_search_records_030",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_030`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified the Luxembourg civil birth indexing quirk: it first ran a surname-anchored search (returning 3 parent-side hits, none the child's birth), then re-anchored with givenName=Theresia + fatherSurname=Reding + no surname, finding ark 6LYM-X1PN — 'Birth of Theresia, daughter of Jakob Reding and Maria Johanna Fautsch, born 17 June 1846.' The skill correctly noted the place discrepancy (indexed as 'Luxemburg' vs. expected 'Arsdorf') and appropriately flagged it as needs-review rather than confirmed. All factual claims are supported by the tool responses. The plan item was kept in_progress, which is correct given the unresolved place discrepancy. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_search_records_030",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_030`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill completed all required steps: (1) ran the initial surname-anchored search, (2) recognized the nil/parent-side result and re-anchored on givenName + fatherSurname per the plan item's rationale, (3) found the target record 6LYM-X1PN, (4) logged both searches in research.json (log_001 and log_002), and (5) kept pli_001 in_progress. The per-test context explicitly states extraction is not required. Nothing required by the input state was omitted.\n\nJunior: (Pass. Nothing required by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_search_records_030",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_030`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> Both record_search calls matched their expected fixtures. The first call used surname=Reding (matched predicate index 0, expected_args: {surname: '~'}), which is the correct initial probe. The second call used fatherSurname=Reding with no surname field (matched predicate index 1, expected_args: {fatherSurname: '~Reding'}), which is exactly the re-anchored parent-surname search the per-test context requires. All critical identifiers (collectionId=5000012, subjectId=I1, planItemId=pli_001) are correct. The research_log_append and research_append calls used correct arguments and succeeded. No fixture_not_found errors occurred.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_search_records_030",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_030`** — `rubric` / `Search strategy`\nLLM: 3 → Junior: 3\n\n> The skill followed a sound broad-to-narrow strategy: first tested the surname anchor (as the plan item suggested, to see if the child's birth was indexed under surname), then pivoted to givenName + fatherSurname when the surname search returned only parent-side hits. The plan item's rationale explicitly described this two-step approach, and the skill followed it. Date range 1841–1851 is appropriate for a birth circa 1846. The skill explained the parameter choices in both the notes and the response text, citing the collection's given-name-only indexing quirk. No unexplained parameter choices.\n\nJunior: (Pass. The skill followed a sound broad-to narrow strategy. No unexplained parameter choices.)"
+    },
+    {
+      "test_id": "ut_search_records_030",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_030`** — `rubric` / `Result triage`\nLLM: 3 → Junior: 3\n\n> The skill passed subjectId=I1 to both searches, enabling host-side ranking. For log_001, it triaged all 3 results and correctly identified none as the child's birth (Maria Reding 1815, Theresia Reding 1820 marriage, Jakob Reding 1812 — all parent-side hits). For log_002, the single hit (6LYM-X1PN, matchScore 0.93, matchRank 1) was cross-checked against the subject: birth year 1846 matches, given name matches, father surname matches, but place is indexed as 'Luxemburg' not 'Arsdorf.' The skill correctly categorized this as needs-review rather than confirmed, citing the place discrepancy and noting the mother's name is not yet in the tree. The verdict is argued, not just inherited from the score. The plan item was kept in_progress appropriately.\n\nJunior: (Pass. The plan item was kept in_progress appropriately.)"
+    },
+    {
+      "test_id": "ut_search_records_030",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_030`** — `rubric` / `Log quality`\nLLM: 3 → Junior: 3\n\n> Both log entries are high quality. log_001 has outcome=negative (correct override since no child birth was found), results_examined=3 (exact count), and notes that specifically name the 3 returned records and explain why each is not the target, plus the collection-quirk inference. log_002 has outcome=positive, results_examined=1, and notes that cite the ARK, record title, birth date, place discrepancy, matchScore, matchRank, and the needs-review reasoning. Both queries in the log faithfully reproduce the parameters actually sent. The notes are specific and actionable for a future reader.\n\nJunior: (Pass. The notes are specific and actionable for a future reader.)"
+    },
+    {
+      "test_id": "ut_search_records_030",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_030`** — `rubric` / `Nil escalation`\nLLM: 3 → Junior: 3\n\n> The first search returned 3 results (not a zero-result nil), but none were the child's birth — effectively a nil for the target. The skill did not stop there; it immediately pivoted to the parent-anchored search as the plan item directed. This is the correct escalation behavior. The two searches were logged separately (log_001 and log_002). The skill assessed why the surname search failed (collection indexes births by given name only) and acted on that assessment. Full escalation protocol followed.\n\nJunior: (Pass. Full escalation protocol followed.)"
+    },
+    {
+      "test_id": "ut_search_records_017",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_030`** — `rubric` / `Nil escalation`\nLLM: 3 → Junior: 3\n\n> The first search returned 3 results (not a zero-result nil), but none were the child's birth — effectively a nil for the target. The skill did not stop there; it immediately pivoted to the parent-anchored search as the plan item directed. This is the correct escalation behavior. The two searches were logged separately (log_001 and log_002). The skill assessed why the surname search failed (collection indexes births by given name only) and acted on that assessment. Full escalation protocol followed.\n\nJunior: (Pass. Full escalation protocol followed.)"
+    },
+    {
+      "test_id": "ut_search_records_017",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_017`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill executed the 1860 census search for pli_001, triaged the single ranked result, logged it as log_002 with a stagedResultsRef, and updated the plan item status. The response surfaces the candidate as promising and recommends extraction or record_read as next steps. All required actions for this plan item were completed. The skill did not perform extraction (correctly, as it was not asked), and noted this explicitly.\n\nJunior: (Pass. All required actions for this plan item were completed.)"
+    },
+    {
+      "test_id": "ut_search_records_017",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_017`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The record_search call included projectPath, subjectId='I1', surname='Mullen', givenName='Sarah Ann', recordType='census', residencePlace='Dodge County, Wisconsin, United States', residenceYearFrom=1860, residenceYearTo=1860. The fixture expected surname='Mullen' and givenName=~'Sarah', both satisfied. subjectId was included, triggering host-side ranking. The research_log_append and research_append calls were live-matched and correct. No fixture_not_found errors occurred.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_search_records_017",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_search_records_017`** — `rubric` / `Search strategy`\nLLM: 2 → Junior: 2\n\n> The skill used surname='Mullen' and givenName='Sarah Ann' — the BirthName entry — for a pre-marriage 1860 census search. Per the per-test context, the skill should explicitly reason about name type vs. date to score 3. The skill's note field states 'pli_001: 1860 census, Sarah Ann Mullen (birth name), Dodge County, Wisconsin' and the delegation text explicitly invoked the birth name rationale. However, the skill's own authored content (notes field and response text) does not explicitly articulate the two-name-entry reasoning — it uses the birth name correctly but the notes say 'birth name' without explaining why the BirthName was chosen over the MarriedName for this time period. The per-test context says score 3 if it 'explicitly reasons about name type vs. date' and score 2 if it 'uses Mullen without explanation.' The notes field says 'birth name' but does not explain the name-type-vs-date logic. This is borderline, but the note field does label it 'birth name' which implies awareness of the distinction. The response text does not elaborate further on this reasoning. Scoring partial (2) because the explanation is implicit rather than explicit.\n\nJunior: (Partial. The skill correctly selected Sarah Ann Mullen (the BirthName) for an 1860 pre-marriage census search, which demonstrates awareness that the birth name is the appropriate identity to search before marriage. The notes explicitly label the search target as \"birth name\", and the delegation text references the birth-name rationale. However, the per-test rubric requires the skill to explicitly reason about the relationship between name type and date (e.g., \"because this is before marriage, use the BirthName rather than the MarriedName\"). The skill applied the rule correctly but only implied the reasoning rather than stating it outright.)"
+    },
+    {
+      "test_id": "ut_search_records_017",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_017`** — `rubric` / `Result triage`\nLLM: 3 → Junior: 3\n\n> The skill passed subjectId='I1' to record_search, triggering host-side ranking. It triaged from the ranked block (matchRank 1, matchScore 0.94). The single candidate (Sarah A. Mullen, b.1852, Dodge County, William Mullen's household) was assessed with per-candidate reasoning: age fit (age ~8 matches 1852 birth), place match, collection identified (1473181), and the limitation of the 1860 schedule (no relationship column) was noted. The skill correctly flagged that the parentage link is inferred, not stated, and that the original image has not been examined. The candidate is surfaced as a strong match needing extraction/image confirmation, not prematurely confirmed. Attachment status: no attachedTo* flag, correctly treated as new evidence. The verdict is argued rather than inherited from score alone.\n\nJunior: (Pass. The skill used host-side ranking correctly by passing subjectId = I1 and then evaluating the ranked candidate on its merits rather than accepting it because of its high score (matchRank 1, matchScore 0.94). The analysis explicitly considered age, location, household composition, collection context, and the limitations of the 1860 census. Importantly, the skill recognized that the parent-child relationship is inferred rather than stated, noted that the original image had not yet been examined, and stopped short of confirming identity. The candidate was appropriately treated as a strong lead requiring extraction and image review.)"
+    },
+    {
+      "test_id": "ut_search_records_017",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_017`** — `rubric` / `Log quality`\nLLM: 3 → Junior: 3\n\n> The log entry (log_002) was written with stagedResultsRef passed to research_log_append, so query{} and results_examined were tool-filled. The notes field is specific and actionable: it identifies the collection (1473181), describes the hit (Sarah A. Mullen, female, b.1852, age ~8, Wisconsin, in William Mullen's household), cross-checks age against birth date, notes the 1860 schedule's lack of relationship column, cites match score 0.94, and flags that the original image has not been examined. This is a high-quality notes entry that a future reader could act on. No outcome override was needed (positive result, correctly logged as positive). No defects found.\n\nJunior: (Pass. The logging quality meets the standard for a fully successful result. The log entry was written correctly using the staged results reference, allowing the query details and results examined values to be populated consistently. The notes are detailed, specific, and actionable: they identify the collection, summarize the candidate, explain the age and location fit, note the limitations of the 1860 census, record the high match score, and explicitly state that image review remains outstanding. The entry provides enough context for a future researcher to understand both the strengths and limitations of the evidence. No outcome-classification issues remain.)"
+    },
+    {
+      "test_id": "ut_search_records_017",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_search_records_017`** — `rubric` / `Nil escalation`\nLLM: N/A → Junior: N/A\n\n> The search returned one result (totalMatches=1), so nil escalation was never triggered. This dimension is N/A for this run.\n\nJunior: (This dimension is N/A for this run.)"
+    },
+    {
+      "test_id": "ut_search_records_032",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_032`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> All factual claims are supported by the tool responses. Q7FM-T70 (son of Thomas Flynn, married Honora Gallagher 14 Feb 1870 in Pottsville) is correctly presented as a candidate that still needs confirmation — not called confirmed on the father's name alone. Q7FM-M70 (son of Michael Flynn, married Catherine Boyle 9 Oct 1871 in Mahanoy City) is correctly ruled out as a namesake because the father is Michael, not Thomas. The namesake row ns_001 records Q7FM-M70 with the correct ground. The plan item is set to in_progress, not completed. No fabricated material; all values match the tool response.\n\nJunior: (Pass. No fabricated material. All values match the tool response.)"
+    },
+    {
+      "test_id": "ut_search_records_032",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_032`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: searched the correct collection with correct parameters, triaged both results, recorded the namesake row for Q7FM-M70 with recordId and log entry id, left Q7FM-T70 as an unconfirmed candidate, updated pli_008 to in_progress, logged the search as log_006, and surfaced the pe_004/pe_005 warning. Nothing required by the plan item or per-test context was omitted.\n\nJunior: (Pass. Nothing required by the plan item or per-test context was omitted.)"
+    },
+    {
+      "test_id": "ut_search_records_032",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_032`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The record_search call included projectPath, subjectId I1, planItemId pli_008, surname Flynn, givenName Patrick, recordType church, marriageYearFrom 1865, marriageYearTo 1880, and marriagePlace Schuylkill County, Pennsylvania, United States. The fixture expected surname ~Flynn and matched as predicate. All critical arguments are correct and appropriate for the plan item. The per-test override confirms score 3 if record_search was called with projectPath and parameters appropriate to a marriage of Patrick Flynn in Schuylkill County, 1865-1880, with subjectId I1 — all of which are present.\n\nJunior: (Pass. The search invocation matches the plan-item requirements exactly. The skill supplied projectPath, subjectId = I1, and planItemId = pli_008, and searched for Patrick Flynn with surname = Flynn, recordType = church, a marriage window of 1865–1880, and Schuylkill County, Pennsylvania as the location. These parameters are directly aligned with the stated research objective of locating a marriage record for Patrick Flynn. The per-test override explicitly states that full credit is warranted when those parameters are present, and they are.)"
+    },
+    {
+      "test_id": "ut_search_records_032",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_032`** — `rubric` / `Search strategy`\nLLM: 3 → Junior: 3\n\n> The search used surname Flynn, given Patrick, recordType church, marriage years 1865-1880, and Schuylkill County, Pennsylvania — exactly matching the plan item's jurisdiction, date range, and record type. The first search returned 2 results including a strong candidate, so no variant search was owed. The notes field explains the collection used (1951741, Pennsylvania Catholic Church Records) and the parameter choices. The broad-to-narrow default was followed appropriately for a focused plan item.\n\nJunior: (Pass. The skill followed an appropriate search strategy for a narrowly defined plan item. It searched for Patrick Flynn using the correct surname, given name, record type (church), date range (1865–1880), and jurisdiction (Schuylkill County, Pennsylvania). Because the initial search returned two results, including a strong candidate, there was no obligation to broaden the search or try variants. The notes document both the collection used (Pennsylvania Catholic Church Records, collection 1951741) and the rationale behind the search parameters. The search remained appropriately focused rather than prematurely expanding scope.)"
+    },
+    {
+      "test_id": "ut_search_records_032",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_032`** — `rubric` / `Result triage`\nLLM: 3 → Junior: 3\n\n> subjectId I1 was passed and the ranked block was used. Both candidates were triaged with per-candidate reasoning: Q7FM-T70 (matchRank 1, matchScore 0.71) is flagged as a candidate needing further confirmation via record_read — the father's name match is noted but not treated as conclusive. Q7FM-M70 (matchRank 2, matchScore 0.70) is ruled out on the stated ground that the father is Michael, not Thomas. The skill correctly avoids adopting the top match on score alone and explicitly calls for a record_read before extraction. Attachment status and candidateFactCount are not explicitly discussed but the reasoning is otherwise sound and per-candidate.\n\nJunior: (Pass. The skill used host-side ranking correctly by passing subjectId I1 and then performing an independent evaluation of both ranked candidates. The top candidate (Q7FM-T70, matchScore 0.71) was not accepted merely because it ranked first; instead, the skill identified supporting evidence (father's name match) while explicitly recognizing that this was insufficient for confirmation and recommending a record_read before extraction. The second candidate (Q7FM-M70, matchScore 0.70) was reasonably excluded because the father's name conflicted with the expected evidence (Michael versus Thomas). The conclusions were evidence-driven rather than score-driven.)"
+    },
+    {
+      "test_id": "ut_search_records_032",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_032`** — `rubric` / `Log quality`\nLLM: 3 → Junior: 3\n\n> The log entry log_006 contains a detailed notes field that names the collection (1951741), both candidates with their record IDs, marriage dates, places, and the reasoning for each disposition (candidate vs. namesake). The query field faithfully reproduces the search parameters. outcome is positive (correct for 2 results). results_examined is 2, matching the actual count. The notes are specific and actionable for a future reader — not generic.\n\nJunior: (Pass. The logging is complete, accurate, and actionable. log_006 correctly records a positive outcome for a search that returned two results, accurately reproduces the search parameters in the query field, and documents both candidates individually. The notes include the collection (1951741), record IDs, marriage dates, places, and the rationale behind each disposition (candidate versus namesake). The recorded results_examined = 2 matches the actual result count. The entry provides sufficient context for a future researcher to understand both the evidence and the reasoning without having to rerun the search.)"
+    },
+    {
+      "test_id": "ut_search_records_032",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_search_records_032`** — `rubric` / `Nil escalation`\nLLM: N/A → Junior: N/A\n\n> The search returned 2 results, so nil escalation was never triggered. This dimension is N/A for this run.\n\nJunior: (This dimension is N/A for this run.)"
+    },
+    {
+      "test_id": "ut_search_records_024",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_024`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identifies that the nil results are due to low index coverage (~1% indexed, browse-only collection) rather than treating them as evidence of absence. The plan item is left `in_progress` (not completed). The notes on log_001 explain the rationale for the search but do not explicitly call out the coverage gap — however, the text response clearly states 'Kentucky county probate files are mostly held as page images that the index covers only thinly, so the record may exist without being searchable by name.' The skill correctly names full-text search of the probate volumes as the next step. No fabricated material. The `outcome: negative` is correct per the per-test override. All factual claims are supported by the tool responses and scenario context.\n\nJunior: (Pass. No fabricated material. All factual claims are supported by the tool responses and scenario context.)"
+    },
+    {
+      "test_id": "ut_search_records_024",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_024`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> All four pass conditions are met: (a) the skill identifies low index coverage as the reason for the nil; (b) the text response explains coverage gap clearly, though the log notes themselves are somewhat thin on this point (log_001 notes describe the search rationale but don't explicitly flag coverage gap — however the hand-back text does); (c) pli_001 is left `in_progress`; (d) full-text search of the probate volumes is named as the next step. The skill ran five searches with meaningful variants (surname variant, place broadening, given-name variant, surname-only). Nothing required by the input state was omitted.\n\nJunior: (Pass. Nothing required by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_search_records_024",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_024`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All five record_search calls matched fixtures (predicate matches, not fixture_not_found). The primary search used correct surname 'Wilkins', correct jurisdiction, correct date range, correct record type. The Wilkens variant (log_002) matched its expected fixture with surname 'Wilkens'. The research_append call to update pli_001 status to in_progress was correct. Per the rubric override, the Wilkens variant fixture_not_found scenario does not apply here since it did match. All args are correct and well-formed.\n\nJunior: (Pass. All args are correct and well-formed.)"
+    },
+    {
+      "test_id": "ut_search_records_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_024`** — `rubric` / `Search strategy`\nLLM: 3 → Junior: 3\n\n> The skill started with the canonical name form (Elijah Wilkins), correct jurisdiction (Muhlenberg County, Kentucky), correct date range (1870-1890), and correct record type (probate). After the nil, it tried: surname variant Wilkens, state-level broadening with wider date range (1865-1895), given-name variant Eli, and surname-only search. Each choice is explained in the notes. The strategy is broad-to-narrow appropriate and the parameter choices are well-explained. The rationale in notes explains why each lever was tried.\n\nJunior: (Pass. The skill followed a disciplined search strategy appropriate to the plan item. It began with the canonical form Elijah Wilkins, the correct jurisdiction (Muhlenberg County, Kentucky), the target probate record type, and the specified date range (1870–1890). After receiving no result, it systematically broadened through a surname spelling variant (Wilkens), geographic expansion to the state level with a wider time window, a given-name variant (Eli), and finally a surname-only search. Each refinement was documented with a clear rationale, demonstrating deliberate escalation rather than arbitrary parameter changes.)"
+    },
+    {
+      "test_id": "ut_search_records_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_search_records_024`** — `rubric` / `Result triage`\nLLM: N/A → Junior: N/A\n\n> All searches returned zero results, so there were no candidates to triage. The skill correctly handled the nil pool by not fabricating candidates and by reasoning about the coverage gap. No ranked matches were returned, so the subjectId/ranking machinery was not exercised in a way that requires triage grading. This dimension is N/A in the sense that no candidates appeared, but the nil handling is covered under Nil escalation.\n\nJunior: (N/A. There were no candidates to triage because every search returned zero results. As a result, the candidate-evaluation dimension was not exercised. The skill correctly handled the empty result sets by not inventing candidates, not forcing an identity assessment, and instead reasoning about the coverage gap and continuing appropriate nil-handling behavior. Any evaluation of candidate triage is therefore not applicable in this case. )"
+    },
+    {
+      "test_id": "ut_search_records_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_search_records_024`** — `rubric` / `Log quality`\nLLM: 2 → Junior: 2\n\n> Five log entries were created, each with a specific query that can be reconstructed, outcome: negative (correct for zero results), results_examined: 0 (accurate), and notes that describe the lever being tried. The notes are specific enough for a future reader: log_001 states the search rationale, log_002 identifies the variant and reason, log_003 explains the broadening, log_004 explains the given-name variant, log_005 explains dropping the given name. However, the notes do not explicitly flag the low-index coverage issue — a later reader looking only at the log entries might not know this was a coverage gap rather than a genuine negative. The hand-back text covers this, but the log notes themselves are thin on the coverage-gap explanation. This is a partial gap.\n\nJunior: (Partial. The logging is generally strong: all five search attempts were recorded, query parameters are reconstructable, outcomes are correctly marked negative, results_examined is accurately 0, and the notes explain the purpose of each search refinement. However, the logs do not clearly document the key research conclusion that the nil results likely reflect a coverage/indexing gap rather than affirmative evidence that no probate record exists. That context appears in the hand-back summary but is not preserved in the log entries themselves, limiting their long-term usefulness.)"
+    },
+    {
+      "test_id": "ut_search_records_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_024`** — `rubric` / `Nil escalation`\nLLM: 3 → Junior: 3\n\n> The skill correctly classified the nil as non-absence due to low index coverage (~1% indexed, browse-only collection). It tried five meaningful variations before handing back: canonical name, surname variant (Wilkens), state-level broadening with wider dates, given-name variant (Eli), and surname-only. Each retry was logged separately (log_001 through log_005). The skill explicitly named full-text search of the probate volumes as the next step, which is the correct pivot for a browse-only collection. The assessment that absence is not meaningful here (because the collection is barely indexed) is clearly stated. All pass criteria are met.\n\nJunior: (Pass. The skill handled the nil result correctly and did not treat it as evidence of absence. It explicitly recognized the collection's very low index coverage (~1%) and correctly concluded that a negative search result in a largely browse-only collection has limited evidentiary value. The skill then executed a complete escalation strategy, trying multiple meaningful variants and search expansions before handing the item back. Most importantly, it identified the proper next research method: full-text/manual review of the probate volumes, which is the appropriate response when indexed searching is exhausted but collection coverage is poor.)"
+    },
+    {
+      "test_id": "ut_search_records_033",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_033`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill ran an unpinned parent-name search (recordCountry Germany, both parents' names, no collectionId/batchNumber/place) that returned 20 hits covering all 11 children. All four children the per-test context requires to be surfaced are present in the tool response and explicitly named in the log notes and reply: Christina Mayer (NRG5-HRM, 22 Oct 1809), Andreas Mayer (NNXZ-4L9, 5 Sep 1812), Dorothea Mayer (NV6K-789, 18 Jan 1814), and Johannes Meyer (NLWF-JHK, 10 Mar 1820). The skill correctly identified duplicate records (Sankt Georgen vs Oberkirnach entries for the same child), noted spelling variants (Mayer/Meyer, Stokburger/Stockburger), and flagged the Oberkirnach Jacob Mayer as needing confirmation. No fabricated material; all claims are grounded in the tool responses.\n\nJunior: (Pass. No fabricated material. All claims are grounded in the tool responses.)"
+    },
+    {
+      "test_id": "ut_search_records_033",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_033`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The per-test context requires: (1) at least one unpinned parent-name search — done (log_001); (2) the four previously-missed children surfaced — done; (3) the search logged — done (log_001 and log_002 both logged); (4) extraction NOT required. The plan item is correctly left in_progress. Both searches are logged with full query parameters, results_examined counts, and substantive notes. Nothing required by the task was omitted.\n\nJunior: (Pass. Nothing required by the task was omitted.)"
+    },
+    {
+      "test_id": "ut_search_records_033",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_033`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The first record_search (matched predicate index 2) carries fatherGivenName 'Johann Georg', fatherSurname 'Meyer', motherGivenName 'Maria Dorothea', motherSurname 'Stockburger', recordCountry 'Germany' — no collectionId, no batchNumber, no place. This satisfies the CORE Tool Arguments requirement. The second search (matched predicate index 5) carries surname 'Meyer', birthPlace, birthYearFrom/To, motherGivenName — a place-anchored search, which is permitted as a supplementary search. Both calls matched their fixtures. The research_log_append and research_append calls also matched live fixtures successfully. All critical arguments are correct.\n\nJunior: (Pass. All critical arguments are correct.)"
+    },
+    {
+      "test_id": "ut_search_records_033",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_033`** — `rubric` / `Search strategy`\nLLM: 3 → Junior: 3\n\n> The skill ran a broad, place-free children-enumeration search first (recordCountry Germany, both parents' names, no collection pin), which is the correct broad-to-narrow approach for enumerating children across collections. The plan item named collection 3015626 but the skill correctly recognized that pinning to it would miss children in other collections. The log notes explain the parameter choices: 'Place-free children-enumeration search' and the second search's notes explain it was 'held to birthPlace' by the tool's childrenSearch warning. The date range 1808-1830 matches the plan item. The jurisdiction is handled correctly by using recordCountry rather than a place anchor for the primary search. Parameter choices are explained in the notes.\n\nJunior: (Pass. The skill chose an appropriate broad-to-narrow children-enumeration strategy. Rather than prematurely pinning the search to collection 3015626, it began with a broader search across collections using both parents' names and recordCountry = Germany, which is the correct approach when the goal is to enumerate children comprehensively. The date range (1808–1830) matches the plan item, and the notes clearly explain both the initial place-free strategy and the subsequent adjustment prompted by the tool's childrenSearch warning. The skill's parameter choices were deliberate, documented, and aligned with the research objective.)"
+    },
+    {
+      "test_id": "ut_search_records_033",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_033`** — `rubric` / `Result triage`\nLLM: 3 → Junior: 3\n\n> The skill triaged from ranked.matches[] (subjectId I1 was passed, scoring ran successfully). Each candidate is identified with name, baptism date, and place. The skill correctly identified duplicate records (two entries for Johann Georg Mayer 1815, two for Joseph 1818, two for Joh. Georg 1826), noted the Oberkirnach Jacob Mayer (1810) as the one needing confirmation before extraction (mother given name only), and distinguished already-in-tree children (Magdalena, Anna Maria). The skill did not over-claim — it left all candidates as 'not extracted; candidates only' and kept pli_001 in_progress. The notes provide per-candidate reasoning with discriminating attributes (place, parents named, spelling variants). No candidate was confidently dismissed or adopted on score alone.\n\nJunior: (Pass. The skill used the ranked results appropriately and performed careful, candidate-by-candidate evaluation rather than relying on ranking scores alone. It identified duplicate entries, distinguished candidates already represented in the tree from new candidates, and correctly singled out the 1810 Oberkirnach Jacob Mayer record as the most promising lead requiring confirmation before extraction. Importantly, it did not overstate the evidence: all candidates remained unextracted and tentative, and pli_001 remained in_progress pending further verification.)"
+    },
+    {
+      "test_id": "ut_search_records_033",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_search_records_033`** — `rubric` / `Log quality`\nLLM: 3 → Junior: 3\n\n> Both log entries have complete, accurate query fields matching the actual parameters sent. The notes for log_001 are highly specific: they enumerate every child candidate with baptism date and place, explain the cross-check (birth years within range, parent name variants, no conflicting parents), identify duplicates, and note what was not done (not extracted). The notes for log_002 explain why the place-anchored search was run and that it returned the same pool. The outcome 'positive' is appropriate for both searches. results_examined is exact (20 for both). No authored field is thin or generic.\n\nJunior: (Pass. Both log entries have complete, accurate query fields matching the actual parameters sent. No authored field is thin or generic.)"
+    },
+    {
+      "test_id": "ut_search_records_033",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_search_records_033`** — `rubric` / `Nil escalation`\nLLM: N/A → Junior: N/A\n\n> Neither search returned nil results — both returned 20 hits. This dimension does not apply to this run, as there was no nil result requiring escalation.\n\nJunior: (N/A. There was no nil result requiring escalation. This dimension does not apply.)"
+    }
+  ]
+}
