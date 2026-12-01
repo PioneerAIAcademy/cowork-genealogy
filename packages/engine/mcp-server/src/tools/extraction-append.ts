@@ -65,7 +65,7 @@ import {
 } from "../utils/results-staging.js";
 import { deedFormulaErrors } from "../utils/deed-formula.js";
 import { recordImageReadCap } from "../utils/image-store.js";
-import { waitingPages, pageKey } from "../utils/waiting-pages.js";
+import { waitingPages, pageKey, sourceTitle } from "../utils/waiting-pages.js";
 import { extractImageArk } from "./record-read.js";
 import { RECORD_TOKEN, arkToBareId } from "../utils/ark.js";
 import { selectSubjectPersona } from "../utils/record-persona-select.js";
@@ -1599,7 +1599,7 @@ async function attachWaitingPagesMode(
 
   const titles = kept.map((id) => {
     const source = sourceById.get(id);
-    return typeof source?.citation_detail?.what === "string" ? source.citation_detail.what : id;
+    return sourceTitle(source) ?? id;
   });
   const lead =
     kept.length > 0
