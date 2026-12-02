@@ -119,9 +119,9 @@ export interface ProjectContextPerson {
  * person with no linked name assertion is not judged: nothing is there to
  * support or contradict it. One use of each of the preferred name's surname words
  * is dropped from each linked value first: "Evans" is Evan Evans's surname, not a
- * reading of Evan. A surname word the given name shares stays (Thomas Thomas). `searchAs` is its first letter and `*`: the readings
- * of one handwritten name agree on little more (Anthony, Armtogne, Ann Tone and
- * Atonne for one woman).
+ * reading of Evan. A surname word the given name shares stays (Thomas Thomas).
+ * `searchAs` is its first letter and `*`: the readings of one handwritten name
+ * agree on little more (Anthony, Armtogne, Ann Tone and Atonne for one woman).
  */
 export function unsupportedGivenName(
   person: any,
