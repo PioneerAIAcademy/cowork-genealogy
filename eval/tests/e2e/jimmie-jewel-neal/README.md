@@ -49,6 +49,10 @@ starting tree carries no content its records show to be wrong.
   Wood.
 - Gave James Monroe Neal `LH8W-LBC`'s Birth fact a new id: it shared one
   with Jimmie's.
+- **Left unsettled:** Martha J `LKYG-VKB`'s Birth fact "1855, Georgia" has no
+  source. The 1900 census in the tree's sources (`9F92-4CP`) gives Aug 1859,
+  as earlier runs read it. It did not come from the removed 1860 census, so
+  it stays.
 
 Because of the hand corrections, `snapshot --check` reports drift for this
 fixture.

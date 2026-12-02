@@ -71,6 +71,10 @@ carries no content its records show to be wrong.
   d' Alforme d' es", a Madeira locality, was standardized to Germany.
 - Gave three facts new ids where people shared one: `L2B6-R63`'s Death and
   Residence, and `KGLZ-Y77`'s Residence (shared with `L2B6-R2B`).
+- **Left unsettled** (the records were not re-read): José Gomes de Sousa
+  `GLTV-D2B` (b. 1873) stays a child of `GPZT-19V`, who would then have
+  been about 53; Augusta `GLTV-DQ7` stays with the subject's own
+  13 Oct 1851 birth and 13 Jan 1852 christening dates.
 
 The question and `f1` are unchanged: neither repeats the merge.
 
