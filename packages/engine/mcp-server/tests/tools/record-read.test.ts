@@ -34,6 +34,7 @@ import {
   RECORD_READ_RETRY,
   recordReadTool,
   recordReadMcpTool,
+  readRecordLive,
   recordReadDocument,
   extractEntityId,
   extractImageArk,
@@ -1764,5 +1765,29 @@ describe("record_read holds no project state at the MCP boundary (#4961)", () =>
     if (props.projectPath) {
       expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
     }
+  });
+});
+
+describe("readRecordLive (#4961, for in-process callers)", () => {
+  it("returns the record document, its raw indexFields and its page image, staging nothing", async () => {
+    mockOk({
+      persons: [
+        {
+          id: "p1",
+          names: [{ nameForms: [{ parts: [{ type: "http://gedcomx.org/Given", value: "Edward" }] }] }],
+          facts: [{ type: "http://gedcomx.org/Census", date: { original: "1850" } }],
+          fields: [{ values: [{ labelId: "PR_AGE", text: "11" }] }],
+        },
+      ],
+    } as unknown as GedcomX);
+    const out = await readRecordLive("ark:/61903/1:1:TALL-0001", LOCAL);
+    expect(out.gedcomx.persons?.[0]?.id).toBe("p1");
+    expect(out.indexFields?.p1?.age).toBe("11");
+    expect(out).not.toHaveProperty("staged");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an empty record id", async () => {
+    await expect(readRecordLive("  ", LOCAL)).rejects.toThrow(/non-empty recordId/);
   });
 });

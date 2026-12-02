@@ -115,27 +115,13 @@ export async function recordReadMcpTool(
 }
 
 
-export async function recordReadTool(
-  input: RecordReadInput,
+/** One live recapi read: the raw body, the record document, its page image and
+ *  the raw index fields. Shared by `recordReadTool` and `readRecordLive`. */
+async function fetchRecordLive(
+  recordId: string,
   principal: Principal,
-): Promise<RecordReadResult> {
-  const { recordId, projectPath } = input;
-  if (typeof recordId !== "string" || recordId.trim() === "") {
-    throw new Error(
-      'The record_read tool requires a non-empty recordId string ' +
-        '(e.g., "QVS9-DHDB" or "ark:/61903/1:1:QVS9-DHDB").',
-    );
-  }
-
+): Promise<{ entityId: string; body: GedcomX; simplified: SimplifiedGedcomX; imageArk?: string; indexFields?: ReturnType<typeof recordIndexFields> }> {
   const entityId = extractEntityId(recordId.trim());
-
-  // TODO: implement fetch + convert logic
-  // 1. Build URL: `${RECAPI_BASE}/${encodeURIComponent(entityId)}.json`
-  // 2. Fetch with Bearer token and BROWSER_USER_AGENT
-  // 3. Handle 401, 403, 404, 429, and generic errors
-  // 4. Parse response body as GedcomX and call recordReadDocument(body)
-  // 5. Return the simplified result
-
   const url = `${RECAPI_BASE}/${encodeURIComponent(entityId)}.json`;
 
   const res = await fsFetch(
@@ -177,16 +163,48 @@ export async function recordReadTool(
 
   const body = (await res.json()) as GedcomX;
   const simplified = await recordReadDocument(body);
-
   const imageArk = extractImageArk(simplified, entityId);
+  // Off the RAW body's index fields, which carry the age `toSimplified` drops.
+  const indexFields = recordIndexFields(body);
+  return { entityId, body, simplified, ...(imageArk ? { imageArk } : {}), ...(indexFields ? { indexFields } : {}) };
+}
+
+/**
+ * A live read of one record for an in-process caller that needs what the tool's
+ * answer leaves out: the full record document and its raw `indexFields` (a
+ * census's head and household order), which `toSimplified` drops. With no
+ * staging (#4961) this is the only way to get them.
+ */
+export async function readRecordLive(
+  recordId: string,
+  principal: Principal,
+): Promise<{ gedcomx: SimplifiedGedcomX; indexFields?: ReturnType<typeof recordIndexFields>; imageArk?: string }> {
+  if (typeof recordId !== "string" || recordId.trim() === "") {
+    throw new Error("readRecordLive requires a non-empty recordId string.");
+  }
+  const { simplified, indexFields, imageArk } = await fetchRecordLive(recordId, principal);
+  return { gedcomx: simplified, ...(indexFields ? { indexFields } : {}), ...(imageArk ? { imageArk } : {}) };
+}
+
+export async function recordReadTool(
+  input: RecordReadInput,
+  principal: Principal,
+): Promise<RecordReadResult> {
+  const { recordId, projectPath } = input;
+  if (typeof recordId !== "string" || recordId.trim() === "") {
+    throw new Error(
+      'The record_read tool requires a non-empty recordId string ' +
+        '(e.g., "QVS9-DHDB" or "ark:/61903/1:1:QVS9-DHDB").',
+    );
+  }
+
+  const { entityId, body, simplified, imageArk, indexFields } = await fetchRecordLive(recordId, principal);
   // `imageArk` rides on the RESPONSE only — what gets staged below is the
   // record document itself, and readFromSidecar re-extracts the ark from that
   // on the way back out, so the two paths cannot disagree.
   const viewerUrl = imageArk
     ? imageViewerUrl({ ark: imageArk }, extractImageContextQuery)
     : undefined;
-  // Off the RAW body's index fields, which carry the age `toSimplified` drops.
-  const indexFields = recordIndexFields(body);
   const birthRanges = birthRangesFor(simplified, indexFields);
   // Only without a page image, and only here on the live read (never staged,
   // so never on a sidecar read): with `imageArk` the page itself is readable,
