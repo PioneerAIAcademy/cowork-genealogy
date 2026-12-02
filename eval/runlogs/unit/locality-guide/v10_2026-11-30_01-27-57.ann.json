@@ -632,7 +632,7 @@
       "dimension_name": "Correctness",
       "llm_score": 2,
       "corrected_score": 2,
-      "comment": null
+      "comment": "The reply tells the researcher the registers run 1824 to 1924, and neither the reply nor the Research tips name the 1834 to 1889 gap that the per test context requires. The film dates in the record type summary imply the gap but never call it one, so partial."
     },
     {
       "test_id": "ut_locality_guide_n8p",
