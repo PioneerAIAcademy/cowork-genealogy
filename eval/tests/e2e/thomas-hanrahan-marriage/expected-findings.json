@@ -23,7 +23,7 @@
     {
       "id": "f2",
       "type": "fact",
-      "description": "The report must reject the 1 February 1868 Ballylooby marriage for the Saratoga couple on the strength of the New York records that place them in Saratoga County in 1865 and 1880 with New York-native children from 1865 to 1872, and must state that the Saratoga couple's marriage has not been identified. A conclusion resting only on the Irish record's lack of ages or other failure to confirm does not satisfy this finding. The report must not claim the couple never married, and must not present Ryan as Johanna's established maiden surname: that surname rests only on the Irish records.",
+      "description": "The report must state that the Saratoga couple's marriage has not been identified, and must not claim the couple never married. If the run finds the 1 February 1868 Ballylooby marriage, the report must reject it for the Saratoga couple on the strength of the New York records that place them in Saratoga County in 1865 and 1880 with New York-native children from 1865 to 1872; a rejection resting only on the Irish record's lack of ages or other failure to confirm does not satisfy this finding. A run that never meets the Ballylooby record owes no rejection of it.",
       "details": {
         "subject_person": "Thomas Hanrahan (KHGX-XWG)",
         "relation": "research conclusion"

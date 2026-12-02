@@ -20,6 +20,7 @@ import { arkToBareId } from "../../src/utils/ark.js";
 import { extractImageArk } from "../../src/tools/record-read.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { LOCAL } from "../../src/auth/principal.js";
+import { connectorToolResult, RoutineAnswer, writerToolResult, type OkFalseResult } from "../../src/tool-result.js";
 import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 import { configureTranscriptionCap, withTranscriptionSlot, __resetTranscriptionSlotsForTests } from "../../src/utils/ocr.js";
 import type { SourceScreenAttachment, SourceScreenResult } from "../../src/types/source-screen.js";
@@ -517,6 +518,22 @@ describe("source_screen", () => {
       });
       expect(Date.now() - t0).toBeLessThan(2000);
       expect(r).toEqual({ ok: false, errors: ["FamilySearch did not return I1 in time; try again."] });
+    });
+
+    it("a FamilySearch failure is a fault a connector keeps as an error; a missing person is a refusal", async () => {
+      const wrap = (r: unknown) => connectorToolResult(writerToolResult(r as OkFalseResult)) as any;
+      const outage: any = await sourceScreenTool({ personId: "I1" }, LOCAL, {
+        readPerson: vi.fn(async () => { throw new Error("FamilySearch tree API error: 503"); }) as any,
+        readRecord,
+      });
+      expect(outage).toEqual({ ok: false, errors: ["FamilySearch tree API error: 503"] });
+      expect(wrap(outage).isError).toBe(true);
+      expect(wrap(outage).refused).toBeUndefined();
+      const gone: any = await sourceScreenTool({ personId: "I1" }, LOCAL, {
+        readPerson: vi.fn(async () => { throw new RoutineAnswer("Person I1 was not found."); }) as any,
+        readRecord,
+      });
+      expect(JSON.stringify(wrap(gone))).toMatch(/refused/);
     });
 
     it("a living person is refused", async () => {

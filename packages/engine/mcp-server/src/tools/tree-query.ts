@@ -6,7 +6,7 @@
 // author call this instead of opening the file, which Cowork's VM cannot see.
 // Spec: docs/specs/tree-query-tool-spec.md.
 
-import { readProjectJson } from "../utils/project-io.js";
+import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
 import { linkedPersons } from "../utils/tree-person.js";
 import { familyReadPersonIds } from "../utils/import-baseline.js";
 import { TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
@@ -229,7 +229,7 @@ export async function treeQuery(input: TreeQueryInput): Promise<TreeQueryResult>
   try {
     tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
   } catch (e) {
-    return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
+    return faultIfProjectRead(e, { ok: false, errors: [e instanceof Error ? e.message : String(e)] });
   }
 
   const errors: string[] = [];

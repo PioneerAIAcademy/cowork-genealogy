@@ -2,7 +2,7 @@
   "project": {
     "id": "rp_jan_gallo_father",
     "objective": "Who was the father of Jan Gallo, born in 1893 in Šútovo, Turany parish, Slovakia (then Suttó, Turány parish, Turócz County, Hungary)?",
-    "subject_person_ids": ["PID-TODO"],
+    "subject_person_ids": ["I1"],
     "status": "active",
     "created": "2026-07-03",
     "updated": "2026-07-03"

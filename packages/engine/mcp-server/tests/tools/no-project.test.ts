@@ -436,6 +436,8 @@ const PROJECT_MODULES = new Set([
  * - `source_screen`: takes no projectPath; it imports person_read's and
  *   record_read's code, whose staging reaches the store, but reads everything
  *   live and is pinned to touch no store by its own test.
+ * - `project_exists`: answers whether a folder holds a project, so a folder
+ *   with none is its `projectExists: false` case, not a refusal.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "build_external_search_url",
@@ -455,6 +457,7 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "wiki_place_page",
   "project_list",
   "source_screen",
+  "project_exists",
 ]);
 
 const SRC_ROOT = resolve(__dirname, "../../src");

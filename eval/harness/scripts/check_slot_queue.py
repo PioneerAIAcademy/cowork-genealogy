@@ -185,6 +185,8 @@ def pr_affected_skills(
     out = affected_skills([p for p in paths if not check_runlogs.AGENT_PATH_RE.match(p)], agent_map)
     if bodies:
         out |= check_runlogs.suites_gated_by_touched_agents(bodies, added_by_skill)
+    # A hook file in snapshot.TAG_INPUTS is in the snapshot of every suite carrying its tag.
+    out |= check_runlogs.suites_gated_by_tag_inputs(set(paths), check_runlogs.TESTS_UNIT_DIR)
     return out
 
 

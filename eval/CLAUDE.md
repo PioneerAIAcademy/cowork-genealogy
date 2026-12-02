@@ -201,7 +201,12 @@ Two things it never touches. The **calibration triple** —
 `run-<ts>.ann.json`, `run-<ts>.final-tree.gedcomx.json`,
 `run-<ts>.final-research.json` — is kept forever at any age, because
 `e2e/calibrate_judge.py` hard-errors without the tree sibling and reads
-`run-<ts>.json` never. And the four `william-ferber-origins` runs in
+`run-<ts>.json` never. The exceptions so far are fixtures whose starting tree
+was corrected by hand: `thomas-hanrahan-marriage` (lead rulings on #4444,
+2026-11-27 and 2026-11-30, which also changed its research question) and those
+corrected under issue #4899. Their runs on the old tree or question were removed
+with the change, since they were graded against findings the fixture no longer
+has. And the four `william-ferber-origins` runs in
 `E2E_STRIP_EXEMPT`, which are the sole calibration evidence for the ToolSearch
 abort backstop: `tests/unit/test_e2e_mcp_health.py` replays them through the
 real detector, which matches a marker *inside* `response_summary`. Stripping
@@ -252,6 +257,9 @@ Every run log embeds a `snapshot: {repo-relative-path: sha256-of-normalized-cont
 - `eval/tests/unit/<skill>/**` (rubric + test JSONs)
 - referenced `eval/fixtures/scenarios/<name>/**`
 - referenced `eval/fixtures/mcp/<name>.json`
+- a plugin hook file in `snapshot.TAG_INPUTS`, in a suite whose tests carry its tag
+  (a key ending in `:` matches by prefix): `no_project_route.py` for
+  `names-collections-only-from-search`, `agent_relay_note.py` for `relays-each:<agent>`
 - plugin agents, in one of two forms (`agent_embed_forms` in `snapshot.py`): the
   suite's own agent and every agent a test names in `execution.run_agents` as the
   full file; in a **routing suite** (one with a unit-test dir whose SKILL.md names
@@ -287,7 +295,7 @@ Scratch runs are gitignored via `.gitignore` patterns on `eval/runlogs/unit/*/sc
 
 ## GitHub Action rules
 
-`.github/workflows/check-runlogs.yml` runs on every PR and invokes `eval/harness/scripts/check_runlogs.py` when the PR touches `eval/runlogs/unit/**`, `eval/tests/unit/**`, `eval/skills/**`, `packages/engine/plugin/skills/**`, `packages/engine/plugin/agents/**`, `eval/fixtures/**`, `eval/harness/**`, `docs/**`, the root `CLAUDE.md`, `DEVELOPMENT.md` or `README.md`, or the workflow file itself (its `scope` step's `PATTERNS`). `packages/engine/mcp-server/src/**` and the engine's `package.json`, `package-lock.json` and `tsconfig.json` trigger it too, for rule 2c: MCP source is not in the snapshot, but a tool description edit moves the `instrument` fingerprint. Thirteen blocking rules (2b and 2c block on part of their scope and warn on the rest) + two warn-only checks:
+`.github/workflows/check-runlogs.yml` runs on every PR and invokes `eval/harness/scripts/check_runlogs.py` when the PR touches `eval/runlogs/unit/**`, `eval/tests/unit/**`, `eval/skills/**`, `packages/engine/plugin/skills/**`, `packages/engine/plugin/agents/**`, `eval/fixtures/**`, `eval/harness/**`, `packages/engine/plugin/hooks/**` (a `snapshot.TAG_INPUTS` hook is in the snapshot of the suites carrying its tag), `packages/engine/plugin/main-thread.json`, `docs/**`, the root `CLAUDE.md`, `DEVELOPMENT.md` or `README.md`, or the workflow file itself (its `scope` step's `PATTERNS`). `packages/engine/mcp-server/src/**` and the engine's `package.json`, `package-lock.json` and `tsconfig.json` trigger it too, for rule 2c: MCP source is not in the snapshot, but a tool description edit moves the `instrument` fingerprint. Thirteen blocking rules (2b and 2c block on part of their scope and warn on the rest) + two warn-only checks:
 
 | Rule | Severity | What |
 |---|---|---|

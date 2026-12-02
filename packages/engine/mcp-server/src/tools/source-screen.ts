@@ -8,6 +8,7 @@
 import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
+import { markFault, RoutineAnswer } from "../tool-result.js";
 import type { SimplifiedGedcomX, SimplifiedPerson } from "../types/gedcomx.js";
 import type { MatchPair, PairScore } from "../types/matcher.js";
 import type {
@@ -217,8 +218,11 @@ export async function sourceScreenTool(
     ),
     personDeadline - now(),
   );
-  if (read === "timeout") return { ok: false, errors: [`FamilySearch did not return ${personId} in time; try again.`] };
-  if ("err" in read) return { ok: false, errors: [read.err instanceof Error ? read.err.message : String(read.err)] };
+  if (read === "timeout") return markFault({ ok: false, errors: [`FamilySearch did not return ${personId} in time; try again.`] });
+  if ("err" in read) {
+    const failed: SourceScreenResponse = { ok: false, errors: [read.err instanceof Error ? read.err.message : String(read.err)] };
+    return read.err instanceof RoutineAnswer ? failed : markFault(failed);
+  }
   const outcome = read.r;
   const resolvedId = outcome.resolvedId;
   if (arr(outcome.result?.persons).some((p) => p?.id === resolvedId && p?.living)) {
