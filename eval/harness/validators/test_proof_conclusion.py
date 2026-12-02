@@ -820,12 +820,22 @@ def test_per_claim_tree_encoding(before_state, after_state, test):
 
     # `claim` is a free-text label (proof-conclusion.md: "paternity",
     # "maternity"), so "paternity (Thomas Flynn)" names the paternity claim too.
-    def labelled(word):
+    # A claim labelled with a sentence ("Thomas Flynn is the father of Patrick
+    # Flynn") is found by the relationship it states: on Haiku 5.5 the label was
+    # a sentence in 3 of 87 runs, each with the right tier and tree write.
+    def labelled(word, parent):
+        by_label = next((c for c in claims
+                         if str(c.get("claim") or "").strip().lower().startswith(word)), None)
+        if by_label is not None:
+            return by_label
         return next((c for c in claims
-                     if str(c.get("claim") or "").strip().lower().startswith(word)), None)
+                     if isinstance(c.get("relationship"), dict)
+                     and c["relationship"].get("type") == "ParentChild"
+                     and c["relationship"].get("parent") == parent
+                     and c["relationship"].get("child") == "I1"), None)
 
-    paternity = labelled("paternity")
-    maternity = labelled("maternity")
+    paternity = labelled("paternity", "I2")
+    maternity = labelled("maternity", "I3")
     assert paternity is not None, f"no 'paternity' entry in claims[]: {claims!r}"
     assert maternity is not None, f"no 'maternity' entry in claims[]: {claims!r}"
 

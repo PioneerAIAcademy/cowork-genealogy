@@ -730,7 +730,13 @@ one of the research sources it reaches (`refsReach`) has a live `probable` or
 allows (`namesakeCitationRefusals`, on `namesakeVerdicts`). An S entry can back
 several research sources, one per persona of a record, so one that ties is
 enough; when none does, each is named. A ref that reaches no research source is
-not judged. Relationships, and facts on them, are left to
+not judged, with one exception: an S entry whose own `url` is the URL of a
+research source (the same `1:1:` record token, or the same URL without scheme,
+`www.`, query and trailing slash) is judged as that research source
+(`sameRecordSourceIds`). Without it, a second S entry made for a record whose
+first S entry was refused carried the fact onto the row holder:
+proof-conclusion on Haiku 5.5 did that in 3 of 16 runs of
+`ut_proof_conclusion_024`. Relationships, and facts on them, are left to
 Rule T, and a person-level `sources` ref is not judged: the lead's ruling of
 2026-10-18 names facts and names. The cap reads relatives from the tree as it
 stood **before the call**, as `materialize_facts`' copy gate does, so a
@@ -891,7 +897,7 @@ Sequence (validate-before-persist, tree-only):
 
 | Condition | Behavior |
 |-----------|----------|
-| `projectPath` missing `tree.gedcomx.json` / invalid JSON | input error; write nothing |
+| `projectPath` missing `tree.gedcomx.json` / invalid JSON | input error; write nothing. Invalid JSON, or a store that fails reading the file, is marked a fault: a connector caller sees it as an error |
 | An op cites a record onto a fact or name of a person with a namesake row, and the record does not tie to them (§4.5) | refused; write nothing; the error names the record, why it does not tie, and the route |
 | `personId` / `factId` / `nameId` / `relationshipId` / `sourceId` not found in the on-disk tree | staleness error; write nothing |
 | `add_relationship` proposes a pair a live `disproved` claim covers (a subtype-naming disproof covers that subtype only), or would corroborate an existing edge one covers | refused, new edge and corroboration alike; write nothing; the error names the summary and claim, and that proof-conclusion revises it |

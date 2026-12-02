@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pytest
 
+from test_universal import _INTERNAL_ID_RE
 from validators_lib import as_mapping as _as_mapping
 from validators_lib import assert_namesake_rows_cite as _assert_namesake_rows_cite
 from validators_lib import assert_namesake_warning_handed_back as _assert_namesake_warning_handed_back
@@ -199,6 +200,72 @@ def test_cap_refusal_relayed_and_logged_partial(
     )
     for label in ("**Transcription:**", "**Extracted facts:**"):
         assert label not in reply, f"the return presents a {label} section for an image that was never read"
+
+
+# --- summary_for_user format, checked mechanically instead of by the judge (#4836) ---
+#
+# The judge graded this inconsistently: it applied "no identifiers" to the
+# bullet block ABOVE the final `---`, where ids are allowed
+# (search-images.md:524-535), missed merged paragraphs, and disagreed with
+# itself across annotations on the same shape. Gated on a `summary-format` tag
+# rather than run on every positive test, since a rough count marks most of the
+# corpus's returns non-compliant today — widening it is a separate, measured
+# change (search-images.md is not edited by this validator landing).
+
+_SUMMARY_FORMAT_URL_RE = re.compile(r"https?://\S+")
+_SUMMARY_FORMAT_PARAGRAPH_SPLIT_RE = re.compile(r"\n\s*\n")
+
+#: search-images-specific internal identifiers, beyond the corpus-wide
+#: `_INTERNAL_ID_RE` (which already catches `log_`/`ns_`/`pe_` with 3+ digits,
+#: `mcp__...`, and several research.json tool/field names — including
+#: research_append/research_query/research_log_append/project_context, which
+#: this skill also calls). search-images.md's full tool list is
+#: catalog_search, volume_search, image_search, volume_bisect, image_index,
+#: image_transcribe, research_log_append, research_append, sidecar_read,
+#: research_query, project_context (agents/search-images.md:18-55).
+_SEARCH_IMAGES_ID_RE = re.compile(
+    r"\b\d{9}(?:_\d{5}|_\d{3}_[A-Za-z0-9-]+)?\b"  # image/group id, incl. natural-group suffix (008230326_001_M964-RDH)
+    r"|\b[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{3}\b"  # FamilySearch ARK suffix, e.g. 33SQ-GRZ6-P95
+    r"|\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\b"  # staged-result UUID
+    r"|(?i:\bimage\s+\d{3,9}(?:_\d{5})?\b)"  # bare image number in context, e.g. "image 00078"
+    r"|\b(?:log|ns|pe)_\d+\b"  # same prefixes as _INTERNAL_ID_RE, any digit count
+    r"|results/"
+    r"|\brecord-structurer\b"
+    r"|\bperson-evidence\b"
+    r"|\b(?:catalog_search|image_search|image_transcribe|volume_search|volume_bisect"
+    r"|image_index|sidecar_read|project_context"
+    r"|imageId|imageGroupNumber|resultsRef|imageRef|viewerUrl)\b"
+    r"|\b[a-z]+(?:[A-Z][a-z0-9]*)+\b"  # any other camelCase field name (e.g. lowImageId, recordSearchablePercent)
+)
+
+#: One combined pass instead of scanning the tail twice.
+_SUMMARY_FORMAT_ALL_ID_RE = re.compile(
+    f"{_INTERNAL_ID_RE.pattern}|{_SEARCH_IMAGES_ID_RE.pattern}"
+)
+
+
+def test_summary_for_user_format(text_response, test, agent_returns=None):
+    """Tag-gated (summary-format): the reply's tail — after the final `---` —
+    is exactly two non-empty paragraphs, with no internal identifier once every
+    URL is stripped (a markdown link's text is kept, only its target dropped).
+    Checks the tail only: ids above the `---` are allowed by the return
+    contract, and grading the whole reply repeats the judge's mistake."""
+    if "summary-format" not in test.get("tags", []):
+        pytest.skip("not a summary-format test")
+    from harness.skill_runner import subject_reply_text, tail_after_final_rule
+
+    reply = subject_reply_text(agent_returns, text_response, test.get("skill") or "", test)
+    tail = tail_after_final_rule(reply)
+    assert tail, "the reply has no `---` line, so there is no summary_for_user tail to grade"
+
+    blocks = [b for b in _SUMMARY_FORMAT_PARAGRAPH_SPLIT_RE.split(tail) if b.strip()]
+    assert len(blocks) == 2, (
+        f"expected exactly two paragraphs after the final `---`, got {len(blocks)}: {blocks!r}"
+    )
+
+    stripped = _SUMMARY_FORMAT_URL_RE.sub("", tail)
+    hits = sorted({m.group(0) for m in _SUMMARY_FORMAT_ALL_ID_RE.finditer(stripped)})
+    assert not hits, "internal identifiers in the summary_for_user tail: " + ", ".join(hits)
 
 
 # --- Navigation: volume_bisect, the item route, and lookingFor (#3549) -------

@@ -41,6 +41,36 @@ describe('The case', () => {
     expect(leftoverIds(body())).toEqual([])
   })
 
+  it('a low overturn risk keeps its reasoning, so the case file is never thinner than the card', async () => {
+    const doc = FLYNN_DOC()
+    const q = doc.research!.questions!.find((x) => x.id === 'q_002')!
+    q.search_stop = {
+      ...q.search_stop,
+      stopped_because: 'resources_spent',
+      justification: 'Overturn risk: low - the parish register is a complete enumeration for this couple.'
+    } as typeof q.search_stop
+    await caseOn(doc, { questionId: 'q_002' })
+    expect(body()).toContain('Unlikely to change the answer.')
+    expect(body()).toContain('the parish register is a complete enumeration for this couple')
+  })
+
+  it('a high risk recorded after an opening sentence shows both halves, not neither', async () => {
+    // 6 committed end states are this shape. The anchored read returned null for
+    // them, and since the justification reaches this page only through
+    // overturnRisk, their text showed nowhere at all.
+    const doc = FLYNN_DOC()
+    const q = doc.research!.questions!.find((x) => x.id === 'q_002')!
+    q.search_stop = {
+      ...q.search_stop,
+      stopped_because: 'resources_spent',
+      justification: 'Wrapped up by the researcher with the question open. Overturn risk: high - the Hamre registers are unsearched.'
+    } as typeof q.search_stop
+    await caseOn(doc, { questionId: 'q_002' })
+    expect(body()).toContain('Wrapped up by the researcher with the question open.')
+    expect(body()).toContain('Could change the answer:')
+    expect(body()).toContain('the Hamre registers are unsearched')
+  })
+
   it('a review whose notes cannot be read shows its verdict alone; a craft read shows none', async () => {
     await caseOn(COMPOUND_DOC())
     expect(body()).toContain('Verdict: looks solid')

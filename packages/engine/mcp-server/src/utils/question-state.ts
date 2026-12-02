@@ -37,11 +37,11 @@ import { earliestYear, latestYear, earliestIsUnbounded, latestIsUnbounded } from
 import { disputeGroups, disputeGroupKey } from "./page-disputes.js";
 import { countsForLinkedRung } from "./tree-person.js";
 import { isLiveAssertion, questionAssertions } from "./assertion-liveness.js";
-import { recordPartyKeys } from "./settled-birth-disputes.js";
 import { awaitingUploadItemIds, closesHandOff, externalSiteOf } from "./awaiting-hand-offs.js";
 import { routesToFamilySearch } from "./plan-item-plausibility.js";
 import { preferredDisplayName } from "./name-helpers.js";
 import { isToolLoggedRead } from "./tool-logged-read.js";
+import { isSearchDue } from "./search-due.js";
 
 export type QuestionState =
   | "framed"
@@ -133,9 +133,9 @@ function searchStepFor(item: any): string {
  *  arrived. */
 function nextUnexecutedItem(research: any, plans: any[]): any | null {
   const waitingOnUpload = awaitingUploadItemIds(research?.log);
-  const searchedOut = searchedOutItemIds(research, plans);
+  const all = plans.flatMap((p) => arr(p?.items));
   const items = openItems(plans)
-    .filter((i) => !waitingOnUpload.has(i?.id) && !searchedOut.has(i?.id))
+    .filter((i) => !waitingOnUpload.has(i?.id) && isSearchDue(i, all, research?.log))
     .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0));
   return items[0] ?? null;
 }
@@ -817,78 +817,6 @@ export function endsOnConflict(summary: any, lastSearched: number): boolean {
   return Number.isNaN(written) || written >= lastSearched;
 }
 
-/** One tree person's two FamilySearch-attached births that cannot both be
- *  theirs and that no analysed conflict has weighed yet (#4444). Computed by
- *  research_append's pair test (a tool, with place lookups) and passed in. */
-export interface AttachedBirthPair {
-  personId: string;
-  a: any;
-  b: any;
-}
-
-/** The conflicts that name a pair the way one answers it: an identity conflict
- *  naming either record, through any assertion of the same record party (as a
- *  rejection rules one out), or a fact conflict naming both births. Analysed or
- *  not: the pair is answered once one of these is analysed, and while none is,
- *  the one registered is what conflict-resolution has to weigh. */
-export function registeredPairConflictIds(research: any, pair: AttachedBirthPair): string[] {
-  const ids = [pair.a?.id, pair.b?.id];
-  const assertions = arr(research?.assertions);
-  const byId = new Map<string, any>(assertions.map((a: any) => [a?.id, a]));
-  const partyOf = recordPartyKeys(assertions);
-  const pairParties = new Set([pair.a, pair.b].map(partyOf).filter((k): k is string => k != null));
-  return arr(research?.conflicts)
-    .filter((c: any) => {
-      if (!Array.isArray(c?.competing_assertion_ids) || typeof c?.id !== "string") return false;
-      const named = ids.filter((id) => c.competing_assertion_ids.includes(id)).length;
-      if (c.conflict_type === "identity") {
-        return named > 0 || c.competing_assertion_ids.some((id: unknown) => {
-          const key = partyOf(byId.get(id as string));
-          return key != null && pairParties.has(key);
-        });
-      }
-      return c.conflict_type === "fact" && named === 2;
-    })
-    .map((c: any) => c.id as string);
-}
-
-/** What conflict-resolution does for the pairs: weigh the conflict already
- *  registered for a pair, or open one where none is. Naming the registered one
- *  matters: told to open a conflict, an orchestrator asked for John's pair to be
- *  registered again while c_002 sat unweighed (thomas-hanrahan-marriage,
- *  2026-11-18 14:12). */
-export function attachedBirthPairsAction(
-  pairs: readonly AttachedBirthPair[],
-  research: any,
-  name: (personId: string) => string = (id) => id,
-): string {
-  const registered = new Set<string>();
-  const unregistered: string[] = [];
-  for (const pair of pairs) {
-    const ids = registeredPairConflictIds(research, pair);
-    if (ids.length > 0) ids.forEach((id) => registered.add(id));
-    else if (!unregistered.includes(pair.personId)) unregistered.push(pair.personId);
-  }
-  const parts: string[] = [];
-  if (registered.size > 0) {
-    parts.push(`weigh ${[...registered].sort().join(", ")} (registered, not yet analysed)`);
-  }
-  if (unregistered.length > 0) {
-    parts.push(`open a conflict_type 'identity' conflict naming the two records for ${unregistered.map(name).join(", ")}`);
-  }
-  return parts.join("; ");
-}
-
-/** The pairs as one clause: the identity rung's text and the proof gate's. */
-export function describeAttachedBirthPairs(
-  pairs: readonly AttachedBirthPair[],
-  name: (personId: string) => string = (id) => id,
-): string {
-  return pairs
-    .map(({ personId, a, b }) => `${name(personId)}'s attached births ${a?.id} ('${a?.place}') and ${b?.id} ('${b?.place}')`)
-    .join("; ");
-}
-
 /** This question's owed items of one kind: `encode` items on its summaries, or
  *  `hypothesis` items on hypotheses that relate to it. */
 function owedFor(all: readonly OwedFinding[], research: any, qid: unknown, summaries: any[], kind: "encode" | "hypothesis"): OwedFinding[] {
@@ -916,7 +844,6 @@ export function questionStatus(
   research: any,
   question: any,
   tree: any = null,
-  attachedBirthPairs: readonly AttachedBirthPair[] = [],
   owed?: readonly OwedFinding[],
   names?: ReadonlyMap<string, string | null>,
 ): QuestionStatus {
@@ -980,15 +907,7 @@ export function questionStatus(
   const unreached = resolved || summaries.length > 0 || noneLinked
     ? null
     : subjectUnreached(research, tree, assertions, linkedAssertionIds);
-  if (attachedBirthPairs.length > 0) {
-    // #4444. First, because research_append refuses every proof summary of this
-    // question (any tier but disproved, resolved or not) until a conflict has
-    // weighed each pair: a rung below one that names proof-conclusion would loop.
-    const name = (id: string): string => personNames(tree, [id], names);
-    nextStep =
-      `conflict-resolution — identity: ${describeAttachedBirthPairs(attachedBirthPairs, name)} cannot both ` +
-      `be theirs; ${attachedBirthPairsAction(attachedBirthPairs, research, name)}, blocking ${qid}`;
-  } else if (!resolved && unsettledConflictWeighed(research, openConflictIds, plans, itemIds)) {
+  if (!resolved && unsettledConflictWeighed(research, openConflictIds, plans, itemIds)) {
     // Section E. The summary is the terminal marker: once proof-conclusion has
     // written one with `shortfall: "conflict"`, at the tier the evidence reaches,
     // the research has ended on the conflict and nothing further is due. A
@@ -1085,11 +1004,13 @@ export function questionStatus(
     // stay uncited for good, so the check would hold the question on extraction.
     // Planned items are searched or disposed of before the gate (lead, #3546);
     // the search is offered first so a still-needed item is not skipped by default.
-    // `in_progress` items are not disposable here (#3516 owns their closure), and
-    // an item waiting only on the researcher's upload is left alone.
+    // An `in_progress` item is not searched again here; once nothing is planned,
+    // the searched-out ones go to disposal. An item waiting only on the
+    // researcher's upload is left alone.
     const waitingOnUpload = awaitingUploadItemIds(research?.log);
+    const all = plans.flatMap((p) => arr(p?.items));
     const planned = openItems(plans)
-      .filter((i) => i?.status === "planned" && !waitingOnUpload.has(i?.id))
+      .filter((i) => i?.status === "planned" && !waitingOnUpload.has(i?.id) && isSearchDue(i, all, research?.log))
       .sort((x, y) => (Number(x?.sequence) || 0) - (Number(y?.sequence) || 0));
     // A supported hypothesis on this question, with nothing left to search and no
     // summary yet: concluding it is the next step (Decision 33's `hypothesis`).
@@ -1100,7 +1021,9 @@ export function questionStatus(
     if (supported.length > 0) {
       nextStep = supported[0].nextStep;
     } else if (planned.length === 0) {
-      nextStep = "research-exhaustiveness, then proof-conclusion";
+      // Searched-out items are disposed of before the gate, as on the searching
+      // path (lead, 2026-11-26): the declaration is refused while one is open.
+      nextStep = searchSpentStep(research, plans);
     } else {
       const lane = searchStepFor(planned[0]);
       const search = lane === "search-records" ? `${lane} — next item ${planned[0].id}` : lane;
@@ -1136,18 +1059,16 @@ export function questionStatus(
 }
 
 /** Every question's state, in document order. `tree` is optional: without it
- *  `competingParentSets` is always empty. `attachedBirthPairs` (by question id)
- *  is optional: without it the identity rung never fires. `names` (by person id)
- *  is the name each step gives a person; without it, the preferred name. */
+ *  `competingParentSets` is always empty. `names` (by person id) is the name
+ *  each step gives a person; without it, the preferred name. */
 export function questionStates(
   research: any,
   tree: any = null,
-  attachedBirthPairs?: ReadonlyMap<string, readonly AttachedBirthPair[]>,
   names?: ReadonlyMap<string, string | null>,
 ): QuestionStatus[] {
   // The owed list is project-wide: compute it once, not once per question.
   const owed = owedFindings(research, tree);
   return arr(research?.questions)
     .filter((q) => typeof q?.id === "string")
-    .map((q) => questionStatus(research, q, tree, attachedBirthPairs?.get(q.id) ?? [], owed, names));
+    .map((q) => questionStatus(research, q, tree, owed, names));
 }

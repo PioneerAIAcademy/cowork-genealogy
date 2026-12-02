@@ -296,12 +296,12 @@ def harness_tokens(usage: dict[str, Any], subagents: list[dict[str, Any]]) -> tu
 
 
 #: Appended when the committed run had more than one query: a stall-resume or a
-#: background subagent's ``task_notification`` starts one. Its ResultMessage then
+#: background subagent's ``task_notification`` starts one, and so does each turn of a step-mode run. Its ResultMessage then
 #: reports duration, SDK turns and the main thread's tokens for the last query only, and
 #: cost for the last CLI process (#3128).
 HARNESS_LAST_QUERY = (
     "  (harness: a multi-query run -- duration, SDK turns and the main thread's tokens "
-    "cover its last query, cost its last CLI process)"
+    "cover its last query, or on a step-mode run the sum of its turns, cost its last CLI process)"
 )
 
 

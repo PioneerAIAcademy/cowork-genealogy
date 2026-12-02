@@ -10,6 +10,7 @@ import { BROWSER_USER_AGENT } from "../constants.js";
 import { fetchWithTimeout } from "./http.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
 import { toArk, arkToUrl, isDocumentImageArk, findDocumentImageArk, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 // fetchWithTimeout's budget covers headers and body together, and a full-size
 // page scan at typical throughput needs more than the 30s default to finish
@@ -131,7 +132,7 @@ function arkToImageUrl(ark: string): { url: string; fallbackUrl?: string } {
   if (UNPREFIXED_IMAGE_ID_RE.test(unprefixed)) {
     return { url: arkToUrl(`ark:/61903/3:1:${unprefixed}`) };
   }
-  throw new Error(
+  throw new RoutineAnswer(
     "Unrecognized ark. Expected a FamilySearch document-image ARK " +
       "(ark:/61903/3:1:... or 3:2:..., a bare 3:1:.../3:2:... id, an " +
       "unprefixed XXXX-XXXX-XXXX-X id (treated as 3:1:), or a resolver URL " +

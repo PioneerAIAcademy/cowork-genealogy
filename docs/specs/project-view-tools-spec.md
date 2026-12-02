@@ -293,9 +293,9 @@ is plain, not the dispatcher's `{"error":...}` JSON, because a card shows it.
 | `part: "image"` with `webPublicUrl` unset | `This server has no route to page images.` |
 | The call names no project | `This call named no project. Call project_list and pass one of its projectPath values.` |
 | The path is not a project, a fresh id included | `No project is saved at this projectPath. Call project_list and pass one of its projectPath values.` |
-| `research.json` is absent, or the store fails reading `research.json`, `tree.gedcomx.json` or a results file | `<file> not found in projectPath` |
+| `research.json` is absent, or a results file cannot be read | `<file> not found in projectPath` |
 | A document or results file that does not parse | `<file> is not valid JSON` |
-| Any other store failure with a string `code`: classifying the project, or checking that a file exists | `The project could not be read just now. Try again.`, with one `ev=view_failed error=<code>` line and never the failure's message |
+| Any other store failure with a string `code`: classifying the project, checking that a file exists, or reading `research.json` or `tree.gedcomx.json` (a `ProjectReadFault`, which keeps the `code`) | `The project could not be read just now. Try again.`, with one `ev=view_failed error=<code>` line and never the failure's message |
 | Anything else | The failure's message |
 
 ### The door

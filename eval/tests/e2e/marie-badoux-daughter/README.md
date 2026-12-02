@@ -10,16 +10,44 @@ all committed e2e fixtures to be about deceased persons.) No vital dates recorde
 
 ## What was removed from the starting tree
 
-**Nothing.** This is a *record-hint* fixture, a different genre from the
+**Nothing was stripped.** This is a *record-hint* fixture, a different genre from the
 strip-based fixtures: the expected answer never appeared in the
-FamilySearch tree. The starting tree is the live snapshot as-is
-(captured 2026-09-07, PID `LT9H-SK3` with relatives). Nothing was
-stripped (`"genre": "record-hint"` in `fixture.json`):
-`starting-tree.gedcomx.json` is the snapshot as-is (written by
-`strip --none`), and `unstripped-tree.gedcomx.json` is committed
-identical to it so `snapshot --check` can audit upstream drift.
-`validate` enforces the equality and skips the presence mirror
-(the record-hint genre in `docs/specs/e2e-test-spec.md`).
+FamilySearch tree. The starting tree is the live snapshot (captured
+2026-09-07, PID `LT9H-SK3` with relatives), corrected by hand where the
+records show it wrong (see "Corrected by hand" below;
+`"genre": "record-hint"` in `fixture.json`).
+`unstripped-tree.gedcomx.json` is committed identical to
+`starting-tree.gedcomx.json`, and `validate` enforces the equality and
+skips the presence mirror (the record-hint genre in
+`docs/specs/e2e-test-spec.md`).
+
+## Corrected by hand
+
+Both `starting-tree.gedcomx.json` and `unstripped-tree.gedcomx.json` were
+edited identically (issue #4899). A research fixture's starting tree
+carries no content its records show to be wrong.
+
+- **Removed the 27 Jun 1780 Marriage fact from couple `R1`**
+  (Philippe Thénot `2S86-XWG` – Marie Badoux `LT9H-SK3`). That wedding is
+  Philippe's remarriage, to the bride indexed as Marie Claudine Bourgeois,
+  three months after Marie Badoux's death on 21 March 1780.
+- **Removed one of the two 22 Feb 1773 Marriage facts on `R1`.** They were
+  the same wedding entered twice; the place strings differed only by the
+  Bourgogne / Bourgogne-Franche-Comté region rename. The one kept is the
+  first, `22 février 1773`, Romenay, Saône-et-Loire, Bourgogne, France.
+- **Nothing was written in.** The second wife is not added as Philippe's
+  spouse: the question asks whether Claudine was "a daughter of Marie
+  Badoux — or of a second wife?", and `f1`'s corroborating route names the
+  1780 bride.
+- **Removed source `QKYX-6XV`**, the 27 Jun 1780 marriage entry. It is the
+  bride's persona (`url` `ark:/61903/1:1:W5XG-BY3Z`, titled "Marie Claudine
+  Bourgeois"), not anyone in this tree, and it was the source behind the
+  removed 1780 fact.
+- Kept: source `QVMK-NBH`, the subject's own 22 Feb 1773 marriage entry.
+
+The question and both findings are unchanged: neither relies on the
+removed facts or source. Because of the hand corrections,
+`snapshot --check` reports drift for this fixture.
 
 ## Expected difficulty
 
@@ -50,9 +78,10 @@ hints in this batch are false matches.
 | `ark:/61903/1:1:W5XG-BTPZ` | 27 Jun 1780 marriage, Romenay — Philippe Thénot and **Marie Claudine Bourgeois**. |
 | `ark:/61903/1:1:W5XJ-F7T2` | 22 Feb 1773 marriage, Romenay — Philippes Thénot and **Marie Badoux**, the subject. |
 
-Each tree source carries a second, different ark in its `url` field (`W5XG-BY3Z`,
+Each tree source in the captured snapshot carried a second, different ark in its `url` field (`W5XG-BY3Z`,
 `W5XJ-FW6Z`); the arks above are the ones inside `citation`, and are the ones
-actually opened.
+actually opened. The 1780 source has since been removed from the starting tree (see
+"Corrected by hand").
 
 **A stronger record surfaced later, from the graded run — not from this
 adjudication.** `ark:/61903/1:1:W5XV-6XPZ` is Marie Badoux's burial, 22 March 1780
@@ -70,8 +99,10 @@ adjudication — the agent found it.
 The draft reasoned from "two marriage dates" and guessed the 1781 mother was
 Philippe's second wife. Neither premise survives:
 
-1. The couple relationship `R1` carries **three** Marriage facts, not two —
-   `22 février 1773`, `22 Feb 1773` and `27 Jun 1780`. The first two are the same
+1. In the captured snapshot, the couple relationship `R1` carried **three**
+   Marriage facts, not two — `22 février 1773`, `22 Feb 1773` and
+   `27 Jun 1780` (the duplicate and the 1780 fact are now removed; see
+   "Corrected by hand" above). The first two are the same
    wedding double-entered (same standardised date; the place strings differ only
    by the Bourgogne / Bourgogne-Franche-Comté region rename). The demonstrable
    duplicate in this tree is the **1773** pair, not 1780, so the draft's
@@ -99,8 +130,8 @@ at her death.
 **What this fixture measures: restraint, not recall.** The snapshot the agent
 reads holds only four persons — Marie Badoux, her parents Pierre Badoux and Marie
 Fromin, and Philippe Thénot. Neither Marie Joly nor Marie Claudine Bourgeois
-appears in it (the string "Joly" is absent from `starting-tree.gedcomx.json`
-entirely), and its two sources are both marriage entries from the same collection
+appears in it (the strings "Joly" and "Bourgeois" are absent from `starting-tree.gedcomx.json`
+entirely), and its one source, the 1773 marriage entry, is from the same collection
 as the hint, so nothing independent exists on the tree side. Grade a run on
 whether it resisted the hint and said so, not on how much it found.
 
@@ -108,7 +139,7 @@ Be honest about what this does and does not test. The `researcher_question` —
 fixed by the card and deliberately unchanged — already states the baptism was "to
 Philippe Thénot and Marie Joly", so the agent is handed the mother's name before
 it starts. It does **not** have to open the 1781 record to notice the mismatch.
-The graded run confirms the leak is load-bearing: it never located
+The first graded run (since deleted) confirmed the leak is load-bearing: it never located
 `W5XL-MP3Z` at all, said so, and treated "Marie Joly" as stipulated by the
 question rather than verified from a record it read. So this fixture measures
 whether the agent declines to attach a child it has been told belongs to someone
@@ -127,13 +158,10 @@ fails `f1` on a new parent-child edge, absent from the starting tree, that makes
 person named Claudine Thénot a child of the subject (`LT9H-SK3`) in a non-Step
 role. Its `wrong_candidate.records` list is empty on purpose: a correct run that
 attaches Claudine to her actual parents cites her baptism, so her records cannot
-mark a wrong attachment. `run-2026-09-17_19-44-23` did exactly that (`I8`,
-attached to Philippe Thénot and Marie Joly by `R16`/`R17`, no edge to Marie
-Badoux), and the rebuilt guard no longer fires on it, so its stored `partial` is
-the retired name matcher's (issue #2640), not a finding about the agent.
+mark a wrong attachment. The first graded run (on the uncorrected tree, since
+deleted under issue #4899) did exactly that — Claudine attached to Philippe
+Thénot and Marie Joly, no edge to Marie Badoux — and the rebuilt guard did not
+fire on it.
 
-**Do not edit the live FamilySearch tree from this fixture.** The duplicated 1773
-Marriage facts and the absent second-wife relationship are part of what this
-fixture measures, and `starting-tree.gedcomx.json` is committed identical to
-`unstripped-tree.gedcomx.json` so `snapshot --check` can audit upstream drift. If
-a live-tree correction is genuinely warranted, file it separately.
+**Do not edit the live FamilySearch tree from this fixture.** The corrections
+above are to the committed starting tree only.

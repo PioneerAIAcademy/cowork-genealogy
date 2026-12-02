@@ -337,9 +337,10 @@ forget-and-rederive's verify mode with `cleanSlate`, the baseline and then
 question-selection with a `statedQuestion:` line; `ut_research_sr1`
 (`setup-reply-reaches-question-selection.json`, `qs-reply-carries:`) hands the
 reply to question-selection as `researcherReply:`; `ut_research_pl2` and
-`ut_research_pr2` (`plan-turn-…`, `plan-turn-locality-then-plan`,
-`relays-both-plan-summaries`) run locality-guide then research-plan in one turn
-and relay both summaries in full; `ut_research_nm1`
+`ut_research_pr2` (`plan-turn-…`, `plan-turn-locality-then-plan`, and
+`relays-each:locality-guide`, `relays-each:research-plan`, `relay-offers:search`)
+run locality-guide then research-plan in one turn and relay both summaries in
+full; `ut_research_nm1`
 (`name-without-pid-asks-for-id.json`, `no-name-search`) makes no `person_search`
 call for a person named with no FamilySearch ID; `ut_research_vf1`
 (`verify-first-message-audits.json`, `broad-verify-audits`) sends a first message asking
@@ -360,7 +361,15 @@ was deleted in the same PR after passing 6 of 17 graded runs (6 partial, 5 faile
 5 on the branch, whose one difference, `search-records.md`, the test stubs); issue #4660
 owns its restore too, and
 `test_survey_handback_relay_has_no_completeness_claim` runs on no test until then.
-The validators are pinned in
+A search batch is relayed in full (issue #4660): `ut_research_rb1`
+(`relays-search-batch-summaries.json`, scenario
+`ma-state-census-external-fulltext`) runs search-external-sites and
+search-full-text in one search step, and `test_reply_relays_each_summary` (one
+`relays-each:<agent>` tag per agent) finds each summary verbatim in the reply:
+the website search's links unchanged, and the full-text search's negative result
+with the next step it names in plain words. `relays-only:` cannot grade a batch, since it fails
+any text after its one callee's summary. The
+validators are pinned in
 `eval/harness/tests/unit/test_research_setup_stops_validators.py`.
 
 `ut_research_ia1` (`bounded-interpretive-ask.json`) and `ut_research_ia2`

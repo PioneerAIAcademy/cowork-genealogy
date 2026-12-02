@@ -822,7 +822,7 @@ def test_spend_separates_recorded_estimated_and_unrecoverable(tmp_path: Path):
 
 
 # ---------------------------------------------------------------------------
-# Multi-query runs (#3128). Their token block is the last query's. Their cost
+# Multi-query runs (#3128). Their token block is the last query's (on a step-mode run, the sum of its turns). Their cost
 # is the whole run's when they never resumed, and the last process's when they
 # did, so the calibration drops them and `recorded` is called a floor when a
 # resumed run is in it.

@@ -1,7 +1,7 @@
 // FamilySearch's image-group service, shared by image_search and
 // image_transcribe: a group number resolved to its group id, a group's
-// metadata (its name and coverage places), and the coverage place of the group
-// an image belongs to.
+// metadata (its name and coverage places), and an image's name and the coverage
+// place of the group it belongs to.
 
 import type { Principal } from "../auth/principal.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
@@ -150,13 +150,13 @@ function settledStatus(status: number): boolean {
   return status === 403 || status === 404;
 }
 
-/** Film number → coverage place, and image ARK → film number. */
+/** Film number → coverage place, and image ARK → image name. */
 const groupPlaces = new Map<string, string | null>();
-const arkFilms = new Map<string, string | null>();
+const arkNames = new Map<string, string | null>();
 
 export function __clearImageGroupCacheForTests(): void {
   groupPlaces.clear();
-  arkFilms.clear();
+  arkNames.clear();
 }
 
 async function cached(
@@ -170,9 +170,14 @@ async function cached(
   return value;
 }
 
+/** An image name ("004884748_02613"), or null for anything that is not one. */
+function asImageName(name: unknown): string | null {
+  return typeof name === "string" && IMAGE_ID_PATTERN.test(name) ? name : null;
+}
+
 /** The film an image name carries: "004884748_02613" is film 004884748. */
-function filmOf(name: unknown): string | null {
-  return typeof name === "string" && IMAGE_ID_PATTERN.test(name) ? name.split("_")[0] : null;
+function filmOf(name: string): string {
+  return name.split("_")[0];
 }
 
 /**
@@ -195,9 +200,9 @@ export function sharedCoveragePlace(meta: GroupMetadata): string | null {
   return shared.length > 0 ? shared.join(", ") : null;
 }
 
-/** An image ARK's film: the ARK's resolver answers JSON naming the image
+/** An image ARK's image name: the ARK's resolver answers JSON naming the image
  *  ("007156564_00250") when asked for it. */
-async function lookUpArkFilm(ark: string, principal: Principal): Promise<Outcome> {
+async function lookUpArkName(ark: string, principal: Principal): Promise<Outcome> {
   const response = await fsGet(arkToUrl(ark), principal, LOOKUP_TIMING);
   if (!response.ok) return { value: null, settled: settledStatus(response.status) };
   let body: { name?: unknown };
@@ -206,7 +211,21 @@ async function lookUpArkFilm(ark: string, principal: Principal): Promise<Outcome
   } catch {
     return { value: null, settled: false };
   }
-  return { value: filmOf(body?.name), settled: true };
+  return { value: asImageName(body?.name), settled: true };
+}
+
+/** The image an input names: an imageId and a DGS distribution URL carry it,
+ *  and an image ARK's resolver is asked once per process. */
+async function nameOf(image: { imageId?: string; ark?: string }, principal: Principal): Promise<string | null> {
+  if (image.imageId !== undefined) return asImageName(image.imageId);
+  if (image.ark === undefined) return null;
+  const given = image.ark.trim();
+  const dgs = dgsImageId(given);
+  if (dgs !== undefined) return asImageName(dgs);
+  const ark = UNPREFIXED_IMAGE_ID_RE.test(given)
+    ? `ark:/61903/3:1:${given}`
+    : findDocumentImageArk(toArk(given));
+  return ark !== undefined ? await cached(arkNames, ark, () => lookUpArkName(ark, principal)) : null;
 }
 
 async function lookUpGroupPlace(film: string, principal: Principal): Promise<Outcome> {
@@ -218,39 +237,50 @@ async function lookUpGroupPlace(film: string, principal: Principal): Promise<Out
 }
 
 /**
- * The coverage place of the FamilySearch image group (the film) an image
- * belongs to, the metadata image_search's `item` reads: an imageId names its
- * film, and an image ARK is asked once for its image's name. Cached per film,
- * and per ARK, for the life of the process: an answer, and a 403 or 404 at any
- * step, which gives no place. Anything else is asked again. Null on any
- * failure: it never throws.
+ * The image an input names (`imageId`, "004971593_00933") and the coverage
+ * place of the FamilySearch image group (the film) it belongs to, the metadata
+ * image_search's `item` reads: an imageId names its film, and an image ARK is
+ * asked once for its image's name, which serves both. Cached per film, and per
+ * ARK, for the life of the process: an answer, and a 403 or 404 at any step,
+ * which gives no place. Anything else is asked again. A failure gives null for
+ * what it stopped, so a group that refuses its place keeps the image's name.
+ * Throws only when the FamilySearch budget is spent.
  */
-export async function imageGroupPlace(
+export async function imageGroupLookup(
+  image: { imageId?: string; ark?: string },
+  principal: Principal,
+): Promise<{ imageId: string | null; place: string | null }> {
+  let imageId: string | null = null;
+  try {
+    imageId = await nameOf(image, principal);
+    if (imageId === null) return { imageId, place: null };
+    const film = filmOf(imageId);
+    return { imageId, place: await cached(groupPlaces, film, () => lookUpGroupPlace(film, principal)) };
+  } catch (err) {
+    // Not "this film has no place" -- the server is rate-limited.
+    if (isFsBudgetExhausted(err)) throw err;
+    return { imageId, place: null };
+  }
+}
+
+/** The image an input names, with no group lookup; it shares
+ *  `imageGroupLookup`'s cache. Null on any failure but a spent budget. */
+export async function imageName(
   image: { imageId?: string; ark?: string },
   principal: Principal,
 ): Promise<string | null> {
   try {
-    let film: string | null = null;
-    if (image.imageId !== undefined) {
-      film = filmOf(image.imageId);
-    } else if (image.ark !== undefined) {
-      const given = image.ark.trim();
-      const dgs = dgsImageId(given);
-      const ark = UNPREFIXED_IMAGE_ID_RE.test(given)
-        ? `ark:/61903/3:1:${given}`
-        : findDocumentImageArk(toArk(given));
-      film = dgs !== undefined
-        ? filmOf(dgs)
-        : ark !== undefined
-          ? await cached(arkFilms, ark, () => lookUpArkFilm(ark, principal))
-          : null;
-    }
-    if (film === null) return null;
-    const groupFilm = film;
-    return await cached(groupPlaces, groupFilm, () => lookUpGroupPlace(groupFilm, principal));
+    return await nameOf(image, principal);
   } catch (err) {
-    // Not "this film has no place" -- the server is rate-limited.
     if (isFsBudgetExhausted(err)) throw err;
     return null;
   }
+}
+
+/** `imageGroupLookup`'s place alone. */
+export async function imageGroupPlace(
+  image: { imageId?: string; ark?: string },
+  principal: Principal,
+): Promise<string | null> {
+  return (await imageGroupLookup(image, principal)).place;
 }
