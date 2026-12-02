@@ -2,7 +2,7 @@
   "project": {
     "id": "rp_victor_spenard_parents",
     "objective": "Who were the parents and paternal grandparents of Victor Spénard, who married Orise (Aurise) Lesage on 29 September 1896 in Quebec, Canada?",
-    "subject_person_ids": ["PID-TODO"],
+    "subject_person_ids": ["I1"],
     "status": "active",
     "created": "2026-07-03",
     "updated": "2026-07-03"
