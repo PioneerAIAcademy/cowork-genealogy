@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "partial"
+  },
+  "proof_quality_score": 2,
+  "notes": {
+    "f1": "Lydia Grice correctly identified as a new child and confidently matched as the same person across both the 1881 and 1891 censuses (match score 0.8994). Correctly linked to her father, Edwin Grice (9DJ7-2BY), via a new ParentChild relationship (R15) -- but never linked to Hannah Earnest, the subject, as mother, despite the same census records placing Hannah in the household as wife/mother on the identical sourcing already used for all five of the subject's other confirmed children. No christening fact was recovered either; her only facts are census-derived (birth bracket 'Bet 1878 and 1879,' no exact date). Graded partial: the child's identity and one side of the required relationship are correctly established, but the relationship to the actual subject of the research question was never written into the tree -- a real recall gap, though not a full miss, since the child and her father-link are genuinely recovered. Proof tier 'not_proved' rests on treating Edwin's ~1-year census-age variance (overlapping ranges across 1881/1891/1876 records) as an unresolved identity conflict blocking the whole question -- this reads as ordinary census drift over-treated as a genuine disagreement, not a real identity question, which is why proof quality is scored thin rather than sound. The narrative is otherwise honest about what it left unrun (birth registration index, baptisms, 1911 census, Edwin's death/probate)."
+  },
+  "annotator": "itacollins333@gmail.com",
+  "findings_hash": "9591a6e1b00516369f996bf97471cc1068a56b1eb17e0b1ee50f46545efee145",
+  "blind_bundle_digest": "17b0e5874406313d2164408d26dee832ce89716b3e2c9c1157b60f43dcdc4c31"
+}
