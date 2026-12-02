@@ -713,6 +713,10 @@ Architecturally:
   page found, a cap reached), and a plain `Error` when it could not answer (a
   timeout, an unreachable service, an ended session); a connector caller gets
   the first under an `answer` note, and every surface keeps `isError` on the second.
+  A fault a tool *returns* as `ok: false` is tagged with `markFault` so a connector
+  caller keeps `isError` on it; a project-read catch does this with
+  `faultIfProjectRead(e, result)`, since `readProjectJson` throws a `ProjectReadFault`
+  for a failed store or a corrupt file and a plain `Error` for a missing one.
 - **If your tool reads the project files** — list `projectPath` in `required`
   (it is added for you in `src/tool-schemas.ts` unless the tool is one of the
   six in `src/utils/project-gate.ts`): `server.ts` refuses a call with no

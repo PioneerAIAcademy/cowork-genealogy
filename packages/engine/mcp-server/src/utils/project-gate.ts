@@ -13,7 +13,8 @@
 // are dispatched before it and are outside it on purpose: they resolve the project
 // themselves.
 
-import { NO_PROJECT_REFUSAL, classifyProjectPath, missingProjectDirMessage } from "./project-io.js";
+import { NO_PROJECT_REFUSAL, classifyProjectPath, missingProjectDirMessage, toProjectReadFault } from "./project-io.js";
+import { NoBoundProjectError } from "../store/project-store.js";
 
 /** Tools that run with no project: they create or list projects, sign in, or (tree_gaps) only read the FamilySearch tree. */
 export const PROJECT_EXEMPT_TOOLS: ReadonlySet<string> = new Set([
@@ -39,7 +40,10 @@ export async function projectGateRefusal(tool: string, args: unknown): Promise<s
     if (state === "project") return null;
     // A path that is not a folder is a typo, not a missing project: say so.
     return state === "missing_dir" ? missingProjectDirMessage(projectPath) : NO_PROJECT_REFUSAL;
-  } catch {
-    return NO_PROJECT_REFUSAL;
+  } catch (e) {
+    // An unbound store (a connector call naming no project) is a refusal; a store that
+    // failed is a fault, thrown so it is not told to start a project (#4865).
+    if (e instanceof NoBoundProjectError) return NO_PROJECT_REFUSAL;
+    throw toProjectReadFault(e, "the project");
   }
 }

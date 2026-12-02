@@ -138,7 +138,9 @@ memory comes back with its "read later" note as before. The memories list and
 portrait fetches still run beside them. `person_read` itself reads no relative's
 sources and does not set the option. The principal is the call's, as for
 every FamilySearch tool. An error from the read (no login, a person FamilySearch
-does not hold) is returned as the create's refusal, and nothing is written.
+does not hold) is returned as `ok: false`, and nothing is written. Only a person
+FamilySearch does not hold (404, 410) is a refusal; any other failure is marked a
+fault, so a connector caller sees it as an error.
 
 **Time.** One call stays under the Cowork device bridge's 60 s abort on the
 typical path: the read gets `OCR_PHASE_BUDGET_MS` (40 s) from the call's start,
@@ -375,7 +377,7 @@ come from what the researcher actually said, and are written afterwards through
 | `tree` passed, in any form, with or without `personId` | Removed (§3). The same two routes send `PROJECT_TREE_REMOVED`, which says a project starts from a FamilySearch person ID, and to ask the researcher for one |
 | `personId` absent, `null`, empty or whitespace | `PERSON_ID_REQUIRED`: the same three points. Made before the read and before any file is looked at |
 | `personId` neither a string nor `null` | Says what an ID looks like, then the same advice |
-| The read fails (no login, a person FamilySearch does not hold, the read holds no person with the requested id) | The read's own message, which names the remedy (log in; check the ID) |
+| The read fails (no login, a person FamilySearch does not hold, the read holds no person with the requested id) | The read's own message, which names the remedy (log in; check the ID). A 404 or 410 is a refusal; an ended session, a 403, a 5xx, a timeout, a rate limit or a store failure is returned the same way but marked a fault (`markFault`), so a connector caller sees an error |
 | A `subjectPersonIds` entry that names no person in the read | The tree's `I` ids are assigned here, so a caller names the read's people by FamilySearch PID |
 | `research.json` or `tree.gedcomx.json` appears while the place fill runs | Checked again after the fill, which can take seconds: another create finished first, and create never overwrites |
 | An `assertion_id` on any fact of the read | Stamped only by `materialize_facts`; a seeding tree has no assertions to point at |

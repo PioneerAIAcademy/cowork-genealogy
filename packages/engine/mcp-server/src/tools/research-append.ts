@@ -18,6 +18,7 @@
 // all three phases (sources/assertions/person_evidence, the status-transition
 // sections, the phase-3 sections, and the `project` singleton).
 
+import { carryFault } from "../tool-result.js";
 import { collectionAvailability } from "../utils/collection-availability.js";
 import { assertionsCoveredBy, rejectionFor, type RejectedLink } from "../utils/rejected-links.js";
 import { isLiveAssertion, RETRACTED } from "../utils/assertion-liveness.js";
@@ -51,7 +52,7 @@ import {
   unsettledConflictEnding,
   whyConflictBlocksCompletion,
 } from "../utils/question-state.js";
-import { atomicWriteJson, atomicWriteBoth, readProjectJson, formatIssues, withProjectLock } from "../utils/project-io.js";
+import { atomicWriteJson, atomicWriteBoth, readProjectJson, formatIssues, withProjectLock, faultIfProjectRead } from "../utils/project-io.js";
 import { coerceJsonArg, jsonParseFailure, V8_POSITION_SUFFIX } from "../utils/coerce-json-arg.js";
 import {
   canonicalOps,
@@ -149,6 +150,7 @@ import {
   loadStoredCollectionUrls,
   loadStoredLinkTexts,
   readExternalCollections,
+  storeFault,
   EXTERNAL_COLLECTIONS_FILE,
   type StoredCollectionUrls,
   type ExternalCollectionsDoc,
@@ -8539,9 +8541,9 @@ const NO_PERSON_QUESTIONS_REFUSAL =
 
 class ResearchAppendError extends Error {
   errors: string[];
-  constructor(errors: string | string[]) {
+  constructor(errors: string | string[], options?: { cause?: unknown }) {
     const arr = Array.isArray(errors) ? errors : [errors];
-    super(arr.join("; "));
+    super(arr.join("; "), options);
     this.errors = arr;
   }
 }
@@ -8550,7 +8552,7 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new ResearchAppendError(e instanceof Error ? e.message : String(e));
+    throw new ResearchAppendError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
@@ -13977,7 +13979,7 @@ export async function researchAppend(
     const { plan, planItems, ...rest } = input;
     const result = await researchAppend({ ...rest, ops: planFormOps(plan!, planItems!) }, options);
     if (result.ok) return result;
-    return { ok: false, errors: result.errors.map(planFormMessage) };
+    return carryFault(result, { ok: false, errors: result.errors.map(planFormMessage) });
   }
 
   // Recover object/array args the model serialized as JSON strings (see
@@ -14177,6 +14179,12 @@ export async function researchAppend(
     const storedCollectionUrls = opsSetCollectionUrl(ops)
       ? await loadStoredCollectionUrls(projectPath)
       : undefined;
+    const collectionsFault = storeFault(storedCollectionUrls);
+    if (collectionsFault) {
+      throw new ResearchAppendError(`collection_url cannot be checked: ${collectionsFault.message}`, {
+        cause: collectionsFault,
+      });
+    }
     const storedLinkTexts = ops.some((o: any) => o?.section === "plans" || o?.section === "plan_items")
       ? await loadStoredLinkTexts(projectPath)
       : [];
@@ -14580,9 +14588,12 @@ export async function researchAppend(
     if (e instanceof ResearchAppendError) {
       // Single-op path (and pre-pass throws): the section is only known when
       // the caller used the non-batch form.
-      return fail(
-        e.errors,
-        input.section ? [{ section: String(input.section), op: input.op === "update" ? "update" : "append" }] : undefined,
+      return faultIfProjectRead(
+        e.cause,
+        fail(
+          e.errors,
+          input.section ? [{ section: String(input.section), op: input.op === "update" ? "update" : "append" }] : undefined,
+        ),
       );
     }
     throw e;
