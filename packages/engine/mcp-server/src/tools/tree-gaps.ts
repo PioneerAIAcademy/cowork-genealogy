@@ -1,4 +1,5 @@
 import type { Principal } from "../auth/principal.js";
+import { RoutineAnswer } from "../tool-result.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { getValidToken } from "../auth/refresh.js";
 import { parseUpstreamErrorBody } from "../utils/search-helpers.js";
@@ -179,8 +180,8 @@ async function readJson(
     throw new Error(await rejectedTokenMessage(principal));
   }
   if (res.status === 403) throw new Error(`${what} is restricted and cannot be viewed.`);
-  if (res.status === 404) throw new Error(`${what} not found in the FamilySearch Family Tree.`);
-  if (res.status === 410) throw new Error(`${what} has been deleted from the FamilySearch Family Tree.`);
+  if (res.status === 404) throw new RoutineAnswer(`${what} not found in the FamilySearch Family Tree.`);
+  if (res.status === 410) throw new RoutineAnswer(`${what} has been deleted from the FamilySearch Family Tree.`);
   if (res.status === 429) {
     throw new Error("FamilySearch rate limit reached. Wait a moment and try again.");
   }
@@ -401,7 +402,7 @@ export async function treeGapsTool(
   addAncestry(model, ancestry?.persons ?? []);
   const rootPerson = model.people.get(model.ancestors.get(1) ?? rootId);
   if (!rootPerson) {
-    throw new Error(`Person ${rootId} not found in the FamilySearch Family Tree.`);
+    throw new RoutineAnswer(`Person ${rootId} not found in the FamilySearch Family Tree.`);
   }
 
   // Waves, nearest the root first, so a stop early keeps the closest holes.

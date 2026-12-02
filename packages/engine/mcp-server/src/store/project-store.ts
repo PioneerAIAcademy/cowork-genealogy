@@ -244,11 +244,20 @@ export function ownedProjectsStore(message: string, owned: OwnedProjects): Proje
   return new OwnedProjectsStore(message, owned);
 }
 
+/** What an unbound store rejects with: the call named no project the store can
+ *  serve. A refusal, not a store fault (#4865). */
+export class NoBoundProjectError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NoBoundProjectError";
+  }
+}
+
 class UnboundProjectStore implements ProjectStore {
   constructor(private readonly message: string) {}
 
   private reject<T>(): Promise<T> {
-    return Promise.reject(new Error(this.message));
+    return Promise.reject(new NoBoundProjectError(this.message));
   }
 
   withTransaction<T>(): Promise<T> {

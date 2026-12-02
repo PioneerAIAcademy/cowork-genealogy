@@ -75,7 +75,7 @@ export async function readProjectJson(
   try {
     return await readProjectJsonBase(projectPath, filename);
   } catch (e) {
-    throw new MergeInputError(e instanceof Error ? e.message : String(e));
+    throw new MergeInputError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
