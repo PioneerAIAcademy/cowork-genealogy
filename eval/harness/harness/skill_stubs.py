@@ -224,6 +224,21 @@ def stub_return_output(tool_response: Any, text: str, seed: str = "") -> dict[st
     return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": output}}
 
 
+def stub_resume_denial(text: str) -> dict[str, Any]:
+    """The PreToolUse output for a SendMessage to a stubbed spawn's no-op agent.
+
+    Denies without `continue_`, carrying the text the spawn returned
+    (`stub_return_text`), so the resumed stub never runs.
+    """
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": text,
+        }
+    }
+
+
 def stub_denial(skill_name: str, response: str | None) -> dict[str, Any]:
     """The PreToolUse hook output that stubs one sub-skill launch.
 

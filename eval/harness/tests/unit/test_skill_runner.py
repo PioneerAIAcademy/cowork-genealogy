@@ -776,6 +776,43 @@ def test_a_stubbed_spawn_runs_a_no_op_agent_and_hands_back_the_stub(tmp_path, mo
     }
 
 
+def _send(to, **extra):
+    return {"tool_name": "SendMessage", "tool_input": {"to": to, "message": "again"}, **extra}
+
+
+@pytest.mark.parametrize(
+    "stubs,expected",
+    [({"locality-guide": None}, "Step complete."), ({"locality-guide": "CANNED RESULT"}, "CANNED RESULT")],
+    ids=["bare", "canned"],
+)
+def test_a_send_message_to_a_stub_is_denied_with_the_stub_text(tmp_path, monkeypatch, stubs, expected):
+    """Resuming the no-op runner would run it for real (#4835): deny, carry the text."""
+    _, returns = _drive_hook(
+        tmp_path, monkeypatch, [_spawn_input("locality-guide"), _post_input(), _send("a9")],
+        stub_agents=stubs,
+    )
+    out = returns[2]["hookSpecificOutput"]
+    assert out["permissionDecision"] == "deny"
+    assert out["permissionDecisionReason"] == expected
+    assert "continue_" not in returns[2]
+
+
+def test_a_send_message_to_an_unknown_id_is_allowed(tmp_path, monkeypatch):
+    _, returns = _drive_hook(
+        tmp_path, monkeypatch, [_spawn_input("locality-guide"), _post_input(), _send("other")],
+        stub_agents={"locality-guide": "CANNED"},
+    )
+    assert returns[2] == {}
+
+
+def test_a_send_message_from_inside_a_subagent_is_allowed(tmp_path, monkeypatch):
+    _, returns = _drive_hook(
+        tmp_path, monkeypatch, [_spawn_input("locality-guide"), _post_input(), _send("a9", agent_id="sub1")],
+        stub_agents={"locality-guide": "CANNED"},
+    )
+    assert returns[2] == {}
+
+
 def test_a_default_stubbed_spawn_hands_back_the_bare_return(tmp_path, monkeypatch):
     """An agent no test opts in is stubbed by default (#3568), the same way."""
     _, returns = _drive_hook(
