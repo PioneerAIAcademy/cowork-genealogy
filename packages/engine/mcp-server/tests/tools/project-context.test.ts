@@ -301,6 +301,7 @@ describe("project_context", () => {
       { id: "pe_202", person_id: "M3", assertion_id: "a_200", confidence: "probable" },
       { id: "pe_203", person_id: "M3", assertion_id: "a_203", confidence: "probable" },
       { id: "pe_204", person_id: "M4", assertion_id: "a_204", confidence: "probable" },
+      { id: "pe_205", person_id: "M5", assertion_id: "a_203", confidence: "probable" },
     );
     const persons = [
       ...rows.map(([given], i) => ({ id: `P${i}`, gender: "Female", names: [{ id: `N${i}`, given, surname: "X", preferred: true }] })),
@@ -308,6 +309,7 @@ describe("project_context", () => {
       { id: "M2", gender: "Female", names: [{ id: "NM2", given: "Anthony", surname: "Tyler", preferred: true }] },
       { id: "M3", gender: "Male", names: [{ id: "NM3", given: "Winston", surname: "Tyler", preferred: true }] },
       { id: "M4", gender: "Male", names: [{ id: "NM4", given: "Winston", surname: "Tyler", preferred: true }] },
+      { id: "M5", gender: "Male", names: [{ id: "NM5", given: "Winston", surname: "Tyler", preferred: true }] },
     ];
     await writeProject(
       {
@@ -337,6 +339,7 @@ describe("project_context", () => {
       M2: false, // the researcher's own reading
       M3: true, // the index "Tyler" and a machine reading that added the given name
       M4: false, // a transcription that is its own source
+      M5: true, // only that added machine reading
     });
   });
 
