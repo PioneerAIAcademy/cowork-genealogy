@@ -9,7 +9,7 @@ import {
   receivedKeys,
 } from "../utils/fs-image-fetch.js";
 import { imageViewerUrl } from "../utils/ark.js";
-import { imageGroupPlace } from "../utils/image-group.js";
+import { imageGroupLookup, imageName } from "../utils/image-group.js";
 import {
   saveSourceImage,
   refreshSourceImage,
@@ -234,8 +234,14 @@ async function imageTranscribeToolInner(
   let resolvedMemoryUrl = "";
   let apiKey: string;
   let model: string;
-  // The staged page's place: its FamilySearch image group's coverage place.
-  let groupPlace: Promise<string | null> = Promise.resolve(null);
+  // The page's image name and the staged page's place: its FamilySearch image
+  // group's coverage place.
+  let groupLookup: Promise<{ imageId: string | null; place: string | null }> = Promise.resolve({
+    imageId: null,
+    place: null,
+  });
+  // A reused reading's image name: the place comes from the stored reading.
+  let reusedName: Promise<string | null> = Promise.resolve(null);
   // The project's own earlier complete reading of this page, when it holds one:
   // returned in place of a second fetch and a second OCR. A second machine
   // reading of one page confirms nothing (`READING_NOTE`), and two of them differ.
@@ -344,6 +350,11 @@ async function imageTranscribeToolInner(
       bytes = new Uint8Array(0); // never read: the OCR and the scan save are skipped
       contentType = reused.element.content_type;
       sizeBytes = reused.element.size_bytes;
+      // Only the name is asked for: the read itself needs no FamilySearch call, so
+      // no failure here, a spent budget included, fails it.
+      if (input.projectPath && input.ark !== undefined) {
+        reusedName = imageName({ ark: input.ark }, principal).catch(() => null);
+      }
     } else {
       // The hard image cap (§5.8): refuse before the fetch and the OCR.
       const browse = await checkImageBrowseCap(input, input.projectPath, "image_transcribe", principal);
@@ -357,10 +368,15 @@ async function imageTranscribeToolInner(
       apiKey = await getOpenRouterApiKey(principal);
       model = await getOpenRouterModel(principal);
 
-      // Looked up beside the page fetch and the OCR, for the staged element only.
-      // It never throws: any failure leaves the page without a place.
+      // Looked up beside the page fetch and the OCR, for the staged element and
+      // the answer's `imageId`. Any failure but a spent budget leaves the page
+      // without a place or a name.
       if (input.projectPath && (input.imageId !== undefined || input.ark !== undefined)) {
-        groupPlace = imageGroupPlace({ imageId: input.imageId, ark: input.ark }, principal);
+        groupLookup = imageGroupLookup({ imageId: input.imageId, ark: input.ark }, principal);
+        // Awaited only once the page is read: a failed fetch or OCR throws first,
+        // and an unhandled rejection would end the process. Its error still
+        // reaches the await below.
+        groupLookup.catch(() => {});
       }
 
       // One download attempt for a connector caller — no fallback-URL retry —
@@ -527,7 +543,7 @@ async function imageTranscribeToolInner(
       ...(input.memoryArtifactUrl !== undefined ? { memoryArtifactUrl: input.memoryArtifactUrl } : {}),
       ...(input.file !== undefined ? { file: input.file } : {}),
     };
-    const place = reused ? reused.element.source?.place : await groupPlace;
+    const place = reused ? reused.element.source?.place : (await groupLookup).place;
     const element: StagedTranscription = {
       id,
       source: { ...given, ...(place ? { place } : {}) },
@@ -555,6 +571,12 @@ async function imageTranscribeToolInner(
     digest = transcriptionDigest(id, transcription);
   }
 
+  // The page's image name, so the page before or after it can be read by that
+  // name's image number minus or plus 1 (issue #4677).
+  const pageImageId =
+    input.imageId ??
+    (input.projectPath ? ((reused ? await reusedName : (await groupLookup).imageId) ?? undefined) : undefined);
+
   const viewerUrl = imageViewerUrl(
     { imageId: input.imageId, ark: input.ark },
     extractImageContextQuery,
@@ -562,6 +584,7 @@ async function imageTranscribeToolInner(
 
   return {
     transcription,
+    ...(pageImageId !== undefined ? { imageId: pageImageId } : {}),
     ...(viewerUrl ? { viewerUrl } : {}),
     ...(truncated ? { truncated: true as const, truncationNotice } : {}),
     ...(found ? { found } : {}),

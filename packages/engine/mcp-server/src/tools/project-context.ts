@@ -10,14 +10,13 @@
 // Spec: docs/specs/project-context-tool-spec.md.
 
 import { questionStates, type QuestionStatus } from "../utils/question-state.js";
-import { attachedBirthPairsByQuestion } from "../utils/attached-births.js";
 import {
   RESEARCH_QUERY_SECTIONS,
   RESEARCH_QUERY_OPTIONAL_SECTIONS,
   EXTERNAL_COLLECTIONS_SECTION,
   disagreementsInScope,
 } from "./research-query.js";
-import { readProjectJson, NoProjectError, NO_PROJECT_MESSAGE_CONTEXT } from "../utils/project-io.js";
+import { readProjectJson, NoProjectError, NO_PROJECT_MESSAGE_CONTEXT, faultIfProjectRead } from "../utils/project-io.js";
 import { readExternalCollections } from "../utils/external-collections-store.js";
 import { isNationalCollectionTitle, localityNationalCountry } from "../utils/collection-scope.js";
 import { collectionAvailability, type CollectionAvailability } from "../utils/collection-availability.js";
@@ -518,7 +517,7 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     if (e instanceof NoProjectError) {
       return { ok: false, reason: "no_project" as const, errors: [NO_PROJECT_MESSAGE_CONTEXT], boundedRequest: BOUNDED_REQUEST_RULE, buildId };
     }
-    return { ok: false, errors: [e instanceof Error ? e.message : String(e)], buildId };
+    return faultIfProjectRead(e, { ok: false, errors: [e instanceof Error ? e.message : String(e)], buildId });
   }
 
   // Open questions: everything not yet resolved (open / in_progress /
@@ -686,9 +685,6 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       questionText.set(q.id, truncateQuestion(typeof q.question === "string" ? q.question : ""));
     }
   }
-  // #4444: the identity rung's pairs, by research_append's own pair test and
-  // place lookup, so the rung and the proof gate cannot disagree.
-  const attachedBirthPairs = await attachedBirthPairsByQuestion(research, tree);
   const exhausted = (await exhaustedGroupsWithPlanItems(input.projectPath, research)).map((row) => omitEmpty(row));
   const exhaustedItemIds = new Set(exhausted.flatMap((g) => g.planItemIds ?? []));
   const subjectId = Array.isArray(research?.project?.subject_person_ids) ? research.project.subject_person_ids[0] : undefined;
@@ -699,13 +695,13 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       .map((q: any) => [q.id, q]),
   );
   const shownNames = new Map(persons.map((p) => [p.id, p.name ?? null]));
-  const questionStatuses = questionStates(research, tree, attachedBirthPairs, shownNames).map((status) => {
+  const questionStatuses = questionStates(research, tree, shownNames).map((status) => {
     const { id, ...rest } = status;
     const searches =
       typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep)
         ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
         : [];
-    const spawn = stepSpawn(input.projectPath, research, status, tree, attachedBirthPairs.get(id) ?? []);
+    const spawn = stepSpawn(input.projectPath, research, status, tree);
     return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, ...(spawn ? { spawn } : {}) }, [
       "nextStep",
     ]) as ProjectContextQuestionStatus;
