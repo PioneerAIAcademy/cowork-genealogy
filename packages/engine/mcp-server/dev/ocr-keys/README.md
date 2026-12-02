@@ -94,15 +94,15 @@ issue #4404 write-up):
   Settled by direct inspection of a high-resolution crop: the stroke after
   "Mee" is a low trailing flourish, not a tall ascending loop, which Kurrent
   "l" requires (compare "Gerlinger" in the entry below it on the same page).
-- **luxembourg-1819, entry 37.** The reconciled reading gives father "Kuntziger"
+- ~~**luxembourg-1819, entry 37.**~~ RESOLVED 2026-12-02: father "Kuntziger"
   (candidates considered: Kuntzigen, Kunziger) and residence "Niederk[illegible]"
   (consistent with Niederkorn). The independent FamilySearch index for this
-  same entry gives father "Kuntzigne" and place "Obercorn." Checked 2026-12-01
-  by direct high-resolution inspection: **place resolved** — the word clearly
-  starts "Niederk-," ruling out "Ober-" as the literal text (the film's own
-  catalog metadata separately gives "Obercorn" as the register's broader
-  jurisdiction, which doesn't have to match one declarant's village). **Surname
-  still open** — the ending matches neither "Kuntziger" nor "Kuntzigne" cleanly
-  (no clear "r," no clean "e"); it reads like a rounded final loop or a
-  flourish, with no single feature to decide it, so it is left open rather
-  than forced.
+  same entry gives father "Kuntzigne" and place "Obercorn." Checked by direct
+  high-resolution inspection: **place** — the word clearly starts "Niederk-,"
+  ruling out "Ober-" as the literal text (the film's own catalog metadata
+  separately gives "Obercorn" as the register's broader jurisdiction, which
+  doesn't have to match one declarant's village). **Surname** — one rounded
+  hump after "Kuntzi-," not two, rules out the "n" that "Kuntzigne" needs;
+  the final stroke is a single hooked loop that looks like a stray "o" but is
+  the standard Kurrent word-final "-er" ligature, not a literal letter. That
+  gives "Kuntziger," matching the reconciled reading, not the index.

@@ -79,7 +79,7 @@ All four entries, Differdingen: also read "Diefferdingen".
 All four entries, erscheinenden/erschienenen: the order of e and i cannot be made out.
 All four entries, geboren/gebohren: the h is unclear each time.
 Entry 37, "N 37": the last digit is heavily inked, possibly over another digit.
-Entry 37, Kuntziger: middle letters are crossed by strokes from the line above; Kuntzigen and Kunziger were considered.
+Entry 37, Kuntziger: middle letters are crossed by strokes from the line above; Kuntzigen and Kunziger were considered. Confirmed 2026-12-02 by direct high-resolution inspection: one hump after "Kuntzi-" (rules out the "n" in Kuntzigen), ending in the standard Kurrent word-final "-er" ligature (a single hooked loop, not a literal "o").
 Entry 37, acht (father's age and Schmit's age): one reader read "sechs".
 Entry 37, Wonhafft in: Wonhaft; zu.
 Entry 38, august: possibly "auguste".

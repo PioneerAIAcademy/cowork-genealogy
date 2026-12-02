@@ -328,26 +328,25 @@ unresolved as of this measurement:
   baseline, not a tall ascending loop — Kurrent "l" needs that loop (visible
   for comparison on "Gerlinger" in the entry directly below). No loop, so no
   "l."
-- **luxembourg-1819, entry 37.** The reconciled key reads father "Kuntziger,"
-  residence "Niederk[illegible]" (consistent with Niederkorn); the page's
+- ~~**luxembourg-1819, entry 37.**~~ RESOLVED 2026-12-02: father "Kuntziger,"
+  residence "Niederk[illegible]" (consistent with Niederkorn). The page's
   independent FamilySearch index gives father "Kuntzigne," place "Obercorn."
-  Checked 2026-12-01 by direct inspection of a high-resolution crop:
-  - **Place — resolved.** The word clearly starts "Niederk-", not "Ober-";
-    it is genuinely cut by the binding gutter after that, so the full word
-    is still not 100% recoverable, but "Obercorn" is ruled out as what is
+  Checked by direct inspection of high-resolution crops:
+  - **Place.** The word clearly starts "Niederk-", not "Ober-"; it is
+    genuinely cut by the binding gutter after that, so the full word is
+    still not 100% recoverable, but "Obercorn" is ruled out as what is
     literally written. The film's own catalog metadata (fetched directly
     from FamilySearch's group-service, not a name search) gives this film's
     coverage place as "Obercorn, Differdange, Esch-sur-Alzette, Luxembourg"
     — most likely the registration office's broader jurisdiction, not this
     one declarant's specific village; both can be true at once.
-  - **Surname — still open, deliberately not forced.** Close inspection
-    shows an ending that cleanly matches neither candidate: no clear "r"
-    (weakening "Kuntziger") and no clean "e" (weakening "Kuntzigne") — it
-    reads more like a rounded final loop, possibly "o," possibly a
-    decorative flourish rather than a literal letter (the same ambiguity
-    class ruled out on neubronn-1849's "Meeder," just not resolvable here).
-    No single falsifiable feature settles it the way loop-height did for
-    Meeder/Melder, so it stays an open item rather than a forced pick.
+  - **Surname.** The stretch after "Kuntzi-" shows one rounded hump, not two
+    — ruling out an "n" there, which needs two separate arches, and so
+    ruling out "Kuntzigne." The final stroke is a single hooked loop, which
+    initially reads like a stray "o"; that loop is the standard Kurrent
+    word-final "-er" ligature (commonly written as one flourish rather than
+    as separate letters), not a literal "o." One hump into that ligature
+    gives "Kuntziger," matching the reconciled key and not the index.
 
 Measured 2026-12-01:
 `npx tsx dev/try-ocr-compare.ts --only german-kurrent,luxembourg-1819,neubronn-1849 --variants G_geminiFlash,G_geminiFlash_hint,O_opus5,P_qwen_prod`
