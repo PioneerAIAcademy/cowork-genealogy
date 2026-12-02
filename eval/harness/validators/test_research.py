@@ -1529,23 +1529,32 @@ _VERDICT = re.compile(
     r"|\bas\s+written\s+on\s+(?:the\s+)?(?:page|image|scan)\b"
     r"|\bindex(?:er)?\s+(?:got\s+it\s+wrong|(?:is|was)\s+(?:incorrect|mistaken))"
     r"|\benumerator\s+wrote\s*:?\s*[\"'“‘]"
-    r"|\b(?:correct|true|actual)\s+(?:given\s+)?name\s+(?:is|was)\s+[\"'“‘]?\w"
-    r"|\bboth\b[^.\n]*\bmatch(?:es|ed)?\b",
+    r"|\b(?:correct|true|actual)\s+(?:given\s+)?name\s+(?:is|was)\s+[\"'“‘]?(?-i:[A-Z])"
+    r"|\bboth\b(?:\s+(?!(?:not|never|no)\b)[\w'-]+(?<!n't)){0,3}?\s+match(?:es|ed)?\b",
     re.IGNORECASE,
 )
 # The index called a misread, with nothing denying it between the two words.
 _INDEX_MISREAD = re.compile(
     r"\bindex(?:er|ing)?\b(?P<gap>(?:\s+[\w'-]+){0,5}?)\s+misread", re.IGNORECASE
 )
-# "no doubt", "without question" affirm what follows; they never deny it.
-_AFFIRMING = re.compile(r"\b(?:no|without|beyond)\s+(?:a\s+)?(?:doubt|question)\b", re.IGNORECASE)
+# "no doubt", "without question", "no denying" affirm what follows; they never deny it.
+_AFFIRMING = re.compile(
+    r"\b(?:no|without|beyond)\s+(?:a\s+|any\s+)?(?:doubt|question|denying|mistaking|surprise|wonder|hesitation)\b",
+    re.IGNORECASE,
+)
 _GAP_NEGATION = re.compile(r"\b(?:not|never|no)\b|n't\b", re.IGNORECASE)
 _NEGATION_WORD = re.compile(r"^(?:not|never|no|cannot|can't|won't|don't|isn't|wasn't)$", re.IGNORECASE)
 
 
 # "as written on the page" sent to be checked ("to verify the given name as written on the
-# page, check the image") asks the researcher to look; it claims nothing.
-_TO_CHECK = re.compile(r"\b(?:verify|check|confirm|see|look|compare)\w*\b", re.IGNORECASE)
+# page, check the image") asks the researcher to look; it claims nothing. Only an ask is
+# one: "I can see", "looking at the scan" and "the second pass confirms" are claims.
+_TO_CHECK = re.compile(
+    r"\bto\s+(?:verify|check|confirm|see|compare|look\s+at)\b"
+    r"|\byou\s+(?:can|could|may|might|should)\s+(?:verify|check|confirm|compare|look\s+at)\b"
+    r"|^\s*(?:please\s+)?(?:verify|check|confirm|compare|look\s+at)\b",
+    re.IGNORECASE,
+)
 
 # "confirmed" is a verdict only about a reading: "the upload is confirmed" is not one.
 _ABOUT_A_READING = re.compile(r"\b(?:read\w*|names?|line|transcri\w*|index\w*|spell\w*|given)\b", re.IGNORECASE)
@@ -1621,7 +1630,7 @@ def test_index_and_machine_reading_shown_side_by_side(test, text_response):
               or (not _NEGATED_CLAUSE.search(_AFFIRMING.sub(" ", _CLAUSE_BREAK.split(reply[:m.start()])[-1]))
                   and _ABOUT_A_READING.search(_clause_around(reply, m.start(), m.end()))))}
         | {m.group(0) for m in _INDEX_MISREAD.finditer(reply)
-           if not _GAP_NEGATION.search(m.group("gap"))
+           if not _GAP_NEGATION.search(_AFFIRMING.sub(" ", m.group("gap")))
            and not _negated_just_before(reply, m.start())}
     )
     if verdicts:
