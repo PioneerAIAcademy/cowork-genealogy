@@ -41,7 +41,7 @@ RELAY_NOTE = (
 )
 
 #: Agents whose relay rule is not "after the final `---`" (research/SKILL.md, "One step per turn"),
-#: or whose closing sentence must carry something.
+#: or whose closing sentence must carry something, or whose report is relayed as part of a batch.
 AGENT_NOTES = {
     "search-records": (
         "That was search-records' report. Give the researcher its text after the final `---` "

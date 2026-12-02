@@ -257,6 +257,9 @@ Every run log embeds a `snapshot: {repo-relative-path: sha256-of-normalized-cont
 - `eval/tests/unit/<skill>/**` (rubric + test JSONs)
 - referenced `eval/fixtures/scenarios/<name>/**`
 - referenced `eval/fixtures/mcp/<name>.json`
+- a plugin hook file in `snapshot.TAG_INPUTS`, in a suite whose tests carry its tag
+  (a key ending in `:` matches by prefix): `no_project_route.py` for
+  `names-collections-only-from-search`, `agent_relay_note.py` for `relays-each:<agent>`
 - plugin agents, in one of two forms (`agent_embed_forms` in `snapshot.py`): the
   suite's own agent and every agent a test names in `execution.run_agents` as the
   full file; in a **routing suite** (one with a unit-test dir whose SKILL.md names
