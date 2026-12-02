@@ -71,6 +71,7 @@ from e2e.validate_fixture import (
     finding_type_token,
     format_suspect,
     index_tree,
+    subject_person_errors,
     tree_integrity_errors,
 )
 from harness.dates import extract_year
@@ -1360,20 +1361,11 @@ def cmd_validate(args: argparse.Namespace) -> int:
     errors += tree_integrity_errors(starting, STARTING_TREE)
     errors += finding_shape_errors(findings)
 
-    # The engine's runtime cross-file check requires every subject_person_id
-    # to name a tree person; a typo'd `scaffold --pid` (or a forgotten
-    # `--subject-id` on a PID-less fixture, where source_pid stays "PID-TODO")
-    # lints
-    # clean here and then fails the agent mid-run.
-    tree_pids = {str(p.get("id")) for p in starting.get("persons") or []}
-    for sid in (research.get("project") or {}).get("subject_person_ids") or []:
-        if str(sid) not in tree_pids:
-            errors.append(
-                f"{STARTING_RESEARCH}: subject_person_ids names {sid!r}, which is "
-                f"not a person in {STARTING_TREE} — the run's tree tools would "
-                f"fail on it. On a PID-less fixture, pass "
-                f"`scaffold --subject-id <tree-id>`."
-            )
+    # A subject id must name a tree person and never a TODO placeholder: a
+    # typo'd `scaffold --pid`, or a forgotten `--subject-id` on a PID-less
+    # fixture (where source_pid stays "PID-TODO"), otherwise fails the agent
+    # mid-run. The same check `make e2e-validate` runs, so the two gates agree.
+    errors += subject_person_errors(research, starting)
 
     gate = living_gate(starting)
     errors += [f"{STARTING_TREE}: {e}" for e in gate.errors]
