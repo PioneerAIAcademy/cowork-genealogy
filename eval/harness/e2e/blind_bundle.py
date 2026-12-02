@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Print the four files a blind grader may read, and their digest.
+"""Print the files a blind grader may read, and their digest.
 
 The ``grade-e2e-run`` skill invokes this instead of listing files, so the
 grader does not see ``run-<ts>.json`` (which holds the judge's
-verdict) because this command only prints the four grading-input paths. The digest (``blind_bundle_digest``) is a sha256 over the
-normalized content of all four files (``fixture.json`` minus its top-level
+verdict) because this command only prints the grading-input paths: four for a
+tree-graded run, three for a lite run. The digest (``blind_bundle_digest``) is a
+sha256 over the normalized content of those files (``fixture.json`` minus its top-level
 ``hint``; see ``_DIGEST_IGNORED_FIXTURE_KEYS``); PR C stamps it into the e2e
 ``.ann.json`` so ``calibrate_judge`` can later verify what the grader saw.
 
@@ -14,6 +15,10 @@ Usage::
 
 ``<stem>`` is the run-log stem (e.g. ``run-2026-09-09_14-30-43``).
 When omitted, the newest ``run-`` prefixed run log is used.
+
+``--lite`` grades a lite run (spec §17) under ``eval/runlogs/e2e-lite/``: its
+bundle is the fixture's two files plus ``<stem>.final-reply.md``
+(``e2e.lite.lite_log_paths``).
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ import re
 import sys
 from pathlib import Path
 
+from e2e.lite import DEFAULT_LITE_RUNLOGS, is_lite_log, lite_log_paths
 from harness.snapshot import hash_content, hash_file, normalize
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -43,11 +49,17 @@ _FIXTURE_NAME = "fixture.json"
 _DIGEST_IGNORED_FIXTURE_KEYS = ("hint",)
 
 
-def _newest_stem(slug_dir: Path) -> str:
-    """Return the stem of the newest ``run-<ts>`` run log in *slug_dir*."""
+def _newest_stem(slug_dir: Path, *, lite: bool = False) -> str:
+    """Return the stem of the newest ``run-<ts>`` run log in *slug_dir*.
+
+    With *lite*, a run log is what ``e2e.lite.is_lite_log`` says it is.
+    """
     stems: list[str] = []
     for p in slug_dir.iterdir():
-        if p.suffix == ".json" and not p.name.endswith((".ann.json", ".final-tree.gedcomx.json", ".final-research.json")):
+        if lite:
+            if is_lite_log(p):
+                stems.append(p.stem)
+        elif p.suffix == ".json" and not p.name.endswith((".ann.json", ".final-tree.gedcomx.json", ".final-research.json")):
             stem = p.stem
             if _RUN_STEM_RE.match(stem):
                 stems.append(stem)
@@ -57,21 +69,35 @@ def _newest_stem(slug_dir: Path) -> str:
     return stems[-1]
 
 
+def _run_files(runlogs_root: Path, slug: str, stem: str, *, lite: bool) -> list[Path]:
+    """The run's own bundle files: the final tree and research, or, for a lite
+    run, its final reply."""
+    if lite:
+        if not stem.startswith("run-"):
+            raise ValueError(f"lite run stem {stem!r} is not run-<ts>")
+        return [lite_log_paths(runlogs_root, slug, stem[len("run-"):])["reply"]]
+    runlog_dir = runlogs_root / slug
+    return [
+        runlog_dir / f"{stem}.final-tree.gedcomx.json",
+        runlog_dir / f"{stem}.final-research.json",
+    ]
+
+
 def bundle_paths(
     slug: str,
     stem: str,
     *,
     fixtures_root: Path = DEFAULT_FIXTURES_ROOT,
     runlogs_root: Path = DEFAULT_RUNLOGS_ROOT,
+    lite: bool = False,
 ) -> list[Path]:
-    """Return the 4 file paths the blind grader may read, in order."""
+    """Return the file paths the blind grader may read, in order: four for a
+    tree-graded run, three for a lite run."""
     fixture_dir = fixtures_root / slug
-    runlog_dir = runlogs_root / slug
     return [
         fixture_dir / "expected-findings.json",
         fixture_dir / "fixture.json",
-        runlog_dir / f"{stem}.final-tree.gedcomx.json",
-        runlog_dir / f"{stem}.final-research.json",
+        *_run_files(runlogs_root, slug, stem, lite=lite),
     ]
 
 
@@ -81,6 +107,8 @@ def bundle_digest(paths: list[Path]) -> str:
     Hash each file individually via ``hash_file``, then combine the sorted
     ``{path: hash}`` map — the same pattern as ``provenance.skills_hash``.
     ``fixture.json`` is hashed without its ``_DIGEST_IGNORED_FIXTURE_KEYS``.
+    A lite run's ``.md`` reply is hashed as text (``normalize``: CRLF -> LF,
+    trailing newline); the JSON files as canonical JSON.
     """
     file_map: dict[str, str] = {}
     for p in paths:
@@ -118,8 +146,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="e2e.blind_bundle",
         description=(
-            "Print the four files a blind grader may read, plus their "
-            "digest. Does not print run-<ts>.json."
+            "Print the files a blind grader may read (four, or three with "
+            "--lite), plus their digest. Does not print run-<ts>.json."
         ),
     )
     parser.add_argument("slug", help="Fixture slug (e.g. anders-monsen-ancestry)")
@@ -130,8 +158,17 @@ def main(argv: list[str] | None = None) -> int:
         help="Run-log stem (e.g. run-2026-09-09_14-30-43). Default: newest.",
     )
     parser.add_argument("--fixtures-root", type=Path, default=DEFAULT_FIXTURES_ROOT)
-    parser.add_argument("--runlogs-root", type=Path, default=DEFAULT_RUNLOGS_ROOT)
+    parser.add_argument(
+        "--runlogs-root", type=Path, default=None,
+        help=f"Default: {DEFAULT_RUNLOGS_ROOT}; with --lite, {DEFAULT_LITE_RUNLOGS}.",
+    )
+    parser.add_argument(
+        "--lite", action="store_true",
+        help="A lite run: the bundle is the fixture and the final reply.",
+    )
     args = parser.parse_args(argv)
+    if args.runlogs_root is None:
+        args.runlogs_root = DEFAULT_LITE_RUNLOGS if args.lite else DEFAULT_RUNLOGS_ROOT
 
     # Refuse an explicit run-<ts>.json path — the grader must not see it.
     if args.stem and args.stem.endswith(".json"):
@@ -150,16 +187,16 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     try:
-        stem = args.stem if args.stem else _newest_stem(slug_dir)
-    except FileNotFoundError as e:
+        stem = args.stem if args.stem else _newest_stem(slug_dir, lite=args.lite)
+        paths = bundle_paths(
+            args.slug, stem,
+            fixtures_root=args.fixtures_root,
+            runlogs_root=args.runlogs_root,
+            lite=args.lite,
+        )
+    except (FileNotFoundError, ValueError) as e:
         print(f"blind_bundle: {e}", file=sys.stderr)
         return 1
-
-    paths = bundle_paths(
-        args.slug, stem,
-        fixtures_root=args.fixtures_root,
-        runlogs_root=args.runlogs_root,
-    )
 
     missing = [p for p in paths if not p.exists()]
     if missing:
@@ -168,7 +205,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {p}", file=sys.stderr)
         return 1
 
-    digest = bundle_digest(paths)
+    try:
+        digest = bundle_digest(paths)
+    except (OSError, ValueError) as e:
+        print(f"blind_bundle: a bundle file cannot be read ({e})", file=sys.stderr)
+        return 1
 
     print("Blind bundle files:")
     for p in paths:
