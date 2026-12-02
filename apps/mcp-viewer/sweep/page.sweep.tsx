@@ -36,11 +36,17 @@ const COMPARE_EXPECTED = [
 
 /**
  * The link card on real data: each named question must read so, with nothing else asked of it.
- * Empty: the one committed end state with rejected_links (joao-sousa-death run-2026-11-09_20-41-44)
- * was deleted under issue #4899, and no other committed end state, the new joao run included, has any.
- * Add an entry when one does.
+ * No committed end state has rejected_links since joao-sousa-death run-2026-11-09_20-41-44 was
+ * deleted under issue #4899, so this checks the namesakes half of the Ruled out line only.
  */
-const LINK_EXPECTED: { project: string; questionId: string; text: RegExp; why: string }[] = []
+const LINK_EXPECTED = [
+  {
+    project: 'joao-sousa-death--run-2026-12-01_10-09-41',
+    questionId: 'q_001',
+    text: /Ruled out\s*5 namesakes\./,
+    why: 'namesakes on the subject, with no rejected link'
+  }
+]
 
 interface Staged {
   name: string

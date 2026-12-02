@@ -60,7 +60,9 @@ starting tree carries no content its records show to be wrong.
 - Cleared one wrong standard place: her 1935 Residence "Same Place" (the census's
   "same place as 1935") was standardized to Same, Manufahi, Timor-Leste.
 
-The question and both findings are unchanged.
+The question and both findings are unchanged. `f1`'s "despite sharing a similar
+birth year" stays: it describes the two daughters' real births (Aug 1884 and
+Jun 1886), not the starting tree, which now gives Genevieve no birth.
 
 ## Expected difficulty
 
