@@ -1037,8 +1037,18 @@ def test_a_background_subagents_backfilled_calls_do_not_hide_the_reply(tmp_path,
         ({"narration": [{"kind": "assistant", "thread": "main", "text": "Searching.", "tool_calls_before": 0}]}, "no final reply"),
         ({"version": 7}, "predates thread tags"),
         ({"name": "run-2026-11-23_15-18-10.final-tree.json"}, "not a run log"),
+        # Six schema-8 runs of 2026-10-19 to 10-21 tag no call; counting none would
+        # take the run's opening text for its reply.
+        ({"tool_calls": [{"tool": "mcp__genealogy__record_search"}, {"tool": "mcp__genealogy__record_read"}]},
+         "thread tag"),
+        # The old stack kept the CLI's API failure as ordinary assistant text.
+        ({"narration": [
+            {"kind": "assistant", "thread": "main", "text": "Searching.", "tool_calls_before": 0},
+            {"kind": "assistant", "thread": "main", "text": "API Error: Can't reach the API server",
+             "tool_calls_before": 2},
+        ]}, "no final reply"),
     ],
-    ids=["no-reply", "before-thread-tags", "not-a-run-log"],
+    ids=["no-reply", "before-thread-tags", "not-a-run-log", "no-call-tagged", "ends-on-api-error"],
 )
 def test_an_old_run_with_nothing_gradable_writes_nothing(tmp_path, monkeypatch, kw, match):
     fixtures = _fixture_dir(tmp_path).parent
@@ -1048,6 +1058,18 @@ def test_an_old_run_with_nothing_gradable_writes_nothing(tmp_path, monkeypatch, 
     with pytest.raises(ValueError, match=match):
         run_lite.grade_old_run(run, fixtures_root=fixtures, runlog_root=lite_root)
     assert not lite_root.exists()
+
+
+def test_an_answer_before_an_api_error_is_still_the_reply(tmp_path, monkeypatch):
+    """Only the CLI's own error text is dropped; the model's answer around it stays."""
+    fixtures = _fixture_dir(tmp_path).parent
+    run = _old_run(tmp_path, narration=[
+        {"kind": "assistant", "thread": "main", "text": "Father: Ralph Quass (Iowa births, 1917).", "tool_calls_before": 2},
+        {"kind": "assistant", "thread": "main", "text": "API Error: Can't reach the API server", "tool_calls_before": 2},
+    ])
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _grading_judge([]))
+    out = run_lite.grade_old_run(run, fixtures_root=fixtures, runlog_root=tmp_path / "lite")
+    assert json.loads(out.read_text(encoding="utf-8"))["final_reply"] == "Father: Ralph Quass (Iowa births, 1917)."
 
 
 def test_a_lite_run_is_not_regraded_as_an_old_one(tmp_path):

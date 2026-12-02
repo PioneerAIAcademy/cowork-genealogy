@@ -246,17 +246,34 @@ def old_stack_grade_path(runlog_root: Path, slug: str, run_name: str) -> Path:
     return runlog_root / slug / f"old-stack-{Path(run_name).stem}.reply-grade.json"
 
 
+#: How the CLI's own API-failure text opens. A lite run reads the message's ``error``
+#: flag instead; an old-stack log kept only the text.
+OLD_STACK_API_ERROR = "API Error"
+
+
 def old_run_reply(log: dict[str, Any]) -> str | None:
     """An old-stack run's final reply: its main-thread text after the last call streamed
     on the main stream. A background subagent's calls are appended after the stream
     from its transcript and carry no ``thread``, so they are not counted. A log before
     ``harness_schema_version`` 8 tags no thread, so its reply cannot be told from a
-    subagent's, and it is refused."""
+    subagent's, and it is refused, as is a later log whose calls carry no thread tag
+    (six runs of 2026-10-19 to 10-21). The old stack recorded the CLI's API failure as
+    ordinary assistant text, so text opening ``API Error`` is never the reply."""
     version = log.get("harness_schema_version")
     if not isinstance(version, int) or version < 8:
         raise ValueError(
             f"harness_schema_version {version!r} predates thread tags (8), so the run's "
             "final reply cannot be told from a subagent's"
         )
-    streamed = sum(1 for c in log.get("tool_calls") or [] if "thread" in c)
-    return final_reply(log.get("narration"), streamed)
+    calls = log.get("tool_calls") or []
+    if calls and not any("thread" in c for c in calls):
+        raise ValueError(
+            "no tool call carries a thread tag, so the run's final reply cannot be told "
+            "from a subagent's"
+        )
+    narration = [
+        e for e in log.get("narration") or []
+        if not str(e.get("text") or "").startswith(OLD_STACK_API_ERROR)
+    ]
+    streamed = sum(1 for c in calls if "thread" in c)
+    return final_reply(narration, streamed)

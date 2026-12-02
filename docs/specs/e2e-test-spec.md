@@ -3135,7 +3135,11 @@ graded from its reply is not compared with an old run graded from its tree: a fi
 that reached the tree but not the reply would count only for the old stack. The reply
 is every main-thread assistant text after the last call the main stream carried; a
 background subagent's calls, appended after the stream with no `thread`, are not
-counted, and a log before `harness_schema_version` 8, which tags no thread, is refused.
+counted. A log before `harness_schema_version` 8, which tags no thread, is refused, and
+so is a later log whose calls carry no thread tag (six runs of 2026-10-19 to 10-21),
+since counting none would take the run's opening text for its reply. The old stack
+recorded the CLI's API failure as ordinary assistant text, so text opening `API Error`
+is never the reply.
 The grade goes to
 `eval/runlogs/e2e-lite/<slug>/old-stack-run-<timestamp>.reply-grade.json`, with the
 reply, the judge's output and the source run's path. It never touches the old run's
