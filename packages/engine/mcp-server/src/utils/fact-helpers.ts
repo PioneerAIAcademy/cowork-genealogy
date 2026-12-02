@@ -323,30 +323,6 @@ export function earliestDayOfChildFacts(
 }
 
 /**
- * Latest possible year across all matching facts on every CHILD of the
- * anchor. Equivalent to Java's
- *   getLatest(getChildEventYears(mob, factTypes))
- */
-export function latestYearOfChildFacts(
-  mob: Mob,
-  factTypes: ReadonlySet<string> | null,
-  antiFactTypes: ReadonlySet<string> | null = null,
-): number | null {
-  let latest: number | null = null;
-  for (const child of mob.getChildren()) {
-    for (const f of child.facts ?? []) {
-      if (!matchesFactSelection(f, factTypes, antiFactTypes)) continue;
-      const std = getStandardDate(f);
-      if (std === null) continue;
-      const y = latestYear(std);
-      if (y === null) continue;
-      if (latest === null || y > latest) latest = y;
-    }
-  }
-  return latest;
-}
-
-/**
  * Earliest possible year across all matching facts on a single SimplifiedPerson.
  * Used by checks that aggregate over a relative directly (e.g. hasYoungSpouse
  * scans each spouse's own birth-like and death-like facts to compute lifespan).

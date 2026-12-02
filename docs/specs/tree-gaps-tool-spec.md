@@ -270,7 +270,8 @@ filter is a refinement, not a requirement.
 ## Errors
 
 LLM-actionable, as `person_ancestors`: 401 → call `login` (the hosted reconnect instruction in hosted mode); 403/404/410 → the
-person is restricted / not found / deleted; 429 → wait and retry; 400 → the
+person is restricted / not found / deleted (404, 410 and a root missing from the ancestry read
+are a `RoutineAnswer`; 403 stays a plain error, since FamilySearch's firewall also answers 403); 429 → wait and retry; 400 → the
 upstream message. A root that cannot be read fails the call. A failed
 descendancy read of an ancestor's household is skipped and counted in `notes` (that household adds no
 holes); a failed read of the root's own descendancy fails the call.

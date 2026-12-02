@@ -27,7 +27,7 @@
 // walk of one call per id. Lists of ids, never lists of sections — one section
 // per call is the 2026-10-10 ruling (research-query-tool-spec.md §3).
 
-import { readProjectJson } from "../utils/project-io.js";
+import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
 import { readExternalCollections } from "../utils/external-collections-store.js";
 import { placeSegments } from "../utils/place-resolver.js";
 import { unregisteredDisagreements, type UnregisteredDisagreement } from "../utils/question-state.js";
@@ -268,7 +268,7 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new ResearchQueryError(e instanceof Error ? e.message : String(e));
+    throw new ResearchQueryError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
@@ -887,7 +887,7 @@ export async function researchQuery(input: ResearchQueryInput): Promise<Research
       try {
         doc = await readExternalCollections(projectPath);
       } catch (e) {
-        throw new ResearchQueryError(e instanceof Error ? e.message : String(e));
+        throw new ResearchQueryError(e instanceof Error ? e.message : String(e), { cause: e });
       }
       // Place-key then row-key order, sorted here rather than read from the file:
       // a jsonb-backed store does not keep the written key order.
@@ -1067,7 +1067,7 @@ export async function researchQuery(input: ResearchQueryInput): Promise<Research
       return page;
     });
   } catch (e) {
-    if (e instanceof ResearchQueryError) return { ok: false, errors: [e.message] };
+    if (e instanceof ResearchQueryError) return faultIfProjectRead(e.cause, { ok: false, errors: [e.message] });
     throw e;
   }
 }
