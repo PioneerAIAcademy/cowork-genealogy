@@ -1,0 +1,1465 @@
+{
+  "project": {
+    "id": "rp_william_mcallister_son",
+    "objective": "Did William Mc Allister and Mary Jane Magee have a son, Thomas John McFerran, born 4 June 1879 at Downpatrick, County Down?",
+    "subject_person_ids": [
+      "LZDC-MJN"
+    ],
+    "status": "active",
+    "created": "2026-09-07",
+    "updated": "2026-09-07"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "What children were born to William Mc Allister and Mary Jane Magee, with each child's full name, birth date and birth place?",
+      "rationale": "The objective asks whether a son, Thomas John McFerran, born 4 June 1879 at Downpatrick, was theirs. The tree holds no such person. It attaches a Thomas Mc Callion (born 13 Jan 1869, Antrim) to this couple, and a second Mary Jane Magee record exists, so the link is in doubt. Asking for the couple's children, with names and dates, tests the objective's claim against the value rather than assuming the tree's version.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "enumerative",
+      "audits_tree": true,
+      "priority": "high",
+      "date_window": "1865-1895",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-02"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-02",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "vital_record",
+          "jurisdiction": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "1864-1890",
+          "repository": "FamilySearch",
+          "rationale": "Civil birth index, Ireland Civil Registration Indexes 1845-1958 (collection 1408347), is name-searchable and is the first source per loc_001. Births were registered civilly from 1864 in this county, so this is the primary route to the children born in the window. Search the father as William Mc Allister and the mother as Mary Jane (her maiden name is not known, so do not key on Magee alone). Use every surname variant: Mc Allister, McAllister, McCallion, McFerran. This item tests the objective's claim that Thomas John McFerran was born 4 June 1879 at Downpatrick. It does not treat the tree's Thomas Mc Callion (b. 13 Jan 1869, Antrim) as settled; the index either confirms or rejects that person. Births before 1864 are outside civil registration and are covered by item 4.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "vital_record",
+          "jurisdiction": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "1845-1913",
+          "repository": "FamilySearch",
+          "rationale": "Ireland Civil Registration 1845-1913 (collection 2659409) is name-searchable and holds the register entries behind the index. Fallback for item 1 if the index search misses an entry or misreads a name. Verify every hit against the register entry itself, not the index line alone, so that the birth date, birth place and parents are read from the original.",
+          "fallback_for": "pli_001",
+          "status": "planned"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "vital_record",
+          "jurisdiction": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "1845-1890",
+          "repository": "FamilySearch",
+          "rationale": "Civil marriage entry for William Mc Allister and Mary Jane Magee, from the Civil Registration Indexes (collection 1408347, name-searchable). The tree holds two Mary Jane Magee person records (9DP7-MHK, the mother of Thomas; K8SF-V85, the mother of Robert James Magee Mc Callion). The marriage entry gives her maiden name and whether this was her first marriage, which tests whether the two records are one woman and whether a child named under another surname belongs to this couple. The marriage date also bounds the earliest possible birth of a child of the couple.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "church",
+          "jurisdiction": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "1840-1881",
+          "repository": "FamilySearch",
+          "rationale": "Catholic baptisms for children born before civil registration, in Ireland Catholic Parish Registers 1740-1900 (collection 2820100, name-searchable) and Ireland Births and Baptisms 1620-1881 (collection 1584963, name-searchable). Covers the years before 1864 that item 1 cannot reach. The survey did not confirm which parish served Downpatrick Catholics, so search the Downpatrick parish first and widen to neighbouring parishes only after the parish is confirmed. The FamilySearch Library catalog lists Downpatrick church records 1851-1880 (koha/olib:2527247); treat that as a finding aid, not a confirmed holding. The Protestant denomination of the family is not known; if the Catholic search fails, the Presbyterian and Church of Ireland registers must be surveyed first.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "church",
+          "jurisdiction": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "1840-1898",
+          "repository": "FamilySearch",
+          "rationale": "Church marriage for William Mc Allister and Mary Jane Magee in Ireland Marriages 1619-1898 (collection 1584964, name-searchable). Fallback for item 3 if the civil marriage entry is not found. A church entry names both parents of the bride, which bears on the Mary Jane Magee duplication in the tree.",
+          "fallback_for": "pli_003",
+          "status": "planned"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "census",
+          "jurisdiction": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "1901",
+          "repository": "FamilySearch",
+          "rationale": "Ireland Census 1901 (collection 1626180, name-searchable). Children born 1840-1890 may still be alive and in the household in 1901. Search for William Mc Allister and Mary Jane in the household, then each child listed with them. The census gives the relationship to head and birthplace, which test the surviving children. No census for the window was confirmed in this survey, so this is the only census item.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "vital_record",
+          "jurisdiction": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "1864-1913",
+          "repository": "FamilySearch",
+          "rationale": "Civil death entries for William Mc Allister or Mary Jane Magee, from Ireland Civil Registration 1845-1913 (collection 2659409, name-searchable). A death entry names the surviving informant, which is often a child, and gives the age, which tests the birth dates in item 1. Death records are not expected to list every child, so they are a supporting check on the family unit, not a child list.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "probate",
+          "jurisdiction": "Ireland (Downpatrick and County Down testators)",
+          "date_range": "1858-1920",
+          "repository": "FamilySearch",
+          "rationale": "Calendar of Wills and Administrations 1858-1920 (collection 1921305, name-searchable). Window is sized to William Mc Allister's lifespan (born about 1844, so he could die anywhere to 1920), not to the children's births. A will or administration of William or Mary Jane may name the children as beneficiaries, which gives full names independently of the birth index.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "probate",
+          "jurisdiction": "Ireland (Downpatrick and County Down testators)",
+          "date_range": "1828-1879",
+          "repository": "FamilySearch",
+          "rationale": "Inland Revenue Wills and Administration Will Registers 1828-1879 (collection 5000207, name-searchable). Fallback for item 8, covering the years before the Calendar's start in 1858 and deaths before 1879.",
+          "fallback_for": "pli_008",
+          "status": "planned"
+        },
+        {
+          "id": "pli_010",
+          "sequence": 10,
+          "record_type": "vital_record",
+          "jurisdiction": "County Antrim, Ireland",
+          "date_range": "1864-1890",
+          "repository": "FamilySearch",
+          "rationale": "Civil birth index, Ireland Civil Registration Indexes 1845-1958 (collection 1408347, name-searchable), searched for the two tree children with Antrim births: Thomas Mc Callion (b. 13 Jan 1869, Antrim) and Robert James Magee Mc Callion (b. 29 Apr 1873, Dervock, County Antrim). This tests the tree's claims against records. The collection is Ireland-wide, so the County Down entry's collection applies, but the locality guide has no survey for County Antrim: the Antrim parish register items await a locality survey before they are planned.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_011",
+          "sequence": 11,
+          "record_type": "tax",
+          "jurisdiction": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "1847-1864",
+          "repository": "MyHeritage",
+          "rationale": "Griffith's Valuation (MyHeritage, subscription, external). Places the family at a Downpatrick address before 1864, if they were there, which points to the parish of the Catholic baptisms in item 4. This is an external hand-off to search-external-sites, not a FamilySearch search.",
+          "fallback_for": null,
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T08:57:19.367Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Mc Allister",
+        "givenName": "William",
+        "marriageYearFrom": 1845,
+        "marriageYearTo": 1890,
+        "marriagePlace": "Downpatrick, County Down, Northern Ireland, United Kingdom"
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 691,
+      "notes": "Surname-plus-place search, no spouse anchor. 691 total; top 50 ranked. The Civil Registration Indexes row that fits the marriage plan is FT1S-HJ8, William McAllister, MarriageRegistration 1851, Downpatrick, role Principal (matchScore 0, ranked 5). It is unverified: spouse not shown on the stub, surname spelled McAllister not Mc Allister, and it may be a namesake. Remaining top 50 are mostly other William McAllisters (census, burial, military, birth registrations, 1901/1911 census) with no marriage event in range. Cross-check: the 1851 marriage date is consistent with a birth about 1844 only if the subject was 7 at marriage, which is not plausible for a marriage; the marriage row is not yet identified as this person.",
+      "staged_ref": "results/.staging/edce6ea4-8a83-4e64-9cf5-87e103e25f68.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T08:57:21.579Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1626180",
+        "surname": "Mc Allister",
+        "givenName": "William",
+        "residencePlace": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+        "residenceYearFrom": 1901,
+        "residenceYearTo": 1901,
+        "subjectId": "LZDC-MJN"
+      },
+      "outcome": "negative",
+      "results_examined": 3,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 3,
+      "notes": "Ireland Census 1901 (1626180), first pass. 3 results, none scored above the realNegativeFloor (0.01); subjectResolvable false, diagnostic: real negative for this query. Cross-check of each: (1) William Mc Allister, b.1875, Downpatrick, single labourer, Church of Ireland, birthplace Co. Down, Ireland. Subject is ABT 1844, Scotland: birth gap about 31 years, birthplace conflicts; namesake, ruled out on birth year. (2) William Mc Alister, b.1881, Fisherman's Row, Killough, railway porter, Roman Catholic, Co. Down. Birth gap about 37 years; different parish; namesake, ruled out on birth year. (3) William McCalister, b.1886, Clough, Co. Down, scholar, birthplace Co. Monaghan. Birth gap about 42 years; namesake, ruled out on birth year. None names a father or parent. Census 1901 schedule lists no relationship-to-head column in the tool's census table as read here; household relationships not stated by the record. Note: the search pulled no household of James H. Mc Collister and no Mary Jane. Earlier unlogged staged searches reported by the tool (results/.staging/c8bd12cd..., edce6ea4..., 502da1db...) were not made by this invocation and are not logged here.",
+      "staged_ref": "results/.staging/2ad53fa2-c779-4e07-b0a7-515e8a41b5e4.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T08:57:24.072Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Mc Allister",
+        "givenName": "William",
+        "recordType": "church",
+        "birthPlace": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+        "birthYearFrom": 1840,
+        "birthYearTo": 1881,
+        "subjectId": "LZDC-MJN"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 184,
+      "notes": "pli_004 first pass. 184 matches; top 50 ranked, all matchScore 0 to 0.01, so the pool is weak. Downpatrick Catholic baptisms (collection 2820100) in range: William McAlister baptised 24 Nov 1855, Downpatrick (6KZ4-5SPJ). Birth-year gap about 11 years from tree ABT 1844; parents not checked. Not the subject on that ground: needs-review, recorded as namesake. Other 2820100 hits are 1870 Dromara, 1880 Bright Rossglass and Killough (outside range). Other hits are civil, burial or other-family records. Subject's tree birth place is Scotland, so no Downpatrick link is established. Protestant denomination still unknown. Variant spellings (McAlister, M'Allister, McCallister) not yet searched.",
+      "staged_ref": "results/.staging/bc5c3891-c7d8-47fd-a680-22fca4eaccba.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T08:57:30.052Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Mc Allister",
+        "givenName": "William",
+        "spouseGivenName": "Mary Jane",
+        "spouseSurname": "Magee",
+        "marriageYearFrom": 1845,
+        "marriageYearTo": 1890,
+        "marriagePlace": "Downpatrick, County Down, Northern Ireland, United Kingdom"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "results_available": 631,
+      "notes": "Spouse-anchored retry (William Mc Allister, spouse Mary Jane Magee, Downpatrick 1845-1890). ranked.subjectResolvable false; no candidate scored above the 0.01 floor, so no row is a match for the subject. Top row FT1S-HJ8 (William McAlister, MarriageRegistration 1851 Downpatrick, spouse present, name not on the stub) is the same as the first search's top civil row; not yet confirmed as this subject. Jurisdiction hint returned Scotland, United Kingdom (subject birth Scotland, earliest 1843); the next retry follows that hint.",
+      "staged_ref": "results/.staging/01b4362a-dd4f-459c-90ff-1965e2faad63.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T08:57:34.134Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "McFerran",
+        "fatherGivenName": "William",
+        "fatherSurname": "Mc Allister",
+        "birthPlace": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+        "birthYearFrom": 1864,
+        "birthYearTo": 1890,
+        "collectionId": "1408347",
+        "subjectId": "LZDC-MJN"
+      },
+      "outcome": "negative",
+      "results_examined": 13,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 13,
+      "notes": "Ranker: real negative, no candidate scored above 0.01. Thomas John McFerran (birth registration Apr-Jun 1879, Downpatrick, batch R00006-0) falls in the objective's window, but the index names no father (relativeTerms father unknown), so it does not confirm William Mc Allister as father. Other McFerran hits (James, Eliza, Elizabeth, Mary Jane, Catharine Ann, Rose) are not linked to the subject. Marriage hit William McFerran 1913 is out of window and not linked. Subject born ABT 1844, Scotland; the tree's Thomas Mc Callion (1869, Antrim) was not searched under this surname.",
+      "staged_ref": "results/.staging/c8bd12cd-bf0f-4ed6-b6e4-7215b39a560f.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T08:57:34.142Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Mc Allister",
+        "fatherGivenName": "William",
+        "motherGivenName": "Mary Jane",
+        "birthPlace": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+        "birthYearFrom": 1864,
+        "birthYearTo": 1890,
+        "collectionId": "1408347",
+        "subjectId": "LZDC-MJN"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 135,
+      "notes": "Ranker: no candidate above 0.01 in the first 50 of 135. Candidates are McAlister, M'Allister, McAllister, M'Callister, M'alister, Hugh McAllister (attached to another tree person), Thomas Mc Allister (birth 1869, Downpatrick, batch R00005-0), and others. No record in the first 50 names a father or mother (all relativeTerms unknown), so no record ties Mary Jane or William to a child. Not paged past 50; the remaining 85 are unexamined. Thomas Mc Allister (1869) is a surname-variant candidate for the tree's Thomas Mc Callion (1869) only on birth year, not on identity; not confirmed or rejected here. Hugh McAllister (1864) and David M'Callister (1889) fall in the window but have no linked parents. Subject names are not on any hit as parent.",
+      "staged_ref": "results/.staging/502da1db-f58a-4d49-a5df-4ca87e402722.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T08:57:34.151Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "McCallion",
+        "fatherGivenName": "William",
+        "birthPlace": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+        "birthYearFrom": 1864,
+        "birthYearTo": 1890,
+        "collectionId": "1408347",
+        "subjectId": "LZDC-MJN"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 84,
+      "notes": "Ranker: real negative, no candidate above 0.01 in the first 50 of 84. Results are predominantly Collins, with no McCallion birth in 1864-1890 among them. Mary Ann McCallion (birth June 1874 per death record, death 1919, Downpatrick) is the only McCallion hit and is a death registration with no father named. No Thomas McCallion in the first 50; the tree's Thomas Mc Callion (1869, Antrim) is not in this pool and was not confirmed or rejected. Not paged past 50.",
+      "staged_ref": "results/.staging/6abcba21-7532-44d5-bce7-6d320e51b92b.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T08:57:43.891Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Mc Allister",
+        "givenName": "William",
+        "spouseGivenName": "Mary Jane",
+        "spouseSurname": "Magee",
+        "marriageYearFrom": 1845,
+        "marriageYearTo": 1890,
+        "marriagePlace": "Scotland, United Kingdom"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "results_available": 3193,
+      "notes": "Jurisdiction-hint retry (marriagePlace Scotland, United Kingdom; spouse Mary Jane Magee, surname Mc Allister). 3,193 total; top 50 scored. No marriage record for the couple in Scotland turned up: no row carries a marriage event, and the best scores (0.17, 0.02) are census, birth and burial rows for other William McAllisters, with birthYearConflict on the 0.17 row (1856 vs 1840 expected, gap -4). Ranker: no candidate for the subject above floor on the marriage search. Negative for Scotland marriage in this pool; not a complete scan.",
+      "staged_ref": "results/.staging/0a92669e-33d3-4f32-9217-c168d2a3f5ee.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T08:57:51.739Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:FT1S-HJ8"
+      },
+      "outcome": "partial",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "notes": "Read of the only civil marriage row in range that fits the plan (William McAlister, Downpatrick 1851, Civil Registration Indexes). The read shows a couple link to a second person with no name and unknown gender; the spouse's name is not on the record as read, so Mary Jane Magee is neither confirmed nor excluded. Surname spelled McAlister and age not stated. Not tied to subject LZDC-MJN: needs-review. Maiden name, first-marriage status and the Magee link are not established by this read.",
+      "staged_ref": "results/.staging/fbd98eab-f941-4a60-a74e-30f265006fd1.json"
+    }
+  ],
+  "sources": [],
+  "assertions": [],
+  "person_evidence": [],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "County Down, Northern Ireland, United Kingdom",
+      "for_place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+      "time_period": "1840-1890",
+      "jurisdictions": [
+        {
+          "name": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "date_range": "+1922/"
+        },
+        {
+          "name": "County Down, Northern Ireland, United Kingdom",
+          "date_range": "+1922/"
+        }
+      ],
+      "collections": [
+        {
+          "id": "2659409",
+          "title": "Ireland, Civil Registration, 1845-1913",
+          "date_range": "1806-1913",
+          "person_count": 9988647,
+          "record_count": 3624476,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1408347",
+          "title": "Ireland, Civil Registration Indexes, 1845-1958",
+          "date_range": "1845-1958",
+          "person_count": 55451407,
+          "record_count": 18958897,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2820100",
+          "title": "Ireland, Catholic Parish Registers, 1740-1900",
+          "date_range": "1740-1900",
+          "person_count": 27172041,
+          "record_count": 9535478,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1584963",
+          "title": "Ireland, Births and Baptisms, 1620-1881",
+          "date_range": "1620-1881",
+          "person_count": 9621761,
+          "record_count": 3628796,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1584964",
+          "title": "Ireland, Marriages, 1619-1898",
+          "date_range": "1619-1898",
+          "person_count": 1374206,
+          "record_count": 381057,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2487287",
+          "title": "Ireland, Petty Sessions Court Registers, 1828-1912",
+          "date_range": "1828-1912",
+          "person_count": 25694964,
+          "record_count": 21821540,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2329951",
+          "title": "Ireland, Valuation Office Books, 1831-1856",
+          "date_range": "1831-1856",
+          "person_count": 13485480,
+          "record_count": 7284359,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1921305",
+          "title": "Ireland, Calendar of Wills and Administrations, 1858-1920",
+          "date_range": "1858-1920",
+          "person_count": 1070511,
+          "record_count": 518567,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000207",
+          "title": "Ireland, Inland Revenue Wills & Administration, Will Registers, 1828-1879",
+          "date_range": "1828-1879",
+          "person_count": 993922,
+          "record_count": 305529,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4324570",
+          "title": "United Kingdom, British Armed Forces and Overseas Vital Records, 1761-2005",
+          "date_range": "1761-2005",
+          "person_count": 4212377,
+          "record_count": 2878200,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000212",
+          "title": "Ireland, Dog License Registrations, 1810-1926",
+          "date_range": "1810-1926",
+          "person_count": 7349631,
+          "record_count": 7270375,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1770884",
+          "title": "Great Britain, Births and Baptisms, 1571-1977",
+          "date_range": "1571-1977",
+          "person_count": 36280,
+          "record_count": 12159,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1770890",
+          "title": "Great Britain, Deaths and Burials, 1778-1988",
+          "date_range": "1778-1988",
+          "person_count": 125725,
+          "record_count": 60842,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1770891",
+          "title": "Great Britain, Marriages, 1797-1988",
+          "date_range": "1797-1988",
+          "person_count": 15686,
+          "record_count": 6012,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2366620",
+          "title": "Great Britain, War Office Registers, 1772-1935",
+          "date_range": "1772-1935",
+          "person_count": 1018524,
+          "record_count": 395375,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1804886",
+          "title": "Ireland Tithe Applotment Books, 1824-1855",
+          "date_range": "1814-1855",
+          "person_count": 753820,
+          "record_count": 393198,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3499249",
+          "title": "Ireland and Britain, Transatlantic Migration from North America, 1858-1870",
+          "date_range": "1858-1870",
+          "person_count": 85342,
+          "record_count": 42695,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3736264",
+          "title": "Ireland, Ashe's Limerick and Clare Directory, 1891-1892",
+          "date_range": "1891-1892",
+          "person_count": 11558,
+          "record_count": 11559,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4496119",
+          "title": "Ireland, Betham Genealogical Abstracts, 1179-1830",
+          "date_range": "1179-1830",
+          "person_count": 691910,
+          "record_count": 442529,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3499248",
+          "title": "Ireland, Catholic Qualification & Convert Rolls, 1701-1845",
+          "date_range": "1701-1845",
+          "person_count": 52060,
+          "record_count": 52060,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2346275",
+          "title": "Ireland, Census Search Forms, 1841 and 1851",
+          "date_range": "1841-1851",
+          "person_count": 136152,
+          "record_count": 136152,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2345228",
+          "title": "Ireland, Census, 1821",
+          "date_range": "1821-1821",
+          "person_count": 275103,
+          "record_count": 275103,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2334949",
+          "title": "Ireland, Census, 1831",
+          "date_range": "1831-1831",
+          "person_count": 80337,
+          "record_count": 80337,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2346276",
+          "title": "Ireland, Census, 1841",
+          "date_range": "1841-1841",
+          "person_count": 15850,
+          "record_count": 15850,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2340880",
+          "title": "Ireland, Census, 1851",
+          "date_range": "1851-1851",
+          "person_count": 58795,
+          "record_count": 58795,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1626180",
+          "title": "Ireland, Census, 1901",
+          "date_range": "1901-1901",
+          "person_count": 4379702,
+          "record_count": 4379702,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2854327",
+          "title": "Ireland, Census, 1911",
+          "date_range": "1911-1911",
+          "person_count": 4385217,
+          "record_count": 4385217,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4496117",
+          "title": "Ireland, Court of Chancery Bill Books, 1627-1884",
+          "date_range": "1627-1884",
+          "person_count": 1217568,
+          "record_count": 1217591,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000022",
+          "title": "Ireland, Court of Exchequer Bill Books, 1627-1884",
+          "date_range": "1628-1884",
+          "person_count": 1036876,
+          "record_count": 1028032,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1584965",
+          "title": "Ireland, Deaths, 1864-1870",
+          "date_range": "1864-1870",
+          "person_count": 1616301,
+          "record_count": 182377,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3460239",
+          "title": "Ireland, Diocesan and Prerogative Marriage License Bonds Indexes, 1623-1866",
+          "date_range": "1623-1866",
+          "person_count": 436874,
+          "record_count": 218434,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3460908",
+          "title": "Ireland, Diocesan and Prerogative Wills & Administrations Indexes, 1595-1858",
+          "date_range": "1595-1858",
+          "person_count": 364524,
+          "record_count": 358897,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3736275",
+          "title": "Ireland, Estate Commissioners Offices, Applications from Evicted Tenants, 1907",
+          "date_range": "1907-1907",
+          "person_count": 5328,
+          "record_count": 3403,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2040586",
+          "title": "Ireland, Landed Estate Court Files, 1850-1885",
+          "date_range": "1850-1885",
+          "person_count": 681798,
+          "record_count": 668008,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3535180",
+          "title": "Ireland, Medical Directory for Ireland, 1858",
+          "date_range": "1858-1858",
+          "person_count": 2373,
+          "record_count": 2373,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3511725",
+          "title": "Ireland, Memorial Record: World War I, 1914-1918",
+          "date_range": "1914-1918",
+          "person_count": 49646,
+          "record_count": 49646,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4316495",
+          "title": "Ireland, Merchant Navy Crew Lists, 1857-1922",
+          "date_range": "1857-1922",
+          "person_count": 830645,
+          "record_count": 832770,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4496116",
+          "title": "Ireland, National School Registers, 1847-1954",
+          "date_range": "1847-1954",
+          "person_count": 104149,
+          "record_count": 104149,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4496112",
+          "title": "Ireland, Original Will Registers, 1858-1920",
+          "date_range": "1858-1920",
+          "person_count": 362509,
+          "record_count": 181411,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3736278",
+          "title": "Ireland, Parliamentary Papers on Emigration to Canada, 1826",
+          "date_range": "1826-1826",
+          "person_count": 316,
+          "record_count": 316,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3499247",
+          "title": "Ireland, Poverty Relief Funds, 1810-1887",
+          "date_range": "1810-1887",
+          "person_count": 690198,
+          "record_count": 690232,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4279963",
+          "title": "Ireland, Prison Registers, 1798-1928",
+          "date_range": "1798-1928",
+          "person_count": 3127582,
+          "record_count": 2885515,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3736263",
+          "title": "Ireland, Registers of Queen's Colleges, 1849-1858",
+          "date_range": "1849-1858",
+          "person_count": 2056,
+          "record_count": 2056,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3499157",
+          "title": "Ireland, The Treble Almanac, 1783-1829",
+          "date_range": "1783-1829",
+          "person_count": 74838,
+          "record_count": 74843,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3511727",
+          "title": "Ireland, Thom's Irish Almanac & Official Directory 1868",
+          "date_range": "1868-1868",
+          "person_count": 103352,
+          "record_count": 103355,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3520239",
+          "title": "Ireland, Thom's Irish Almanac & Official Directory 1884",
+          "date_range": "1884-1884",
+          "person_count": 114020,
+          "record_count": 114026,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3523521",
+          "title": "Ireland, Thom's Irish Almanac, 1880",
+          "date_range": "1880-1880",
+          "person_count": 114356,
+          "record_count": 114362,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3499257",
+          "title": "Ireland, Thom's Irish Who's Who, 1923",
+          "date_range": "1923-1923",
+          "person_count": 2356,
+          "record_count": 2356,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3499256",
+          "title": "Ireland, Thom's Official Directory, 1910",
+          "date_range": "1910-1910",
+          "person_count": 131727,
+          "record_count": 131734,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3535097",
+          "title": "Ireland, the Register of Derry Cathedral, 1642-1703",
+          "date_range": "1642-1703",
+          "person_count": 23545,
+          "record_count": 11254,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4441751",
+          "title": "Northern Ireland, Death Records, 1998-2015",
+          "date_range": "1998-2015",
+          "person_count": 72539,
+          "record_count": 72539,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2729531",
+          "title": "Northern Ireland, Tithe Applotment Books, 1822-1840",
+          "date_range": "1822-1840",
+          "person_count": 397791,
+          "record_count": 397947,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4231104",
+          "title": "United Kingdom, British Royal Navy Ships\u2019 Musters, 1739-1861",
+          "date_range": "1739-1861",
+          "person_count": 279822,
+          "record_count": 280357,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1952868",
+          "title": "United Kingdom, Chelsea Pensioners' Service Records, 1760-1913",
+          "date_range": "1760-1913",
+          "person_count": 933550,
+          "record_count": 933391,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000184",
+          "title": "United Kingdom, Funeral Notices, 1914-2023",
+          "date_range": "1914-2023",
+          "person_count": 4972635,
+          "record_count": 4987936,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1967749",
+          "title": "United Kingdom, Maritime Births, Marriages, and Deaths, 1787-1933",
+          "date_range": "1787-1933",
+          "person_count": 66774,
+          "record_count": 56065,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1762440",
+          "title": "United Kingdom, Merchant Navy Seamen Records, 1835-1941",
+          "date_range": "1835-1941",
+          "person_count": 2607894,
+          "record_count": 2607986,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4496118",
+          "title": "United Kingdom, Merchant Seamen Records, 1918-1941",
+          "date_range": "1918-1941",
+          "person_count": 240481,
+          "record_count": 240481,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2046942",
+          "title": "United Kingdom, Militia Service Records, 1806-1915",
+          "date_range": "1806-1915",
+          "person_count": 555558,
+          "record_count": 555558,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4229516",
+          "title": "United Kingdom, Outgoing Passenger Lists, 1890-1960",
+          "date_range": "1890-1960",
+          "person_count": 26371422,
+          "record_count": 24113045,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3736290",
+          "title": "United Kingdom, Quakers Annual Monitor, 1849",
+          "date_range": "1847-1848",
+          "person_count": 364,
+          "record_count": 364,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2305506",
+          "title": "United Kingdom, Royal Air Force Service Records, 1905-1946",
+          "date_range": "1905-1946",
+          "person_count": 663851,
+          "record_count": 342728,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000534",
+          "title": "United Kingdom, UK Residence Database, 1990-2024",
+          "date_range": "1990-2024",
+          "person_count": 68064068,
+          "record_count": 68064068,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3518735",
+          "title": "United Kingdom, Waterloo Roll Call 1815",
+          "date_range": "1815-1815",
+          "person_count": 3999,
+          "record_count": 3999,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2125045",
+          "title": "United Kingdom, World War I Service Records, 1914-1920",
+          "date_range": "1914-1920",
+          "person_count": 4327480,
+          "record_count": 4219495,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2126214",
+          "title": "United Kingdom, World War I Women's Army Auxiliary Corps Records, 1917-1920",
+          "date_range": "1917-1920",
+          "person_count": 18567,
+          "record_count": 18567,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "The survey could not isolate Downpatrick itself in the county volume list: the place name matches a civil registration district and a town. The county-level volume rows returned (Seapatrick, Donaghmore, Dromore, Tullylish) are other parishes, not Downpatrick, and must not be read as Downpatrick holdings.",
+        "The FamilySearch Wiki County Down page (https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy) lists the 1901 and 1911 censuses only. This survey did not confirm any census for 1841-1891 in the Downpatrick area.",
+        "The Wiki County Down Archives page (https://www.familysearch.org/en/wiki/County_Down_Archives_and_Libraries) says government registration of births and deaths began in 1864 and Protestant marriages in 1845. It names no registration level, so this survey gives no level for those dates.",
+        "The Wiki says the FamilySearch civil registration index (1845-1958) excludes Northern Ireland index records after 1922, and that the General Register Office, Northern Ireland (GRONI) runs the online search and ordering service for civil records.",
+        "The Wiki names the Downpatrick Catholic parish heading but gives no register holdings for it in this survey. Parish affiliation for any congregation is unconfirmed by this survey.",
+        "Boardmills Presbyterian (catalog koha:703756) is in Killaney parish, not Downpatrick. It is not a Downpatrick source.",
+        "Downpatrick Workhouse admission register extracts 1842-1849 (catalog koha:498350, film 993164) name ages, occupations, and children, and are a possible source for poor-law-admitted families.",
+        "The UK Outgoing Passenger Lists collection (4229516) begins in 1890 and is relevant only at the very end of the period."
+      ],
+      "record_types": [
+        {
+          "type": "vital_record",
+          "level": "national",
+          "held_at": "General Register Office, Northern Ireland (GRONI)",
+          "summary": "Civil registration indexes 1845-1958 on FamilySearch (collection 1408347), with the Wiki noting the index excludes Northern Ireland records after 1922; civil registration on FamilySearch 1845-1913 (collection 2659409). Government registration of births and deaths began 1864 and Protestant marriages 1845, per the Wiki; GRONI holds the online search and ordering service.",
+          "source_url": "https://www.familysearch.org/en/wiki/County_Down_Archives_and_Libraries#Civil_Registration_Offices",
+          "access": "unknown",
+          "collection_ids": [
+            "2659409",
+            "1408347",
+            "1584964",
+            "4324570",
+            "1770891",
+            "1584965",
+            "3460239",
+            "4441751",
+            "1967749"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": null,
+          "summary": "Catholic parish registers 1740-1900 (collection 2820100) and births and baptisms 1620-1881 (collection 1584963) are on FamilySearch. The Wiki lists Catholic, Church of Ireland, Presbyterian, Methodist and Quaker headings for Down but gives no holdings for Downpatrick; parish affiliation is unconfirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2820100",
+            "1584963",
+            "1770884",
+            "3499248"
+          ]
+        },
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "The Wiki lists the 1901 census (collection 1626180) and 1911 census (collection 2854327). This survey did not confirm any census for 1841-1891.",
+          "source_url": "https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2346275",
+            "2345228",
+            "2334949",
+            "2346276",
+            "2340880",
+            "1626180",
+            "2854327"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "Calendar of Wills and Administrations 1858-1920 (collection 1921305); Diocesan and Prerogative Wills and Administrations indexes 1595-1858 (Wiki, collection 3460908); Inland Revenue Will Registers 1828-1879 (collection 5000207). Testate and intestate cases are both possible.",
+          "source_url": "https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1921305",
+            "5000207",
+            "3460908",
+            "4496112"
+          ]
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "Valuation Office Books 1831-1856 (collection 2329951). Griffith's Valuation 1847-1864 is on MyHeritage (subscription). The Tithe Applotment Books link is an external link, not a verified FamilySearch holding.",
+          "source_url": "https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "British Armed Forces and Overseas Vital Records 1761-2005 (collection 4324570); Great Britain War Office Registers 1772-1935 (collection 2366620).",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2366620",
+            "3511725",
+            "4316495",
+            "4231104",
+            "1952868",
+            "1762440",
+            "2046942",
+            "2305506",
+            "2125045",
+            "2126214"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspaper holdings for Downpatrick.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "Place entries exist for Down Cathedral Cemetery, Ballee Church of Ireland Churchyard, Kilmore Church of Ireland Cemetery and Tyrella Cemetery. The survey returned no burial records held for them.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1770890"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "Valuation Office Books and Griffith's Valuation are the tax/valuation series named in this survey; no separate tax list was confirmed.",
+          "source_url": "https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1804886",
+            "2729531"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "UK Outgoing Passenger Lists 1890-1960 (collection 4229516) begin at the end of the target period.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "3736278",
+            "4229516"
+          ]
+        },
+        {
+          "type": "court",
+          "level": null,
+          "held_at": null,
+          "summary": "Petty Sessions Court Registers 1828-1912 (collection 2487287); Court of Chancery Bill Books 1627-1884 (collection 4496117).",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2487287",
+            "4496117",
+            "5000022",
+            "2040586"
+          ]
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": "Downpatrick Poor Law Union (extracts on FamilySearch)",
+          "summary": "Downpatrick Workhouse admission register extracts 1842-1849 (catalog koha:498350); Thom's Irish Almanac 1880 and 1884 (Wiki directories); Bassett's County Down Guide and Directory 1886 (MyHeritage, subscription).",
+          "source_url": "https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "General Register Office, Northern Ireland (GRONI)",
+          "holds": "civil registration records, online search and ordering",
+          "access": "free registration required for online search; ordering may be paid",
+          "url": "https://geni.nidirect.gov.uk/"
+        },
+        {
+          "name": "FamilySearch",
+          "holds": "indexed civil registration, Catholic parish registers, probate and court indexes",
+          "access": "free",
+          "url": "https://www.familysearch.org/search/collection/1408347"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Northern_Ireland_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": null,
+          "found": false
+        },
+        {
+          "section": "research_tips",
+          "url": null,
+          "found": false
+        }
+      ],
+      "catalog": [
+        {
+          "id": "koha:4466134",
+          "title": "Ballee in the heart of Lecale: a brief history of Ballee: the people, their land and their churches from 1183/ Sara E Brown; Jennifer Hutton :",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:289555",
+          "title": "Downpatrick and Lecale : a short historical guide/ by J.P. Donnelly and M.M. Donnelly",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:498350",
+          "title": "Extracts from the admission register of Downpatrick Workhouse, 1842-1849",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:703756",
+          "title": "First Boardmills Presbyterian Church [records, 1782-1889]/ transcribed from the original by David Stewart, October, 1941 ; copied by Z. Mettam",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:445143",
+          "title": "History of Ardglass Castle and Ardglass Golf Club/ Albert W.K. Colmer, Ivor D. Ray",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:424120",
+          "title": "An index to the Downpatrick recorder, 1836-1886/ compiled by Jack McCoy",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "olib:1927274",
+          "title": "Ireland, Down, Ardglass electoral division valuation books, 1864-1929",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": 6
+        },
+        {
+          "id": "olib:1927275",
+          "title": "Ireland, Down, Ardkeen electoral division valuation books, 1866-1923",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": 7
+        },
+        {
+          "id": "olib:2527249",
+          "title": "Ireland, Down, Ballyculter and Ballee church records, 1843-1880",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "olib:4255764",
+          "title": "Ireland, Down, Ballynahinch and Dunmore Catholic Church",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "olib:1927276",
+          "title": "Ireland, Down, Ballynahinch electoral division valuation books, 1864-1929",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:4136243",
+          "title": "Ireland, Down, Ballyphilip and Portaferry church records, 1843-1880",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:2527266",
+          "title": "Ireland, Down, Bright, Rossglass, and Kilough church records",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1927277",
+          "title": "Ireland, Down, Castlewellan electoral division valuation books, 1864-1930",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1927278",
+          "title": "Ireland, Down, Clough electoral division valuation books, 1864-1929",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:2527247",
+          "title": "Ireland, Down, Downpatrick church records, 1851-1880",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1927280",
+          "title": "Ireland, Down, Downpatrick electoral division valuation books, 1866-1930",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1927281",
+          "title": "Ireland, Down, Dundrum electoral division valuation books, 1866-1929",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:2046589",
+          "title": "Ireland, Down, Dunmore electoral division valuation books, 1864-1929",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:4136317",
+          "title": "Ireland, Down, Dunsford and Ardglass church records, 1848-1880",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1927282",
+          "title": "Ireland, Down, Dunsfort electoral division valuation books, 1864-1923",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1927302",
+          "title": "Ireland, Down, electoral divisions valuation book, 1866-1876",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1927353",
+          "title": "Ireland, Down, Glassdrumman electoral division valuation books, 1866-1929",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1927284",
+          "title": "Ireland, Down, Inch electoral division valuation books, 1864-1929",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:4255255",
+          "title": "Ireland, Down, Kilclief and Strangford Catholic Church",
+          "place": "Downpatrick, County Down, Northern Ireland, United Kingdom",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Downpatrick, County Down, Northern Ireland, United Kingdom (1840-1890)\n\n## Jurisdiction overview\n- **Formed:** not stated by any tool result in this survey.\n- **County seat / administrative center:** not confirmed by this survey.\n- **Parent jurisdiction:** Northern Ireland, United Kingdom (County Down, Northern Ireland, date range from +1922).\n- **Population during period:** the survey returned only United Kingdom totals (about 26.6 million in 1840 to 37.5 million in 1890); no Downpatrick or County Down figures were returned.\n- **Economy:** not confirmed by this survey.\n- **Ethnic composition:** not confirmed by this survey.\n- **Religious denominations:** Catholic, Church of Ireland, Presbyterian, Methodist and Quaker headings appear on the County Down Wiki page without holdings.\n- **Key historical events:** not confirmed by this survey.\n- **Coverage of this survey:** the county volume list returned 145 volumes; the rows shown are a first page and are not Downpatrick holdings. The Downpatrick-level volume lookup failed on an ambiguous place name.\n\n## Boundary changes\n- The survey returned no boundary-change history for Downpatrick or County Down during 1840-1890.\n- Downpatrick is a civil registration district and a town in the FamilySearch place list, with a date range starting +1922. The earlier parent jurisdiction is not confirmed by this survey.\n- Civil registration in the period follows the Wiki's 1845 (Protestant marriages) and 1864 (births and deaths) dates; the Wiki does not name a registration level for them.\n\n## Research tips\n- **Search order:** First, the civil registration index on FamilySearch, Ireland Civil Registration Indexes 1845-1958 (collection 1408347), and Ireland Civil Registration 1845-1913 (collection 2659409). Note the Wiki says the index excludes Northern Ireland records after 1922. Second, the Catholic parish registers (collection 2820100) and Births and Baptisms 1620-1881 (collection 1584963), checking which parish served the family before relying on them. Third, probate indexes (collections 1921305 and 5000207). Browse-only and subscription sources come last.\n- Since the 1840-1890 window predates any census this survey confirmed for the area, the Wiki's 1901 and 1911 census listings cannot place a family in 1840-1890 on their own.\n- Civil registration for Northern Ireland records is held by GRONI, which runs the online search and ordering service ([GRONI](https://geni.nidirect.gov.uk/)). Source: [County Down, Ireland Genealogy](https://www.familysearch.org/en/wiki/County_Down,_Ireland_Genealogy).\n- The Wiki's County Down Archives page says birth records from 1864 are digitized and free on IrishGenealogy.ie ([County Down Archives and Libraries](https://www.familysearch.org/en/wiki/County_Down_Archives_and_Libraries#Civil_Registration_Offices)); this survey did not confirm whether that covers Downpatrick.\n- Parish affiliation of any Downpatrick congregation is unconfirmed by this survey; check the parish register holdings before assuming a family's church.\n- Alternative sources if the registers fail: the Downpatrick Workhouse admission extracts 1842-1849 (catalog koha:498350), the Valuation Office Books 1831-1856 (collection 2329951), and Thom's Irish Almanac 1880 and 1884 directories.\n- Finding aids: [Ireland Research Outline](http://files.lib.byu.edu/family-history-library/research-outlines/Europe/Ireland.pdf) (external, not verified against the Wiki)."
+    }
+  ],
+  "namesakes": [
+    {
+      "id": "ns_001",
+      "person_id": "LZDC-MJN",
+      "name": "William Mc Allister",
+      "place": "Downpatrick, County Down, Ireland (1901)",
+      "time_period": "1901 (born about 1875)",
+      "record_ids": [
+        "ark:/61903/1:1:QPBP-L272"
+      ],
+      "log_entry_ids": [
+        "log_002"
+      ],
+      "notes": "Birth year about 1875 against subject's ABT 1844: gap about 31 years, beyond any census age error. Birthplace County Down, Ireland, against subject's Scotland. Not the subject on the birth-year ground. Not tied to parent James H. Mc Collister (none named).",
+      "created": "2026-12-02",
+      "record_persona_ids": {
+        "ark:/61903/1:1:QPBP-L272": "p_104946615170"
+      },
+      "birth_year": 1875
+    },
+    {
+      "id": "ns_002",
+      "person_id": "LZDC-MJN",
+      "name": "William Mc Alister",
+      "place": "Killough, County Down, Ireland (1901)",
+      "time_period": "1901 (born about 1881)",
+      "record_ids": [
+        "ark:/61903/1:1:QPBP-D89D"
+      ],
+      "log_entry_ids": [
+        "log_002"
+      ],
+      "notes": "Birth year about 1881 against subject's ABT 1844: gap about 37 years. Birthplace County Down, Ireland, against subject's Scotland. Roman Catholic, railway porter. Not the subject on the birth-year ground.",
+      "created": "2026-12-02",
+      "record_persona_ids": {
+        "ark:/61903/1:1:QPBP-D89D": "p_104946363942"
+      },
+      "birth_year": 1881
+    },
+    {
+      "id": "ns_003",
+      "person_id": "LZDC-MJN",
+      "name": "William McAlister",
+      "place": "Downpatrick, County Down, Ireland",
+      "time_period": "1855",
+      "record_ids": [
+        "ark:/61903/1:1:6KZ4-5SPJ"
+      ],
+      "log_entry_ids": [
+        "log_003"
+      ],
+      "notes": "Baptised 24 Nov 1855 at Downpatrick (Ireland, Catholic Parish Registers, collection 2820100). Subject's tree birth is ABT 1844 in Scotland, so the baptism is about 11 years after the birth estimate and in a different country. Not adopted as the subject on that birth-year and place conflict. Parents not yet checked. Needs independent anchor (spouse, children, or a later residence) before any link.",
+      "created": "2026-12-02",
+      "record_persona_ids": {
+        "ark:/61903/1:1:6KZ4-5SPJ": "p_298410320507"
+      },
+      "birth_year": 1855
+    },
+    {
+      "id": "ns_004",
+      "person_id": "LZDC-MJN",
+      "name": "William McCalister",
+      "place": "Clough, County Down, Ireland (1901)",
+      "time_period": "1901 (born about 1886)",
+      "record_ids": [
+        "ark:/61903/1:1:QPBP-ZDXS"
+      ],
+      "log_entry_ids": [
+        "log_002"
+      ],
+      "notes": "Birth year about 1886 against subject's ABT 1844: gap about 42 years. Birthplace County Monaghan, Ireland, against subject's Scotland. Not the subject on the birth-year ground.",
+      "created": "2026-12-02",
+      "record_persona_ids": {
+        "ark:/61903/1:1:QPBP-ZDXS": "p_104946311222"
+      },
+      "birth_year": 1886
+    },
+    {
+      "id": "ns_005",
+      "person_id": "LZDC-MJN",
+      "name": "William Mc Allister (William McAlister, William James McAlister, William John McAllister)",
+      "place": "Downpatrick, County Down, Ireland",
+      "time_period": "1874-1881 births",
+      "record_ids": [],
+      "log_entry_ids": [
+        "log_006"
+      ],
+      "notes": "pool: ark:/61903/1:1:FB7L-L6N (William McAlister, birth Oct-Dec 1880); ark:/61903/1:1:FBM5-BN1 (William James McAlister, birth 1874); ark:/61903/1:1:FBWQ-GNP (William John McAllister, birth Apr-Jun 1881). Each is a civil birth in Downpatrick 1874-1881, about 30 years after the subject's ABT 1844 birth, so none can be the subject. Recorded as same-named persons ruled out on birth year, not as the subject's own record. Matched in the log_006 search for the Mc Allister variant.",
+      "created": "2026-12-02"
+    }
+  ]
+}
