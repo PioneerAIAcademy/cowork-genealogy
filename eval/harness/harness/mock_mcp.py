@@ -2692,7 +2692,7 @@ _OPTIONAL_PROJECT_PATH_TOOLS: frozenset[str] = frozenset({"build_external_search
 #: handler script below is built from a Python f-string, no typechecker catches
 #: the mismatch. A tool missing from this set calls with one argument and its
 #: `principal` arrives `undefined`.
-_COMPILED_TOOLS_WITH_PRINCIPAL: frozenset[str] = frozenset({"project_context"})
+_COMPILED_TOOLS_WITH_PRINCIPAL: frozenset[str] = frozenset({"project_context", "person_warnings"})
 
 #: Compiled tools that take no input, so a principal would be their only argument.
 _COMPILED_TOOLS_WITHOUT_INPUT: frozenset[str] = frozenset({"project_list"})

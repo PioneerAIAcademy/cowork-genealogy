@@ -1,32 +1,24 @@
 /**
- * Smoke-test the person_warnings tool.
+ * Smoke-test the person_warnings tool against the live FamilySearch API.
  *
  * Usage:
- *   npx tsx dev/try-person-warnings.ts <projectPath> <personId>
+ *   npx tsx dev/try-person-warnings.ts <FamilySearch personId>
  *
  * Example:
- *   npx tsx dev/try-person-warnings.ts /home/me/projects/flynn I1
+ *   npx tsx dev/try-person-warnings.ts KWCJ-RN4
  */
+import { LOCAL } from "../src/auth/principal.js";
 import { personWarningsTool } from "../src/tools/person-warnings.js";
 
-const args = process.argv.slice(2);
-
-function usage(): never {
-  console.error("Usage: npx tsx dev/try-person-warnings.ts <projectPath> <personId>");
-  console.error("");
-  console.error("Example:");
-  console.error("  npx tsx dev/try-person-warnings.ts /home/me/projects/flynn I1");
+const personId = process.argv[2];
+if (!personId) {
+  console.error("Usage: npx tsx dev/try-person-warnings.ts <FamilySearch personId>");
   process.exit(1);
 }
 
-const input = {
-  projectPath: args[0] ?? usage(),
-  personId: args[1] ?? usage(),
-};
-
 const started = Date.now();
 try {
-  const result = await personWarningsTool(input);
+  const result = await personWarningsTool({ personId }, LOCAL);
   console.error(`(${((Date.now() - started) / 1000).toFixed(1)}s)`);
   console.log(JSON.stringify(result, null, 2));
 } catch (err) {

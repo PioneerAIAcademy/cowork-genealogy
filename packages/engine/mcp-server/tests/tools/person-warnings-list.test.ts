@@ -9,7 +9,7 @@ import {
   MAX_PERSONS,
 } from "../../src/tools/person-warnings.js";
 import type { PlaceCoordsResolver } from "../../src/utils/place-coords.js";
-import { fileStoreOnly } from "../helpers/store-backend.js";
+import { LOCAL } from "../../src/auth/principal.js";
 import type { PersonWarningsList, PersonWarningsFound } from "../../src/types/person-warnings.js";
 
 // person_warnings' list form (#3713): one call checks several anchors, with the
@@ -40,23 +40,6 @@ function family(extraFather: object[] = []) {
   };
 }
 
-// Decision 26 (docs/plan/conclusion-tree.md): I1 has two biological fathers in
-// the tree. A probable claim concludes I3; I2's edge carries a denial below the
-// proof bar, so it reads set aside in favour of I3 and is not counted.
-const setAsideClaims = {
-  proof_summaries: [
-    {
-      id: "ps_001",
-      question_id: "q_001",
-      tier: "probable",
-      claims: [
-        { claim: "father", proof_tier: "probable", supporting_assertion_ids: [], relationship: { type: "ParentChild", parent: "I3", child: "I1" } },
-        { claim: "not Thomas", proof_tier: "possible", polarity: "denied", supporting_assertion_ids: [], relationship: { type: "ParentChild", parent: "I2", child: "I1" } },
-      ],
-    },
-  ],
-};
-
 const noPlaces: { placeCoords: PlaceCoordsResolver } = { placeCoords: async () => null };
 
 describe("person_warnings list form", () => {
@@ -69,13 +52,16 @@ describe("person_warnings list form", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  // The person and family arrive through the tool's read seam (#4961), not a file.
+  let current: object = { persons: [] };
   async function tree(t: object) {
-    await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(t), "utf-8");
+    current = t;
   }
+  const readTree = async (personId: string) => ({ tree: current as never, resolvedId: personId });
 
   it("leaves the single-id call exactly as it was: no `results`, the anchor's own warnings", async () => {
     await tree(family());
-    const single = (await personWarningsTool({ projectPath: dir, personId: "I2" }, noPlaces)) as PersonWarningsFound;
+    const single = (await personWarningsTool({ personId: "I2" }, LOCAL, { ...noPlaces, readPerson: readTree })) as PersonWarningsFound;
     expect(single).not.toHaveProperty("results");
     expect(single.warningCount).toBe(single.warnings.length);
     expect(single.warnings.map((w) => w.issueType)).toContain("hasEventAfterDeath1");
@@ -84,7 +70,7 @@ describe("person_warnings list form", () => {
   it("answers one entry per id, in request order, from a real list or a JSON-array string", async () => {
     await tree(family());
     for (const personId of [["I3", "I2"], '["I3","I2"]']) {
-      const r = (await personWarningsTool({ projectPath: dir, personId: personId as any }, noPlaces)) as PersonWarningsList;
+      const r = (await personWarningsTool({ personId: personId as any }, LOCAL, { ...noPlaces, readPerson: readTree })) as PersonWarningsList;
       expect(r.results.map((e) => e.personId)).toEqual(["I3", "I2"]);
       expect(r.results[0]).toMatchObject({ warningCount: 0, warnings: [], alreadyReported: 0 });
       expect(r.results[1].warnings!.map((w) => w.issueType)).toContain("hasEventAfterDeath1");
@@ -93,7 +79,7 @@ describe("person_warnings list form", () => {
 
   it("protection 1: an id not in the tree answers its own error and the rest still answer", async () => {
     await tree(family());
-    const r = (await personWarningsTool({ projectPath: dir, personId: ["I01", "I2"] }, noPlaces)) as PersonWarningsList;
+    const r = (await personWarningsTool({ personId: ["I01", "I2"] }, LOCAL, { ...noPlaces, readPerson: readTree })) as PersonWarningsList;
     expect(r.results[0].personId).toBe("I01");
     expect(r.results[0].error).toMatch(/not found/);
     expect(r.results[0]).not.toHaveProperty("warnings");
@@ -102,7 +88,7 @@ describe("person_warnings list form", () => {
 
   it("protection 3: the same problem seen from two circles is reported once, and counted", async () => {
     await tree(family());
-    const r = (await personWarningsTool({ projectPath: dir, personId: ["I1", "I2"] }, noPlaces)) as PersonWarningsList;
+    const r = (await personWarningsTool({ personId: ["I1", "I2"] }, LOCAL, { ...noPlaces, readPerson: readTree })) as PersonWarningsList;
     const [son, dad] = r.results;
     // The son's circle already surfaced the father's parenthood and death-before-birth
     // problems (as `relatives*` tags); from the father only the residence after
@@ -112,7 +98,7 @@ describe("person_warnings list form", () => {
     expect(dad.alreadyReported).toBe(4);
     expect(r.warningCount).toBe(son.warningCount! + dad.warningCount!);
     // Order decides who carries it, never whether it is counted.
-    const rev = (await personWarningsTool({ projectPath: dir, personId: ["I2", "I1"] }, noPlaces)) as PersonWarningsList;
+    const rev = (await personWarningsTool({ personId: ["I2", "I1"] }, LOCAL, { ...noPlaces, readPerson: readTree })) as PersonWarningsList;
     expect(rev.warningCount).toBe(r.warningCount);
   });
 
@@ -158,7 +144,7 @@ describe("person_warnings list form", () => {
     it("marks an anchor `checked` when its places resolved, `not_applicable` when it needed none", async () => {
       await tree(twoChildren());
       const near: PlaceCoordsResolver = async () => ({ latitude: 0, longitude: 0 });
-      const r = (await personWarningsTool({ projectPath: dir, personId: ["I1", "I3"] }, { placeCoords: near })) as PersonWarningsList;
+      const r = (await personWarningsTool({ personId: ["I1", "I3"] }, LOCAL, { ...{ placeCoords: near }, readPerson: readTree })) as PersonWarningsList;
       expect(r.results.map((e) => e.birthplaceCheck)).toEqual(["checked", "not_applicable"]);
     });
 
@@ -167,12 +153,12 @@ describe("person_warnings list form", () => {
       let started = 0;
       const never: PlaceCoordsResolver = () => { started++; return new Promise(() => {}); };
       // Fake time, so a loaded machine cannot blur one budget into two. Only the
-      // timers are faked: the tree is still read from disk.
+      // timers are faked.
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       try {
         let settled = false;
         const call = personWarningsTool(
-          { projectPath: dir, personId: ["I1", "I4"] }, { placeCoords: never, lookupBudgetMs: 300 },
+          { personId: ["I1", "I4"] }, LOCAL, { placeCoords: never, lookupBudgetMs: 300, readPerson: readTree },
         ).then((r) => { settled = true; return r as PersonWarningsList; });
         // Waits on real time (Date is not faked), so a loaded machine only makes them longer.
         const until = async (done: () => boolean) => {
@@ -206,52 +192,5 @@ describe("person_warnings list form", () => {
     expect(() => personIdsOf(many)).toThrow(/limit is 50/);
     expect(personIdsOf(["I1", "I1"])).toEqual({ ids: ["I1"], isList: true });
     expect(personIdsOf("I1")).toEqual({ ids: ["I1"], isList: false });
-  });
-
-  describe("set-aside parents (Decision 26)", () => {
-    const twoFathers = {
-      persons: [
-        { id: "I1", gender: "Male", names: [{ id: "N1", given: "Patrick", surname: "Flynn" }] },
-        { id: "I2", gender: "Male", names: [{ id: "N2", given: "Thomas", surname: "Flynn" }] },
-        { id: "I3", gender: "Male", names: [{ id: "N3", given: "John", surname: "Flynn" }] },
-      ],
-      relationships: [
-        { id: "R1", type: "ParentChild", parent: "I2", child: "I1" },
-        { id: "R2", type: "ParentChild", parent: "I3", child: "I1" },
-      ],
-      sources: [],
-    };
-    const research = async (r: object) => writeFile(join(dir, "research.json"), JSON.stringify(r), "utf-8");
-    const single = async () =>
-      ((await personWarningsTool({ projectPath: dir, personId: "I1" }, noPlaces)) as PersonWarningsFound).warnings.map((w) => w.issueType);
-    const listed = async () =>
-      ((await personWarningsTool({ projectPath: dir, personId: ["I3", "I1"] }, noPlaces)) as PersonWarningsList).results[1].warnings!.map((w) => w.issueType);
-
-    it("a second father that reads set aside raises no tooManyFathers2 on the single-id call", async () => {
-      await tree(twoFathers);
-      expect(await single()).toContain("tooManyFathers2");
-      await research({ project: { id: "rp_001" }, ...setAsideClaims });
-      expect(await single()).not.toContain("tooManyFathers2");
-    });
-
-    it("the list form skips the same set-aside father", async () => {
-      await tree(twoFathers);
-      expect(await listed()).toContain("tooManyFathers2");
-      await research({ project: { id: "rp_001" }, ...setAsideClaims });
-      expect(await listed()).not.toContain("tooManyFathers2");
-    });
-
-    it("fails open to the count with no research.json", async () => {
-      await tree(twoFathers);
-      await rm(join(dir, "research.json"));
-      expect(await single()).toContain("tooManyFathers2");
-    });
-
-    it("fails open to the count with a research.json that does not parse", async () => {
-      fileStoreOnly("a document that is not JSON cannot exist in the Postgres store");
-      await tree(twoFathers);
-      await writeFile(join(dir, "research.json"), "{not json", "utf-8");
-      expect(await single()).toContain("tooManyFathers2");
-    });
   });
 });

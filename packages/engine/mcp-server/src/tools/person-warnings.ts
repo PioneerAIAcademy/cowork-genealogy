@@ -5,11 +5,10 @@
 // anchor person, reading tree.gedcomx.json from a project directory.
 // No network, no auth.
 
-import { getProjectStore } from "../store/project-store.js";
 import { findAnchor } from "../utils/tree-person.js";
-import { setAsideParents } from "../utils/conclusion-status.js";
+import type { Principal } from "../auth/principal.js";
+import { readPerson } from "./person-read.js";
 import { toArk } from "../utils/ark.js";
-import { classifyProjectPath, missingProjectDirMessage, NO_PROJECT_REFUSAL } from "../utils/project-io.js";
 import type {
   SimplifiedFact,
   SimplifiedGedcomX,
@@ -102,83 +101,55 @@ export type {
   WarningFact,
 } from "../types/person-warnings.js";
 
-const TREE_FILE = "tree.gedcomx.json";
-
-interface LoadedAnchor {
+/** A person and their family, read from FamilySearch, as a simplified tree. */
+export interface PersonWarningsRead {
   tree: SimplifiedGedcomX;
-  anchor: SimplifiedPerson;
+  /** The id the read resolved to (a merged person's survivor). */
+  resolvedId: string;
 }
 
-async function loadAnchor(
-  projectPath: string,
-  personId: string,
-): Promise<LoadedAnchor> {
-  const tree = await loadTree(projectPath);
-  return { tree, anchor: findAnchor(tree.persons ?? [], personId) };
+/** person_read's own read (#4961): the same code `person_read` and
+ *  `person_ancestors` fetch a tree person with. Untrimmed, so every fact the
+ *  read carries reaches the checks. */
+async function readFromFamilySearch(personId: string, principal: Principal): Promise<PersonWarningsRead> {
+  const { result, resolvedId } = await readPerson(
+    personId,
+    { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
+    principal,
+  );
+  return { tree: result, resolvedId };
 }
 
-/** Parents to skip per child (Decision 26), read from research.json's claims.
- *  Fails open to none: a missing or unreadable research.json skips nothing. */
-async function loadSetAsideParents(projectPath: string, tree: SimplifiedGedcomX): Promise<Map<string, Set<string>>> {
-  let research: unknown;
-  try {
-    research = JSON.parse(await getProjectStore().readText(projectPath, "research.json"));
-  } catch {
-    return new Map();
-  }
-  return setAsideParents(research, tree);
-}
-
-async function loadTree(projectPath: string): Promise<SimplifiedGedcomX> {
-  let raw: string;
-  try {
-    raw = await getProjectStore().readText(projectPath, TREE_FILE);
-  } catch {
-    throw new Error(
-      `${TREE_FILE} not found at ${projectPath}. Run person_read first to populate the tree file.`,
-    );
-  }
-
-  let tree: SimplifiedGedcomX;
-  try {
-    tree = JSON.parse(raw) as SimplifiedGedcomX;
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    throw new Error(`Failed to parse ${TREE_FILE}: ${detail}`);
-  }
-
-  if (!tree.persons || tree.persons.length === 0) {
-    throw new Error(`No persons found in ${TREE_FILE}.`);
-  }
-
-  return tree;
+/** The anchor in a read tree: the resolved id, else whatever `findAnchor` makes
+ *  of the id asked for. */
+function anchorIn(read: PersonWarningsRead, personId: string): SimplifiedPerson {
+  const persons = read.tree.persons ?? [];
+  const anchor = persons.find((p) => p.id === read.resolvedId) ?? findAnchor(persons, personId);
+  if (!anchor.id) throw new Error(`Person '${personId}' has no id field.`);
+  return anchor;
 }
 
 export const personWarningsToolSchema = {
   name: "person_warnings",
   description:
     "Check a person for impossible or unlikely genealogical data (e.g., death " +
-    "before birth, parent too young, event after death). Reads " +
-    "tree.gedcomx.json from the local project — no authentication required; " +
-    "may look up place coordinates online, and skips that check when the " +
-    "lookup fails. personId is the anchor person; warnings are evaluated " +
-    "over that person and their one-hop relatives.",
+    "before birth, parent too young, event after death). Reads the person and " +
+    "their family from the FamilySearch Family Tree; requires authentication — " +
+    "call the login tool first if not logged in. May look up place " +
+    "coordinates online, and skips that check when the lookup fails. personId " +
+    "is the anchor person; warnings are evaluated over that person and their " +
+    "one-hop relatives.",
   inputSchema: {
     type: "object" as const,
     properties: {
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the directory containing tree.gedcomx.json.",
-      },
       personId: {
         type: ["string", "array"],
         items: { type: "string" },
         description:
-          "The anchor person to check: a tree person id (e.g. I1), or a FamilySearch id (e.g. KWCJ-RN4) that a tree person's ark links to. Warnings are evaluated over this person and their one-hop relatives. A list of up to 50 ids checks each in one call and answers `results`, one entry per id: its warnings (a warning an earlier id already reported is counted in `alreadyReported`, not repeated), `birthplaceCheck`, or an `error` for an id not in the tree.",
+          "The anchor person to check: a FamilySearch person id (e.g. KWCJ-RN4). Warnings are evaluated over this person and their one-hop relatives. A list of up to 50 ids checks each in one call and answers `results`, one entry per id: its warnings (a warning an earlier id already reported is counted in `alreadyReported`, not repeated), `birthplaceCheck`, or an `error` for an id that could not be read.",
       },
     },
-    required: ["personId", "projectPath"],
+    required: ["personId"],
   },
 } as const;
 
@@ -5363,6 +5334,9 @@ export interface PersonWarningsOptions {
   placeCoords?: PlaceCoordsResolver;
   /** Cap on the whole lookup step; past it the check is skipped. */
   lookupBudgetMs?: number;
+  /** How the person and family are read. Default: FamilySearch, through
+   *  person_read's code. A function parameter, so no model can reach it. */
+  readPerson?: (personId: string, principal: Principal) => Promise<PersonWarningsRead>;
 }
 
 export const PLACE_LOOKUP_BUDGET_MS = 30_000;
@@ -5520,42 +5494,25 @@ export function problemKey(w: PersonWarning): string {
 
 export async function personWarningsTool(
   input: PersonWarningsInput,
+  principal: Principal,
   opts: PersonWarningsOptions = {},
 ): Promise<PersonWarningsResult> {
   if (!input?.personId || (typeof input.personId !== "string" && !Array.isArray(input.personId))) {
     throw new Error("personId is required");
   }
   const { ids, isList } = personIdsOf(input.personId);
+  const read = opts.readPerson ?? readFromFamilySearch;
 
-  if (!input.projectPath || typeof input.projectPath !== "string") {
-    throw new Error("projectPath is required");
-  }
+  if (isList) return listWarnings(ids, principal, read, opts);
 
-  // The one tool outside the readProjectJson seam that still owes the
-  // no-project answer: it reads the tree directly, and `loadAnchor` below would
-  // hand a user who simply is not in a research project a raw path error.
-  // A folder holding research.json but no tree classifies as "project" and
-  // falls through to loadAnchor's own message, which is the better one (it says
-  // to run person_read first).
-  switch (await classifyProjectPath(input.projectPath)) {
-    case "no_project":
-      throw new Error(NO_PROJECT_REFUSAL);
-    case "missing_dir":
-      throw new Error(missingProjectDirMessage(input.projectPath));
-  }
-
-  if (isList) return listWarnings(input.projectPath, ids, opts);
-
-  const { tree, anchor } = await loadAnchor(input.projectPath, ids[0]);
-  if (!anchor.id) {
-    throw new Error(`Person '${input.personId}' has no id field.`);
-  }
+  const fetched = await read(ids[0], principal);
+  const anchor = anchorIn(fetched, ids[0]);
+  const tree = fetched.tree;
 
   // Single-anchor / final mode: target === candidate === merged, isFinal=true
   // (warnings.java:118 getWarnings(mob, mob, mob, true)). The merge-only bucket
   // and the marriage-guarded checks self-suppress in this configuration.
-  const skip = await loadSetAsideParents(input.projectPath, tree);
-  const mob = new Mob(tree, anchor.id, { setAsideParentIds: skip.get(anchor.id) });
+  const mob = new Mob(tree, anchor.id!);
   const warnings = calculateWarnings(mob, mob, mob, /* isFinalWarnings */ true);
 
   const pairs = birthResidencePairs(mob);
@@ -5583,18 +5540,17 @@ export async function personWarningsTool(
  * reported is counted, not repeated; and the single-id call is untouched.
  */
 async function listWarnings(
-  projectPath: string,
   ids: string[],
+  principal: Principal,
+  read: (personId: string, principal: Principal) => Promise<PersonWarningsRead>,
   opts: PersonWarningsOptions,
 ): Promise<PersonWarningsResult> {
-  const tree = await loadTree(projectPath);
-  const skip = await loadSetAsideParents(projectPath, tree);
   const anchors: Array<{ personId: string; mob?: Mob; warnings?: PersonWarning[]; pairs?: BirthResidencePair[]; error?: string }> = [];
   for (const personId of ids) {
     try {
-      const anchor = findAnchor(tree.persons ?? [], personId);
-      if (!anchor.id) throw new Error(`Person '${personId}' has no id field.`);
-      const mob = new Mob(tree, anchor.id, { setAsideParentIds: skip.get(anchor.id) });
+      const fetched = await read(personId, principal);
+      const anchor = anchorIn(fetched, personId);
+      const mob = new Mob(fetched.tree, anchor.id!);
       anchors.push({
         personId,
         mob,

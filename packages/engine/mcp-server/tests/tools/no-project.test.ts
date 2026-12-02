@@ -47,7 +47,6 @@ import { sidecarRead } from "../../src/tools/sidecar-read.js";
 import { imageTranscribeMcpTool } from "../../src/tools/image-transcribe-mcp.js";
 import { mergeTreePersons } from "../../src/tools/merge-tree-persons.js";
 import { mergeWarnings } from "../../src/tools/merge-warnings.js";
-import { personWarningsTool } from "../../src/tools/person-warnings.js";
 import { sourceScreenTool } from "../../src/tools/source-screen.js";
 import { censusChildrenGapTool } from "../../src/tools/census-children-gap.js";
 import { buildExternalSearchUrlTool } from "../../src/tools/build-external-search-url.js";
@@ -56,10 +55,9 @@ import { NO_PROJECT_MESSAGE_CONTEXT, NO_PROJECT_REFUSAL } from "../../src/utils/
 
 /** Tools that signal the two loud path states by THROWING rather than
  *  returning `{ ok: false, errors }` — the dispatch arm's catch turns the throw
- *  into `isError`. `person_warnings` classifies the directory itself;
- *  `sidecar_read` reads no project document, so it has no `readProjectJson`
+ *  into `isError`. `sidecar_read` reads no project document, so it has no `readProjectJson`
  *  error to flatten into a result and mirrors the thrown messages instead. */
-const THROWERS = new Set(["person_warnings", "sidecar_read", "validate_research_schema"]);
+const THROWERS = new Set(["sidecar_read", "validate_research_schema"]);
 
 const minimalResearch = {
   project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
@@ -165,10 +163,6 @@ const CALLS: Array<{ tool: string; call: (projectPath: any) => Promise<any> }> =
   {
     tool: "merge_warnings",
     call: (projectPath) => mergeWarnings({ projectPath, merges: [["I1", "I2"]] } as any),
-  },
-  {
-    tool: "person_warnings",
-    call: (projectPath) => personWarningsTool({ projectPath, personId: "I1" } as any),
   },
   {
     tool: "source_screen",
@@ -347,6 +341,8 @@ const PROJECT_MODULES = new Set([
  * Tools that transitively reach a project module but are deliberately NOT in
  * CALLS.  Each entry explains why it is exempt:
  *
+ * - `person_warnings`: reads FamilySearch with no project (#4961), through
+ *   person_read's `readPerson`, whose memory leg keeps a project for project_create.
  * - `image_transcribe`: its MCP entry passes no project on (#4961); the read it
  *   wraps keeps project legs for in-process callers until #4960 removes them.
  * - `person_read`: stages the read when inside a project; the read works
@@ -373,6 +369,7 @@ const PROJECT_MODULES = new Set([
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "image_transcribe",
+  "person_warnings",
   "person_read",
   "record_read",
   "external_links_search",
@@ -524,7 +521,7 @@ describe("CALLS roster derivation (issue #2480)", () => {
   it.each([
     "record_search", "record_read", "person_read", "fulltext_search", "image_transcribe",
     "image_read", "same_person", "person_quality", "tree_gaps", "volume_bisect",
-    "census_children_gap", "build_external_search_url",
+    "census_children_gap", "build_external_search_url", "person_warnings",
   ])("%s declares no projectPath of its own", (tool) => {
     const schema = allToolSchemas.find((s) => (s as any).name === tool) as any;
     expect(schema).toBeDefined();

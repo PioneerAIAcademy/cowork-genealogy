@@ -79,23 +79,6 @@ def _seed_project(tmp_path):
     )
 
 
-def test_person_warnings_runs_live_when_no_fixture_declared(tmp_path):
-    """The bug this closes: `person_warnings` was fixture-backed only, and no
-    person-evidence test declares a `person-warnings-*` fixture, so every call
-    in every committed person-evidence run log since August reported the tool
-    missing. The skill launched; the impossibility check never ran. It computes
-    every tag from the workspace tree and holds zero `getValidToken` calls, so
-    a live handler is both possible and more faithful than a canned answer.
-    """
-    _seed_project(tmp_path)
-    server, call_log, tools_by_name = create_mock_server(
-        [], FIXTURES_DIR, workspace=tmp_path
-    )
-    assert "person_warnings" in tools_by_name
-    body = _extract_response_dict(_invoke(tools_by_name, "person_warnings", {"personId": "I1"}))
-    assert "warningCount" in body, f"expected a real computation, got {body}"
-
-
 def test_a_declared_fixture_beats_the_live_handler(tmp_path):
     """`person_warnings` is in both LIVE_TOOLS and the fixture corpus, as
     `project_list` is. The check-warnings suite drives it from fixtures tuned to specific
@@ -1427,7 +1410,7 @@ def test_person_warnings_runs_with_place_lookups_disabled(tmp_path, monkeypatch)
     # pinning what it was written to pin.
     tool_scripts = [x for x in scripts if "rejectUnknownArgs" not in x]
     assert len(tool_scripts) == 1
-    assert "personWarningsTool(input, { placeCoords: async () => null })" in tool_scripts[0]
+    assert "personWarningsTool(input, LOCAL, { placeCoords: async () => null })" in tool_scripts[0]
 
 
 @pytest.mark.skipif(

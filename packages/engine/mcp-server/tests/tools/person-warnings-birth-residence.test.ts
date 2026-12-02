@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { mkdtemp, writeFile, rm } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
+import { LOCAL } from "../../src/auth/principal.js";
 import { personWarningsTool, PLACE_LOOKUP_BUDGET_MS } from "../../src/tools/person-warnings.js";
 import { lookupWithin, type PlaceCoordsResolver } from "../../src/utils/place-coords.js";
 
@@ -53,13 +54,17 @@ describe("hasBirthFarFromParentsResidence", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  // The person and family arrive through the tool's read seam (#4961), not a file.
+  let current: object = { persons: [] };
+  const readTree = async (personId: string) => ({ tree: current as never, resolvedId: personId });
+
   async function run(t: object, places: Record<string, number>, budgetMs?: number) {
-    await writeFile(join(dir, "research.json"), JSON.stringify({ project: { id: "rp_001" } }), "utf-8");
-    await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(t), "utf-8");
+    current = t;
     const { resolver, calls } = resolverFor(places);
     const r = await personWarningsTool(
-      { projectPath: dir, personId: "I1" },
-      { placeCoords: resolver, ...(budgetMs !== undefined ? { lookupBudgetMs: budgetMs } : {}) },
+      { personId: "I1" },
+      LOCAL,
+      { placeCoords: resolver, readPerson: readTree, ...(budgetMs !== undefined ? { lookupBudgetMs: budgetMs } : {}) },
     );
     if (!("warnings" in r)) throw new Error("expected warnings");
     return { warning: r.warnings.find((w) => w.issueType === TAG), calls, all: r.warnings };
@@ -96,7 +101,7 @@ describe("hasBirthFarFromParentsResidence", () => {
     expect(tags[tags.length - 1]).toBe("nonStandardPlace");
 
     const { resolver } = resolverFor({ [far]: 30 });
-    const list = await personWarningsTool({ projectPath: dir, personId: ["I1", "I2"] }, { placeCoords: resolver });
+    const list = await personWarningsTool({ personId: ["I1", "I2"] }, LOCAL, { placeCoords: resolver, readPerson: readTree });
     if (!("results" in list)) throw new Error("expected a list result");
     const listed = (list.results[0].warnings ?? []).map((w) => w.issueType);
     expect(listed).toContain(TAG);
@@ -165,15 +170,11 @@ describe("hasBirthFarFromParentsResidence", () => {
   });
 
   it("skips the check when the resolver throws", async () => {
-    await writeFile(join(dir, "research.json"), "{}", "utf-8");
-    await writeFile(
-      join(dir, "tree.gedcomx.json"),
-      JSON.stringify(tree([fact("F1", "Birth", "1840", BIRTHPLACE)], [fact("F2", "Residence", "1845", far)])),
-      "utf-8",
-    );
+    current = tree([fact("F1", "Birth", "1840", BIRTHPLACE)], [fact("F2", "Residence", "1845", far)]);
     const r = await personWarningsTool(
-      { projectPath: dir, personId: "I1" },
-      { placeCoords: async () => { throw new Error("Places API down"); } },
+      { personId: "I1" },
+      LOCAL,
+      { placeCoords: async () => { throw new Error("Places API down"); }, readPerson: readTree },
     );
     expect("warnings" in r && r.warnings.some((w) => w.issueType === TAG)).toBe(false);
   });
@@ -184,12 +185,12 @@ describe("hasBirthFarFromParentsResidence", () => {
       [fact("F1", "Birth", "1840", BIRTHPLACE), fact("F4", "Death", "2040", null)],
       [fact("F2", "Residence", "1845", far)],
     );
-    await writeFile(join(dir, "research.json"), "{}", "utf-8");
-    await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(t), "utf-8");
+    current = t;
     const started = Date.now();
     const r = await personWarningsTool(
-      { projectPath: dir, personId: "I1" },
-      { placeCoords: () => new Promise(() => {}), lookupBudgetMs: 20 },
+      { personId: "I1" },
+      LOCAL,
+      { placeCoords: () => new Promise(() => {}), lookupBudgetMs: 20, readPerson: readTree },
     );
     expect(Date.now() - started).toBeLessThan(5_000);
     if (!("warnings" in r)) throw new Error("expected warnings");
@@ -208,13 +209,8 @@ describe("hasBirthFarFromParentsResidence", () => {
   });
 
   it("runs with the default resolver when nothing needs a lookup (no network)", async () => {
-    await writeFile(join(dir, "research.json"), "{}", "utf-8");
-    await writeFile(
-      join(dir, "tree.gedcomx.json"),
-      JSON.stringify(tree([fact("F1", "Birth", "1840", BIRTHPLACE)], [])),
-      "utf-8",
-    );
-    const r = await personWarningsTool({ projectPath: dir, personId: "I1" });
+    current = tree([fact("F1", "Birth", "1840", BIRTHPLACE)], []);
+    const r = await personWarningsTool({ personId: "I1" }, LOCAL, { readPerson: readTree });
     expect("warnings" in r && r.warnings.some((w) => w.issueType === TAG)).toBe(false);
   });
   it("starts no lookup and records no result once the budget has run out", async () => {
