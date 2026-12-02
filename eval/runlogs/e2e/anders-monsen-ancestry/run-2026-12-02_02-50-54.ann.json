@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "partial",
+    "f2": "partial"
+  },
+  "notes": {
+    "f1": "Couple linked, but no marriage date, place or source.",
+    "f2": "Source found but not cited."
+  },
+  "annotator": "benter-070",
+  "findings_hash": "bbedf735a335074de029068986ec084ff7cf9b5d997effee5c728690fec8618a",
+  "blind_bundle_digest": "98218ebd28639abc73f5a773c868c890367650d37c154c970511ce2eb6679740"
+}

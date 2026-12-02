@@ -1,0 +1,10 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "proof_quality_score": 3,
+  "annotator": "benter-070",
+  "findings_hash": "891d6dd349271629136ccedcd1825ca9c6cb8f41d7dd2e016a6791e240e5d948",
+  "blind_bundle_digest": "d84e9e304ace8de0e0f3b884267bb77c73165e0c54c1ada250fea622b2637d32"
+}
