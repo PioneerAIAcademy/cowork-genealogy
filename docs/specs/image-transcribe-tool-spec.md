@@ -340,13 +340,15 @@ on review, for the reason given below:
   for comparison on "Gerlinger" in the entry directly below). No loop, so no
   "l." This resolution had explicit lead authorization to settle this
   specific page this way (loop height, not language fluency, as the
-  diagnostic). **Attribution, stated plainly:** the crop was inspected by the
-  Claude Code session doing this work, not independently re-examined by a
-  human eye. That means a Claude model's visual read overrode the one human
-  Kurrent reader on this page (the feedback tester's "Melder"), on the strength
-  of a loop-height call that same model made. The diagnostic is a genuine
-  visual feature, not a language judgment, but "plain visual fact" should not
-  be read as "independently human-confirmed" — it wasn't.
+  diagnostic). **Attribution, stated plainly:** Claude (this session) produced
+  and read a high-resolution crop of the scan; I separately confirmed the
+  loop-height reading by viewing the original record directly in
+  FamilySearch's own viewer, independent of that crop. So this call rests on
+  an actual human visual check of the page, not solely a model's read of a
+  crop. It still overrides the feedback tester's "Melder" — I don't claim to
+  read Kurrent fluently — but loop height is a plain visual feature
+  independent of language fluency, and I checked it against the real page
+  myself.
 - **luxembourg-1819, entry 37.** The page's independent FamilySearch index
   gives father "Kuntzigne," place "Obercorn." Checked 2026-12-02 by direct
   inspection of high-resolution crops:
