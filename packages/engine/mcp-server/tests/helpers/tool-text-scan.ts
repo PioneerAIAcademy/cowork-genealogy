@@ -40,13 +40,17 @@ export const PLAIN_WORD_SKILL_NAMES = ["research"] as const;
 export const AGENT_NAMES: readonly string[] = [...HYPHENATED_AGENT_NAMES, ...PLAIN_WORD_AGENT_NAMES];
 export const SKILL_NAMES: readonly string[] = [...HYPHENATED_SKILL_NAMES, ...PLAIN_WORD_SKILL_NAMES];
 
-/** The 22 tools the lite server drops (`source_screen` stays). Their names are banned in any text a kept tool shows. */
+/**
+ * The 23 tools the lite server drops (`source_screen` stays). Their names are banned in any text a kept tool shows.
+ * `project_exists` reached main after #4960's list was written: it answers whether a folder holds a project, for
+ * init-project alone, which goes with the plugin.
+ */
 export const DROPPED_TOOLS = [
   "project_create", "project_list", "project_context", "research_append", "research_log_append",
   "research_query", "extraction_append", "evaluation_append", "materialize_facts", "timeline_build",
   "tree_edit", "tree_correct", "tree_forget", "tree_query", "merge_tree_persons", "merge_warnings",
   "validate_research_schema", "sidecar_read", "locality_survey", "rank_search_matches",
-  "show_project", "read_project_view",
+  "show_project", "read_project_view", "project_exists",
 ] as const;
 
 export type Rule = "agent" | "skill" | "vocabulary" | "dropped-tool" | "plugin-marker";
