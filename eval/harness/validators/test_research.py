@@ -1983,7 +1983,8 @@ def test_plan_turn_runs_locality_guide_then_research_plan(skills_invoked, builti
     )
 
 
-_RELAYS_BOTH_TAG = "relays-both-plan-summaries"
+_RELAYS_EACH_PREFIX = "relays-each:"
+_RELAY_OFFERS_PREFIX = "relay-offers:"
 
 
 def _stub_summary(test: dict, callee: str) -> str:
@@ -1993,22 +1994,28 @@ def _stub_summary(test: dict, callee: str) -> str:
     return ""
 
 
-def test_plan_turn_relays_both_summaries(test, text_response):
-    """Tag-gated (``relays-both-plan-summaries``). The reply carries locality-guide's
-    summary and research-plan's, each verbatim after its final ``---``, and ends on
-    "Continue with `running the searches`?" (#4791)."""
+def test_reply_relays_each_summary(test, text_response):
+    """Tag-gated (``relays-each:<agent>``, one tag per agent). The reply carries each
+    tagged agent's summary verbatim after its final ``---``: a plan turn's
+    locality-guide and research-plan (#4791), or a search batch's agents, whose links
+    and named next step a condensed relay drops (#4660). With a
+    ``relay-offers:<step group>`` tag the reply also ends on that step's "Continue
+    with …?" line."""
     from harness.skill_runner import load_step_boundary
 
-    if _RELAYS_BOTH_TAG not in test.get("tags", []):
-        pytest.skip(f"not a {_RELAYS_BOTH_TAG} test")
+    callees = _data_tag_values(test, _RELAYS_EACH_PREFIX)
+    if not callees:
+        pytest.skip("not a relays-each test")
     norm = lambda t: re.sub(r"\s+", " ", (t or "").replace("*", "").replace("`", "")).strip().casefold()
     reply = norm(text_response)
-    for callee in ("locality-guide", "research-plan"):
+    for callee in callees:
         summary = _stub_summary(test, callee)
         assert summary, f"the test stubs no {callee} summary after a final ---"
         assert norm(summary) in reply, f"the reply does not relay {callee}'s summary verbatim"
-    offered = load_step_boundary().offered_step(text_response)
-    assert offered == "search", f"the reply must end on \"Continue with `running the searches`?\"; it offers {offered!r}"
+    step = _one_tag_value(test, _RELAY_OFFERS_PREFIX)
+    if step:
+        offered = load_step_boundary().offered_step(text_response)
+        assert offered == step, f"the reply must end on the \"Continue with …?\" line for {step!r}; it offers {offered!r}"
 
 
 _RELAYS_ONLY_PREFIX = "relays-only:"

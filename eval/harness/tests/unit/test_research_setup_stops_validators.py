@@ -20,7 +20,7 @@ from test_research import (  # noqa: E402
     test_broad_verify_audits_and_removes_nothing as broad_verify,
     test_job_setup_stops_after_init_project as setup_stop,
     test_no_project_from_a_name_search as no_name_search,
-    test_plan_turn_relays_both_summaries as relays_both,
+    test_reply_relays_each_summary as relays_both,
     test_plan_turn_runs_locality_guide_then_research_plan as plan_turn,
     test_question_selection_carries_the_researcher_reply as reply_carries,
     test_reply_adds_nothing_after_the_relay as relays_only,
@@ -180,11 +180,11 @@ def test_plan_turn_passes_and_fails():
             _spawn("locality-guide"), _spawn("research-plan"), _spawn("search-records")])
 
 
-# ── relays-both-plan-summaries ──────────────────────────────────────────────
+# ── relays-each ─────────────────────────────────────────────────────────────
 
 RELAY = {
     "skill": "research",
-    "tags": ["relays-both-plan-summaries"],
+    "tags": ["relays-each:locality-guide", "relays-each:research-plan", "relay-offers:search"],
     "execution": {"stub_skills": [
         {"skill": "locality-guide", "response": "caller lines\n---\nBastogne's civil records start in 1796."},
         {"skill": "research-plan", "response": "caller lines\n---\nThe plan searches the 1821 birth register first."},
@@ -200,8 +200,59 @@ def test_relays_both_passes_and_fails():
         relays_both(test=RELAY, text_response=BOTH.replace("birth register first", "register"))
     with pytest.raises(AssertionError, match="locality-guide's summary"):
         relays_both(test=RELAY, text_response=BOTH.replace("start in 1796", "are good"))
-    with pytest.raises(AssertionError, match="running the searches"):
+    with pytest.raises(AssertionError, match="it offers"):
         relays_both(test=RELAY, text_response=BOTH.replace("running the searches", "linking the records"))
+
+
+SITE_URL = "https://www.myheritage.com/research/collection-20822?qname=Josiah+Barnes&qbirth=1818"
+BATCH = {
+    "skill": "research",
+    "tags": ["relays-each:search-external-sites", "relays-each:search-full-text"],
+    "execution": {"stub_skills": [
+        {"skill": "search-external-sites", "response": (
+            "log_001 written.\n---\nOpen this MyHeritage search and save the results page:\n\n"
+            f"- 1855 census, Josiah Barnes: {SITE_URL}")},
+        {"skill": "search-full-text", "response": (
+            "log_002 written.\n---\nNo deed names Josiah Barnes. The next step is search-images.")},
+    ]},
+}
+BATCH_REPLY = (
+    "Open this MyHeritage search and save the results page:\n\n"
+    f"- 1855 census, **Josiah Barnes**: {SITE_URL}\n\n"
+    "No deed names Josiah Barnes. The next step is `search-images`.\n\n"
+    "Continue with `running the searches`?"
+)
+
+
+def test_relays_each_passes_on_a_batch_relayed_in_full():
+    # Ends on a real step's line, which no relay-offers: tag asks about.
+    relays_both(test=BATCH, text_response=BATCH_REPLY)
+    # One tagged agent is graded on its own, not skipped.
+    try:
+        relays_both(test={**BATCH, "tags": ["relays-each:search-full-text"]},
+                    text_response=BATCH_REPLY.replace(f": {SITE_URL}", ""))
+    except pytest.skip.Exception:
+        pytest.fail("a single relays-each: tag must be graded, not skipped")
+    # Either order, and no closing line is required without a relay-offers: tag.
+    first, second = BATCH_REPLY.split("\n\nNo deed", 1)
+    relays_both(test=BATCH, text_response="No deed" + second.split("\n\nContinue")[0] + "\n\n" + first)
+
+
+def test_relays_each_fails_on_a_condensed_or_altered_relay():
+    with pytest.raises(AssertionError, match="search-full-text's summary"):
+        relays_both(test=BATCH, text_response=BATCH_REPLY.replace(" The next step is `search-images`.", ""))
+    with pytest.raises(AssertionError, match="search-external-sites's summary"):
+        relays_both(test=BATCH, text_response=BATCH_REPLY.replace("&qbirth", "&amp;qbirth"))
+    with pytest.raises(AssertionError, match="search-external-sites's summary"):
+        relays_both(test=BATCH, text_response=BATCH_REPLY.replace(f": {SITE_URL}", " (link above)"))
+    with pytest.raises(AssertionError, match="no search-full-text summary"):
+        relays_both(test={**BATCH, "execution": {"stub_skills": BATCH["execution"]["stub_skills"][:1]}},
+                    text_response=BATCH_REPLY)
+
+
+def test_relays_each_skips_without_the_tag():
+    with pytest.raises(pytest.skip.Exception):
+        relays_both(test={**BATCH, "tags": ["relays-only:search-full-text"]}, text_response=BATCH_REPLY)
 
 
 # ── no-name-search ──────────────────────────────────────────────────────────
