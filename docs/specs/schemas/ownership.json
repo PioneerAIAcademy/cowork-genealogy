@@ -247,8 +247,7 @@
         {
           "agent": "agent:search-external-sites",
           "tools": [
-            "research_log_append",
-            "build_external_search_url"
+            "research_log_append"
           ]
         },
         {
@@ -316,18 +315,11 @@
           "tools": [
             "research_log_append"
           ]
-        },
-        {
-          "agent": "agent:where-else-to-search",
-          "tools": [
-            "build_external_search_url"
-          ]
         }
       ],
       "writerTools": [
         "research_log_append",
-        "extraction_append",
-        "build_external_search_url"
+        "extraction_append"
       ],
       "enforceableAt": [
         "unit",

@@ -1784,25 +1784,13 @@ PROJECT_WRITER_TOOLS = {
     "tree_forget",
     "project_create",
 }
-# Writers only when called with a projectPath: `build_external_search_url`
-# appends its in-flight hand-off log entry then, and writes nothing otherwise.
-# Counted only when it carried one, so a pure URL build cannot vouch for a
-# hand edit made in the same run.
-CONDITIONAL_PROJECT_WRITER_TOOLS = {"build_external_search_url"}
+# Tools that wrote a project document only on some calls. None does since #4961:
+# build_external_search_url, record_search and image_transcribe stopped writing.
+CONDITIONAL_PROJECT_WRITER_TOOLS: set[str] = set()
 
 #: Of the conditional writers, the ones whose write is decided by the RESPONSE,
 #: not the args, with the response keys that prove the write happened.
-#:
-#: `build_external_search_url` writes its in-flight entry unless the call carries
-#: `awaitingCapture: false`, and returns the entry's `logId` only when it wrote.
-#:
-#: `logId` only: a refusal means the entry was NOT written, so it
-#: legitimizes no project-file change. The key survives into the
-#: committed run log (`orchestrator._MOCK_ENRICHED_KEYS`), so this reads the same
-#: post hoc as it does live.
-RESPONSE_KEYED_PROJECT_WRITERS = {
-    "build_external_search_url": ("logId",),
-}
+RESPONSE_KEYED_PROJECT_WRITERS: dict[str, tuple[str, ...]] = {}
 
 
 def _is_project_writer_call(call: dict) -> bool:

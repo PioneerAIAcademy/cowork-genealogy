@@ -322,51 +322,6 @@ describe("a project file that is present but unparseable", () => {
   });
 });
 
-// Not a CALLS row: every CALLS row answers no_project with `ok: false`, and the
-// builder answers it with `ok: true` — the URL still serves a standalone search
-// outside a project; only the hand-off log entry is skipped (spec §6).
-describe("build_external_search_url with projectPath", () => {
-  const call = (projectPath: any) =>
-    buildExternalSearchUrlTool({ site: "findagrave", attributes: { surname: "Flynn" }, projectPath });
-
-  it("an empty directory is refused by the log write, with the refusal", async () => {
-    const r = await buildExternalSearchUrlTool({
-      site: "findagrave",
-      attributes: { surname: "Flynn" },
-      baseUrl: "https://www.findagrave.com/memorial/search",
-      projectPath: dir,
-    });
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors.join(" ")).toContain(NO_PROJECT_REFUSAL);
-  });
-
-  it("a directory that does not exist stays loud", async () => {
-    const r = await call(join(dir, "no-such-folder"));
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors.join(" ")).toMatch(/projectPath does not exist/);
-  });
-
-  it("half a project stays loud", async () => {
-    await writeTree();
-    // A site baseUrl skips the place gate (issue #4410), so the log write's own
-    // error is what comes back.
-    const r = await buildExternalSearchUrlTool({
-      site: "findagrave",
-      attributes: { surname: "Flynn" },
-      baseUrl: "https://www.findagrave.com/memorial/search",
-      projectPath: dir,
-    });
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors.join(" ")).toMatch(/research\.json not found in projectPath/);
-    // A site-wide build counts half a project as a project, and the gate refuses it.
-    const siteWide = await call(dir);
-    expect(!siteWide.ok && siteWide.reason).toBe("place_not_fetched");
-  });
-});
-
 // ── derivation: CALLS is complete ───────────────────────────────────────────
 //
 // Issue #2480 item 3 — the CALLS roster above was hand-maintained, so a new
@@ -394,9 +349,6 @@ const PROJECT_MODULES = new Set([
  *
  * - `image_transcribe`: its MCP entry passes no project on (#4961); the read it
  *   wraps keeps project legs for in-process callers until #4960 removes them.
- * - `build_external_search_url`: returns `ok: true` with a note, not
- *   `noProjectResult()` — the URL is still useful without a project; tested
- *   separately above.
  * - `person_read`: stages the read when inside a project; the read works
  *   without one.
  * - `record_read`: stages the read when inside a project; the read works
@@ -421,7 +373,6 @@ const PROJECT_MODULES = new Set([
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "image_transcribe",
-  "build_external_search_url",
   "person_read",
   "record_read",
   "external_links_search",
@@ -573,7 +524,7 @@ describe("CALLS roster derivation (issue #2480)", () => {
   it.each([
     "record_search", "record_read", "person_read", "fulltext_search", "image_transcribe",
     "image_read", "same_person", "person_quality", "tree_gaps", "volume_bisect",
-    "census_children_gap",
+    "census_children_gap", "build_external_search_url",
   ])("%s declares no projectPath of its own", (tool) => {
     const schema = allToolSchemas.find((s) => (s as any).name === tool) as any;
     expect(schema).toBeDefined();
@@ -582,7 +533,7 @@ describe("CALLS roster derivation (issue #2480)", () => {
   });
 
   // #4961: these hold no project state, so no import may reach one.
-  it.each(["record_search", "fulltext_search", "same_person", "person_quality", "census_children_gap"])("%s reaches no project module", (tool) => {
+  it.each(["record_search", "fulltext_search", "same_person", "person_quality", "census_children_gap", "build_external_search_url"])("%s reaches no project module", (tool) => {
     const file = toolFileMap.get(tool)!;
     expect(file).toBeDefined();
     expect(reachesProjectModule(file)).toBe(false);

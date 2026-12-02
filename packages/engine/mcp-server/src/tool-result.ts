@@ -36,8 +36,8 @@ export type McpToolResult = {
  * `census_children_gap`, `research_query`, `project_context`, `sidecar_read`,
  * `source_screen`): each returns
  * `errors[]` and no payload, and each one's own spec calls the case a failure.
- * `build_external_search_url` qualifies on the same grounds and also writes —
- * its in-flight log entry, when given a `projectPath`.
+ * `build_external_search_url` qualifies on the same grounds; it writes nothing
+ * since #4961, hence also in `NOT_A_DOCUMENT_WRITER`.
  * `external_links_search` is listed too: it writes `external-collections.json`
  * (neither project document, hence also in `NOT_A_DOCUMENT_WRITER`) and reports
  * failure by throwing, so today membership only routes its arm through
@@ -104,6 +104,7 @@ export const NOT_A_DOCUMENT_WRITER = [
   "source_screen",
   "record_search",
   "image_transcribe",
+  "build_external_search_url",
 ] as const satisfies readonly (typeof OK_FALSE_IS_FAILURE)[number][];
 
 /**

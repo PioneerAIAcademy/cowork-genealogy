@@ -13,7 +13,6 @@ import { getProjectStore, setProjectStore, type ProjectStore } from "../../src/s
 import { seedProject } from "../helpers/seed-project.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
 import { extractionAppend } from "../../src/tools/extraction-append.js";
-import { censusChildrenGapTool } from "../../src/tools/census-children-gap.js";
 import { treeForget } from "../../src/tools/tree-forget.js";
 import { researchQuery } from "../../src/tools/research-query.js";
 import { mergeTreePersons } from "../../src/tools/merge-tree-persons.js";
@@ -60,15 +59,6 @@ function asConnectorSees(result: unknown): { isError: boolean; body: any } {
 
 const tools: Array<[string, (p: string) => Promise<unknown>]> = [
   ["extraction_append", (p) => extractionAppend({ projectPath: p, recordIds: ["MXYZ-123"] } as never, LOCAL)],
-  [
-    "census_children_gap",
-    (p) =>
-      censusChildrenGapTool({
-        projectPath: p,
-        motherId: "I1",
-        censuses: [{ year: 1900, recordId: "MXYZ-123", childrenBorn: 3, childrenLiving: 2 }],
-      } as never),
-  ],
   ["tree_forget", (p) => treeForget({ projectPath: p, forget: [{ selector: "birth-of", personId: "I1" }], dryRun: true } as never)],
   ["research_query", (p) => researchQuery({ projectPath: p, section: "log" } as never)],
   ["merge_tree_persons", (p) => mergeTreePersons({ projectPath: p, survivorId: "I1", duplicateId: "I2" } as never)],
