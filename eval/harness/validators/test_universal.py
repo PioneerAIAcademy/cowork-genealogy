@@ -2180,9 +2180,11 @@ def test_hand_back_names_its_owner(tool_calls, text_response, test, agent_return
     tool call and an agent; genealogist ruling 2026-09-30, option B), so the
     reply must carry a `Hand-back:` line without a name to look for.
 
-    The 'project-context-guard' tag admits one call: a `project_context` that
+    The 'project-context-guard' tag admits one call: a `project_exists` that
     opens the run, which is how init-project learns a project already exists
-    (it writes nothing). Any second call, or any other tool, still fails.
+    (it writes nothing; #4848 moved the guard off `project_context`, whose
+    status Haiku described instead of handing back). Any second call, or any
+    other tool, `project_context` included, still fails.
 
     The 'reads-before-hand-back' tag admits the read-only project tools
     (`project_context`, `tree_query`, `research_query`) in any number: an agent
@@ -2199,7 +2201,7 @@ def test_hand_back_names_its_owner(tool_calls, text_response, test, agent_return
     if (
         "project-context-guard" in test.get("tags", [])
         and calls
-        and _bare_tool_name(calls[0].get("tool") or "") == "project_context"
+        and _bare_tool_name(calls[0].get("tool") or "") == "project_exists"
     ):
         calls = calls[1:]
     if "reads-before-hand-back" in test.get("tags", []):

@@ -24,6 +24,7 @@ import type {
   StagedRecordReadElement,
 } from "../types/record-read.js";
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
+import { markRecordReadInProject } from "../utils/in-project.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { RoutineAnswer } from "../tool-result.js";
 
@@ -77,6 +78,7 @@ export const recordReadSchema = {
     "(`staged.resultsRef`) for research_log_append and extraction_append; no " +
     "read returns it uncompacted. Pass the answer as merge_warnings' " +
     "`candidateGedcomx` as it is. " +
+    "A record with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of extracting it again. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -133,7 +135,9 @@ export async function recordReadMcpTool(
   input: RecordReadInput,
   principal: Principal,
 ): Promise<CompactRecordReadAnswer | RecordReadResult> {
-  return compactRecordReadAnswer(await recordReadTool(input, principal), input.recordId);
+  // Issue #4815: marked after staging, so no sidecar carries it.
+  const marked = await markRecordReadInProject(input.projectPath, await recordReadTool(input, principal), input.recordId);
+  return compactRecordReadAnswer(marked, input.recordId);
 }
 
 

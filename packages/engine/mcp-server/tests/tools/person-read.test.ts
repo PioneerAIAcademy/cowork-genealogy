@@ -19,6 +19,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 });
 
 import { START_PROJECT_RULE } from "../../src/utils/project-io.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { personReadTool, readPerson, trimPersonReadForModel } from "../../src/tools/person-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import type { GedcomXSourceReference } from "../../src/types/gedcomx.js";
@@ -711,6 +712,18 @@ describe("personReadTool", () => {
     await expect(personReadTool({ personId: "X" }, LOCAL)).rejects.toThrow(
       /has been deleted/,
     );
+  });
+
+  // #4865: a person FamilySearch does not hold is an answer; a 403 (also Imperva's
+  // block) and a 5xx are faults.
+  it("raises 404 and 410 as RoutineAnswer, and 403 and 401 as plain errors (#4865)", async () => {
+    for (const [status, routine] of [[404, true], [410, true], [403, false], [401, false]] as const) {
+      mockFetch.mockReset();
+      mockFetch.mockResolvedValue({ ok: false, status, statusText: "x", json: () => Promise.resolve({}), headers: new Headers() });
+      const err = await personReadTool({ personId: "X" }, LOCAL).catch((e: unknown) => e);
+      expect(err, String(status)).toBeInstanceOf(Error);
+      expect(err instanceof RoutineAnswer, String(status)).toBe(routine);
+    }
   });
 
   // 22. Throws on 403 restricted

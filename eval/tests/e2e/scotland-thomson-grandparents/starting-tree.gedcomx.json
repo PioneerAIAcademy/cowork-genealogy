@@ -1,14 +1,14 @@
 {
   "persons": [
     {
-      "id": "PID-TODO",
+      "id": "I1",
       "gender": "Male",
       "living": false,
       "names": [
         {
           "given": "George",
           "surname": "Thomson",
-          "id": "PID-TODO-name-1"
+          "id": "I1-name-1"
         }
       ],
       "facts": [
@@ -220,18 +220,18 @@
       "id": "rel-2",
       "type": "ParentChild",
       "parent": "p-john-thomson",
-      "child": "PID-TODO"
+      "child": "I1"
     },
     {
       "id": "rel-3",
       "type": "ParentChild",
       "parent": "p-margaret-simpson",
-      "child": "PID-TODO"
+      "child": "I1"
     },
     {
       "id": "rel-4",
       "type": "Couple",
-      "person1": "PID-TODO",
+      "person1": "I1",
       "person2": "p-jessie-thomson",
       "facts": [
         {

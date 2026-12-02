@@ -1,14 +1,14 @@
 {
   "persons": [
     {
-      "id": "PID-TODO",
+      "id": "I1",
       "gender": "Male",
       "living": false,
       "names": [
         {
           "given": "Victor",
           "surname": "Spénard",
-          "id": "PID-TODO-name-1"
+          "id": "I1-name-1"
         }
       ],
       "facts": []
@@ -61,7 +61,7 @@
     {
       "id": "rel-victor-orise",
       "type": "Couple",
-      "person1": "PID-TODO",
+      "person1": "I1",
       "person2": "p-spouse-orise",
       "facts": [
         {
@@ -77,7 +77,7 @@
     {
       "id": "rel-victor-henri",
       "type": "ParentChild",
-      "parent": "PID-TODO",
+      "parent": "I1",
       "child": "p-child-henri"
     },
     {

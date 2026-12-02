@@ -472,8 +472,8 @@ Mirrors `person_read`'s status handling (shared host contract).
 | API returns 301 (person merged) | Follow the `Location` header to the new ID and re-fetch, capped at **1** redirect. Missing `Location` or a second redirect → throw a `"redirect loop"` / `"missing Location"` error. |
 | API returns 401 | Throw: `"FamilySearch rejected the access token (401). The session may have expired or been revoked — call the login tool to re-authenticate."` In hosted mode (`isHostedMode`), the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`) instead, since `login` cannot open a sign-in page there (`rejectedTokenMessage`). |
 | API returns 403 | Throw: `"Person ${personId} is restricted and cannot be viewed."` |
-| API returns 404 | Throw: `"Person ${personId} not found in the FamilySearch Family Tree."` |
-| API returns 410 (deleted) | Throw: `"Person ${personId} has been deleted from the FamilySearch Family Tree."` |
+| API returns 404 | Throw: `"Person ${personId} not found in the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
+| API returns 410 (deleted) | Throw: `"Person ${personId} has been deleted from the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
 | API returns 400 | Read body JSON, extract `errors[0].message`, throw: `"FamilySearch ancestry request rejected: ${detail}."` Fall back to a generic message if unparseable. |
 | API returns 429 | Throw: `"FamilySearch rate limit reached. Wait a moment and try again."` |
 | API returns other non-OK status | Throw: `"FamilySearch ancestry API error: ${status}."` |

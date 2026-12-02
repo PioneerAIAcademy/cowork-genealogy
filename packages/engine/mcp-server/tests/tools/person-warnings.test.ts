@@ -6170,3 +6170,358 @@ describe("set-aside parents are not counted (Decision 26)", () => {
     expect(tags(new Mob(threeParents, "I1", { setAsideParentIds: ["I2"] }))).not.toContain("tooManyParents3");
   });
 });
+
+// ────────────────────────────────────────────────────────────────────
+// Issue #4937: a christening that follows a person's dated Birth is not read
+// as the birth wherever a check takes a child's (or a compared person's)
+// LATEST birth. Decided per person: with no dated Birth the christening still
+// stands in for it. The earliest side keeps Java's read.
+// ────────────────────────────────────────────────────────────────────
+
+describe("a late christening is not read as the birth on the latest side (#4937)", () => {
+  type Fact = NonNullable<SimplifiedPerson["facts"]>[number];
+  type Kid = { id: string; given: string; gender?: "Male" | "Female"; facts: Fact[] };
+
+  const dated = (id: string, type: string, date: string): Fact => ({ id, type, date, standard_date: date });
+  const issueTypes = (mob: Mob) => finalWarnings(mob).map((w) => w.issueType);
+  const warning = (mob: Mob, tag: string) => finalWarnings(mob).find((w) => w.issueType === tag);
+
+  function family(
+    parent: { gender: "Male" | "Female"; facts?: Fact[] },
+    kids: Kid[],
+  ): Mob {
+    const tree: SimplifiedGedcomX = {
+      persons: [
+        { id: "P", gender: parent.gender, names: [{ id: "NP", given: "Parent", surname: "Hoyt" }], facts: parent.facts ?? [] },
+        ...kids.map((k) => ({
+          id: k.id,
+          gender: k.gender ?? "Male",
+          names: [{ id: `N${k.id}`, given: k.given, surname: "Hoyt" }],
+          facts: k.facts,
+        })),
+      ],
+      relationships: kids.map((k, i) => ({ id: `R${i + 1}`, type: "ParentChild", parent: "P", child: k.id })),
+    };
+    return new Mob(tree, "P");
+  }
+
+  // The tester's family (alpha feedback #4878): a child born 1806, and Timothy,
+  // born 4 March 1818 and baptised 6 June 1850.
+  const lucy: Kid = { id: "C1", given: "Lucy", gender: "Female", facts: [dated("F23", "Birth", "22 Aug 1806")] };
+  const timothy: Kid = {
+    id: "C2",
+    given: "Timothy",
+    facts: [dated("F138", "Birth", "4 Mar 1818"), dated("F141", "Baptism", "6 Jun 1850")],
+  };
+  const timothyBaptismOnly: Kid = { id: "C2", given: "Timothy", facts: [dated("F141", "Baptism", "6 Jun 1850")] };
+  const timothyUndatedBirth: Kid = {
+    id: "C2",
+    given: "Timothy",
+    facts: [{ id: "F138", type: "Birth" }, dated("F141", "Baptism", "6 Jun 1850")],
+  };
+
+  it("raises no childBirthRange40 on the tester's family: 1806 to the 1818 Birth is 12 years", () => {
+    const mob = family({ gender: "Male" }, [lucy, timothy]);
+    expect(childBirthLikeRange(mob, 40)).toBe(false);
+    expect(issueTypes(mob)).not.toContain("childBirthRange40");
+  });
+
+  it("still reads the baptism of a child with no Birth, and cites it", () => {
+    const mob = family({ gender: "Male" }, [lucy, timothyBaptismOnly]);
+    expect(childBirthLikeRange(mob, 40)).toBe(true);
+    expect(warning(mob, "childBirthRange40")?.facts?.map((f) => f.id)).toEqual(
+      expect.arrayContaining(["F23", "F141"]),
+    );
+  });
+
+  it("still reads the baptism of a child whose Birth has no date", () => {
+    const mob = family({ gender: "Male" }, [lucy, timothyUndatedBirth]);
+    expect(childBirthLikeRange(mob, 40)).toBe(true);
+    expect(issueTypes(mob)).toContain("childBirthRange40");
+  });
+
+  it("raises no latestChildBirthToBirth75 for a father born 1775; the baptism-only child still does", () => {
+    const father = { gender: "Male" as const, facts: [dated("FP", "Birth", "1775")] };
+    expect(issueTypes(family(father, [lucy, timothy]))).not.toContain("latestChildBirthToBirth75");
+    expect(issueTypes(family(father, [lucy, timothyBaptismOnly]))).toContain("latestChildBirthToBirth75");
+  });
+
+  it("raises no latestChildBirthToBirth80 for a father born 1765; the baptism-only child still does", () => {
+    const father = { gender: "Male" as const, facts: [dated("FP", "Birth", "1765")] };
+    expect(latestChildBirthToBirth(family(father, [lucy, timothy]), 80)).toBe(false);
+    expect(issueTypes(family(father, [lucy, timothy]))).not.toContain("latestChildBirthToBirth80");
+    expect(issueTypes(family(father, [lucy, timothyBaptismOnly]))).toContain("latestChildBirthToBirth80");
+  });
+
+  it("raises no latestChildBirthToBirthFemale45 for a mother born 1785; the baptism-only child still does", () => {
+    const mother = { gender: "Female" as const, facts: [dated("FP", "Birth", "1785")] };
+    expect(issueTypes(family(mother, [lucy, timothy]))).not.toContain("latestChildBirthToBirthFemale45");
+    expect(issueTypes(family(mother, [lucy, timothyBaptismOnly]))).toContain("latestChildBirthToBirthFemale45");
+  });
+
+  it("raises no latestChildBirthToMarriage35 for a marriage in 1810; the baptism-only child still does", () => {
+    // On the parent's own facts: the predicate reads the anchor's facts, not
+    // the Couple edge.
+    const parent = { gender: "Female" as const, facts: [dated("FM", "Marriage", "1810")] };
+    expect(latestChildBirthToMarriage(family(parent, [lucy, timothy]), 35)).toBe(false);
+    expect(issueTypes(family(parent, [lucy, timothy]))).not.toContain("latestChildBirthToMarriage35");
+    expect(issueTypes(family(parent, [lucy, timothyBaptismOnly]))).toContain("latestChildBirthToMarriage35");
+  });
+
+  it("names and cites the child that tripped childBirthRange40, not a sibling baptised later", () => {
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "Lucy", gender: "Female", facts: [dated("F1", "Birth", "1800")] },
+      { id: "C2", given: "Timothy", facts: [dated("F2", "Birth", "1818"), dated("F3", "Baptism", "1850")] },
+      { id: "C3", given: "Rachel", gender: "Female", facts: [dated("F4", "Birth", "1841")] },
+    ]);
+    const ids = warning(mob, "childBirthRange40")?.facts?.map((f) => f.id) ?? [];
+    expect(ids).toEqual(expect.arrayContaining(["F1", "F4"]));
+    expect(ids).not.toContain("F3");
+  });
+
+  it("names the child that tripped latestChildBirthToBirthFemale45, not a sibling baptised later", () => {
+    const mother = { gender: "Female" as const, facts: [dated("FP", "Birth", "1800")] };
+    const w = warning(
+      family(mother, [
+        { id: "C1", given: "Lucy", gender: "Female", facts: [dated("F1", "Birth", "1822")] },
+        { id: "C2", given: "Timothy", facts: [dated("F2", "Birth", "1825"), dated("F3", "Baptism", "1850")] },
+        { id: "C3", given: "Rachel", gender: "Female", facts: [dated("F4", "Birth", "1846")] },
+      ]),
+      "latestChildBirthToBirthFemale45",
+    );
+    expect(w?.relatedPersonId).toBe("C3");
+  });
+
+  it("skips a child born before the marriage and baptised after it, in childMarriageToMarriage15", () => {
+    // Born ten years before the parent's 1810 marriage, so from a prior union:
+    // the 1812 baptism does not bring the child back in.
+    const parent = { gender: "Male" as const, facts: [dated("FM", "Marriage", "1810")] };
+    const born1800: Kid = {
+      id: "C1",
+      given: "Lucy",
+      gender: "Female",
+      facts: [dated("F1", "Birth", "1800"), dated("F2", "Baptism", "1812"), dated("F3", "Marriage", "1820")],
+    };
+    const baptismOnly: Kid = {
+      id: "C1",
+      given: "Lucy",
+      gender: "Female",
+      facts: [dated("F2", "Baptism", "1812"), dated("F3", "Marriage", "1820")],
+    };
+    expect(childMarriageToMarriage(family(parent, [born1800]), 15)).toBe(false);
+    expect(issueTypes(family(parent, [born1800]))).not.toContain("childMarriageToMarriage15");
+    expect(childMarriageToMarriage(family(parent, [baptismOnly]), 15)).toBe(true);
+  });
+
+  it("keeps the earliest side: a christening dated before its child's Birth still opens the span", () => {
+    // 1816 to 1869 is 53 years. Read without the christening, the earliest
+    // birth would be the sibling's 1840 and the span 29.
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "Patrick", facts: [dated("F1", "Christening", "10 May 1816"), dated("F2", "Birth", "1 May 1869")] },
+      { id: "C2", given: "Bridget", gender: "Female", facts: [dated("F3", "Birth", "1840")] },
+    ]);
+    expect(childBirthLikeRange(mob, 40)).toBe(true);
+    expect(issueTypes(mob)).toContain("childBirthRange40");
+  });
+
+  it("raises no femaleRelativesLatestChildBirthToBirth45 on a child whose mother has the tester's family", () => {
+    function anchoredOnLucy(second: Kid): Mob {
+      const tree: SimplifiedGedcomX = {
+        persons: [
+          { id: "M", gender: "Female", names: [{ id: "NM", given: "Mother", surname: "Hoyt" }], facts: [dated("FM", "Birth", "1785")] },
+          { id: lucy.id, gender: "Female", names: [{ id: "NC1", given: "Lucy", surname: "Hoyt" }], facts: lucy.facts },
+          { id: second.id, gender: "Male", names: [{ id: "NC2", given: second.given, surname: "Hoyt" }], facts: second.facts },
+        ],
+        relationships: [
+          { id: "R1", type: "ParentChild", parent: "M", child: lucy.id },
+          { id: "R2", type: "ParentChild", parent: "M", child: second.id },
+        ],
+      };
+      return new Mob(tree, lucy.id);
+    }
+    expect(issueTypes(anchoredOnLucy(timothy))).not.toContain("femaleRelativesLatestChildBirthToBirth45");
+    expect(issueTypes(anchoredOnLucy(timothyBaptismOnly))).toContain("femaleRelativesLatestChildBirthToBirth45");
+  });
+
+  it("does not call two children one person when the first one's baptism follows his Birth", () => {
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), dated("F2", "Baptism", "6 Jun 1850")] },
+      { id: "C2", given: "John Henry", facts: [dated("F3", "Birth", "1830")] },
+    ]);
+    expect(issueTypes(mob)).not.toContain("similarChildren");
+  });
+
+  it("still calls a child and a duplicate entered from his baptism alone one person", () => {
+    // The duplicate has only the 1850 christening. Set aside on one record and
+    // read on the other, the same baptism would make them look like two people.
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), dated("F2", "Christening", "6 Jun 1850")] },
+      { id: "C2", given: "John", facts: [dated("F3", "Christening", "6 Jun 1850")] },
+    ]);
+    expect(issueTypes(mob)).toContain("similarChildren");
+  });
+
+  it("keeps the baptism of a child whose Birth is open-ended, as its only latest bound", () => {
+    // Born after 1800 and baptised 1850: the birth may be as late as 1850.
+    const mob = family({ gender: "Male" }, [
+      lucy,
+      { id: "C2", given: "Timothy", facts: [dated("F138", "Birth", "Aft 1800"), dated("F141", "Baptism", "6 Jun 1850")] },
+    ]);
+    expect(childBirthLikeRange(mob, 40)).toBe(true);
+  });
+
+  it("gives two similarly named children the same verdict with or without the first one's late baptism", () => {
+    // John died 1880, so he was alive when John Henry was born in 1830
+    // (hasOverlappingDates) — once his birth is read as 1818, not 1850.
+    const similarTags = (johnFacts: Fact[]) =>
+      issueTypes(
+        family({ gender: "Male" }, [
+          { id: "C1", given: "John", facts: johnFacts },
+          { id: "C2", given: "John Henry", facts: [dated("F3", "Birth", "1830")] },
+        ]),
+      ).filter((t) => t.startsWith("similarChildren"));
+    const born = dated("F1", "Birth", "4 Mar 1818");
+    const died = dated("F4", "Death", "1880");
+    const withBaptism = similarTags([born, dated("F2", "Baptism", "6 Jun 1850"), died]);
+    expect(withBaptism).toEqual(similarTags([born, died]));
+    expect(withBaptism).toContain("similarChildrenConflictingDates");
+  });
+
+  it("reads two similarly named wives born 15 years apart as conflicting, though one was baptised as an adult", () => {
+    const tree: SimplifiedGedcomX = {
+      persons: [
+        { id: "H", gender: "Male", names: [{ id: "NH", given: "Ezra", surname: "Jones" }] },
+        {
+          id: "W1",
+          gender: "Female",
+          names: [{ id: "NW1", given: "Mary", surname: "Smith" }],
+          facts: [dated("F1", "Birth", "1800"), dated("F2", "Baptism", "1830")],
+        },
+        { id: "W2", gender: "Female", names: [{ id: "NW2", given: "Mary", surname: "Smith" }], facts: [dated("F3", "Birth", "1815")] },
+      ],
+      relationships: [
+        { id: "R1", type: "Couple", person1: "H", person2: "W1" },
+        { id: "R2", type: "Couple", person1: "H", person2: "W2" },
+      ],
+    };
+    const tags = issueTypes(new Mob(tree, "H"));
+    expect(tags).not.toContain("similarSpouses");
+    expect(tags).toContain("similarSpousesConflictingDates");
+  });
+
+  // ── what a latest-birth warning names and cites ──
+  // Every tag that reads a child's latest birth, in the mode it runs in. `self`
+  // anchors on the parent; `relative` anchors on the eldest child, so the parent
+  // reaches the warning through the relatives forms.
+  type Row = {
+    tag: string;
+    anchor: "self" | "relative";
+    merge?: boolean;
+    gender: "Male" | "Female";
+    cite: Fact[];
+    name: Fact[];
+    eldest: { cite: string; name: string };
+  };
+  const ROWS: Row[] = [
+    { tag: "childBirthRange40", anchor: "self", gender: "Male", cite: [], name: [], eldest: { cite: "1800", name: "1800" } },
+    { tag: "relativesChildBirthRange40", anchor: "relative", merge: true, gender: "Male", cite: [], name: [], eldest: { cite: "1800", name: "1800" } },
+    { tag: "latestChildBirthToBirth80", anchor: "self", gender: "Male", cite: [dated("FP", "Birth", "1765")], name: [dated("FP", "Birth", "1760")], eldest: { cite: "1800", name: "1800" } },
+    { tag: "relativesLatestChildBirthToBirth80", anchor: "relative", gender: "Male", cite: [dated("FP", "Birth", "1765")], name: [dated("FP", "Birth", "1760")], eldest: { cite: "1800", name: "1800" } },
+    { tag: "latestChildBirthToBirth75", anchor: "self", gender: "Male", cite: [dated("FP", "Birth", "1770")], name: [dated("FP", "Birth", "1765")], eldest: { cite: "1800", name: "1800" } },
+    { tag: "latestChildBirthToBirthFemale45", anchor: "self", gender: "Female", cite: [dated("FP", "Birth", "1800")], name: [dated("FP", "Birth", "1795")], eldest: { cite: "1820", name: "1815" } },
+    { tag: "femaleRelativesLatestChildBirthToBirth45", anchor: "relative", gender: "Female", cite: [dated("FP", "Birth", "1800")], name: [dated("FP", "Birth", "1795")], eldest: { cite: "1820", name: "1815" } },
+    { tag: "latestChildBirthToMarriage35", anchor: "self", gender: "Male", cite: [dated("FP", "Marriage", "1810")], name: [dated("FP", "Marriage", "1805")], eldest: { cite: "1812", name: "1807" } },
+    { tag: "relativesLatestChildBirthToMarriage35", anchor: "relative", gender: "Male", cite: [dated("FP", "Marriage", "1810")], name: [dated("FP", "Marriage", "1805")], eldest: { cite: "1812", name: "1807" } },
+  ];
+
+  function anchored(row: Row, parentFacts: Fact[], kids: Kid[]): Mob {
+    const tree: SimplifiedGedcomX = {
+      persons: [
+        { id: "P", gender: row.gender, names: [{ id: "NP", given: "Parent", surname: "Hoyt" }], facts: parentFacts },
+        ...kids.map((k) => ({ id: k.id, gender: k.gender ?? "Male", names: [{ id: `N${k.id}`, given: k.given, surname: "Hoyt" }], facts: k.facts })),
+      ],
+      relationships: kids.map((k, i) => ({ id: `R${i + 1}`, type: "ParentChild", parent: "P", child: k.id })),
+    };
+    return new Mob(tree, row.anchor === "self" ? "P" : "C1");
+  }
+
+  function tagged(row: Row, mob: Mob) {
+    const all = row.merge ? nonFinalWarnings(mob) : finalWarnings(mob);
+    return all.find((w) => w.issueType === row.tag);
+  }
+
+  it.each(ROWS)("$tag cites the latest child's Birth, not the baptism the check set aside", (row) => {
+    const w = tagged(row, anchored(row, row.cite, [
+      { id: "C1", given: "Lucy", gender: "Female", facts: [dated("FB1", "Birth", row.eldest.cite)] },
+      { id: "C2", given: "Timothy", facts: [dated("FB2", "Birth", "1845"), dated("FBAP", "Baptism", "1850")] },
+    ]));
+    expect(w, `${row.tag} did not fire`).toBeDefined();
+    const ids = (w!.facts ?? []).map((f) => f.id);
+    expect(ids).toContain("FB2");
+    expect(ids).not.toContain("FBAP");
+  });
+
+  it.each(ROWS)("$tag names the child that tripped it, not a sibling baptised later", (row) => {
+    const w = tagged(row, anchored(row, row.name, [
+      { id: "C1", given: "Lucy", gender: "Female", facts: [dated("FB1", "Birth", row.eldest.name)] },
+      { id: "C2", given: "Timothy", facts: [dated("FB2", "Birth", "1818"), dated("FBAP", "Baptism", "1850")] },
+      { id: "C3", given: "Rachel", gender: "Female", facts: [dated("FB3", "Birth", "1841")] },
+    ]));
+    expect(w, `${row.tag} did not fire`).toBeDefined();
+    const ids = (w!.facts ?? []).map((f) => f.id);
+    expect(ids).toContain("FB3");
+    expect(ids).not.toContain("FBAP");
+    expect(ids).not.toContain("FB2");
+    if (row.anchor === "self" && row.tag !== "childBirthRange40") expect(w!.relatedPersonId).toBe("C3");
+  });
+
+  it("childMarriageToMarriage15 names the child that tripped it, not one its check skipped", () => {
+    // Anna was born before the 1810 marriage and baptised after it, so the check
+    // leaves her out; Bert, married 14 years after the parent, trips it.
+    const kids: Kid[] = [
+      { id: "C1", given: "Anna", gender: "Female", facts: [dated("A1", "Birth", "1800"), dated("A2", "Baptism", "1812"), dated("A3", "Marriage", "1820")] },
+      { id: "C2", given: "Bert", facts: [dated("B1", "Birth", "1812"), dated("B3", "Marriage", "1824")] },
+    ];
+    const parent = { gender: "Male" as const, facts: [dated("FM", "Marriage", "1810")] };
+    const w = warning(family(parent, kids), "childMarriageToMarriage15");
+    expect(w?.relatedPersonId).toBe("C2");
+    const ids = (w?.facts ?? []).map((f) => f.id);
+    expect(ids).toContain("B3");
+    expect(ids).not.toContain("A3");
+  });
+
+  it("childMarriageToMarriage15 still names the earlier-married of two children that trip it", () => {
+    const kids: Kid[] = [
+      { id: "C1", given: "Anna", gender: "Female", facts: [dated("A1", "Birth", "1811"), dated("A3", "Marriage", "1823")] },
+      { id: "C2", given: "Bert", facts: [dated("B1", "Birth", "1812"), dated("B3", "Marriage", "1821")] },
+    ];
+    const parent = { gender: "Male" as const, facts: [dated("FM", "Marriage", "1810")] };
+    expect(warning(family(parent, kids), "childMarriageToMarriage15")?.relatedPersonId).toBe("C2");
+  });
+
+  it.each([
+    ["a Birth of 1850", [dated("F3", "Birth", "1850")]],
+    ["a Birth of Abt 1850", [dated("F3", "Birth", "Abt 1850")]],
+    ["a Birth of 1850 and the same christening", [dated("F3", "Birth", "1850"), dated("F4", "Christening", "6 Jun 1850")]],
+  ])("still calls a duplicate built from the elder John's baptism one person, with %s", (_label, dupFacts) => {
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), dated("F2", "Baptism", "6 Jun 1850")] },
+      { id: "C2", given: "John", facts: dupFacts as Fact[] },
+    ]);
+    expect(issueTypes(mob)).toContain("similarChildren");
+  });
+
+  it.each([
+    ["Bef 1850", [dated("F2", "Baptism", "Bef 1850")], [dated("F3", "Birth", "1830")]],
+    ["Aft 1825", [dated("F2", "Baptism", "Aft 1825")], [dated("F3", "Birth", "1830")]],
+    ["a brother with a second, open-ended Birth", [dated("F2", "Baptism", "6 Jun 1850")], [dated("F3", "Birth", "1830"), dated("F4", "Birth", "Bef 1855")]],
+  ])("does not call two brothers one person when a date is open-ended: %s", (_label, elderExtra, youngerFacts) => {
+    // An open-ended date meets every date on its open side, so it cannot show
+    // that one record was copied from the other.
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), ...(elderExtra as Fact[])] },
+      { id: "C2", given: "John Henry", facts: youngerFacts as Fact[] },
+    ]);
+    expect(issueTypes(mob)).not.toContain("similarChildren");
+  });
+});
