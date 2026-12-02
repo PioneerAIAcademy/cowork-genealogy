@@ -211,7 +211,13 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 17995 -> 18009: that sentence now points at research_query (`sourceId`), which
   // returns a source's assertions, instead of project_context, which returns only
   // their count (+14 chars; 2970 tool-level + 15039 params, measured independently).
-  ["record_search", 18009],
+  // 18009 -> 14981: #4961 removes the tool's own `projectPath`, `subjectId`,
+  // `planItemId` and `note` parameters and the `inProject` sentence, and `count`
+  // no longer describes a subject-coupled default, and `recordType` no longer
+  // calls its extra types a plan item's (2810 tool-level + 12171 params,
+  // measured independently). The `projectPath` that `tool-schemas.ts` injects is
+  // still counted until #4960 deletes that injection.
+  ["record_search", 14981],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

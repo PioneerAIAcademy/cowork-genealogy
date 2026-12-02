@@ -69,12 +69,8 @@ export const OK_FALSE_IS_FAILURE = [
   "census_children_gap",
   "timeline_build",
   "build_external_search_url",
-  // Issue #4527: a search that finds NOTHING writes its own research-log entry
-  // through research_log_append's write path, so record_search is a document
-  // writer. It has no `ok: false` path of its own today — a refused log write
-  // keeps the search result and reports `nilLogRefused` — so routing it through
-  // `writerToolResult` changes nothing now and surfaces a failure correctly if
-  // it ever gains one. A search WITH results still stages and is agent-logged.
+  // Routed through `writerToolResult` so an `ok: false` would surface, though it
+  // has none; it writes no project document (#4961), hence also listed below.
   "record_search",
   // Issue #4721: every staged read in a project writes its own log entry
   // (`written_by: "image_transcribe"`), so the tool is a document writer. A
@@ -107,6 +103,7 @@ export const NOT_A_DOCUMENT_WRITER = [
   "sidecar_read",
   "external_links_search",
   "source_screen",
+  "record_search",
 ] as const satisfies readonly (typeof OK_FALSE_IS_FAILURE)[number][];
 
 /**

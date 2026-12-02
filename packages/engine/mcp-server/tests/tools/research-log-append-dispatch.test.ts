@@ -71,38 +71,4 @@ describe("through the server: the browse-only check is bound (§8.7)", () => {
     expect(research.log).toHaveLength(0);
   });
 
-  it("record_search does not log its own nil pinned to a browse-only collection", async () => {
-    // The unpinned same-name retry is already logged, so only the browse-only
-    // rule can stop this write.
-    const research = JSON.parse(await readFile(join(dir, "research.json"), "utf-8"));
-    research.log.push({
-      id: "log_001",
-      plan_item_id: null,
-      performed: "2026-01-01T00:00:00.000Z",
-      tool: "record_search",
-      query: { surname: "Holliday", givenName: "Eliza" },
-      outcome: "negative",
-      results_examined: 0,
-      external_site: null,
-      results_ref: null,
-    });
-    await writeFile(join(dir, "research.json"), JSON.stringify(research, null, 2), "utf-8");
-    mockFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      json: async () => ({ results: 0, index: 0, entries: [] }),
-    });
-
-    const r = await callTool("record_search", {
-      surname: "Holliday",
-      givenName: "Eliza",
-      collectionId: "2036959",
-      projectPath: dir,
-    });
-    expect(r.text).toContain("nilLogRefused");
-    expect(r.text).toContain("browse-only");
-    const after = JSON.parse(await readFile(join(dir, "research.json"), "utf-8"));
-    expect(after.log).toHaveLength(1);
-  });
 });

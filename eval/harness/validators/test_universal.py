@@ -1797,7 +1797,7 @@ PROJECT_WRITER_TOOLS = {
 # test is the one this guard can actually make.
 # `image_transcribe` joins them at issue #4721: in a project it logs its own page
 # read, keyed on the response for the same reason as record_search.
-CONDITIONAL_PROJECT_WRITER_TOOLS = {"build_external_search_url", "record_search", "image_transcribe"}
+CONDITIONAL_PROJECT_WRITER_TOOLS = {"build_external_search_url", "image_transcribe"}
 
 #: Of the conditional writers, the ones whose write is decided by the RESPONSE,
 #: not the args, with the response keys that prove the write happened.
@@ -1818,7 +1818,6 @@ CONDITIONAL_PROJECT_WRITER_TOOLS = {"build_external_search_url", "record_search"
 #: committed run log (`orchestrator._MOCK_ENRICHED_KEYS`), so this reads the same
 #: post hoc as it does live.
 RESPONSE_KEYED_PROJECT_WRITERS = {
-    "record_search": ("logId",),
     "image_transcribe": ("logId",),
     "build_external_search_url": ("logId",),
 }

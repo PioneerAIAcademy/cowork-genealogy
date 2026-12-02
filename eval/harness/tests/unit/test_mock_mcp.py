@@ -314,122 +314,6 @@ def test_live_tool_advertises_build_schema():
     assert schema["properties"]["ops"]["type"] == "array"
 
 
-@pytest.mark.requires_engine_build
-def test_record_search_folds_in_ranked_when_subject_given(tmp_path):
-    """record_search ranks host-side when given a subjectId, so the mock must
-    compose the test's own rank fixture in — otherwise a skill that correctly
-    passes subjectId gets nothing to triage and grades badly for it.
-
-    Skips when the build is absent, like the two tests above: staging runs
-    through the COMPILED stager, so with no build `staged` is never set and
-    this fails for an environmental reason rather than a real one."""
-    server, call_log, tools_by_name = create_mock_server(
-        ["record-search-1850-census-flynn", "rank-search-matches-flynn-census"],
-        FIXTURES_DIR,
-        workspace=tmp_path,
-    )
-    result = _invoke(
-        tools_by_name,
-        "record_search",
-        {
-            "surname": "Flynn",
-            "givenName": "Patrick",
-            "projectPath": str(tmp_path),
-            "subjectId": "I1",
-        },
-    )
-    body = _extract_response_dict(result)
-    assert body.get("staged"), "staging must still happen"
-    assert "ranked" in body, "ranking should be folded into the search response"
-    assert body["ranked"]["subjectId"] == "I1"
-    # Under the #1212 ruling the rank fixture's rows are annotated onto
-    # `results` and `ranked` keeps metadata only — one row list, never two.
-    assert "matches" not in body["ranked"]
-    assert body["results"], "the annotated rows are where the matches now live"
-    assert any(r.get("matchScore") is not None for r in body["results"])
-
-
-@pytest.mark.requires_engine_build
-def test_record_search_annotates_results_and_reorders_them(tmp_path):
-    """#1212 ruling (2026-09-15): one row list, never two.
-
-    The mock must serve production's shape — rows annotated with the match score
-    and returned best first — because the skill's triage is graded on what it
-    sees. Serving un-annotated rows grades triage on data production would
-    really have sent."""
-    server, call_log, tools_by_name = create_mock_server(
-        ["record-search-1850-census-flynn", "rank-search-matches-flynn-census"],
-        FIXTURES_DIR,
-        workspace=tmp_path,
-    )
-    body = _extract_response_dict(
-        _invoke(
-            tools_by_name,
-            "record_search",
-            {
-                "surname": "Flynn",
-                "givenName": "Patrick",
-                "projectPath": str(tmp_path),
-                "subjectId": "I1",
-            },
-        )
-    )
-    rows = body["results"]
-    scored = [r for r in rows if r.get("matchScore") is not None]
-    assert scored, "the rank fixture's scores must reach the rows"
-    # Best first, and every scored row keeps its original search position so the
-    # re-ordering is auditable rather than lossy.
-    ranks = [r["matchRank"] for r in scored]
-    assert ranks == sorted(ranks), f"rows must be ordered by matchRank, got {ranks}"
-    assert all(r.get("searchRank") is not None for r in scored)
-    assert "matches" not in body["ranked"], "`ranked` carries metadata only"
-
-
-def test_record_search_never_drops_results(tmp_path):
-    """The drop conditional is gone with the ruling: rows always come back.
-
-    Previously three separate tests pinned the branches of a four-way
-    conditional deciding when `results` could be removed. There is no decision
-    now, so the property to hold is simply that it never disappears."""
-    server, call_log, tools_by_name = create_mock_server(
-        ["record-search-1850-census-flynn", "rank-search-matches-flynn-census"],
-        FIXTURES_DIR,
-        workspace=tmp_path,
-    )
-    for args in (
-        {"surname": "Flynn", "givenName": "Patrick", "projectPath": str(tmp_path), "subjectId": "I1"},
-        {"surname": "Flynn", "givenName": "Patrick", "projectPath": str(tmp_path)},
-    ):
-        body = _extract_response_dict(_invoke(tools_by_name, "record_search", args))
-        assert body.get("results"), f"results must survive for args={sorted(args)}"
-
-
-def test_record_search_keeps_inline_results_when_no_ranking_is_folded(tmp_path):
-    """No rank fixture -> no `ranked` -> `results` must survive untouched.
-
-    The complement of the test above, and the arm that fails if the drop is
-    ever made unconditional on a subject being named.
-    """
-    server, call_log, tools_by_name = create_mock_server(
-        ["record-search-1850-census-flynn"],
-        FIXTURES_DIR,
-        workspace=tmp_path,
-    )
-    result = _invoke(
-        tools_by_name,
-        "record_search",
-        {
-            "surname": "Flynn",
-            "givenName": "Patrick",
-            "projectPath": str(tmp_path),
-            "subjectId": "I1",
-        },
-    )
-    body = _extract_response_dict(result)
-    assert "ranked" not in body
-    assert body.get("results"), "with no ranking, the inline rows are all there is"
-
-
 def test_record_search_omits_ranked_without_subject(tmp_path):
     """No subjectId means no ranking — the same shape the real tool returns."""
     server, call_log, tools_by_name = create_mock_server(
@@ -483,23 +367,6 @@ def test_record_search_omits_ranking_skipped_without_a_project(tmp_path):
         {"surname": "Flynn", "givenName": "Patrick"},
     )
     assert "rankingSkipped" not in _extract_response_dict(result)
-
-
-def test_ranking_skipped_note_has_not_drifted_from_the_typescript_source():
-    """The mock's copy and the tool's must stay byte-identical.
-
-    They cannot share a definition — TypeScript on the host, Python in the
-    harness — and a stale copy is silent: the eval would grade the skill against
-    a nudge production no longer sends.
-    """
-    src = (
-        REPO_ROOT / "packages/engine/mcp-server/src/tools/record-search.ts"
-    ).read_text(encoding="utf-8")
-    decl = re.search(r"const RANKING_SKIPPED_NOTE =(.*?);\n", src, re.DOTALL)
-    assert decl, "RANKING_SKIPPED_NOTE is gone from record-search.ts"
-    ts_note = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', decl.group(1)))
-    assert ts_note, "parsed an empty note — the declaration's shape changed"
-    assert ts_note == RANKING_SKIPPED_NOTE
 
 
 def test_unlogged_search_notes_have_not_drifted_from_the_typescript_source():
@@ -3089,40 +2956,6 @@ def test_a_nil_record_search_actually_writes_its_log_entry(tmp_path):
     assert entry["query"] == {"surname": "Flynn", "givenName": "Patrick"}
 
 
-def test_the_nil_log_trims_its_note_exactly_as_production_does(tmp_path):
-    """`record-search.ts` writes `note.trim()`, and a blank note as null.
-
-    Passing it through raw made the harness and the engine write different
-    `notes` for the same call, so a validator or judge graded against a value
-    production never produces.
-    """
-    import json as _json
-
-    def _logged(case, note):
-        # A fresh workspace per call: the mock locks the project files down once
-        # its server is built, so the second case cannot reuse the first's dir.
-        ws = tmp_path / case
-        ws.mkdir()
-        (ws / "research.json").write_text(_json.dumps({"log": []}), encoding="utf-8")
-        (ws / "tree.gedcomx.json").write_text(
-            _json.dumps({"persons": [], "relationships": [], "sources": []}), encoding="utf-8"
-        )
-        _server, _calls, tools_by_name = create_mock_server(
-            ["record-search-patrick-flynn-no-results"], FIXTURES_DIR, workspace=ws
-        )
-        _invoke(
-            tools_by_name,
-            "record_search",
-            {"surname": "Flynn", "givenName": "Patrick", "projectPath": str(ws), "note": note},
-        )
-        after = _json.loads((ws / "research.json").read_text(encoding="utf-8"))
-        # A null note leaves the key off the entry, exactly as production does.
-        return after["log"][0].get("notes")
-
-    assert _logged("padded", " Checking the 1880 census ") == "Checking the 1880 census"
-    assert _logged("blank", "   ") is None
-
-
 def test_a_total_less_nil_fixture_writes_no_log_entry(tmp_path):
     """`_fixture_is_nil` treats a missing total as 0, which is looser than
     production, whose `totalMatches` is always a number from upstream.
@@ -3165,44 +2998,6 @@ def test_a_total_less_nil_fixture_writes_no_log_entry(tmp_path):
     assert len(_log_after({"results": [], "totalMatches": 0})) == 1
     # No total stated → production's gate cannot be known to hold → no write.
     assert _log_after({"results": []}) == []
-
-
-def test_a_projectless_plan_item_gets_production_s_note(tmp_path):
-    """The one key production adds on a call with no `projectPath` (issue #4527).
-
-    Every other enrichment sits behind the mock's `projectPath` gate, so this
-    branch is reached only when that gate is false — and a suite running a
-    projectless search would otherwise grade the agent on a response production
-    does not send. Both directions, because a note that fired unconditionally
-    would satisfy the positive half alone.
-    """
-    import json as _json
-
-    fixtures = tmp_path / "fixtures"
-    fixtures.mkdir()
-    (fixtures / "rs-projectless.json").write_text(
-        _json.dumps({
-            "tool": "record_search",
-            "description": "a search made with no project",
-            "args": {"surname": "Flynn"},
-            "response": {"results": [], "totalMatches": 0},
-        }),
-        encoding="utf-8",
-    )
-    _server, _calls, tools_by_name = create_mock_server(["rs-projectless"], fixtures)
-
-    def _body(args):
-        return _extract_response_dict(_invoke(tools_by_name, "record_search", args))
-
-    with_plan_item = _body({"surname": "Flynn", "planItemId": "pli_001"})
-    assert with_plan_item["planItemIdIgnored"] == PLAN_ITEM_WITHOUT_PROJECT_NOTE
-    # Production puts it before `results`, where a size bound cannot drop it.
-    keys = list(with_plan_item)
-    assert keys.index("planItemIdIgnored") < keys.index("results")
-
-    # No plan item, and an explicitly ad-hoc one, are not mistakes.
-    assert "planItemIdIgnored" not in _body({"surname": "Flynn"})
-    assert "planItemIdIgnored" not in _body({"surname": "Flynn", "planItemId": None})
 
 
 def test_a_nil_fulltext_search_still_asks_the_agent_to_log_it(tmp_path):
