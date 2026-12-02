@@ -317,8 +317,9 @@ guessed. This is **not** the guarantee the `typed / human` cell (book-to-tree's
 human-verified gold) carries — it is a disagreement-checked model reading,
 one step better than grading against a single Opus-4.8 pass, not independent
 ground truth. `dev/ocr-keys/README.md` carries the full caveat. Two concrete
-disagreements surfaced between this key and other human-sourced facts,
-unresolved as of this measurement:
+disagreements surfaced between this key and other human-sourced facts. The
+first is resolved; the second was briefly marked resolved and then reverted
+on review, for the reason given below:
 
 - ~~**neubronn-1849, entry 1.**~~ RESOLVED 2026-12-01: "Meeder," not "Melder."
   The reconciled key read the bride's mother's maiden name as "Meeder"; the
@@ -328,26 +329,31 @@ unresolved as of this measurement:
   stroke after "Mee" is a low, flat trailing flourish sitting at or below the
   baseline, not a tall ascending loop — Kurrent "l" needs that loop (visible
   for comparison on "Gerlinger" in the entry directly below). No loop, so no
-  "l."
-- ~~**luxembourg-1819, entry 37.**~~ RESOLVED 2026-12-02: father "Kuntziger,"
-  residence "Niederk[illegible]" (consistent with Niederkorn). The page's
-  independent FamilySearch index gives father "Kuntzigne," place "Obercorn."
-  Checked by direct inspection of high-resolution crops:
-  - **Place.** The word clearly starts "Niederk-", not "Ober-"; it is
-    genuinely cut by the binding gutter after that, so the full word is
-    still not 100% recoverable, but "Obercorn" is ruled out as what is
-    literally written. The film's own catalog metadata (fetched directly
-    from FamilySearch's group-service, not a name search) gives this film's
-    coverage place as "Obercorn, Differdange, Esch-sur-Alzette, Luxembourg"
-    — most likely the registration office's broader jurisdiction, not this
-    one declarant's specific village; both can be true at once.
-  - **Surname.** The stretch after "Kuntzi-" shows one rounded hump, not two
-    — ruling out an "n" there, which needs two separate arches, and so
-    ruling out "Kuntzigne." The final stroke is a single hooked loop, which
-    initially reads like a stray "o"; that loop is the standard Kurrent
-    word-final "-er" ligature (commonly written as one flourish rather than
-    as separate letters), not a literal "o." One hump into that ligature
-    gives "Kuntziger," matching the reconciled key and not the index.
+  "l." This resolution had explicit lead authorization to settle this
+  specific page this way, and the diagnostic (loop height) is a plain visual
+  fact, not a reading of the language.
+- **luxembourg-1819, entry 37.** The page's independent FamilySearch index
+  gives father "Kuntzigne," place "Obercorn." Checked 2026-12-02 by direct
+  inspection of high-resolution crops:
+  - **Place.** The residence mention clearly starts "Niederk-", not "Ober-";
+    it is genuinely cut by the binding gutter after that, so the key marks
+    it `Niederk[illegible]`. The birthplace mention a few lines later in the
+    same entry names the same place; the key previously wrote this one out
+    in full as "Niederkorn," which overclaimed — only the prefix was ever
+    independently confirmed, the same as the residence mention — so it now
+    reads `Niederk[illegible]` too. "Obercorn" is ruled out as the literal
+    text either way (the film's own catalog metadata gives "Obercorn" as the
+    register's broader jurisdiction, which doesn't have to match one
+    declarant's village).
+  - **Surname — reverted to `[illegible]` on review (2026-12-02).** A crop
+    showed one rounded hump after "Kuntzi-" and a final hooked loop that
+    could be the Kurrent word-final "-er" ligature, reading "Kuntziger."
+    That was committed as RESOLVED the same day, then reverted: unlike the
+    Meeder/Melder loop-height test above, nobody authorized overriding an
+    independent reading here, and recognizing a specific orthographic
+    ligature convention is not the kind of plain visual fact a non-reader
+    can assert over FamilySearch's own index. Kuntziger, Kuntzigen,
+    Kunziger and Kuntzigne are left as open candidates, matching the key.
 
 Measured 2026-12-01:
 `npx tsx dev/try-ocr-compare.ts --only german-kurrent,luxembourg-1819,neubronn-1849 --variants G_geminiFlash,G_geminiFlash_hint,O_opus5,P_qwen_prod`

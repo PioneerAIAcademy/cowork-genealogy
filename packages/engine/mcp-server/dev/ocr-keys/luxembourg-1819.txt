@@ -2,9 +2,9 @@ Pre-printed German civil birth-register form filled in by hand, four entries, no
 
 Left page, upper entry:
 N 37
-Im Jahre tausend achthundert neunzehn, den Neunzehnten des Monats July, um zehn Uhr des Morgens, ist vor uns adrianus Jacobus Blaise adjoint, Beamter des Civilstandes der Gemeinde von Differdingen, Kanton von Messancy, im Groß=Herzogthum Lützemburg, erschienen francois Kuntziger
+Im Jahre tausend achthundert neunzehn, den Neunzehnten des Monats July, um zehn Uhr des Morgens, ist vor uns adrianus Jacobus Blaise adjoint, Beamter des Civilstandes der Gemeinde von Differdingen, Kanton von Messancy, im Groß=Herzogthum Lützemburg, erschienen francois Kuntzi[illegible]
 alt dreyßig acht Jahre, [illegible] Wonhafft in Niederk[illegible]
-wohnhaft in dieser Gemeinde, welcher uns Vorgestellt hatt ein Kind Von Männlichem geschlecht, geboren zu Niederkorn gestern um Siebe[illegible] uhr des Abends, Von Ihm erscheinenden [illegible] und Seiner Ehef[illegible] Barbe andré gebohren ist
+wohnhaft in dieser Gemeinde, welcher uns Vorgestellt hatt ein Kind Von Männlichem geschlecht, geboren zu Niederk[illegible] gestern um Siebe[illegible] uhr des Abends, Von Ihm erscheinenden [illegible] und Seiner Ehef[illegible] Barbe andré gebohren ist
 und welchem er den Vornamen Jacobus:
 geben zu wollen erklärt hat.
 Welche Erklärung und Vorstellung in Gegenwart des antoine Sauvignier, alt Vierzig [illegible] Jahre, [illegible]
@@ -58,8 +58,9 @@ A J Blaise [paraph]
 ===END TRANSCRIPTION===
 
 Words proposed but not confirmed (marked [illegible] above; not part of the transcription):
+Entry 37, father's surname: Kuntziger / Kuntzigen / Kunziger / Kuntzigne (the independent FamilySearch index's reading). A high-resolution crop (2026-12-02) showed one hump after "Kuntzi-" and a final hooked loop that could be the Kurrent word-final "-er" ligature, consistent with "Kuntziger" — but neither reader reads Kurrent fluently enough to assert that convention over the index's "Kuntzigne," so this stays open rather than resolved.
 Entry 37, father's occupation: tagelöhner.
-Entry 37, three words lost in the gutter: Niederk…, Siebe…, Ehef…, Kon… are the visible letters.
+Entry 37, three words lost in the gutter: Niederk…, Siebe…, Ehef…, Kon… are the visible letters. The later "geboren zu Niederk…" (birthplace) names the same place as the residence mention here; only the "Niederk…" prefix is independently confirmed for either mention — the "-korn" ending (consistent with Niederkorn) is assumed, not read.
 Entry 37, Sauvignier's occupation: begins "Dou"; Douanier was considered.
 Entry 37, word before "Zeugen": beide / den.
 Entries 37, 38, 40, Carolus Schmit's age, first word: dreyßig / vierzig.
@@ -81,7 +82,6 @@ All four entries, Differdingen: also read "Diefferdingen".
 All four entries, erscheinenden/erschienenen: the order of e and i cannot be made out.
 All four entries, geboren/gebohren: the h is unclear each time.
 Entry 37, "N 37": the last digit is heavily inked, possibly over another digit.
-Entry 37, Kuntziger: middle letters are crossed by strokes from the line above; Kuntzigen and Kunziger were considered. Confirmed 2026-12-02 by direct high-resolution inspection: one hump after "Kuntzi-" (rules out the "n" in Kuntzigen), ending in the standard Kurrent word-final "-er" ligature (a single hooked loop, not a literal "o").
 Entry 37, acht (father's age and Schmit's age): one reader read "sechs".
 Entry 37, Wonhafft in: Wonhaft; zu.
 Entry 38, august: possibly "auguste".

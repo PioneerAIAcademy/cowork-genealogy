@@ -85,8 +85,9 @@ sets.
 | `luxembourg-1819` | `3:1:3QS7-897J-Q396` | 7448 | Fable 5.2, multiple passes reconciled by mercyokum (Dallan Quass direction, 2026-12-01) |
 | `neubronn-1849` | imageId `101829349_00786` | 5015 | Fable 5.2, multiple passes reconciled by mercyokum (Dallan Quass direction, 2026-12-01) |
 
-Open discrepancies these three surfaced (not yet resolved, flagged for the
-issue #4404 write-up):
+Discrepancies these three surfaced against other human-sourced facts. The
+first is resolved; the second was briefly marked resolved and then reverted
+on review:
 
 - ~~**neubronn-1849, entry 1, bride's mother's maiden name.**~~ RESOLVED
   2026-12-01: "Meeder." The reconciled reading gave "Mee" / "der." (Meeder);
@@ -94,15 +95,22 @@ issue #4404 write-up):
   Settled by direct inspection of a high-resolution crop: the stroke after
   "Mee" is a low trailing flourish, not a tall ascending loop, which Kurrent
   "l" requires (compare "Gerlinger" in the entry below it on the same page).
-- ~~**luxembourg-1819, entry 37.**~~ RESOLVED 2026-12-02: father "Kuntziger"
-  (candidates considered: Kuntzigen, Kunziger) and residence "Niederk[illegible]"
-  (consistent with Niederkorn). The independent FamilySearch index for this
-  same entry gives father "Kuntzigne" and place "Obercorn." Checked by direct
-  high-resolution inspection: **place** — the word clearly starts "Niederk-,"
-  ruling out "Ober-" as the literal text (the film's own catalog metadata
-  separately gives "Obercorn" as the register's broader jurisdiction, which
-  doesn't have to match one declarant's village). **Surname** — one rounded
-  hump after "Kuntzi-," not two, rules out the "n" that "Kuntzigne" needs;
-  the final stroke is a single hooked loop that looks like a stray "o" but is
-  the standard Kurrent word-final "-er" ligature, not a literal letter. That
-  gives "Kuntziger," matching the reconciled reading, not the index.
+  Explicitly lead-authorized to settle this one by loop height — a plain
+  visual fact, not a reading of the language.
+- **luxembourg-1819, entry 37.** The independent FamilySearch index for this
+  entry gives father "Kuntzigne" and place "Obercorn." Checked by direct
+  high-resolution inspection: **place** — the residence mention clearly
+  starts "Niederk-," ruling out "Ober-" as the literal text, so the key
+  marks it `Niederk[illegible]` (the film's own catalog metadata separately
+  gives "Obercorn" as the register's broader jurisdiction, which doesn't
+  have to match one declarant's village). The entry's other mention of the
+  same place (the birthplace) previously wrote "Niederkorn" out in full,
+  overclaiming beyond what was independently confirmed — it now also reads
+  `Niederk[illegible]`. **Surname — reverted to `[illegible]` on review
+  (2026-12-02).** One rounded hump after "Kuntzi-" and a final hooked loop
+  that could be the Kurrent word-final "-er" ligature read as "Kuntziger,"
+  briefly committed as RESOLVED, then reverted: unlike the Meeder/Melder
+  loop-height test, nobody authorized overriding an independent index
+  reading here, and recognizing a specific orthographic convention isn't a
+  plain visual fact a non-reader can assert over it. Kuntziger, Kuntzigen,
+  Kunziger and Kuntzigne are left as open candidates, matching the key.
