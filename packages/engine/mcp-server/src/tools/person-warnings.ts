@@ -2,8 +2,9 @@
 // See `docs/specs/person-warnings-tool-spec.md`.
 //
 // Runs deterministic data-quality checks from the point of view of a required
-// anchor person, reading tree.gedcomx.json from a project directory.
-// No network, no auth.
+// anchor person, read with their family from the FamilySearch Family Tree
+// through person_read's `readPerson` (#4961). Needs auth (a Principal) and the
+// network; the place lookups behind the birthplace check use the network too.
 
 import { findAnchor } from "../utils/tree-person.js";
 import type { Principal } from "../auth/principal.js";
@@ -70,6 +71,7 @@ import {
   divisionContradiction,
   placeSegments,
   standardPlaceToCoords,
+  mapWithConcurrency,
   type PlaceCoords,
 } from "../utils/place-resolver.js";
 import { birthThresholdMiles, lookupWithin, type PlaceCoordsResolver } from "../utils/place-coords.js";
@@ -5337,6 +5339,8 @@ export interface PersonWarningsOptions {
   /** How the person and family are read. Default: FamilySearch, through
    *  person_read's code. A function parameter, so no model can reach it. */
   readPerson?: (personId: string, principal: Principal) => Promise<PersonWarningsRead>;
+  /** The list form's read budget (LIST_READ_BUDGET_MS unless a test sets one). */
+  listReadBudgetMs?: number;
 }
 
 export const PLACE_LOOKUP_BUDGET_MS = 30_000;
@@ -5530,14 +5534,23 @@ export async function personWarningsTool(
 }
 
 
+/** Most FamilySearch reads a list call has in flight at once. */
+export const LIST_READ_CONCURRENCY = 5;
+/** One budget for all of a list call's reads, so the reads and the place lookups
+ *  after them (PLACE_LOOKUP_BUDGET_MS) stay inside the 60 s per-call cap. */
+export const LIST_READ_BUDGET_MS = 25_000;
+/** An id the list call's read budget ran out before. */
+export const LIST_READ_TIMED_OUT = "not read: the time limit for this call ran out before this person was read";
+
 /**
- * A list call: every anchor checked against one read of the tree, in request
- * order. The four protections a list needs (person-warnings-tool-spec.md, "List
- * form"): an id that cannot be resolved answers its own `error` and never sinks
- * the batch; every anchor's place lookups share ONE budget, so a long list cannot
- * run past the 60 s per-call cap, and an anchor whose check could not complete
- * says `not_checked` rather than going silent; a warning an earlier anchor already
- * reported is counted, not repeated; and the single-id call is untouched.
+ * A list call: every anchor read from FamilySearch and checked, in request
+ * order. The protections a list needs (person-warnings-tool-spec.md, "List
+ * form"): an id that cannot be read answers its own `error` and never sinks the
+ * batch; the reads run a few at a time inside ONE budget, and an id the budget
+ * ran out before answers its own `error`; every anchor's place lookups share ONE
+ * budget, and an anchor whose check could not complete says `not_checked` rather
+ * than going silent; a warning an earlier anchor already reported is counted, not
+ * repeated; and the single-id call is untouched.
  */
 async function listWarnings(
   ids: string[],
@@ -5545,22 +5558,31 @@ async function listWarnings(
   read: (personId: string, principal: Principal) => Promise<PersonWarningsRead>,
   opts: PersonWarningsOptions,
 ): Promise<PersonWarningsResult> {
-  const anchors: Array<{ personId: string; mob?: Mob; warnings?: PersonWarning[]; pairs?: BirthResidencePair[]; error?: string }> = [];
-  for (const personId of ids) {
+  type Anchor = { personId: string; mob?: Mob; warnings?: PersonWarning[]; pairs?: BirthResidencePair[]; error?: string };
+  const deadline = Date.now() + (opts.listReadBudgetMs ?? LIST_READ_BUDGET_MS);
+  const anchors: Anchor[] = await mapWithConcurrency(ids, LIST_READ_CONCURRENCY, async (personId): Promise<Anchor> => {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return { personId, error: LIST_READ_TIMED_OUT };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(LIST_READ_TIMED_OUT)), remaining);
+    });
     try {
-      const fetched = await read(personId, principal);
+      const fetched = await Promise.race([read(personId, principal), timedOut]);
       const anchor = anchorIn(fetched, personId);
       const mob = new Mob(fetched.tree, anchor.id!);
-      anchors.push({
+      return {
         personId,
         mob,
         warnings: calculateWarnings(mob, mob, mob, /* isFinalWarnings */ true),
         pairs: birthResidencePairs(mob),
-      });
+      };
     } catch (err) {
-      anchors.push({ personId, error: err instanceof Error ? err.message : String(err) });
+      return { personId, error: err instanceof Error ? err.message : String(err) };
+    } finally {
+      clearTimeout(timer);
     }
-  }
+  });
 
   const places = anchors.flatMap((a) => (a.pairs ?? []).flatMap((p) => [p.birth.place, p.residence.place]));
   const coords = places.length

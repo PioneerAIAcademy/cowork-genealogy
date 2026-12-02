@@ -106,8 +106,9 @@ list form never changes it.
 | `warningCount` | number | Distinct warnings across every entry — the sum of the entries' `warningCount` |
 | `results` | object[] | One entry per id, in request order |
 
-Each entry is either `{ personId, error }` — the id resolved to nothing, or to
-two persons (the same message the single-id call throws) — or:
+Each entry is either `{ personId, error }` — the id's FamilySearch read failed
+(the same message the single-id call throws), or the call's read budget ran out
+before it was read (`LIST_READ_TIMED_OUT`) — or:
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -116,6 +117,11 @@ two persons (the same message the single-id call throws) — or:
 | `warnings` | object[] | This anchor's warnings that no earlier entry already reported |
 | `alreadyReported` | number | This anchor's warnings left out because an earlier entry reported the same problem |
 | `birthplaceCheck` | `"checked"` \| `"not_checked"` \| `"not_applicable"` | The far-birthplace check (§ Birthplace far from the parents' residence): ran to an answer; could not, because a place did not resolve in the budget; or the anchor's circle had no birth/residence pair to check |
+
+**The reads.** Each id is its own FamilySearch read. They run
+`LIST_READ_CONCURRENCY` (5) at a time inside one `LIST_READ_BUDGET_MS` (25 s)
+budget, so the reads and the place-lookup budget after them stay inside the 60 s
+per-call cap; an id the budget runs out before answers its own `error`.
 
 Why a list needs more than a loop over the single call — these are the four
 protections, each pinned in `tests/tools/person-warnings-list.test.ts` and each

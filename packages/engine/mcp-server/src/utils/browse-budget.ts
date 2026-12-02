@@ -39,10 +39,9 @@
  * bound-ness, not on whether this call's `projectPath` argument happens to be
  * undefined: a worker call always binds a project (`http-server.ts` from
  * `X-Genealogy-Project-Id`), and a connector call that named a project normally
- * does too — but `imageTranscribeMcpTool` strips `projectPath` for a brand-new,
- * not-yet-created project while the door's store stays bound, so the
- * `projectPath` argument alone cannot tell "no project at all" apart from
- * "this project, before `project_create` ran". LOCAL and the file backend keep
+ * does too, and since #4961 no MCP tool passes `projectPath` on at all while the
+ * door's store may stay bound, so the `projectPath` argument alone cannot tell
+ * "no project at all" apart from "this project". LOCAL and the file backend keep
  * today's single shared bucket, because there is only ever one user in that
  * process. The refusal WORDING asks "is this principal a connector" on its own
  * terms (`checkImageBrowseCap`'s `connectorPrincipalId`), independent of
@@ -242,12 +241,10 @@ export async function checkImageBrowseCap(
   // Gate on the STORE'S bound-ness, not on whether this call's own
   // `projectPath` argument happens to be undefined: a connector call that
   // named a project is normally routed to a *bound* store by http-server.ts
-  // before this ever runs, but `imageTranscribeMcpTool` strips `projectPath`
-  // for a brand-new, not-yet-created project (`classifyProjectPath` ===
-  // "no_project") while the door's store stays bound to that project's real
-  // `projectId` — so `projectPath === undefined` alone would wrongly apply the
-  // connector suffix to an already project-scoped key and split one project's
-  // count into two depending on whether it had been `project_create`d yet.
+  // before this ever runs, but since #4961 no MCP tool passes `projectPath` on
+  // while the door's store may stay bound to that project's real `projectId` —
+  // so `projectPath === undefined` alone would wrongly apply the connector
+  // suffix to an already project-scoped key and split one project's count.
   const bound = getProjectStore().projectId !== undefined;
   // The caller's connector identity, independent of `bound`: used below for
   // the refusal WORDING even when the key-scoping suffix (`connectorUser`)

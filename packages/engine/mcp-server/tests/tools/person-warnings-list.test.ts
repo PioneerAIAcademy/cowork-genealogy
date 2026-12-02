@@ -7,6 +7,8 @@ import {
   personIdsOf,
   problemKey,
   MAX_PERSONS,
+  LIST_READ_CONCURRENCY,
+  LIST_READ_TIMED_OUT,
 } from "../../src/tools/person-warnings.js";
 import type { PlaceCoordsResolver } from "../../src/utils/place-coords.js";
 import { LOCAL } from "../../src/auth/principal.js";
@@ -114,6 +116,41 @@ describe("person_warnings list form", () => {
     expect(problemKey({ ...a, facts: [a.facts[0]] })).not.toBe(problemKey(a));
     expect(problemKey({ ...a, relatedPersonId: "I9" })).not.toBe(problemKey(a));
     expect(problemKey({ ...a, issueType: "hasDeathBeforeChildBirth365_2" })).not.toBe(problemKey(a));
+  });
+
+  describe("reads several at once, inside one read budget (#4961)", () => {
+    it("overlaps the FamilySearch reads, at most LIST_READ_CONCURRENCY at a time", async () => {
+      await tree(family());
+      let inFlight = 0;
+      let peak = 0;
+      const slowRead = async (personId: string) => {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await new Promise((r) => setTimeout(r, 20));
+        inFlight -= 1;
+        return readTree(personId);
+      };
+      const ids = ["I1", "I2", "I3", "I1x", "I2x", "I3x", "I4x"];
+      const r = (await personWarningsTool({ personId: ids }, LOCAL, { ...noPlaces, readPerson: slowRead })) as PersonWarningsList;
+      expect(r.results.map((e) => e.personId)).toEqual(ids);
+      expect(peak).toBeGreaterThan(1);
+      expect(peak).toBeLessThanOrEqual(LIST_READ_CONCURRENCY);
+    });
+
+    it("answers an id whose read outlasts the budget with its own error, and the rest still answer", async () => {
+      await tree(family());
+      const hangsOnI2 = (personId: string) =>
+        personId === "I2" ? new Promise<never>(() => {}) : readTree(personId);
+      const r = (await personWarningsTool(
+        { personId: ["I1", "I2", "I3"] },
+        LOCAL,
+        { ...noPlaces, readPerson: hangsOnI2, listReadBudgetMs: 50 },
+      )) as PersonWarningsList;
+      expect(r.results.map((e) => e.personId)).toEqual(["I1", "I2", "I3"]);
+      expect(r.results[1].error).toBe(LIST_READ_TIMED_OUT);
+      expect(r.results[0].error).toBeUndefined();
+      expect(r.results[2].error).toBeUndefined();
+    });
   });
 
   describe("protection 2: one shared place-lookup budget, reported per anchor", () => {
