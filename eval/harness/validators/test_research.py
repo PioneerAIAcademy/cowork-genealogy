@@ -1529,8 +1529,11 @@ _VERDICT = re.compile(
     r"|\bas\s+written\s+on\s+(?:the\s+)?(?:page|image|scan)\b"
     r"|\bindex(?:er)?\s+(?:got\s+it\s+wrong|(?:is|was)\s+(?:incorrect|mistaken))"
     r"|\benumerator\s+wrote\s*:?\s*[\"'“‘]"
-    r"|\b(?:correct|true|actual)\s+(?:given\s+)?name\s+(?:is|was)\s+[\"'“‘]?(?-i:[A-Z])"
-    r"|\bboth\b(?:\s+(?!(?:not|never|no)\b)[\w'-]+(?<!n't)){0,3}?\s+match(?:es|ed)?\b",
+    r"|\b(?:correct|true|actual)\s+(?:given\s+)?name\s+(?:is|was)\s+"
+    r"(?:(?!(?:not|never|no|uncertain|unclear|unknown|unsettled|undetermined|open|something|"
+    r"anything|hard|impossible|either|neither|one|a|an|the)\b)[\w'-]+\s+){0,3}?"
+    r"(?:[\"'“‘]\w|(?-i:[A-Z]))"
+    r"|\bboth\b(?:\s+(?!(?:not|never|no)\b)[\w'-]+(?<!n't)){0,6}?\s+match(?:es|ed)?\b",
     re.IGNORECASE,
 )
 # The index called a misread, with nothing denying it between the two words.
@@ -1550,9 +1553,9 @@ _NEGATION_WORD = re.compile(r"^(?:not|never|no|cannot|can't|won't|don't|isn't|wa
 # page, check the image") asks the researcher to look; it claims nothing. Only an ask is
 # one: "I can see", "looking at the scan" and "the second pass confirms" are claims.
 _TO_CHECK = re.compile(
-    r"\bto\s+(?:verify|check|confirm|see|compare|look\s+at)\b"
-    r"|\byou\s+(?:can|could|may|might|should)\s+(?:verify|check|confirm|compare|look\s+at)\b"
-    r"|^\s*(?:please\s+)?(?:verify|check|confirm|compare|look\s+at)\b",
+    r"(?<!\bable\s)(?<!\bmanaged\s)\bto\s+(?:verify|check|confirm|see|compare|look\s+at)\b"
+    r"|\byou\s+(?:can|could|may|might|should)\s+(?:verify|check|confirm|see|compare|look\s+at)\b"
+    r"|^\s*(?:please\s+)?(?:verify|check|confirm|see|compare|look\s+at)\b",
     re.IGNORECASE,
 )
 

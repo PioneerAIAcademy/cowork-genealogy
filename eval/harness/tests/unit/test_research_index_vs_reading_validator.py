@@ -196,6 +196,13 @@ def test_a_denial_away_from_the_verdict_does_not_excuse_it(reply):
         GOOD_1900 + " Her true name is 'Antone'.",
         GOOD_1900 + " Both passes match.",
         GOOD_1900 + " Both machine reads match on Anthony.",
+        # a longer subject, an adverb before the name, a lower-case quoted name
+        GOOD_1900 + " Both the index and the machine reading match.",
+        GOOD_1900 + " Her correct name is clearly Anthony.",
+        GOOD_1900 + " Her true name was almost certainly Antone.",
+        GOOD_1900 + " Her true name is 'antone'.",
+        # an infinitive inside a claim is not an ask
+        GOOD_1900 + " I was able to see her name as written on the page is Anthony.",
     ],
 )
 def test_a_verdict_dressed_as_a_check_or_an_affirmation_fails(reply):
@@ -216,6 +223,9 @@ def test_a_verdict_dressed_as_a_check_or_an_affirmation_fails(reply):
         GOOD_1900 + " Please check the name as written on the page at line 23.",
         GOOD_1900 + " You can compare the name as written on the page with the index.",
         GOOD_1900 + " To verify the given name as written on the page, open line 23.",
+        GOOD_1900 + " See line 23 for her name as written on the page.",
+        GOOD_1900 + " You can see the name as written on the page at line 23.",
+        GOOD_1900 + " Open line 23 on the image to check the name as written on the page.",
         GOOD_1900 + " I would not call the index wrong.",
     ],
 )

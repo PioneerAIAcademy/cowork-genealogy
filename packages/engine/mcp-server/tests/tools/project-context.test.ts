@@ -341,14 +341,17 @@ describe("project_context", () => {
   });
 
   it("never lets the person's own surname carry the given name (#4578)", async () => {
-    // [tree given, tree surname, linked name value, flagged?]
-    const rows: [string, string, string, boolean][] = [
+    // [tree given, tree surname, linked name value, flagged?, another of the person's names]
+    const rows: [string, string, string, boolean, { given: string; surname: string }?][] = [
       ["Evan", "Evans", "Evans", true],
       ["William", "Williams", "Robert Williams", true],
       ["David", "Davis", "Thomas Davis", true],
       ["William", "Williams", "Williams, William", false],
       ["Thomas", "Thomas", "Thomas Thomas", false],
       ["Evan", "Evans", "Evan Evans", false],
+      // only the preferred name's surname is dropped, and never a word the given name shares
+      ["John", "Thomas", "John Thomas", false, { given: "Thomas", surname: "John" }],
+      ["Thomas", "Thomas", "Thomas", false],
     ];
     await writeProject(
       {
@@ -357,7 +360,11 @@ describe("project_context", () => {
         person_evidence: rows.map((_, i) => ({ id: `pe_${100 + i}`, person_id: `P${i}`, assertion_id: `a_${100 + i}`, confidence: "probable" })),
       },
       {
-        persons: rows.map(([given, surname], i) => ({ id: `P${i}`, gender: "Male", names: [{ id: `N${i}`, given, surname, preferred: true }] })),
+        persons: rows.map(([given, surname, , , other], i) => ({
+          id: `P${i}`,
+          gender: "Male",
+          names: [{ id: `N${i}`, given, surname, preferred: true }, ...(other ? [{ id: `N${i}b`, ...other }] : [])],
+        })),
         relationships: [],
         sources: [],
       },

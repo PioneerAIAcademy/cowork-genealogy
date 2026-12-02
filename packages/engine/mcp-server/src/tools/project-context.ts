@@ -117,9 +117,9 @@ export interface ProjectContextPerson {
  * The person's preferred given name, when the person has linked live `name`
  * assertions and none of their words carries any word of it (`carriesGiven`). A
  * person with no linked name assertion is not judged: nothing is there to
- * support or contradict it. One use of each of the person's own surname words is
- * dropped from each linked value first: "Evans" is Evan Evans's surname, not a
- * reading of Evan. `searchAs` is its first letter and `*`: the readings
+ * support or contradict it. One use of each of the preferred name's surname words
+ * is dropped from each linked value first: "Evans" is Evan Evans's surname, not a
+ * reading of Evan. A surname word the given name shares stays (Thomas Thomas). `searchAs` is its first letter and `*`: the readings
  * of one handwritten name agree on little more (Anthony, Armtogne, Ann Tone and
  * Atonne for one woman).
  */
@@ -129,12 +129,15 @@ export function unsupportedGivenName(
 ): { given: string; searchAs: string } | undefined {
   if (linkedNameValues.length === 0) return undefined;
   const names = Array.isArray(person?.names) ? person.names.filter((n: any) => n && typeof n === "object") : [];
-  const raw = preferredName(names)?.given;
+  const preferred = preferredName(names);
+  const raw = preferred?.given;
   const given = typeof raw === "string" ? raw.trim() : "";
   const words = nameWords(given);
   const first = normalizeString(given).match(/\p{L}/u)?.[0];
   if (words.length === 0 || first === undefined) return undefined;
-  const surnames = names.flatMap((n: any) => nameWords(typeof n?.surname === "string" ? n.surname : ""));
+  const surnames = nameWords(typeof preferred?.surname === "string" ? preferred.surname : "").filter(
+    (s) => !words.includes(s),
+  );
   const linked = linkedNameValues.flatMap((v) => withoutSurnames(nameWords(v), surnames));
   const carried = words.some((g) => linked.some((w) => carriesGiven(w, g)));
   return carried ? undefined : { given, searchAs: `${first.toUpperCase()}*` };

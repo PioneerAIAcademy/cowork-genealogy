@@ -258,9 +258,10 @@ Projection rules:
   bundled given-name table puts them in one family ("Jno", "Polly", "Bill"). The
   nickname table is not used, since it relates Anthony and Anton: "Ann", "Anton",
   "Antone" and "Antoine" do not carry "Anthony". Before comparing, one use of each
-  of the person's own surname words is dropped from each linked value: "Evans" is
+  of the preferred name's surname words is dropped from each linked value: "Evans" is
   Evan Evans's surname, not a reading of Evan, and "Robert Williams" does not carry
-  William Williams. A machine reading of a page (`isMachinePageReading`: a page
+  William Williams. A surname word the given name shares is kept, so "Thomas" still
+  carries Thomas Thomas, and another of the person's names lends no surname. A machine reading of a page (`isMachinePageReading`: a page
   reading as `image_transcribe-tool-spec.md` "Index readings" defines it, one that
   disputes the index or adds a fact the index lacks, not logged as `user_provided`)
   counts as linked evidence but never carries the name; a researcher's own reading
