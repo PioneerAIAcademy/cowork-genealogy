@@ -780,7 +780,7 @@ describe("imageTranscribeTool — OpenRouter failures", () => {
 describe("imageTranscribeTool — input validation", () => {
   it("rejects when neither imageId nor ark is given (before any fetch)", async () => {
     await expect(transcribe({}, LOCAL)).rejects.toThrow(
-      /image_transcribe requires one of imageId, ark, memoryArtifactUrl, or file/
+      /image_transcribe requires one of imageId, ark or memoryArtifactUrl/
     );
     expect(getOpenRouterApiKeyMock).not.toHaveBeenCalled();
     expect(mockFetch).not.toHaveBeenCalled();
@@ -792,7 +792,7 @@ describe("imageTranscribeTool — input validation", () => {
         imageId: "004884748_02613",
         ark: "ark:/61903/3:1:3Q9M-CSNL-S98H-M",
       }, LOCAL)
-    ).rejects.toThrow(/exactly one of imageId, ark, memoryArtifactUrl, or file — not imageId and ark/);
+    ).rejects.toThrow(/exactly one of imageId, ark or memoryArtifactUrl — not imageId and ark/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -803,7 +803,7 @@ describe("imageTranscribeTool — input validation", () => {
         LOCAL,
       ),
     ).rejects.toThrow(
-      /image_transcribe requires one of imageId, ark, memoryArtifactUrl, or file\. Received keys: imageUrl, lookingFor\./,
+      /image_transcribe requires one of imageId, ark or memoryArtifactUrl\. Received keys: imageUrl, lookingFor\./,
     );
     await expect(transcribe({ imageArk: "" }, LOCAL)).rejects.toThrow(/Received keys: imageArk \(empty\)\./);
     await expect(transcribe(undefined as unknown as ImageTranscribeInput, LOCAL)).rejects.toThrow(
@@ -1389,7 +1389,7 @@ describe("imageTranscribeTool — `file` input (#2048)", () => {
     ["uploads\\x.jpg", /backslash/],
     ["uploads/../research.json", /'\.' or '\.\.' segment/],
     ["uploads//x.jpg", /segment/],
-    ["", /requires one of imageId, ark, memoryArtifactUrl, or file/], // empty = not provided
+    ["", /requires one of imageId, ark or memoryArtifactUrl/], // empty = not provided
   ])("rejects the ref shape %s before any I/O", async (file, pattern) => {
     await expect(transcribe({ file, projectPath: dir }, LOCAL)).rejects.toThrow(pattern);
     expect(mockFetch).not.toHaveBeenCalled();
@@ -1432,7 +1432,7 @@ describe("imageTranscribeTool — `file` input (#2048)", () => {
   it("rejects two input forms, `file` included", async () => {
     await expect(
       transcribe({ file: "uploads/x.jpg", imageId: "004884748_02613", projectPath: dir }, LOCAL),
-    ).rejects.toThrow(/exactly one of imageId, ark, memoryArtifactUrl, or file — not imageId and file/);
+    ).rejects.toThrow(/exactly one of imageId, ark or memoryArtifactUrl — not imageId and file/);
   });
 });
 

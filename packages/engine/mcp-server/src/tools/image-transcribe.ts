@@ -146,12 +146,12 @@ function assertOneImageForm(input: ImageTranscribeInput): void {
   );
   if (forms.length === 0) {
     throw new Error(
-      `image_transcribe requires one of imageId, ark, memoryArtifactUrl, or file. ${receivedKeys(input)}`,
+      `image_transcribe requires one of imageId, ark or memoryArtifactUrl. ${receivedKeys(input)}`,
     );
   }
   if (forms.length > 1) {
     throw new Error(
-      `Provide exactly one of imageId, ark, memoryArtifactUrl, or file — not ${forms.join(" and ")}.`,
+      `Provide exactly one of imageId, ark or memoryArtifactUrl — not ${forms.join(" and ")}.`,
     );
   }
 }

@@ -88,8 +88,6 @@ export type BuildExternalSearchUrlResult =
       url: string;
       handoffLine: string;
       summaryStart: string;
-      /** What else the researcher's part must hold. */
-      alsoInSummary: string;
       notes: string[];
       access: AccessClassification;
     }
@@ -722,17 +720,6 @@ const BROWSE_SITE_ROOT_STEPS: Partial<Record<ExternalSearchSite, string>> = {
     "open the place search (Suchen → Ortssuche, https://data.matricula-online.eu/de/suchen/), type the " +
     "town as Ort, then confirm the diocese in the parish result before opening it",
 };
-// For the agent only: what FamilySearch itself holds was told to the caller and
-// left out of the researcher's part (the same-collection sentence in 2 of 3
-// tries of one committed test, the film in about 3 of 23 runs, on Haiku).
-export const FS_HOLDINGS_REMINDER =
-  "If collections_search returned this same collection, the sentence saying FamilySearch holds it too " +
-  "is written in the researcher's part, below summaryStart. A caller line saying so does not replace it.";
-export const BROWSE_SITE_FILM_REMINDER =
-  FS_HOLDINGS_REMINDER +
-  " The same goes for a FamilySearch film of this register that catalog_search kept: its " +
-  "`filmForYear.line`, word for word (`FamilySearch has filmed this register: ...`). A film number is " +
-  "what the researcher asks a FamilySearch Center for, so it is never left out.";
 
 function isSupportedSite(site: string): site is ExternalSearchSite {
   return (SUPPORTED_SITES as string[]).includes(site);
@@ -1541,7 +1528,6 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
     url,
     handoffLine,
     summaryStart: summaryStartFor(handoffLine),
-    alsoInSummary: BROWSE_SITES.has(site) ? BROWSE_SITE_FILM_REMINDER : FS_HOLDINGS_REMINDER,
     notes,
     access: SITE_ACCESS[site],
   };

@@ -159,9 +159,6 @@ build_external_search_url({
 | { ok: false, reason: "invalid_base_url", errors: string[] }
 | { ok: false, reason: "outside_coverage", errors: string[] }
 | { ok: false, reason: "no_attributes", errors: string[] }
-// MCP tool only (buildExternalSearchUrlTool, §6): the build above, plus
-| { ok: true, url, handoffLine, summaryStart, alsoInSummary, notes, access }
-| { ok: false, reason: "log_write_failed", errors: string[] }
 ```
 
 `handoffLine` is the hand-off as the researcher reads it — `Open this search:`, a
@@ -177,13 +174,6 @@ the part of search-external-sites' reply the researcher reads. That agent pastes
 it whole and draws no dividing line itself, so the link cannot sit above the
 line. `where-else-to-search`, the tool's other caller, writes `url` into its own
 entries and ignores this field.
-
-`alsoInSummary` tells the agent what else belongs in the researcher's part: the
-sentence saying FamilySearch holds the same collection, when `collections_search`
-returned it, and on `archion` and `matricula` the sentence for a film
-`catalog_search` kept, with its film number. On Haiku both were told to the
-caller and left out of what the researcher reads (the film in about 3 of 23
-runs, the same-collection sentence in 2 of 3 tries of one committed test).
 
 `notes` carries non-fatal observations the caller should narrate:
 

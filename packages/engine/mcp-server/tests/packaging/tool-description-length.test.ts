@@ -222,7 +222,9 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // collections_search / volume_search first, how to read a county total or a nil,
   // when to set a toggle) from the description and parameters, rewording nothing
   // (2433 tool-level + 11066 params, measured independently).
-  ["record_search", 13499],
+  // 13499 -> 13494: the five stray periods those deletions left on the place
+  // parameters ("Death place name..") go (2433 tool-level + 11061 params).
+  ["record_search", 13494],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured
