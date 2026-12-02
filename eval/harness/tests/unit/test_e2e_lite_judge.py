@@ -131,7 +131,7 @@ def test_a_slot_name_inside_the_reply_is_shown_as_written():
 
 def test_the_prompt_states_the_citation_hedge_and_avoid_rules():
     """A citation names the record: its collection and the person or event in it
-    (lead, 2026-12-01). An answer the research question names is no support."""
+    (review-ready, 2026-11-30). An answer the research question names is no support."""
     template = " ".join(judge._load_prompt_template(judge.REPLY_PROMPT_FILE).split())
     assert "Citing means naming the record" in template
     assert "the person or event in it" in template

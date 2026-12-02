@@ -1714,6 +1714,53 @@ def test_credential_gate_sees_a_modified_run_log(tmp_path, monkeypatch):
     assert len(v) == 1 and "OPENROUTER-KEY" in v[0]
 
 
+def _lite_pr(tmp_path, monkeypatch, summary: str) -> Path:
+    """A PR that adds one lite run log (e2e-test-spec §17) and its reply."""
+    repo, commit = _git_repo(tmp_path, monkeypatch)
+    (repo / "README").write_text("base\n", encoding="utf-8")
+    base = commit("README")
+    d = repo / "eval" / "runlogs" / "e2e-lite" / "smith"
+    d.mkdir(parents=True)
+    rel = Path("eval/runlogs/e2e-lite/smith") / f"run-{TS}.json"
+    (repo / rel).write_text(_runlog_with_summary(summary), encoding="utf-8")
+    (d / f"run-{TS}.final-reply.md").write_text("Father: John Smith.\n", encoding="utf-8")
+    head = commit(rel.as_posix(), f"eval/runlogs/e2e-lite/smith/run-{TS}.final-reply.md")
+    monkeypatch.setenv("BASE_SHA", base)
+    monkeypatch.setenv("HEAD_SHA", head)
+    return rel
+
+
+def test_credential_gate_scans_a_lite_run_log(tmp_path, monkeypatch, capsys):
+    """Lite run logs sit under their own root; the credential backstop reaches them."""
+    rel = _lite_pr(tmp_path, monkeypatch, 'read config: "openRouterApiKey": "sk-or-v1-FAKElite"')
+    assert [p.as_posix() for p in check_e2e_fixtures.git_arm_lite_runlogs()] == [rel.as_posix()]
+    assert check_e2e_fixtures.git_arm_e2e_runlogs() == []  # the old-stack walk stays its own
+    assert check_e2e_fixtures.main() == 1
+    out = capsys.readouterr().out
+    assert "::error::" in out and "OPENROUTER-KEY" in out and str(rel) in out, out
+
+
+def test_a_clean_lite_run_log_passes_every_gate(tmp_path, monkeypatch, capsys):
+    """Only the credential gate reads lite logs: a lite run has no tree or annotation
+    yet, runs no 1M window and runs with tool search off, by design."""
+    _lite_pr(tmp_path, monkeypatch, "a normal search returned three records")
+    assert check_e2e_fixtures.main() == 0
+    out = capsys.readouterr().out
+    assert "::error::" not in out, out
+
+
+def test_the_workflow_runs_the_gate_for_a_lite_only_pr():
+    """The job's own path scope: a PR touching only lite run logs must run the gate."""
+    import re
+
+    wf = (Path(__file__).resolve().parents[4] / ".github" / "workflows" / "check-e2e-fixtures.yml").read_text(
+        encoding="utf-8"
+    )
+    patterns = re.search(r"PATTERNS: '([^']+)'", wf).group(1)
+    assert re.search(patterns, f"eval/runlogs/e2e-lite/smith/run-{TS}.json")
+    assert not re.search(patterns, "eval/runlogs/unit/x/run.json")
+
+
 def test_credential_specs_match_redact_module():
     """Drift guard: the specs duplicated into check_e2e_fixtures.py must stay
     byte-identical to the single source of truth in harness/redact.py, and the

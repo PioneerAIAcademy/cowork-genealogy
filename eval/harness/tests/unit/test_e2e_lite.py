@@ -131,7 +131,9 @@ def test_the_answer_hiding_denials_are_the_leads_seven():
 
 
 def test_the_starting_tree_tools_are_refused_until_the_engine_serves_them():
-    assert set(lite.STARTING_TREE_TOOLS) == {"person_read", "person_ancestors"}
+    """`person_warnings` reads through `person_read`'s fetch code once #4961 lands, and a
+    warning on a relative names the relative, so it waits for the same switch."""
+    assert set(lite.STARTING_TREE_TOOLS) == {"person_read", "person_ancestors", "person_warnings"}
     assert set(lite.STARTING_TREE_TOOLS) <= set(lite.denied_tools())
 
 
@@ -873,3 +875,239 @@ def test_a_dry_run_prints_a_question_outside_cp1252_to_a_redirected_stdout(tmp_p
     )
     assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
     assert "Łucja Skóra" in json.loads(out.stdout.decode("utf-8"))["prompt"]
+
+
+# ── Precious's review of PR #5008 ───────────────────────────────────────────
+
+REPO = Path(run_lite.__file__).resolve().parents[3]
+
+
+@pytest.mark.parametrize(
+    "fixture, research, want",
+    [
+        ({"source_pid": "LCPC-PZK"}, {"project": {"subject_person_ids": ["MJ7L-SL9"]}}, "MJ7L-SL9"),
+        ({"source_pid": "PID-TODO"}, {"project": {"subject_person_ids": ["I1"]}}, None),
+        ({"source_pid": "KNS4-P6W"}, {"project": {"subject_person_ids": ["I1", "MJ7L-SL9"]}}, "MJ7L-SL9"),
+        ({"source_pid": "KNS4-P6W"}, {"project": {}}, "KNS4-P6W"),
+        ({"source_pid": "KNS4-P6W"}, None, "KNS4-P6W"),
+    ],
+    ids=["a-relative-snapshotted", "placeholder-and-tree-id", "tree-id-skipped", "no-subjects", "no-research"],
+)
+def test_the_prompt_names_the_questions_subject(fixture, research, want):
+    """A fixture can snapshot a relative; the prompt names the person asked about, and a
+    tree ID such as I1 never reaches it."""
+    assert lite.subject_pid(fixture, research) == want
+
+
+def test_broyles_siblings_asks_about_the_son_not_the_snapshotted_father():
+    assert run_lite.fixture_pid(REPO / "eval" / "tests" / "e2e" / "broyles-siblings") == "MJ7L-SL9"
+
+
+_LITE_LIST = frozenset({"record_search", "record_read", "wiki_search", *lite.denied_tools()})
+
+
+def test_a_tool_off_the_lite_list_ends_the_run_as_never_happened(tmp_path, monkeypatch):
+    """A stale build or an old server entry can still serve project_create after the
+    manifest drops it; the run ends at once and nothing is graded."""
+    monkeypatch.setattr(run_lite, "manifest_tool_names", lambda: _LITE_LIST)
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[
+        ("ok", _call("mcp__genealogy__record_search")),
+        ("old", _call("mcp__genealogy__project_create")),
+    ])
+    assert sink["ok"] == {}
+    assert sink["old"]["continue_"] is False
+    assert sink["old"]["hookSpecificOutput"]["permissionDecision"] == "deny"
+    assert record["aborted_reason"] == "lite_tool_surface"
+    assert "project_create" in record["error"]
+
+    monkeypatch.setattr(run_lite, "run_lite_turn", _fake_turn(record))
+    out = tmp_path / "out"
+    with pytest.raises(RuntimeError, match="project_create"):
+        _run_one(tmp_path / "second", out)
+    assert not out.exists()
+
+
+def test_a_run_the_hook_ends_stops_without_waiting_for_the_stream(tmp_path, monkeypatch):
+    """Once the hook ends a run that is not a lite run, the runner stops at the next
+    message rather than waiting out a silent stream."""
+    import time
+
+    _stub_auth(monkeypatch)
+    monkeypatch.setattr(run_lite, "manifest_tool_names", lambda: _LITE_LIST)
+
+    def fake_open_query(*, prompt, options):
+        hook = options.hooks["PreToolUse"][0].hooks[0]
+        return _PausedStream(
+            hook, [("old", _call("mcp__genealogy__project_create"))],
+            [_init(), _assistant(), _result()], {}, pause_at=2, seconds=30,
+        )
+
+    monkeypatch.setattr(run_lite, "open_query", fake_open_query)
+    fixture = load_fixture(_fixture_dir(tmp_path, caps={"wall_clock_seconds": 60}))
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    started = time.monotonic()
+    record = asyncio.run(run_lite.run_lite_turn(
+        fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"), denied=lite.denied_tools(),
+    ))
+    assert record["aborted_reason"] == "lite_tool_surface"
+    assert time.monotonic() - started < 15
+
+
+def test_a_session_listing_a_tool_off_the_lite_list_is_not_a_lite_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_lite, "manifest_tool_names", lambda: _LITE_LIST)
+    record, _, _ = _turn(tmp_path, monkeypatch, messages=[
+        _init(["mcp__genealogy__record_search", "mcp__genealogy__project_create"]), _result(),
+    ])
+    assert record["aborted_reason"] == "lite_tool_surface"
+    assert "mcp__genealogy__project_create" in record["error"]
+
+
+def test_a_session_listing_only_lite_tools_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_lite, "manifest_tool_names", lambda: _LITE_LIST)
+    record, _, _ = _turn(tmp_path, monkeypatch, messages=[_init(["mcp__genealogy__record_search"]), _result()])
+    assert record["aborted_reason"] is None
+
+
+def _old_run(tmp_path, *, version=9, narration=None, tool_calls=None, name="run-2026-11-23_15-18-10.json"):
+    d = tmp_path / "runlogs" / "e2e" / "fx"
+    d.mkdir(parents=True, exist_ok=True)
+    calls = tool_calls if tool_calls is not None else [
+        {"tool": "mcp__genealogy__record_search", "thread": "main"},
+        {"tool": "mcp__genealogy__record_read", "thread": "sub"},
+    ]
+    nar = narration if narration is not None else [
+        {"kind": "assistant", "thread": "main", "text": "Searching.", "tool_calls_before": 0},
+        {"kind": "assistant", "thread": "main", "text": "Father: Ralph Quass (Iowa births, 1917).", "tool_calls_before": 2},
+    ]
+    path = d / name
+    path.write_text(json.dumps({
+        "test_id": "fx", "harness_schema_version": version, "tool_calls": calls, "narration": nar,
+    }), encoding="utf-8")
+    (d / name.replace(".json", ".final-tree.gedcomx.json")).write_text("{}", encoding="utf-8")
+    return path
+
+
+def _snapshot(folder: Path) -> dict[str, bytes]:
+    return {p.name: p.read_bytes() for p in sorted(folder.iterdir())}
+
+
+def _grading_judge(calls):
+    def fake(**kw):
+        calls.append(kw)
+        return {"verdict": "pass", "per_finding": []}
+    return fake
+
+
+def test_an_old_stack_run_is_graded_from_its_reply_into_the_lite_folder(tmp_path, monkeypatch):
+    fixtures = _fixture_dir(tmp_path).parent
+    run = _old_run(tmp_path)
+    before = _snapshot(run.parent)
+    calls: list = []
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _grading_judge(calls))
+    lite_root = tmp_path / "runlogs" / "e2e-lite"
+    out = run_lite.grade_old_run(run, fixtures_root=fixtures, runlog_root=lite_root)
+    assert out == lite_root / "fx" / "old-stack-run-2026-11-23_15-18-10.reply-grade.json"
+    assert not lite.is_lite_log(out)  # no reader takes the grade for a run
+    assert _snapshot(run.parent) == before  # the old run's files are untouched
+    graded = json.loads(out.read_text(encoding="utf-8"))
+    assert graded["final_reply"] == "Father: Ralph Quass (Iowa births, 1917)."
+    assert graded["judge"] == {"verdict": "pass", "per_finding": []}
+    assert graded["source_harness_schema_version"] == 9
+    assert calls[0]["final_reply"] == graded["final_reply"]
+    assert calls[0]["research_question"] == "Who were Kenneth Werner Quass's parents?"
+
+
+def test_a_background_subagents_backfilled_calls_do_not_hide_the_reply(tmp_path, monkeypatch):
+    """Calls a background subagent made are appended after the stream with no thread."""
+    fixtures = _fixture_dir(tmp_path).parent
+    run = _old_run(tmp_path, tool_calls=[
+        {"tool": "mcp__genealogy__record_search", "thread": "main"},
+        {"tool": "mcp__genealogy__record_read", "thread": "sub"},
+        {"tool": "mcp__genealogy__record_read", "agent_id": "bg1"},
+    ])
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _grading_judge([]))
+    out = run_lite.grade_old_run(run, fixtures_root=fixtures, runlog_root=tmp_path / "lite")
+    assert json.loads(out.read_text(encoding="utf-8"))["final_reply"].startswith("Father: Ralph")
+
+
+@pytest.mark.parametrize(
+    "kw, match",
+    [
+        ({"narration": [{"kind": "assistant", "thread": "main", "text": "Searching.", "tool_calls_before": 0}]}, "no final reply"),
+        ({"version": 7}, "predates thread tags"),
+        ({"name": "run-2026-11-23_15-18-10.final-tree.json"}, "not a run log"),
+    ],
+    ids=["no-reply", "before-thread-tags", "not-a-run-log"],
+)
+def test_an_old_run_with_nothing_gradable_writes_nothing(tmp_path, monkeypatch, kw, match):
+    fixtures = _fixture_dir(tmp_path).parent
+    run = _old_run(tmp_path, **kw)
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _must_not_run)
+    lite_root = tmp_path / "lite"
+    with pytest.raises(ValueError, match=match):
+        run_lite.grade_old_run(run, fixtures_root=fixtures, runlog_root=lite_root)
+    assert not lite_root.exists()
+
+
+def test_a_lite_run_is_not_regraded_as_an_old_one(tmp_path):
+    fixtures = _fixture_dir(tmp_path).parent
+    run = _old_run(tmp_path)
+    run.write_text(json.dumps({"mode": "lite", "test_id": "fx"}), encoding="utf-8")
+    with pytest.raises(ValueError, match="lite run"):
+        run_lite.grade_old_run(run, fixtures_root=fixtures, runlog_root=tmp_path / "lite")
+
+
+def test_main_grades_an_old_run_and_exits_0(tmp_path, monkeypatch, capsys):
+    fixtures = _fixture_dir(tmp_path).parent
+    run = _old_run(tmp_path)
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _grading_judge([]))
+    _live_main_ready(monkeypatch)
+    lite_root = tmp_path / "lite"
+    code = run_lite.main(["--grade-run", str(run), "--fixtures-root", str(fixtures), "--runlog-root", str(lite_root)])
+    assert code == 0
+    assert (lite_root / "fx" / "old-stack-run-2026-11-23_15-18-10.reply-grade.json").exists()
+    assert "graded from its reply" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "extra, ready, code",
+    [
+        ([], {"key": None}, 2),
+        ([], {"rejected": 401}, 2),
+        (["--dry-run"], {}, 2),
+        (["--deny", "wiki_search"], {}, 2),
+    ],
+    ids=["no-judge-key", "rejected-key", "with-dry-run", "with-deny"],
+)
+def test_main_grade_run_refuses_before_the_judge(tmp_path, monkeypatch, extra, ready, code):
+    fixtures = _fixture_dir(tmp_path).parent
+    run = _old_run(tmp_path)
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _must_not_run)
+    _live_main_ready(monkeypatch, **ready)
+    argv = ["--grade-run", str(run), "--fixtures-root", str(fixtures), "--runlog-root", str(tmp_path / "lite"), *extra]
+    try:
+        got = run_lite.main(argv)
+    except SystemExit as e:  # argparse refuses the combination
+        got = e.code
+    assert got == code
+    assert not (tmp_path / "lite").exists()
+
+
+def test_main_needs_a_test_or_a_run_to_grade(tmp_path):
+    with pytest.raises(SystemExit) as e:
+        run_lite.main(["--fixtures-root", str(tmp_path)])
+    assert e.value.code == 2
+
+
+def test_a_committed_old_stack_run_is_graded_from_its_reply(tmp_path, monkeypatch):
+    """The run the reply judge was first checked on (spriggs-parents-1898)."""
+    run = REPO / "eval" / "runlogs" / "e2e" / "spriggs-parents-1898" / "run-2026-11-23_15-18-10.json"
+    before = run.read_bytes()
+    calls: list = []
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _grading_judge(calls))
+    out = run_lite.grade_old_run(run, fixtures_root=REPO / "eval" / "tests" / "e2e", runlog_root=tmp_path / "lite")
+    assert run.read_bytes() == before
+    graded = json.loads(out.read_text(encoding="utf-8"))
+    assert graded["source_run"] == "eval/runlogs/e2e/spriggs-parents-1898/run-2026-11-23_15-18-10.json"
+    assert len(calls) == 1 and len(graded["final_reply"]) > 500

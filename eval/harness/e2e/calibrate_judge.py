@@ -48,6 +48,8 @@ annotations under ``eval/runlogs/e2e-lite/``. A lite case's evidence is
 ``<stem>.final-reply.md``, not a tree, and
 the tree-based ``apply_avoid_guard`` is not applied: the reply prompt grades
 ``avoid`` findings itself. Proof quality is not scored; a lite run has no proof.
+A lite grade must carry a ``blind_bundle_digest`` (``stamp_bundle_digest --lite``):
+no lite grade predates the stamp, so an unstamped one is an error, not a legacy grade.
 
 ## Usage (from eval/harness/)
 
@@ -310,6 +312,7 @@ def load_annotated_runs(
            findings_hash absent                  -> INCLUDE, flagged unverifiable (legacy; grandfathered)
         8. blind_bundle_digest present+mismatch  -> ERROR  (bundle drift; re-grade or delete)
            blind_bundle_digest absent            -> INCLUDE, flagged unverifiable (legacy; grandfathered)
+           ... absent on a lite grade            -> ERROR  (no lite grade predates the stamp)
         9. bad enum (label / proof_quality_score)-> ERROR
        10. valid, keys match                     -> INCLUDE (derive verdict)
 
@@ -430,6 +433,13 @@ def load_annotated_runs(
         #    grade from before the check: grandfathered (same policy as rung 7).
         stored_bundle = ann.get("blind_bundle_digest")
         bundle_digest_present = stored_bundle is not None
+        if lite and not bundle_digest_present:
+            # No lite grade predates the stamp, so an unstamped one is unverified, not
+            # legacy. The digest covers expected-findings.json too, so findings_hash
+            # need not be required as well.
+            err("no blind_bundle_digest — a lite grade must be stamped: "
+                "uv run python -m e2e.stamp_bundle_digest --lite <stem>.ann.json")
+            continue
         if bundle_digest_present:
             paths = bundle_paths(
                 slug, stem,

@@ -335,7 +335,9 @@ def test_calibrate_lite_flags_each_bad_annotation(tmp_path):
         _fixture(fr, slug)
         return _lite_run(rr, slug, **kw)
 
-    run("good", ann=good)
+    stamp(run("good", ann=good)["ann"], fr, rr, lite=True)
+    # No lite grade predates the stamp, so an unstamped one is an error, not legacy.
+    run("unstamped", ann=good)
     run("inert", ann={"per_finding": {"f1": "true", "f2": None}})
     run("bad-label", ann={"per_finding": {"f1": "true", "f2": "yes"}})
     run("key-drift", ann={"per_finding": {"f1": "true", "f9": "true"}})
@@ -352,10 +354,14 @@ def test_calibrate_lite_flags_each_bad_annotation(tmp_path):
         return Path(file).parts[-2]
 
     assert {slug_of(p.file) for p in problems if p.severity == "error"} == {
-        "bad-label", "key-drift", "digest-drift", "reply-missing", "reply-unreadable", "tree-not-reply",
+        "unstamped", "bad-label", "key-drift", "digest-drift", "reply-missing", "reply-unreadable",
+        "tree-not-reply",
     }
     assert [slug_of(p.file) for p in problems if p.severity == "warn"] == ["inert"]
     assert [c["id"] for c in cases] == [f"good/{STEM}"]
+    assert cases[0]["blind_bundle_digest_present"] is True
+    unstamped = next(p for p in problems if slug_of(p.file) == "unstamped")
+    assert "stamp_bundle_digest --lite" in unstamped.message
 
 
 @pytest.mark.parametrize("how", ["missing", "not-utf-8", "a-directory"])
@@ -454,7 +460,8 @@ def test_calibrate_lite_main_calls_the_reply_judge_and_never_the_avoid_guard(tmp
 
 
 def test_calibrate_lite_main_defaults_to_the_lite_root(tmp_path, monkeypatch, capsys):
-    fr, rr, _ = _layout(tmp_path)
+    fr, rr, paths = _layout(tmp_path)
+    stamp(paths["ann"], fr, rr, lite=True)
     monkeypatch.setattr(calibrate_judge, "DEFAULT_LITE_RUNLOGS", rr)
     assert calibrate_judge.main(["--lite", "--dry-run", "--fixtures-root", str(fr)]) == 0
     assert "1 graded annotation(s) ready" in capsys.readouterr().out

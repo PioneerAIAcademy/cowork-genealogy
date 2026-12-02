@@ -11,9 +11,9 @@ disagree:
 
 - ``ANSWER_HIDING_DENIALS``: tools refused by bare name in every lite run. Each reads
   live Family Tree, where the answer the fixture stripped was never removed.
-- ``STARTING_TREE_TOOLS``: answered from the fixture's starting tree by the engine
-  (a config key) once that switch lands after issue #4961; refused until then, so no
-  run reads them from live Family Tree.
+- ``STARTING_TREE_TOOLS`` (``person_read``, ``person_ancestors``, ``person_warnings``):
+  answered from the fixture's starting tree by the engine (a config key) once that switch
+  lands after issue #4961; refused until then, so no run reads them from live Family Tree.
 - ``DENY=`` adds more, per run, by bare name; the run log records the whole list.
 - The run log: ``eval/runlogs/e2e-lite/<slug>/run-<ts>.json`` beside
   ``run-<ts>.final-reply.md`` (the reply, which a grader reads) and ``run-<ts>.ann.json``.
@@ -54,7 +54,9 @@ ANSWER_HIDING_DENIALS: tuple[str, ...] = (
 
 #: Answered from the fixture's starting tree once the engine switch lands (after issue
 #: #4961); until then refused, so no lite run reads them from live Family Tree.
-STARTING_TREE_TOOLS: tuple[str, ...] = ("person_read", "person_ancestors")
+#: `person_warnings` reads the person and family through `person_read`'s fetch code after
+#: #4961, and a warning on a relative names the relative, so it comes off with the switch.
+STARTING_TREE_TOOLS: tuple[str, ...] = ("person_read", "person_ancestors", "person_warnings")
 
 #: The record tools an answer-hiding refusal points the model to, less any the run refuses.
 RECORD_TOOLS: tuple[str, ...] = (
@@ -164,11 +166,31 @@ def real_pid(pid: str | None) -> str | None:
     return pid.strip()
 
 
-def off_surface_tools(listed: list[str] | None) -> list[str]:
+_FS_PID = re.compile(r"[A-Z0-9]{4}-[A-Z0-9]{3,4}")
+
+
+def subject_pid(fixture: dict[str, Any], starting_research: dict[str, Any] | None) -> str | None:
+    """The FamilySearch ID of the person the question is about: the first subject in the
+    starting research that is a FamilySearch ID, else ``source_pid``. A fixture can snapshot
+    a relative (``broyles-siblings`` snapshots the father to ask about his son), and a tree
+    ID such as ``I1`` is never a FamilySearch ID."""
+    project = (starting_research or {}).get("project") or {}
+    for sid in project.get("subject_person_ids") or []:
+        if isinstance(sid, str) and _FS_PID.fullmatch(sid.strip()):
+            return sid.strip()
+    return real_pid(fixture.get("source_pid"))
+
+
+def off_surface_tools(listed: list[str] | None, served: frozenset[str] | None = None) -> list[str]:
     """Tools a session lists that a lite run must not have: anything that is not a
-    genealogy server tool. The first init may list few or none of the server's own
-    tools, since a healthy server is often still connecting then, so only extras count."""
-    return sorted(t for t in listed or [] if not t.startswith(MCP_PREFIX))
+    genealogy server tool and, given ``served``, a genealogy tool the lite list does not
+    hold (a stale build, or a server entry pointed at the old stack). The first init may
+    list few or none of the server's own tools, since a healthy server is often still
+    connecting then, so only extras count."""
+    return sorted(
+        t for t in listed or []
+        if not t.startswith(MCP_PREFIX) or (served is not None and bare_tool_name(t) not in served)
+    )
 
 
 def final_reply(narration: list[dict[str, Any]] | None, tool_call_count: int) -> str | None:
@@ -216,3 +238,25 @@ _RUN_LOG_NAME = re.compile(r"^run-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$")
 def is_lite_log(path: Path) -> bool:
     """A lite run's main log (``run-<timestamp>.json``), never one of its siblings."""
     return bool(_RUN_LOG_NAME.match(path.name))
+
+
+def old_stack_grade_path(runlog_root: Path, slug: str, run_name: str) -> Path:
+    """Where an old-stack run's reply grade goes: the lite folder, never beside the old
+    run, named so no reader takes it for a run (``old-stack-run-<ts>.reply-grade.json``)."""
+    return runlog_root / slug / f"old-stack-{Path(run_name).stem}.reply-grade.json"
+
+
+def old_run_reply(log: dict[str, Any]) -> str | None:
+    """An old-stack run's final reply: its main-thread text after the last call streamed
+    on the main stream. A background subagent's calls are appended after the stream
+    from its transcript and carry no ``thread``, so they are not counted. A log before
+    ``harness_schema_version`` 8 tags no thread, so its reply cannot be told from a
+    subagent's, and it is refused."""
+    version = log.get("harness_schema_version")
+    if not isinstance(version, int) or version < 8:
+        raise ValueError(
+            f"harness_schema_version {version!r} predates thread tags (8), so the run's "
+            "final reply cannot be told from a subagent's"
+        )
+    streamed = sum(1 for c in log.get("tool_calls") or [] if "thread" in c)
+    return final_reply(log.get("narration"), streamed)

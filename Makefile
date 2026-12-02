@@ -1282,9 +1282,17 @@ e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealo
 	# Override: AGENT_MODEL (default claude-opus-5-5), EFFORT_LEVEL (default: the CLI's own),
 	# MAX_BUDGET_USD (a hard stop; default none: the fixture's max_cost_usd only labels the
 	# run cost_cap, as e2e-test-spec.md §6). The judge is the fixture's own. Live runs are
-	# refused while the server is still the old stack (issue #4960); DRY_RUN=1 always works.
+	# refused while the server is still the old stack (issue #4960); DRY_RUN=1 runs then too,
+	# needing only a Claude sign-in.
 	@test -n "$(TEST)" || (echo "TEST=<slug> is required" >&2; exit 2)
 	cd eval/harness && uv run python -m e2e.run_lite --test $(TEST) $(if $(DENY),--deny $(DENY),) $(if $(DRY_RUN),--dry-run,) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(MAX_BUDGET_USD),--max-budget-usd $(MAX_BUDGET_USD),)
+
+.PHONY: e2e-lite-grade
+e2e-lite-grade: ## Grade an old-stack run from its final reply (one judge call, billed): make e2e-lite-grade RUN=<run-<ts>.json>
+	# Writes eval/runlogs/e2e-lite/<slug>/old-stack-run-<ts>.reply-grade.json; never touches
+	# the old run's files or its tree-based .ann.json (docs/specs/e2e-test-spec.md §17).
+	@test -n "$(RUN)" || (echo "RUN=<old-stack run-<ts>.json> is required" >&2; exit 2)
+	cd eval/harness && uv run python -m e2e.run_lite --grade-run $(abspath $(RUN))
 
 .PHONY: e2e-view
 e2e-view: ## Load the latest e2e run into the Research Viewer (eval/e2e-view): make e2e-view TEST=kenneth-quass-death

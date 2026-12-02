@@ -1,7 +1,7 @@
 ---
 name: grade-e2e-run
 model: claude-sonnet-4-6
-description: Grades an e2e benchmark run into a calibration annotation (run-<ts>.ann.json). Reads ONLY the fixture and the run's final tree/research — never the judge's own grades — so the genealogist labels each expected finding (true/partial/false) blind, then writes the .ann.json. Use when the user says "grade this e2e run", "annotate this run for calibration", "create the .ann.json for run X", or "label the findings for the latest <fixture> run". Do NOT use to explain why a run passed or failed (use interpret-e2e-result, which reads the judge output — this skill must not), to author or modify a fixture (use author-e2e-fixture), or to run the full judge-calibration sweep (that is the maintainer's calibrate_judge step).
+description: Grades an e2e benchmark run into a calibration annotation (run-<ts>.ann.json). Reads ONLY the fixture and the run's final tree/research (a lite run's final reply) — never the judge's own grades — so the genealogist labels each expected finding (true/partial/false) blind, then writes the .ann.json. Use when the user says "grade this e2e run", "annotate this run for calibration", "create the .ann.json for run X", or "label the findings for the latest <fixture> run". Do NOT use to explain why a run passed or failed (use interpret-e2e-result, which reads the judge output — this skill must not), to author or modify a fixture (use author-e2e-fixture), or to run the full judge-calibration sweep (that is the maintainer's calibrate_judge step).
 ---
 
 # Grade E2E Run

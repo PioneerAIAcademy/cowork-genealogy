@@ -2994,15 +2994,22 @@ not the same directory. Old-stack runs are made from a worktree at the
 ### 17.2 How the run runs
 
 - **The prompt** is the fixture's `researcher_question`, then
-  `The subject's FamilySearch ID is <source_pid>.` when `source_pid` is a real ID.
+  `The subject's FamilySearch ID is <id>.`, where the ID is the first FamilySearch ID
+  in the starting research's `subject_person_ids`, else `source_pid` when that is a
+  real ID. A fixture can snapshot a relative (`broyles-siblings` snapshots the father
+  to ask about his son), and a tree ID such as `I1` is never a FamilySearch ID.
   Nothing else: no `/research` prefix, no method, no instruction to read the person
-  first. A fixture whose `source_pid` is the `PID-TODO` placeholder gets the
-  question alone.
+  first. A fixture with neither (a `PID-TODO` placeholder and a tree-ID subject) gets
+  the question alone.
 - **The session** (`build_lite_options`): an empty temporary workspace,
   `setting_sources=[]`, `tools=[]` (no built-in tools) and the built-ins named again
   in `disallowed_tools`, the genealogy server as every run spawns it, tool search
   off, the model `claude-opus-5-5` unless overridden, and effort left to the CLI.
   The only hook is the run's PreToolUse hook: no relay, routing or sources note.
+  Tool search has to be off: `ToolSearch` is a built-in, and the run has none. §6
+  calls a run with tool search off not comparable to the corpus, so a lite run's cost
+  and time differ from an old-stack run's on that axis as well as on the model and
+  the plugin.
 - **One turn.** No continue nudges and no stall resume, as in single-ask (§16.3).
 - **Caps** are the fixture's (§6), applied as the old stack applies them, so the two
   compare like for like; most fixtures set none and get the defaults. The tool-call
@@ -3018,8 +3025,11 @@ not the same directory. Old-stack runs are made from a worktree at the
   clock cuts off before its final result keeps the token usage the stream reported
   (`usage_source: "streamed_fallback"`), as an autonomous run does.
 - **At session start**, a session that lists any tool that is not a genealogy
-  server tool ends `lite_tool_surface`: the options did not bind. A server that is
-  unavailable ends `mcp_unavailable`, as in §6.
+  server tool ends `lite_tool_surface`: the options did not bind. So does a genealogy
+  tool the lite list (`manifest.json`, which equals the server's list) does not hold,
+  listed at session start or called later: a stale build, or a server entry pointed
+  at the old stack, still serves `project_create`. A server that is unavailable ends
+  `mcp_unavailable`, as in §6.
 - **Never happened** (exit 2, nothing written): `lite_tool_surface`,
   `mcp_unavailable`, or a run whose every call to an allowed tool failed, since its
   reply is the model's memory, not research. The sign-in tools (`auth_status`,
@@ -3029,7 +3039,8 @@ not the same directory. Old-stack runs are made from a worktree at the
   sign-in, no `ANTHROPIC_API_KEY` or one the API rejects (the judge's, checked as
   `run_e2e` checks it), and a server that is still the old stack. While the server
   serves `project_create` (the lite server drops it), a run could create a project from
-  live Family Tree, with the stripped answer in it, so only `DRY_RUN=1` runs.
+  live Family Tree, with the stripped answer in it, so only `DRY_RUN=1` runs. A dry
+  run still needs a Claude sign-in, since it builds the session's options.
 - **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
   `denied_tools`, `fixture_blocked_tools`, the prompt, the engine commit, the final
   reply and the judge's output, beside the usual `tool_calls`, `narration`, `usage`,
@@ -3053,8 +3064,10 @@ matches or is attached to, which for a parent's record are the real parents.
 
 `person_read` and `person_ancestors` are what a session starts from, so they answer
 from the fixture's `starting-tree.gedcomx.json` instead of live Family Tree, in the
-shape the live tool returns. Until the engine serves them that way, the hook refuses
-them too, so no run reads them from live Family Tree.
+shape the live tool returns. `person_warnings` reads the person and family through
+the same fetch code once kept tools run with no project, and a warning on a relative
+names the relative, so it goes with them. Until the engine serves the three that
+way, the hook refuses them too, so no run reads them from live Family Tree.
 
 `DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
 a name that is not a bare tool name, or one the server does not serve, is refused
@@ -3104,10 +3117,32 @@ The blind grading path takes `--lite` and an explicit stem:
 `expected-findings.json`, its `fixture.json` without the hint, and the run's
 `.final-reply.md`; never `run-<timestamp>.json`, which holds the judge's grade. The
 digest hashes the reply as text, so a tampered reply fails it. `calibrate_judge --lite`
-compares the reply judge with those annotations. The `grade-e2e-run` skill says how to
-grade from the reply.
+compares the reply judge with those annotations, and refuses one with no
+`blind_bundle_digest`: no lite grade predates the stamp, so an unstamped one is
+unverified, not a legacy grade. The digest covers `expected-findings.json`, so a
+`findings_hash` is not required as well. The `grade-e2e-run` skill says how to grade
+from the reply.
 
-### 17.6 Cost
+CI's credential gate (`check_e2e_fixtures.py`) scans a committed lite run log as it
+scans an old-stack one. Its other gates do not read lite logs: a lite run has no tree,
+runs no 1M window, and runs with tool search off by design.
+
+### 17.6 Grading an old-stack run from its reply
+
+`make e2e-lite-grade RUN=<old-stack run-<timestamp>.json>` (`e2e.run_lite --grade-run`)
+grades an old-stack run from its final reply with the same reply judge, so a lite run
+graded from its reply is not compared with an old run graded from its tree: a finding
+that reached the tree but not the reply would count only for the old stack. The reply
+is every main-thread assistant text after the last call the main stream carried; a
+background subagent's calls, appended after the stream with no `thread`, are not
+counted, and a log before `harness_schema_version` 8, which tags no thread, is refused.
+The grade goes to
+`eval/runlogs/e2e-lite/<slug>/old-stack-run-<timestamp>.reply-grade.json`, with the
+reply, the judge's output and the source run's path. It never touches the old run's
+files or its tree-based `.ann.json`. A run with no reply writes nothing. One judge call,
+behind the same judge-key preflight as a lite run.
+
+### 17.7 Cost
 
 Every lite run is live and billed (FamilySearch, the model and the judge) and is not
 cached.

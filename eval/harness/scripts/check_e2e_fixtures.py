@@ -235,13 +235,20 @@ QUARANTINE_HINT = (
 )
 
 
-def _e2e_runlogs_by_filter(diff_filter: str) -> list[Path] | None:
-    """Primary e2e run logs a PR touched under a given ``--diff-filter``.
+_E2E_RUNLOGS = ("eval", "runlogs", "e2e")
+_LITE_RUNLOGS = ("eval", "runlogs", "e2e-lite")
 
-    Shared body for `git_ar_e2e_runlogs` (``AR``) and `git_arm_e2e_runlogs`
-    (``ARM``). None when BASE_SHA/HEAD_SHA are unset. `-c diff.renames=true` is
-    pinned (see `git_ar_e2e_runlogs` for why); the destination is `parts[-1]`,
-    which handles A (2 fields), R (3) and M (2) alike.
+
+def _e2e_runlogs_by_filter(
+    diff_filter: str, root: tuple[str, ...] = _E2E_RUNLOGS
+) -> list[Path] | None:
+    """Primary run logs under ``root`` a PR touched under a given ``--diff-filter``.
+
+    Shared body for `git_ar_e2e_runlogs` (``AR``), `git_arm_e2e_runlogs`
+    (``ARM``) and `git_arm_lite_runlogs` (``ARM`` under the lite root). None when
+    BASE_SHA/HEAD_SHA are unset. `-c diff.renames=true` is pinned (see
+    `git_ar_e2e_runlogs` for why); the destination is `parts[-1]`, which handles
+    A (2 fields), R (3) and M (2) alike.
     """
     base = os.environ.get("BASE_SHA")
     head = os.environ.get("HEAD_SHA")
@@ -280,7 +287,7 @@ def _e2e_runlogs_by_filter(diff_filter: str) -> list[Path] | None:
         p = Path(parts[-1].strip())
         if (
             len(p.parts) >= 4
-            and p.parts[:3] == ("eval", "runlogs", "e2e")
+            and p.parts[:3] == root
             and _is_primary_runlog(p.name)
         ):
             out_paths.append(p)
@@ -332,6 +339,16 @@ def git_arm_e2e_runlogs() -> list[Path] | None:
     needs the wider ARM set.
     """
     return _e2e_runlogs_by_filter("ARM")
+
+
+def git_arm_lite_runlogs() -> list[Path] | None:
+    """PR-added, renamed or modified lite run logs (``eval/runlogs/e2e-lite/``,
+    e2e-test-spec §17), for the credential gate only. A lite run holds no file tools
+    and its tool summaries are redacted at capture, so this is the backstop the
+    old-stack logs get, not a first line. The grading, 1M and tool-search gates do
+    not read it: a lite run has no tree, runs no 1M window and runs with tool
+    search off by design."""
+    return _e2e_runlogs_by_filter("ARM", root=_LITE_RUNLOGS)
 
 
 def _read_at_head(head: str, rel: Path, *, missing_ok: bool = False) -> dict | None:
@@ -1078,6 +1095,8 @@ def main() -> int:
         # The credential gate also needs MODIFIED run logs (a redaction edits an
         # already-committed log), which the AR set never reports.
         arm_runlogs = (git_arm_e2e_runlogs() or []) if added is not None else []
+        # Lite run logs get the credential scan alone (e2e-test-spec §17).
+        arm_lite_runlogs = (git_arm_lite_runlogs() or []) if added is not None else []
     except GateUnavailable as exc:
         # Before the warn loops, unavoidably: they take `added`, which does not
         # exist on this path. Nothing is swallowed because nothing has run.
@@ -1121,7 +1140,9 @@ def main() -> int:
         grade_violations = check_added_runlogs_graded(ar_runlogs, head)
         beta_violations = check_added_runlogs_not_1m(ar_runlogs, head)
         tool_search_violations = check_added_runlogs_tool_search_on(ar_runlogs, head)
-        credential_violations = check_added_runlogs_no_credentials(arm_runlogs, head)
+        credential_violations = check_added_runlogs_no_credentials(
+            arm_runlogs + arm_lite_runlogs, head
+        )
     except GateUnavailable as exc:
         print(f"::error::{exc}")
         print(f"  - {exc}", file=sys.stderr)

@@ -7,9 +7,12 @@ and writes the run to ``eval/runlogs/e2e-lite/<slug>/``.
 
     uv run python -m e2e.run_lite --test kenneth-quass-parents --dry-run
     uv run python -m e2e.run_lite --test kenneth-quass-parents --deny wiki_search,wiki_read
+    uv run python -m e2e.run_lite --grade-run <old-stack run-<ts>.json>
 
 ``--dry-run`` builds the run and prints what it would send, then stops: no session, no
-model call, no cost. A real run is live and billed.
+model call, no cost. A real run is live and billed. ``--grade-run`` grades an old-stack
+run from its final reply (one judge call) into the lite folder, so the two compare on
+the same footing.
 
 A runner of its own, not a path in ``orchestrator.py`` (lead, 2026-12-01): it imports
 the orchestrator's fixture loading and result helpers and adds no branch to it.
@@ -56,13 +59,17 @@ from e2e.lite import (
     denied_tools,
     every_usable_call_failed,
     final_reply,
+    is_lite_log,
     lite_log_paths,
     lite_prompt,
+    manifest_tool_names,
+    old_run_reply,
+    old_stack_grade_path,
     off_surface_tools,
     old_stack_server,
     parse_deny,
-    real_pid,
     refusal,
+    subject_pid,
     unknown_tools,
 )
 from e2e.mcp_health import classify_server_status, genealogy_mcp_config, should_abort_at_init
@@ -178,6 +185,9 @@ async def run_lite_turn(
     streamed: dict[str, dict[str, int]] = {}
     state: dict[str, Any] = {"aborted": None, "error": None, "calls": 0, "drained": 0}
     denied_set = frozenset(denied)
+    # The lite list, read from manifest.json, which equals the server's own list: a
+    # running server that offers anything else is not the lite server.
+    served = manifest_tool_names()
 
     async def pretool(input_data, _tool_use_id, _ctx):
         tool_name = input_data.get("tool_name", "")
@@ -186,6 +196,14 @@ async def run_lite_turn(
         if not tool_name.startswith(MCP_PREFIX):
             blocked_context_calls.append({"tool": tool_name, "args": tool_input, "blocked_by": "lite_surface"})
             return _deny(f"{tool_name} is not available in this run.")
+        if bare not in served:
+            blocked_context_calls.append({"tool": tool_name, "args": tool_input, "blocked_by": "lite_surface"})
+            state["aborted"] = "lite_tool_surface"
+            state["error"] = f"the server offered {bare}, which the lite tool list does not hold"
+            out = _deny(f"{bare} is not available in this run.")
+            out["continue_"] = False
+            out["stopReason"] = "lite_tool_surface"
+            return out
         blocked_by = None
         reason = None
         if bare in denied_set:
@@ -235,10 +253,10 @@ async def run_lite_turn(
             progressed = False
             if isinstance(message, SystemMessage) and message.subtype == "init":
                 data = message.data or {}
-                extras = off_surface_tools(data.get("tools"))
+                extras = off_surface_tools(data.get("tools"), served)
                 if extras:
                     state["aborted"] = "lite_tool_surface"
-                    state["error"] = "the session offered tools outside the genealogy server: " + ", ".join(extras)
+                    state["error"] = "the session offered tools outside the lite tool list: " + ", ".join(extras)
                     return
                 health = classify_server_status(data.get("mcp_servers"))
                 if should_abort_at_init(health, mcp_call_count=state["calls"]):
@@ -313,6 +331,9 @@ async def run_lite_turn(
                     state["aborted"] = "cost_cap"
                 if state["aborted"] is None and message.stop_reason == "max_turns":
                     state["aborted"] = "max_turns"
+                return
+            if state["aborted"] in NEVER_HAPPENED:
+                # The hook ended a run that never was a lite run: nothing to wait for.
                 return
             if progressed:
                 last_progress["t"] = time.monotonic()
@@ -399,9 +420,11 @@ async def run_lite_turn(
 
 
 def fixture_pid(fixture_dir: Path) -> str | None:
-    """The fixture's real ``source_pid``, or None for a placeholder."""
+    """The question's subject as a FamilySearch ID (``lite.subject_pid``), or None."""
     raw = json.loads((fixture_dir / "fixture.json").read_text(encoding="utf-8"))
-    return real_pid(raw.get("source_pid"))
+    research_path = fixture_dir / "starting-research.json"
+    research = json.loads(research_path.read_text(encoding="utf-8")) if research_path.is_file() else None
+    return subject_pid(raw, research)
 
 
 def dry_run_report(
@@ -539,6 +562,52 @@ async def run_one(
     return paths["log"], aborted if graded is None else None
 
 
+def load_old_run(run_path: Path, fixtures_root: Path) -> tuple[dict[str, Any], Fixture]:
+    """An old-stack run log and its fixture. Refuses a file that is not a run's main log
+    and a lite run, which is graded from its reply already."""
+    if not is_lite_log(run_path):
+        raise ValueError(f"{run_path.name} is not a run log (run-<timestamp>.json)")
+    log = json.loads(run_path.read_text(encoding="utf-8"))
+    if log.get("mode") == "lite":
+        raise ValueError("this is a lite run; it is graded from its reply already")
+    slug = log.get("test_id") or run_path.parent.name
+    return log, load_fixture(fixtures_root / slug)
+
+
+def grade_old_run(run_path: Path, *, fixtures_root: Path, runlog_root: Path) -> Path:
+    """Grade an old-stack run from its final reply with the reply judge (spec §17.6), so
+    it compares with a lite run on the same footing. Writes only under the lite folder;
+    the old run's files are never touched. No reply raises and writes nothing."""
+    log, fixture = load_old_run(run_path, fixtures_root)
+    reply = old_run_reply(log)
+    if reply is None:
+        raise ValueError("the run has no final reply to grade")
+    graded = judge_module.run_reply_judge(
+        research_question=fixture.researcher_question,
+        expected_findings=fixture.expected_findings,
+        final_reply=reply,
+        model=fixture.judge_model,
+    )
+    out = old_stack_grade_path(runlog_root, fixture.id, run_path.name)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    resolved = run_path.resolve()
+    record = {
+        "mode": "old_stack_reply_grade",
+        "lite_schema_version": LITE_SCHEMA_VERSION,
+        "test_id": fixture.id,
+        "source_run": (
+            resolved.relative_to(REPO_ROOT).as_posix() if resolved.is_relative_to(REPO_ROOT) else str(resolved)
+        ),
+        "source_harness_schema_version": log.get("harness_schema_version"),
+        "engine_commit": provenance.git_sha(REPO_ROOT),
+        "final_reply": reply,
+        "judge": graded,
+        "judge_model": fixture.judge_model,
+    }
+    out.write_text(json.dumps(record, indent=2, ensure_ascii=False, default=str) + "\n", encoding="utf-8")
+    return out
+
+
 def judge_key_problem(judge_models: list[str]) -> str | None:
     """Why the judge could not grade a run, checked before a billed run starts (as
     ``run_e2e``'s preflight): no ``ANTHROPIC_API_KEY``, or one the API rejects."""
@@ -559,12 +628,37 @@ def judge_key_problem(judge_models: list[str]) -> str | None:
     return None
 
 
+def grade_run_main(run_path: Path, *, fixtures_root: Path, runlog_root: Path) -> int:
+    """``--grade-run``: 0 graded, 1 nothing to grade or the judge failed, 2 refused before
+    the judge was called (not a run log, no fixture, no judge key)."""
+    load_env_file()
+    try:
+        _, fixture = load_old_run(run_path, fixtures_root)
+    except (OSError, ValueError) as e:
+        print(f"cannot grade {run_path}: {e}", file=sys.stderr)
+        return 2
+    if problem := judge_key_problem([fixture.judge_model]):
+        print(problem, file=sys.stderr)
+        return 2
+    try:
+        out = grade_old_run(run_path, fixtures_root=fixtures_root, runlog_root=runlog_root)
+    except Exception as e:  # noqa: BLE001 - reported; nothing was written
+        print(f"{run_path.name}: not graded: {type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    print(f"{run_path.name}: graded from its reply; {out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--test", nargs="+", required=True, help="fixture slug(s) under eval/tests/e2e/")
+    which = parser.add_mutually_exclusive_group(required=True)
+    which.add_argument("--test", nargs="+", help="fixture slug(s) under eval/tests/e2e/")
+    which.add_argument("--grade-run", type=Path,
+                       help="grade an old-stack run-<ts>.json from its final reply (one judge call) "
+                            "into the lite folder; the old run is not touched")
     parser.add_argument("--fixtures-root", type=Path, default=DEFAULT_FIXTURES)
     parser.add_argument("--runlog-root", type=Path, default=DEFAULT_LITE_RUNLOGS)
     parser.add_argument("--agent-model", default=DEFAULT_LITE_MODEL)
@@ -578,6 +672,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true",
                         help="print what each run would send and stop; no session, no cost")
     args = parser.parse_args(argv)
+
+    if args.grade_run is not None:
+        if args.dry_run or args.deny:
+            parser.error("--grade-run grades a finished run; it takes no --dry-run or --deny")
+        return grade_run_main(args.grade_run, fixtures_root=args.fixtures_root, runlog_root=args.runlog_root)
 
     try:
         deny = parse_deny(args.deny)
