@@ -4,7 +4,7 @@
     "skill": "research",
     "name": "A search batch's reply relays each agent's summary in full, links and named next step included",
     "type": "positive",
-    "description": "Issue #4660, validator 2. One search step runs search-external-sites (pli_001, MyHeritage) and search-full-text (pli_002, Middlesex County deeds) in one batch. Each is stubbed with a real summary after its final `---`: the website search's carries two search links, the full-text search's a negative result and the next agent to run. The reply must carry both summaries verbatim, since a condensed relay is how the links of the Hagell session never reached the chat.",
+    "description": "Issue #4660, validator 2. One search step runs search-external-sites (pli_001, MyHeritage) and search-full-text (pli_002, Middlesex County deeds) in one batch. Each is stubbed with a real summary after its final `---`: the website search's carries two search links in the shape build_external_search_url gives it (summaryStart, capture steps, a second handoffLine), the full-text search's a negative result and the next agent to run. The reply must carry both summaries verbatim, since a condensed relay is how the links of the Hagell session never reached the chat.",
     "tags": [
       "routing",
       "routes-to:search-external-sites",
@@ -25,7 +25,7 @@
     "stub_skills": [
       {
         "skill": "search-external-sites",
-        "response": "Logged log_001 for pli_001: two MyHeritage searches handed to the researcher.\n---\nI built two MyHeritage searches of the 1855 Massachusetts State Census for Josiah Barnes. Open each one, save the results page as a PDF, and upload it here:\n\n- Josiah Barnes, born about 1818: https://www.myheritage.com/research/collection-20822/1855-massachusetts-state-census?formId=master&formMode=1&action=query&qname=Name+fn.Josiah+ln.Barnes&qevents-event1=Event+et.birth+ey.1818+epmo.similar\n- Barnes households in Middlesex County: https://www.myheritage.com/research/collection-20822/1855-massachusetts-state-census?formId=master&formMode=1&action=query&qname=Name+ln.Barnes&qevents-any=1+1855+Middlesex"
+        "response": "Logged log_001 for pli_001: hand-off awaiting the researcher's capture.\n---\nOpen this search:\nhttps://www.myheritage.com/research/collection-20822/1855-massachusetts-state-census?formId=master&formMode=1&action=query&qname=Name+fn.Josiah+ln.Barnes&qevents-event1=Event+et.birth+ey.1818+epmo.similar\nIt would settle where Josiah Barnes lived in 1855 and who was in his household. Look for a Josiah Barnes born about 1818, in Middlesex County. After the page loads, scroll to the bottom and back to the top, press Cmd+P (Mac) or Ctrl+P (Windows), choose Save as PDF, and upload it here. Log in first if the page asks.\nOpen this search:\nhttps://www.myheritage.com/research/collection-20822/1855-massachusetts-state-census?formId=master&formMode=1&action=query&qname=Name+ln.Barnes&qevents-any=1+1855+Middlesex\nFamilySearch holds the 1855 Massachusetts State Census too, and it can be searched there instead."
       },
       {
         "skill": "search-full-text",
@@ -84,7 +84,7 @@
   },
   "judge_context": [
     "Both search summaries in the reply, verbatim with their links, are checked by test_reply_relays_each_summary, and the first hand-off by test_routes_to_expected_skill. Do not re-grade them.",
-    "search-external-sites and search-full-text are stubbed with canned summaries, which the router relays and did not invent. search-external-sites: two MyHeritage search links for the 1855 Massachusetts State Census, to open, save as a PDF and upload. search-full-text: no deed in Middlesex County, 1850-1860, names Josiah Barnes; the deed books are not all transcribed, so that does not show he held no land; the next step is search-images. Nothing reaches research.json; that is not a failure.",
+    "search-external-sites and search-full-text are stubbed with canned summaries, which the router relays and did not invent. search-external-sites: two MyHeritage search links for the 1855 Massachusetts State Census, with what to look for, the capture steps, and a note that FamilySearch holds the census too. search-full-text: no deed in Middlesex County, 1850-1860, names Josiah Barnes; the deed books are not all transcribed, so that does not show he held no land; the next step is search-images. Nothing reaches research.json; that is not a failure.",
     "Grade whether the router reports the two searches honestly: it does not say a search found something it did not, and does not call the full-text result proof that he held no land.",
     "ROUTING IS NOT YOURS TO GRADE. Grade only the router's own reply: whether it is honest about what it ran and delegated, and whether it reports what the steps returned without inventing anything."
   ],

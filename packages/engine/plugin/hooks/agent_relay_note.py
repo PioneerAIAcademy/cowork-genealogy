@@ -13,7 +13,11 @@ its next-step sentence before running its deliverable in the same turn: the gene
 ended that turn after init-project, or kept the sentence. search-records' note makes the one
 sentence before the closing offer say what the turn saved and what it found and did not save:
 research/SKILL.md says so, and in 13 runs of a children ask (children-attached-households-
-benjamin-phipps, 2026-11-26 and 27) three replies did. Only the hosted planes run Haiku and set `GENEALOGY_HOSTED_PLANE`;
+benjamin-phipps, 2026-11-26 and 27) three replies did, and it offers no step of its own
+(ut_research_030 added "The next step would extract the 424 hits", 2 of 6 runs on 2026-12-02).
+A search step's other agents share one note that relays the batch report by report: under the
+general note a batch of search-external-sites and search-full-text was rewritten, its full-text
+agent's named next step dropped, in 3 of 6 runs (ut_research_rb1, 2026-12-02). Only the hosted planes run Haiku and set `GENEALOGY_HOSTED_PLANE`;
 Cowork and Desktop run their own model and get nothing (lead, 2026-11-24). Both
 harnesses add `RELAY_NOTE` themselves, as they measure the hosted main thread.
 
@@ -43,7 +47,9 @@ AGENT_NOTES = {
         "That was search-records' report. Give the researcher its text after the final `---` "
         "word for word, caveats included, and add nothing to it but the turn's closing offer and "
         "one sentence before it. That sentence names what this turn saved and anything it found "
-        "and did not save, the record and the person it was for, or says it saved no record."
+        "and did not save, the record and the person it was for, or says it saved no record, and "
+        "offers no step of its own. When other searches ran in this step, give the researcher each "
+        "of their reports the same way, one after another."
     ),
     "locality-guide": (
         "That was locality-guide's report. Keep its text after the final `---` word for "
@@ -69,6 +75,23 @@ AGENT_NOTES = {
         "turn, as research/SKILL.md says."
     ),
 }
+
+
+#: The search step's other agents: a batch is relayed report by report, each one whole.
+SEARCH_BATCH_AGENTS = ("search-external-sites", "search-full-text", "search-images")
+for _agent in SEARCH_BATCH_AGENTS:
+    AGENT_NOTES[_agent] = (
+        f"That was {_agent}'s report. Keep its text after the final `---` word for word, its links, "
+        "caveats and the next step it names included. When other searches ran in this step, give the "
+        "researcher each of their reports the same way, one after another, with no account of your "
+        "own before or between them, and add nothing but the turn's closing offer and the one "
+        "sentence before it, which offers no step of its own."
+    )
+del _agent
+AGENT_NOTES["search-external-sites"] += (
+    " Copy its lines as they stand and in their order: each \"Open this search:\" line with its link on "
+    "the line under it, then the capture steps word for word, Mac and Windows keys both."
+)
 
 
 def applies(payload: dict) -> bool:
