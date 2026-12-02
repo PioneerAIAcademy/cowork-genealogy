@@ -5,6 +5,7 @@ import { dedupeCollections } from "../../src/utils/external-collections-store.js
 import {
   parentLevel,
   placeName,
+  localitySurveySchema,
   runLocalitySurvey,
   splitSections,
   surveyCallPlan,
@@ -359,8 +360,7 @@ describe("runLocalitySurvey", () => {
     expect(calls.some((c) => c.includes("(Independent City)") && c.includes("getting_started"))).toBe(false);
   });
 
-  it("calls external links at the town and its county, a shared url once, each level stored whole", async () => {
-    const stored: Record<string, string[]> = {};
+  it("calls external links at the town and its county, a shared url once", async () => {
     const town = "Halifax, Yorkshire, England, United Kingdom (Town)";
     const shared = linkRow("https://shared.example", "England, United Kingdom");
     const out: any = await runLocalitySurvey(
@@ -372,19 +372,12 @@ describe("runLocalitySurvey", () => {
               ? { rows: [linkRow("https://halifax.example", "Halifax"), shared] }
               : { rows: [linkRow("http://www.yorkshirebmd.org.uk/", "Yorkshire, England, United Kingdom", ["Vital Records"]), shared] },
         }),
-        recordLinks: async (place, rows) => {
-          stored[place] = rows.map((r) => r.url);
-        },
       },
     );
     expect(out.externalLinks.levels.map((l: any) => l.place)).toEqual([town, "Yorkshire, England, United Kingdom"]);
     const urls = out.externalLinks.results.map((r: any) => r.url);
     expect(urls.filter((u: string) => u === "https://shared.example")).toHaveLength(1);
     expect(urls).toContain("http://www.yorkshirebmd.org.uk/");
-    expect(stored).toEqual({
-      [town]: ["https://halifax.example", "https://shared.example"],
-      "Yorkshire, England, United Kingdom": ["http://www.yorkshirebmd.org.uk/", "https://shared.example"],
-    });
   });
 
   it("stays within the budget with five 40,000-character pages linking ten Legacy collections each", async () => {
@@ -447,15 +440,30 @@ describe("runLocalitySurvey", () => {
     expect(out.wikiPages.home.omitted).toContain("References");
   });
 
-  it("stages the whole answer and returns its ref", async () => {
-    let staged: any = null;
+  it("stages nothing and names no research_append, even given a stage hook (#4961)", async () => {
+    let observed: any = null;
     const out: any = await runLocalitySurvey(
       { standardPlace: "Ohio, United States" },
-      { ...deps(), stage: async (answer) => ((staged = answer), "results/.staging/x.json") },
+      {
+        ...deps(),
+        observeFull: (answer) => {
+          observed = answer;
+        },
+        ...({ stage: async () => "results/.staging/x.json" } as object),
+      },
     );
-    expect(out.staged).toEqual({ resultsRef: "results/.staging/x.json" });
-    expect(out.next).toContain('surveyRef: "results/.staging/x.json"');
-    expect(staged.pagesRead).toHaveLength(4);
+    expect(out).not.toHaveProperty("staged");
+    expect(out).not.toHaveProperty("next");
+    expect(JSON.stringify(out)).not.toContain("research_append");
+    expect(observed.pagesRead).toHaveLength(4);
+  });
+
+  it("declares no project input of its own (#4961)", () => {
+    const props = localitySurveySchema.inputSchema.properties as Record<string, { description?: string }>;
+    // Until #4960, tool-schemas.ts may inject a generic projectPath; the tool must not declare one.
+    if (props.projectPath) {
+      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
+    }
   });
 });
 

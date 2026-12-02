@@ -350,8 +350,8 @@ const PROJECT_MODULES = new Set([
  * - `record_read`: stages the read when inside a project; the read works
  *   without one.
  * - `external_links_search`: stores external-collections.json optionally.
- * - `locality_survey`: stages its answer and stores external-collections.json
- *   when given a project; the survey works without one.
+ * - `locality_survey`: stores nothing since #4961; it still imports two pure
+ *   helpers (`yearNum`, a row type) from the external-collections store module.
  * - `rank_search_matches`: reads project context optionally for scoring.
  * - `image_read`: saves source image optionally when inside a project.
  * - `image_search`: reads research.json only to add browseNeedsLog; the
@@ -521,7 +521,7 @@ describe("CALLS roster derivation (issue #2480)", () => {
   it.each([
     "record_search", "record_read", "person_read", "fulltext_search", "image_transcribe",
     "image_read", "same_person", "person_quality", "tree_gaps", "volume_bisect",
-    "census_children_gap", "build_external_search_url", "person_warnings",
+    "census_children_gap", "build_external_search_url", "person_warnings", "locality_survey",
   ])("%s declares no projectPath of its own", (tool) => {
     const schema = allToolSchemas.find((s) => (s as any).name === tool) as any;
     expect(schema).toBeDefined();

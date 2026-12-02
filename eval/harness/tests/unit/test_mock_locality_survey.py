@@ -61,14 +61,6 @@ def test_a_catch_all_read_is_no_page_so_the_ladder_reaches_civil_registration(tm
     assert "catch-all" in reads[0]["matched"]
 
 
-def test_with_a_project_the_answer_is_staged_and_the_links_stored(tmp_path):
-    body, _ = _survey(tmp_path, {"standardPlace": "Yorkshire, England, United Kingdom", "projectPath": "/anything"})
-    ref = body["staged"]["resultsRef"]
-    assert (tmp_path / ref).exists()
-    stored = json.loads((tmp_path / "external-collections.json").read_text(encoding="utf-8"))
-    assert "Yorkshire, England, United Kingdom" in stored["places"]
-
-
 def test_without_a_project_nothing_is_written(tmp_path):
     body, _ = _survey(tmp_path, {"standardPlace": "Yorkshire, England, United Kingdom"})
     assert "staged" not in body

@@ -1438,46 +1438,6 @@ def test_research_append_runs_with_the_collection_catalog_disabled(tmp_path, mon
 
 
 @pytest.mark.skipif(
-    not (BUILD_TOOLS / "research-append.js").exists(),
-    reason="engine build required for the live research_append handler",
-)
-def test_research_append_keeps_a_locality_count_unstamped_in_the_harness(tmp_path):
-    """Through the real compiled writer: a locality's collection count is kept as
-    written, with no catalog warning, because the harness skips the stamp."""
-    scenario = REPO_ROOT / "eval/fixtures/scenarios/mid-research-flynn"
-    for name in ("research.json", "tree.gedcomx.json"):
-        (tmp_path / name).write_text((scenario / name).read_text(encoding="utf-8"), encoding="utf-8")
-    _server, _log, tools_by_name = create_mock_server([], FIXTURES_DIR, workspace=tmp_path)
-    entry = {
-        "place": "Illinois, United States",
-        "collections": [{"id": "1803969", "title": "Illinois, State Census, 1855", "person_count": 0, "record_count": 5}],
-        "source": "locality-guide",
-    }
-    survey = json.loads(
-        _invoke(tools_by_name, "locality_survey", {"standardPlace": "Illinois, United States", "projectPath": str(tmp_path)})[
-            "content"
-        ][0]["text"]
-    )
-    result = _invoke(
-        tools_by_name,
-        "research_append",
-        {
-            "projectPath": str(tmp_path),
-            "section": "localities",
-            "op": "append",
-            "entry": entry,
-            "surveyRef": survey["staged"]["resultsRef"],
-        },
-    )
-    reply = json.loads(result["content"][0]["text"])
-    assert reply["ok"] is True, reply
-    assert not any("catalog" in w for w in reply["validation"]["warnings"]), reply
-    stored = json.loads((tmp_path / "research.json").read_text(encoding="utf-8"))["localities"][-1]["collections"][0]
-    assert stored["person_count"] == 0
-    assert stored["record_count"] == 5
-
-
-@pytest.mark.skipif(
     not BUILD_SCHEMAS_JS.exists(),
     reason="engine build required for the catalog probe",
 )
