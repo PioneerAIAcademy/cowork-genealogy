@@ -452,8 +452,7 @@ def test_staging_tool_sets_agree_across_the_two_copies():
 
     Compared against the engine's SEARCH set, not its wider `STAGING_CAPABLE_TOOLS`
     (issue #2048): `image_transcribe`, `record_read` and `person_read` stage in
-    production but their canned fixtures carry no `results[]` (`person_read` is
-    staged by its own path, `_stage_person_read`, issue #2944), and the mock's nil-search /
+    production but their canned fixtures carry no `results[]`, and the mock's nil-search /
     unlogged-search notes are search semantics — keying them on the wider set
     would stamp `nilSearchNeedsLog` onto every transcription fixture. The second
     assertion pins the relation the split relies on: every search producer is a
@@ -869,15 +868,13 @@ def test_catalog_search_film_year_adds_production_line(tmp_path):
 def test_facets_gate_has_not_drifted_from_the_typescript_source():
     """The mock's gate restates the tool's condition: it selects the response
     rather than transforming a staged one, and the tool exports no function for
-    it. A stale copy is silent, so pin the expression and its place before staging."""
+    it. A stale copy is silent, so pin the expression."""
     src = (REPO_ROOT / "packages/engine/mcp-server/src/tools/fulltext-search.ts").read_text(
         encoding="utf-8"
     )
     gate = src.find("if (input.includeFacets && data.facets) {")
     assert gate != -1, "fulltext-search.ts no longer gates facets on includeFacets; update the mock"
     assert src.count("out.facets =") == 1, "fulltext-search.ts sets facets somewhere else too"
-    stage = src.find("stageSearchResults(", gate)
-    assert gate < src.find("out.facets =") < stage, "facets are no longer set before staging"
 
 
 @pytest.mark.requires_engine_build
@@ -2471,44 +2468,6 @@ def test_person_read_serves_the_model_facing_trim_not_the_full_read(tmp_path):
         assert all("id" not in f for f in person.get("facts", []))
 
 
-@pytest.mark.requires_engine_build
-def test_person_read_is_staged_when_given_project_path(tmp_path):
-    """Production stages every `person_read` given a projectPath and returns
-    `staged`; the mock does the same through the compiled `stagePersonRead`,
-    so the staged document is the canned response itself."""
-    fixture = json.loads(
-        (FIXTURES_DIR / "person-read-flynn.json").read_text(encoding="utf-8")
-    )["response"]
-    server, call_log, tools_by_name = create_mock_server(
-        ["person-read-flynn"], FIXTURES_DIR, workspace=tmp_path
-    )
-    body = _extract_response_dict(
-        _invoke(
-            tools_by_name,
-            "person_read",
-            {**_PERSON_READ_ARGS, "projectPath": str(tmp_path)},
-        )
-    )
-    staged = body.get("staged")
-    assert staged, f"no staged handle: {body.get('stagingError')!r}"
-    assert staged["returnedCount"] == 1
-    assert staged["resultsRef"].startswith("results/.staging/")
-    envelope = json.loads((tmp_path / staged["resultsRef"]).read_text(encoding="utf-8"))
-    assert envelope["tool"] == "person_read"
-    assert envelope["payload"]["query"] == _PERSON_READ_ARGS
-    # The answer and the staged copy are the model-facing trim of the fixture
-    # (#4384), not the fixture itself.
-    answer = {k: v for k, v in body.items() if k != "staged"}
-    assert answer == _trimmed_by_engine(fixture)
-    assert answer != fixture
-    assert envelope["payload"]["results"] == [
-        {"personId": "LZNY-BRF", "gedcomx": answer}
-    ]
-    # `staged` leads, as production serializes it (#3384), so a truncated
-    # preview of an over-limit response still carries the ref.
-    assert next(iter(body)) == "staged"
-
-
 @pytest.mark.parametrize("project_path", [None, "", "   "])
 def test_person_read_is_not_staged_without_project_path(tmp_path, project_path):
     server, call_log, tools_by_name = create_mock_server(
@@ -2523,48 +2482,6 @@ def test_person_read_is_not_staged_without_project_path(tmp_path, project_path):
     assert not (tmp_path / "results").exists()
 
 
-@pytest.mark.parametrize(
-    "failure",
-    ["raises", "empty_stdout", "nonzero_exit"],
-)
-def test_person_read_staging_degrades_on_node_failure(tmp_path, monkeypatch, failure):
-    """A node fault is a harness fault, not a production staging failure: the
-    canned response comes back unchanged, with no `staged` and no
-    `stagingError` that would tell the agent staging failed."""
-    from harness import mock_mcp
-
-    def _fake_run(*a, **k):
-        if failure == "raises":
-            raise TimeoutError("node did not return in time")
-        return subprocess.CompletedProcess(
-            args=a, returncode=1 if failure == "nonzero_exit" else 0,
-            stdout="" if failure == "empty_stdout" else '{"staged": {"resultsRef": "x", "returnedCount": 1}}',
-            stderr="",
-        )
-
-    # A stub build, so the missing-build early return cannot make this pass
-    # without ever reaching the node call it exists to test.
-    stub_build = tmp_path / "build"
-    (stub_build / "tools").mkdir(parents=True)
-    (stub_build / "tools" / "person-read.js").write_text("", encoding="utf-8")
-    monkeypatch.setattr(mock_mcp, "_MCP_BUILD", stub_build)
-    calls = []
-
-    def _counted(*a, **k):
-        calls.append(1)
-        return _fake_run(*a, **k)
-
-    monkeypatch.setattr(mock_mcp, "_run_node_eval", _counted)
-    response = {"persons": [{"id": "LZNY-BRF"}], "relationships": [], "sources": []}
-    # A harness failure must say so: init-project stops when there is no ref.
-    with pytest.warns(UserWarning, match="could not be staged"):
-        out = mock_mcp._stage_person_read(
-            tmp_path, {**_PERSON_READ_ARGS, "projectPath": str(tmp_path)}, response
-        )
-    assert calls, "the node call was never reached"
-    assert out == response
-
-
 def test_person_read_trim_warns_when_the_engine_build_is_missing(tmp_path, monkeypatch):
     """An untrimmed answer is a harness fault and must say so, not pass as production's shape."""
     from harness import mock_mcp
@@ -2573,19 +2490,6 @@ def test_person_read_trim_warns_when_the_engine_build_is_missing(tmp_path, monke
     response = {"persons": [{"id": "LZNY-BRF"}], "relationships": [], "sources": []}
     with pytest.warns(UserWarning, match="could not be trimmed"):
         out = mock_mcp._trim_person_read(response)
-    assert out == response
-
-
-def test_person_read_staging_warns_when_the_engine_build_is_missing(tmp_path, monkeypatch):
-    """The commonest harness cause, and the one that used to be silent."""
-    from harness import mock_mcp
-
-    monkeypatch.setattr(mock_mcp, "_MCP_BUILD", tmp_path / "no-build")
-    response = {"persons": [{"id": "LZNY-BRF"}], "relationships": [], "sources": []}
-    with pytest.warns(UserWarning, match="no engine build"):
-        out = mock_mcp._stage_person_read(
-            tmp_path, {**_PERSON_READ_ARGS, "projectPath": str(tmp_path)}, response
-        )
     assert out == response
 
 

@@ -277,18 +277,3 @@ describe("person_read — memories are title and links (#4420)", () => {
     }
   });
 });
-
-describe("person_read — the staged copy is the answer (#2944)", () => {
-  it("staged gedcomx equals the returned document when memories merged", async () => {
-    route([mem("d1", "image/jpeg", "Document", "Will", "jpg")]);
-    const out = await readTool({ projectPath: proj });
-    // The merge really ran, so the equality below is not equal by construction.
-    expect(out.sources.find((s) => s.id === "d1")?.artifact_url).toBeTruthy();
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(
-      await readFile(join(proj, out.staged!.resultsRef), "utf8"),
-    );
-    const { staged: _s, stagingError: _e, ...returned } = out;
-    expect(envelope.payload.results[0].gedcomx).toEqual(returned);
-  });
-});

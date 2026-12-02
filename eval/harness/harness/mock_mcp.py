@@ -1896,62 +1896,6 @@ def _warn_untrimmed(why: str) -> None:
     )
 
 
-def _stage_person_read(
-    workspace: Path, args: dict[str, Any], response: dict[str, Any]
-) -> dict[str, Any]:
-    """Stage a canned `person_read` response the way the real tool does (#2944).
-
-    Production stages every `person_read` given a `projectPath` and returns
-    `staged` (plus `stagingError` when staging failed). The envelope is built by
-    the COMPILED `stagePersonRead`, so its shape has one definition, in
-    person-read.ts. No `resolvedId` is passed: a fixture has no merge redirect,
-    and the export defaults it to the requested id.
-
-    Returns the response with the staging keys merged in, or the response
-    untouched when node is unavailable or fails: a harness fault is not a
-    production staging failure, so it must not surface as `stagingError`.
-    """
-    person_read_js = _MCP_BUILD / "tools" / "person-read.js"
-    if not person_read_js.exists():
-        _warn_unstaged(f"no engine build at {person_read_js}")
-        return response
-
-    url = _node_module_url(person_read_js)
-    script = (
-        f"import {{ stagePersonRead }} from '{url}';"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        " process.stdout.write(JSON.stringify(await stagePersonRead(input)));"
-    )
-    input_obj = {
-        "projectPath": str(workspace).replace("\\", "/"),
-        "input": {
-            k: args[k]
-            for k in ("personId", "relatives", "sourceDescriptions")
-            if k in args
-        },
-        "result": response,
-    }
-    try:
-        proc = _run_node_eval(
-            script, json.dumps(input_obj), timeout=NODE_EVAL_TIMEOUT_LONG
-        )
-        out = proc.stdout.strip()
-        if proc.returncode != 0 or not out:
-            _warn_unstaged(f"node exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-            return response
-        parsed = json.loads(out)
-        if not isinstance(parsed, dict) or "staged" not in parsed:
-            _warn_unstaged("the stager returned no `staged` key")
-            return response
-        # Staging keys first, as the real tool returns them (#3384): an
-        # over-limit result reaches the model as a preview of its head.
-        return {**parsed, **{k: v for k, v in response.items() if k not in parsed}}
-    except Exception as e:
-        _warn_unstaged(f"{type(e).__name__}: {e}")
-        return response
-
-
 def _store_external_collections(
     workspace: Path,
     args: dict[str, Any],
@@ -2015,17 +1959,6 @@ def _store_external_collections(
             ),
         }
     return {**response, "stored": stored}
-
-
-def _warn_unstaged(why: str) -> None:
-    """A canned person_read the mock could not stage. init-project now passes
-    the staged ref to project_create and stops when there is none, so this reads
-    as the skill stopping. Say it was the harness (#2944 Stage B)."""
-    warnings.warn(
-        f"mock person_read could not be staged ({why}); the response goes back with no "
-        "`staged`, so a skill that needs the ref will stop for a harness reason",
-        stacklevel=2,
-    )
 
 
 def create_mock_server(
@@ -2195,17 +2128,6 @@ def create_mock_server(
                 and isinstance(response.get("persons"), list)
             ):
                 response = _trim_person_read(response)
-
-            # Production's person_read stages its result whenever it is given a
-            # projectPath (#2944), with the same trimmed gate.
-            if (
-                _name == "person_read"
-                and _workspace is not None
-                and "error" not in response
-                and isinstance(args.get("projectPath"), str)
-                and args["projectPath"].strip()
-            ):
-                response = _stage_person_read(_workspace, args, response)
 
             # Production's fulltext_search adds `facets` only when the call sent
             # `includeFacets` (`if (input.includeFacets && data.facets)`,

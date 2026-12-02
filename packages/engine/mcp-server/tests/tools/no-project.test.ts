@@ -413,8 +413,6 @@ const PROJECT_MODULES = new Set([
  * - `build_external_search_url`: returns `ok: true` with a note, not
  *   `noProjectResult()` — the URL is still useful without a project; tested
  *   separately above.
- * - `fulltext_search`: stages results when inside a project; the search itself
- *   works without one.
  * - `person_read`: stages the read when inside a project; the read works
  *   without one.
  * - `record_read`: stages the read when inside a project; the read works
@@ -441,7 +439,6 @@ const PROJECT_MODULES = new Set([
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "build_external_search_url",
-  "fulltext_search",
   "person_read",
   "record_read",
   "external_links_search",
@@ -589,9 +586,9 @@ describe("CALLS roster derivation (issue #2480)", () => {
     expect(reachesProjectModule(file)).toBe(true);
   });
 
-  // #4961: record_search holds no project state, so no import may reach one.
-  it("record_search reaches no project module", () => {
-    const file = toolFileMap.get("record_search")!;
+  // #4961: these hold no project state, so no import may reach one.
+  it.each(["record_search", "fulltext_search"])("%s reaches no project module", (tool) => {
+    const file = toolFileMap.get(tool)!;
     expect(file).toBeDefined();
     expect(reachesProjectModule(file)).toBe(false);
   });

@@ -511,7 +511,6 @@ describe("project_create", () => {
 // ─── Stage B (#2944): the tree built host-side from a staged person_read ───
 
 import { readFileSync } from "node:fs";
-import { stagePersonRead } from "../../src/tools/person-read.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
 import { attachedSources } from "../../src/utils/search-delegations.js";
 

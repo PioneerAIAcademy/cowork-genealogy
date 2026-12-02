@@ -59,7 +59,7 @@ import {
   projectOwnerOf,
 } from "../../src/store/pg-s3-project-store.js";
 import { runWithProjectStore, type ClaimFence, type ProjectStore } from "../../src/store/project-store.js";
-import { stagePersonRead } from "../../src/tools/person-read.js";
+import { stageSearchResults } from "../../src/utils/results-staging.js";
 import { saveSourceImage } from "../../src/utils/image-store.js";
 import { protoBackendOptions } from "../store/pg-s3-test-env.js";
 import { logArgs, seedProject } from "../helpers/seed-project.js";
@@ -595,11 +595,14 @@ if (!DSN || !ENDPOINT) {
         });
         const read = { persons: [], relationships: [], sources: [] };
         const { staged, imageRef } = await runWithProjectStore(store, async () => ({
-          staged: await stagePersonRead({ projectPath, input: { personId: "KNDX-MKG" }, result: read }),
+          staged: await stageSearchResults({
+            projectPath,
+            tool: "person_read",
+            response: { query: { personId: "KNDX-MKG" }, results: [{ personId: "KNDX-MKG", gedcomx: read }] },
+          }),
           imageRef: await saveSourceImage({ projectPath, imageKey: "scan_1", bytes: new Uint8Array([1, 2, 3]) }),
         }));
-        expect(staged.stagingError).toBeUndefined();
-        expect(staged.staged).not.toBeNull();
+        expect(staged?.resultsRef).toMatch(/^results\/\.staging\//);
         expect(imageRef).toBe("images/scan_1.jpg");
         expect(await ownerOf(projectPath)).toEqual([a.userId]);
       });

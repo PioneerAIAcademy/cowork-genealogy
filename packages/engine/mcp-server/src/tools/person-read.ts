@@ -12,7 +12,6 @@ import {
   classifyTreePersonStatus,
   extractPersonId,
 } from "../utils/tree-person-status.js";
-import { START_PROJECT_RULE } from "../utils/project-io.js";
 import {
   fetchMemories,
   fetchPortraitId,
@@ -30,7 +29,6 @@ import {
 } from "../utils/relative-sources.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
-import { stageSearchResults } from "../utils/results-staging.js";
 import { imageTranscribeTool } from "./image-transcribe.js";
 import { relationshipEndpoints } from "../utils/relationship-endpoints.js";
 import type {
@@ -103,12 +101,6 @@ export const personReadToolSchema = {
           + "always returned, on the relationships that name the subject; relatives' " +
           "own are not.",
       },
-      projectPath: {
-        type: "string",
-        description:
-          "Optional absolute path to the project folder. When set, the read is " +
-          "staged there, returned as `staged`.",
-      },
     },
     required: ["personId"],
   },
@@ -119,42 +111,20 @@ export const personReadToolSchema = {
 export async function personReadTool(input: PersonReadToolInput, principal: Principal): Promise<PersonReadResult> {
   // `relatives` and `sourceDescriptions` are accepted and ignored: both are
   // always read (lead rulings 2026-09-22 via #2666, and 2026-09-27). Rejecting
-  // them would break a prompt already in flight that still passes them.
-  const { personId, projectPath } = input;
+  // them would break a prompt already in flight that still passes them. It
+  // reads and writes no project state (#4961): a stale `projectPath` is ignored.
+  const { personId } = input;
   if (typeof personId !== "string" || personId.trim() === "") {
     throw new Error(
       "The person_read tool requires a non-empty personId string (e.g., \"KNDX-MKG\").",
     );
   }
-  const { result: full, resolvedId } = await readPerson(
+  const { result: full } = await readPerson(
     personId.trim(),
-    { projectPath, relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
+    { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
     principal,
   );
-  // Trimmed BEFORE staging, so the staged copy is exactly the answer.
-  const result = trimPersonReadForModel(full);
-
-  // Staged AFTER the memories merge, so the staged document is exactly what this
-  // call returns. Best-effort, like record_read: a staging failure never fails
-  // the read.
-  //
-  // The staging keys go FIRST (issue #3384). A well-sourced read is larger than
-  // the client accepts from one tool, and the model then sees only a preview of
-  // the head of the serialized text; `server.ts` keeps this insertion order. With
-  // `staged` last, the one field a caller needed fell outside the preview.
-  if (typeof projectPath === "string" && projectPath.trim() !== "") {
-    return {
-      ...(await stagePersonRead({ projectPath, input, resolvedId, result })),
-      ...result,
-    };
-  }
-  return {
-    ...result,
-    notes: [
-      ...(result.notes ?? []),
-      START_PROJECT_RULE,
-    ],
-  };
+  return trimPersonReadForModel(full);
 }
 
 /**
@@ -458,48 +428,6 @@ export async function readPerson(
 
   keepResolvableSourceRefs(result);
   return { result, resolvedId, memoryKinds, relativeSourcesSkipped };
-}
-
-/**
- * Stage one `person_read` result to results/.staging/ as a one-element envelope:
- * `{ query: { personId, relatives, sourceDescriptions }, results: [{ personId, gedcomx }] }`.
- * The element mirrors `record_read`'s `{ recordId, gedcomx }`; its `personId` is
- * the POST-redirect id, which differs from `query.personId` for a merged
- * subject. `resolvedId` defaults to the requested id -- the eval mock omits it,
- * since a fixture has no redirect. Exported so the mock stages its canned
- * response through this function rather than restating the shape in Python.
- *
- * Never throws: a staging failure comes back as `{ staged: null, stagingError }`.
- */
-export async function stagePersonRead(args: {
-  projectPath: string;
-  input: PersonReadToolInput;
-  resolvedId?: string;
-  result: PersonReadResult;
-}): Promise<{ staged: PersonReadResult["staged"]; stagingError?: string }> {
-  const { projectPath, input, result } = args;
-  const personId = String(input.personId).trim();
-  try {
-    const staged = await stageSearchResults({
-      projectPath,
-      tool: "person_read",
-      response: {
-        query: {
-          personId,
-          // What was read, not what was asked: both flags are ignored.
-          relatives: true,
-          sourceDescriptions: true,
-        },
-        results: [{ personId: args.resolvedId ?? personId, gedcomx: result }],
-      },
-    });
-    return { staged };
-  } catch (error) {
-    return {
-      staged: null,
-      stagingError: error instanceof Error ? error.message : String(error),
-    };
-  }
 }
 
 /**
