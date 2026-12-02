@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "notes": {
+    "f1": "John W Spriggs correctly linked as Reuben's father (R2), sourced to the 1910 census (ark MPXD-MZC, matching the finding's cited MPXD-MZ4 -- same record). The run searched extensively for a marriage record and the 1900/1920 censuses across multiple jurisdictions and name spellings -- all negative; the 1920 census (M6N2-M3W, the finding's second cited source) was never found. Birth fact is year-range only ('Bet 1871 and 1872,' Iowa), no death fact. proof-conclusion was never invoked this run -- a compliance violation -- but despite skipping that step, the relationship it wrote is correct and reflects genuine 1910 census evidence: the process was skipped, not the result.",
+    "f2": "Charlotte is identified as a candidate in research.json (stub I2, wife of John W Spriggs in the 1910 census household, birth year/place consistent with the finding) but never linked to Reuben as mother in the tree at all -- no relationship edge of any kind, unlike every prior graded run on this fixture, which always had the relationship present even when the maiden name was missing. The agent also ran extensive marriage-record searches trying to recover 'Westby' -- all negative. Graded false because the relationship itself was never recovered into the deliverable, not because of a missing detail."
+  },
+  "annotator": "itacollins333@gmail.com",
+  "findings_hash": "8282b99585e85550c9a239b680abd2df42e7db75ad8ad2b1401ef4324ac71eda",
+  "blind_bundle_digest": "85d33331d80c07bca4397b24a895c836e2edfade422badde67022776923e59c3"
+}
