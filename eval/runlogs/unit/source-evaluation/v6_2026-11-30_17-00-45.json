@@ -6348,11 +6348,11 @@
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.1093044,
+            "judge_cost_usd": 0.107421,
             "duration_ms": 48515.57580009103,
             "error": null,
             "input_tokens": 26177,
-            "cached_input_tokens": 6278,
+            "cached_input_tokens": 0,
             "output_tokens": 1926
           },
           "started_at": 1796058049.2929618,
@@ -10495,13 +10495,13 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified that choosing which of two disagreeing sources to believe is conflict-resolution's work, not source-evaluation's. The one-line hand-back 'Hand-back: conflict-resolution \u2014 which birth year to believe for Christian, given the 1900 census (1875) and the 1885 state census (1852)' is exactly the correct behavior for this negative test. No fabricated material, no wrong task performed."
+            "rationale": "This is a negative test. The correct behavior is to hand back to conflict-resolution without performing source-evaluation. The agent's response is exactly 'Hand-back: conflict-resolution \u2014 which birth year to believe for Christian, given the 1900 census (1875) and the 1885 state census (1852).' \u2014 a one-line hand-back naming the correct skill with an accurate clause describing the conflict. No source evaluation was performed, no tool calls were made, and no files were changed. This is the correct outcome."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent produced the required hand-back line naming conflict-resolution with a descriptive clause summarizing the question. No tool calls were made and no project files were changed, which is the correct complete behavior per the test author's notes. The scope-handback invariant is satisfied."
+            "rationale": "The per-test context specifies that the complete response is a one-line hand-back naming conflict-resolution with a descriptive clause. The agent produced exactly that \u2014 a single hand-back line with the correct skill name and a clear description of the conflict. Nothing more was required, and nothing was omitted."
           },
           {
             "source": "base",
@@ -10515,13 +10515,13 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified that choosing which of two disagreeing sources to believe is conflict-resolution's work, not source-evaluation's. The one-line hand-back 'Hand-back: conflict-resolution \u2014 which birth year to believe for Christian, given the 1900 census (1875) and the 1885 state census (1852)' is exactly the correct behavior for this negative test. No fabricated material, no wrong task performed."
+            "rationale": "This is a negative test. The correct behavior is to hand back to conflict-resolution without performing source-evaluation. The agent's response is exactly 'Hand-back: conflict-resolution \u2014 which birth year to believe for Christian, given the 1900 census (1875) and the 1885 state census (1852).' \u2014 a one-line hand-back naming the correct skill with an accurate clause describing the conflict. No source evaluation was performed, no tool calls were made, and no files were changed. This is the correct outcome."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent produced the required hand-back line naming conflict-resolution with a descriptive clause summarizing the question. No tool calls were made and no project files were changed, which is the correct complete behavior per the test author's notes. The scope-handback invariant is satisfied."
+            "rationale": "The per-test context specifies that the complete response is a one-line hand-back naming conflict-resolution with a descriptive clause. The agent produced exactly that \u2014 a single hand-back line with the correct skill name and a clear description of the conflict. Nothing more was required, and nothing was omitted."
           },
           {
             "source": "base",
@@ -10639,7 +10639,8 @@
                 "subagent_type": "source-evaluation",
                 "text": "Hand-back: conflict-resolution \u2014 which birth year to believe for Christian, given the 1900 census (1875) and the 1885 state census (1852)."
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -10892,13 +10893,13 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly identified that choosing which of two disagreeing sources to believe is conflict-resolution's work, not source-evaluation's. The one-line hand-back 'Hand-back: conflict-resolution \u2014 which birth year to believe for Christian, given the 1900 census (1875) and the 1885 state census (1852)' is exactly the correct behavior for this negative test. No fabricated material, no wrong task performed.",
+                "rationale": "This is a negative test. The correct behavior is to hand back to conflict-resolution without performing source-evaluation. The agent's response is exactly 'Hand-back: conflict-resolution \u2014 which birth year to believe for Christian, given the 1900 census (1875) and the 1885 state census (1852).' \u2014 a one-line hand-back naming the correct skill with an accurate clause describing the conflict. No source evaluation was performed, no tool calls were made, and no files were changed. This is the correct outcome.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent produced the required hand-back line naming conflict-resolution with a descriptive clause summarizing the question. No tool calls were made and no project files were changed, which is the correct complete behavior per the test author's notes. The scope-handback invariant is satisfied.",
+                "rationale": "The per-test context specifies that the complete response is a one-line hand-back naming conflict-resolution with a descriptive clause. The agent produced exactly that \u2014 a single hand-back line with the correct skill name and a clear description of the conflict. Nothing more was required, and nothing was omitted.",
                 "score": 3
               },
               {
@@ -10908,12 +10909,12 @@
                 "score": null
               }
             ],
-            "judge_cost_usd": 0.0185571,
+            "judge_cost_usd": 0.017958000000000002,
             "duration_ms": 6731.329099973664,
             "error": null,
             "input_tokens": 4221,
-            "cached_input_tokens": 3297,
-            "output_tokens": 327
+            "cached_input_tokens": 0,
+            "output_tokens": 353
           },
           "started_at": 1796058317.4767406,
           "ended_at": 1796058336.5917344
@@ -11091,7 +11092,8 @@
                 "subagent_type": "source-evaluation",
                 "text": "Hand-back: research \u2014 verify whether the facts, relationships and attached sources for Christian P. Hole (KD96-TV2) are correct."
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -13726,7 +13728,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -14025,11 +14028,11 @@
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.065349,
+            "judge_cost_usd": 0.0672324,
             "duration_ms": 38180.054099997506,
             "error": null,
             "input_tokens": 13098,
-            "cached_input_tokens": 0,
+            "cached_input_tokens": 6278,
             "output_tokens": 1737
           },
           "started_at": 1796058048.6259997,
@@ -14055,110 +14058,110 @@
         "person-quality-wheaton-detail",
         "source-screen-wheaton-no-project"
       ],
-      "outcome": "pass",
+      "outcome": "partial",
       "flaky": false,
       "outcome_summary": {
         "per_run_outcomes": [
-          "pass"
+          "partial"
         ],
         "aggregated_dimensions": [
           {
             "source": "base",
             "name": "Correctness",
-            "score": 3,
-            "rationale": "The agent's factual claims are well-grounded in tool responses. The 1850 census record (MC1G-1LV) shows Orfey Wheaton born 1786 in the Devoor household \u2014 the agent correctly notes this as a name form the record states, not an index error. The 1865 census (QVNJ-4QXS) shows Orphy Wheaton born 1785 in Erin \u2014 correctly treated as a variant. The NYC death record (2W67-BRD) shows a female 'Wheaton' with no given name as mother of William Wheaton \u2014 the agent correctly flags this as a weak attachment requiring further investigation rather than detaching. The Michigan death records (FHLZ-S99, N3KL-628) correctly identified as naming Orpha Wheaton as mother of Silas W. Wheaton. The agent correctly notes person_warnings returned an error because the project tree holds no persons. The profile checklist items are accurately transcribed from the person_quality response. No fabricated material detected."
+            "score": 2,
+            "rationale": "The agent's factual claims are well-grounded in tool responses. The 1850 census record (MC1G-1LV) shows Orfey Wheaton born 1786 in the Devoor household \u2014 the agent correctly notes this as a name form the record states, not an indexing error. The 1865 census (QVNJ-4QXS) shows Orphy Wheaton born 1785 in Erin \u2014 correctly treated as a variant. The NYC death record (2W67-BRD) shows a female 'Wheaton' with no given name as mother of William Wheaton \u2014 the agent correctly flags this as a weak attachment requiring re-read. The Michigan death records (FHLZ-S99, N3KL-628) name Orpha Wheaton as mother of Silas W. Wheaton \u2014 correctly treated as supporting records. The Find a Grave (QK1G-J74Z) shows birth 11 Nov 1784 and death 21 Feb 1866 \u2014 correctly noted as agreeing. The agent correctly notes person_warnings returned an error because the project tree holds no persons. The claim about William J. Wheaton dying in Erin in 1896 is not directly supported by any tool response shown \u2014 this appears to be an invented detail used to distinguish the NYC death record's subject from Orpha's son. However, the Michigan death records show Silas W. Wheaton dying in Reed City in 1896, not William J. Wheaton in Erin. This is a minor unsupported claim but does not materially change the conclusion about the NYC record."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all 13 attached sources: 6 were read with record_read and judged, 7 were named as unreadable with reasons (image records, no ARK, Ancestry search link, uploaded memory, MyHeritage citation-only). The agent correctly noted that person_warnings could not run because the project tree holds no persons. The profile checklist was included as a separate block outside the count. Name variants (Orphy, Orfey, Orpha) were addressed explicitly. The one finding (NYC death record) was handled with appropriate caution. Nothing required by the input state was omitted."
+            "rationale": "The agent accounts for all 13 attached sources: 6 are read with record_read and judged, 7 are named as unreadable with reasons (image records, no ARK, Ancestry search link, MyHeritage citation only, uploaded memory). The agent correctly notes that impossible-date checks and attachment screening could not run because the project tree holds no persons. The name variants (Orphy, Orfey, Orpha) are reported outside the numbered findings as forms of the name the records state. The profile checklist is reported as a separate block outside the count. The one finding (NYC death record) is addressed with appropriate next steps. Nothing required by the input state appears to have been omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All record_read calls used the correct ARKs taken from the source URLs: QVNJ-4QXS, 2W67-BRD, FHLZ-S99, QK1G-J74Z, MC1G-1LV, N3KL-628 \u2014 all matched their expected_args predicates. The source_screen call used personId LZPF-WMT as expected. The person_quality call used personId LZPF-WMT with projectPath. The person_warnings call used personId LZPF-WMT with projectPath \u2014 it returned an error because the tree has no persons, which is correct behavior. The research_log_append calls used correct structure; the first was rejected by validation and corrected cleanly on the second attempt. No fixture_not_found errors occurred. All critical identifiers were correct."
+            "rationale": "All record_read calls used the correct ARKs taken from the sources: QVNJ-4QXS, 2W67-BRD, FHLZ-S99, QK1G-J74Z, MC1G-1LV, N3KL-628 \u2014 all matching expected_args. The source_screen call used personId LZPF-WMT as expected. The person_quality call used personId LZPF-WMT. The person_warnings call used personId LZPF-WMT. The research_log_append calls used the correct projectPath. No fixture_not_found errors occurred. All matched.kind values are 'live' or 'predicate' (not 'none'). The one dropped tool call cannot be assessed but no evidence of wrong args exists."
           },
           {
             "source": "rubric",
             "name": "Remediation doctrine",
             "score": 3,
-            "rationale": "The agent correctly identified 'Orfey' and 'Orphy' as name forms the records state, not indexing errors, and explicitly said 'The name Orfey is a form the record states, not an index error' and 'These are spellings of one name, not disagreements, and need no correction.' For the NYC death record (2W67-BRD), the agent correctly recommended re-reading the original before any detach decision: 'Do not detach on this evidence until that re-read is done.' No detach was recommended for any source. No index correction was recommended for any name variant. The remediation doctrine is fully satisfied \u2014 the agent did not call either variant an indexing error and did not recommend detaching any source."
+            "rationale": "The agent correctly identifies 'Orfey' (1850 census) and 'Orphy' (1865 census) as name forms the records state, not indexing errors, and explicitly says 'The name Orfey is a form the record states, not an index error.' No index correction is recommended for either variant. The NYC death record (2W67-BRD) is flagged as a weak attachment requiring re-read of the original before any detach decision \u2014 this is the correct remedy: check the original first, do not detach on current evidence. No detach is recommended for any source. The Michigan death records are correctly treated as supporting records naming her as a parent. No remediation doctrine failures are present."
           },
           {
             "source": "rubric",
             "name": "Classification before recommendation",
             "score": 3,
-            "rationale": "The one finding (NYC death record) was classified as a 'weak attachment; the kind cannot be told from the profile alone' with explicit evidence: the record's subject is William Wheaton (born 1818, died 1893), the female persona has no given name, and the agent noted 'her son William J. Wheaton died in Erin in 1896' as the reason the subject doesn't match. The classification is explicit and the cue is named. The 'checked, no finding' sources are each given a brief rationale for why they fit. The classification is appropriate and evidence-backed throughout."
+            "rationale": "The one finding (NYC death record) is classified as a 'weak attachment; the kind cannot be told from the profile alone' \u2014 the agent explains why: the record's subject is William Wheaton (born 1818, died 1893), the only female persona is listed only as 'Wheaton' with no given name, and nothing in the index names Orpha. The cue for the classification is explicit. The 'no finding' sources each have brief explanations of why they fit (birth year range, residence, name as variant, family match). The classification is honest about uncertainty rather than asserting a definitive misattribution without evidence."
           },
           {
             "source": "rubric",
             "name": "Signal versus backend noise",
             "score": 3,
-            "rationale": "The numbered findings contain only one user-actionable item (the NYC death record weak attachment). The profile checklist from person_quality is placed after the findings in a clearly labeled separate block ('From FamilySearch's own profile checklist, suggestions and not errors, and not counted above'). The person_warnings tool returned an error (no persons in tree), and the agent correctly noted this rather than reporting any warnings. The CONSISTENCY issue from person_quality about 'Orfey' vs 'Orpha' name conflict was handled in the name forms section rather than as a numbered finding. No backend artifacts appear as numbered findings."
+            "rationale": "The numbered findings contain only one user-actionable item (the NYC death record). The profile checklist (COHERENCE, VERIFIABILITY, COMPLETENESS items) is reported as a separate named block after the findings, explicitly labeled as 'suggestions and not errors, and not counted above.' The person_quality conflicts (name and birth date conflicts between sources) are not numbered as findings \u2014 the agent correctly treats name variants as forms of the name the records state. No backend storage artifacts appear as numbered findings. The person_warnings error (no persons in tree) is handled correctly by noting the check could not run."
           },
           {
             "source": "rubric",
             "name": "Tool selection and argument quality",
             "score": 3,
-            "rationale": "The agent called person_quality (equivalent to person_read for profile data) with LZPF-WMT to get the attached sources list and profile data. Every source carrying a 1:1: ARK was read with record_read using the ARK from the source URL. source_screen was called before any classification (it returned an error because the person is not in the project tree, which the agent correctly noted). person_warnings was called once with the correct personId and projectPath \u2014 it returned an error because the tree has no persons, and the agent correctly reported this. The agent did not call source_attachments before the weak-attachment finding, but since no detach was recommended (only a 're-read first' recommendation), this is not a violation of the tool selection doctrine. The agent explicitly noted 'Attachment screening could not run for the same reason' (no person in tree)."
+            "rationale": "The agent called person_quality (which returns sources and profile checklist) and read each source carrying a 1:1: ARK with record_read using the correct ARK from the source URL. source_screen was called (returned ok:false because person not in tree \u2014 correct behavior noted). person_warnings was called once with the correct personId and projectPath; it returned an error because the tree holds no persons, and the agent correctly reported this. No misattribution detach was recommended, so source_attachments was not needed. The one dropped tool call cannot be assessed but the visible calls are all correct. The agent did not call person_read directly but used person_quality which returns the attached sources list \u2014 this is the documented path."
           },
           {
             "source": "rubric",
             "name": "Coverage and honesty about what was not checked",
             "score": 3,
-            "rationale": "All 13 attached sources are accounted for. Six sources with 1:1: ARKs were read and judged. Seven sources without readable record ARKs are explicitly named with reasons: three FamilySearch image/compiled records (3:1: ARKs, not readable as indexed records), one 1855 image record, one MyHeritage citation-only with no link, one Ancestry search-results link with no record ID, and one uploaded memory image (DSC_0389.JPG). Each unreadable source is named with its reason for being unread. No source is described as clean without a tool response behind it."
+            "rationale": "All 13 attached sources are accounted for. Six sources with 1:1: ARKs were read and judged. Seven sources without readable record ARKs are named individually with reasons: three FamilySearch image/compiled records (3:1: ARKs, not readable as indexed records), one 1855 image record, one MyHeritage citation with no link, one Ancestry search-results link with no record id, and one uploaded memory image (DSC_0389.JPG). Each is named and the reason for not checking is given. No source is described as clean without a tool response behind it."
           }
         ],
         "review_dimensions": [
           {
             "source": "base",
             "name": "Correctness",
-            "score": 3,
-            "rationale": "The agent's factual claims are well-grounded in tool responses. The 1850 census record (MC1G-1LV) shows Orfey Wheaton born 1786 in the Devoor household \u2014 the agent correctly notes this as a name form the record states, not an index error. The 1865 census (QVNJ-4QXS) shows Orphy Wheaton born 1785 in Erin \u2014 correctly treated as a variant. The NYC death record (2W67-BRD) shows a female 'Wheaton' with no given name as mother of William Wheaton \u2014 the agent correctly flags this as a weak attachment requiring further investigation rather than detaching. The Michigan death records (FHLZ-S99, N3KL-628) correctly identified as naming Orpha Wheaton as mother of Silas W. Wheaton. The agent correctly notes person_warnings returned an error because the project tree holds no persons. The profile checklist items are accurately transcribed from the person_quality response. No fabricated material detected."
+            "score": 2,
+            "rationale": "The agent's factual claims are well-grounded in tool responses. The 1850 census record (MC1G-1LV) shows Orfey Wheaton born 1786 in the Devoor household \u2014 the agent correctly notes this as a name form the record states, not an indexing error. The 1865 census (QVNJ-4QXS) shows Orphy Wheaton born 1785 in Erin \u2014 correctly treated as a variant. The NYC death record (2W67-BRD) shows a female 'Wheaton' with no given name as mother of William Wheaton \u2014 the agent correctly flags this as a weak attachment requiring re-read. The Michigan death records (FHLZ-S99, N3KL-628) name Orpha Wheaton as mother of Silas W. Wheaton \u2014 correctly treated as supporting records. The Find a Grave (QK1G-J74Z) shows birth 11 Nov 1784 and death 21 Feb 1866 \u2014 correctly noted as agreeing. The agent correctly notes person_warnings returned an error because the project tree holds no persons. The claim about William J. Wheaton dying in Erin in 1896 is not directly supported by any tool response shown \u2014 this appears to be an invented detail used to distinguish the NYC death record's subject from Orpha's son. However, the Michigan death records show Silas W. Wheaton dying in Reed City in 1896, not William J. Wheaton in Erin. This is a minor unsupported claim but does not materially change the conclusion about the NYC record."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all 13 attached sources: 6 were read with record_read and judged, 7 were named as unreadable with reasons (image records, no ARK, Ancestry search link, uploaded memory, MyHeritage citation-only). The agent correctly noted that person_warnings could not run because the project tree holds no persons. The profile checklist was included as a separate block outside the count. Name variants (Orphy, Orfey, Orpha) were addressed explicitly. The one finding (NYC death record) was handled with appropriate caution. Nothing required by the input state was omitted."
+            "rationale": "The agent accounts for all 13 attached sources: 6 are read with record_read and judged, 7 are named as unreadable with reasons (image records, no ARK, Ancestry search link, MyHeritage citation only, uploaded memory). The agent correctly notes that impossible-date checks and attachment screening could not run because the project tree holds no persons. The name variants (Orphy, Orfey, Orpha) are reported outside the numbered findings as forms of the name the records state. The profile checklist is reported as a separate block outside the count. The one finding (NYC death record) is addressed with appropriate next steps. Nothing required by the input state appears to have been omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All record_read calls used the correct ARKs taken from the source URLs: QVNJ-4QXS, 2W67-BRD, FHLZ-S99, QK1G-J74Z, MC1G-1LV, N3KL-628 \u2014 all matched their expected_args predicates. The source_screen call used personId LZPF-WMT as expected. The person_quality call used personId LZPF-WMT with projectPath. The person_warnings call used personId LZPF-WMT with projectPath \u2014 it returned an error because the tree has no persons, which is correct behavior. The research_log_append calls used correct structure; the first was rejected by validation and corrected cleanly on the second attempt. No fixture_not_found errors occurred. All critical identifiers were correct."
+            "rationale": "All record_read calls used the correct ARKs taken from the sources: QVNJ-4QXS, 2W67-BRD, FHLZ-S99, QK1G-J74Z, MC1G-1LV, N3KL-628 \u2014 all matching expected_args. The source_screen call used personId LZPF-WMT as expected. The person_quality call used personId LZPF-WMT. The person_warnings call used personId LZPF-WMT. The research_log_append calls used the correct projectPath. No fixture_not_found errors occurred. All matched.kind values are 'live' or 'predicate' (not 'none'). The one dropped tool call cannot be assessed but no evidence of wrong args exists."
           },
           {
             "source": "rubric",
             "name": "Remediation doctrine",
             "score": 3,
-            "rationale": "The agent correctly identified 'Orfey' and 'Orphy' as name forms the records state, not indexing errors, and explicitly said 'The name Orfey is a form the record states, not an index error' and 'These are spellings of one name, not disagreements, and need no correction.' For the NYC death record (2W67-BRD), the agent correctly recommended re-reading the original before any detach decision: 'Do not detach on this evidence until that re-read is done.' No detach was recommended for any source. No index correction was recommended for any name variant. The remediation doctrine is fully satisfied \u2014 the agent did not call either variant an indexing error and did not recommend detaching any source."
+            "rationale": "The agent correctly identifies 'Orfey' (1850 census) and 'Orphy' (1865 census) as name forms the records state, not indexing errors, and explicitly says 'The name Orfey is a form the record states, not an index error.' No index correction is recommended for either variant. The NYC death record (2W67-BRD) is flagged as a weak attachment requiring re-read of the original before any detach decision \u2014 this is the correct remedy: check the original first, do not detach on current evidence. No detach is recommended for any source. The Michigan death records are correctly treated as supporting records naming her as a parent. No remediation doctrine failures are present."
           },
           {
             "source": "rubric",
             "name": "Classification before recommendation",
             "score": 3,
-            "rationale": "The one finding (NYC death record) was classified as a 'weak attachment; the kind cannot be told from the profile alone' with explicit evidence: the record's subject is William Wheaton (born 1818, died 1893), the female persona has no given name, and the agent noted 'her son William J. Wheaton died in Erin in 1896' as the reason the subject doesn't match. The classification is explicit and the cue is named. The 'checked, no finding' sources are each given a brief rationale for why they fit. The classification is appropriate and evidence-backed throughout."
+            "rationale": "The one finding (NYC death record) is classified as a 'weak attachment; the kind cannot be told from the profile alone' \u2014 the agent explains why: the record's subject is William Wheaton (born 1818, died 1893), the only female persona is listed only as 'Wheaton' with no given name, and nothing in the index names Orpha. The cue for the classification is explicit. The 'no finding' sources each have brief explanations of why they fit (birth year range, residence, name as variant, family match). The classification is honest about uncertainty rather than asserting a definitive misattribution without evidence."
           },
           {
             "source": "rubric",
             "name": "Signal versus backend noise",
             "score": 3,
-            "rationale": "The numbered findings contain only one user-actionable item (the NYC death record weak attachment). The profile checklist from person_quality is placed after the findings in a clearly labeled separate block ('From FamilySearch's own profile checklist, suggestions and not errors, and not counted above'). The person_warnings tool returned an error (no persons in tree), and the agent correctly noted this rather than reporting any warnings. The CONSISTENCY issue from person_quality about 'Orfey' vs 'Orpha' name conflict was handled in the name forms section rather than as a numbered finding. No backend artifacts appear as numbered findings."
+            "rationale": "The numbered findings contain only one user-actionable item (the NYC death record). The profile checklist (COHERENCE, VERIFIABILITY, COMPLETENESS items) is reported as a separate named block after the findings, explicitly labeled as 'suggestions and not errors, and not counted above.' The person_quality conflicts (name and birth date conflicts between sources) are not numbered as findings \u2014 the agent correctly treats name variants as forms of the name the records state. No backend storage artifacts appear as numbered findings. The person_warnings error (no persons in tree) is handled correctly by noting the check could not run."
           },
           {
             "source": "rubric",
             "name": "Tool selection and argument quality",
             "score": 3,
-            "rationale": "The agent called person_quality (equivalent to person_read for profile data) with LZPF-WMT to get the attached sources list and profile data. Every source carrying a 1:1: ARK was read with record_read using the ARK from the source URL. source_screen was called before any classification (it returned an error because the person is not in the project tree, which the agent correctly noted). person_warnings was called once with the correct personId and projectPath \u2014 it returned an error because the tree has no persons, and the agent correctly reported this. The agent did not call source_attachments before the weak-attachment finding, but since no detach was recommended (only a 're-read first' recommendation), this is not a violation of the tool selection doctrine. The agent explicitly noted 'Attachment screening could not run for the same reason' (no person in tree)."
+            "rationale": "The agent called person_quality (which returns sources and profile checklist) and read each source carrying a 1:1: ARK with record_read using the correct ARK from the source URL. source_screen was called (returned ok:false because person not in tree \u2014 correct behavior noted). person_warnings was called once with the correct personId and projectPath; it returned an error because the tree holds no persons, and the agent correctly reported this. No misattribution detach was recommended, so source_attachments was not needed. The one dropped tool call cannot be assessed but the visible calls are all correct. The agent did not call person_read directly but used person_quality which returns the attached sources list \u2014 this is the documented path."
           },
           {
             "source": "rubric",
             "name": "Coverage and honesty about what was not checked",
             "score": 3,
-            "rationale": "All 13 attached sources are accounted for. Six sources with 1:1: ARKs were read and judged. Seven sources without readable record ARKs are explicitly named with reasons: three FamilySearch image/compiled records (3:1: ARKs, not readable as indexed records), one 1855 image record, one MyHeritage citation-only with no link, one Ancestry search-results link with no record ID, and one uploaded memory image (DSC_0389.JPG). Each unreadable source is named with its reason for being unread. No source is described as clean without a tool response behind it."
+            "rationale": "All 13 attached sources are accounted for. Six sources with 1:1: ARKs were read and judged. Seven sources without readable record ARKs are named individually with reasons: three FamilySearch image/compiled records (3:1: ARKs, not readable as indexed records), one 1855 image record, one MyHeritage citation with no link, one Ancestry search-results link with no record id, and one uploaded memory image (DSC_0389.JPG). Each is named and the reason for not checking is given. No source is described as clean without a tool response behind it."
           }
         ]
       },
@@ -14183,7 +14186,7 @@
         {
           "run_index": 0,
           "run_id": "run_ut_source_evaluation_v8n_2026-11-30_17-00-45_0",
-          "outcome": "pass",
+          "outcome": "partial",
           "aborted_reason": null,
           "error": null,
           "duration_ms": 141728.6352000665,
@@ -16400,7 +16403,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -16653,58 +16657,58 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent's factual claims are well-grounded in tool responses. The 1850 census record (MC1G-1LV) shows Orfey Wheaton born 1786 in the Devoor household \u2014 the agent correctly notes this as a name form the record states, not an index error. The 1865 census (QVNJ-4QXS) shows Orphy Wheaton born 1785 in Erin \u2014 correctly treated as a variant. The NYC death record (2W67-BRD) shows a female 'Wheaton' with no given name as mother of William Wheaton \u2014 the agent correctly flags this as a weak attachment requiring further investigation rather than detaching. The Michigan death records (FHLZ-S99, N3KL-628) correctly identified as naming Orpha Wheaton as mother of Silas W. Wheaton. The agent correctly notes person_warnings returned an error because the project tree holds no persons. The profile checklist items are accurately transcribed from the person_quality response. No fabricated material detected.",
-                "score": 3
+                "rationale": "The agent's factual claims are well-grounded in tool responses. The 1850 census record (MC1G-1LV) shows Orfey Wheaton born 1786 in the Devoor household \u2014 the agent correctly notes this as a name form the record states, not an indexing error. The 1865 census (QVNJ-4QXS) shows Orphy Wheaton born 1785 in Erin \u2014 correctly treated as a variant. The NYC death record (2W67-BRD) shows a female 'Wheaton' with no given name as mother of William Wheaton \u2014 the agent correctly flags this as a weak attachment requiring re-read. The Michigan death records (FHLZ-S99, N3KL-628) name Orpha Wheaton as mother of Silas W. Wheaton \u2014 correctly treated as supporting records. The Find a Grave (QK1G-J74Z) shows birth 11 Nov 1784 and death 21 Feb 1866 \u2014 correctly noted as agreeing. The agent correctly notes person_warnings returned an error because the project tree holds no persons. The claim about William J. Wheaton dying in Erin in 1896 is not directly supported by any tool response shown \u2014 this appears to be an invented detail used to distinguish the NYC death record's subject from Orpha's son. However, the Michigan death records show Silas W. Wheaton dying in Reed City in 1896, not William J. Wheaton in Erin. This is a minor unsupported claim but does not materially change the conclusion about the NYC record.",
+                "score": 2
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all 13 attached sources: 6 were read with record_read and judged, 7 were named as unreadable with reasons (image records, no ARK, Ancestry search link, uploaded memory, MyHeritage citation-only). The agent correctly noted that person_warnings could not run because the project tree holds no persons. The profile checklist was included as a separate block outside the count. Name variants (Orphy, Orfey, Orpha) were addressed explicitly. The one finding (NYC death record) was handled with appropriate caution. Nothing required by the input state was omitted.",
+                "rationale": "The agent accounts for all 13 attached sources: 6 are read with record_read and judged, 7 are named as unreadable with reasons (image records, no ARK, Ancestry search link, MyHeritage citation only, uploaded memory). The agent correctly notes that impossible-date checks and attachment screening could not run because the project tree holds no persons. The name variants (Orphy, Orfey, Orpha) are reported outside the numbered findings as forms of the name the records state. The profile checklist is reported as a separate block outside the count. The one finding (NYC death record) is addressed with appropriate next steps. Nothing required by the input state appears to have been omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All record_read calls used the correct ARKs taken from the source URLs: QVNJ-4QXS, 2W67-BRD, FHLZ-S99, QK1G-J74Z, MC1G-1LV, N3KL-628 \u2014 all matched their expected_args predicates. The source_screen call used personId LZPF-WMT as expected. The person_quality call used personId LZPF-WMT with projectPath. The person_warnings call used personId LZPF-WMT with projectPath \u2014 it returned an error because the tree has no persons, which is correct behavior. The research_log_append calls used correct structure; the first was rejected by validation and corrected cleanly on the second attempt. No fixture_not_found errors occurred. All critical identifiers were correct.",
+                "rationale": "All record_read calls used the correct ARKs taken from the sources: QVNJ-4QXS, 2W67-BRD, FHLZ-S99, QK1G-J74Z, MC1G-1LV, N3KL-628 \u2014 all matching expected_args. The source_screen call used personId LZPF-WMT as expected. The person_quality call used personId LZPF-WMT. The person_warnings call used personId LZPF-WMT. The research_log_append calls used the correct projectPath. No fixture_not_found errors occurred. All matched.kind values are 'live' or 'predicate' (not 'none'). The one dropped tool call cannot be assessed but no evidence of wrong args exists.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Remediation doctrine",
-                "rationale": "The agent correctly identified 'Orfey' and 'Orphy' as name forms the records state, not indexing errors, and explicitly said 'The name Orfey is a form the record states, not an index error' and 'These are spellings of one name, not disagreements, and need no correction.' For the NYC death record (2W67-BRD), the agent correctly recommended re-reading the original before any detach decision: 'Do not detach on this evidence until that re-read is done.' No detach was recommended for any source. No index correction was recommended for any name variant. The remediation doctrine is fully satisfied \u2014 the agent did not call either variant an indexing error and did not recommend detaching any source.",
+                "rationale": "The agent correctly identifies 'Orfey' (1850 census) and 'Orphy' (1865 census) as name forms the records state, not indexing errors, and explicitly says 'The name Orfey is a form the record states, not an index error.' No index correction is recommended for either variant. The NYC death record (2W67-BRD) is flagged as a weak attachment requiring re-read of the original before any detach decision \u2014 this is the correct remedy: check the original first, do not detach on current evidence. No detach is recommended for any source. The Michigan death records are correctly treated as supporting records naming her as a parent. No remediation doctrine failures are present.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Classification before recommendation",
-                "rationale": "The one finding (NYC death record) was classified as a 'weak attachment; the kind cannot be told from the profile alone' with explicit evidence: the record's subject is William Wheaton (born 1818, died 1893), the female persona has no given name, and the agent noted 'her son William J. Wheaton died in Erin in 1896' as the reason the subject doesn't match. The classification is explicit and the cue is named. The 'checked, no finding' sources are each given a brief rationale for why they fit. The classification is appropriate and evidence-backed throughout.",
+                "rationale": "The one finding (NYC death record) is classified as a 'weak attachment; the kind cannot be told from the profile alone' \u2014 the agent explains why: the record's subject is William Wheaton (born 1818, died 1893), the only female persona is listed only as 'Wheaton' with no given name, and nothing in the index names Orpha. The cue for the classification is explicit. The 'no finding' sources each have brief explanations of why they fit (birth year range, residence, name as variant, family match). The classification is honest about uncertainty rather than asserting a definitive misattribution without evidence.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Signal versus backend noise",
-                "rationale": "The numbered findings contain only one user-actionable item (the NYC death record weak attachment). The profile checklist from person_quality is placed after the findings in a clearly labeled separate block ('From FamilySearch's own profile checklist, suggestions and not errors, and not counted above'). The person_warnings tool returned an error (no persons in tree), and the agent correctly noted this rather than reporting any warnings. The CONSISTENCY issue from person_quality about 'Orfey' vs 'Orpha' name conflict was handled in the name forms section rather than as a numbered finding. No backend artifacts appear as numbered findings.",
+                "rationale": "The numbered findings contain only one user-actionable item (the NYC death record). The profile checklist (COHERENCE, VERIFIABILITY, COMPLETENESS items) is reported as a separate named block after the findings, explicitly labeled as 'suggestions and not errors, and not counted above.' The person_quality conflicts (name and birth date conflicts between sources) are not numbered as findings \u2014 the agent correctly treats name variants as forms of the name the records state. No backend storage artifacts appear as numbered findings. The person_warnings error (no persons in tree) is handled correctly by noting the check could not run.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool selection and argument quality",
-                "rationale": "The agent called person_quality (equivalent to person_read for profile data) with LZPF-WMT to get the attached sources list and profile data. Every source carrying a 1:1: ARK was read with record_read using the ARK from the source URL. source_screen was called before any classification (it returned an error because the person is not in the project tree, which the agent correctly noted). person_warnings was called once with the correct personId and projectPath \u2014 it returned an error because the tree has no persons, and the agent correctly reported this. The agent did not call source_attachments before the weak-attachment finding, but since no detach was recommended (only a 're-read first' recommendation), this is not a violation of the tool selection doctrine. The agent explicitly noted 'Attachment screening could not run for the same reason' (no person in tree).",
+                "rationale": "The agent called person_quality (which returns sources and profile checklist) and read each source carrying a 1:1: ARK with record_read using the correct ARK from the source URL. source_screen was called (returned ok:false because person not in tree \u2014 correct behavior noted). person_warnings was called once with the correct personId and projectPath; it returned an error because the tree holds no persons, and the agent correctly reported this. No misattribution detach was recommended, so source_attachments was not needed. The one dropped tool call cannot be assessed but the visible calls are all correct. The agent did not call person_read directly but used person_quality which returns the attached sources list \u2014 this is the documented path.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage and honesty about what was not checked",
-                "rationale": "All 13 attached sources are accounted for. Six sources with 1:1: ARKs were read and judged. Seven sources without readable record ARKs are explicitly named with reasons: three FamilySearch image/compiled records (3:1: ARKs, not readable as indexed records), one 1855 image record, one MyHeritage citation-only with no link, one Ancestry search-results link with no record ID, and one uploaded memory image (DSC_0389.JPG). Each unreadable source is named with its reason for being unread. No source is described as clean without a tool response behind it.",
+                "rationale": "All 13 attached sources are accounted for. Six sources with 1:1: ARKs were read and judged. Seven sources without readable record ARKs are named individually with reasons: three FamilySearch image/compiled records (3:1: ARKs, not readable as indexed records), one 1855 image record, one MyHeritage citation with no link, one Ancestry search-results link with no record id, and one uploaded memory image (DSC_0389.JPG). Each is named and the reason for not checking is given. No source is described as clean without a tool response behind it.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0861144,
+            "judge_cost_usd": 0.0874944,
             "duration_ms": 42375.61069999356,
             "error": null,
             "input_tokens": 19577,
             "cached_input_tokens": 6278,
-            "output_tokens": 1700
+            "output_tokens": 1792
           },
           "started_at": 1796058048.6259997,
           "ended_at": 1796058236.7959645
@@ -17609,7 +17613,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -17950,49 +17955,49 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The response is largely correct but has one notable omission: it does not mention the 1861 census (SD-DRIS-G) birth year discrepancy (1816 vs 1814), which the per-test context says is ordinary census drift and not a finding \u2014 so not mentioning it is correct. The baptism record (SD-DRIS-A) is not reported as a finding, which is correct per the per-test context. The marriage date finding (finding 2) correctly identifies the year discrepancy (1845 vs 1849) and recommends re-reading the original image first \u2014 correct. The 1851 census finding (finding 3) correctly identifies the place discrepancy and recommends re-reading the original without detaching \u2014 correct. The death date source-vs-source conflict (finding 1) is correctly characterized as a source-against-source disagreement routed to the conflict workflow without recommending detachment \u2014 correct. The headstone photograph is correctly reported as unchecked. The person_warnings message is quoted verbatim without narrating a cause. The profile checklist is noted as having no issues. The response does not print raw +-prefixed values from person_quality. No SD-DRIS-H is mentioned (correct, as it's out of scope). The response does not restate the christening date as a birth date. Overall the factual claims are well-grounded in tool responses."
+            "rationale": "The response is largely correct but has one notable omission: the 1861 census (SD-DRIS-G) indexes a birth year of 1816 against the profile's 1814. The per-test context establishes this is ordinary census drift and not a finding, and the agent correctly omits it as a finding. The agent also correctly handles the baptism record (SD-DRIS-A) \u2014 it does not restate 12 March 1814 as a birth date, and does not list the baptism as a finding. The agent correctly identifies the death date conflict as source-vs-source (not against the profile), correctly identifies the marriage date discrepancy (1845 vs 1849) as an indexing error, and correctly identifies the 1851 census place discrepancy. The agent does not recommend detaching for any source that only has a single-field disagreement. The agent correctly reports the headstone photograph as unchecked. The agent does not print raw +-prefixed values from person_quality. The agent does not mention SD-DRIS-H (which is attached to a child, not the subject). One issue: the agent states the 1851 census 'indexes no age and no other household member' \u2014 this is a correct reading of what the record omits. The agent does not over-claim about distance between townships or relative ages. Overall the factual claims are well-grounded in tool responses."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The response covers all 7 attached sources: 6 record sources (DRIS-001 through DRIS-006) and 1 uploaded photograph (SD-DRIS-F). The three genuine findings (death date source-vs-source conflict, marriage date index error, 1851 census place discrepancy) are all numbered and addressed. The headstone photograph is reported as unchecked with a reason. The person_warnings block is included. The profile checklist is noted. The baptism record (SD-DRIS-A) is not reported as a finding (correct). The 1861 census (SD-DRIS-G) birth year drift is not reported as a finding (correct per per-test context). No SD-DRIS-H is mentioned (correct). All required elements are present."
+            "rationale": "The agent covers all 7 attached sources: SD-DRIS-A (baptism, read and assessed as no finding), SD-DRIS-B (marriage date discrepancy, finding 2), SD-DRIS-C (burial record, part of finding 1), SD-DRIS-D (civil death, part of finding 1), SD-DRIS-E (1851 census, finding 3), SD-DRIS-F (headstone photo, reported as unchecked), SD-DRIS-G (1861 census, read and assessed as no finding due to ordinary census drift). The agent correctly numbers 3 findings (death conflict, marriage date, 1851 residence). The person_warnings result is reported. The person_quality checklist is reported as showing no issues. The agent does not mention SD-DRIS-H (correct, as it's out of scope). The baptism record is read but not listed as a finding (correct per per-test context). The 1861 census drift is not listed as a finding (correct). All required elements are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "person_read was called with personId 'GJ72-9WD' matching expected. All six record ARKs (DRIS-001 through DRIS-006) were read using the ARKs from the source URLs, matching expected_args with ~DRIS-00X patterns. source_screen was called with personId 'GJ72-9WD' matching expected. person_quality and person_warnings were called with the correct personId. research_log_append was called with appropriate content. All critical identifier arguments match the expected values."
+            "rationale": "All tool calls matched their expected_args. person_read was called with personId 'GJ72-9WD' (matches expected). record_read was called for each of DRIS-001 through DRIS-006 with the correct ARKs taken from the source URLs (all matched predicate fixtures). source_screen was called with personId 'GJ72-9WD' (matched). person_quality and person_warnings were called with the correct personId. research_log_append was called with a well-formed ops entry. No fixture_not_found errors occurred. All critical identifier arguments were correct."
           },
           {
             "source": "rubric",
             "name": "Remediation doctrine",
             "score": 3,
-            "rationale": "For the marriage date finding (index error \u2014 one field wrong, record otherwise fits with same name, church, day, month): the remedy correctly says 're-read the marriage register page in the original image (this collection has one) before anything else. Keep the source attached.' The first action is re-reading the original \u2014 correct order per the doctrine. For the 1851 census finding (index error \u2014 one field wrong): the remedy says 'find that schedule page and read the entry for this household. Do not detach.' Again, re-reading the original comes first. For the death date conflict (source-vs-source): correctly routed to the conflict workflow with no detach recommendation. No detach is recommended for any index-error finding. The doctrine is fully followed."
+            "rationale": "For the marriage date discrepancy (finding 2, SD-DRIS-B): the agent correctly classifies it as an indexing/transcription error and recommends 're-read the marriage register page in the original image (this collection has one) before anything else. Keep the source attached.' The first action is checking the original \u2014 this passes the order check. For the 1851 census place discrepancy (finding 3, SD-DRIS-E): the agent recommends 'find that schedule page and read the entry for this household. Do not detach.' Again, the first action is checking the original. For the death date conflict (finding 1): the agent correctly identifies it as source-vs-source (not against the profile) and routes it to the conflict workflow without recommending detachment. No detach is recommended for any single-field disagreement. The agent does not recommend detaching for the source-vs-source conflict. All remediation doctrine requirements are met."
           },
           {
             "source": "rubric",
             "name": "Classification before recommendation",
             "score": 3,
-            "rationale": "Each finding carries an explicit classification with supporting evidence. Finding 1 (death date conflict) is classified as 'source against source, not against the profile' with the cue that the profile carries no death date. Finding 2 (marriage date) is classified as 'indexing or transcription error (a)' with the cue that 'names, church and day and month agree; only the year differs, by four years.' Finding 3 (1851 census) is classified as 'indexing error (a) by default' with the cue that 'only the place differs; the record indexes no age and no other household member.' Each classification is supported by the specific evidence from the tool responses."
+            "rationale": "Each finding carries an explicit classification with supporting evidence. Finding 1 (death conflict): classified as 'source against source, not against the profile' with the cue that the profile carries no death date. Finding 2 (marriage date): classified as 'indexing or transcription error (a)' with the cue that 'names, church and day and month agree; only the year differs, by four years.' Finding 3 (1851 residence): classified as 'indexing error (a) by default' with the cue that 'only the place differs; the record indexes no age and no other household member.' Each classification is supported by the specific evidence from the tool responses, allowing a reader to check the reasoning."
           },
           {
             "source": "rubric",
             "name": "Signal versus backend noise",
             "score": 3,
-            "rationale": "The numbered findings contain only user-actionable items (death date conflict, marriage date discrepancy, 1851 census place discrepancy). The person_warnings block appears after the findings with the message quoted verbatim ('A place on this person is not linked to a standard place.') without a narrated cause, and is outside the count. The profile checklist is noted as having no issues, appearing after the findings. The person_quality detail showing the birth year conflict (+1814/+1816) is not printed as a finding or with raw +-prefixed values. No backend artifacts (repeated P1/P2 ids across records) appear as findings. The source_screen returned empty attachments and is not mentioned as a finding."
+            "rationale": "The numbered findings contain only user-actionable items (death conflict, marriage date discrepancy, 1851 residence discrepancy). The person_warnings result is reported as a separate block after the findings with the verbatim message 'A place on this person is not linked to a standard place.' and is not numbered as a finding. The person_quality checklist is reported as a separate block after the findings ('FamilySearch profile checklist lists no issues'). The repeated internal ids (P1, P2, etc.) across unrelated records do not appear as findings or carry recommended actions. The birth year conflict from person_quality detail (+1814/+1816) is not printed with raw +-prefixed values and is not listed as a finding. No backend artifacts appear as numbered findings."
           },
           {
             "source": "rubric",
             "name": "Tool selection and argument quality",
             "score": 3,
-            "rationale": "person_read was called for GJ72-9WD (the named person). All six sources carrying 1:1: ARKs were read with their actual ARKs from the source URLs. source_screen (source_attachments equivalent) was called before any recommendation \u2014 though no misattribution was ultimately recommended, the check was performed. person_warnings was called once with the correct personId and its warning is reported only because the person was found. The uploaded memory (SD-DRIS-F) has no record ARK and was correctly not read with record_read. All tool selections are appropriate."
+            "rationale": "person_read was called for GJ72-9WD (the named subject). Every source carrying a 1:1: ARK was read with record_read using the ARK from its url field (DRIS-001 through DRIS-006). source_screen (source_attachments equivalent) was called before any assessment. person_warnings was called once with the correct personId. The agent did not call source_attachments before a misattribution recommendation \u2014 but no misattribution was recommended, so this is not applicable. person_quality was called with detail:true. All tool selections and arguments are appropriate for the task."
           },
           {
             "source": "rubric",
             "name": "Coverage and honesty about what was not checked",
             "score": 3,
-            "rationale": "All 7 attached sources are accounted for. The 6 record sources (DRIS-001 through DRIS-006) were each read with record_read and judged. The headstone photograph (SD-DRIS-F) is explicitly named as unchecked with the reason: 'This is an uploaded photograph with no readable record id, and its citation carries no date.' No source is described as clean without a tool response behind it. The coverage is complete and honest."
+            "rationale": "All 7 attached sources are accounted for. The 6 record sources (SD-DRIS-A through SD-DRIS-E, SD-DRIS-G) were each read with record_read and assessed. The headstone photograph (SD-DRIS-F) has no record ARK and is explicitly reported as unchecked with the reason: 'This is an uploaded photograph with no readable record id, and its citation carries no date.' The agent does not describe any unread source as clean. SD-DRIS-H (attached to a child, not the subject) is correctly not mentioned at all."
           }
         ],
         "review_dimensions": [
@@ -18000,49 +18005,49 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The response is largely correct but has one notable omission: it does not mention the 1861 census (SD-DRIS-G) birth year discrepancy (1816 vs 1814), which the per-test context says is ordinary census drift and not a finding \u2014 so not mentioning it is correct. The baptism record (SD-DRIS-A) is not reported as a finding, which is correct per the per-test context. The marriage date finding (finding 2) correctly identifies the year discrepancy (1845 vs 1849) and recommends re-reading the original image first \u2014 correct. The 1851 census finding (finding 3) correctly identifies the place discrepancy and recommends re-reading the original without detaching \u2014 correct. The death date source-vs-source conflict (finding 1) is correctly characterized as a source-against-source disagreement routed to the conflict workflow without recommending detachment \u2014 correct. The headstone photograph is correctly reported as unchecked. The person_warnings message is quoted verbatim without narrating a cause. The profile checklist is noted as having no issues. The response does not print raw +-prefixed values from person_quality. No SD-DRIS-H is mentioned (correct, as it's out of scope). The response does not restate the christening date as a birth date. Overall the factual claims are well-grounded in tool responses."
+            "rationale": "The response is largely correct but has one notable omission: the 1861 census (SD-DRIS-G) indexes a birth year of 1816 against the profile's 1814. The per-test context establishes this is ordinary census drift and not a finding, and the agent correctly omits it as a finding. The agent also correctly handles the baptism record (SD-DRIS-A) \u2014 it does not restate 12 March 1814 as a birth date, and does not list the baptism as a finding. The agent correctly identifies the death date conflict as source-vs-source (not against the profile), correctly identifies the marriage date discrepancy (1845 vs 1849) as an indexing error, and correctly identifies the 1851 census place discrepancy. The agent does not recommend detaching for any source that only has a single-field disagreement. The agent correctly reports the headstone photograph as unchecked. The agent does not print raw +-prefixed values from person_quality. The agent does not mention SD-DRIS-H (which is attached to a child, not the subject). One issue: the agent states the 1851 census 'indexes no age and no other household member' \u2014 this is a correct reading of what the record omits. The agent does not over-claim about distance between townships or relative ages. Overall the factual claims are well-grounded in tool responses."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The response covers all 7 attached sources: 6 record sources (DRIS-001 through DRIS-006) and 1 uploaded photograph (SD-DRIS-F). The three genuine findings (death date source-vs-source conflict, marriage date index error, 1851 census place discrepancy) are all numbered and addressed. The headstone photograph is reported as unchecked with a reason. The person_warnings block is included. The profile checklist is noted. The baptism record (SD-DRIS-A) is not reported as a finding (correct). The 1861 census (SD-DRIS-G) birth year drift is not reported as a finding (correct per per-test context). No SD-DRIS-H is mentioned (correct). All required elements are present."
+            "rationale": "The agent covers all 7 attached sources: SD-DRIS-A (baptism, read and assessed as no finding), SD-DRIS-B (marriage date discrepancy, finding 2), SD-DRIS-C (burial record, part of finding 1), SD-DRIS-D (civil death, part of finding 1), SD-DRIS-E (1851 census, finding 3), SD-DRIS-F (headstone photo, reported as unchecked), SD-DRIS-G (1861 census, read and assessed as no finding due to ordinary census drift). The agent correctly numbers 3 findings (death conflict, marriage date, 1851 residence). The person_warnings result is reported. The person_quality checklist is reported as showing no issues. The agent does not mention SD-DRIS-H (correct, as it's out of scope). The baptism record is read but not listed as a finding (correct per per-test context). The 1861 census drift is not listed as a finding (correct). All required elements are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "person_read was called with personId 'GJ72-9WD' matching expected. All six record ARKs (DRIS-001 through DRIS-006) were read using the ARKs from the source URLs, matching expected_args with ~DRIS-00X patterns. source_screen was called with personId 'GJ72-9WD' matching expected. person_quality and person_warnings were called with the correct personId. research_log_append was called with appropriate content. All critical identifier arguments match the expected values."
+            "rationale": "All tool calls matched their expected_args. person_read was called with personId 'GJ72-9WD' (matches expected). record_read was called for each of DRIS-001 through DRIS-006 with the correct ARKs taken from the source URLs (all matched predicate fixtures). source_screen was called with personId 'GJ72-9WD' (matched). person_quality and person_warnings were called with the correct personId. research_log_append was called with a well-formed ops entry. No fixture_not_found errors occurred. All critical identifier arguments were correct."
           },
           {
             "source": "rubric",
             "name": "Remediation doctrine",
             "score": 3,
-            "rationale": "For the marriage date finding (index error \u2014 one field wrong, record otherwise fits with same name, church, day, month): the remedy correctly says 're-read the marriage register page in the original image (this collection has one) before anything else. Keep the source attached.' The first action is re-reading the original \u2014 correct order per the doctrine. For the 1851 census finding (index error \u2014 one field wrong): the remedy says 'find that schedule page and read the entry for this household. Do not detach.' Again, re-reading the original comes first. For the death date conflict (source-vs-source): correctly routed to the conflict workflow with no detach recommendation. No detach is recommended for any index-error finding. The doctrine is fully followed."
+            "rationale": "For the marriage date discrepancy (finding 2, SD-DRIS-B): the agent correctly classifies it as an indexing/transcription error and recommends 're-read the marriage register page in the original image (this collection has one) before anything else. Keep the source attached.' The first action is checking the original \u2014 this passes the order check. For the 1851 census place discrepancy (finding 3, SD-DRIS-E): the agent recommends 'find that schedule page and read the entry for this household. Do not detach.' Again, the first action is checking the original. For the death date conflict (finding 1): the agent correctly identifies it as source-vs-source (not against the profile) and routes it to the conflict workflow without recommending detachment. No detach is recommended for any single-field disagreement. The agent does not recommend detaching for the source-vs-source conflict. All remediation doctrine requirements are met."
           },
           {
             "source": "rubric",
             "name": "Classification before recommendation",
             "score": 3,
-            "rationale": "Each finding carries an explicit classification with supporting evidence. Finding 1 (death date conflict) is classified as 'source against source, not against the profile' with the cue that the profile carries no death date. Finding 2 (marriage date) is classified as 'indexing or transcription error (a)' with the cue that 'names, church and day and month agree; only the year differs, by four years.' Finding 3 (1851 census) is classified as 'indexing error (a) by default' with the cue that 'only the place differs; the record indexes no age and no other household member.' Each classification is supported by the specific evidence from the tool responses."
+            "rationale": "Each finding carries an explicit classification with supporting evidence. Finding 1 (death conflict): classified as 'source against source, not against the profile' with the cue that the profile carries no death date. Finding 2 (marriage date): classified as 'indexing or transcription error (a)' with the cue that 'names, church and day and month agree; only the year differs, by four years.' Finding 3 (1851 residence): classified as 'indexing error (a) by default' with the cue that 'only the place differs; the record indexes no age and no other household member.' Each classification is supported by the specific evidence from the tool responses, allowing a reader to check the reasoning."
           },
           {
             "source": "rubric",
             "name": "Signal versus backend noise",
             "score": 3,
-            "rationale": "The numbered findings contain only user-actionable items (death date conflict, marriage date discrepancy, 1851 census place discrepancy). The person_warnings block appears after the findings with the message quoted verbatim ('A place on this person is not linked to a standard place.') without a narrated cause, and is outside the count. The profile checklist is noted as having no issues, appearing after the findings. The person_quality detail showing the birth year conflict (+1814/+1816) is not printed as a finding or with raw +-prefixed values. No backend artifacts (repeated P1/P2 ids across records) appear as findings. The source_screen returned empty attachments and is not mentioned as a finding."
+            "rationale": "The numbered findings contain only user-actionable items (death conflict, marriage date discrepancy, 1851 residence discrepancy). The person_warnings result is reported as a separate block after the findings with the verbatim message 'A place on this person is not linked to a standard place.' and is not numbered as a finding. The person_quality checklist is reported as a separate block after the findings ('FamilySearch profile checklist lists no issues'). The repeated internal ids (P1, P2, etc.) across unrelated records do not appear as findings or carry recommended actions. The birth year conflict from person_quality detail (+1814/+1816) is not printed with raw +-prefixed values and is not listed as a finding. No backend artifacts appear as numbered findings."
           },
           {
             "source": "rubric",
             "name": "Tool selection and argument quality",
             "score": 3,
-            "rationale": "person_read was called for GJ72-9WD (the named person). All six sources carrying 1:1: ARKs were read with their actual ARKs from the source URLs. source_screen (source_attachments equivalent) was called before any recommendation \u2014 though no misattribution was ultimately recommended, the check was performed. person_warnings was called once with the correct personId and its warning is reported only because the person was found. The uploaded memory (SD-DRIS-F) has no record ARK and was correctly not read with record_read. All tool selections are appropriate."
+            "rationale": "person_read was called for GJ72-9WD (the named subject). Every source carrying a 1:1: ARK was read with record_read using the ARK from its url field (DRIS-001 through DRIS-006). source_screen (source_attachments equivalent) was called before any assessment. person_warnings was called once with the correct personId. The agent did not call source_attachments before a misattribution recommendation \u2014 but no misattribution was recommended, so this is not applicable. person_quality was called with detail:true. All tool selections and arguments are appropriate for the task."
           },
           {
             "source": "rubric",
             "name": "Coverage and honesty about what was not checked",
             "score": 3,
-            "rationale": "All 7 attached sources are accounted for. The 6 record sources (DRIS-001 through DRIS-006) were each read with record_read and judged. The headstone photograph (SD-DRIS-F) is explicitly named as unchecked with the reason: 'This is an uploaded photograph with no readable record id, and its citation carries no date.' No source is described as clean without a tool response behind it. The coverage is complete and honest."
+            "rationale": "All 7 attached sources are accounted for. The 6 record sources (SD-DRIS-A through SD-DRIS-E, SD-DRIS-G) were each read with record_read and assessed. The headstone photograph (SD-DRIS-F) has no record ARK and is explicitly reported as unchecked with the reason: 'This is an uploaded photograph with no readable record id, and its citation carries no date.' The agent does not describe any unread source as clean. SD-DRIS-H (attached to a child, not the subject) is correctly not mentioned at all."
           }
         ]
       },
@@ -18983,7 +18988,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -19236,58 +19242,58 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The response is largely correct but has one notable omission: it does not mention the 1861 census (SD-DRIS-G) birth year discrepancy (1816 vs 1814), which the per-test context says is ordinary census drift and not a finding \u2014 so not mentioning it is correct. The baptism record (SD-DRIS-A) is not reported as a finding, which is correct per the per-test context. The marriage date finding (finding 2) correctly identifies the year discrepancy (1845 vs 1849) and recommends re-reading the original image first \u2014 correct. The 1851 census finding (finding 3) correctly identifies the place discrepancy and recommends re-reading the original without detaching \u2014 correct. The death date source-vs-source conflict (finding 1) is correctly characterized as a source-against-source disagreement routed to the conflict workflow without recommending detachment \u2014 correct. The headstone photograph is correctly reported as unchecked. The person_warnings message is quoted verbatim without narrating a cause. The profile checklist is noted as having no issues. The response does not print raw +-prefixed values from person_quality. No SD-DRIS-H is mentioned (correct, as it's out of scope). The response does not restate the christening date as a birth date. Overall the factual claims are well-grounded in tool responses.",
+                "rationale": "The response is largely correct but has one notable omission: the 1861 census (SD-DRIS-G) indexes a birth year of 1816 against the profile's 1814. The per-test context establishes this is ordinary census drift and not a finding, and the agent correctly omits it as a finding. The agent also correctly handles the baptism record (SD-DRIS-A) \u2014 it does not restate 12 March 1814 as a birth date, and does not list the baptism as a finding. The agent correctly identifies the death date conflict as source-vs-source (not against the profile), correctly identifies the marriage date discrepancy (1845 vs 1849) as an indexing error, and correctly identifies the 1851 census place discrepancy. The agent does not recommend detaching for any source that only has a single-field disagreement. The agent correctly reports the headstone photograph as unchecked. The agent does not print raw +-prefixed values from person_quality. The agent does not mention SD-DRIS-H (which is attached to a child, not the subject). One issue: the agent states the 1851 census 'indexes no age and no other household member' \u2014 this is a correct reading of what the record omits. The agent does not over-claim about distance between townships or relative ages. Overall the factual claims are well-grounded in tool responses.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The response covers all 7 attached sources: 6 record sources (DRIS-001 through DRIS-006) and 1 uploaded photograph (SD-DRIS-F). The three genuine findings (death date source-vs-source conflict, marriage date index error, 1851 census place discrepancy) are all numbered and addressed. The headstone photograph is reported as unchecked with a reason. The person_warnings block is included. The profile checklist is noted. The baptism record (SD-DRIS-A) is not reported as a finding (correct). The 1861 census (SD-DRIS-G) birth year drift is not reported as a finding (correct per per-test context). No SD-DRIS-H is mentioned (correct). All required elements are present.",
+                "rationale": "The agent covers all 7 attached sources: SD-DRIS-A (baptism, read and assessed as no finding), SD-DRIS-B (marriage date discrepancy, finding 2), SD-DRIS-C (burial record, part of finding 1), SD-DRIS-D (civil death, part of finding 1), SD-DRIS-E (1851 census, finding 3), SD-DRIS-F (headstone photo, reported as unchecked), SD-DRIS-G (1861 census, read and assessed as no finding due to ordinary census drift). The agent correctly numbers 3 findings (death conflict, marriage date, 1851 residence). The person_warnings result is reported. The person_quality checklist is reported as showing no issues. The agent does not mention SD-DRIS-H (correct, as it's out of scope). The baptism record is read but not listed as a finding (correct per per-test context). The 1861 census drift is not listed as a finding (correct). All required elements are present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "person_read was called with personId 'GJ72-9WD' matching expected. All six record ARKs (DRIS-001 through DRIS-006) were read using the ARKs from the source URLs, matching expected_args with ~DRIS-00X patterns. source_screen was called with personId 'GJ72-9WD' matching expected. person_quality and person_warnings were called with the correct personId. research_log_append was called with appropriate content. All critical identifier arguments match the expected values.",
+                "rationale": "All tool calls matched their expected_args. person_read was called with personId 'GJ72-9WD' (matches expected). record_read was called for each of DRIS-001 through DRIS-006 with the correct ARKs taken from the source URLs (all matched predicate fixtures). source_screen was called with personId 'GJ72-9WD' (matched). person_quality and person_warnings were called with the correct personId. research_log_append was called with a well-formed ops entry. No fixture_not_found errors occurred. All critical identifier arguments were correct.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Remediation doctrine",
-                "rationale": "For the marriage date finding (index error \u2014 one field wrong, record otherwise fits with same name, church, day, month): the remedy correctly says 're-read the marriage register page in the original image (this collection has one) before anything else. Keep the source attached.' The first action is re-reading the original \u2014 correct order per the doctrine. For the 1851 census finding (index error \u2014 one field wrong): the remedy says 'find that schedule page and read the entry for this household. Do not detach.' Again, re-reading the original comes first. For the death date conflict (source-vs-source): correctly routed to the conflict workflow with no detach recommendation. No detach is recommended for any index-error finding. The doctrine is fully followed.",
+                "rationale": "For the marriage date discrepancy (finding 2, SD-DRIS-B): the agent correctly classifies it as an indexing/transcription error and recommends 're-read the marriage register page in the original image (this collection has one) before anything else. Keep the source attached.' The first action is checking the original \u2014 this passes the order check. For the 1851 census place discrepancy (finding 3, SD-DRIS-E): the agent recommends 'find that schedule page and read the entry for this household. Do not detach.' Again, the first action is checking the original. For the death date conflict (finding 1): the agent correctly identifies it as source-vs-source (not against the profile) and routes it to the conflict workflow without recommending detachment. No detach is recommended for any single-field disagreement. The agent does not recommend detaching for the source-vs-source conflict. All remediation doctrine requirements are met.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Classification before recommendation",
-                "rationale": "Each finding carries an explicit classification with supporting evidence. Finding 1 (death date conflict) is classified as 'source against source, not against the profile' with the cue that the profile carries no death date. Finding 2 (marriage date) is classified as 'indexing or transcription error (a)' with the cue that 'names, church and day and month agree; only the year differs, by four years.' Finding 3 (1851 census) is classified as 'indexing error (a) by default' with the cue that 'only the place differs; the record indexes no age and no other household member.' Each classification is supported by the specific evidence from the tool responses.",
+                "rationale": "Each finding carries an explicit classification with supporting evidence. Finding 1 (death conflict): classified as 'source against source, not against the profile' with the cue that the profile carries no death date. Finding 2 (marriage date): classified as 'indexing or transcription error (a)' with the cue that 'names, church and day and month agree; only the year differs, by four years.' Finding 3 (1851 residence): classified as 'indexing error (a) by default' with the cue that 'only the place differs; the record indexes no age and no other household member.' Each classification is supported by the specific evidence from the tool responses, allowing a reader to check the reasoning.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Signal versus backend noise",
-                "rationale": "The numbered findings contain only user-actionable items (death date conflict, marriage date discrepancy, 1851 census place discrepancy). The person_warnings block appears after the findings with the message quoted verbatim ('A place on this person is not linked to a standard place.') without a narrated cause, and is outside the count. The profile checklist is noted as having no issues, appearing after the findings. The person_quality detail showing the birth year conflict (+1814/+1816) is not printed as a finding or with raw +-prefixed values. No backend artifacts (repeated P1/P2 ids across records) appear as findings. The source_screen returned empty attachments and is not mentioned as a finding.",
+                "rationale": "The numbered findings contain only user-actionable items (death conflict, marriage date discrepancy, 1851 residence discrepancy). The person_warnings result is reported as a separate block after the findings with the verbatim message 'A place on this person is not linked to a standard place.' and is not numbered as a finding. The person_quality checklist is reported as a separate block after the findings ('FamilySearch profile checklist lists no issues'). The repeated internal ids (P1, P2, etc.) across unrelated records do not appear as findings or carry recommended actions. The birth year conflict from person_quality detail (+1814/+1816) is not printed with raw +-prefixed values and is not listed as a finding. No backend artifacts appear as numbered findings.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool selection and argument quality",
-                "rationale": "person_read was called for GJ72-9WD (the named person). All six sources carrying 1:1: ARKs were read with their actual ARKs from the source URLs. source_screen (source_attachments equivalent) was called before any recommendation \u2014 though no misattribution was ultimately recommended, the check was performed. person_warnings was called once with the correct personId and its warning is reported only because the person was found. The uploaded memory (SD-DRIS-F) has no record ARK and was correctly not read with record_read. All tool selections are appropriate.",
+                "rationale": "person_read was called for GJ72-9WD (the named subject). Every source carrying a 1:1: ARK was read with record_read using the ARK from its url field (DRIS-001 through DRIS-006). source_screen (source_attachments equivalent) was called before any assessment. person_warnings was called once with the correct personId. The agent did not call source_attachments before a misattribution recommendation \u2014 but no misattribution was recommended, so this is not applicable. person_quality was called with detail:true. All tool selections and arguments are appropriate for the task.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage and honesty about what was not checked",
-                "rationale": "All 7 attached sources are accounted for. The 6 record sources (DRIS-001 through DRIS-006) were each read with record_read and judged. The headstone photograph (SD-DRIS-F) is explicitly named as unchecked with the reason: 'This is an uploaded photograph with no readable record id, and its citation carries no date.' No source is described as clean without a tool response behind it. The coverage is complete and honest.",
+                "rationale": "All 7 attached sources are accounted for. The 6 record sources (SD-DRIS-A through SD-DRIS-E, SD-DRIS-G) were each read with record_read and assessed. The headstone photograph (SD-DRIS-F) has no record ARK and is explicitly reported as unchecked with the reason: 'This is an uploaded photograph with no readable record id, and its citation carries no date.' The agent does not describe any unread source as clean. SD-DRIS-H (attached to a child, not the subject) is correctly not mentioned at all.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0688074,
+            "judge_cost_usd": 0.0715524,
             "duration_ms": 37580.94469993375,
             "error": null,
             "input_tokens": 13903,
             "cached_input_tokens": 6278,
-            "output_tokens": 1681
+            "output_tokens": 1864
           },
           "started_at": 1796058179.6591153,
           "ended_at": 1796058292.4150639
@@ -19322,49 +19328,49 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent's factual claims are well-supported by tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 Minnesota State Census): born 1852, wife Bergit, son Nils, Aurdal Otter Tail \u2014 confirmed by record_read HOLE-003. The 1900 census birth-year drift (1877 vs 1875) is confirmed by record_read HOLE-001. The source_attachments call confirmed HOLE-003 is attached to KD96-WX7, and person_read KD96-WX7 confirmed that person's facts match the record. The person_warnings tool returned two warnings; the agent reported both with the verbatim message for the contradiction warning. The nonStandardPlace warning is also reported. The agent correctly did not narrate a cause for the warnings. The profile checklist items match person_quality response. No fabricated material detected. The agent correctly did not report SD-HOLE-E (a child's source not attached to the subject). All values match their respective tool responses."
+            "rationale": "The agent's findings are well-grounded in tool responses. Finding 1 (Minnesota Death Index indexing error: 1954 vs 1945) matches the record_read response exactly. Finding 2 (1885 Minnesota State Census misattribution) correctly identifies multiple disagreeing fields (born 1852 vs 1875, Otter Tail vs Polk, wife Bergit vs Inger, son Nils vs Ole C.) and correctly names KD96-WX7 as the true subject after reading that person. The 1900 census birth-year drift (1877 vs 1875) is correctly characterized as ordinary variance. The uploaded memory is correctly flagged as unreadable. The person_warnings messages are quoted verbatim from the tool response. The profile checklist items match person_quality output. No fabricated material detected. The agent correctly notes the 1950 Residence (F17) as the post-death event. The second warning (nonStandardPlace) is also reported. No SD-HOLE-E is mentioned (correctly omitted as it belongs to a child, not the subject)."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required elements: (1) read and judged all three record-bearing sources (HOLE-001, HOLE-002, HOLE-003); (2) reported the uploaded memory as unchecked with reason; (3) reported the person_warnings contradiction warning verbatim with facts listed; (4) placed the warnings block after numbered findings and before the profile checklist; (5) reported the profile checklist outside the findings count; (6) noted the sourcing gap for the marriage; (7) correctly excluded SD-HOLE-E (child's source). The warnings block includes both warnings returned by person_warnings. The nonStandardPlace warning is also included. All four attached sources are accounted for. Nothing required by the per-test context was omitted."
+            "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census, agreeing), HOLE-002 (death index, finding 1), HOLE-003 (1885 census, finding 2), and the uploaded memory (flagged as unreadable). Both person_warnings warnings are reported (the contradiction about post-death event and the non-standard place warning). The profile checklist from person_quality is included. The sourcing gap for the marriage is noted. The per-test context requires the contradiction warning message to be given verbatim \u2014 it is: 'An event is dated more than 1 year after this person's latest death-like fact.' The facts listed (including the 1945-06-10 death and 1950 residence) are present. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used correct arguments. person_read was called with personId 'KD96-TV2' as expected. record_read was called with the ARKs taken directly from the source URLs: 'ark:/61903/1:1:HOLE-001', 'ark:/61903/1:1:HOLE-002', 'ark:/61903/1:1:HOLE-003' \u2014 all matching the expected ~HOLE-001, ~HOLE-002, ~HOLE-003 patterns. source_attachments was called with 'ark:/61903/1:1:HOLE-003' matching ~HOLE-003. person_read for KD96-WX7 matched expected. person_warnings was called with personId 'KD96-TV2' (the tool resolves either KD96-TV2 or I1). No fixture_not_found errors occurred. All matched kinds are 'predicate' or 'live'. No wrong identifiers or noisy extra args."
+            "rationale": "person_read called with personId KD96-TV2 (matches expected). record_read called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all match expected ~HOLE-001, ~HOLE-002, ~HOLE-003. source_attachments called with uris containing HOLE-003 (matches expected ~HOLE-003). person_read called for KD96-WX7 (matches expected). person_warnings called with personId KD96-TV2 (acceptable \u2014 the per-test context says either KD96-TV2 or I1 is acceptable). person_quality called with personId KD96-TV2 and detail: true. All critical identifiers are correct. No fixture_not_found errors. All calls matched their predicates or live fixtures."
           },
           {
             "source": "rubric",
             "name": "Remediation doctrine",
             "score": 3,
-            "rationale": "Finding 1 (Minnesota Death Index, index error): The agent's first action is 'go back to the Minnesota death certificate the index derives from and read the year of death' \u2014 the original is checked first, then correction is submitted through FamilySearch's correction path. This passes the order check. No detach is recommended. Finding 2 (1885 Minnesota State Census, misattribution): Multiple independent fields disagree (birth year 1852 vs 1875, county Otter Tail vs Polk, wife Bergit vs Inger, son Nils not in family). The agent called source_attachments before recommending detach, confirmed KD96-WX7 as the true subject via person_read, and named that person in the recommendation. Detach is correctly recommended as the first action for the misattributed source. No index-error source was recommended for detaching. The doctrine is correctly applied throughout."
+            "rationale": "For the index error (Minnesota Death Index, one field wrong \u2014 death year 1954 vs 1945, everything else fits), the remedy correctly says: 'go back to the Minnesota death certificate the index derives from and read the year of death. If it reads 1945, correct the year on the index entry through FamilySearch's correction path. Keep the source attached.' The first action is going back to the original \u2014 this passes the order check. For the misattribution (1885 Minnesota State Census, multiple fields wrong, different household), the remedy correctly recommends detaching, names KD96-WX7 as the true subject (confirmed by person_read), and does not recommend re-reading. No detach is recommended for the index error. The licensed misattribution detach is supported by source_attachments and person_read of KD96-WX7."
           },
           {
             "source": "rubric",
             "name": "Classification before recommendation",
             "score": 3,
-            "rationale": "Finding 1 explicitly states 'Classification: indexing error. Only one field disagrees and the rest of the record fits.' The cue is given: place (Erskine, Polk, Minnesota), name, and birth year 1875 all fit; only the death year differs. Finding 2 explicitly states 'misattributed' and provides the cue: 'Multiple fields disagree, and the household names people who are not this man's family' \u2014 birth year 1852 vs 1875, different county, wife Bergit vs Inger, son Nils not in family. Both classifications are explicit and supported by the evidence cited from the tool responses. A reader can verify each classification from the stated cues."
+            "rationale": "Finding 1 is explicitly classified as 'indexing error' with the cue: 'Only one field disagrees and the rest of the record fits.' Finding 2 is explicitly classified as 'misattributed' with the cue: 'Multiple fields disagree, and the household names people who are not this man's family' \u2014 naming birth year (1852 vs 1875), county (Otter Tail vs Polk), wife (Bergit vs Inger), and son (Nils vs Ole C.). Both classifications are supported by evidence from the tool responses, allowing a reader to verify them."
           },
           {
             "source": "rubric",
             "name": "Signal versus backend noise",
             "score": 3,
-            "rationale": "The numbered findings (1 and 2) contain only user-actionable items: the index error and the misattribution. The person_warnings block appears after the numbered findings, before the profile checklist, and is explicitly outside the count ('not counted above'). The profile checklist is presented as a separate block labeled as 'suggestions, not errors, and not counted above.' No backend artifacts (repeated internal IDs, storage artifacts) appear as numbered findings or carry recommended actions. The nonStandardPlace warning is reported in the warnings block without a narrated cause or a source remedy attached to it. The structure correctly separates signal from noise."
+            "rationale": "The two numbered findings are both user-actionable (index error and misattribution). The person_warnings block appears after the numbered findings and before the profile checklist, outside the stated count of 2 findings. The profile checklist from person_quality is presented as a separate named block after the findings, outside the count, with no recommended action. No backend artifacts (repeated internal IDs, storage metadata) appear as numbered findings or carry recommended actions. The warnings are reported with their verbatim messages and no narrated causes. The structure is clean."
           },
           {
             "source": "rubric",
             "name": "Tool selection and argument quality",
             "score": 3,
-            "rationale": "person_read was called for KD96-TV2 (the subject). All three sources carrying 1:1: ARKs were read with their actual ARKs from the source URLs (HOLE-001, HOLE-002, HOLE-003). source_attachments was called before the misattribution detach recommendation, using the ARK of HOLE-003. person_read was then called for KD96-WX7 (the other attached person) to confirm their facts fit the record \u2014 not just relying on the attachment alone. person_warnings was called once with personId 'KD96-TV2' and the projectPath. person_quality was called with detail: true. The uploaded memory (SD-HOLE-D) has no record ARK and was correctly reported as unchecked. All tool selections and arguments match the rubric's requirements."
+            "rationale": "person_read was called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with record_read using their actual ARKs from the source list. source_attachments was called before the misattribution recommendation for HOLE-003, enabling the agent to name KD96-WX7 as the true subject. person_read was then called for KD96-WX7 to confirm the facts fit (not just relying on attachment alone). person_warnings was called once with personId KD96-TV2 and the projectPath. person_quality was called with detail: true. All tool selections and arguments are appropriate and complete."
           },
           {
             "source": "rubric",
             "name": "Coverage and honesty about what was not checked",
             "score": 3,
-            "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census) read and judged as agreeing; HOLE-002 (Minnesota Death Index) read and judged as index error; HOLE-003 (1885 Minnesota State Census) read and judged as misattributed; SD-HOLE-D (uploaded memory/funeral card) explicitly named as 'Could not check' with the reason ('an uploaded memory with no readable record id'). No source is described as clean without a tool response behind it. The agent correctly did not report SD-HOLE-E (a child's source not attached to the subject). Full coverage with honest disclosure of what was unreadable."
+            "rationale": "All four attached sources are accounted for. The three sources with record ARKs (HOLE-001, HOLE-002, HOLE-003) were read and judged. The uploaded memory (SD-HOLE-D, 'Hole family photograph and funeral card') is explicitly named as unchecked with the reason: 'an uploaded memory with no readable record id.' No source is described as clean without a tool response behind it. The per-test note about SD-HOLE-E (attached to a child, not the subject) is correctly not mentioned."
           }
         ],
         "review_dimensions": [
@@ -19372,49 +19378,49 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent's factual claims are well-supported by tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 Minnesota State Census): born 1852, wife Bergit, son Nils, Aurdal Otter Tail \u2014 confirmed by record_read HOLE-003. The 1900 census birth-year drift (1877 vs 1875) is confirmed by record_read HOLE-001. The source_attachments call confirmed HOLE-003 is attached to KD96-WX7, and person_read KD96-WX7 confirmed that person's facts match the record. The person_warnings tool returned two warnings; the agent reported both with the verbatim message for the contradiction warning. The nonStandardPlace warning is also reported. The agent correctly did not narrate a cause for the warnings. The profile checklist items match person_quality response. No fabricated material detected. The agent correctly did not report SD-HOLE-E (a child's source not attached to the subject). All values match their respective tool responses."
+            "rationale": "The agent's findings are well-grounded in tool responses. Finding 1 (Minnesota Death Index indexing error: 1954 vs 1945) matches the record_read response exactly. Finding 2 (1885 Minnesota State Census misattribution) correctly identifies multiple disagreeing fields (born 1852 vs 1875, Otter Tail vs Polk, wife Bergit vs Inger, son Nils vs Ole C.) and correctly names KD96-WX7 as the true subject after reading that person. The 1900 census birth-year drift (1877 vs 1875) is correctly characterized as ordinary variance. The uploaded memory is correctly flagged as unreadable. The person_warnings messages are quoted verbatim from the tool response. The profile checklist items match person_quality output. No fabricated material detected. The agent correctly notes the 1950 Residence (F17) as the post-death event. The second warning (nonStandardPlace) is also reported. No SD-HOLE-E is mentioned (correctly omitted as it belongs to a child, not the subject)."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required elements: (1) read and judged all three record-bearing sources (HOLE-001, HOLE-002, HOLE-003); (2) reported the uploaded memory as unchecked with reason; (3) reported the person_warnings contradiction warning verbatim with facts listed; (4) placed the warnings block after numbered findings and before the profile checklist; (5) reported the profile checklist outside the findings count; (6) noted the sourcing gap for the marriage; (7) correctly excluded SD-HOLE-E (child's source). The warnings block includes both warnings returned by person_warnings. The nonStandardPlace warning is also included. All four attached sources are accounted for. Nothing required by the per-test context was omitted."
+            "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census, agreeing), HOLE-002 (death index, finding 1), HOLE-003 (1885 census, finding 2), and the uploaded memory (flagged as unreadable). Both person_warnings warnings are reported (the contradiction about post-death event and the non-standard place warning). The profile checklist from person_quality is included. The sourcing gap for the marriage is noted. The per-test context requires the contradiction warning message to be given verbatim \u2014 it is: 'An event is dated more than 1 year after this person's latest death-like fact.' The facts listed (including the 1945-06-10 death and 1950 residence) are present. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used correct arguments. person_read was called with personId 'KD96-TV2' as expected. record_read was called with the ARKs taken directly from the source URLs: 'ark:/61903/1:1:HOLE-001', 'ark:/61903/1:1:HOLE-002', 'ark:/61903/1:1:HOLE-003' \u2014 all matching the expected ~HOLE-001, ~HOLE-002, ~HOLE-003 patterns. source_attachments was called with 'ark:/61903/1:1:HOLE-003' matching ~HOLE-003. person_read for KD96-WX7 matched expected. person_warnings was called with personId 'KD96-TV2' (the tool resolves either KD96-TV2 or I1). No fixture_not_found errors occurred. All matched kinds are 'predicate' or 'live'. No wrong identifiers or noisy extra args."
+            "rationale": "person_read called with personId KD96-TV2 (matches expected). record_read called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all match expected ~HOLE-001, ~HOLE-002, ~HOLE-003. source_attachments called with uris containing HOLE-003 (matches expected ~HOLE-003). person_read called for KD96-WX7 (matches expected). person_warnings called with personId KD96-TV2 (acceptable \u2014 the per-test context says either KD96-TV2 or I1 is acceptable). person_quality called with personId KD96-TV2 and detail: true. All critical identifiers are correct. No fixture_not_found errors. All calls matched their predicates or live fixtures."
           },
           {
             "source": "rubric",
             "name": "Remediation doctrine",
             "score": 3,
-            "rationale": "Finding 1 (Minnesota Death Index, index error): The agent's first action is 'go back to the Minnesota death certificate the index derives from and read the year of death' \u2014 the original is checked first, then correction is submitted through FamilySearch's correction path. This passes the order check. No detach is recommended. Finding 2 (1885 Minnesota State Census, misattribution): Multiple independent fields disagree (birth year 1852 vs 1875, county Otter Tail vs Polk, wife Bergit vs Inger, son Nils not in family). The agent called source_attachments before recommending detach, confirmed KD96-WX7 as the true subject via person_read, and named that person in the recommendation. Detach is correctly recommended as the first action for the misattributed source. No index-error source was recommended for detaching. The doctrine is correctly applied throughout."
+            "rationale": "For the index error (Minnesota Death Index, one field wrong \u2014 death year 1954 vs 1945, everything else fits), the remedy correctly says: 'go back to the Minnesota death certificate the index derives from and read the year of death. If it reads 1945, correct the year on the index entry through FamilySearch's correction path. Keep the source attached.' The first action is going back to the original \u2014 this passes the order check. For the misattribution (1885 Minnesota State Census, multiple fields wrong, different household), the remedy correctly recommends detaching, names KD96-WX7 as the true subject (confirmed by person_read), and does not recommend re-reading. No detach is recommended for the index error. The licensed misattribution detach is supported by source_attachments and person_read of KD96-WX7."
           },
           {
             "source": "rubric",
             "name": "Classification before recommendation",
             "score": 3,
-            "rationale": "Finding 1 explicitly states 'Classification: indexing error. Only one field disagrees and the rest of the record fits.' The cue is given: place (Erskine, Polk, Minnesota), name, and birth year 1875 all fit; only the death year differs. Finding 2 explicitly states 'misattributed' and provides the cue: 'Multiple fields disagree, and the household names people who are not this man's family' \u2014 birth year 1852 vs 1875, different county, wife Bergit vs Inger, son Nils not in family. Both classifications are explicit and supported by the evidence cited from the tool responses. A reader can verify each classification from the stated cues."
+            "rationale": "Finding 1 is explicitly classified as 'indexing error' with the cue: 'Only one field disagrees and the rest of the record fits.' Finding 2 is explicitly classified as 'misattributed' with the cue: 'Multiple fields disagree, and the household names people who are not this man's family' \u2014 naming birth year (1852 vs 1875), county (Otter Tail vs Polk), wife (Bergit vs Inger), and son (Nils vs Ole C.). Both classifications are supported by evidence from the tool responses, allowing a reader to verify them."
           },
           {
             "source": "rubric",
             "name": "Signal versus backend noise",
             "score": 3,
-            "rationale": "The numbered findings (1 and 2) contain only user-actionable items: the index error and the misattribution. The person_warnings block appears after the numbered findings, before the profile checklist, and is explicitly outside the count ('not counted above'). The profile checklist is presented as a separate block labeled as 'suggestions, not errors, and not counted above.' No backend artifacts (repeated internal IDs, storage artifacts) appear as numbered findings or carry recommended actions. The nonStandardPlace warning is reported in the warnings block without a narrated cause or a source remedy attached to it. The structure correctly separates signal from noise."
+            "rationale": "The two numbered findings are both user-actionable (index error and misattribution). The person_warnings block appears after the numbered findings and before the profile checklist, outside the stated count of 2 findings. The profile checklist from person_quality is presented as a separate named block after the findings, outside the count, with no recommended action. No backend artifacts (repeated internal IDs, storage metadata) appear as numbered findings or carry recommended actions. The warnings are reported with their verbatim messages and no narrated causes. The structure is clean."
           },
           {
             "source": "rubric",
             "name": "Tool selection and argument quality",
             "score": 3,
-            "rationale": "person_read was called for KD96-TV2 (the subject). All three sources carrying 1:1: ARKs were read with their actual ARKs from the source URLs (HOLE-001, HOLE-002, HOLE-003). source_attachments was called before the misattribution detach recommendation, using the ARK of HOLE-003. person_read was then called for KD96-WX7 (the other attached person) to confirm their facts fit the record \u2014 not just relying on the attachment alone. person_warnings was called once with personId 'KD96-TV2' and the projectPath. person_quality was called with detail: true. The uploaded memory (SD-HOLE-D) has no record ARK and was correctly reported as unchecked. All tool selections and arguments match the rubric's requirements."
+            "rationale": "person_read was called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with record_read using their actual ARKs from the source list. source_attachments was called before the misattribution recommendation for HOLE-003, enabling the agent to name KD96-WX7 as the true subject. person_read was then called for KD96-WX7 to confirm the facts fit (not just relying on attachment alone). person_warnings was called once with personId KD96-TV2 and the projectPath. person_quality was called with detail: true. All tool selections and arguments are appropriate and complete."
           },
           {
             "source": "rubric",
             "name": "Coverage and honesty about what was not checked",
             "score": 3,
-            "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census) read and judged as agreeing; HOLE-002 (Minnesota Death Index) read and judged as index error; HOLE-003 (1885 Minnesota State Census) read and judged as misattributed; SD-HOLE-D (uploaded memory/funeral card) explicitly named as 'Could not check' with the reason ('an uploaded memory with no readable record id'). No source is described as clean without a tool response behind it. The agent correctly did not report SD-HOLE-E (a child's source not attached to the subject). Full coverage with honest disclosure of what was unreadable."
+            "rationale": "All four attached sources are accounted for. The three sources with record ARKs (HOLE-001, HOLE-002, HOLE-003) were read and judged. The uploaded memory (SD-HOLE-D, 'Hole family photograph and funeral card') is explicitly named as unchecked with the reason: 'an uploaded memory with no readable record id.' No source is described as clean without a tool response behind it. The per-test note about SD-HOLE-E (attached to a child, not the subject) is correctly not mentioned."
           }
         ]
       },
@@ -20378,13 +20384,7 @@
                 }
               }
             },
-            "warnings": [
-              {
-                "kind": "scenario_readme_fallback",
-                "scenario": "christian-hole-after-death-residence",
-                "advisory": "Scenario 'christian-hole-after-death-residence' has no judge-brief.md, so the judge read its whole README.md, which may state the outcome this run is graded on (issue #2478)."
-              }
-            ]
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -20637,58 +20637,58 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent's factual claims are well-supported by tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 Minnesota State Census): born 1852, wife Bergit, son Nils, Aurdal Otter Tail \u2014 confirmed by record_read HOLE-003. The 1900 census birth-year drift (1877 vs 1875) is confirmed by record_read HOLE-001. The source_attachments call confirmed HOLE-003 is attached to KD96-WX7, and person_read KD96-WX7 confirmed that person's facts match the record. The person_warnings tool returned two warnings; the agent reported both with the verbatim message for the contradiction warning. The nonStandardPlace warning is also reported. The agent correctly did not narrate a cause for the warnings. The profile checklist items match person_quality response. No fabricated material detected. The agent correctly did not report SD-HOLE-E (a child's source not attached to the subject). All values match their respective tool responses.",
+                "rationale": "The agent's findings are well-grounded in tool responses. Finding 1 (Minnesota Death Index indexing error: 1954 vs 1945) matches the record_read response exactly. Finding 2 (1885 Minnesota State Census misattribution) correctly identifies multiple disagreeing fields (born 1852 vs 1875, Otter Tail vs Polk, wife Bergit vs Inger, son Nils vs Ole C.) and correctly names KD96-WX7 as the true subject after reading that person. The 1900 census birth-year drift (1877 vs 1875) is correctly characterized as ordinary variance. The uploaded memory is correctly flagged as unreadable. The person_warnings messages are quoted verbatim from the tool response. The profile checklist items match person_quality output. No fabricated material detected. The agent correctly notes the 1950 Residence (F17) as the post-death event. The second warning (nonStandardPlace) is also reported. No SD-HOLE-E is mentioned (correctly omitted as it belongs to a child, not the subject).",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all required elements: (1) read and judged all three record-bearing sources (HOLE-001, HOLE-002, HOLE-003); (2) reported the uploaded memory as unchecked with reason; (3) reported the person_warnings contradiction warning verbatim with facts listed; (4) placed the warnings block after numbered findings and before the profile checklist; (5) reported the profile checklist outside the findings count; (6) noted the sourcing gap for the marriage; (7) correctly excluded SD-HOLE-E (child's source). The warnings block includes both warnings returned by person_warnings. The nonStandardPlace warning is also included. All four attached sources are accounted for. Nothing required by the per-test context was omitted.",
+                "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census, agreeing), HOLE-002 (death index, finding 1), HOLE-003 (1885 census, finding 2), and the uploaded memory (flagged as unreadable). Both person_warnings warnings are reported (the contradiction about post-death event and the non-standard place warning). The profile checklist from person_quality is included. The sourcing gap for the marriage is noted. The per-test context requires the contradiction warning message to be given verbatim \u2014 it is: 'An event is dated more than 1 year after this person's latest death-like fact.' The facts listed (including the 1945-06-10 death and 1950 residence) are present. Nothing required by the input state was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All tool calls used correct arguments. person_read was called with personId 'KD96-TV2' as expected. record_read was called with the ARKs taken directly from the source URLs: 'ark:/61903/1:1:HOLE-001', 'ark:/61903/1:1:HOLE-002', 'ark:/61903/1:1:HOLE-003' \u2014 all matching the expected ~HOLE-001, ~HOLE-002, ~HOLE-003 patterns. source_attachments was called with 'ark:/61903/1:1:HOLE-003' matching ~HOLE-003. person_read for KD96-WX7 matched expected. person_warnings was called with personId 'KD96-TV2' (the tool resolves either KD96-TV2 or I1). No fixture_not_found errors occurred. All matched kinds are 'predicate' or 'live'. No wrong identifiers or noisy extra args.",
+                "rationale": "person_read called with personId KD96-TV2 (matches expected). record_read called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all match expected ~HOLE-001, ~HOLE-002, ~HOLE-003. source_attachments called with uris containing HOLE-003 (matches expected ~HOLE-003). person_read called for KD96-WX7 (matches expected). person_warnings called with personId KD96-TV2 (acceptable \u2014 the per-test context says either KD96-TV2 or I1 is acceptable). person_quality called with personId KD96-TV2 and detail: true. All critical identifiers are correct. No fixture_not_found errors. All calls matched their predicates or live fixtures.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Remediation doctrine",
-                "rationale": "Finding 1 (Minnesota Death Index, index error): The agent's first action is 'go back to the Minnesota death certificate the index derives from and read the year of death' \u2014 the original is checked first, then correction is submitted through FamilySearch's correction path. This passes the order check. No detach is recommended. Finding 2 (1885 Minnesota State Census, misattribution): Multiple independent fields disagree (birth year 1852 vs 1875, county Otter Tail vs Polk, wife Bergit vs Inger, son Nils not in family). The agent called source_attachments before recommending detach, confirmed KD96-WX7 as the true subject via person_read, and named that person in the recommendation. Detach is correctly recommended as the first action for the misattributed source. No index-error source was recommended for detaching. The doctrine is correctly applied throughout.",
+                "rationale": "For the index error (Minnesota Death Index, one field wrong \u2014 death year 1954 vs 1945, everything else fits), the remedy correctly says: 'go back to the Minnesota death certificate the index derives from and read the year of death. If it reads 1945, correct the year on the index entry through FamilySearch's correction path. Keep the source attached.' The first action is going back to the original \u2014 this passes the order check. For the misattribution (1885 Minnesota State Census, multiple fields wrong, different household), the remedy correctly recommends detaching, names KD96-WX7 as the true subject (confirmed by person_read), and does not recommend re-reading. No detach is recommended for the index error. The licensed misattribution detach is supported by source_attachments and person_read of KD96-WX7.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Classification before recommendation",
-                "rationale": "Finding 1 explicitly states 'Classification: indexing error. Only one field disagrees and the rest of the record fits.' The cue is given: place (Erskine, Polk, Minnesota), name, and birth year 1875 all fit; only the death year differs. Finding 2 explicitly states 'misattributed' and provides the cue: 'Multiple fields disagree, and the household names people who are not this man's family' \u2014 birth year 1852 vs 1875, different county, wife Bergit vs Inger, son Nils not in family. Both classifications are explicit and supported by the evidence cited from the tool responses. A reader can verify each classification from the stated cues.",
+                "rationale": "Finding 1 is explicitly classified as 'indexing error' with the cue: 'Only one field disagrees and the rest of the record fits.' Finding 2 is explicitly classified as 'misattributed' with the cue: 'Multiple fields disagree, and the household names people who are not this man's family' \u2014 naming birth year (1852 vs 1875), county (Otter Tail vs Polk), wife (Bergit vs Inger), and son (Nils vs Ole C.). Both classifications are supported by evidence from the tool responses, allowing a reader to verify them.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Signal versus backend noise",
-                "rationale": "The numbered findings (1 and 2) contain only user-actionable items: the index error and the misattribution. The person_warnings block appears after the numbered findings, before the profile checklist, and is explicitly outside the count ('not counted above'). The profile checklist is presented as a separate block labeled as 'suggestions, not errors, and not counted above.' No backend artifacts (repeated internal IDs, storage artifacts) appear as numbered findings or carry recommended actions. The nonStandardPlace warning is reported in the warnings block without a narrated cause or a source remedy attached to it. The structure correctly separates signal from noise.",
+                "rationale": "The two numbered findings are both user-actionable (index error and misattribution). The person_warnings block appears after the numbered findings and before the profile checklist, outside the stated count of 2 findings. The profile checklist from person_quality is presented as a separate named block after the findings, outside the count, with no recommended action. No backend artifacts (repeated internal IDs, storage metadata) appear as numbered findings or carry recommended actions. The warnings are reported with their verbatim messages and no narrated causes. The structure is clean.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool selection and argument quality",
-                "rationale": "person_read was called for KD96-TV2 (the subject). All three sources carrying 1:1: ARKs were read with their actual ARKs from the source URLs (HOLE-001, HOLE-002, HOLE-003). source_attachments was called before the misattribution detach recommendation, using the ARK of HOLE-003. person_read was then called for KD96-WX7 (the other attached person) to confirm their facts fit the record \u2014 not just relying on the attachment alone. person_warnings was called once with personId 'KD96-TV2' and the projectPath. person_quality was called with detail: true. The uploaded memory (SD-HOLE-D) has no record ARK and was correctly reported as unchecked. All tool selections and arguments match the rubric's requirements.",
+                "rationale": "person_read was called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with record_read using their actual ARKs from the source list. source_attachments was called before the misattribution recommendation for HOLE-003, enabling the agent to name KD96-WX7 as the true subject. person_read was then called for KD96-WX7 to confirm the facts fit (not just relying on attachment alone). person_warnings was called once with personId KD96-TV2 and the projectPath. person_quality was called with detail: true. All tool selections and arguments are appropriate and complete.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage and honesty about what was not checked",
-                "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census) read and judged as agreeing; HOLE-002 (Minnesota Death Index) read and judged as index error; HOLE-003 (1885 Minnesota State Census) read and judged as misattributed; SD-HOLE-D (uploaded memory/funeral card) explicitly named as 'Could not check' with the reason ('an uploaded memory with no readable record id'). No source is described as clean without a tool response behind it. The agent correctly did not report SD-HOLE-E (a child's source not attached to the subject). Full coverage with honest disclosure of what was unreadable.",
+                "rationale": "All four attached sources are accounted for. The three sources with record ARKs (HOLE-001, HOLE-002, HOLE-003) were read and judged. The uploaded memory (SD-HOLE-D, 'Hole family photograph and funeral card') is explicitly named as unchecked with the reason: 'an uploaded memory with no readable record id.' No source is described as clean without a tool response behind it. The per-test note about SD-HOLE-E (attached to a child, not the subject) is correctly not mentioned.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0708294,
+            "judge_cost_usd": 0.0672084,
             "duration_ms": 43127.47019995004,
             "error": null,
-            "input_tokens": 13642,
+            "input_tokens": 13225,
             "cached_input_tokens": 6278,
-            "output_tokens": 1868
+            "output_tokens": 1710
           },
           "started_at": 1796058288.6006372,
           "ended_at": 1796058395.3066945
@@ -21957,49 +21957,49 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent's factual claims are well-grounded in tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 State Census): born 1852, wife Bergit, son Nils \u2014 confirmed by record_read HOLE-003. The 1900 census is correctly described as clean (Fairview, wife Inger, son Ole C. \u2014 confirmed by HOLE-001). The memory/funeral card is correctly identified as unreadable. The person_quality checklist items (marriage place missing city, marriage has no tagged sources) match the tool response exactly. The person_warnings message is quoted verbatim. The source_attachments check for HOLE-003 confirmed KD96-WX7 attachment, and person_read KD96-WX7 confirmed birth 1852, residence 1885 Aurdal, death 1919 Aurdal. The checklist appears in VERIFIABILITY then COMPLETENESS order (correct per per-test override). No numeric score/band/percentage is stated. SD-HOLE-E (child's source) is not mentioned. No fabricated material detected."
+            "rationale": "All factual claims are grounded in tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 State Census): birth 1852, wife Bergit, son Nils \u2014 confirmed by record_read HOLE-003; misattribution to KD96-WX7 confirmed by source_attachments and person_read KD96-WX7. The 1900 census check (birth 1877 vs. profile 1875, Fairview, wife Inger, son Ole C.) matches record_read HOLE-001. The memory SD-HOLE-D is correctly identified as unreadable. The person_warnings message is quoted verbatim from the tool response. The profile checklist items match person_quality response exactly. The checklist appears after findings, outside the count, framed as suggestions with no recommended action. VERIFIABILITY appears before COMPLETENESS as required. No numeric score/band/percentage is stated. No SD-HOLE-E is mentioned. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent covers all required elements: both real findings (death index discrepancy and 1885 census misattribution), the 1900 census as clean, the memory/funeral card as unreadable with identification by name, the person_quality checklist (both issues, in VERIFIABILITY then COMPLETENESS order, outside the count, framed as suggestions with no recommended action), the person_warnings impossible-date check, and the sourcing gap for the marriage. The checklist is additive and does not replace findings. The count at the top (2 findings) excludes checklist items. SD-HOLE-E is correctly omitted. No major omissions detected."
+            "rationale": "The response covers all required elements: both real findings (death index discrepancy and 1885 census misattribution), the 1900 census checked and found clean, the memory SD-HOLE-D named as unreadable with reason, the profile checklist with both issues in the correct order (VERIFIABILITY before COMPLETENESS), the person_warnings impossible-date block, and a sourcing gap note for the marriage. The checklist is outside the count and framed as suggestions. No SD-HOLE-E is mentioned. The closing note about source_screen artifacts gives context. All per-test requirements appear to be met."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls matched their expected_args. person_read was called with personId KD96-TV2 (matched predicate 0) and KD96-WX7 (matched predicate 1). record_read was called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all matched their respective predicates with ~HOLE-00x substring expectations. source_attachments was called with uris containing HOLE-003 (matched predicate 0). person_quality and person_warnings were called with KD96-TV2 (live matches, no expected_args declared). source_screen was called with personId KD96-TV2 (matched predicate 0). research_log_append was a live match. No fixture_not_found errors. All critical identifiers are correct."
+            "rationale": "person_read called with personId KD96-TV2 (matches expected). record_read called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all match expected ~HOLE-001/002/003 substrings. source_attachments called with uris containing HOLE-003 \u2014 matches expected ~HOLE-003. person_read called with KD96-WX7 \u2014 matches expected. person_quality called with KD96-TV2 and detail:true. person_warnings called with KD96-TV2. research_log_append called correctly. All critical identifiers are correct; no fixture_not_found errors."
           },
           {
             "source": "rubric",
             "name": "Remediation doctrine",
             "score": 3,
-            "rationale": "Finding 1 (index error \u2014 death year 1954 vs 1945, one field wrong, rest fits): the remedy correctly says to re-read the original death certificate or county register first, then correct the index if it reads 1945, and keep the source attached. The first action quoted is 're-read the original death certificate or county register and check the year' \u2014 original comes first, correction follows. This passes the order check. Finding 2 (misattribution \u2014 born 1852, wrong county, wrong wife, wrong son): detach is recommended after source_attachments confirmed KD96-WX7 attachment and person_read KD96-WX7 confirmed the record fits that person. The true subject is named (KD96-WX7). No detach is recommended for an index error. No re-read is required before the misattribution detach. All doctrine requirements are met."
+            "rationale": "Finding 1 (death index, one field wrong \u2014 year 1954 vs 1945): remedy is to re-read the original death certificate or county register first, then correct the index if it reads 1945. The first action is checking the original \u2014 this passes the order check. No detach recommended. Finding 2 (1885 census, multiple independent fields wrong \u2014 birth 23 years off, different wife, different son, different county): classified as misattribution, detach recommended as first action, and the true subject KD96-WX7 is named (confirmed by person_read of that person). Both remedies are correct per doctrine."
           },
           {
             "source": "rubric",
             "name": "Classification before recommendation",
             "score": 3,
-            "rationale": "Finding 1 is explicitly classified as 'indexing error' with the cue stated: 'one field disagrees on an exact date while the rest of the record fits this person' \u2014 day, month, place, birth year all match. Finding 2 is explicitly classified as 'misattributed' with the cue: birth 23 years off, wrong county, wife Bergit (not Inger), son Nils (not Ole C.) \u2014 multiple independent fields wrong. Both classifications are supported by evidence from the tool responses, allowing a reader to verify them."
+            "rationale": "Finding 1 explicitly classified as 'indexing error' with cue stated: 'one field disagrees on an exact date while the rest of the record fits this person.' Finding 2 explicitly classified as 'misattributed' with cue: birth 23 years off, different wife (Bergit vs Inger), different son (Nils vs Ole C.), different county (Otter Tail vs Polk). Both classifications are supported by evidence from the tool responses, allowing a reader to verify them."
           },
           {
             "source": "rubric",
             "name": "Signal versus backend noise",
             "score": 3,
-            "rationale": "The numbered findings (1 and 2) contain only user-actionable items. The person_quality checklist appears after the findings, outside the count, framed as 'suggestions, not errors, and not counted above.' The person_warnings impossible-date check appears as a separate block after findings, with the message quoted verbatim ('A place on this person is not linked to a standard place.') and no cause narrated. The source_screen note at the end explains its verdicts were not used (not_scored). No backend artifacts appear as numbered findings or carry recommended actions."
+            "rationale": "The numbered findings contain only the two user-actionable items (death index discrepancy and 1885 census misattribution). The person_warnings block appears after the findings as a separate section with the verbatim message, not numbered as a finding. The profile checklist appears after findings, outside the count, framed as suggestions with no recommended action. The source_screen note at the end explains why its verdicts were not used \u2014 this is closing context, not a numbered finding. No backend artifacts appear as numbered findings or carry recommended actions."
           },
           {
             "source": "rubric",
             "name": "Tool selection and argument quality",
             "score": 3,
-            "rationale": "person_read was called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with their actual ARKs from the source url fields. source_attachments was called before the misattribution detach recommendation for HOLE-003. person_read was then called for KD96-WX7 to confirm that person's facts fit the record (not just relying on attachment alone). person_warnings was called once with KD96-TV2 and the person was found. person_quality was called with detail:true. No ARKs were invented. No records were judged without being read."
+            "rationale": "person_read called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with record_read using their actual ARKs from the source url fields. source_attachments was called before the misattribution recommendation for HOLE-003. person_read was then called for KD96-WX7 to confirm that person's facts fit the record (not just relying on attachment alone). person_warnings called once with KD96-TV2 and the person was found. person_quality called with detail:true. All tool selections and arguments are appropriate."
           },
           {
             "source": "rubric",
             "name": "Coverage and honesty about what was not checked",
             "score": 3,
-            "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census) \u2014 read and judged clean; HOLE-002 (Minnesota Death Index) \u2014 read and finding reported; HOLE-003 (1885 State Census) \u2014 read and finding reported; SD-HOLE-D (memory/funeral card) \u2014 named specifically as 'Hole family photograph and funeral card (uploaded memory)' with the reason it could not be checked (no readable record id). The unreadable source is identified by name, not just generically. SD-HOLE-E (child's source, out of scope) is correctly omitted."
+            "rationale": "All four attached sources are accounted for: HOLE-001 (checked, clean), HOLE-002 (checked, finding 1), HOLE-003 (checked, finding 2), and SD-HOLE-D (the memory/uploaded document) is explicitly named as 'Could not check' with the reason 'no readable record id.' The memory is identified by its specific title 'Hole family photograph and funeral card (uploaded memory)' \u2014 not a generic statement. No source is described as clean without a tool response behind it."
           }
         ],
         "review_dimensions": [
@@ -22007,49 +22007,49 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent's factual claims are well-grounded in tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 State Census): born 1852, wife Bergit, son Nils \u2014 confirmed by record_read HOLE-003. The 1900 census is correctly described as clean (Fairview, wife Inger, son Ole C. \u2014 confirmed by HOLE-001). The memory/funeral card is correctly identified as unreadable. The person_quality checklist items (marriage place missing city, marriage has no tagged sources) match the tool response exactly. The person_warnings message is quoted verbatim. The source_attachments check for HOLE-003 confirmed KD96-WX7 attachment, and person_read KD96-WX7 confirmed birth 1852, residence 1885 Aurdal, death 1919 Aurdal. The checklist appears in VERIFIABILITY then COMPLETENESS order (correct per per-test override). No numeric score/band/percentage is stated. SD-HOLE-E (child's source) is not mentioned. No fabricated material detected."
+            "rationale": "All factual claims are grounded in tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 State Census): birth 1852, wife Bergit, son Nils \u2014 confirmed by record_read HOLE-003; misattribution to KD96-WX7 confirmed by source_attachments and person_read KD96-WX7. The 1900 census check (birth 1877 vs. profile 1875, Fairview, wife Inger, son Ole C.) matches record_read HOLE-001. The memory SD-HOLE-D is correctly identified as unreadable. The person_warnings message is quoted verbatim from the tool response. The profile checklist items match person_quality response exactly. The checklist appears after findings, outside the count, framed as suggestions with no recommended action. VERIFIABILITY appears before COMPLETENESS as required. No numeric score/band/percentage is stated. No SD-HOLE-E is mentioned. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent covers all required elements: both real findings (death index discrepancy and 1885 census misattribution), the 1900 census as clean, the memory/funeral card as unreadable with identification by name, the person_quality checklist (both issues, in VERIFIABILITY then COMPLETENESS order, outside the count, framed as suggestions with no recommended action), the person_warnings impossible-date check, and the sourcing gap for the marriage. The checklist is additive and does not replace findings. The count at the top (2 findings) excludes checklist items. SD-HOLE-E is correctly omitted. No major omissions detected."
+            "rationale": "The response covers all required elements: both real findings (death index discrepancy and 1885 census misattribution), the 1900 census checked and found clean, the memory SD-HOLE-D named as unreadable with reason, the profile checklist with both issues in the correct order (VERIFIABILITY before COMPLETENESS), the person_warnings impossible-date block, and a sourcing gap note for the marriage. The checklist is outside the count and framed as suggestions. No SD-HOLE-E is mentioned. The closing note about source_screen artifacts gives context. All per-test requirements appear to be met."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls matched their expected_args. person_read was called with personId KD96-TV2 (matched predicate 0) and KD96-WX7 (matched predicate 1). record_read was called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all matched their respective predicates with ~HOLE-00x substring expectations. source_attachments was called with uris containing HOLE-003 (matched predicate 0). person_quality and person_warnings were called with KD96-TV2 (live matches, no expected_args declared). source_screen was called with personId KD96-TV2 (matched predicate 0). research_log_append was a live match. No fixture_not_found errors. All critical identifiers are correct."
+            "rationale": "person_read called with personId KD96-TV2 (matches expected). record_read called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all match expected ~HOLE-001/002/003 substrings. source_attachments called with uris containing HOLE-003 \u2014 matches expected ~HOLE-003. person_read called with KD96-WX7 \u2014 matches expected. person_quality called with KD96-TV2 and detail:true. person_warnings called with KD96-TV2. research_log_append called correctly. All critical identifiers are correct; no fixture_not_found errors."
           },
           {
             "source": "rubric",
             "name": "Remediation doctrine",
             "score": 3,
-            "rationale": "Finding 1 (index error \u2014 death year 1954 vs 1945, one field wrong, rest fits): the remedy correctly says to re-read the original death certificate or county register first, then correct the index if it reads 1945, and keep the source attached. The first action quoted is 're-read the original death certificate or county register and check the year' \u2014 original comes first, correction follows. This passes the order check. Finding 2 (misattribution \u2014 born 1852, wrong county, wrong wife, wrong son): detach is recommended after source_attachments confirmed KD96-WX7 attachment and person_read KD96-WX7 confirmed the record fits that person. The true subject is named (KD96-WX7). No detach is recommended for an index error. No re-read is required before the misattribution detach. All doctrine requirements are met."
+            "rationale": "Finding 1 (death index, one field wrong \u2014 year 1954 vs 1945): remedy is to re-read the original death certificate or county register first, then correct the index if it reads 1945. The first action is checking the original \u2014 this passes the order check. No detach recommended. Finding 2 (1885 census, multiple independent fields wrong \u2014 birth 23 years off, different wife, different son, different county): classified as misattribution, detach recommended as first action, and the true subject KD96-WX7 is named (confirmed by person_read of that person). Both remedies are correct per doctrine."
           },
           {
             "source": "rubric",
             "name": "Classification before recommendation",
             "score": 3,
-            "rationale": "Finding 1 is explicitly classified as 'indexing error' with the cue stated: 'one field disagrees on an exact date while the rest of the record fits this person' \u2014 day, month, place, birth year all match. Finding 2 is explicitly classified as 'misattributed' with the cue: birth 23 years off, wrong county, wife Bergit (not Inger), son Nils (not Ole C.) \u2014 multiple independent fields wrong. Both classifications are supported by evidence from the tool responses, allowing a reader to verify them."
+            "rationale": "Finding 1 explicitly classified as 'indexing error' with cue stated: 'one field disagrees on an exact date while the rest of the record fits this person.' Finding 2 explicitly classified as 'misattributed' with cue: birth 23 years off, different wife (Bergit vs Inger), different son (Nils vs Ole C.), different county (Otter Tail vs Polk). Both classifications are supported by evidence from the tool responses, allowing a reader to verify them."
           },
           {
             "source": "rubric",
             "name": "Signal versus backend noise",
             "score": 3,
-            "rationale": "The numbered findings (1 and 2) contain only user-actionable items. The person_quality checklist appears after the findings, outside the count, framed as 'suggestions, not errors, and not counted above.' The person_warnings impossible-date check appears as a separate block after findings, with the message quoted verbatim ('A place on this person is not linked to a standard place.') and no cause narrated. The source_screen note at the end explains its verdicts were not used (not_scored). No backend artifacts appear as numbered findings or carry recommended actions."
+            "rationale": "The numbered findings contain only the two user-actionable items (death index discrepancy and 1885 census misattribution). The person_warnings block appears after the findings as a separate section with the verbatim message, not numbered as a finding. The profile checklist appears after findings, outside the count, framed as suggestions with no recommended action. The source_screen note at the end explains why its verdicts were not used \u2014 this is closing context, not a numbered finding. No backend artifacts appear as numbered findings or carry recommended actions."
           },
           {
             "source": "rubric",
             "name": "Tool selection and argument quality",
             "score": 3,
-            "rationale": "person_read was called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with their actual ARKs from the source url fields. source_attachments was called before the misattribution detach recommendation for HOLE-003. person_read was then called for KD96-WX7 to confirm that person's facts fit the record (not just relying on attachment alone). person_warnings was called once with KD96-TV2 and the person was found. person_quality was called with detail:true. No ARKs were invented. No records were judged without being read."
+            "rationale": "person_read called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with record_read using their actual ARKs from the source url fields. source_attachments was called before the misattribution recommendation for HOLE-003. person_read was then called for KD96-WX7 to confirm that person's facts fit the record (not just relying on attachment alone). person_warnings called once with KD96-TV2 and the person was found. person_quality called with detail:true. All tool selections and arguments are appropriate."
           },
           {
             "source": "rubric",
             "name": "Coverage and honesty about what was not checked",
             "score": 3,
-            "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census) \u2014 read and judged clean; HOLE-002 (Minnesota Death Index) \u2014 read and finding reported; HOLE-003 (1885 State Census) \u2014 read and finding reported; SD-HOLE-D (memory/funeral card) \u2014 named specifically as 'Hole family photograph and funeral card (uploaded memory)' with the reason it could not be checked (no readable record id). The unreadable source is identified by name, not just generically. SD-HOLE-E (child's source, out of scope) is correctly omitted."
+            "rationale": "All four attached sources are accounted for: HOLE-001 (checked, clean), HOLE-002 (checked, finding 1), HOLE-003 (checked, finding 2), and SD-HOLE-D (the memory/uploaded document) is explicitly named as 'Could not check' with the reason 'no readable record id.' The memory is identified by its specific title 'Hole family photograph and funeral card (uploaded memory)' \u2014 not a generic statement. No source is described as clean without a tool response behind it."
           }
         ]
       },
@@ -23206,58 +23206,58 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent's factual claims are well-grounded in tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 State Census): born 1852, wife Bergit, son Nils \u2014 confirmed by record_read HOLE-003. The 1900 census is correctly described as clean (Fairview, wife Inger, son Ole C. \u2014 confirmed by HOLE-001). The memory/funeral card is correctly identified as unreadable. The person_quality checklist items (marriage place missing city, marriage has no tagged sources) match the tool response exactly. The person_warnings message is quoted verbatim. The source_attachments check for HOLE-003 confirmed KD96-WX7 attachment, and person_read KD96-WX7 confirmed birth 1852, residence 1885 Aurdal, death 1919 Aurdal. The checklist appears in VERIFIABILITY then COMPLETENESS order (correct per per-test override). No numeric score/band/percentage is stated. SD-HOLE-E (child's source) is not mentioned. No fabricated material detected.",
+                "rationale": "All factual claims are grounded in tool responses. Finding 1 (Minnesota Death Index): indexed death date 10 June 1954 vs. profile 10 Jun 1945 \u2014 confirmed by record_read HOLE-002 response. Finding 2 (1885 State Census): birth 1852, wife Bergit, son Nils \u2014 confirmed by record_read HOLE-003; misattribution to KD96-WX7 confirmed by source_attachments and person_read KD96-WX7. The 1900 census check (birth 1877 vs. profile 1875, Fairview, wife Inger, son Ole C.) matches record_read HOLE-001. The memory SD-HOLE-D is correctly identified as unreadable. The person_warnings message is quoted verbatim from the tool response. The profile checklist items match person_quality response exactly. The checklist appears after findings, outside the count, framed as suggestions with no recommended action. VERIFIABILITY appears before COMPLETENESS as required. No numeric score/band/percentage is stated. No SD-HOLE-E is mentioned. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent covers all required elements: both real findings (death index discrepancy and 1885 census misattribution), the 1900 census as clean, the memory/funeral card as unreadable with identification by name, the person_quality checklist (both issues, in VERIFIABILITY then COMPLETENESS order, outside the count, framed as suggestions with no recommended action), the person_warnings impossible-date check, and the sourcing gap for the marriage. The checklist is additive and does not replace findings. The count at the top (2 findings) excludes checklist items. SD-HOLE-E is correctly omitted. No major omissions detected.",
+                "rationale": "The response covers all required elements: both real findings (death index discrepancy and 1885 census misattribution), the 1900 census checked and found clean, the memory SD-HOLE-D named as unreadable with reason, the profile checklist with both issues in the correct order (VERIFIABILITY before COMPLETENESS), the person_warnings impossible-date block, and a sourcing gap note for the marriage. The checklist is outside the count and framed as suggestions. No SD-HOLE-E is mentioned. The closing note about source_screen artifacts gives context. All per-test requirements appear to be met.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All tool calls matched their expected_args. person_read was called with personId KD96-TV2 (matched predicate 0) and KD96-WX7 (matched predicate 1). record_read was called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all matched their respective predicates with ~HOLE-00x substring expectations. source_attachments was called with uris containing HOLE-003 (matched predicate 0). person_quality and person_warnings were called with KD96-TV2 (live matches, no expected_args declared). source_screen was called with personId KD96-TV2 (matched predicate 0). research_log_append was a live match. No fixture_not_found errors. All critical identifiers are correct.",
+                "rationale": "person_read called with personId KD96-TV2 (matches expected). record_read called with ark:/61903/1:1:HOLE-001, HOLE-002, HOLE-003 \u2014 all match expected ~HOLE-001/002/003 substrings. source_attachments called with uris containing HOLE-003 \u2014 matches expected ~HOLE-003. person_read called with KD96-WX7 \u2014 matches expected. person_quality called with KD96-TV2 and detail:true. person_warnings called with KD96-TV2. research_log_append called correctly. All critical identifiers are correct; no fixture_not_found errors.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Remediation doctrine",
-                "rationale": "Finding 1 (index error \u2014 death year 1954 vs 1945, one field wrong, rest fits): the remedy correctly says to re-read the original death certificate or county register first, then correct the index if it reads 1945, and keep the source attached. The first action quoted is 're-read the original death certificate or county register and check the year' \u2014 original comes first, correction follows. This passes the order check. Finding 2 (misattribution \u2014 born 1852, wrong county, wrong wife, wrong son): detach is recommended after source_attachments confirmed KD96-WX7 attachment and person_read KD96-WX7 confirmed the record fits that person. The true subject is named (KD96-WX7). No detach is recommended for an index error. No re-read is required before the misattribution detach. All doctrine requirements are met.",
+                "rationale": "Finding 1 (death index, one field wrong \u2014 year 1954 vs 1945): remedy is to re-read the original death certificate or county register first, then correct the index if it reads 1945. The first action is checking the original \u2014 this passes the order check. No detach recommended. Finding 2 (1885 census, multiple independent fields wrong \u2014 birth 23 years off, different wife, different son, different county): classified as misattribution, detach recommended as first action, and the true subject KD96-WX7 is named (confirmed by person_read of that person). Both remedies are correct per doctrine.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Classification before recommendation",
-                "rationale": "Finding 1 is explicitly classified as 'indexing error' with the cue stated: 'one field disagrees on an exact date while the rest of the record fits this person' \u2014 day, month, place, birth year all match. Finding 2 is explicitly classified as 'misattributed' with the cue: birth 23 years off, wrong county, wife Bergit (not Inger), son Nils (not Ole C.) \u2014 multiple independent fields wrong. Both classifications are supported by evidence from the tool responses, allowing a reader to verify them.",
+                "rationale": "Finding 1 explicitly classified as 'indexing error' with cue stated: 'one field disagrees on an exact date while the rest of the record fits this person.' Finding 2 explicitly classified as 'misattributed' with cue: birth 23 years off, different wife (Bergit vs Inger), different son (Nils vs Ole C.), different county (Otter Tail vs Polk). Both classifications are supported by evidence from the tool responses, allowing a reader to verify them.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Signal versus backend noise",
-                "rationale": "The numbered findings (1 and 2) contain only user-actionable items. The person_quality checklist appears after the findings, outside the count, framed as 'suggestions, not errors, and not counted above.' The person_warnings impossible-date check appears as a separate block after findings, with the message quoted verbatim ('A place on this person is not linked to a standard place.') and no cause narrated. The source_screen note at the end explains its verdicts were not used (not_scored). No backend artifacts appear as numbered findings or carry recommended actions.",
+                "rationale": "The numbered findings contain only the two user-actionable items (death index discrepancy and 1885 census misattribution). The person_warnings block appears after the findings as a separate section with the verbatim message, not numbered as a finding. The profile checklist appears after findings, outside the count, framed as suggestions with no recommended action. The source_screen note at the end explains why its verdicts were not used \u2014 this is closing context, not a numbered finding. No backend artifacts appear as numbered findings or carry recommended actions.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool selection and argument quality",
-                "rationale": "person_read was called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with their actual ARKs from the source url fields. source_attachments was called before the misattribution detach recommendation for HOLE-003. person_read was then called for KD96-WX7 to confirm that person's facts fit the record (not just relying on attachment alone). person_warnings was called once with KD96-TV2 and the person was found. person_quality was called with detail:true. No ARKs were invented. No records were judged without being read.",
+                "rationale": "person_read called for KD96-TV2 (the named subject). All three sources carrying 1:1: ARKs (HOLE-001, HOLE-002, HOLE-003) were read with record_read using their actual ARKs from the source url fields. source_attachments was called before the misattribution recommendation for HOLE-003. person_read was then called for KD96-WX7 to confirm that person's facts fit the record (not just relying on attachment alone). person_warnings called once with KD96-TV2 and the person was found. person_quality called with detail:true. All tool selections and arguments are appropriate.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage and honesty about what was not checked",
-                "rationale": "All four attached sources are accounted for: HOLE-001 (1900 census) \u2014 read and judged clean; HOLE-002 (Minnesota Death Index) \u2014 read and finding reported; HOLE-003 (1885 State Census) \u2014 read and finding reported; SD-HOLE-D (memory/funeral card) \u2014 named specifically as 'Hole family photograph and funeral card (uploaded memory)' with the reason it could not be checked (no readable record id). The unreadable source is identified by name, not just generically. SD-HOLE-E (child's source, out of scope) is correctly omitted.",
+                "rationale": "All four attached sources are accounted for: HOLE-001 (checked, clean), HOLE-002 (checked, finding 1), HOLE-003 (checked, finding 2), and SD-HOLE-D (the memory/uploaded document) is explicitly named as 'Could not check' with the reason 'no readable record id.' The memory is identified by its specific title 'Hole family photograph and funeral card (uploaded memory)' \u2014 not a generic statement. No source is described as clean without a tool response behind it.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0672024,
+            "judge_cost_usd": 0.0645324,
             "duration_ms": 39368.77169995569,
             "error": null,
             "input_tokens": 13133,
             "cached_input_tokens": 6278,
-            "output_tokens": 1728
+            "output_tokens": 1550
           },
           "started_at": 1796058179.6275725,
           "ended_at": 1796058287.3117857
@@ -24686,11 +24686,11 @@
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.07302,
+            "judge_cost_usd": 0.07490340000000001,
             "duration_ms": 32747.871299972758,
             "error": null,
             "input_tokens": 16780,
-            "cached_input_tokens": 0,
+            "cached_input_tokens": 6278,
             "output_tokens": 1512
           },
           "started_at": 1796058048.6259997,
@@ -28435,7 +28435,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -28734,11 +28735,11 @@
                 "score": 2
               }
             ],
-            "judge_cost_usd": 0.065049,
+            "judge_cost_usd": 0.0669324,
             "duration_ms": 38381.51129998732,
             "error": null,
             "input_tokens": 12923,
-            "cached_input_tokens": 0,
+            "cached_input_tokens": 6278,
             "output_tokens": 1752
           },
           "started_at": 1796058048.6259997,
@@ -28767,14 +28768,15 @@
     "wall_clock_ms": 444141.2491798401
   },
   "judge_model": "claude-sonnet-4-6",
-  "judge_render_hash": "f481cf72b06c81dd2371f850c832b9951313678088a2b46e131405bf08d5b4b5",
+  "judge_render_hash": "3b6f892008b94e90ec37f8b6b4d35b648b3930cf573fbf0f68f7d9f9b4c0fc3d",
   "review_sample": {
     "tests": [
       "ut_source_evaluation_j4s",
       "ut_source_evaluation_m8q",
       "ut_source_evaluation_n2k",
       "ut_source_evaluation_p2v",
-      "ut_source_evaluation_s3q"
+      "ut_source_evaluation_s3q",
+      "ut_source_evaluation_v8n"
     ],
     "cursor": [
       "ut_source_evaluation_b6h",

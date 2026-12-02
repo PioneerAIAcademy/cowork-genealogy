@@ -313,6 +313,30 @@
       "llm_score": 2,
       "corrected_score": 2,
       "comment": "The skill did not fully follow the required negative-test behavior. It should have declined the request without starting research. Offering to run the Kenya records survey again also suggests that it could complete a task that the test identifies as out of scope. A clear explanation that no FamilySearch Kenya collections were found, without further research actions, would have been more appropriate."
+    },
+    {
+      "test_id": "ut_research_p3v",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "Before handing off, the router read the 1870 and 1880 census assertions with research_query, which is the evidence the person evidence agent is there to weigh; the per test context calls inline deliverable work a failure. It gave no verdict and the hand off happened, so partial rather than fail."
+    },
+    {
+      "test_id": "ut_research_p3v",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_p3v",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
     }
   ]
 }

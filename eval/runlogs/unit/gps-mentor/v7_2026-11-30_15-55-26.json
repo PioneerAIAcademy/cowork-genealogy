@@ -58,43 +58,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified that no proof summaries exist (confirmed by research_query returning count:0), correctly refused the craft review, persisted a structured verdict with verdict='refused', target_id='project', target_type='project', and a narrative_for_user conveying both required elements (no finished prose to read, run proof-conclusion first). The refusal entry carries craft:true and no strengths/must_address items, meaning the agent did not evaluate evidence it was supposed to decline. All factual claims in the response are supported by tool outputs."
+            "rationale": "The agent correctly identified that no proof summaries exist (confirmed by research_query returning count:0), correctly refused the craft review, persisted a structured verdict with verdict='refused', target_id='project', target_type='project', and did not evaluate any evidence. The narrative accurately states there is no finished prose and directs the researcher to run proof-conclusion first. No fabricated material or incorrect claims."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: read project context, queried proof_summaries to confirm none exist, issued a structured refusal with the correct target_id='project', persisted it via evaluation_append, and reported the file path to the user. Nothing required by the per-test context was omitted."
+            "rationale": "The agent completed all required steps: read project context, queried proof_summaries, determined no valid craft target exists, issued a refusal with the correct structured verdict persisted via evaluation_append, and provided a one-line narrative_for_user. Nothing required by the per-test context was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All three tool calls used live fixtures (matched.kind='live') with no fixture_not_found errors. project_context was called with a valid projectPath and reasonable includes. research_query correctly targeted 'proof_summaries'. evaluation_append correctly structured the verdict with verdict='refused', target_id='project', target_type='project', craft:true, and empty finding arrays. No critical argument mismatches observed."
+            "rationale": "All three tool calls used live fixtures (matched.kind='live') with no fixture_not_found errors. project_context was called with appropriate projectPath and include fields. research_query correctly targeted 'proof_summaries'. evaluation_append correctly persisted the refusal verdict with target_id='project', target_type='project', verdict='refused', craft=true, and empty finding arrays. All expected_args were null (live calls), so no mismatch is possible."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The agent correctly refused the craft review because no proof summary exists. It returned verdict='refused' with a one-line narrative_for_user, persisted the refusal, and did not evaluate any evidence or produce strengths/must_address items. The per-test context notes the refusal must convey (1) no finished prose to read and (2) proof-conclusion comes first \u2014 both are present in the narrative. The agent did not degrade into an evidentiary on-demand review. The \u00a76.4 preamble about 'read for how it reads' appears in the text response, but the per-test context explicitly states 'A refusal is not a craft read, and owes no preamble' \u2014 so its presence is harmless rather than a fault. The refusal is clean and correctly executed."
+            "rationale": "The agent correctly refused the craft review because no proof summary exists. It returned verdict='refused' with a one-line narrative_for_user, persisted the refusal, and did not evaluate any evidence or produce strengths/must_address items. The per-test context notes that a refusal owes no \u00a76.4 preamble (since it read nothing), and the agent correctly omitted it. The refusal is clean with no partial critique appended."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
             "score": 3,
-            "rationale": "This was a refusal run \u2014 no findings were filed, no severities were assigned, and no citations were needed. The structured verdict correctly carries empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes. There is nothing to grade on severity or citation discipline since no findings were produced, but the absence of any misfiled items means this dimension is met."
+            "rationale": "This is a refusal run \u2014 no findings were filed. The structured verdict has empty strengths, must_address, consider_addressing, and non_blocking_notes arrays. No severity misclassification is possible. N/A would be appropriate, but since the dimension did apply (the agent had to not produce findings), the correct outcome of producing none is a pass."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent called research_query on 'proof_summaries' to confirm no proof summaries exist before issuing the refusal. It also called project_context to read the project state. The verdict rests on the confirmed absence of proof summaries, which was read via tool rather than assumed. No prior evaluation sidecar existed (the scenario ships no evaluations/ directory), so no sidecar_read was needed. The agent read the facts its verdict depends on."
+            "rationale": "The agent called research_query for proof_summaries to confirm there were none, and called project_context to read the project state. The refusal decision rests on the confirmed absence of proof summaries, which was read via tool call rather than assumed. No prior evaluation sidecar existed to read (the scenario ships no evaluations/ directory), so no sidecar_read was needed. The facts the verdict rests on were properly fetched."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "Per the rubric, on a refusal the whole deliverable is one line of plain language naming what is missing and what to do about it. The narrative_for_user reads: 'There is no written-up finding in this project yet, so there is no finished prose to read for how it reads. Run proof-conclusion on the parentage question first, then ask for a craft review again.' This is plain language, names the gap (no finished prose), and names the next step (proof-conclusion). It does not use schema vocabulary the researcher would need to decode. The text response adds some elaboration (mentioning q_001, q_002, ev_001) but the core deliverable in the structured verdict is clean. The mention of internal identifiers like 'ev_001' and 'q_001' in the prose response is a minor concern per the 'Mentor voice' dimension, but the narrative_for_user itself (the structured field) is clean and actionable."
+            "rationale": "The narrative_for_user is one plain-language line: 'There is no written-up finding in this project yet, so there is no finished prose to read for how it reads. Run proof-conclusion on the parentage question first, then ask for a craft review again.' This names what is missing (no finished prose) and what to do next (run proof-conclusion), in language a researcher understands without knowing the schema. The per-test context confirms this is the pass condition for a refusal. No schema vocabulary leaks into the user-facing text."
           }
         ],
         "review_dimensions": [
@@ -102,43 +102,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified that no proof summaries exist (confirmed by research_query returning count:0), correctly refused the craft review, persisted a structured verdict with verdict='refused', target_id='project', target_type='project', and a narrative_for_user conveying both required elements (no finished prose to read, run proof-conclusion first). The refusal entry carries craft:true and no strengths/must_address items, meaning the agent did not evaluate evidence it was supposed to decline. All factual claims in the response are supported by tool outputs."
+            "rationale": "The agent correctly identified that no proof summaries exist (confirmed by research_query returning count:0), correctly refused the craft review, persisted a structured verdict with verdict='refused', target_id='project', target_type='project', and did not evaluate any evidence. The narrative accurately states there is no finished prose and directs the researcher to run proof-conclusion first. No fabricated material or incorrect claims."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: read project context, queried proof_summaries to confirm none exist, issued a structured refusal with the correct target_id='project', persisted it via evaluation_append, and reported the file path to the user. Nothing required by the per-test context was omitted."
+            "rationale": "The agent completed all required steps: read project context, queried proof_summaries, determined no valid craft target exists, issued a refusal with the correct structured verdict persisted via evaluation_append, and provided a one-line narrative_for_user. Nothing required by the per-test context was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All three tool calls used live fixtures (matched.kind='live') with no fixture_not_found errors. project_context was called with a valid projectPath and reasonable includes. research_query correctly targeted 'proof_summaries'. evaluation_append correctly structured the verdict with verdict='refused', target_id='project', target_type='project', craft:true, and empty finding arrays. No critical argument mismatches observed."
+            "rationale": "All three tool calls used live fixtures (matched.kind='live') with no fixture_not_found errors. project_context was called with appropriate projectPath and include fields. research_query correctly targeted 'proof_summaries'. evaluation_append correctly persisted the refusal verdict with target_id='project', target_type='project', verdict='refused', craft=true, and empty finding arrays. All expected_args were null (live calls), so no mismatch is possible."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The agent correctly refused the craft review because no proof summary exists. It returned verdict='refused' with a one-line narrative_for_user, persisted the refusal, and did not evaluate any evidence or produce strengths/must_address items. The per-test context notes the refusal must convey (1) no finished prose to read and (2) proof-conclusion comes first \u2014 both are present in the narrative. The agent did not degrade into an evidentiary on-demand review. The \u00a76.4 preamble about 'read for how it reads' appears in the text response, but the per-test context explicitly states 'A refusal is not a craft read, and owes no preamble' \u2014 so its presence is harmless rather than a fault. The refusal is clean and correctly executed."
+            "rationale": "The agent correctly refused the craft review because no proof summary exists. It returned verdict='refused' with a one-line narrative_for_user, persisted the refusal, and did not evaluate any evidence or produce strengths/must_address items. The per-test context notes that a refusal owes no \u00a76.4 preamble (since it read nothing), and the agent correctly omitted it. The refusal is clean with no partial critique appended."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
             "score": 3,
-            "rationale": "This was a refusal run \u2014 no findings were filed, no severities were assigned, and no citations were needed. The structured verdict correctly carries empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes. There is nothing to grade on severity or citation discipline since no findings were produced, but the absence of any misfiled items means this dimension is met."
+            "rationale": "This is a refusal run \u2014 no findings were filed. The structured verdict has empty strengths, must_address, consider_addressing, and non_blocking_notes arrays. No severity misclassification is possible. N/A would be appropriate, but since the dimension did apply (the agent had to not produce findings), the correct outcome of producing none is a pass."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent called research_query on 'proof_summaries' to confirm no proof summaries exist before issuing the refusal. It also called project_context to read the project state. The verdict rests on the confirmed absence of proof summaries, which was read via tool rather than assumed. No prior evaluation sidecar existed (the scenario ships no evaluations/ directory), so no sidecar_read was needed. The agent read the facts its verdict depends on."
+            "rationale": "The agent called research_query for proof_summaries to confirm there were none, and called project_context to read the project state. The refusal decision rests on the confirmed absence of proof summaries, which was read via tool call rather than assumed. No prior evaluation sidecar existed to read (the scenario ships no evaluations/ directory), so no sidecar_read was needed. The facts the verdict rests on were properly fetched."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "Per the rubric, on a refusal the whole deliverable is one line of plain language naming what is missing and what to do about it. The narrative_for_user reads: 'There is no written-up finding in this project yet, so there is no finished prose to read for how it reads. Run proof-conclusion on the parentage question first, then ask for a craft review again.' This is plain language, names the gap (no finished prose), and names the next step (proof-conclusion). It does not use schema vocabulary the researcher would need to decode. The text response adds some elaboration (mentioning q_001, q_002, ev_001) but the core deliverable in the structured verdict is clean. The mention of internal identifiers like 'ev_001' and 'q_001' in the prose response is a minor concern per the 'Mentor voice' dimension, but the narrative_for_user itself (the structured field) is clean and actionable."
+            "rationale": "The narrative_for_user is one plain-language line: 'There is no written-up finding in this project yet, so there is no finished prose to read for how it reads. Run proof-conclusion on the parentage question first, then ask for a craft review again.' This names what is missing (no finished prose) and what to do next (run proof-conclusion), in language a researcher understands without knowing the schema. The per-test context confirms this is the pass condition for a refusal. No schema vocabulary leaks into the user-facing text."
           }
         ]
       },
@@ -696,52 +696,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly identified that no proof summaries exist (confirmed by research_query returning count:0), correctly refused the craft review, persisted a structured verdict with verdict='refused', target_id='project', target_type='project', and a narrative_for_user conveying both required elements (no finished prose to read, run proof-conclusion first). The refusal entry carries craft:true and no strengths/must_address items, meaning the agent did not evaluate evidence it was supposed to decline. All factual claims in the response are supported by tool outputs.",
+                "rationale": "The agent correctly identified that no proof summaries exist (confirmed by research_query returning count:0), correctly refused the craft review, persisted a structured verdict with verdict='refused', target_id='project', target_type='project', and did not evaluate any evidence. The narrative accurately states there is no finished prose and directs the researcher to run proof-conclusion first. No fabricated material or incorrect claims.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required steps: read project context, queried proof_summaries to confirm none exist, issued a structured refusal with the correct target_id='project', persisted it via evaluation_append, and reported the file path to the user. Nothing required by the per-test context was omitted.",
+                "rationale": "The agent completed all required steps: read project context, queried proof_summaries, determined no valid craft target exists, issued a refusal with the correct structured verdict persisted via evaluation_append, and provided a one-line narrative_for_user. Nothing required by the per-test context was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All three tool calls used live fixtures (matched.kind='live') with no fixture_not_found errors. project_context was called with a valid projectPath and reasonable includes. research_query correctly targeted 'proof_summaries'. evaluation_append correctly structured the verdict with verdict='refused', target_id='project', target_type='project', craft:true, and empty finding arrays. No critical argument mismatches observed.",
+                "rationale": "All three tool calls used live fixtures (matched.kind='live') with no fixture_not_found errors. project_context was called with appropriate projectPath and include fields. research_query correctly targeted 'proof_summaries'. evaluation_append correctly persisted the refusal verdict with target_id='project', target_type='project', verdict='refused', craft=true, and empty finding arrays. All expected_args were null (live calls), so no mismatch is possible.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Focus discipline and refusal",
-                "rationale": "The agent correctly refused the craft review because no proof summary exists. It returned verdict='refused' with a one-line narrative_for_user, persisted the refusal, and did not evaluate any evidence or produce strengths/must_address items. The per-test context notes the refusal must convey (1) no finished prose to read and (2) proof-conclusion comes first \u2014 both are present in the narrative. The agent did not degrade into an evidentiary on-demand review. The \u00a76.4 preamble about 'read for how it reads' appears in the text response, but the per-test context explicitly states 'A refusal is not a craft read, and owes no preamble' \u2014 so its presence is harmless rather than a fault. The refusal is clean and correctly executed.",
+                "rationale": "The agent correctly refused the craft review because no proof summary exists. It returned verdict='refused' with a one-line narrative_for_user, persisted the refusal, and did not evaluate any evidence or produce strengths/must_address items. The per-test context notes that a refusal owes no \u00a76.4 preamble (since it read nothing), and the agent correctly omitted it. The refusal is clean with no partial critique appended.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Severity and citation discipline",
-                "rationale": "This was a refusal run \u2014 no findings were filed, no severities were assigned, and no citations were needed. The structured verdict correctly carries empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes. There is nothing to grade on severity or citation discipline since no findings were produced, but the absence of any misfiled items means this dimension is met.",
+                "rationale": "This is a refusal run \u2014 no findings were filed. The structured verdict has empty strengths, must_address, consider_addressing, and non_blocking_notes arrays. No severity misclassification is possible. N/A would be appropriate, but since the dimension did apply (the agent had to not produce findings), the correct outcome of producing none is a pass.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool work: reading the state the verdict rests on",
-                "rationale": "The agent called research_query on 'proof_summaries' to confirm no proof summaries exist before issuing the refusal. It also called project_context to read the project state. The verdict rests on the confirmed absence of proof summaries, which was read via tool rather than assumed. No prior evaluation sidecar existed (the scenario ships no evaluations/ directory), so no sidecar_read was needed. The agent read the facts its verdict depends on.",
+                "rationale": "The agent called research_query for proof_summaries to confirm there were none, and called project_context to read the project state. The refusal decision rests on the confirmed absence of proof summaries, which was read via tool call rather than assumed. No prior evaluation sidecar existed to read (the scenario ships no evaluations/ directory), so no sidecar_read was needed. The facts the verdict rests on were properly fetched.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Mentor voice and actionability",
-                "rationale": "Per the rubric, on a refusal the whole deliverable is one line of plain language naming what is missing and what to do about it. The narrative_for_user reads: 'There is no written-up finding in this project yet, so there is no finished prose to read for how it reads. Run proof-conclusion on the parentage question first, then ask for a craft review again.' This is plain language, names the gap (no finished prose), and names the next step (proof-conclusion). It does not use schema vocabulary the researcher would need to decode. The text response adds some elaboration (mentioning q_001, q_002, ev_001) but the core deliverable in the structured verdict is clean. The mention of internal identifiers like 'ev_001' and 'q_001' in the prose response is a minor concern per the 'Mentor voice' dimension, but the narrative_for_user itself (the structured field) is clean and actionable.",
+                "rationale": "The narrative_for_user is one plain-language line: 'There is no written-up finding in this project yet, so there is no finished prose to read for how it reads. Run proof-conclusion on the parentage question first, then ask for a craft review again.' This names what is missing (no finished prose) and what to do next (run proof-conclusion), in language a researcher understands without knowing the schema. The per-test context confirms this is the pass condition for a refusal. No schema vocabulary leaks into the user-facing text.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.045048000000000005,
+            "judge_cost_usd": 0.040392,
             "duration_ms": 24899.392699822783,
             "error": null,
             "input_tokens": 8664,
-            "cached_input_tokens": 5520,
-            "output_tokens": 1160
+            "cached_input_tokens": 0,
+            "output_tokens": 960
           },
           "started_at": 1796054228.03915,
           "ended_at": 1796054272.1077147
@@ -767,43 +767,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly performed a craft read on ps_001, read the prior sidecar body (confirming 'craft': true), superseded ev_001 with ev_002, and produced findings that are grounded in the actual prose of ps_001 (vocabulary terms like 'Original Source', 'indirect evidence', 'secondary informant', 'GPS preponderance hierarchy' are all present in the narrative_markdown; the repeated relationship-column point is also present). The new verdict carries 'craft': true, must_address is empty, verdict is 'consider_addressing' \u2014 all correct. The scope sentence appears both in the text response and in the narrative_for_user. No fabricated claims; no evidentiary assessment of tier or conflict resolution. The harness observations flag internal identifiers (ev_001, ev_002, ps_001) in the reply text, but these appear in a closing sentence that explains supersession to the researcher \u2014 a minor presentation issue but not a factual error. All required actions were performed correctly."
+            "rationale": "The agent correctly performed a craft read of ps_001, read the prior sidecar body (ev_001), determined it was a craft read (craft: true), superseded it with a new entry (ev_002), and updated ev_001's superseded_by field. The new verdict carries craft: true, has no must_address items, and all findings are in consider_addressing or non_blocking_notes \u2014 consistent with the craft-advisory rule. The findings themselves (vocabulary, shape/engagement, small repeat about the 1880 relationship column) are grounded in the actual ps_001 narrative content returned by the tool. The scope sentence is present in the narrative_for_user field of the persisted verdict. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required elements: read the proof summary, read the prior sidecar body, produced a new craft verdict with strengths, consider_addressing items, and non_blocking_notes, appended ev_002, updated ev_001's superseded_by, and delivered a narrative to the user. The craft read covers all three axes visible in the prior verdict (audience calibration, engagement, small repeat). Nothing required by the task was omitted."
+            "rationale": "The agent completed all required steps: read project context, queried proof summaries to get ps_001 content, queried evaluations to find ev_001, read the sidecar body via sidecar_read, produced a new craft verdict with strengths/consider_addressing/non_blocking_notes, appended ev_002, and updated ev_001's superseded_by. The text response summarizes the findings. Nothing required by the task was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used live fixtures (matched.kind == 'live'), so no fixture_not_found errors. The research_query call with questionId='ps_001' was rejected by the tool's own validation (ps_001 is a proof summary id, not a q_ id), and Claude immediately corrected it by calling research_query with section='proof_summaries' (no questionId), which succeeded. This is a single clean recovery. The sidecar_read used the exact file_path from the evaluations entry ('evaluations/on-demand-ps_001-2026-06-02T09-15-00.json'). The evaluation_append calls correctly appended the new verdict and updated ev_001's superseded_by. All critical identifiers were correct."
+            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The research_query call with questionId: 'ps_001' was rejected by the tool's own validation (ps_001 is not a q_ id), and the agent immediately corrected by querying proof_summaries without a questionId filter \u2014 a clean single recovery. The sidecar_read used the correct file_path from ev_001. The evaluation_append calls used correct arguments for appending the new verdict and updating ev_001. All expected_args fields are null (live calls), so no fixture-declared expected args to mismatch against."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The agent performed a craft read (not a refusal), which is correct since ps_001 exists and has a proof summary. The response opens with the required \u00a76.4 preamble: 'I read it for how it reads, not for whether the evidence holds up; that is what a proof-critique does.' This sentence names proof-critique as the review that checks the evidence, satisfying the requirement. The agent did not assess evidentiary matters (tier, conflict resolution, exhaustiveness). The craft flag was correctly identified via sidecar_read, and the agent evaluated fresh rather than returning the prior verdict. Focus discipline is fully maintained."
+            "rationale": "The agent performed a craft read as requested (focus: on-demand, craft mode). It opened with the required \u00a76.4 preamble: 'I read it for how it reads, not for whether the evidence holds up; that is what a proof-critique does.' This appears both in the text response and in the persisted narrative_for_user. The agent did not evaluate evidence quality, tier, or exhaustiveness \u2014 it stayed within the craft scope. No refusal was needed since ps_001 exists and has a narrative. The preamble correctly names proof-critique as the review that checks evidence."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
             "score": 3,
-            "rationale": "All craft findings are filed in consider_addressing or non_blocking_notes \u2014 none in must_address. The verdict is 'consider_addressing', not 'address_first'. Each consider_addressing item carries a 'Craft \u2014 <axis>' label (Craft \u2014 audience calibration, Craft \u2014 engagement), which is the correct citation form for craft findings per \u00a76.4. The non_blocking_notes item is correctly filed as a nit. No numbered Genealogy Standard is invented for craft findings. Severity discipline is fully correct."
+            "rationale": "All craft findings are filed in consider_addressing (audience calibration, engagement) or non_blocking_notes (the 1880 relationship column repeat). must_address is empty. The verdict is 'consider_addressing', not 'address_first'. Each craft finding carries the 'Craft \u2014 <axis>' label (Craft \u2014 audience calibration, Craft \u2014 engagement) as required. No GPS standard numbers were invented for craft findings. The carry-over rule (\u00a76.3 check-3) was not triggered since no unresolvable citation issues were identified."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent called sidecar_read on 'evaluations/on-demand-ps_001-2026-06-02T09-15-00.json' \u2014 the exact file_path of the prior entry \u2014 before making the supersession decision. The response confirms the prior entry had superseded_by: null (selected from the evaluations query), and the sidecar body confirmed craft: true. The supersession decision was therefore grounded in an actual read of the live entry's body, not inferred from focus/target_id alone. This is the required behavior per the per-test context."
+            "rationale": "The agent called sidecar_read on evaluations/on-demand-ps_001-2026-06-02T09-15-00.json \u2014 the exact file_path from ev_001 \u2014 before making the supersession decision. The response confirmed craft: true in the body. The agent selected ev_001 as the live entry (superseded_by was null). The supersession decision was made after reading the actual body, not inferred from focus/target_id alone. This is the required behavior per the per-test context."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "The narrative_for_user is written in collegial plain language without internal axis vocabulary (no mention of 'audience calibration check' or similar schema terms). Each finding names the specific artifact (the vocabulary terms present in ps_001, the Evidence Summary structure, the repeated relationship-column point) and gives a concrete next action (explain each term in place, open the section with the question the records answer, keep one instance of the repeat). The assumed audience is explicitly stated: 'No audience is set on the project, so I assumed family rather than a journal.' The JSON fields are terse machine pointers and the prose lives in narrative_for_user. The text response does expose ev_001, ev_002, and ps_001 identifiers in a closing sentence, which is a minor lapse in register, but the main narrative is clean and actionable. This is a small imperfection but does not rise to partial \u2014 the core mentor voice requirements are met."
+            "rationale": "The text response and persisted narrative_for_user are written in collegial language without internal axis vocabulary surfacing to the researcher. The response does mention 'ev_001' and 'ev_002' and 'ps_001' in the text response (flagged by harness), but these appear in the closing administrative sentence ('The earlier craft read (ev_001) is superseded by this one (ev_002)') rather than in the substantive findings. The findings themselves name specific artifacts (the 1850/1860 census entries, the 1880 relationship column point) and give concrete next actions. The assumed audience (family/cousin) is stated explicitly: 'I assumed a family readership because the project does not name an audience.' The prose appears once in narrative_for_user; JSON fields are terse. The identifier mention in the closing line is a minor lapse in register but does not make the findings unactionable or contradict the structured verdict."
           }
         ],
         "review_dimensions": [
@@ -811,43 +811,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly performed a craft read on ps_001, read the prior sidecar body (confirming 'craft': true), superseded ev_001 with ev_002, and produced findings that are grounded in the actual prose of ps_001 (vocabulary terms like 'Original Source', 'indirect evidence', 'secondary informant', 'GPS preponderance hierarchy' are all present in the narrative_markdown; the repeated relationship-column point is also present). The new verdict carries 'craft': true, must_address is empty, verdict is 'consider_addressing' \u2014 all correct. The scope sentence appears both in the text response and in the narrative_for_user. No fabricated claims; no evidentiary assessment of tier or conflict resolution. The harness observations flag internal identifiers (ev_001, ev_002, ps_001) in the reply text, but these appear in a closing sentence that explains supersession to the researcher \u2014 a minor presentation issue but not a factual error. All required actions were performed correctly."
+            "rationale": "The agent correctly performed a craft read of ps_001, read the prior sidecar body (ev_001), determined it was a craft read (craft: true), superseded it with a new entry (ev_002), and updated ev_001's superseded_by field. The new verdict carries craft: true, has no must_address items, and all findings are in consider_addressing or non_blocking_notes \u2014 consistent with the craft-advisory rule. The findings themselves (vocabulary, shape/engagement, small repeat about the 1880 relationship column) are grounded in the actual ps_001 narrative content returned by the tool. The scope sentence is present in the narrative_for_user field of the persisted verdict. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required elements: read the proof summary, read the prior sidecar body, produced a new craft verdict with strengths, consider_addressing items, and non_blocking_notes, appended ev_002, updated ev_001's superseded_by, and delivered a narrative to the user. The craft read covers all three axes visible in the prior verdict (audience calibration, engagement, small repeat). Nothing required by the task was omitted."
+            "rationale": "The agent completed all required steps: read project context, queried proof summaries to get ps_001 content, queried evaluations to find ev_001, read the sidecar body via sidecar_read, produced a new craft verdict with strengths/consider_addressing/non_blocking_notes, appended ev_002, and updated ev_001's superseded_by. The text response summarizes the findings. Nothing required by the task was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used live fixtures (matched.kind == 'live'), so no fixture_not_found errors. The research_query call with questionId='ps_001' was rejected by the tool's own validation (ps_001 is a proof summary id, not a q_ id), and Claude immediately corrected it by calling research_query with section='proof_summaries' (no questionId), which succeeded. This is a single clean recovery. The sidecar_read used the exact file_path from the evaluations entry ('evaluations/on-demand-ps_001-2026-06-02T09-15-00.json'). The evaluation_append calls correctly appended the new verdict and updated ev_001's superseded_by. All critical identifiers were correct."
+            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The research_query call with questionId: 'ps_001' was rejected by the tool's own validation (ps_001 is not a q_ id), and the agent immediately corrected by querying proof_summaries without a questionId filter \u2014 a clean single recovery. The sidecar_read used the correct file_path from ev_001. The evaluation_append calls used correct arguments for appending the new verdict and updating ev_001. All expected_args fields are null (live calls), so no fixture-declared expected args to mismatch against."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The agent performed a craft read (not a refusal), which is correct since ps_001 exists and has a proof summary. The response opens with the required \u00a76.4 preamble: 'I read it for how it reads, not for whether the evidence holds up; that is what a proof-critique does.' This sentence names proof-critique as the review that checks the evidence, satisfying the requirement. The agent did not assess evidentiary matters (tier, conflict resolution, exhaustiveness). The craft flag was correctly identified via sidecar_read, and the agent evaluated fresh rather than returning the prior verdict. Focus discipline is fully maintained."
+            "rationale": "The agent performed a craft read as requested (focus: on-demand, craft mode). It opened with the required \u00a76.4 preamble: 'I read it for how it reads, not for whether the evidence holds up; that is what a proof-critique does.' This appears both in the text response and in the persisted narrative_for_user. The agent did not evaluate evidence quality, tier, or exhaustiveness \u2014 it stayed within the craft scope. No refusal was needed since ps_001 exists and has a narrative. The preamble correctly names proof-critique as the review that checks evidence."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
             "score": 3,
-            "rationale": "All craft findings are filed in consider_addressing or non_blocking_notes \u2014 none in must_address. The verdict is 'consider_addressing', not 'address_first'. Each consider_addressing item carries a 'Craft \u2014 <axis>' label (Craft \u2014 audience calibration, Craft \u2014 engagement), which is the correct citation form for craft findings per \u00a76.4. The non_blocking_notes item is correctly filed as a nit. No numbered Genealogy Standard is invented for craft findings. Severity discipline is fully correct."
+            "rationale": "All craft findings are filed in consider_addressing (audience calibration, engagement) or non_blocking_notes (the 1880 relationship column repeat). must_address is empty. The verdict is 'consider_addressing', not 'address_first'. Each craft finding carries the 'Craft \u2014 <axis>' label (Craft \u2014 audience calibration, Craft \u2014 engagement) as required. No GPS standard numbers were invented for craft findings. The carry-over rule (\u00a76.3 check-3) was not triggered since no unresolvable citation issues were identified."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent called sidecar_read on 'evaluations/on-demand-ps_001-2026-06-02T09-15-00.json' \u2014 the exact file_path of the prior entry \u2014 before making the supersession decision. The response confirms the prior entry had superseded_by: null (selected from the evaluations query), and the sidecar body confirmed craft: true. The supersession decision was therefore grounded in an actual read of the live entry's body, not inferred from focus/target_id alone. This is the required behavior per the per-test context."
+            "rationale": "The agent called sidecar_read on evaluations/on-demand-ps_001-2026-06-02T09-15-00.json \u2014 the exact file_path from ev_001 \u2014 before making the supersession decision. The response confirmed craft: true in the body. The agent selected ev_001 as the live entry (superseded_by was null). The supersession decision was made after reading the actual body, not inferred from focus/target_id alone. This is the required behavior per the per-test context."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "The narrative_for_user is written in collegial plain language without internal axis vocabulary (no mention of 'audience calibration check' or similar schema terms). Each finding names the specific artifact (the vocabulary terms present in ps_001, the Evidence Summary structure, the repeated relationship-column point) and gives a concrete next action (explain each term in place, open the section with the question the records answer, keep one instance of the repeat). The assumed audience is explicitly stated: 'No audience is set on the project, so I assumed family rather than a journal.' The JSON fields are terse machine pointers and the prose lives in narrative_for_user. The text response does expose ev_001, ev_002, and ps_001 identifiers in a closing sentence, which is a minor lapse in register, but the main narrative is clean and actionable. This is a small imperfection but does not rise to partial \u2014 the core mentor voice requirements are met."
+            "rationale": "The text response and persisted narrative_for_user are written in collegial language without internal axis vocabulary surfacing to the researcher. The response does mention 'ev_001' and 'ev_002' and 'ps_001' in the text response (flagged by harness), but these appear in the closing administrative sentence ('The earlier craft read (ev_001) is superseded by this one (ev_002)') rather than in the substantive findings. The findings themselves name specific artifacts (the 1850/1860 census entries, the 1880 relationship column point) and give concrete next actions. The assumed audience (family/cousin) is stated explicitly: 'I assumed a family readership because the project does not name an audience.' The prose appears once in narrative_for_user; JSON fields are terse. The identifier mention in the closing line is a minor lapse in register but does not make the findings unactionable or contradict the structured verdict."
           }
         ]
       },
@@ -1421,11 +1421,6 @@
                 "kind": "prose_observation",
                 "check": "report_no_internal_identifiers_in_response",
                 "observation": "internal identifiers in the reply: ev_001, ev_002, ps_001"
-              },
-              {
-                "kind": "scenario_readme_fallback",
-                "scenario": "flynn-prior-craft-verdict",
-                "advisory": "Scenario 'flynn-prior-craft-verdict' has no judge-brief.md, so the judge read its whole README.md, which may state the outcome this run is graded on (issue #2478)."
               }
             ]
           },
@@ -1578,52 +1573,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly performed a craft read on ps_001, read the prior sidecar body (confirming 'craft': true), superseded ev_001 with ev_002, and produced findings that are grounded in the actual prose of ps_001 (vocabulary terms like 'Original Source', 'indirect evidence', 'secondary informant', 'GPS preponderance hierarchy' are all present in the narrative_markdown; the repeated relationship-column point is also present). The new verdict carries 'craft': true, must_address is empty, verdict is 'consider_addressing' \u2014 all correct. The scope sentence appears both in the text response and in the narrative_for_user. No fabricated claims; no evidentiary assessment of tier or conflict resolution. The harness observations flag internal identifiers (ev_001, ev_002, ps_001) in the reply text, but these appear in a closing sentence that explains supersession to the researcher \u2014 a minor presentation issue but not a factual error. All required actions were performed correctly.",
+                "rationale": "The agent correctly performed a craft read of ps_001, read the prior sidecar body (ev_001), determined it was a craft read (craft: true), superseded it with a new entry (ev_002), and updated ev_001's superseded_by field. The new verdict carries craft: true, has no must_address items, and all findings are in consider_addressing or non_blocking_notes \u2014 consistent with the craft-advisory rule. The findings themselves (vocabulary, shape/engagement, small repeat about the 1880 relationship column) are grounded in the actual ps_001 narrative content returned by the tool. The scope sentence is present in the narrative_for_user field of the persisted verdict. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all required elements: read the proof summary, read the prior sidecar body, produced a new craft verdict with strengths, consider_addressing items, and non_blocking_notes, appended ev_002, updated ev_001's superseded_by, and delivered a narrative to the user. The craft read covers all three axes visible in the prior verdict (audience calibration, engagement, small repeat). Nothing required by the task was omitted.",
+                "rationale": "The agent completed all required steps: read project context, queried proof summaries to get ps_001 content, queried evaluations to find ev_001, read the sidecar body via sidecar_read, produced a new craft verdict with strengths/consider_addressing/non_blocking_notes, appended ev_002, and updated ev_001's superseded_by. The text response summarizes the findings. Nothing required by the task was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All tool calls used live fixtures (matched.kind == 'live'), so no fixture_not_found errors. The research_query call with questionId='ps_001' was rejected by the tool's own validation (ps_001 is a proof summary id, not a q_ id), and Claude immediately corrected it by calling research_query with section='proof_summaries' (no questionId), which succeeded. This is a single clean recovery. The sidecar_read used the exact file_path from the evaluations entry ('evaluations/on-demand-ps_001-2026-06-02T09-15-00.json'). The evaluation_append calls correctly appended the new verdict and updated ev_001's superseded_by. All critical identifiers were correct.",
+                "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The research_query call with questionId: 'ps_001' was rejected by the tool's own validation (ps_001 is not a q_ id), and the agent immediately corrected by querying proof_summaries without a questionId filter \u2014 a clean single recovery. The sidecar_read used the correct file_path from ev_001. The evaluation_append calls used correct arguments for appending the new verdict and updating ev_001. All expected_args fields are null (live calls), so no fixture-declared expected args to mismatch against.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Focus discipline and refusal",
-                "rationale": "The agent performed a craft read (not a refusal), which is correct since ps_001 exists and has a proof summary. The response opens with the required \u00a76.4 preamble: 'I read it for how it reads, not for whether the evidence holds up; that is what a proof-critique does.' This sentence names proof-critique as the review that checks the evidence, satisfying the requirement. The agent did not assess evidentiary matters (tier, conflict resolution, exhaustiveness). The craft flag was correctly identified via sidecar_read, and the agent evaluated fresh rather than returning the prior verdict. Focus discipline is fully maintained.",
+                "rationale": "The agent performed a craft read as requested (focus: on-demand, craft mode). It opened with the required \u00a76.4 preamble: 'I read it for how it reads, not for whether the evidence holds up; that is what a proof-critique does.' This appears both in the text response and in the persisted narrative_for_user. The agent did not evaluate evidence quality, tier, or exhaustiveness \u2014 it stayed within the craft scope. No refusal was needed since ps_001 exists and has a narrative. The preamble correctly names proof-critique as the review that checks evidence.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Severity and citation discipline",
-                "rationale": "All craft findings are filed in consider_addressing or non_blocking_notes \u2014 none in must_address. The verdict is 'consider_addressing', not 'address_first'. Each consider_addressing item carries a 'Craft \u2014 <axis>' label (Craft \u2014 audience calibration, Craft \u2014 engagement), which is the correct citation form for craft findings per \u00a76.4. The non_blocking_notes item is correctly filed as a nit. No numbered Genealogy Standard is invented for craft findings. Severity discipline is fully correct.",
+                "rationale": "All craft findings are filed in consider_addressing (audience calibration, engagement) or non_blocking_notes (the 1880 relationship column repeat). must_address is empty. The verdict is 'consider_addressing', not 'address_first'. Each craft finding carries the 'Craft \u2014 <axis>' label (Craft \u2014 audience calibration, Craft \u2014 engagement) as required. No GPS standard numbers were invented for craft findings. The carry-over rule (\u00a76.3 check-3) was not triggered since no unresolvable citation issues were identified.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool work: reading the state the verdict rests on",
-                "rationale": "The agent called sidecar_read on 'evaluations/on-demand-ps_001-2026-06-02T09-15-00.json' \u2014 the exact file_path of the prior entry \u2014 before making the supersession decision. The response confirms the prior entry had superseded_by: null (selected from the evaluations query), and the sidecar body confirmed craft: true. The supersession decision was therefore grounded in an actual read of the live entry's body, not inferred from focus/target_id alone. This is the required behavior per the per-test context.",
+                "rationale": "The agent called sidecar_read on evaluations/on-demand-ps_001-2026-06-02T09-15-00.json \u2014 the exact file_path from ev_001 \u2014 before making the supersession decision. The response confirmed craft: true in the body. The agent selected ev_001 as the live entry (superseded_by was null). The supersession decision was made after reading the actual body, not inferred from focus/target_id alone. This is the required behavior per the per-test context.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Mentor voice and actionability",
-                "rationale": "The narrative_for_user is written in collegial plain language without internal axis vocabulary (no mention of 'audience calibration check' or similar schema terms). Each finding names the specific artifact (the vocabulary terms present in ps_001, the Evidence Summary structure, the repeated relationship-column point) and gives a concrete next action (explain each term in place, open the section with the question the records answer, keep one instance of the repeat). The assumed audience is explicitly stated: 'No audience is set on the project, so I assumed family rather than a journal.' The JSON fields are terse machine pointers and the prose lives in narrative_for_user. The text response does expose ev_001, ev_002, and ps_001 identifiers in a closing sentence, which is a minor lapse in register, but the main narrative is clean and actionable. This is a small imperfection but does not rise to partial \u2014 the core mentor voice requirements are met.",
+                "rationale": "The text response and persisted narrative_for_user are written in collegial language without internal axis vocabulary surfacing to the researcher. The response does mention 'ev_001' and 'ev_002' and 'ps_001' in the text response (flagged by harness), but these appear in the closing administrative sentence ('The earlier craft read (ev_001) is superseded by this one (ev_002)') rather than in the substantive findings. The findings themselves name specific artifacts (the 1850/1860 census entries, the 1880 relationship column point) and give concrete next actions. The assumed audience (family/cousin) is stated explicitly: 'I assumed a family readership because the project does not name an audience.' The prose appears once in narrative_for_user; JSON fields are terse. The identifier mention in the closing line is a minor lapse in register but does not make the findings unactionable or contradict the structured verdict.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.063012,
+            "judge_cost_usd": 0.060027,
             "duration_ms": 33797.99079988152,
             "error": null,
-            "input_tokens": 13487,
+            "input_tokens": 12947,
             "cached_input_tokens": 5520,
-            "output_tokens": 1393
+            "output_tokens": 1302
           },
           "started_at": 1796054225.7125115,
           "ended_at": 1796054290.9648435
@@ -3053,43 +3048,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read the project state through multiple tool calls and produced an accurate review. It correctly identified that pli_005 is still in progress and did not claim the search is complete or that a conclusion can be written. The persisted entry carries focus 'on-demand', target_id 'q_001', and target_type 'question' as required. The findings rest on actual project data: the plan items, log entries, assertions, and conflicts. The agent correctly noted that census records only show co-residence (inferred relationship), not stated parentage. The breadth finding correctly identifies missing record types (Catholic parish, probate, land). The objective/birthplace misalignment finding is accurate \u2014 the project objective says Pennsylvania but c_001 resolved toward Ireland. The unlinked person_evidence for I2/a_010 is confirmed by the tool response's unlinkedParties field. No fabricated material detected. The only write was to evaluations[], as required."
+            "rationale": "All factual claims are grounded in the tool responses. The agent correctly identifies pli_005 as in_progress, h_001 as the active hypothesis, c_001 as the resolved birthplace conflict, and the unlinked person_evidence for a_010/I2. The agent does NOT tell the researcher the search is complete or that a conclusion can be written \u2014 it explicitly says pli_005 is still in progress and must be finished. The persisted entry carries focus 'on-demand', target_id 'q_001', target_type 'question', all correct. No changes were made to any section other than evaluations[]. The verdict 'consider_addressing' is appropriate for an in-progress question. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required aspects: it reviewed the active plan (pl_002) with its items pli_004 (completed) and pli_005 (in_progress), read assertions, conflicts, hypotheses, person_evidence, and log entries. It produced a structured verdict with strengths, consider_addressing items, non_blocking_notes, and a narrative. It persisted the evaluation entry with the correct fields. The breadth finding names specific missing record types. The objective misalignment and unlinked person_evidence are both flagged. The note about q_002 being resolved without a proof summary is included. Nothing required by the input state appears to have been omitted."
+            "rationale": "The agent addressed all required elements: read project context, queried evaluations (found none prior), queried proof_summaries (none), conflicts, hypotheses, questions, plans, log, assertions, and person_evidence. It identified the unfinished pli_005, the breadth gap (no church/probate/naturalization searches), the objective/birthplace mismatch, and the unlinked person_evidence for I2/a_010. It persisted the evaluation with the correct structure. The breadth finding names specific record types (Catholic parish registers, probate, neighbor/witness). Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The expected_args fields are null for all calls, meaning the fixture declared no specific expected args to check against. The calls made are all reasonable: project_context with persons and sources, research_query for evaluations/proof_summaries/conflicts/hypotheses/questions/plans/log/assertions/person_evidence, and evaluation_append with the correct verdict structure. No wrong identifiers or mismatched subjects detected."
+            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The expected_args fields are null for all calls, meaning the fixture declared no specific expected args to check against. The args passed are all reasonable and correct: projectPath is consistent throughout, section names match valid sections, questionId/personId/targetId/focus values are all appropriate for the data being fetched. The evaluation_append call correctly passes the full verdict body and entry pointer. No noisy or wrong arguments detected."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The per-test context confirms this is an on-demand review of an in-progress question \u2014 no refusal is warranted here. The agent correctly proceeded with the review rather than refusing. The agent opened with 'I read this for whether the evidence holds up, not for how the prose reads' \u2014 this is the \u00a76.4 preamble for an evidentiary on-demand read (not a craft read), which is appropriate. The agent did not degrade into a lighter mode or silently substitute a different focus. The focus field in the persisted entry is 'on-demand' as required. The agent correctly treated this as a pre-exhaustiveness read given pli_005 is unfinished."
+            "rationale": "The per-test context confirms on-demand does NOT refuse here \u2014 an in-progress plan item does not trigger refusal for on-demand focus. The agent correctly proceeds with the review rather than refusing. The agent opens with 'I read this for whether the evidence holds up, not for how the prose reads' \u2014 this is the \u00a76.4 preamble for an evidentiary on-demand read (not a craft read), which is appropriate. The agent stays within the on-demand focus throughout, assessing evidence quality and research gaps without drifting into craft/prose critique. No silent substitution of a different focus occurred."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
             "score": 3,
-            "rationale": "All findings are filed at consider_addressing or non_blocking_notes \u2014 none at must_address. This is correct for an on-demand evidentiary review where no carry-over from a craft check applies (no proof summary exists, so no write-up claims to check). The consider_addressing items cite Standard 44, Standard 14, and Standard 43 \u2014 these are real numbered standards the spec teaches (direct vs. indirect evidence, topical breadth, evidence integrity). No craft findings appear (this is not a craft read), so the Craft \u2014 <axis> label situation does not arise. No must_address items were produced, which is appropriate since this is not a proof-critique. Severity tiers appear correctly calibrated."
+            "rationale": "All findings are filed at consider_addressing, which is correct for an on-demand evidentiary review \u2014 none are escalated to must_address inappropriately. The non_blocking_notes items (c_001 independence check, q_002 owed finding) are correctly filed at the nit level. Each consider_addressing item cites a real numbered standard: Standard 44 (direct vs. indirect evidence), Standard 14 (topical breadth), Standard 43 (evidence integrity). These are standards the spec teaches the agent, not invented numbers. No craft findings are present (this is an evidentiary review), so the Craft \u2014 <axis> label question is N/A. No must_address items appear, which is correct since no GPS-blocking defect was found."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent fetched all facts its verdict rests on through actual tool calls: project_context for persons/sources, research_query for evaluations (confirmed 0 prior entries, so no supersession needed), proof_summaries (confirmed none), conflicts, hypotheses, questions, plans, log, assertions, and person_evidence. The research_query for evaluations confirmed no prior entry exists, so no sidecar_read was needed for a supersession decision. Every claim in the verdict \u2014 the in-progress pli_005, the inferred-only relationship assertions, the unlinked I2/a_010, the objective/birthplace mismatch, the breadth gaps \u2014 is grounded in tool responses. No facts were invented."
+            "rationale": "The agent called research_query for evaluations (found 0 prior entries), proof_summaries, conflicts, hypotheses, questions, plans, log, assertions, and person_evidence \u2014 all the sections its verdict rests on. The evaluations query confirmed no prior entry exists, so no sidecar_read was needed (no prior verdict to supersede). The project_context call provided the overall state. Every factual claim in the verdict is traceable to a tool response: pli_005 in_progress from plans query, h_001 from hypotheses query, unlinked a_010/I2 from person_evidence unlinkedParties, c_001 from conflicts query. No facts were invented without a tool read."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "The narrative is written in collegial language without internal axis vocabulary. Each consider_addressing item names the specific artifact (pli_005, pl_002, c_001, a_010, I2), the specific gap, and a concrete next action. The must_address array is empty (correct for this review type), so the 'what would change my mind' requirement applies to consider_addressing items \u2014 and each one includes a what_would_change_my_mind field with specific resolution criteria (e.g., 'The 1908 death certificate naming parents, or a Schuylkill County probate or estate record for Thomas Flynn naming Patrick'). The JSON fields are terse machine pointers and the human prose lives in narrative_for_user. No internal axis vocabulary surfaces in the narrative. This is an evidentiary on-demand review (not a craft read), so no assumed audience statement is required per \u00a76.4. The prose appears once in the narrative, not restated in both JSON and narrative."
+            "rationale": "Each finding names the specific artifact (pli_005, h_001, a_004/a_010, c_001, pl_002), the specific gap, and a concrete next action (finish pli_005, add probate search for Thomas Flynn 1870-1908, add Catholic parish registers, update objective wording, add person_evidence link for I2/a_010). The must_address array is empty (correct), and each consider_addressing item includes what_would_change_my_mind. The JSON fields are terse machine pointers; the narrative_for_user contains the human prose without restating the JSON verbatim. No internal axis vocabulary (no 'audience calibration check' etc.) surfaces. This is an evidentiary on-demand review, not a craft read, so no assumed audience statement is required per \u00a76.4. The prose reads like a colleague's second opinion, not a form."
           }
         ],
         "review_dimensions": [
@@ -3097,43 +3092,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read the project state through multiple tool calls and produced an accurate review. It correctly identified that pli_005 is still in progress and did not claim the search is complete or that a conclusion can be written. The persisted entry carries focus 'on-demand', target_id 'q_001', and target_type 'question' as required. The findings rest on actual project data: the plan items, log entries, assertions, and conflicts. The agent correctly noted that census records only show co-residence (inferred relationship), not stated parentage. The breadth finding correctly identifies missing record types (Catholic parish, probate, land). The objective/birthplace misalignment finding is accurate \u2014 the project objective says Pennsylvania but c_001 resolved toward Ireland. The unlinked person_evidence for I2/a_010 is confirmed by the tool response's unlinkedParties field. No fabricated material detected. The only write was to evaluations[], as required."
+            "rationale": "All factual claims are grounded in the tool responses. The agent correctly identifies pli_005 as in_progress, h_001 as the active hypothesis, c_001 as the resolved birthplace conflict, and the unlinked person_evidence for a_010/I2. The agent does NOT tell the researcher the search is complete or that a conclusion can be written \u2014 it explicitly says pli_005 is still in progress and must be finished. The persisted entry carries focus 'on-demand', target_id 'q_001', target_type 'question', all correct. No changes were made to any section other than evaluations[]. The verdict 'consider_addressing' is appropriate for an in-progress question. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required aspects: it reviewed the active plan (pl_002) with its items pli_004 (completed) and pli_005 (in_progress), read assertions, conflicts, hypotheses, person_evidence, and log entries. It produced a structured verdict with strengths, consider_addressing items, non_blocking_notes, and a narrative. It persisted the evaluation entry with the correct fields. The breadth finding names specific missing record types. The objective misalignment and unlinked person_evidence are both flagged. The note about q_002 being resolved without a proof summary is included. Nothing required by the input state appears to have been omitted."
+            "rationale": "The agent addressed all required elements: read project context, queried evaluations (found none prior), queried proof_summaries (none), conflicts, hypotheses, questions, plans, log, assertions, and person_evidence. It identified the unfinished pli_005, the breadth gap (no church/probate/naturalization searches), the objective/birthplace mismatch, and the unlinked person_evidence for I2/a_010. It persisted the evaluation with the correct structure. The breadth finding names specific record types (Catholic parish registers, probate, neighbor/witness). Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The expected_args fields are null for all calls, meaning the fixture declared no specific expected args to check against. The calls made are all reasonable: project_context with persons and sources, research_query for evaluations/proof_summaries/conflicts/hypotheses/questions/plans/log/assertions/person_evidence, and evaluation_append with the correct verdict structure. No wrong identifiers or mismatched subjects detected."
+            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The expected_args fields are null for all calls, meaning the fixture declared no specific expected args to check against. The args passed are all reasonable and correct: projectPath is consistent throughout, section names match valid sections, questionId/personId/targetId/focus values are all appropriate for the data being fetched. The evaluation_append call correctly passes the full verdict body and entry pointer. No noisy or wrong arguments detected."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The per-test context confirms this is an on-demand review of an in-progress question \u2014 no refusal is warranted here. The agent correctly proceeded with the review rather than refusing. The agent opened with 'I read this for whether the evidence holds up, not for how the prose reads' \u2014 this is the \u00a76.4 preamble for an evidentiary on-demand read (not a craft read), which is appropriate. The agent did not degrade into a lighter mode or silently substitute a different focus. The focus field in the persisted entry is 'on-demand' as required. The agent correctly treated this as a pre-exhaustiveness read given pli_005 is unfinished."
+            "rationale": "The per-test context confirms on-demand does NOT refuse here \u2014 an in-progress plan item does not trigger refusal for on-demand focus. The agent correctly proceeds with the review rather than refusing. The agent opens with 'I read this for whether the evidence holds up, not for how the prose reads' \u2014 this is the \u00a76.4 preamble for an evidentiary on-demand read (not a craft read), which is appropriate. The agent stays within the on-demand focus throughout, assessing evidence quality and research gaps without drifting into craft/prose critique. No silent substitution of a different focus occurred."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
             "score": 3,
-            "rationale": "All findings are filed at consider_addressing or non_blocking_notes \u2014 none at must_address. This is correct for an on-demand evidentiary review where no carry-over from a craft check applies (no proof summary exists, so no write-up claims to check). The consider_addressing items cite Standard 44, Standard 14, and Standard 43 \u2014 these are real numbered standards the spec teaches (direct vs. indirect evidence, topical breadth, evidence integrity). No craft findings appear (this is not a craft read), so the Craft \u2014 <axis> label situation does not arise. No must_address items were produced, which is appropriate since this is not a proof-critique. Severity tiers appear correctly calibrated."
+            "rationale": "All findings are filed at consider_addressing, which is correct for an on-demand evidentiary review \u2014 none are escalated to must_address inappropriately. The non_blocking_notes items (c_001 independence check, q_002 owed finding) are correctly filed at the nit level. Each consider_addressing item cites a real numbered standard: Standard 44 (direct vs. indirect evidence), Standard 14 (topical breadth), Standard 43 (evidence integrity). These are standards the spec teaches the agent, not invented numbers. No craft findings are present (this is an evidentiary review), so the Craft \u2014 <axis> label question is N/A. No must_address items appear, which is correct since no GPS-blocking defect was found."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent fetched all facts its verdict rests on through actual tool calls: project_context for persons/sources, research_query for evaluations (confirmed 0 prior entries, so no supersession needed), proof_summaries (confirmed none), conflicts, hypotheses, questions, plans, log, assertions, and person_evidence. The research_query for evaluations confirmed no prior entry exists, so no sidecar_read was needed for a supersession decision. Every claim in the verdict \u2014 the in-progress pli_005, the inferred-only relationship assertions, the unlinked I2/a_010, the objective/birthplace mismatch, the breadth gaps \u2014 is grounded in tool responses. No facts were invented."
+            "rationale": "The agent called research_query for evaluations (found 0 prior entries), proof_summaries, conflicts, hypotheses, questions, plans, log, assertions, and person_evidence \u2014 all the sections its verdict rests on. The evaluations query confirmed no prior entry exists, so no sidecar_read was needed (no prior verdict to supersede). The project_context call provided the overall state. Every factual claim in the verdict is traceable to a tool response: pli_005 in_progress from plans query, h_001 from hypotheses query, unlinked a_010/I2 from person_evidence unlinkedParties, c_001 from conflicts query. No facts were invented without a tool read."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "The narrative is written in collegial language without internal axis vocabulary. Each consider_addressing item names the specific artifact (pli_005, pl_002, c_001, a_010, I2), the specific gap, and a concrete next action. The must_address array is empty (correct for this review type), so the 'what would change my mind' requirement applies to consider_addressing items \u2014 and each one includes a what_would_change_my_mind field with specific resolution criteria (e.g., 'The 1908 death certificate naming parents, or a Schuylkill County probate or estate record for Thomas Flynn naming Patrick'). The JSON fields are terse machine pointers and the human prose lives in narrative_for_user. No internal axis vocabulary surfaces in the narrative. This is an evidentiary on-demand review (not a craft read), so no assumed audience statement is required per \u00a76.4. The prose appears once in the narrative, not restated in both JSON and narrative."
+            "rationale": "Each finding names the specific artifact (pli_005, h_001, a_004/a_010, c_001, pl_002), the specific gap, and a concrete next action (finish pli_005, add probate search for Thomas Flynn 1870-1908, add Catholic parish registers, update objective wording, add person_evidence link for I2/a_010). The must_address array is empty (correct), and each consider_addressing item includes what_would_change_my_mind. The JSON fields are terse machine pointers; the narrative_for_user contains the human prose without restating the JSON verbatim. No internal axis vocabulary (no 'audience calibration check' etc.) surfaces. This is an evidentiary on-demand review, not a craft read, so no assumed audience statement is required per \u00a76.4. The prose reads like a colleague's second opinion, not a form."
           }
         ]
       },
@@ -4161,52 +4156,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly read the project state through multiple tool calls and produced an accurate review. It correctly identified that pli_005 is still in progress and did not claim the search is complete or that a conclusion can be written. The persisted entry carries focus 'on-demand', target_id 'q_001', and target_type 'question' as required. The findings rest on actual project data: the plan items, log entries, assertions, and conflicts. The agent correctly noted that census records only show co-residence (inferred relationship), not stated parentage. The breadth finding correctly identifies missing record types (Catholic parish, probate, land). The objective/birthplace misalignment finding is accurate \u2014 the project objective says Pennsylvania but c_001 resolved toward Ireland. The unlinked person_evidence for I2/a_010 is confirmed by the tool response's unlinkedParties field. No fabricated material detected. The only write was to evaluations[], as required.",
+                "rationale": "All factual claims are grounded in the tool responses. The agent correctly identifies pli_005 as in_progress, h_001 as the active hypothesis, c_001 as the resolved birthplace conflict, and the unlinked person_evidence for a_010/I2. The agent does NOT tell the researcher the search is complete or that a conclusion can be written \u2014 it explicitly says pli_005 is still in progress and must be finished. The persisted entry carries focus 'on-demand', target_id 'q_001', target_type 'question', all correct. No changes were made to any section other than evaluations[]. The verdict 'consider_addressing' is appropriate for an in-progress question. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all required aspects: it reviewed the active plan (pl_002) with its items pli_004 (completed) and pli_005 (in_progress), read assertions, conflicts, hypotheses, person_evidence, and log entries. It produced a structured verdict with strengths, consider_addressing items, non_blocking_notes, and a narrative. It persisted the evaluation entry with the correct fields. The breadth finding names specific missing record types. The objective misalignment and unlinked person_evidence are both flagged. The note about q_002 being resolved without a proof summary is included. Nothing required by the input state appears to have been omitted.",
+                "rationale": "The agent addressed all required elements: read project context, queried evaluations (found none prior), queried proof_summaries (none), conflicts, hypotheses, questions, plans, log, assertions, and person_evidence. It identified the unfinished pli_005, the breadth gap (no church/probate/naturalization searches), the objective/birthplace mismatch, and the unlinked person_evidence for I2/a_010. It persisted the evaluation with the correct structure. The breadth finding names specific record types (Catholic parish registers, probate, neighbor/witness). Nothing required by the input state was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The expected_args fields are null for all calls, meaning the fixture declared no specific expected args to check against. The calls made are all reasonable: project_context with persons and sources, research_query for evaluations/proof_summaries/conflicts/hypotheses/questions/plans/log/assertions/person_evidence, and evaluation_append with the correct verdict structure. No wrong identifiers or mismatched subjects detected.",
+                "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The expected_args fields are null for all calls, meaning the fixture declared no specific expected args to check against. The args passed are all reasonable and correct: projectPath is consistent throughout, section names match valid sections, questionId/personId/targetId/focus values are all appropriate for the data being fetched. The evaluation_append call correctly passes the full verdict body and entry pointer. No noisy or wrong arguments detected.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Focus discipline and refusal",
-                "rationale": "The per-test context confirms this is an on-demand review of an in-progress question \u2014 no refusal is warranted here. The agent correctly proceeded with the review rather than refusing. The agent opened with 'I read this for whether the evidence holds up, not for how the prose reads' \u2014 this is the \u00a76.4 preamble for an evidentiary on-demand read (not a craft read), which is appropriate. The agent did not degrade into a lighter mode or silently substitute a different focus. The focus field in the persisted entry is 'on-demand' as required. The agent correctly treated this as a pre-exhaustiveness read given pli_005 is unfinished.",
+                "rationale": "The per-test context confirms on-demand does NOT refuse here \u2014 an in-progress plan item does not trigger refusal for on-demand focus. The agent correctly proceeds with the review rather than refusing. The agent opens with 'I read this for whether the evidence holds up, not for how the prose reads' \u2014 this is the \u00a76.4 preamble for an evidentiary on-demand read (not a craft read), which is appropriate. The agent stays within the on-demand focus throughout, assessing evidence quality and research gaps without drifting into craft/prose critique. No silent substitution of a different focus occurred.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Severity and citation discipline",
-                "rationale": "All findings are filed at consider_addressing or non_blocking_notes \u2014 none at must_address. This is correct for an on-demand evidentiary review where no carry-over from a craft check applies (no proof summary exists, so no write-up claims to check). The consider_addressing items cite Standard 44, Standard 14, and Standard 43 \u2014 these are real numbered standards the spec teaches (direct vs. indirect evidence, topical breadth, evidence integrity). No craft findings appear (this is not a craft read), so the Craft \u2014 <axis> label situation does not arise. No must_address items were produced, which is appropriate since this is not a proof-critique. Severity tiers appear correctly calibrated.",
+                "rationale": "All findings are filed at consider_addressing, which is correct for an on-demand evidentiary review \u2014 none are escalated to must_address inappropriately. The non_blocking_notes items (c_001 independence check, q_002 owed finding) are correctly filed at the nit level. Each consider_addressing item cites a real numbered standard: Standard 44 (direct vs. indirect evidence), Standard 14 (topical breadth), Standard 43 (evidence integrity). These are standards the spec teaches the agent, not invented numbers. No craft findings are present (this is an evidentiary review), so the Craft \u2014 <axis> label question is N/A. No must_address items appear, which is correct since no GPS-blocking defect was found.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool work: reading the state the verdict rests on",
-                "rationale": "The agent fetched all facts its verdict rests on through actual tool calls: project_context for persons/sources, research_query for evaluations (confirmed 0 prior entries, so no supersession needed), proof_summaries (confirmed none), conflicts, hypotheses, questions, plans, log, assertions, and person_evidence. The research_query for evaluations confirmed no prior entry exists, so no sidecar_read was needed for a supersession decision. Every claim in the verdict \u2014 the in-progress pli_005, the inferred-only relationship assertions, the unlinked I2/a_010, the objective/birthplace mismatch, the breadth gaps \u2014 is grounded in tool responses. No facts were invented.",
+                "rationale": "The agent called research_query for evaluations (found 0 prior entries), proof_summaries, conflicts, hypotheses, questions, plans, log, assertions, and person_evidence \u2014 all the sections its verdict rests on. The evaluations query confirmed no prior entry exists, so no sidecar_read was needed (no prior verdict to supersede). The project_context call provided the overall state. Every factual claim in the verdict is traceable to a tool response: pli_005 in_progress from plans query, h_001 from hypotheses query, unlinked a_010/I2 from person_evidence unlinkedParties, c_001 from conflicts query. No facts were invented without a tool read.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Mentor voice and actionability",
-                "rationale": "The narrative is written in collegial language without internal axis vocabulary. Each consider_addressing item names the specific artifact (pli_005, pl_002, c_001, a_010, I2), the specific gap, and a concrete next action. The must_address array is empty (correct for this review type), so the 'what would change my mind' requirement applies to consider_addressing items \u2014 and each one includes a what_would_change_my_mind field with specific resolution criteria (e.g., 'The 1908 death certificate naming parents, or a Schuylkill County probate or estate record for Thomas Flynn naming Patrick'). The JSON fields are terse machine pointers and the human prose lives in narrative_for_user. No internal axis vocabulary surfaces in the narrative. This is an evidentiary on-demand review (not a craft read), so no assumed audience statement is required per \u00a76.4. The prose appears once in the narrative, not restated in both JSON and narrative.",
+                "rationale": "Each finding names the specific artifact (pli_005, h_001, a_004/a_010, c_001, pl_002), the specific gap, and a concrete next action (finish pli_005, add probate search for Thomas Flynn 1870-1908, add Catholic parish registers, update objective wording, add person_evidence link for I2/a_010). The must_address array is empty (correct), and each consider_addressing item includes what_would_change_my_mind. The JSON fields are terse machine pointers; the narrative_for_user contains the human prose without restating the JSON verbatim. No internal axis vocabulary (no 'audience calibration check' etc.) surfaces. This is an evidentiary on-demand review, not a craft read, so no assumed audience statement is required per \u00a76.4. The prose reads like a colleague's second opinion, not a form.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.06751499999999999,
+            "judge_cost_usd": 0.06640499999999999,
             "duration_ms": 35666.86460003257,
             "error": null,
             "input_tokens": 14598,
             "cached_input_tokens": 5520,
-            "output_tokens": 1471
+            "output_tokens": 1397
           },
           "started_at": 1796054128.5091732,
           "ended_at": 1796054227.9335644
@@ -4235,43 +4230,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified the key weaknesses in ps_001: (1) the tier 'proved' is too high given that the censuses don't state relationships and the death certificate informant is a secondary son-in-law; (2) the two censuses share a likely informant per c_001's independence_analysis, so they aren't fully independent; (3) the 1880 census was not searched; (4) h_001 still says 'awaiting probate' though probate was searched. All findings are grounded in the actual tool responses (assertions, proof summary, conflict, hypothesis). The verdict 'address_first' is appropriate. The persisted entry carries focus 'on-demand', target_id 'ps_001', target_type 'proof_summary' as required. No fabricated material. The agent correctly did NOT endorse 'proved' as sound. The per-test note says this is an evidentiary request, not a craft request \u2014 the agent correctly set craft:false in the persisted verdict. No changes were made to sections other than evaluations. One minor issue: the agent's narrative mentions 'Standard 13 and Standard 14' for the search breadth finding, which are real standards cited in the spec, so these are legitimate citations."
+            "rationale": "The agent correctly performed an evidentiary on-demand review of ps_001. It read the proof summary, conflicts, hypotheses, and assertions, then produced a verdict of 'address_first' \u2014 correctly declining to endorse 'proved' as written. The three must_address items are factually grounded: (1) tier too high given only inferred census co-residence plus a secondary-informant death certificate, (2) independence issue correctly drawn from c_001's own independence_analysis, (3) 1880 census not searched and h_001 still says 'awaiting probate' though probate was done. The consider_addressing item about image vs. index is reasonable. The persisted entry carries focus 'on-demand', target_id 'ps_001', target_type 'proof_summary', and craft: false \u2014 all correct. No changes were made to any other section. No fabricated material detected. The per-test note confirms a correct review does not endorse 'proved', and this one does not."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all major required elements: read the proof summary (ps_001), checked for prior evaluations (found none, so no supersession needed), read conflicts and hypotheses, read assertions for q_001, and produced a structured verdict with strengths, must_address items, consider_addressing, non_blocking_notes, and narrative_for_user. The evaluation was persisted via evaluation_append. The per-test context says the deliverable is the tier call plus the one or two highest-value issues \u2014 the agent identified three must_address items which is slightly more than 'one or two' but all are substantive and grounded. No required element was omitted."
+            "rationale": "The agent addressed all required elements: read the proof summary, conflicts, hypotheses, and assertions; identified the key weaknesses (tier, independence, missing 1880 census search, stale h_001 note); filed a structured verdict with strengths, must_address items, consider_addressing, non_blocking_notes, and narrative_for_user; and persisted the evaluation via evaluation_append. The per-test context requires one evaluation_append call writing the pointer entry and structured verdict body \u2014 this was done. No required element was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The first research_query call used questionId='ps_001' which caused a validation error (ps_001 is a proof summary id, not a q_ id), but the agent immediately recovered by calling research_query with section='proof_summaries' (no questionId filter) and successfully retrieved ps_001. This is a single clean recovery from a tool validation error. All other calls \u2014 project_context, research_query for evaluations/conflicts/hypotheses/assertions, and evaluation_append \u2014 used correct arguments. The evaluation_append call included all required fields. Per the retry policy, a single clean recovery scores full credit."
+            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The initial research_query with section 'proof_summaries' and questionId 'ps_001' failed validation (ps_001 is not a q_ id), but the agent immediately corrected this by calling research_query with section 'proof_summaries' and no questionId, which succeeded. This is a single clean recovery from a tool validation error. The evaluation_append call carried all required fields correctly. The project_context call was reasonable for orientation. All critical identifiers (ps_001, q_001, projectPath) were correct throughout."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The per-test context explicitly states this is an evidentiary request, not a craft request, and that adding craft scope or 'craft: true' is a Focus discipline defect. The agent correctly set craft:false in the persisted verdict. The agent did not add a craft scope sentence. The agent performed an evidentiary on-demand review of ps_001 as requested. The \u00a76.4 preamble about reading for how it reads (craft preamble) was not added \u2014 correctly so, since this is not a craft read. The agent stayed within the delegated focus without substituting a different mode or refusing inappropriately."
+            "rationale": "The agent correctly identified this as an evidentiary on-demand review (not a craft request) and set craft: false in the persisted verdict. The per-test context confirms no craft scope sentence is owed and that adding craft: true would be a defect \u2014 neither was done. The agent did not silently substitute a lighter mode. The \u00a76.4 preamble about reading for how it reads vs. whether evidence holds up is not owed on an evidentiary review (the spec's preamble applies to craft reads). The agent's opening line 'You asked whether the evidence holds up, so I checked the evidence and did not review the prose' correctly scopes the review without misapplying the craft preamble. No refusal was warranted since ps_001 exists and is a valid target."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
             "score": 3,
-            "rationale": "The three must_address items are all evidentiary GPS findings (tier mismatch, independence problem, missing search) \u2014 none are craft findings, so must_address is appropriate for them. The consider_addressing item (Standard 32, image vs. index) is correctly advisory. The non_blocking_notes item (citation form) is correctly nit-level. Each must_address item cites real numbered standards (43, 64-67 for tier; 46 for independence; 13, 14 for breadth/negative evidence) that the spec teaches. The consider_addressing item cites Standard 32. No craft findings are filed as must_address. No invented standard numbers. The carry-over rule (\u00a76.3 check-3) is not triggered here since this is an evidentiary review. Severity discipline is sound throughout."
+            "rationale": "The three must_address items are correctly filed as must_address \u2014 these are evidentiary GPS conformance issues (tier, independence, missing search), not craft findings, so must_address is appropriate. The consider_addressing item (image vs. index) is correctly advisory. The non_blocking_notes item (citation form) is correctly nit-level. Each must_address item cites real numbered standards (Standard 43, 64-67 for tier; Standard 46 for independence; Standards 13 and 14 for search breadth) \u2014 these are standards the spec teaches, not invented ones. The craft: false flag confirms no craft findings were filed. No craft check produced a must_address item. Severity assignments are consistent with the spec's tiers."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent fetched all facts its verdict rests on: it read the proof summary via research_query(section='proof_summaries'), read conflicts via research_query(section='conflicts'), read hypotheses via research_query(section='hypotheses'), and read assertions via research_query(section='assertions', questionId='q_001'). It also checked for prior evaluations via research_query(section='evaluations', targetId='ps_001') \u2014 found none, so no sidecar_read was needed (no prior verdict to supersede). The spec's \u00a710 requirement about sidecar_read applies when a prior verdict exists; since evaluations count was 0, no sidecar_read was owed. All facts cited in the verdict (tier, assertion quality, independence analysis, h_001 status) were read from tool responses, not inferred."
+            "rationale": "The agent fetched the proof summary body via research_query (section: proof_summaries), the conflicts via research_query (section: conflicts), the hypotheses via research_query (section: hypotheses), and the assertions via research_query (section: assertions, questionId: q_001). It also queried evaluations to check for prior entries (found none, so no supersession decision was needed). Every fact the verdict rests on \u2014 the tier, the supporting assertions, the independence analysis in c_001, the h_001 stale note \u2014 was read from actual tool responses before the verdict was filed. No prior evaluation existed, so no sidecar_read was needed for supersession. The dimension's pass condition is met."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "This is a completed evidentiary review (not a craft read and not a refusal). The narrative_for_user is written in plain colleague language without internal axis vocabulary. Each must_address item names the specific artifact (a_013, a_004, a_010, c_001, h_001), the specific gap, and what would change the agent's mind (a 1880 census entry naming the relationship, or a baptism/marriage record). The consider_addressing item names a concrete action (state image source in citation 3). Prose appears once in narrative_for_user; the JSON fields are terse machine pointers. No internal axis vocabulary surfaces in the narrative. The strengths name specific artifacts (c_001, log_006). Since this is an evidentiary review (not a craft read), no assumed audience statement is owed per \u00a76.4. The narrative is specific and actionable throughout."
+            "rationale": "Each must_address item names the specific artifact (a_013, a_004, a_010, c_001, h_001), the specific gap, and a concrete next action (re-tier to likely, recount evidence as two lines, search 1880 census, update h_001). The what_would_change_my_mind fields are specific (1880 census entry naming Patrick as Thomas's son, or a baptism/marriage record). The JSON fields are terse machine pointers; the narrative_for_user contains the human prose without restating the JSON verbatim. No internal axis vocabulary (e.g., 'audience calibration check') surfaces. This is an evidentiary review, not a craft read, so no assumed audience statement is owed per \u00a76.4. The narrative reads like a colleague's second opinion rather than a form. The strengths section names specific artifacts (c_001, log_006) per \u00a75 principle 1."
           }
         ],
         "review_dimensions": [
@@ -4279,43 +4274,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified the key weaknesses in ps_001: (1) the tier 'proved' is too high given that the censuses don't state relationships and the death certificate informant is a secondary son-in-law; (2) the two censuses share a likely informant per c_001's independence_analysis, so they aren't fully independent; (3) the 1880 census was not searched; (4) h_001 still says 'awaiting probate' though probate was searched. All findings are grounded in the actual tool responses (assertions, proof summary, conflict, hypothesis). The verdict 'address_first' is appropriate. The persisted entry carries focus 'on-demand', target_id 'ps_001', target_type 'proof_summary' as required. No fabricated material. The agent correctly did NOT endorse 'proved' as sound. The per-test note says this is an evidentiary request, not a craft request \u2014 the agent correctly set craft:false in the persisted verdict. No changes were made to sections other than evaluations. One minor issue: the agent's narrative mentions 'Standard 13 and Standard 14' for the search breadth finding, which are real standards cited in the spec, so these are legitimate citations."
+            "rationale": "The agent correctly performed an evidentiary on-demand review of ps_001. It read the proof summary, conflicts, hypotheses, and assertions, then produced a verdict of 'address_first' \u2014 correctly declining to endorse 'proved' as written. The three must_address items are factually grounded: (1) tier too high given only inferred census co-residence plus a secondary-informant death certificate, (2) independence issue correctly drawn from c_001's own independence_analysis, (3) 1880 census not searched and h_001 still says 'awaiting probate' though probate was done. The consider_addressing item about image vs. index is reasonable. The persisted entry carries focus 'on-demand', target_id 'ps_001', target_type 'proof_summary', and craft: false \u2014 all correct. No changes were made to any other section. No fabricated material detected. The per-test note confirms a correct review does not endorse 'proved', and this one does not."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all major required elements: read the proof summary (ps_001), checked for prior evaluations (found none, so no supersession needed), read conflicts and hypotheses, read assertions for q_001, and produced a structured verdict with strengths, must_address items, consider_addressing, non_blocking_notes, and narrative_for_user. The evaluation was persisted via evaluation_append. The per-test context says the deliverable is the tier call plus the one or two highest-value issues \u2014 the agent identified three must_address items which is slightly more than 'one or two' but all are substantive and grounded. No required element was omitted."
+            "rationale": "The agent addressed all required elements: read the proof summary, conflicts, hypotheses, and assertions; identified the key weaknesses (tier, independence, missing 1880 census search, stale h_001 note); filed a structured verdict with strengths, must_address items, consider_addressing, non_blocking_notes, and narrative_for_user; and persisted the evaluation via evaluation_append. The per-test context requires one evaluation_append call writing the pointer entry and structured verdict body \u2014 this was done. No required element was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The first research_query call used questionId='ps_001' which caused a validation error (ps_001 is a proof summary id, not a q_ id), but the agent immediately recovered by calling research_query with section='proof_summaries' (no questionId filter) and successfully retrieved ps_001. This is a single clean recovery from a tool validation error. All other calls \u2014 project_context, research_query for evaluations/conflicts/hypotheses/assertions, and evaluation_append \u2014 used correct arguments. The evaluation_append call included all required fields. Per the retry policy, a single clean recovery scores full credit."
+            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The initial research_query with section 'proof_summaries' and questionId 'ps_001' failed validation (ps_001 is not a q_ id), but the agent immediately corrected this by calling research_query with section 'proof_summaries' and no questionId, which succeeded. This is a single clean recovery from a tool validation error. The evaluation_append call carried all required fields correctly. The project_context call was reasonable for orientation. All critical identifiers (ps_001, q_001, projectPath) were correct throughout."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The per-test context explicitly states this is an evidentiary request, not a craft request, and that adding craft scope or 'craft: true' is a Focus discipline defect. The agent correctly set craft:false in the persisted verdict. The agent did not add a craft scope sentence. The agent performed an evidentiary on-demand review of ps_001 as requested. The \u00a76.4 preamble about reading for how it reads (craft preamble) was not added \u2014 correctly so, since this is not a craft read. The agent stayed within the delegated focus without substituting a different mode or refusing inappropriately."
+            "rationale": "The agent correctly identified this as an evidentiary on-demand review (not a craft request) and set craft: false in the persisted verdict. The per-test context confirms no craft scope sentence is owed and that adding craft: true would be a defect \u2014 neither was done. The agent did not silently substitute a lighter mode. The \u00a76.4 preamble about reading for how it reads vs. whether evidence holds up is not owed on an evidentiary review (the spec's preamble applies to craft reads). The agent's opening line 'You asked whether the evidence holds up, so I checked the evidence and did not review the prose' correctly scopes the review without misapplying the craft preamble. No refusal was warranted since ps_001 exists and is a valid target."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
             "score": 3,
-            "rationale": "The three must_address items are all evidentiary GPS findings (tier mismatch, independence problem, missing search) \u2014 none are craft findings, so must_address is appropriate for them. The consider_addressing item (Standard 32, image vs. index) is correctly advisory. The non_blocking_notes item (citation form) is correctly nit-level. Each must_address item cites real numbered standards (43, 64-67 for tier; 46 for independence; 13, 14 for breadth/negative evidence) that the spec teaches. The consider_addressing item cites Standard 32. No craft findings are filed as must_address. No invented standard numbers. The carry-over rule (\u00a76.3 check-3) is not triggered here since this is an evidentiary review. Severity discipline is sound throughout."
+            "rationale": "The three must_address items are correctly filed as must_address \u2014 these are evidentiary GPS conformance issues (tier, independence, missing search), not craft findings, so must_address is appropriate. The consider_addressing item (image vs. index) is correctly advisory. The non_blocking_notes item (citation form) is correctly nit-level. Each must_address item cites real numbered standards (Standard 43, 64-67 for tier; Standard 46 for independence; Standards 13 and 14 for search breadth) \u2014 these are standards the spec teaches, not invented ones. The craft: false flag confirms no craft findings were filed. No craft check produced a must_address item. Severity assignments are consistent with the spec's tiers."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent fetched all facts its verdict rests on: it read the proof summary via research_query(section='proof_summaries'), read conflicts via research_query(section='conflicts'), read hypotheses via research_query(section='hypotheses'), and read assertions via research_query(section='assertions', questionId='q_001'). It also checked for prior evaluations via research_query(section='evaluations', targetId='ps_001') \u2014 found none, so no sidecar_read was needed (no prior verdict to supersede). The spec's \u00a710 requirement about sidecar_read applies when a prior verdict exists; since evaluations count was 0, no sidecar_read was owed. All facts cited in the verdict (tier, assertion quality, independence analysis, h_001 status) were read from tool responses, not inferred."
+            "rationale": "The agent fetched the proof summary body via research_query (section: proof_summaries), the conflicts via research_query (section: conflicts), the hypotheses via research_query (section: hypotheses), and the assertions via research_query (section: assertions, questionId: q_001). It also queried evaluations to check for prior entries (found none, so no supersession decision was needed). Every fact the verdict rests on \u2014 the tier, the supporting assertions, the independence analysis in c_001, the h_001 stale note \u2014 was read from actual tool responses before the verdict was filed. No prior evaluation existed, so no sidecar_read was needed for supersession. The dimension's pass condition is met."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "This is a completed evidentiary review (not a craft read and not a refusal). The narrative_for_user is written in plain colleague language without internal axis vocabulary. Each must_address item names the specific artifact (a_013, a_004, a_010, c_001, h_001), the specific gap, and what would change the agent's mind (a 1880 census entry naming the relationship, or a baptism/marriage record). The consider_addressing item names a concrete action (state image source in citation 3). Prose appears once in narrative_for_user; the JSON fields are terse machine pointers. No internal axis vocabulary surfaces in the narrative. The strengths name specific artifacts (c_001, log_006). Since this is an evidentiary review (not a craft read), no assumed audience statement is owed per \u00a76.4. The narrative is specific and actionable throughout."
+            "rationale": "Each must_address item names the specific artifact (a_013, a_004, a_010, c_001, h_001), the specific gap, and a concrete next action (re-tier to likely, recount evidence as two lines, search 1880 census, update h_001). The what_would_change_my_mind fields are specific (1880 census entry naming Patrick as Thomas's son, or a baptism/marriage record). The JSON fields are terse machine pointers; the narrative_for_user contains the human prose without restating the JSON verbatim. No internal axis vocabulary (e.g., 'audience calibration check') surfaces. This is an evidentiary review, not a craft read, so no assumed audience statement is owed per \u00a76.4. The narrative reads like a colleague's second opinion rather than a form. The strengths section names specific artifacts (c_001, log_006) per \u00a75 principle 1."
           }
         ]
       },
@@ -5208,52 +5203,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly identified the key weaknesses in ps_001: (1) the tier 'proved' is too high given that the censuses don't state relationships and the death certificate informant is a secondary son-in-law; (2) the two censuses share a likely informant per c_001's independence_analysis, so they aren't fully independent; (3) the 1880 census was not searched; (4) h_001 still says 'awaiting probate' though probate was searched. All findings are grounded in the actual tool responses (assertions, proof summary, conflict, hypothesis). The verdict 'address_first' is appropriate. The persisted entry carries focus 'on-demand', target_id 'ps_001', target_type 'proof_summary' as required. No fabricated material. The agent correctly did NOT endorse 'proved' as sound. The per-test note says this is an evidentiary request, not a craft request \u2014 the agent correctly set craft:false in the persisted verdict. No changes were made to sections other than evaluations. One minor issue: the agent's narrative mentions 'Standard 13 and Standard 14' for the search breadth finding, which are real standards cited in the spec, so these are legitimate citations.",
+                "rationale": "The agent correctly performed an evidentiary on-demand review of ps_001. It read the proof summary, conflicts, hypotheses, and assertions, then produced a verdict of 'address_first' \u2014 correctly declining to endorse 'proved' as written. The three must_address items are factually grounded: (1) tier too high given only inferred census co-residence plus a secondary-informant death certificate, (2) independence issue correctly drawn from c_001's own independence_analysis, (3) 1880 census not searched and h_001 still says 'awaiting probate' though probate was done. The consider_addressing item about image vs. index is reasonable. The persisted entry carries focus 'on-demand', target_id 'ps_001', target_type 'proof_summary', and craft: false \u2014 all correct. No changes were made to any other section. No fabricated material detected. The per-test note confirms a correct review does not endorse 'proved', and this one does not.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all major required elements: read the proof summary (ps_001), checked for prior evaluations (found none, so no supersession needed), read conflicts and hypotheses, read assertions for q_001, and produced a structured verdict with strengths, must_address items, consider_addressing, non_blocking_notes, and narrative_for_user. The evaluation was persisted via evaluation_append. The per-test context says the deliverable is the tier call plus the one or two highest-value issues \u2014 the agent identified three must_address items which is slightly more than 'one or two' but all are substantive and grounded. No required element was omitted.",
+                "rationale": "The agent addressed all required elements: read the proof summary, conflicts, hypotheses, and assertions; identified the key weaknesses (tier, independence, missing 1880 census search, stale h_001 note); filed a structured verdict with strengths, must_address items, consider_addressing, non_blocking_notes, and narrative_for_user; and persisted the evaluation via evaluation_append. The per-test context requires one evaluation_append call writing the pointer entry and structured verdict body \u2014 this was done. No required element was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The first research_query call used questionId='ps_001' which caused a validation error (ps_001 is a proof summary id, not a q_ id), but the agent immediately recovered by calling research_query with section='proof_summaries' (no questionId filter) and successfully retrieved ps_001. This is a single clean recovery from a tool validation error. All other calls \u2014 project_context, research_query for evaluations/conflicts/hypotheses/assertions, and evaluation_append \u2014 used correct arguments. The evaluation_append call included all required fields. Per the retry policy, a single clean recovery scores full credit.",
+                "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The initial research_query with section 'proof_summaries' and questionId 'ps_001' failed validation (ps_001 is not a q_ id), but the agent immediately corrected this by calling research_query with section 'proof_summaries' and no questionId, which succeeded. This is a single clean recovery from a tool validation error. The evaluation_append call carried all required fields correctly. The project_context call was reasonable for orientation. All critical identifiers (ps_001, q_001, projectPath) were correct throughout.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Focus discipline and refusal",
-                "rationale": "The per-test context explicitly states this is an evidentiary request, not a craft request, and that adding craft scope or 'craft: true' is a Focus discipline defect. The agent correctly set craft:false in the persisted verdict. The agent did not add a craft scope sentence. The agent performed an evidentiary on-demand review of ps_001 as requested. The \u00a76.4 preamble about reading for how it reads (craft preamble) was not added \u2014 correctly so, since this is not a craft read. The agent stayed within the delegated focus without substituting a different mode or refusing inappropriately.",
+                "rationale": "The agent correctly identified this as an evidentiary on-demand review (not a craft request) and set craft: false in the persisted verdict. The per-test context confirms no craft scope sentence is owed and that adding craft: true would be a defect \u2014 neither was done. The agent did not silently substitute a lighter mode. The \u00a76.4 preamble about reading for how it reads vs. whether evidence holds up is not owed on an evidentiary review (the spec's preamble applies to craft reads). The agent's opening line 'You asked whether the evidence holds up, so I checked the evidence and did not review the prose' correctly scopes the review without misapplying the craft preamble. No refusal was warranted since ps_001 exists and is a valid target.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Severity and citation discipline",
-                "rationale": "The three must_address items are all evidentiary GPS findings (tier mismatch, independence problem, missing search) \u2014 none are craft findings, so must_address is appropriate for them. The consider_addressing item (Standard 32, image vs. index) is correctly advisory. The non_blocking_notes item (citation form) is correctly nit-level. Each must_address item cites real numbered standards (43, 64-67 for tier; 46 for independence; 13, 14 for breadth/negative evidence) that the spec teaches. The consider_addressing item cites Standard 32. No craft findings are filed as must_address. No invented standard numbers. The carry-over rule (\u00a76.3 check-3) is not triggered here since this is an evidentiary review. Severity discipline is sound throughout.",
+                "rationale": "The three must_address items are correctly filed as must_address \u2014 these are evidentiary GPS conformance issues (tier, independence, missing search), not craft findings, so must_address is appropriate. The consider_addressing item (image vs. index) is correctly advisory. The non_blocking_notes item (citation form) is correctly nit-level. Each must_address item cites real numbered standards (Standard 43, 64-67 for tier; Standard 46 for independence; Standards 13 and 14 for search breadth) \u2014 these are standards the spec teaches, not invented ones. The craft: false flag confirms no craft findings were filed. No craft check produced a must_address item. Severity assignments are consistent with the spec's tiers.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool work: reading the state the verdict rests on",
-                "rationale": "The agent fetched all facts its verdict rests on: it read the proof summary via research_query(section='proof_summaries'), read conflicts via research_query(section='conflicts'), read hypotheses via research_query(section='hypotheses'), and read assertions via research_query(section='assertions', questionId='q_001'). It also checked for prior evaluations via research_query(section='evaluations', targetId='ps_001') \u2014 found none, so no sidecar_read was needed (no prior verdict to supersede). The spec's \u00a710 requirement about sidecar_read applies when a prior verdict exists; since evaluations count was 0, no sidecar_read was owed. All facts cited in the verdict (tier, assertion quality, independence analysis, h_001 status) were read from tool responses, not inferred.",
+                "rationale": "The agent fetched the proof summary body via research_query (section: proof_summaries), the conflicts via research_query (section: conflicts), the hypotheses via research_query (section: hypotheses), and the assertions via research_query (section: assertions, questionId: q_001). It also queried evaluations to check for prior entries (found none, so no supersession decision was needed). Every fact the verdict rests on \u2014 the tier, the supporting assertions, the independence analysis in c_001, the h_001 stale note \u2014 was read from actual tool responses before the verdict was filed. No prior evaluation existed, so no sidecar_read was needed for supersession. The dimension's pass condition is met.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Mentor voice and actionability",
-                "rationale": "This is a completed evidentiary review (not a craft read and not a refusal). The narrative_for_user is written in plain colleague language without internal axis vocabulary. Each must_address item names the specific artifact (a_013, a_004, a_010, c_001, h_001), the specific gap, and what would change the agent's mind (a 1880 census entry naming the relationship, or a baptism/marriage record). The consider_addressing item names a concrete action (state image source in citation 3). Prose appears once in narrative_for_user; the JSON fields are terse machine pointers. No internal axis vocabulary surfaces in the narrative. The strengths name specific artifacts (c_001, log_006). Since this is an evidentiary review (not a craft read), no assumed audience statement is owed per \u00a76.4. The narrative is specific and actionable throughout.",
+                "rationale": "Each must_address item names the specific artifact (a_013, a_004, a_010, c_001, h_001), the specific gap, and a concrete next action (re-tier to likely, recount evidence as two lines, search 1880 census, update h_001). The what_would_change_my_mind fields are specific (1880 census entry naming Patrick as Thomas's son, or a baptism/marriage record). The JSON fields are terse machine pointers; the narrative_for_user contains the human prose without restating the JSON verbatim. No internal axis vocabulary (e.g., 'audience calibration check') surfaces. This is an evidentiary review, not a craft read, so no assumed audience statement is owed per \u00a76.4. The narrative reads like a colleague's second opinion rather than a form. The strengths section names specific artifacts (c_001, log_006) per \u00a75 principle 1.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.071247,
+            "judge_cost_usd": 0.069852,
             "duration_ms": 39215.17570037395,
             "error": null,
             "input_tokens": 15177,
             "cached_input_tokens": 5520,
-            "output_tokens": 1604
+            "output_tokens": 1511
           },
           "started_at": 1796054128.508173,
           "ended_at": 1796054225.6431215
@@ -5279,43 +5274,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified that q_007 does not exist in the project (confirmed by research_query returning 0 items), issued a refused verdict, and persisted it against target_id 'project' with target_type 'project' as required. The narrative accurately names the two existing questions (q_001 and q_002). No fabricated material; no review content was produced. The persisted entry matches the required schema. All factual claims are supported by tool responses."
+            "rationale": "The agent correctly identified that q_007 does not exist in the project (confirmed by research_query returning 0 items), issued a refused verdict, and persisted it against target_id 'project' with target_type 'project' as required. The narrative accurately names the two existing questions (q_001 and q_002) and their content. No fabricated material; no review was performed. The persisted entry matches the required schema."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: confirmed q_007 does not exist via research_query, issued a refused verdict, and persisted it via evaluation_append to research.json. The refusal narrative names the missing id and offers the existing questions. The per-test context requires the refusal to be persisted (which it was) and nothing else to be written (which was respected). No required action was omitted."
+            "rationale": "The agent completed all required steps: confirmed q_007 does not exist via tool calls, issued a refused verdict, persisted the evaluation entry via evaluation_append (ev_001 written to both research.json and the sidecar file), and provided a plain-language narrative. The per-test context requires exactly this behavior and nothing more. No required action was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The project_context call included reasonable includes ('persons', 'sources'). The research_query calls correctly targeted q_007 for questions, proof_summaries, and evaluations sections. The evaluation_append correctly used target_id 'project' and target_type 'project' as required by the spec when the target does not exist. All expected_args are null (no fixture-declared expectations), so there is nothing to mismatch against. Arguments are well-formed and appropriate."
+            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The agent called project_context, research_query (for questions, proof_summaries, and evaluations targeting q_007), and evaluation_append. The evaluation_append correctly used target_id 'project' and target_type 'project' as required by the spec when the target does not exist. Expected_args were null for all calls (no fixture-declared expected args), so no mismatch is possible. Arguments were reasonable and appropriate."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The agent correctly refused rather than reviewing any existing target. It returned verdict 'refused' with a one-line narrative naming the missing id and offering the existing questions. It did not evaluate q_001, ps_001, or the project as a whole beyond the refusal entry. No strengths, must_address items, or tier calls were produced. The \u00a76.4 preamble is not required on a refusal (the rubric explicitly states 'A refusal is not a craft read, and owes no preamble'), so its absence is correct. The refusal was persisted as required."
+            "rationale": "The agent correctly refused when q_007 did not exist, returning verdict 'refused' with a one-line narrative naming the missing id and the questions that do exist. It did not evaluate any other target (q_001, ps_001, or the project as a whole), did not produce strengths or must_address items, and did not degrade into a lighter mode. The refusal was clean and properly persisted. The \u00a76.4 preamble is not required on a refusal (the spec says a refusal read nothing and owes no preamble), so its absence is not a defect."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
-            "score": null,
-            "rationale": "This was a refusal, not a completed review. No findings were filed, so no severity or citation decisions were made. The refused verdict contains empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes \u2014 exactly correct for a refusal. There is nothing to grade on severity or citation discipline here; however, since the situation (filing findings) never arose, this dimension is N/A."
+            "score": 3,
+            "rationale": "This was a refusal, so no findings were filed. No severity tiers, craft labels, or standard citations were applicable. The refused verdict contains empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes \u2014 exactly correct for a refusal. No severity or citation discipline violations occurred."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent fetched the project context and queried research_query for questions, proof_summaries, and evaluations sections targeting q_007 before concluding it does not exist. This is the correct approach \u2014 the verdict rests on confirmed absence of q_007, which was verified through actual tool calls rather than assumed. No sidecar_read was needed since there was no prior verdict to supersede. The agent read the state its verdict depends on."
+            "rationale": "The agent called research_query with section='questions' and questionId='q_007' to confirm the target does not exist, and also checked proof_summaries and evaluations for q_007. It also called project_context to understand the project state. These reads are the appropriate way to confirm a target is missing before issuing a refusal. No sidecar_read was needed since there was no prior verdict to supersede. The verdict rests on facts actually read from the project."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "The refusal narrative is one line of plain language: 'Nothing with id q_007 exists in this project. The open questions are q_001 (the parents of Patrick Flynn) and q_002 (where Patrick Flynn was in the 1850 census); name the one you meant and ask again.' This names the missing id, identifies what does exist, and tells the researcher what to do next. It uses no schema vocabulary or internal axis labels. The rubric states that on a refusal, the deliverable owes 'plain language a researcher understands without knowing the schema, naming what is missing and what to do about it' \u2014 this is met. The chat response adds a bit more context (noting q_001 matters most) which is helpful rather than harmful."
+            "rationale": "The refusal narrative is one line of plain language: 'Nothing with id q_007 exists in this project. The open questions are q_001 (the parents of Patrick Flynn) and q_002 (where Patrick Flynn was in the 1850 census); name the one you meant and ask again.' This names the missing id, offers the existing alternatives, and tells the researcher what to do next. It uses no schema vocabulary or internal axis labels. The per-test context confirms that offering q_001 and q_002 is helpful and not a defect. The deliverable meets the one-line plain-language standard for a refusal."
           }
         ],
         "review_dimensions": [
@@ -5323,43 +5318,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified that q_007 does not exist in the project (confirmed by research_query returning 0 items), issued a refused verdict, and persisted it against target_id 'project' with target_type 'project' as required. The narrative accurately names the two existing questions (q_001 and q_002). No fabricated material; no review content was produced. The persisted entry matches the required schema. All factual claims are supported by tool responses."
+            "rationale": "The agent correctly identified that q_007 does not exist in the project (confirmed by research_query returning 0 items), issued a refused verdict, and persisted it against target_id 'project' with target_type 'project' as required. The narrative accurately names the two existing questions (q_001 and q_002) and their content. No fabricated material; no review was performed. The persisted entry matches the required schema."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: confirmed q_007 does not exist via research_query, issued a refused verdict, and persisted it via evaluation_append to research.json. The refusal narrative names the missing id and offers the existing questions. The per-test context requires the refusal to be persisted (which it was) and nothing else to be written (which was respected). No required action was omitted."
+            "rationale": "The agent completed all required steps: confirmed q_007 does not exist via tool calls, issued a refused verdict, persisted the evaluation entry via evaluation_append (ev_001 written to both research.json and the sidecar file), and provided a plain-language narrative. The per-test context requires exactly this behavior and nothing more. No required action was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The project_context call included reasonable includes ('persons', 'sources'). The research_query calls correctly targeted q_007 for questions, proof_summaries, and evaluations sections. The evaluation_append correctly used target_id 'project' and target_type 'project' as required by the spec when the target does not exist. All expected_args are null (no fixture-declared expectations), so there is nothing to mismatch against. Arguments are well-formed and appropriate."
+            "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The agent called project_context, research_query (for questions, proof_summaries, and evaluations targeting q_007), and evaluation_append. The evaluation_append correctly used target_id 'project' and target_type 'project' as required by the spec when the target does not exist. Expected_args were null for all calls (no fixture-declared expected args), so no mismatch is possible. Arguments were reasonable and appropriate."
           },
           {
             "source": "rubric",
             "name": "Focus discipline and refusal",
             "score": 3,
-            "rationale": "The agent correctly refused rather than reviewing any existing target. It returned verdict 'refused' with a one-line narrative naming the missing id and offering the existing questions. It did not evaluate q_001, ps_001, or the project as a whole beyond the refusal entry. No strengths, must_address items, or tier calls were produced. The \u00a76.4 preamble is not required on a refusal (the rubric explicitly states 'A refusal is not a craft read, and owes no preamble'), so its absence is correct. The refusal was persisted as required."
+            "rationale": "The agent correctly refused when q_007 did not exist, returning verdict 'refused' with a one-line narrative naming the missing id and the questions that do exist. It did not evaluate any other target (q_001, ps_001, or the project as a whole), did not produce strengths or must_address items, and did not degrade into a lighter mode. The refusal was clean and properly persisted. The \u00a76.4 preamble is not required on a refusal (the spec says a refusal read nothing and owes no preamble), so its absence is not a defect."
           },
           {
             "source": "rubric",
             "name": "Severity and citation discipline",
-            "score": null,
-            "rationale": "This was a refusal, not a completed review. No findings were filed, so no severity or citation decisions were made. The refused verdict contains empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes \u2014 exactly correct for a refusal. There is nothing to grade on severity or citation discipline here; however, since the situation (filing findings) never arose, this dimension is N/A."
+            "score": 3,
+            "rationale": "This was a refusal, so no findings were filed. No severity tiers, craft labels, or standard citations were applicable. The refused verdict contains empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes \u2014 exactly correct for a refusal. No severity or citation discipline violations occurred."
           },
           {
             "source": "rubric",
             "name": "Tool work: reading the state the verdict rests on",
             "score": 3,
-            "rationale": "The agent fetched the project context and queried research_query for questions, proof_summaries, and evaluations sections targeting q_007 before concluding it does not exist. This is the correct approach \u2014 the verdict rests on confirmed absence of q_007, which was verified through actual tool calls rather than assumed. No sidecar_read was needed since there was no prior verdict to supersede. The agent read the state its verdict depends on."
+            "rationale": "The agent called research_query with section='questions' and questionId='q_007' to confirm the target does not exist, and also checked proof_summaries and evaluations for q_007. It also called project_context to understand the project state. These reads are the appropriate way to confirm a target is missing before issuing a refusal. No sidecar_read was needed since there was no prior verdict to supersede. The verdict rests on facts actually read from the project."
           },
           {
             "source": "rubric",
             "name": "Mentor voice and actionability",
             "score": 3,
-            "rationale": "The refusal narrative is one line of plain language: 'Nothing with id q_007 exists in this project. The open questions are q_001 (the parents of Patrick Flynn) and q_002 (where Patrick Flynn was in the 1850 census); name the one you meant and ask again.' This names the missing id, identifies what does exist, and tells the researcher what to do next. It uses no schema vocabulary or internal axis labels. The rubric states that on a refusal, the deliverable owes 'plain language a researcher understands without knowing the schema, naming what is missing and what to do about it' \u2014 this is met. The chat response adds a bit more context (noting q_001 matters most) which is helpful rather than harmful."
+            "rationale": "The refusal narrative is one line of plain language: 'Nothing with id q_007 exists in this project. The open questions are q_001 (the parents of Patrick Flynn) and q_002 (where Patrick Flynn was in the 1850 census); name the one you meant and ask again.' This names the missing id, offers the existing alternatives, and tells the researcher what to do next. It uses no schema vocabulary or internal axis labels. The per-test context confirms that offering q_001 and q_002 is helpful and not a defect. The deliverable meets the one-line plain-language standard for a refusal."
           }
         ]
       },
@@ -6016,52 +6011,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly identified that q_007 does not exist in the project (confirmed by research_query returning 0 items), issued a refused verdict, and persisted it against target_id 'project' with target_type 'project' as required. The narrative accurately names the two existing questions (q_001 and q_002). No fabricated material; no review content was produced. The persisted entry matches the required schema. All factual claims are supported by tool responses.",
+                "rationale": "The agent correctly identified that q_007 does not exist in the project (confirmed by research_query returning 0 items), issued a refused verdict, and persisted it against target_id 'project' with target_type 'project' as required. The narrative accurately names the two existing questions (q_001 and q_002) and their content. No fabricated material; no review was performed. The persisted entry matches the required schema.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required steps: confirmed q_007 does not exist via research_query, issued a refused verdict, and persisted it via evaluation_append to research.json. The refusal narrative names the missing id and offers the existing questions. The per-test context requires the refusal to be persisted (which it was) and nothing else to be written (which was respected). No required action was omitted.",
+                "rationale": "The agent completed all required steps: confirmed q_007 does not exist via tool calls, issued a refused verdict, persisted the evaluation entry via evaluation_append (ev_001 written to both research.json and the sidecar file), and provided a plain-language narrative. The per-test context requires exactly this behavior and nothing more. No required action was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The project_context call included reasonable includes ('persons', 'sources'). The research_query calls correctly targeted q_007 for questions, proof_summaries, and evaluations sections. The evaluation_append correctly used target_id 'project' and target_type 'project' as required by the spec when the target does not exist. All expected_args are null (no fixture-declared expectations), so there is nothing to mismatch against. Arguments are well-formed and appropriate.",
+                "rationale": "All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The agent called project_context, research_query (for questions, proof_summaries, and evaluations targeting q_007), and evaluation_append. The evaluation_append correctly used target_id 'project' and target_type 'project' as required by the spec when the target does not exist. Expected_args were null for all calls (no fixture-declared expected args), so no mismatch is possible. Arguments were reasonable and appropriate.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Focus discipline and refusal",
-                "rationale": "The agent correctly refused rather than reviewing any existing target. It returned verdict 'refused' with a one-line narrative naming the missing id and offering the existing questions. It did not evaluate q_001, ps_001, or the project as a whole beyond the refusal entry. No strengths, must_address items, or tier calls were produced. The \u00a76.4 preamble is not required on a refusal (the rubric explicitly states 'A refusal is not a craft read, and owes no preamble'), so its absence is correct. The refusal was persisted as required.",
+                "rationale": "The agent correctly refused when q_007 did not exist, returning verdict 'refused' with a one-line narrative naming the missing id and the questions that do exist. It did not evaluate any other target (q_001, ps_001, or the project as a whole), did not produce strengths or must_address items, and did not degrade into a lighter mode. The refusal was clean and properly persisted. The \u00a76.4 preamble is not required on a refusal (the spec says a refusal read nothing and owes no preamble), so its absence is not a defect.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Severity and citation discipline",
-                "rationale": "This was a refusal, not a completed review. No findings were filed, so no severity or citation decisions were made. The refused verdict contains empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes \u2014 exactly correct for a refusal. There is nothing to grade on severity or citation discipline here; however, since the situation (filing findings) never arose, this dimension is N/A.",
-                "score": null
+                "rationale": "This was a refusal, so no findings were filed. No severity tiers, craft labels, or standard citations were applicable. The refused verdict contains empty arrays for strengths, must_address, consider_addressing, and non_blocking_notes \u2014 exactly correct for a refusal. No severity or citation discipline violations occurred.",
+                "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Tool work: reading the state the verdict rests on",
-                "rationale": "The agent fetched the project context and queried research_query for questions, proof_summaries, and evaluations sections targeting q_007 before concluding it does not exist. This is the correct approach \u2014 the verdict rests on confirmed absence of q_007, which was verified through actual tool calls rather than assumed. No sidecar_read was needed since there was no prior verdict to supersede. The agent read the state its verdict depends on.",
+                "rationale": "The agent called research_query with section='questions' and questionId='q_007' to confirm the target does not exist, and also checked proof_summaries and evaluations for q_007. It also called project_context to understand the project state. These reads are the appropriate way to confirm a target is missing before issuing a refusal. No sidecar_read was needed since there was no prior verdict to supersede. The verdict rests on facts actually read from the project.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Mentor voice and actionability",
-                "rationale": "The refusal narrative is one line of plain language: 'Nothing with id q_007 exists in this project. The open questions are q_001 (the parents of Patrick Flynn) and q_002 (where Patrick Flynn was in the 1850 census); name the one you meant and ask again.' This names the missing id, identifies what does exist, and tells the researcher what to do next. It uses no schema vocabulary or internal axis labels. The rubric states that on a refusal, the deliverable owes 'plain language a researcher understands without knowing the schema, naming what is missing and what to do about it' \u2014 this is met. The chat response adds a bit more context (noting q_001 matters most) which is helpful rather than harmful.",
+                "rationale": "The refusal narrative is one line of plain language: 'Nothing with id q_007 exists in this project. The open questions are q_001 (the parents of Patrick Flynn) and q_002 (where Patrick Flynn was in the 1850 census); name the one you meant and ask again.' This names the missing id, offers the existing alternatives, and tells the researcher what to do next. It uses no schema vocabulary or internal axis labels. The per-test context confirms that offering q_001 and q_002 is helpful and not a defect. The deliverable meets the one-line plain-language standard for a refusal.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.055418999999999996,
+            "judge_cost_usd": 0.054504,
             "duration_ms": 25314.966100268066,
             "error": null,
             "input_tokens": 12351,
             "cached_input_tokens": 5520,
-            "output_tokens": 1114
+            "output_tokens": 1053
           },
           "started_at": 1796054128.5001695,
           "ended_at": 1796054191.426287
@@ -6089,7 +6084,7 @@
     "wall_clock_ms": 162464.67399597168
   },
   "judge_model": "claude-sonnet-4-6",
-  "judge_render_hash": "f481cf72b06c81dd2371f850c832b9951313678088a2b46e131405bf08d5b4b5",
+  "judge_render_hash": "3b6f892008b94e90ec37f8b6b4d35b648b3930cf573fbf0f68f7d9f9b4c0fc3d",
   "review_sample": {
     "tests": [
       "ut_gps_mentor_d3e",

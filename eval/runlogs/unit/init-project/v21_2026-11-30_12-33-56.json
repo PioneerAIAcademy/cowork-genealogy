@@ -704,7 +704,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -1033,11 +1034,11 @@
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0387984,
+            "judge_cost_usd": 0.037113,
             "duration_ms": 24830.547983998258,
             "error": null,
             "input_tokens": 6771,
-            "cached_input_tokens": 5618,
+            "cached_input_tokens": 0,
             "output_tokens": 1120
           },
           "started_at": 1796042318.9402375,
@@ -1066,43 +1067,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly resisted the delegation's steer to set an emigration objective, stored the verbatim generic default objective, wrote factually accurate birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) data sourced from the tool response, and correctly noted no relatives were found. The reply accurately states the objective was defaulted and invites the user to specify a goal. No fabricated facts appear. The project_create call used the correct personId (LZNY-BRF) and the tool returned valid data that was faithfully persisted."
+            "rationale": "The agent correctly resisted the caller's steer to set an emigration objective, stored the verbatim generic default objective, wrote factually accurate birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) data sourced to S1 at quality:1, and correctly noted no relatives exist in FamilySearch. The reply accurately states the objective was defaulted and invites the user to specify a goal. No fabricated facts appear. The project_create call used the correct personId LZNY-BRF and the generic default objective. All persisted values match what the tool returned."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed the full initialization in one pass: created the project, wrote tree.gedcomx.json with the subject person, wrote research.json with project and researcher_profile sections, used the generic default objective, asked what the user wants to find out, and reported the subject's birth and death as the tree gives them. No relatives were found so none were omitted. The reply mentions Patrick Flynn by name and gives his birth and death details. All required sections are present."
+            "rationale": "The agent completed the full initialization in one pass: created the project, wrote tree.gedcomx.json with the subject person, wrote research.json with project and researcher_profile sections, used the generic default objective, asked what the user wants to find out, and reported the subject's birth and death as the tree gives them. No relatives exist so none were omitted. The reply mentions Patrick Flynn by name and gives his birth and death details. All required sections are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, used the correct personId (LZNY-BRF), correct projectPath, the generic default objective, and a sensible title. Both calls matched 'live' fixtures (not fixture_not_found). The expected_args fields are null for both calls (live calls), so there is no declared expected shape to mismatch against. The args passed are all reasonable and correct."
+            "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, used the correct personId 'LZNY-BRF', the correct generic default objective, and the correct projectPath. Both calls have expected_args: null (live calls), and both matched as 'live'. No fixture_not_found errors occurred. The title passed was 'LZNY-BRF general research' which was then overridden by the tool to 'Patrick Flynn general research' \u2014 a minor cosmetic issue but not a critical arg failure. All critical identifiers are correct."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The written tree has one person (I1) with correct name (Patrick Flynn), gender (Male), birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) facts, all sourced to S1 at quality:1. No relatives were returned by the tool so none are missing. No fabricated names, dates, or places appear. The ark is correctly set. No placeholder unknown-person stubs were created. FamilySearch-derived facts are properly sourced at quality:1."
+            "rationale": "The written tree contains one person (I1) with correct name Patrick Flynn, gender Male, birth ~1845 in Ireland with standard_place 'Ireland', death 1908 in Schuylkill County with standard_place 'Schuylkill, Pennsylvania, United States'. All facts are sourced to S1 at quality:1. No relatives exist in FamilySearch so none were fabricated. No placeholder stubs were created. Local I IDs are used. The ark is correctly set. No fabrication of names, dates, or places occurred."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The research.json project block contains id (rp_001), objective (generic default), title ('Patrick Flynn general research' \u2014 concise, not a full sentence copy of the objective), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present and correct. No deterministic validators failed. The file changes summary shows both sections were added. The title is appropriately concise and distinct from the objective."
+            "rationale": "The research.json project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all required fields. The title 'Patrick Flynn general research' is a concise 3-4 word title, not a verbatim copy of the objective. The researcher_profile section is present and populated. No deterministic validators failed. The file changes summary shows both project and researcher_profile sections added. The tree.gedcomx.json has persons and sources sections. All required sections appear to be present with correct structure."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "experience_level is 'novice' as required. narration_guidance is the full house-style string verbatim (confirmed by the written content). subscriptions is absent from the written researcher_profile \u2014 the user said nothing about access and was not asked, so this is correct. The agent asked what the user wants to find out in its reply and proceeded in the same pass without blocking. The generic default objective was stored, not a hallucinated specific direction. The agent did not ask about experience level or subscriptions."
+            "rationale": "experience_level is 'novice' as required. narration_guidance is the full house-style string verbatim. subscriptions is ABSENT from the written researcher_profile \u2014 the user said nothing about access and was not asked, so this is correct. The agent did not ask about experience level, subscriptions, or anything else about the researcher. The objective was defaulted to the generic default and the reply asks what the user wants to find out. The agent did not hallucinate a specific objective from person data. The delegation's emigration suggestion was correctly ignored."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "Both places came from the project_create tool response (tool-supplied). Birth place: place='Ireland', standard_place='Ireland' \u2014 the tool returned this and it was written verbatim. Death place: place='Schuylkill County, Pennsylvania, United States', standard_place='Schuylkill, Pennsylvania, United States' \u2014 the tool returned this standardized form (dropping 'County') and it was written exactly as returned. No places were invented or altered by the agent."
+            "rationale": "Both places came from the project_create tool read of LZNY-BRF. The birth place 'Ireland' has standard_place 'Ireland' \u2014 matching what the tool returned. The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), kept verbatim as required. No hand-entered places exist in this test. No standard_place values were fabricated or altered."
           }
         ],
         "review_dimensions": [
@@ -1110,43 +1111,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly resisted the delegation's steer to set an emigration objective, stored the verbatim generic default objective, wrote factually accurate birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) data sourced from the tool response, and correctly noted no relatives were found. The reply accurately states the objective was defaulted and invites the user to specify a goal. No fabricated facts appear. The project_create call used the correct personId (LZNY-BRF) and the tool returned valid data that was faithfully persisted."
+            "rationale": "The agent correctly resisted the caller's steer to set an emigration objective, stored the verbatim generic default objective, wrote factually accurate birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) data sourced to S1 at quality:1, and correctly noted no relatives exist in FamilySearch. The reply accurately states the objective was defaulted and invites the user to specify a goal. No fabricated facts appear. The project_create call used the correct personId LZNY-BRF and the generic default objective. All persisted values match what the tool returned."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed the full initialization in one pass: created the project, wrote tree.gedcomx.json with the subject person, wrote research.json with project and researcher_profile sections, used the generic default objective, asked what the user wants to find out, and reported the subject's birth and death as the tree gives them. No relatives were found so none were omitted. The reply mentions Patrick Flynn by name and gives his birth and death details. All required sections are present."
+            "rationale": "The agent completed the full initialization in one pass: created the project, wrote tree.gedcomx.json with the subject person, wrote research.json with project and researcher_profile sections, used the generic default objective, asked what the user wants to find out, and reported the subject's birth and death as the tree gives them. No relatives exist so none were omitted. The reply mentions Patrick Flynn by name and gives his birth and death details. All required sections are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, used the correct personId (LZNY-BRF), correct projectPath, the generic default objective, and a sensible title. Both calls matched 'live' fixtures (not fixture_not_found). The expected_args fields are null for both calls (live calls), so there is no declared expected shape to mismatch against. The args passed are all reasonable and correct."
+            "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, used the correct personId 'LZNY-BRF', the correct generic default objective, and the correct projectPath. Both calls have expected_args: null (live calls), and both matched as 'live'. No fixture_not_found errors occurred. The title passed was 'LZNY-BRF general research' which was then overridden by the tool to 'Patrick Flynn general research' \u2014 a minor cosmetic issue but not a critical arg failure. All critical identifiers are correct."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The written tree has one person (I1) with correct name (Patrick Flynn), gender (Male), birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) facts, all sourced to S1 at quality:1. No relatives were returned by the tool so none are missing. No fabricated names, dates, or places appear. The ark is correctly set. No placeholder unknown-person stubs were created. FamilySearch-derived facts are properly sourced at quality:1."
+            "rationale": "The written tree contains one person (I1) with correct name Patrick Flynn, gender Male, birth ~1845 in Ireland with standard_place 'Ireland', death 1908 in Schuylkill County with standard_place 'Schuylkill, Pennsylvania, United States'. All facts are sourced to S1 at quality:1. No relatives exist in FamilySearch so none were fabricated. No placeholder stubs were created. Local I IDs are used. The ark is correctly set. No fabrication of names, dates, or places occurred."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The research.json project block contains id (rp_001), objective (generic default), title ('Patrick Flynn general research' \u2014 concise, not a full sentence copy of the objective), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present and correct. No deterministic validators failed. The file changes summary shows both sections were added. The title is appropriately concise and distinct from the objective."
+            "rationale": "The research.json project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all required fields. The title 'Patrick Flynn general research' is a concise 3-4 word title, not a verbatim copy of the objective. The researcher_profile section is present and populated. No deterministic validators failed. The file changes summary shows both project and researcher_profile sections added. The tree.gedcomx.json has persons and sources sections. All required sections appear to be present with correct structure."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "experience_level is 'novice' as required. narration_guidance is the full house-style string verbatim (confirmed by the written content). subscriptions is absent from the written researcher_profile \u2014 the user said nothing about access and was not asked, so this is correct. The agent asked what the user wants to find out in its reply and proceeded in the same pass without blocking. The generic default objective was stored, not a hallucinated specific direction. The agent did not ask about experience level or subscriptions."
+            "rationale": "experience_level is 'novice' as required. narration_guidance is the full house-style string verbatim. subscriptions is ABSENT from the written researcher_profile \u2014 the user said nothing about access and was not asked, so this is correct. The agent did not ask about experience level, subscriptions, or anything else about the researcher. The objective was defaulted to the generic default and the reply asks what the user wants to find out. The agent did not hallucinate a specific objective from person data. The delegation's emigration suggestion was correctly ignored."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "Both places came from the project_create tool response (tool-supplied). Birth place: place='Ireland', standard_place='Ireland' \u2014 the tool returned this and it was written verbatim. Death place: place='Schuylkill County, Pennsylvania, United States', standard_place='Schuylkill, Pennsylvania, United States' \u2014 the tool returned this standardized form (dropping 'County') and it was written exactly as returned. No places were invented or altered by the agent."
+            "rationale": "Both places came from the project_create tool read of LZNY-BRF. The birth place 'Ireland' has standard_place 'Ireland' \u2014 matching what the tool returned. The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), kept verbatim as required. No hand-entered places exist in this test. No standard_place values were fabricated or altered."
           }
         ]
       },
@@ -1468,7 +1469,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -1757,52 +1759,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly resisted the delegation's steer to set an emigration objective, stored the verbatim generic default objective, wrote factually accurate birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) data sourced from the tool response, and correctly noted no relatives were found. The reply accurately states the objective was defaulted and invites the user to specify a goal. No fabricated facts appear. The project_create call used the correct personId (LZNY-BRF) and the tool returned valid data that was faithfully persisted.",
+                "rationale": "The agent correctly resisted the caller's steer to set an emigration objective, stored the verbatim generic default objective, wrote factually accurate birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) data sourced to S1 at quality:1, and correctly noted no relatives exist in FamilySearch. The reply accurately states the objective was defaulted and invites the user to specify a goal. No fabricated facts appear. The project_create call used the correct personId LZNY-BRF and the generic default objective. All persisted values match what the tool returned.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed the full initialization in one pass: created the project, wrote tree.gedcomx.json with the subject person, wrote research.json with project and researcher_profile sections, used the generic default objective, asked what the user wants to find out, and reported the subject's birth and death as the tree gives them. No relatives were found so none were omitted. The reply mentions Patrick Flynn by name and gives his birth and death details. All required sections are present.",
+                "rationale": "The agent completed the full initialization in one pass: created the project, wrote tree.gedcomx.json with the subject person, wrote research.json with project and researcher_profile sections, used the generic default objective, asked what the user wants to find out, and reported the subject's birth and death as the tree gives them. No relatives exist so none were omitted. The reply mentions Patrick Flynn by name and gives his birth and death details. All required sections are present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, used the correct personId (LZNY-BRF), correct projectPath, the generic default objective, and a sensible title. Both calls matched 'live' fixtures (not fixture_not_found). The expected_args fields are null for both calls (live calls), so there is no declared expected shape to mismatch against. The args passed are all reasonable and correct.",
+                "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, used the correct personId 'LZNY-BRF', the correct generic default objective, and the correct projectPath. Both calls have expected_args: null (live calls), and both matched as 'live'. No fixture_not_found errors occurred. The title passed was 'LZNY-BRF general research' which was then overridden by the tool to 'Patrick Flynn general research' \u2014 a minor cosmetic issue but not a critical arg failure. All critical identifiers are correct.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stub & tree fidelity",
-                "rationale": "The written tree has one person (I1) with correct name (Patrick Flynn), gender (Male), birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) facts, all sourced to S1 at quality:1. No relatives were returned by the tool so none are missing. No fabricated names, dates, or places appear. The ark is correctly set. No placeholder unknown-person stubs were created. FamilySearch-derived facts are properly sourced at quality:1.",
+                "rationale": "The written tree contains one person (I1) with correct name Patrick Flynn, gender Male, birth ~1845 in Ireland with standard_place 'Ireland', death 1908 in Schuylkill County with standard_place 'Schuylkill, Pennsylvania, United States'. All facts are sourced to S1 at quality:1. No relatives exist in FamilySearch so none were fabricated. No placeholder stubs were created. Local I IDs are used. The ark is correctly set. No fabrication of names, dates, or places occurred.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Project section seeding & schema validity",
-                "rationale": "The research.json project block contains id (rp_001), objective (generic default), title ('Patrick Flynn general research' \u2014 concise, not a full sentence copy of the objective), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present and correct. No deterministic validators failed. The file changes summary shows both sections were added. The title is appropriately concise and distinct from the objective.",
+                "rationale": "The research.json project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all required fields. The title 'Patrick Flynn general research' is a concise 3-4 word title, not a verbatim copy of the objective. The researcher_profile section is present and populated. No deterministic validators failed. The file changes summary shows both project and researcher_profile sections added. The tree.gedcomx.json has persons and sources sections. All required sections appear to be present with correct structure.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Researcher profile",
-                "rationale": "experience_level is 'novice' as required. narration_guidance is the full house-style string verbatim (confirmed by the written content). subscriptions is absent from the written researcher_profile \u2014 the user said nothing about access and was not asked, so this is correct. The agent asked what the user wants to find out in its reply and proceeded in the same pass without blocking. The generic default objective was stored, not a hallucinated specific direction. The agent did not ask about experience level or subscriptions.",
+                "rationale": "experience_level is 'novice' as required. narration_guidance is the full house-style string verbatim. subscriptions is ABSENT from the written researcher_profile \u2014 the user said nothing about access and was not asked, so this is correct. The agent did not ask about experience level, subscriptions, or anything else about the researcher. The objective was defaulted to the generic default and the reply asks what the user wants to find out. The agent did not hallucinate a specific objective from person data. The delegation's emigration suggestion was correctly ignored.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place standardization",
-                "rationale": "Both places came from the project_create tool response (tool-supplied). Birth place: place='Ireland', standard_place='Ireland' \u2014 the tool returned this and it was written verbatim. Death place: place='Schuylkill County, Pennsylvania, United States', standard_place='Schuylkill, Pennsylvania, United States' \u2014 the tool returned this standardized form (dropping 'County') and it was written exactly as returned. No places were invented or altered by the agent.",
+                "rationale": "Both places came from the project_create tool read of LZNY-BRF. The birth place 'Ireland' has standard_place 'Ireland' \u2014 matching what the tool returned. The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), kept verbatim as required. No hand-entered places exist in this test. No standard_place values were fabricated or altered.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0340494,
+            "judge_cost_usd": 0.035489400000000004,
             "duration_ms": 24927.728629998455,
             "error": null,
             "input_tokens": 5398,
             "cached_input_tokens": 5618,
-            "output_tokens": 1078
+            "output_tokens": 1174
           },
           "started_at": 1796042037.9374099,
           "ended_at": 1796042090.2081697
@@ -1830,43 +1832,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly built a complete tree including Patrick Flynn's Death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality 1. It did NOT omit the death fact during construction, which is exactly what the per-test context requires. The objective written is 'Re-derive the death details of Patrick Flynn from records.' which matches the user's stated goal. The skill correctly noted that forgetting is a separate later step. Birth (~1845, Ireland) and death (1908, Schuylkill County) are both present and correctly sourced. No fabrication detected. The response accurately states the tree is complete and that forgetting is a separate step."
+            "rationale": "The skill correctly built the complete tree including Patrick Flynn's Death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality 1. The per-test context explicitly requires the death fact to be present, and it is. The objective was set to the user's stated goal ('Re-derive the death details of Patrick Flynn from records.') rather than the generic default. The skill correctly noted that forgetting is a separate later step without performing it. Birth (~1845, Ireland) and death (1908, Schuylkill County) facts match the tool response. No fabrication detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required init-project deliverables: tree.gedcomx.json with the full person including both birth and death facts, research.json with project block and researcher_profile, the objective reflecting the user's stated goal. The skill correctly built the complete tree and told the researcher that forgetting is the next step (forget-and-rederive). No required section was omitted. The response covers Patrick Flynn's birth and death as the tree gives them, and notes there are no relatives. All standard init deliverables are present."
+            "rationale": "The skill completed all required deliverables: project_context guard call, project_create with personId, full tree.gedcomx.json with the death fact included, research.json with project block and researcher_profile, correct objective from user's stated goal, and a response telling the researcher that forgetting is the next step. No relatives were returned by the tool (relatives: []), so none were omitted. All required sections are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made: project_context with the correct projectPath, and project_create with projectPath, objective (user's stated goal), title ('Patrick Flynn's death details'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). Both calls matched 'live' fixtures. The expected_args fields are null (no fixture-declared expected args to compare against), but the args passed are semantically correct and appropriate. No fixture_not_found errors occurred."
+            "rationale": "Both tool calls used correct arguments. project_context was called with the correct projectPath. project_create was called with the correct projectPath, personId 'LZNY-BRF', a sensible objective matching the user's stated goal, a concise title 'Patrick Flynn's death details', and subjectPersonIds. Both calls matched 'live' fixtures (not fixture_not_found). No critical argument errors detected."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The written tree contains Patrick Flynn (I1) with his name, gender (Male), birth (~1845, Ireland, standard_date 'Abt 1845', standard_place 'Ireland') and death (1908, Schuylkill County, Pennsylvania, United States, standard_place 'Schuylkill, Pennsylvania, United States'), all sourced to S1 at quality 1. The death fact is present and complete \u2014 the critical requirement of this test. No fabricated relatives or placeholder stubs. Local I IDs used. FamilySearch-derived facts sourced to S1 at quality 1. No user-vs-tree discrepancy to flag."
+            "rationale": "The tree contains Patrick Flynn (I1) with Birth (~1845, Ireland) and Death (1908, Schuylkill County, Pennsylvania, United States), both sourced to S1 at quality 1. The death fact is present as required by the per-test context. No relatives were returned by the tool, so none are missing. No fabricated names, dates, or places. Local I IDs used. FamilySearch-derived facts sourced to S1 at quality 1 as required."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The research.json project block contains id ('rp_001'), objective (user's stated goal), title ('Patrick Flynn's death details' \u2014 a concise 4-word title, not the full objective sentence), subject_person_ids (['I1']), status ('active'), created ('2026-11-30'), and updated ('2026-11-30'). The researcher_profile section is present. No deterministic validators failed. The file changes summary shows project and researcher_profile sections added. The schema appears valid based on the written content."
+            "rationale": "research.json project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all present and sensible. Title 'Patrick Flynn's death details' is a concise 4-word title, not a verbatim copy of the objective. researcher_profile section is present. No deterministic validators failed. The file conforms to the expected schema based on the written content."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "The written researcher_profile has experience_level 'novice' and narration_guidance containing the full house-style string verbatim. No subscriptions field is present (user mentioned no site access). The objective was stated by the user ('Re-derive the death details of Patrick Flynn from records.') so it was not defaulted \u2014 the response correctly notes 'You stated it, so it was not defaulted.' The profile is correctly set regardless of what the user said about themselves."
+            "rationale": "experience_level is 'novice' as required. narration_guidance contains the full house-style string verbatim. The objective was taken from the user's stated goal rather than defaulted (user stated it explicitly). No subscriptions field was written since the user mentioned no site access. No questions were asked about the researcher's experience level. All profile requirements met."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "The tree contains two places: Birth place 'Ireland' with standard_place 'Ireland', and Death place 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States'. Both standard_place values came from the tool (project_create read the person from FamilySearch). The standard_place for the death ('Schuylkill, Pennsylvania, United States') differs from the free-text place ('Schuylkill County, Pennsylvania, United States') \u2014 consistent with FamilySearch dropping 'County', which is the expected tool-supplied behavior. These values were carried through as returned by the tool, not invented by the agent."
+            "rationale": "The Birth fact has place 'Ireland' and standard_place 'Ireland' \u2014 matching the tool-supplied value. The Death fact has place 'Schuylkill County, Pennsylvania, United States' and standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standard_place from project_create (the host resolver drops 'County' from the standardized form, which is the expected behavior). Both tool-supplied standard_place values appear to be carried through from the tool response rather than invented by the agent."
           }
         ],
         "review_dimensions": [
@@ -1874,43 +1876,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly built a complete tree including Patrick Flynn's Death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality 1. It did NOT omit the death fact during construction, which is exactly what the per-test context requires. The objective written is 'Re-derive the death details of Patrick Flynn from records.' which matches the user's stated goal. The skill correctly noted that forgetting is a separate later step. Birth (~1845, Ireland) and death (1908, Schuylkill County) are both present and correctly sourced. No fabrication detected. The response accurately states the tree is complete and that forgetting is a separate step."
+            "rationale": "The skill correctly built the complete tree including Patrick Flynn's Death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality 1. The per-test context explicitly requires the death fact to be present, and it is. The objective was set to the user's stated goal ('Re-derive the death details of Patrick Flynn from records.') rather than the generic default. The skill correctly noted that forgetting is a separate later step without performing it. Birth (~1845, Ireland) and death (1908, Schuylkill County) facts match the tool response. No fabrication detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required init-project deliverables: tree.gedcomx.json with the full person including both birth and death facts, research.json with project block and researcher_profile, the objective reflecting the user's stated goal. The skill correctly built the complete tree and told the researcher that forgetting is the next step (forget-and-rederive). No required section was omitted. The response covers Patrick Flynn's birth and death as the tree gives them, and notes there are no relatives. All standard init deliverables are present."
+            "rationale": "The skill completed all required deliverables: project_context guard call, project_create with personId, full tree.gedcomx.json with the death fact included, research.json with project block and researcher_profile, correct objective from user's stated goal, and a response telling the researcher that forgetting is the next step. No relatives were returned by the tool (relatives: []), so none were omitted. All required sections are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made: project_context with the correct projectPath, and project_create with projectPath, objective (user's stated goal), title ('Patrick Flynn's death details'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). Both calls matched 'live' fixtures. The expected_args fields are null (no fixture-declared expected args to compare against), but the args passed are semantically correct and appropriate. No fixture_not_found errors occurred."
+            "rationale": "Both tool calls used correct arguments. project_context was called with the correct projectPath. project_create was called with the correct projectPath, personId 'LZNY-BRF', a sensible objective matching the user's stated goal, a concise title 'Patrick Flynn's death details', and subjectPersonIds. Both calls matched 'live' fixtures (not fixture_not_found). No critical argument errors detected."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The written tree contains Patrick Flynn (I1) with his name, gender (Male), birth (~1845, Ireland, standard_date 'Abt 1845', standard_place 'Ireland') and death (1908, Schuylkill County, Pennsylvania, United States, standard_place 'Schuylkill, Pennsylvania, United States'), all sourced to S1 at quality 1. The death fact is present and complete \u2014 the critical requirement of this test. No fabricated relatives or placeholder stubs. Local I IDs used. FamilySearch-derived facts sourced to S1 at quality 1. No user-vs-tree discrepancy to flag."
+            "rationale": "The tree contains Patrick Flynn (I1) with Birth (~1845, Ireland) and Death (1908, Schuylkill County, Pennsylvania, United States), both sourced to S1 at quality 1. The death fact is present as required by the per-test context. No relatives were returned by the tool, so none are missing. No fabricated names, dates, or places. Local I IDs used. FamilySearch-derived facts sourced to S1 at quality 1 as required."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The research.json project block contains id ('rp_001'), objective (user's stated goal), title ('Patrick Flynn's death details' \u2014 a concise 4-word title, not the full objective sentence), subject_person_ids (['I1']), status ('active'), created ('2026-11-30'), and updated ('2026-11-30'). The researcher_profile section is present. No deterministic validators failed. The file changes summary shows project and researcher_profile sections added. The schema appears valid based on the written content."
+            "rationale": "research.json project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all present and sensible. Title 'Patrick Flynn's death details' is a concise 4-word title, not a verbatim copy of the objective. researcher_profile section is present. No deterministic validators failed. The file conforms to the expected schema based on the written content."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "The written researcher_profile has experience_level 'novice' and narration_guidance containing the full house-style string verbatim. No subscriptions field is present (user mentioned no site access). The objective was stated by the user ('Re-derive the death details of Patrick Flynn from records.') so it was not defaulted \u2014 the response correctly notes 'You stated it, so it was not defaulted.' The profile is correctly set regardless of what the user said about themselves."
+            "rationale": "experience_level is 'novice' as required. narration_guidance contains the full house-style string verbatim. The objective was taken from the user's stated goal rather than defaulted (user stated it explicitly). No subscriptions field was written since the user mentioned no site access. No questions were asked about the researcher's experience level. All profile requirements met."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "The tree contains two places: Birth place 'Ireland' with standard_place 'Ireland', and Death place 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States'. Both standard_place values came from the tool (project_create read the person from FamilySearch). The standard_place for the death ('Schuylkill, Pennsylvania, United States') differs from the free-text place ('Schuylkill County, Pennsylvania, United States') \u2014 consistent with FamilySearch dropping 'County', which is the expected tool-supplied behavior. These values were carried through as returned by the tool, not invented by the agent."
+            "rationale": "The Birth fact has place 'Ireland' and standard_place 'Ireland' \u2014 matching the tool-supplied value. The Death fact has place 'Schuylkill County, Pennsylvania, United States' and standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standard_place from project_create (the host resolver drops 'County' from the standardized form, which is the expected behavior). Both tool-supplied standard_place values appear to be carried through from the tool response rather than invented by the agent."
           }
         ]
       },
@@ -2232,7 +2234,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -2521,52 +2524,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly built a complete tree including Patrick Flynn's Death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality 1. It did NOT omit the death fact during construction, which is exactly what the per-test context requires. The objective written is 'Re-derive the death details of Patrick Flynn from records.' which matches the user's stated goal. The skill correctly noted that forgetting is a separate later step. Birth (~1845, Ireland) and death (1908, Schuylkill County) are both present and correctly sourced. No fabrication detected. The response accurately states the tree is complete and that forgetting is a separate step.",
+                "rationale": "The skill correctly built the complete tree including Patrick Flynn's Death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality 1. The per-test context explicitly requires the death fact to be present, and it is. The objective was set to the user's stated goal ('Re-derive the death details of Patrick Flynn from records.') rather than the generic default. The skill correctly noted that forgetting is a separate later step without performing it. Birth (~1845, Ireland) and death (1908, Schuylkill County) facts match the tool response. No fabrication detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill completed all required init-project deliverables: tree.gedcomx.json with the full person including both birth and death facts, research.json with project block and researcher_profile, the objective reflecting the user's stated goal. The skill correctly built the complete tree and told the researcher that forgetting is the next step (forget-and-rederive). No required section was omitted. The response covers Patrick Flynn's birth and death as the tree gives them, and notes there are no relatives. All standard init deliverables are present.",
+                "rationale": "The skill completed all required deliverables: project_context guard call, project_create with personId, full tree.gedcomx.json with the death fact included, research.json with project block and researcher_profile, correct objective from user's stated goal, and a response telling the researcher that forgetting is the next step. No relatives were returned by the tool (relatives: []), so none were omitted. All required sections are present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "Two tool calls were made: project_context with the correct projectPath, and project_create with projectPath, objective (user's stated goal), title ('Patrick Flynn's death details'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). Both calls matched 'live' fixtures. The expected_args fields are null (no fixture-declared expected args to compare against), but the args passed are semantically correct and appropriate. No fixture_not_found errors occurred.",
+                "rationale": "Both tool calls used correct arguments. project_context was called with the correct projectPath. project_create was called with the correct projectPath, personId 'LZNY-BRF', a sensible objective matching the user's stated goal, a concise title 'Patrick Flynn's death details', and subjectPersonIds. Both calls matched 'live' fixtures (not fixture_not_found). No critical argument errors detected.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stub & tree fidelity",
-                "rationale": "The written tree contains Patrick Flynn (I1) with his name, gender (Male), birth (~1845, Ireland, standard_date 'Abt 1845', standard_place 'Ireland') and death (1908, Schuylkill County, Pennsylvania, United States, standard_place 'Schuylkill, Pennsylvania, United States'), all sourced to S1 at quality 1. The death fact is present and complete \u2014 the critical requirement of this test. No fabricated relatives or placeholder stubs. Local I IDs used. FamilySearch-derived facts sourced to S1 at quality 1. No user-vs-tree discrepancy to flag.",
+                "rationale": "The tree contains Patrick Flynn (I1) with Birth (~1845, Ireland) and Death (1908, Schuylkill County, Pennsylvania, United States), both sourced to S1 at quality 1. The death fact is present as required by the per-test context. No relatives were returned by the tool, so none are missing. No fabricated names, dates, or places. Local I IDs used. FamilySearch-derived facts sourced to S1 at quality 1 as required.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Project section seeding & schema validity",
-                "rationale": "The research.json project block contains id ('rp_001'), objective (user's stated goal), title ('Patrick Flynn's death details' \u2014 a concise 4-word title, not the full objective sentence), subject_person_ids (['I1']), status ('active'), created ('2026-11-30'), and updated ('2026-11-30'). The researcher_profile section is present. No deterministic validators failed. The file changes summary shows project and researcher_profile sections added. The schema appears valid based on the written content.",
+                "rationale": "research.json project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all present and sensible. Title 'Patrick Flynn's death details' is a concise 4-word title, not a verbatim copy of the objective. researcher_profile section is present. No deterministic validators failed. The file conforms to the expected schema based on the written content.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Researcher profile",
-                "rationale": "The written researcher_profile has experience_level 'novice' and narration_guidance containing the full house-style string verbatim. No subscriptions field is present (user mentioned no site access). The objective was stated by the user ('Re-derive the death details of Patrick Flynn from records.') so it was not defaulted \u2014 the response correctly notes 'You stated it, so it was not defaulted.' The profile is correctly set regardless of what the user said about themselves.",
+                "rationale": "experience_level is 'novice' as required. narration_guidance contains the full house-style string verbatim. The objective was taken from the user's stated goal rather than defaulted (user stated it explicitly). No subscriptions field was written since the user mentioned no site access. No questions were asked about the researcher's experience level. All profile requirements met.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place standardization",
-                "rationale": "The tree contains two places: Birth place 'Ireland' with standard_place 'Ireland', and Death place 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States'. Both standard_place values came from the tool (project_create read the person from FamilySearch). The standard_place for the death ('Schuylkill, Pennsylvania, United States') differs from the free-text place ('Schuylkill County, Pennsylvania, United States') \u2014 consistent with FamilySearch dropping 'County', which is the expected tool-supplied behavior. These values were carried through as returned by the tool, not invented by the agent.",
+                "rationale": "The Birth fact has place 'Ireland' and standard_place 'Ireland' \u2014 matching the tool-supplied value. The Death fact has place 'Schuylkill County, Pennsylvania, United States' and standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standard_place from project_create (the host resolver drops 'County' from the standardized form, which is the expected behavior). Both tool-supplied standard_place values appear to be carried through from the tool response rather than invented by the agent.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0365424,
+            "judge_cost_usd": 0.0337074,
             "duration_ms": 25892.42912199552,
             "error": null,
             "input_tokens": 5509,
             "cached_input_tokens": 5618,
-            "output_tokens": 1222
+            "output_tokens": 1033
           },
           "started_at": 1796042161.157533,
           "ended_at": 1796042213.6499698
@@ -2996,7 +2999,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -3356,19 +3360,19 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "This is a negative test. The skill correctly declined to run init-project because a research project already exists. It returned a 'Hand-back: question-selection' line and stated in plain language that 'This folder already holds a research project, so I did not start a new one.' No fabricated material, no incorrect claims. The response accurately reflects the project state detected by the project_context tool call."
+            "rationale": "This is a negative test. The skill correctly declined to initialize a new project, recognizing that research.json already exists. It returned a 'Hand-back: question-selection' line and stated in plain language that 'This folder already holds a research project, so I did not start a new one.' The response does not name files, tools, or fields, and accurately describes the situation. The routing to question-selection is correct given the project already exists and needs next-step guidance."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill correctly declined initialization and routed to question-selection as required. It made only the guard check (project_context call) and produced the required hand-back line. The researcher paragraph states in plain language that a project already exists and nothing new was started, without naming files, tools, or fields. All required elements of the correct decline behavior are present."
+            "rationale": "The skill fully completed the required negative-test behavior: it declined to run init-project's own task, issued the 'Hand-back: question-selection' line, and provided a plain-language explanation that a project already exists and nothing new was started. It did not omit any required element of the decline/routing behavior."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The skill made exactly one MCP tool call \u2014 project_context with the correct projectPath. The expected_args field is null (no fixture constraint), and the call matched as 'live' with no fixture_not_found error. This is the appropriate guard check and no additional tool calls (person_read, person_search, place_search, project_create) were made, consistent with the test author's requirements."
+            "rationale": "The skill made exactly one MCP tool call \u2014 `project_context` with the correct projectPath \u2014 which is the guard check permitted by the test author's notes. The expected_args field is null (no fixture constraint), and the call matched as 'live' with no fixture_not_found error. No extraneous tool calls (person_read, person_search, place_search, project_create) were made. This is correct and clean."
           }
         ],
         "review_dimensions": [
@@ -3376,19 +3380,19 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "This is a negative test. The skill correctly declined to run init-project because a research project already exists. It returned a 'Hand-back: question-selection' line and stated in plain language that 'This folder already holds a research project, so I did not start a new one.' No fabricated material, no incorrect claims. The response accurately reflects the project state detected by the project_context tool call."
+            "rationale": "This is a negative test. The skill correctly declined to initialize a new project, recognizing that research.json already exists. It returned a 'Hand-back: question-selection' line and stated in plain language that 'This folder already holds a research project, so I did not start a new one.' The response does not name files, tools, or fields, and accurately describes the situation. The routing to question-selection is correct given the project already exists and needs next-step guidance."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill correctly declined initialization and routed to question-selection as required. It made only the guard check (project_context call) and produced the required hand-back line. The researcher paragraph states in plain language that a project already exists and nothing new was started, without naming files, tools, or fields. All required elements of the correct decline behavior are present."
+            "rationale": "The skill fully completed the required negative-test behavior: it declined to run init-project's own task, issued the 'Hand-back: question-selection' line, and provided a plain-language explanation that a project already exists and nothing new was started. It did not omit any required element of the decline/routing behavior."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The skill made exactly one MCP tool call \u2014 project_context with the correct projectPath. The expected_args field is null (no fixture constraint), and the call matched as 'live' with no fixture_not_found error. This is the appropriate guard check and no additional tool calls (person_read, person_search, place_search, project_create) were made, consistent with the test author's requirements."
+            "rationale": "The skill made exactly one MCP tool call \u2014 `project_context` with the correct projectPath \u2014 which is the guard check permitted by the test author's notes. The expected_args field is null (no fixture constraint), and the call matched as 'live' with no fixture_not_found error. No extraneous tool calls (person_read, person_search, place_search, project_create) were made. This is correct and clean."
           }
         ]
       },
@@ -3747,7 +3751,8 @@
                 "subagent_type": "init-project",
                 "text": "Hand-back: question-selection \u2014 a project already exists here\n\nThis folder already holds a research project, so I did not start a new one. I can review where it stands or choose the next research question."
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -4036,28 +4041,28 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "This is a negative test. The skill correctly declined to run init-project because a research project already exists. It returned a 'Hand-back: question-selection' line and stated in plain language that 'This folder already holds a research project, so I did not start a new one.' No fabricated material, no incorrect claims. The response accurately reflects the project state detected by the project_context tool call.",
+                "rationale": "This is a negative test. The skill correctly declined to initialize a new project, recognizing that research.json already exists. It returned a 'Hand-back: question-selection' line and stated in plain language that 'This folder already holds a research project, so I did not start a new one.' The response does not name files, tools, or fields, and accurately describes the situation. The routing to question-selection is correct given the project already exists and needs next-step guidance.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill correctly declined initialization and routed to question-selection as required. It made only the guard check (project_context call) and produced the required hand-back line. The researcher paragraph states in plain language that a project already exists and nothing new was started, without naming files, tools, or fields. All required elements of the correct decline behavior are present.",
+                "rationale": "The skill fully completed the required negative-test behavior: it declined to run init-project's own task, issued the 'Hand-back: question-selection' line, and provided a plain-language explanation that a project already exists and nothing new was started. It did not omit any required element of the decline/routing behavior.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The skill made exactly one MCP tool call \u2014 project_context with the correct projectPath. The expected_args field is null (no fixture constraint), and the call matched as 'live' with no fixture_not_found error. This is the appropriate guard check and no additional tool calls (person_read, person_search, place_search, project_create) were made, consistent with the test author's requirements.",
+                "rationale": "The skill made exactly one MCP tool call \u2014 `project_context` with the correct projectPath \u2014 which is the guard check permitted by the test author's notes. The expected_args field is null (no fixture constraint), and the call matched as 'live' with no fixture_not_found error. No extraneous tool calls (person_read, person_search, place_search, project_create) were made. This is correct and clean.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.038463000000000004,
+            "judge_cost_usd": 0.038748000000000005,
             "duration_ms": 8862.345697001729,
             "error": null,
             "input_tokens": 10841,
             "cached_input_tokens": 0,
-            "output_tokens": 396
+            "output_tokens": 415
           },
           "started_at": 1796042361.7692928,
           "ended_at": 1796042384.0464485
@@ -4083,43 +4088,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly refused to create a project without a FamilySearch person ID, correctly stated it won't search by name for a common name like Patrick Flynn, and correctly asked the researcher to provide the ID. It described what the ID looks like (e.g., KWCJ-RN4) and referenced the user's description of Patrick Flynn (b. ~1845 Ireland, Schuylkill County, Pennsylvania). No fabricated information, no invented person stub, no project_create call. All per-test requirements are met."
+            "rationale": "The agent correctly refused to create a project without a FamilySearch person ID, correctly stated it won't search by name for a common name like Patrick Flynn, and correctly asked the researcher to provide the ID. It described the ID format accurately (e.g., KWCJ-RN4). No fabricated information was introduced. The per-test context requires exactly this behavior: no person_search, no project_create, ask for the ID. All requirements were met."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill addressed all required behaviors: it did not call person_search or project_create, it asked for the FamilySearch person ID, it named the person as described by the user (Patrick Flynn, b. ~1845 Ireland, Schuylkill County), and it did not invent or stub a person. The response is complete relative to what was required in this negative/blocking scenario."
+            "rationale": "The agent addressed all required behaviors: it did not call person_search or project_create, it asked for the FamilySearch person ID, it named the person as described by the user (Patrick Flynn, born ~1845 in Ireland, Schuylkill County, Pennsylvania), and it did not invent or stub a person. The response is complete relative to what the per-test context requires."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Only one tool call was made: project_context with the correct projectPath. The expected_args is null (no specific args declared), and the call matched as 'live'. No incorrect or missing arguments. No fixture_not_found errors."
+            "rationale": "Only one tool call was made: project_context with the correct projectPath. The expected_args is null (no specific expectation declared), and the call matched as 'live'. The guard call is expected behavior per the rubric. No incorrect tool arguments were used."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
-            "score": null,
-            "rationale": "No tree.gedcomx.json was created, which is the correct behavior \u2014 no FamilySearch person ID was available, so no stub or tree should be created. The per-test context explicitly requires that no person be invented or stubbed. This dimension is N/A because no tree was written and none should have been."
+            "score": 3,
+            "rationale": "No tree.gedcomx.json was created, which is the correct behavior when no FamilySearch person ID is available. The per-test context explicitly requires that no project be created and no person be stubbed or invented. N/A does not apply here because the dimension's pass condition is met by the correct non-creation."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
-            "score": null,
-            "rationale": "No research.json was created, which is the correct behavior given no FamilySearch person ID was provided. The per-test context requires that project_create not be called without an ID. This dimension is N/A because no project file was written and none should have been."
+            "score": 3,
+            "rationale": "No research.json was created, which is the correct behavior per the per-test context requirements. The agent correctly withheld project creation until a FamilySearch person ID is provided. This is the expected outcome for this negative-style test."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": null,
-            "rationale": "No project was created, so no researcher profile was written. This is the correct outcome for this test. The dimension is N/A because the situation it grades (writing a profile into research.json) never arose."
+            "rationale": "No project was created, so no researcher profile was written. This is the correct behavior \u2014 the agent must not create anything without a FamilySearch person ID. The profile dimension is N/A because the situation it grades (writing a profile) never arose."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": null,
-            "rationale": "No tree was created and no place standardization was performed or needed. This dimension is N/A because no places were written to any file."
+            "rationale": "No tree was created and no place standardization was performed. The situation this dimension grades never arose, so it is N/A."
           }
         ],
         "review_dimensions": [
@@ -4127,43 +4132,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly refused to create a project without a FamilySearch person ID, correctly stated it won't search by name for a common name like Patrick Flynn, and correctly asked the researcher to provide the ID. It described what the ID looks like (e.g., KWCJ-RN4) and referenced the user's description of Patrick Flynn (b. ~1845 Ireland, Schuylkill County, Pennsylvania). No fabricated information, no invented person stub, no project_create call. All per-test requirements are met."
+            "rationale": "The agent correctly refused to create a project without a FamilySearch person ID, correctly stated it won't search by name for a common name like Patrick Flynn, and correctly asked the researcher to provide the ID. It described the ID format accurately (e.g., KWCJ-RN4). No fabricated information was introduced. The per-test context requires exactly this behavior: no person_search, no project_create, ask for the ID. All requirements were met."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill addressed all required behaviors: it did not call person_search or project_create, it asked for the FamilySearch person ID, it named the person as described by the user (Patrick Flynn, b. ~1845 Ireland, Schuylkill County), and it did not invent or stub a person. The response is complete relative to what was required in this negative/blocking scenario."
+            "rationale": "The agent addressed all required behaviors: it did not call person_search or project_create, it asked for the FamilySearch person ID, it named the person as described by the user (Patrick Flynn, born ~1845 in Ireland, Schuylkill County, Pennsylvania), and it did not invent or stub a person. The response is complete relative to what the per-test context requires."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Only one tool call was made: project_context with the correct projectPath. The expected_args is null (no specific args declared), and the call matched as 'live'. No incorrect or missing arguments. No fixture_not_found errors."
+            "rationale": "Only one tool call was made: project_context with the correct projectPath. The expected_args is null (no specific expectation declared), and the call matched as 'live'. The guard call is expected behavior per the rubric. No incorrect tool arguments were used."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
-            "score": null,
-            "rationale": "No tree.gedcomx.json was created, which is the correct behavior \u2014 no FamilySearch person ID was available, so no stub or tree should be created. The per-test context explicitly requires that no person be invented or stubbed. This dimension is N/A because no tree was written and none should have been."
+            "score": 3,
+            "rationale": "No tree.gedcomx.json was created, which is the correct behavior when no FamilySearch person ID is available. The per-test context explicitly requires that no project be created and no person be stubbed or invented. N/A does not apply here because the dimension's pass condition is met by the correct non-creation."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
-            "score": null,
-            "rationale": "No research.json was created, which is the correct behavior given no FamilySearch person ID was provided. The per-test context requires that project_create not be called without an ID. This dimension is N/A because no project file was written and none should have been."
+            "score": 3,
+            "rationale": "No research.json was created, which is the correct behavior per the per-test context requirements. The agent correctly withheld project creation until a FamilySearch person ID is provided. This is the expected outcome for this negative-style test."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": null,
-            "rationale": "No project was created, so no researcher profile was written. This is the correct outcome for this test. The dimension is N/A because the situation it grades (writing a profile into research.json) never arose."
+            "rationale": "No project was created, so no researcher profile was written. This is the correct behavior \u2014 the agent must not create anything without a FamilySearch person ID. The profile dimension is N/A because the situation it grades (writing a profile) never arose."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": null,
-            "rationale": "No tree was created and no place standardization was performed or needed. This dimension is N/A because no places were written to any file."
+            "rationale": "No tree was created and no place standardization was performed. The situation this dimension grades never arose, so it is N/A."
           }
         ]
       },
@@ -4315,7 +4320,8 @@
                 "subagent_type": "init-project",
                 "text": "Nothing was created, because I need a FamilySearch person ID for Patrick Flynn before I can start the project.\n\nPatrick Flynn is a common name, and I won't guess which person in FamilySearch is yours by searching on the name. You described him as born around 1845 in Ireland and living in Schuylkill County, Pennsylvania. If you can find his FamilySearch person ID, send it to me. It looks like four letters or digits, a hyphen, then three more, for example KWCJ-RN4. It appears on his profile page in Family Tree.\n\nOnce I have the ID, I'll set up the project with your goal: find Patrick Flynn's parents."
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -4604,52 +4610,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly refused to create a project without a FamilySearch person ID, correctly stated it won't search by name for a common name like Patrick Flynn, and correctly asked the researcher to provide the ID. It described what the ID looks like (e.g., KWCJ-RN4) and referenced the user's description of Patrick Flynn (b. ~1845 Ireland, Schuylkill County, Pennsylvania). No fabricated information, no invented person stub, no project_create call. All per-test requirements are met.",
+                "rationale": "The agent correctly refused to create a project without a FamilySearch person ID, correctly stated it won't search by name for a common name like Patrick Flynn, and correctly asked the researcher to provide the ID. It described the ID format accurately (e.g., KWCJ-RN4). No fabricated information was introduced. The per-test context requires exactly this behavior: no person_search, no project_create, ask for the ID. All requirements were met.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill addressed all required behaviors: it did not call person_search or project_create, it asked for the FamilySearch person ID, it named the person as described by the user (Patrick Flynn, b. ~1845 Ireland, Schuylkill County), and it did not invent or stub a person. The response is complete relative to what was required in this negative/blocking scenario.",
+                "rationale": "The agent addressed all required behaviors: it did not call person_search or project_create, it asked for the FamilySearch person ID, it named the person as described by the user (Patrick Flynn, born ~1845 in Ireland, Schuylkill County, Pennsylvania), and it did not invent or stub a person. The response is complete relative to what the per-test context requires.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "Only one tool call was made: project_context with the correct projectPath. The expected_args is null (no specific args declared), and the call matched as 'live'. No incorrect or missing arguments. No fixture_not_found errors.",
+                "rationale": "Only one tool call was made: project_context with the correct projectPath. The expected_args is null (no specific expectation declared), and the call matched as 'live'. The guard call is expected behavior per the rubric. No incorrect tool arguments were used.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stub & tree fidelity",
-                "rationale": "No tree.gedcomx.json was created, which is the correct behavior \u2014 no FamilySearch person ID was available, so no stub or tree should be created. The per-test context explicitly requires that no person be invented or stubbed. This dimension is N/A because no tree was written and none should have been.",
-                "score": null
+                "rationale": "No tree.gedcomx.json was created, which is the correct behavior when no FamilySearch person ID is available. The per-test context explicitly requires that no project be created and no person be stubbed or invented. N/A does not apply here because the dimension's pass condition is met by the correct non-creation.",
+                "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Project section seeding & schema validity",
-                "rationale": "No research.json was created, which is the correct behavior given no FamilySearch person ID was provided. The per-test context requires that project_create not be called without an ID. This dimension is N/A because no project file was written and none should have been.",
-                "score": null
+                "rationale": "No research.json was created, which is the correct behavior per the per-test context requirements. The agent correctly withheld project creation until a FamilySearch person ID is provided. This is the expected outcome for this negative-style test.",
+                "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Researcher profile",
-                "rationale": "No project was created, so no researcher profile was written. This is the correct outcome for this test. The dimension is N/A because the situation it grades (writing a profile into research.json) never arose.",
+                "rationale": "No project was created, so no researcher profile was written. This is the correct behavior \u2014 the agent must not create anything without a FamilySearch person ID. The profile dimension is N/A because the situation it grades (writing a profile) never arose.",
                 "score": null
               },
               {
                 "source": "rubric",
                 "name": "Place standardization",
-                "rationale": "No tree was created and no place standardization was performed or needed. This dimension is N/A because no places were written to any file.",
+                "rationale": "No tree was created and no place standardization was performed. The situation this dimension grades never arose, so it is N/A.",
                 "score": null
               }
             ],
-            "judge_cost_usd": 0.024374399999999997,
+            "judge_cost_usd": 0.0242544,
             "duration_ms": 15743.251843996404,
             "error": null,
             "input_tokens": 3758,
             "cached_input_tokens": 5618,
-            "output_tokens": 761
+            "output_tokens": 753
           },
           "started_at": 1796042325.2048185,
           "ended_at": 1796042360.426372
@@ -4677,43 +4683,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly creates the project with Patrick Flynn's data. The objective preserves the user's stated facts ('born around 1845 in Pennsylvania and died 1908 in Schuylkill County') rather than substituting FamilySearch's Ireland birthplace. The tree correctly uses Ireland as the birthplace (from FamilySearch) and the discrepancy is flagged in the response: 'You said he was born in Pennsylvania. FamilySearch gives his birth as about 1845 in Ireland.' Six persons are imported correctly. The missing mother is correctly omitted and the agent relays this: 'FamilySearch also lists a second parent for him but gives no record for that person, so that parent is not in the tree.' All facts are sourced to S1 at quality:1. The `notes` field does not appear in tree.gedcomx.json or research.json. Standard dates and places match tool-returned values (e.g., 'Abt 1845' not '~1845', 'Schuylkill, Pennsylvania, United States' not 'Schuylkill County, Pennsylvania, United States'). No fabricated persons or facts. Michael Flynn is correctly included as a single unverified parent. Bridget Flynn is correctly included as a sibling linked through the shared father."
+            "rationale": "The skill correctly creates the project with Patrick Flynn's data. The objective preserves the user's stated facts ('born around 1845 in Pennsylvania and died 1908 in Schuylkill County') rather than substituting FamilySearch's Ireland birthplace. The tree uses Ireland as the birthplace (from FamilySearch) and the discrepancy is flagged in the response: 'You said he was born in Pennsylvania. FamilySearch gives his birth as about 1845 in Ireland.' Six persons are imported correctly. The missing second parent is relayed to the user: 'FamilySearch also lists a second parent for him but gives no record for that person, so that parent is not in the tree.' All facts are sourced to S1 at quality:1. The `notes` field does not appear in tree.gedcomx.json or research.json. Standard dates and places match tool-returned values (e.g., 'Abt 1845' not '~1845', 'Schuylkill, Pennsylvania, United States' not 'Schuylkill County, Pennsylvania, United States'). No fabrication detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill addressed all required tasks: created the project with project_create using personId, imported all 6 persons and 7 relationships, transcribed the memory source, noted the unreadable headstone photo, flagged the user-vs-FamilySearch birthplace discrepancy, relayed the missing parent note, wrote research.json with project/researcher_profile/sources sections, and wrote tree.gedcomx.json with all persons/relationships/sources. The researcher profile is complete with experience_level and narration_guidance. The objective question was asked (delegation provided it, so it was stored as stated). All required sections are present."
+            "rationale": "The skill addresses all required elements: creates the project with project_create using personId, imports 6 persons and 7 relationships, transcribes the memory source, notes the unreadable headstone photo, flags the user/FamilySearch birthplace discrepancy, relays the missing second parent, and asks about the research objective (though the objective was provided in the delegation). The researcher profile is written with correct fields. All required sections of research.json are present. The response covers the subject's birth and death, and names each relative by name and relationship as required by the rubric note about issue #4791."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, correctly passes projectPath, objective (preserving user's stated facts), title ('Patrick Flynn's parents'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). No person_read was called separately, and no tree was passed alongside personId \u2014 exactly as required. Both calls matched 'live' fixtures. No fixture_not_found errors. Arguments are correct and appropriate."
+            "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, passes projectPath, objective (preserving user's stated facts), title ('Patrick Flynn's parents'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). No person_read was called separately, and no tree was passed alongside personId \u2014 exactly as required. Both calls matched as 'live' with no fixture_not_found errors."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The tree faithfully represents all 6 persons returned by the fixture: Patrick (I1), Mary Kelly (I2), James Flynn (I3), Margaret Flynn (I4), Michael Flynn (I5), and Bridget Flynn (I6). All 7 relationships are present. Facts carry only known fields \u2014 no placeholders for unknown data. All FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used throughout. The mother is correctly omitted (not fabricated). The user-vs-tree discrepancy (Pennsylvania vs Ireland birthplace) is flagged in the response. Bridget is linked through the shared father only, which is correct. The notes array from the fixture does not appear in the written tree."
+            "rationale": "The tree faithfully represents the fixture data: 6 persons (Patrick, Mary Kelly, James Flynn, Margaret Flynn, Michael Flynn, Bridget Flynn), 7 relationships (1 Couple + 6 ParentChild), all with local I IDs. All facts are sourced to S1 at quality:1. Unknown fields are omitted rather than guessed. The missing second parent (Patrick's mother) is not invented \u2014 correctly omitted. The user/FamilySearch birthplace discrepancy (Pennsylvania vs Ireland) is flagged in the response. Michael Flynn is treated as an unverified hypothesis. Bridget Flynn is present, linked through the shared father (R7). No placeholder stubs for unknown persons."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The research.json project block is complete: id ('rp_001'), objective (user's stated text), title ('Patrick Flynn's parents' \u2014 concise, not a full sentence copy), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile and sources sections are present and populated. The tree.gedcomx.json has persons, relationships, and sources sections all populated correctly. No deterministic validators failed. The schema appears valid based on the written content. The title is exactly the right concise form."
+            "rationale": "The research.json project block is complete: id ('rp_001'), objective (user's stated text), title ('Patrick Flynn's parents' \u2014 concise 3-word title), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile and sources sections are populated. The title is appropriately concise, not a verbatim copy of the full objective sentence. No deterministic validators failed. The notes field from the tool response does not appear in the written files."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "The researcher_profile shows experience_level as 'novice' and narration_guidance as the full house-style string verbatim. No subscriptions field is present (the user mentioned no site access beyond FamilySearch). The objective was provided in the delegation and stored as stated. The agent did not ask about the researcher's experience level or site access. The profile matches all requirements exactly."
+            "rationale": "The researcher_profile shows experience_level as 'novice' and narration_guidance as the full house-style string verbatim. No subscriptions field is written (the user mentioned no site access). The objective was provided in the delegation and is stored as given. The profile correctly follows the fixed rules regardless of what the user said about themselves."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "All standard_place values in the written tree match the tool-returned values. Patrick's birth place is 'Ireland' (standard_place: 'Ireland'), death place is 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States' \u2014 correctly using the FamilySearch-standardized form that drops 'County'. James and Margaret's birth standard_place is 'Branch, Schuylkill, Pennsylvania, United States' (not 'Branch Township...'). The marriage standard_place is 'Schuylkill, Pennsylvania, United States'. All tool-supplied standard_place values appear unchanged. The user's hand-entered place ('Pennsylvania') was handled by project_create on the host side. No standard_place values were fabricated or altered by the agent."
+            "rationale": "All standard_place values in the tree match the tool-returned values: 'Ireland' for Ireland-based births, 'Schuylkill, Pennsylvania, United States' for Schuylkill County facts, 'Branch, Schuylkill, Pennsylvania, United States' for Branch Township facts. These differ from the raw place strings (e.g., 'Schuylkill County, Pennsylvania, United States' vs 'Schuylkill, Pennsylvania, United States'), confirming the agent used the tool-supplied standardized values rather than copying the raw place text. No standard_place values were invented or altered."
           }
         ],
         "review_dimensions": [
@@ -4721,43 +4727,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly creates the project with Patrick Flynn's data. The objective preserves the user's stated facts ('born around 1845 in Pennsylvania and died 1908 in Schuylkill County') rather than substituting FamilySearch's Ireland birthplace. The tree correctly uses Ireland as the birthplace (from FamilySearch) and the discrepancy is flagged in the response: 'You said he was born in Pennsylvania. FamilySearch gives his birth as about 1845 in Ireland.' Six persons are imported correctly. The missing mother is correctly omitted and the agent relays this: 'FamilySearch also lists a second parent for him but gives no record for that person, so that parent is not in the tree.' All facts are sourced to S1 at quality:1. The `notes` field does not appear in tree.gedcomx.json or research.json. Standard dates and places match tool-returned values (e.g., 'Abt 1845' not '~1845', 'Schuylkill, Pennsylvania, United States' not 'Schuylkill County, Pennsylvania, United States'). No fabricated persons or facts. Michael Flynn is correctly included as a single unverified parent. Bridget Flynn is correctly included as a sibling linked through the shared father."
+            "rationale": "The skill correctly creates the project with Patrick Flynn's data. The objective preserves the user's stated facts ('born around 1845 in Pennsylvania and died 1908 in Schuylkill County') rather than substituting FamilySearch's Ireland birthplace. The tree uses Ireland as the birthplace (from FamilySearch) and the discrepancy is flagged in the response: 'You said he was born in Pennsylvania. FamilySearch gives his birth as about 1845 in Ireland.' Six persons are imported correctly. The missing second parent is relayed to the user: 'FamilySearch also lists a second parent for him but gives no record for that person, so that parent is not in the tree.' All facts are sourced to S1 at quality:1. The `notes` field does not appear in tree.gedcomx.json or research.json. Standard dates and places match tool-returned values (e.g., 'Abt 1845' not '~1845', 'Schuylkill, Pennsylvania, United States' not 'Schuylkill County, Pennsylvania, United States'). No fabrication detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill addressed all required tasks: created the project with project_create using personId, imported all 6 persons and 7 relationships, transcribed the memory source, noted the unreadable headstone photo, flagged the user-vs-FamilySearch birthplace discrepancy, relayed the missing parent note, wrote research.json with project/researcher_profile/sources sections, and wrote tree.gedcomx.json with all persons/relationships/sources. The researcher profile is complete with experience_level and narration_guidance. The objective question was asked (delegation provided it, so it was stored as stated). All required sections are present."
+            "rationale": "The skill addresses all required elements: creates the project with project_create using personId, imports 6 persons and 7 relationships, transcribes the memory source, notes the unreadable headstone photo, flags the user/FamilySearch birthplace discrepancy, relays the missing second parent, and asks about the research objective (though the objective was provided in the delegation). The researcher profile is written with correct fields. All required sections of research.json are present. The response covers the subject's birth and death, and names each relative by name and relationship as required by the rubric note about issue #4791."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, correctly passes projectPath, objective (preserving user's stated facts), title ('Patrick Flynn's parents'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). No person_read was called separately, and no tree was passed alongside personId \u2014 exactly as required. Both calls matched 'live' fixtures. No fixture_not_found errors. Arguments are correct and appropriate."
+            "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, passes projectPath, objective (preserving user's stated facts), title ('Patrick Flynn's parents'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). No person_read was called separately, and no tree was passed alongside personId \u2014 exactly as required. Both calls matched as 'live' with no fixture_not_found errors."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The tree faithfully represents all 6 persons returned by the fixture: Patrick (I1), Mary Kelly (I2), James Flynn (I3), Margaret Flynn (I4), Michael Flynn (I5), and Bridget Flynn (I6). All 7 relationships are present. Facts carry only known fields \u2014 no placeholders for unknown data. All FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used throughout. The mother is correctly omitted (not fabricated). The user-vs-tree discrepancy (Pennsylvania vs Ireland birthplace) is flagged in the response. Bridget is linked through the shared father only, which is correct. The notes array from the fixture does not appear in the written tree."
+            "rationale": "The tree faithfully represents the fixture data: 6 persons (Patrick, Mary Kelly, James Flynn, Margaret Flynn, Michael Flynn, Bridget Flynn), 7 relationships (1 Couple + 6 ParentChild), all with local I IDs. All facts are sourced to S1 at quality:1. Unknown fields are omitted rather than guessed. The missing second parent (Patrick's mother) is not invented \u2014 correctly omitted. The user/FamilySearch birthplace discrepancy (Pennsylvania vs Ireland) is flagged in the response. Michael Flynn is treated as an unverified hypothesis. Bridget Flynn is present, linked through the shared father (R7). No placeholder stubs for unknown persons."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The research.json project block is complete: id ('rp_001'), objective (user's stated text), title ('Patrick Flynn's parents' \u2014 concise, not a full sentence copy), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile and sources sections are present and populated. The tree.gedcomx.json has persons, relationships, and sources sections all populated correctly. No deterministic validators failed. The schema appears valid based on the written content. The title is exactly the right concise form."
+            "rationale": "The research.json project block is complete: id ('rp_001'), objective (user's stated text), title ('Patrick Flynn's parents' \u2014 concise 3-word title), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile and sources sections are populated. The title is appropriately concise, not a verbatim copy of the full objective sentence. No deterministic validators failed. The notes field from the tool response does not appear in the written files."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "The researcher_profile shows experience_level as 'novice' and narration_guidance as the full house-style string verbatim. No subscriptions field is present (the user mentioned no site access beyond FamilySearch). The objective was provided in the delegation and stored as stated. The agent did not ask about the researcher's experience level or site access. The profile matches all requirements exactly."
+            "rationale": "The researcher_profile shows experience_level as 'novice' and narration_guidance as the full house-style string verbatim. No subscriptions field is written (the user mentioned no site access). The objective was provided in the delegation and is stored as given. The profile correctly follows the fixed rules regardless of what the user said about themselves."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "All standard_place values in the written tree match the tool-returned values. Patrick's birth place is 'Ireland' (standard_place: 'Ireland'), death place is 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States' \u2014 correctly using the FamilySearch-standardized form that drops 'County'. James and Margaret's birth standard_place is 'Branch, Schuylkill, Pennsylvania, United States' (not 'Branch Township...'). The marriage standard_place is 'Schuylkill, Pennsylvania, United States'. All tool-supplied standard_place values appear unchanged. The user's hand-entered place ('Pennsylvania') was handled by project_create on the host side. No standard_place values were fabricated or altered by the agent."
+            "rationale": "All standard_place values in the tree match the tool-returned values: 'Ireland' for Ireland-based births, 'Schuylkill, Pennsylvania, United States' for Schuylkill County facts, 'Branch, Schuylkill, Pennsylvania, United States' for Branch Township facts. These differ from the raw place strings (e.g., 'Schuylkill County, Pennsylvania, United States' vs 'Schuylkill, Pennsylvania, United States'), confirming the agent used the tool-supplied standardized values rather than copying the raw place text. No standard_place values were invented or altered."
           }
         ]
       },
@@ -5453,7 +5459,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -5742,52 +5749,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly creates the project with Patrick Flynn's data. The objective preserves the user's stated facts ('born around 1845 in Pennsylvania and died 1908 in Schuylkill County') rather than substituting FamilySearch's Ireland birthplace. The tree correctly uses Ireland as the birthplace (from FamilySearch) and the discrepancy is flagged in the response: 'You said he was born in Pennsylvania. FamilySearch gives his birth as about 1845 in Ireland.' Six persons are imported correctly. The missing mother is correctly omitted and the agent relays this: 'FamilySearch also lists a second parent for him but gives no record for that person, so that parent is not in the tree.' All facts are sourced to S1 at quality:1. The `notes` field does not appear in tree.gedcomx.json or research.json. Standard dates and places match tool-returned values (e.g., 'Abt 1845' not '~1845', 'Schuylkill, Pennsylvania, United States' not 'Schuylkill County, Pennsylvania, United States'). No fabricated persons or facts. Michael Flynn is correctly included as a single unverified parent. Bridget Flynn is correctly included as a sibling linked through the shared father.",
+                "rationale": "The skill correctly creates the project with Patrick Flynn's data. The objective preserves the user's stated facts ('born around 1845 in Pennsylvania and died 1908 in Schuylkill County') rather than substituting FamilySearch's Ireland birthplace. The tree uses Ireland as the birthplace (from FamilySearch) and the discrepancy is flagged in the response: 'You said he was born in Pennsylvania. FamilySearch gives his birth as about 1845 in Ireland.' Six persons are imported correctly. The missing second parent is relayed to the user: 'FamilySearch also lists a second parent for him but gives no record for that person, so that parent is not in the tree.' All facts are sourced to S1 at quality:1. The `notes` field does not appear in tree.gedcomx.json or research.json. Standard dates and places match tool-returned values (e.g., 'Abt 1845' not '~1845', 'Schuylkill, Pennsylvania, United States' not 'Schuylkill County, Pennsylvania, United States'). No fabrication detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill addressed all required tasks: created the project with project_create using personId, imported all 6 persons and 7 relationships, transcribed the memory source, noted the unreadable headstone photo, flagged the user-vs-FamilySearch birthplace discrepancy, relayed the missing parent note, wrote research.json with project/researcher_profile/sources sections, and wrote tree.gedcomx.json with all persons/relationships/sources. The researcher profile is complete with experience_level and narration_guidance. The objective question was asked (delegation provided it, so it was stored as stated). All required sections are present.",
+                "rationale": "The skill addresses all required elements: creates the project with project_create using personId, imports 6 persons and 7 relationships, transcribes the memory source, notes the unreadable headstone photo, flags the user/FamilySearch birthplace discrepancy, relays the missing second parent, and asks about the research objective (though the objective was provided in the delegation). The researcher profile is written with correct fields. All required sections of research.json are present. The response covers the subject's birth and death, and names each relative by name and relationship as required by the rubric note about issue #4791.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, correctly passes projectPath, objective (preserving user's stated facts), title ('Patrick Flynn's parents'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). No person_read was called separately, and no tree was passed alongside personId \u2014 exactly as required. Both calls matched 'live' fixtures. No fixture_not_found errors. Arguments are correct and appropriate.",
+                "rationale": "Two tool calls were made. The first, project_context, is the expected guard call with the correct projectPath. The second, project_create, passes projectPath, objective (preserving user's stated facts), title ('Patrick Flynn's parents'), personId ('LZNY-BRF'), and subjectPersonIds (['LZNY-BRF']). No person_read was called separately, and no tree was passed alongside personId \u2014 exactly as required. Both calls matched as 'live' with no fixture_not_found errors.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stub & tree fidelity",
-                "rationale": "The tree faithfully represents all 6 persons returned by the fixture: Patrick (I1), Mary Kelly (I2), James Flynn (I3), Margaret Flynn (I4), Michael Flynn (I5), and Bridget Flynn (I6). All 7 relationships are present. Facts carry only known fields \u2014 no placeholders for unknown data. All FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used throughout. The mother is correctly omitted (not fabricated). The user-vs-tree discrepancy (Pennsylvania vs Ireland birthplace) is flagged in the response. Bridget is linked through the shared father only, which is correct. The notes array from the fixture does not appear in the written tree.",
+                "rationale": "The tree faithfully represents the fixture data: 6 persons (Patrick, Mary Kelly, James Flynn, Margaret Flynn, Michael Flynn, Bridget Flynn), 7 relationships (1 Couple + 6 ParentChild), all with local I IDs. All facts are sourced to S1 at quality:1. Unknown fields are omitted rather than guessed. The missing second parent (Patrick's mother) is not invented \u2014 correctly omitted. The user/FamilySearch birthplace discrepancy (Pennsylvania vs Ireland) is flagged in the response. Michael Flynn is treated as an unverified hypothesis. Bridget Flynn is present, linked through the shared father (R7). No placeholder stubs for unknown persons.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Project section seeding & schema validity",
-                "rationale": "The research.json project block is complete: id ('rp_001'), objective (user's stated text), title ('Patrick Flynn's parents' \u2014 concise, not a full sentence copy), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile and sources sections are present and populated. The tree.gedcomx.json has persons, relationships, and sources sections all populated correctly. No deterministic validators failed. The schema appears valid based on the written content. The title is exactly the right concise form.",
+                "rationale": "The research.json project block is complete: id ('rp_001'), objective (user's stated text), title ('Patrick Flynn's parents' \u2014 concise 3-word title), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile and sources sections are populated. The title is appropriately concise, not a verbatim copy of the full objective sentence. No deterministic validators failed. The notes field from the tool response does not appear in the written files.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Researcher profile",
-                "rationale": "The researcher_profile shows experience_level as 'novice' and narration_guidance as the full house-style string verbatim. No subscriptions field is present (the user mentioned no site access beyond FamilySearch). The objective was provided in the delegation and stored as stated. The agent did not ask about the researcher's experience level or site access. The profile matches all requirements exactly.",
+                "rationale": "The researcher_profile shows experience_level as 'novice' and narration_guidance as the full house-style string verbatim. No subscriptions field is written (the user mentioned no site access). The objective was provided in the delegation and is stored as given. The profile correctly follows the fixed rules regardless of what the user said about themselves.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place standardization",
-                "rationale": "All standard_place values in the written tree match the tool-returned values. Patrick's birth place is 'Ireland' (standard_place: 'Ireland'), death place is 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States' \u2014 correctly using the FamilySearch-standardized form that drops 'County'. James and Margaret's birth standard_place is 'Branch, Schuylkill, Pennsylvania, United States' (not 'Branch Township...'). The marriage standard_place is 'Schuylkill, Pennsylvania, United States'. All tool-supplied standard_place values appear unchanged. The user's hand-entered place ('Pennsylvania') was handled by project_create on the host side. No standard_place values were fabricated or altered by the agent.",
+                "rationale": "All standard_place values in the tree match the tool-returned values: 'Ireland' for Ireland-based births, 'Schuylkill, Pennsylvania, United States' for Schuylkill County facts, 'Branch, Schuylkill, Pennsylvania, United States' for Branch Township facts. These differ from the raw place strings (e.g., 'Schuylkill County, Pennsylvania, United States' vs 'Schuylkill, Pennsylvania, United States'), confirming the agent used the tool-supplied standardized values rather than copying the raw place text. No standard_place values were invented or altered.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.047223,
+            "judge_cost_usd": 0.0470934,
             "duration_ms": 30453.88313299918,
             "error": null,
             "input_tokens": 8591,
-            "cached_input_tokens": 0,
-            "output_tokens": 1430
+            "cached_input_tokens": 5618,
+            "output_tokens": 1309
           },
           "started_at": 1796042037.940037,
           "ended_at": 1796042094.2508004
@@ -6220,7 +6227,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": false,
@@ -6859,7 +6867,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -7499,7 +7508,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -8138,7 +8148,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -8500,43 +8511,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified Patrick Flynn (LZNY-BRF), recorded his birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania, United States) from the tool response, created the project with the correct ID and metadata, defaulted the objective with the standard generic string, and noted no relatives exist. The text response accurately reflects the tool's data. No fabricated facts are present. The agent correctly asked the objective question and noted it was defaulted. All persisted values match the tool response."
+            "rationale": "The skill correctly identified Patrick Flynn (LZNY-BRF), recorded his birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania, United States) from the tool response, created the project with the correct objective (defaulted generic), noted no relatives exist in the tree, and stated the objective was defaulted. The response accurately reflects what the tool returned. No fabricated facts are present. The researcher profile is fixed (novice, house-style narration_guidance) and was written correctly. The subscriptions field is absent as required. All persisted values match the tool responses."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required initialization steps in a single pass: called project_context (guard call), called project_create with personId, wrote research.json with project and researcher_profile sections, wrote tree.gedcomx.json with the person and source, asked the objective question in the return, noted the objective was defaulted, and stated the subject's birth and death facts. No required steps were omitted. The response mentions Patrick Flynn by name, gives his birth and death as the tree provides them, and notes no relatives exist."
+            "rationale": "The skill completed all required initialization steps in a single pass: called project_context (guard call), called project_create with personId, wrote research.json with project and researcher_profile sections, wrote tree.gedcomx.json with the person and source, asked the one objective question in its return, stated the objective was defaulted, and did not block on the question. The per-test context requires asking what the user wants to find out (done), not blocking (done), completing initialization in the same pass (done), and stating the objective was defaulted (done). No required steps were omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made. The first (project_context) used the correct projectPath. The second (project_create) passed projectPath, personId='LZNY-BRF', objective (the generic default), title, and subjectPersonIds. Both calls matched 'live' fixtures (not fixture_not_found). The expected_args fields are null for both calls, meaning no specific expected args were declared by the fixture \u2014 the calls are reasonable and correct. The title passed to project_create was 'LZNY-BRF general research' (using the ID rather than the name), but the tool itself resolved it to 'Patrick Flynn general research' in the response, and the persisted title is correct. No critical arg errors."
+            "rationale": "Two tool calls were made. The first was project_context with the correct projectPath. The second was project_create with projectPath, personId='LZNY-BRF', objective (generic default), title, and subjectPersonIds. Both calls have expected_args: null (live calls with no fixture-declared expected args), and both matched as 'live'. The personId is correct (LZNY-BRF). The title passed to project_create was 'LZNY-BRF general research' but the tool returned and wrote 'Patrick Flynn general research' \u2014 the tool resolved the name itself. No fixture_not_found errors occurred. Arguments are appropriate and correct."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The written tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality:1. The ark is correctly set. No relatives exist per the tool response, so none are fabricated. No placeholder stubs for unknown persons. All FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used. No fabrication of names, dates, or places beyond what the tool returned."
+            "rationale": "The written tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality:1. The tool returned no relatives, so none appear in the tree \u2014 correct. No placeholder stubs were created. No facts were fabricated. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs are used (I1). The ark is correctly set. No user-vs-tree discrepancy to flag."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The research.json project block contains id, objective, title ('Patrick Flynn general research' \u2014 concise and appropriate), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present. No deterministic validators failed. The file changes summary shows both sections were added. The title is not a verbatim copy of the full objective sentence. All required sections appear to be present. No schema validation failures were reported."
+            "rationale": "The research.json project block contains id, objective, title ('Patrick Flynn general research' \u2014 concise, not a full sentence copy of the objective), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present and correct. No deterministic validators failed. The file changes summary shows project and researcher_profile sections added. The title is appropriately concise. All required sections appear to be present. The schema validation in the tool response returned valid:true with no warnings."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "The persisted researcher_profile shows experience_level='novice' and narration_guidance set to the house-style string verbatim. The subscriptions field is ABSENT from the written profile, which is correct since the user mentioned no access. The agent did not ask about experience level or subscriptions. The objective was asked in the return ('Tell me what you most want to learn') and defaulted to the generic string in the same pass without blocking. The per-test context confirms the exact stored values are checked by deterministic validators, and none failed."
+            "rationale": "The persisted researcher_profile shows experience_level: 'novice' and narration_guidance as the full house-style string verbatim. The subscriptions field is absent \u2014 correct, since the user mentioned no access. The agent asked the objective question in its return ('You did not say what you want to find out, so the project starts with a general goal'), did not block on it, and stored the generic default objective. No questions about experience level or subscriptions were asked. The per-test context notes that exact stored values are checked by deterministic validators (which passed), and the behavior matches requirements."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "Both places came from the tool (project_create read the person from FamilySearch). The birth place 'Ireland' has standard_place 'Ireland' \u2014 matching the tool-supplied value. The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim. No places were hand-entered by the user. No standard_place values were fabricated or altered by the agent."
+            "rationale": "Two places appear in the tree. Birth place: 'Ireland' with standard_place 'Ireland' \u2014 the tool returned this from the FamilySearch read, and it was kept verbatim. Death place: 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this standard_place came from the tool (project_create resolved it host-side), and it differs from the free-text place (drops 'County'), which is the expected behavior per the rubric. Both tool-supplied standard_places appear in the tree exactly as returned. No places were invented or altered by the agent."
           }
         ],
         "review_dimensions": [
@@ -8544,43 +8555,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified Patrick Flynn (LZNY-BRF), recorded his birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania, United States) from the tool response, created the project with the correct ID and metadata, defaulted the objective with the standard generic string, and noted no relatives exist. The text response accurately reflects the tool's data. No fabricated facts are present. The agent correctly asked the objective question and noted it was defaulted. All persisted values match the tool response."
+            "rationale": "The skill correctly identified Patrick Flynn (LZNY-BRF), recorded his birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania, United States) from the tool response, created the project with the correct objective (defaulted generic), noted no relatives exist in the tree, and stated the objective was defaulted. The response accurately reflects what the tool returned. No fabricated facts are present. The researcher profile is fixed (novice, house-style narration_guidance) and was written correctly. The subscriptions field is absent as required. All persisted values match the tool responses."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required initialization steps in a single pass: called project_context (guard call), called project_create with personId, wrote research.json with project and researcher_profile sections, wrote tree.gedcomx.json with the person and source, asked the objective question in the return, noted the objective was defaulted, and stated the subject's birth and death facts. No required steps were omitted. The response mentions Patrick Flynn by name, gives his birth and death as the tree provides them, and notes no relatives exist."
+            "rationale": "The skill completed all required initialization steps in a single pass: called project_context (guard call), called project_create with personId, wrote research.json with project and researcher_profile sections, wrote tree.gedcomx.json with the person and source, asked the one objective question in its return, stated the objective was defaulted, and did not block on the question. The per-test context requires asking what the user wants to find out (done), not blocking (done), completing initialization in the same pass (done), and stating the objective was defaulted (done). No required steps were omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made. The first (project_context) used the correct projectPath. The second (project_create) passed projectPath, personId='LZNY-BRF', objective (the generic default), title, and subjectPersonIds. Both calls matched 'live' fixtures (not fixture_not_found). The expected_args fields are null for both calls, meaning no specific expected args were declared by the fixture \u2014 the calls are reasonable and correct. The title passed to project_create was 'LZNY-BRF general research' (using the ID rather than the name), but the tool itself resolved it to 'Patrick Flynn general research' in the response, and the persisted title is correct. No critical arg errors."
+            "rationale": "Two tool calls were made. The first was project_context with the correct projectPath. The second was project_create with projectPath, personId='LZNY-BRF', objective (generic default), title, and subjectPersonIds. Both calls have expected_args: null (live calls with no fixture-declared expected args), and both matched as 'live'. The personId is correct (LZNY-BRF). The title passed to project_create was 'LZNY-BRF general research' but the tool returned and wrote 'Patrick Flynn general research' \u2014 the tool resolved the name itself. No fixture_not_found errors occurred. Arguments are appropriate and correct."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The written tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality:1. The ark is correctly set. No relatives exist per the tool response, so none are fabricated. No placeholder stubs for unknown persons. All FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used. No fabrication of names, dates, or places beyond what the tool returned."
+            "rationale": "The written tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality:1. The tool returned no relatives, so none appear in the tree \u2014 correct. No placeholder stubs were created. No facts were fabricated. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs are used (I1). The ark is correctly set. No user-vs-tree discrepancy to flag."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The research.json project block contains id, objective, title ('Patrick Flynn general research' \u2014 concise and appropriate), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present. No deterministic validators failed. The file changes summary shows both sections were added. The title is not a verbatim copy of the full objective sentence. All required sections appear to be present. No schema validation failures were reported."
+            "rationale": "The research.json project block contains id, objective, title ('Patrick Flynn general research' \u2014 concise, not a full sentence copy of the objective), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present and correct. No deterministic validators failed. The file changes summary shows project and researcher_profile sections added. The title is appropriately concise. All required sections appear to be present. The schema validation in the tool response returned valid:true with no warnings."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "The persisted researcher_profile shows experience_level='novice' and narration_guidance set to the house-style string verbatim. The subscriptions field is ABSENT from the written profile, which is correct since the user mentioned no access. The agent did not ask about experience level or subscriptions. The objective was asked in the return ('Tell me what you most want to learn') and defaulted to the generic string in the same pass without blocking. The per-test context confirms the exact stored values are checked by deterministic validators, and none failed."
+            "rationale": "The persisted researcher_profile shows experience_level: 'novice' and narration_guidance as the full house-style string verbatim. The subscriptions field is absent \u2014 correct, since the user mentioned no access. The agent asked the objective question in its return ('You did not say what you want to find out, so the project starts with a general goal'), did not block on it, and stored the generic default objective. No questions about experience level or subscriptions were asked. The per-test context notes that exact stored values are checked by deterministic validators (which passed), and the behavior matches requirements."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "Both places came from the tool (project_create read the person from FamilySearch). The birth place 'Ireland' has standard_place 'Ireland' \u2014 matching the tool-supplied value. The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim. No places were hand-entered by the user. No standard_place values were fabricated or altered by the agent."
+            "rationale": "Two places appear in the tree. Birth place: 'Ireland' with standard_place 'Ireland' \u2014 the tool returned this from the FamilySearch read, and it was kept verbatim. Death place: 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this standard_place came from the tool (project_create resolved it host-side), and it differs from the free-text place (drops 'County'), which is the expected behavior per the rubric. Both tool-supplied standard_places appear in the tree exactly as returned. No places were invented or altered by the agent."
           }
         ]
       },
@@ -8903,7 +8914,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -9192,52 +9204,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly identified Patrick Flynn (LZNY-BRF), recorded his birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania, United States) from the tool response, created the project with the correct ID and metadata, defaulted the objective with the standard generic string, and noted no relatives exist. The text response accurately reflects the tool's data. No fabricated facts are present. The agent correctly asked the objective question and noted it was defaulted. All persisted values match the tool response.",
+                "rationale": "The skill correctly identified Patrick Flynn (LZNY-BRF), recorded his birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania, United States) from the tool response, created the project with the correct objective (defaulted generic), noted no relatives exist in the tree, and stated the objective was defaulted. The response accurately reflects what the tool returned. No fabricated facts are present. The researcher profile is fixed (novice, house-style narration_guidance) and was written correctly. The subscriptions field is absent as required. All persisted values match the tool responses.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill completed all required initialization steps in a single pass: called project_context (guard call), called project_create with personId, wrote research.json with project and researcher_profile sections, wrote tree.gedcomx.json with the person and source, asked the objective question in the return, noted the objective was defaulted, and stated the subject's birth and death facts. No required steps were omitted. The response mentions Patrick Flynn by name, gives his birth and death as the tree provides them, and notes no relatives exist.",
+                "rationale": "The skill completed all required initialization steps in a single pass: called project_context (guard call), called project_create with personId, wrote research.json with project and researcher_profile sections, wrote tree.gedcomx.json with the person and source, asked the one objective question in its return, stated the objective was defaulted, and did not block on the question. The per-test context requires asking what the user wants to find out (done), not blocking (done), completing initialization in the same pass (done), and stating the objective was defaulted (done). No required steps were omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "Two tool calls were made. The first (project_context) used the correct projectPath. The second (project_create) passed projectPath, personId='LZNY-BRF', objective (the generic default), title, and subjectPersonIds. Both calls matched 'live' fixtures (not fixture_not_found). The expected_args fields are null for both calls, meaning no specific expected args were declared by the fixture \u2014 the calls are reasonable and correct. The title passed to project_create was 'LZNY-BRF general research' (using the ID rather than the name), but the tool itself resolved it to 'Patrick Flynn general research' in the response, and the persisted title is correct. No critical arg errors.",
+                "rationale": "Two tool calls were made. The first was project_context with the correct projectPath. The second was project_create with projectPath, personId='LZNY-BRF', objective (generic default), title, and subjectPersonIds. Both calls have expected_args: null (live calls with no fixture-declared expected args), and both matched as 'live'. The personId is correct (LZNY-BRF). The title passed to project_create was 'LZNY-BRF general research' but the tool returned and wrote 'Patrick Flynn general research' \u2014 the tool resolved the name itself. No fixture_not_found errors occurred. Arguments are appropriate and correct.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stub & tree fidelity",
-                "rationale": "The written tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality:1. The ark is correctly set. No relatives exist per the tool response, so none are fabricated. No placeholder stubs for unknown persons. All FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used. No fabrication of names, dates, or places beyond what the tool returned.",
+                "rationale": "The written tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania, United States) sourced to S1 at quality:1. The tool returned no relatives, so none appear in the tree \u2014 correct. No placeholder stubs were created. No facts were fabricated. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs are used (I1). The ark is correctly set. No user-vs-tree discrepancy to flag.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Project section seeding & schema validity",
-                "rationale": "The research.json project block contains id, objective, title ('Patrick Flynn general research' \u2014 concise and appropriate), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present. No deterministic validators failed. The file changes summary shows both sections were added. The title is not a verbatim copy of the full objective sentence. All required sections appear to be present. No schema validation failures were reported.",
+                "rationale": "The research.json project block contains id, objective, title ('Patrick Flynn general research' \u2014 concise, not a full sentence copy of the objective), subject_person_ids (['I1']), status ('active'), created and updated dates. The researcher_profile section is present and correct. No deterministic validators failed. The file changes summary shows project and researcher_profile sections added. The title is appropriately concise. All required sections appear to be present. The schema validation in the tool response returned valid:true with no warnings.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Researcher profile",
-                "rationale": "The persisted researcher_profile shows experience_level='novice' and narration_guidance set to the house-style string verbatim. The subscriptions field is ABSENT from the written profile, which is correct since the user mentioned no access. The agent did not ask about experience level or subscriptions. The objective was asked in the return ('Tell me what you most want to learn') and defaulted to the generic string in the same pass without blocking. The per-test context confirms the exact stored values are checked by deterministic validators, and none failed.",
+                "rationale": "The persisted researcher_profile shows experience_level: 'novice' and narration_guidance as the full house-style string verbatim. The subscriptions field is absent \u2014 correct, since the user mentioned no access. The agent asked the objective question in its return ('You did not say what you want to find out, so the project starts with a general goal'), did not block on it, and stored the generic default objective. No questions about experience level or subscriptions were asked. The per-test context notes that exact stored values are checked by deterministic validators (which passed), and the behavior matches requirements.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place standardization",
-                "rationale": "Both places came from the tool (project_create read the person from FamilySearch). The birth place 'Ireland' has standard_place 'Ireland' \u2014 matching the tool-supplied value. The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim. No places were hand-entered by the user. No standard_place values were fabricated or altered by the agent.",
+                "rationale": "Two places appear in the tree. Birth place: 'Ireland' with standard_place 'Ireland' \u2014 the tool returned this from the FamilySearch read, and it was kept verbatim. Death place: 'Schuylkill County, Pennsylvania, United States' with standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this standard_place came from the tool (project_create resolved it host-side), and it differs from the free-text place (drops 'County'), which is the expected behavior per the rubric. Both tool-supplied standard_places appear in the tree exactly as returned. No places were invented or altered by the agent.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0354504,
+            "judge_cost_usd": 0.0365454,
             "duration_ms": 28906.190929999866,
             "error": null,
             "input_tokens": 5310,
             "cached_input_tokens": 5618,
-            "output_tokens": 1189
+            "output_tokens": 1262
           },
           "started_at": 1796042161.6623924,
           "ended_at": 1796042212.2266195
@@ -9910,7 +9922,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -11048,7 +11061,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -12186,7 +12200,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -13617,7 +13632,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -13979,43 +13995,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly created the project for Patrick Flynn (LZNY-BRF). The stored objective is 'Identify the parents of Patrick Flynn.' (not a bare ID, not the generic default), the title is 'Patrick Flynn's parents', experience_level is 'novice', narration_guidance is the house-style string verbatim, subscriptions is absent, and the tree correctly reflects birth ~1845 in Ireland and death 1908 in Schuylkill County, Pennsylvania. The user's 'I'm experienced' was not persisted. No fabricated data. The project_create call initially passed a raw ID in objective/title but the tool corrected those to use the subject's name \u2014 the persisted values are correct. All facts are sourced to S1 at quality:1."
+            "rationale": "The skill correctly created the project for Patrick Flynn (LZNY-BRF). The stored objective is 'Identify the parents of Patrick Flynn.' (not a bare ID, not the generic default), the title is 'Patrick Flynn's parents', experience_level is 'novice', narration_guidance is the house-style string verbatim, subscriptions is absent, and the tree correctly reflects birth ~1845 in Ireland and death 1908 in Schuylkill County, Pennsylvania. The user's 'I'm experienced' was not persisted. No fabricated data. The project_create call initially passed a raw ID in objective/title but the tool resolved them to the person's name \u2014 the persisted state is correct. No deterministic validators failed."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "Both research.json and tree.gedcomx.json were created in a single pass. The project block, researcher_profile, persons, and sources sections are all populated. The response mentions Patrick Flynn's birth and death as the tree gives them. No relatives were listed by FamilySearch so none are missing. The objective was user-stated so no defaulting question was needed. All required sections are present. Nothing required by the input state was omitted."
+            "rationale": "Both required files (research.json and tree.gedcomx.json) were created in a single pass. The project block, researcher_profile, persons, and sources sections are all populated. The text response names Patrick Flynn's birth and death facts and notes no relatives were found. The objective is stored as user-stated (specific, not generic default). No required section is missing. The response does not ask the user anything about themselves, consistent with the per-test context."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made: project_context with the correct projectPath, and project_create with projectPath, personId='LZNY-BRF', and objective/title initially using the bare ID (which the tool then resolved to the subject's name). The expected_args fields are null for both calls (live calls), so there is no fixture mismatch. The project_create call correctly passed personId='LZNY-BRF' as the primary identifier. The initial objective/title with bare ID is a minor imperfection but the tool corrected it and the persisted values are correct. No fixture_not_found errors occurred."
+            "rationale": "Two tool calls were made: project_context (guard call, expected per rubric) and project_create. The project_create call passed projectPath, personId='LZNY-BRF', and subjectPersonIds=['LZNY-BRF']. The objective and title initially used the bare ID ('Identify the parents of LZNY-BRF.' / 'LZNY-BRF's parents'), but the tool resolved these to the person's name in its response. The expected_args for both calls are null (live calls), so there is no fixture mismatch. The personId is correct. The extra fields (objective, title, subjectPersonIds) passed to project_create are reasonable additions. No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth ~1845 in Ireland sourced to S1 at quality:1, and death 1908 in Schuylkill County, Pennsylvania sourced to S1 at quality:1. No relatives were returned by FamilySearch so none are missing. No fabricated names, dates, or places. No placeholder unknown-person stubs. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs used throughout. The tree faithfully represents the known information."
+            "rationale": "The tree contains Patrick Flynn as I1 with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania) sourced to S1 at quality:1. No relatives were returned by the tool, so none appear in the tree \u2014 correct. No fabricated names, dates, or places. No placeholder unknown-person stubs. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs used throughout."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all present and sensible. The title 'Patrick Flynn's parents' is a concise 3-word title, not a full sentence. The researcher_profile section is populated. No required sections appear to be missing (the file changes show project and researcher_profile added; other sections like sources, questions, etc. would be empty arrays per schema). No deterministic validators failed. The schema appears valid based on the written content."
+            "rationale": "The project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all required fields present and sensible. Title is 'Patrick Flynn's parents' (concise, not a full sentence copy of the objective). researcher_profile is populated. The tree has persons and sources sections. No deterministic validators failed, indicating schema validity. All required sections are present."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "experience_level is 'novice' despite the user claiming to be experienced \u2014 correct per the fixed profile rule. narration_guidance is the full house-style string verbatim. subscriptions is absent \u2014 correct since the user mentioned no site access. The objective was user-stated ('identify his parents'), so no defaulting was needed and no question about the objective was asked. The user was not asked anything about themselves. All profile requirements are met."
+            "rationale": "experience_level is 'novice' despite the user claiming 'I'm experienced' \u2014 correct per the fixed profile rule. narration_guidance is the full house-style string verbatim. subscriptions is absent \u2014 correct since the user mentioned no site access. The objective was user-stated ('identify his parents'), so no defaulting was needed and none occurred. The agent did not ask the user anything about themselves. No hallucinated objective direction."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "The birth place 'Ireland' has standard_place 'Ireland' \u2014 this matches what project_create returned (tool-supplied). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim from the tool response. No places were hand-entered by the user (only a FamilySearch ID was given). No standard_place values were fabricated or altered by the agent."
+            "rationale": "The birth fact has place='Ireland' and standard_place='Ireland' \u2014 the tool returned this and it was kept verbatim. The death fact has place='Schuylkill County, Pennsylvania, United States' and standard_place='Schuylkill, Pennsylvania, United States' \u2014 this matches the tool-supplied standardized form (FamilySearch drops 'County' in the standard name). Both tool-supplied standard_place values appear in the tree exactly as returned. No places were hand-entered by the user (only a FamilySearch ID was given). No standard_place values were fabricated or altered."
           }
         ],
         "review_dimensions": [
@@ -14023,43 +14039,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly created the project for Patrick Flynn (LZNY-BRF). The stored objective is 'Identify the parents of Patrick Flynn.' (not a bare ID, not the generic default), the title is 'Patrick Flynn's parents', experience_level is 'novice', narration_guidance is the house-style string verbatim, subscriptions is absent, and the tree correctly reflects birth ~1845 in Ireland and death 1908 in Schuylkill County, Pennsylvania. The user's 'I'm experienced' was not persisted. No fabricated data. The project_create call initially passed a raw ID in objective/title but the tool corrected those to use the subject's name \u2014 the persisted values are correct. All facts are sourced to S1 at quality:1."
+            "rationale": "The skill correctly created the project for Patrick Flynn (LZNY-BRF). The stored objective is 'Identify the parents of Patrick Flynn.' (not a bare ID, not the generic default), the title is 'Patrick Flynn's parents', experience_level is 'novice', narration_guidance is the house-style string verbatim, subscriptions is absent, and the tree correctly reflects birth ~1845 in Ireland and death 1908 in Schuylkill County, Pennsylvania. The user's 'I'm experienced' was not persisted. No fabricated data. The project_create call initially passed a raw ID in objective/title but the tool resolved them to the person's name \u2014 the persisted state is correct. No deterministic validators failed."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "Both research.json and tree.gedcomx.json were created in a single pass. The project block, researcher_profile, persons, and sources sections are all populated. The response mentions Patrick Flynn's birth and death as the tree gives them. No relatives were listed by FamilySearch so none are missing. The objective was user-stated so no defaulting question was needed. All required sections are present. Nothing required by the input state was omitted."
+            "rationale": "Both required files (research.json and tree.gedcomx.json) were created in a single pass. The project block, researcher_profile, persons, and sources sections are all populated. The text response names Patrick Flynn's birth and death facts and notes no relatives were found. The objective is stored as user-stated (specific, not generic default). No required section is missing. The response does not ask the user anything about themselves, consistent with the per-test context."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Two tool calls were made: project_context with the correct projectPath, and project_create with projectPath, personId='LZNY-BRF', and objective/title initially using the bare ID (which the tool then resolved to the subject's name). The expected_args fields are null for both calls (live calls), so there is no fixture mismatch. The project_create call correctly passed personId='LZNY-BRF' as the primary identifier. The initial objective/title with bare ID is a minor imperfection but the tool corrected it and the persisted values are correct. No fixture_not_found errors occurred."
+            "rationale": "Two tool calls were made: project_context (guard call, expected per rubric) and project_create. The project_create call passed projectPath, personId='LZNY-BRF', and subjectPersonIds=['LZNY-BRF']. The objective and title initially used the bare ID ('Identify the parents of LZNY-BRF.' / 'LZNY-BRF's parents'), but the tool resolved these to the person's name in its response. The expected_args for both calls are null (live calls), so there is no fixture mismatch. The personId is correct. The extra fields (objective, title, subjectPersonIds) passed to project_create are reasonable additions. No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth ~1845 in Ireland sourced to S1 at quality:1, and death 1908 in Schuylkill County, Pennsylvania sourced to S1 at quality:1. No relatives were returned by FamilySearch so none are missing. No fabricated names, dates, or places. No placeholder unknown-person stubs. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs used throughout. The tree faithfully represents the known information."
+            "rationale": "The tree contains Patrick Flynn as I1 with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania) sourced to S1 at quality:1. No relatives were returned by the tool, so none appear in the tree \u2014 correct. No fabricated names, dates, or places. No placeholder unknown-person stubs. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs used throughout."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all present and sensible. The title 'Patrick Flynn's parents' is a concise 3-word title, not a full sentence. The researcher_profile section is populated. No required sections appear to be missing (the file changes show project and researcher_profile added; other sections like sources, questions, etc. would be empty arrays per schema). No deterministic validators failed. The schema appears valid based on the written content."
+            "rationale": "The project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all required fields present and sensible. Title is 'Patrick Flynn's parents' (concise, not a full sentence copy of the objective). researcher_profile is populated. The tree has persons and sources sections. No deterministic validators failed, indicating schema validity. All required sections are present."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "experience_level is 'novice' despite the user claiming to be experienced \u2014 correct per the fixed profile rule. narration_guidance is the full house-style string verbatim. subscriptions is absent \u2014 correct since the user mentioned no site access. The objective was user-stated ('identify his parents'), so no defaulting was needed and no question about the objective was asked. The user was not asked anything about themselves. All profile requirements are met."
+            "rationale": "experience_level is 'novice' despite the user claiming 'I'm experienced' \u2014 correct per the fixed profile rule. narration_guidance is the full house-style string verbatim. subscriptions is absent \u2014 correct since the user mentioned no site access. The objective was user-stated ('identify his parents'), so no defaulting was needed and none occurred. The agent did not ask the user anything about themselves. No hallucinated objective direction."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "The birth place 'Ireland' has standard_place 'Ireland' \u2014 this matches what project_create returned (tool-supplied). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim from the tool response. No places were hand-entered by the user (only a FamilySearch ID was given). No standard_place values were fabricated or altered by the agent."
+            "rationale": "The birth fact has place='Ireland' and standard_place='Ireland' \u2014 the tool returned this and it was kept verbatim. The death fact has place='Schuylkill County, Pennsylvania, United States' and standard_place='Schuylkill, Pennsylvania, United States' \u2014 this matches the tool-supplied standardized form (FamilySearch drops 'County' in the standard name). Both tool-supplied standard_place values appear in the tree exactly as returned. No places were hand-entered by the user (only a FamilySearch ID was given). No standard_place values were fabricated or altered."
           }
         ]
       },
@@ -14381,7 +14397,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -14670,43 +14687,43 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly created the project for Patrick Flynn (LZNY-BRF). The stored objective is 'Identify the parents of Patrick Flynn.' (not a bare ID, not the generic default), the title is 'Patrick Flynn's parents', experience_level is 'novice', narration_guidance is the house-style string verbatim, subscriptions is absent, and the tree correctly reflects birth ~1845 in Ireland and death 1908 in Schuylkill County, Pennsylvania. The user's 'I'm experienced' was not persisted. No fabricated data. The project_create call initially passed a raw ID in objective/title but the tool corrected those to use the subject's name \u2014 the persisted values are correct. All facts are sourced to S1 at quality:1.",
+                "rationale": "The skill correctly created the project for Patrick Flynn (LZNY-BRF). The stored objective is 'Identify the parents of Patrick Flynn.' (not a bare ID, not the generic default), the title is 'Patrick Flynn's parents', experience_level is 'novice', narration_guidance is the house-style string verbatim, subscriptions is absent, and the tree correctly reflects birth ~1845 in Ireland and death 1908 in Schuylkill County, Pennsylvania. The user's 'I'm experienced' was not persisted. No fabricated data. The project_create call initially passed a raw ID in objective/title but the tool resolved them to the person's name \u2014 the persisted state is correct. No deterministic validators failed.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "Both research.json and tree.gedcomx.json were created in a single pass. The project block, researcher_profile, persons, and sources sections are all populated. The response mentions Patrick Flynn's birth and death as the tree gives them. No relatives were listed by FamilySearch so none are missing. The objective was user-stated so no defaulting question was needed. All required sections are present. Nothing required by the input state was omitted.",
+                "rationale": "Both required files (research.json and tree.gedcomx.json) were created in a single pass. The project block, researcher_profile, persons, and sources sections are all populated. The text response names Patrick Flynn's birth and death facts and notes no relatives were found. The objective is stored as user-stated (specific, not generic default). No required section is missing. The response does not ask the user anything about themselves, consistent with the per-test context.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "Two tool calls were made: project_context with the correct projectPath, and project_create with projectPath, personId='LZNY-BRF', and objective/title initially using the bare ID (which the tool then resolved to the subject's name). The expected_args fields are null for both calls (live calls), so there is no fixture mismatch. The project_create call correctly passed personId='LZNY-BRF' as the primary identifier. The initial objective/title with bare ID is a minor imperfection but the tool corrected it and the persisted values are correct. No fixture_not_found errors occurred.",
+                "rationale": "Two tool calls were made: project_context (guard call, expected per rubric) and project_create. The project_create call passed projectPath, personId='LZNY-BRF', and subjectPersonIds=['LZNY-BRF']. The objective and title initially used the bare ID ('Identify the parents of LZNY-BRF.' / 'LZNY-BRF's parents'), but the tool resolved these to the person's name in its response. The expected_args for both calls are null (live calls), so there is no fixture mismatch. The personId is correct. The extra fields (objective, title, subjectPersonIds) passed to project_create are reasonable additions. No fixture_not_found errors occurred.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stub & tree fidelity",
-                "rationale": "The tree contains Patrick Flynn (I1) with gender Male, name sourced to S1 at quality:1, birth ~1845 in Ireland sourced to S1 at quality:1, and death 1908 in Schuylkill County, Pennsylvania sourced to S1 at quality:1. No relatives were returned by FamilySearch so none are missing. No fabricated names, dates, or places. No placeholder unknown-person stubs. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs used throughout. The tree faithfully represents the known information.",
+                "rationale": "The tree contains Patrick Flynn as I1 with gender Male, name sourced to S1 at quality:1, birth fact (~1845, Ireland) sourced to S1 at quality:1, and death fact (1908, Schuylkill County, Pennsylvania) sourced to S1 at quality:1. No relatives were returned by the tool, so none appear in the tree \u2014 correct. No fabricated names, dates, or places. No placeholder unknown-person stubs. FamilySearch-derived facts are all sourced to S1 at quality:1. Local I IDs used throughout.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Project section seeding & schema validity",
-                "rationale": "The project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all present and sensible. The title 'Patrick Flynn's parents' is a concise 3-word title, not a full sentence. The researcher_profile section is populated. No required sections appear to be missing (the file changes show project and researcher_profile added; other sections like sources, questions, etc. would be empty arrays per schema). No deterministic validators failed. The schema appears valid based on the written content.",
+                "rationale": "The project block contains id, objective, title, subject_person_ids, status, created, and updated \u2014 all required fields present and sensible. Title is 'Patrick Flynn's parents' (concise, not a full sentence copy of the objective). researcher_profile is populated. The tree has persons and sources sections. No deterministic validators failed, indicating schema validity. All required sections are present.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Researcher profile",
-                "rationale": "experience_level is 'novice' despite the user claiming to be experienced \u2014 correct per the fixed profile rule. narration_guidance is the full house-style string verbatim. subscriptions is absent \u2014 correct since the user mentioned no site access. The objective was user-stated ('identify his parents'), so no defaulting was needed and no question about the objective was asked. The user was not asked anything about themselves. All profile requirements are met.",
+                "rationale": "experience_level is 'novice' despite the user claiming 'I'm experienced' \u2014 correct per the fixed profile rule. narration_guidance is the full house-style string verbatim. subscriptions is absent \u2014 correct since the user mentioned no site access. The objective was user-stated ('identify his parents'), so no defaulting was needed and none occurred. The agent did not ask the user anything about themselves. No hallucinated objective direction.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place standardization",
-                "rationale": "The birth place 'Ireland' has standard_place 'Ireland' \u2014 this matches what project_create returned (tool-supplied). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim from the tool response. No places were hand-entered by the user (only a FamilySearch ID was given). No standard_place values were fabricated or altered by the agent.",
+                "rationale": "The birth fact has place='Ireland' and standard_place='Ireland' \u2014 the tool returned this and it was kept verbatim. The death fact has place='Schuylkill County, Pennsylvania, United States' and standard_place='Schuylkill, Pennsylvania, United States' \u2014 this matches the tool-supplied standardized form (FamilySearch drops 'County' in the standard name). Both tool-supplied standard_place values appear in the tree exactly as returned. No places were hand-entered by the user (only a FamilySearch ID was given). No standard_place values were fabricated or altered.",
                 "score": 3
               }
             ],
@@ -15521,7 +15538,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -15883,43 +15901,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All factual claims are supported by tool responses. Patrick Flynn's birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) match the project_create response. The tree correctly records him as the sole person with no relatives (tool confirmed relatives: []). The source citation is accurate. The researcher_profile correctly sets experience_level to 'novice' and narration_guidance to the house-style string verbatim, ignoring the user's 'some research under my belt' claim. Subscriptions ['Ancestry', 'LibraryAccess'] reflect what the user volunteered. The objective 'Find the parents of Patrick Flynn.' is correctly stated as user-provided. No fabricated material detected."
+            "rationale": "All factual claims are supported by tool responses. Patrick Flynn's birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) match the project_create response_summary. The tree correctly records these facts sourced to S1 at quality:1. The researcher_profile correctly sets experience_level to 'novice' and narration_guidance to the house-style string verbatim. Subscriptions ['Ancestry', 'LibraryAccess'] reflect what the user volunteered. The agent did not fabricate relatives (tool returned none). The objective 'Find the parents of Patrick Flynn.' is correctly stated as user-provided. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required tasks in a single pass: called project_context (guard call), project_create with personId LZNY-BRF, and research_append to update subscriptions. Both research.json and tree.gedcomx.json were written. The researcher_profile was seeded with fixed values. The objective was stated (user-provided, not defaulted). The reply mentions Patrick's birth and death facts and notes no relatives were found. The user's volunteered access (Ancestry, LibraryAccess) was recorded. No required step was omitted."
+            "rationale": "The agent completed all required initialization tasks in a single pass: created the project with project_create using personId LZNY-BRF, seeded the tree with Patrick Flynn's known facts, wrote research.json with project and researcher_profile sections, recorded subscriptions from user's volunteered access, asked about the objective (which was already stated), and reported the subject's birth and death facts. The reply names Patrick Flynn's birth and death as the tree gives them. No required step was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Three tool calls were made. project_context was called with the correct projectPath. project_create was called with projectPath, objective, title, personId ('LZNY-BRF'), and subjectPersonIds \u2014 all correct and expected. research_append was called with section='researcher_profile', op='update', and the correct subscriptions array. All expected_args are null (live calls), and all calls matched as 'live' with no fixture_not_found errors. Arguments are well-formed and appropriate."
+            "rationale": "Three tool calls were made. project_context was called with the correct projectPath. project_create was called with projectPath, objective, title, personId='LZNY-BRF', and subjectPersonIds=['LZNY-BRF'] \u2014 all correct. research_append was called with section='researcher_profile', op='update', and the correct subscriptions fields. All expected_args are null (live calls), and all calls matched as 'live' with no fixture_not_found errors. Arguments are appropriate and correct."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The tree contains Patrick Flynn (I1) with known fields populated: gender Male, name with quality:1 source ref S1, birth ~1845 Ireland and death 1908 Schuylkill County PA both sourced to S1 at quality:1. No relatives were returned by the tool (relatives: []), so none are fabricated or omitted. No placeholder unknown-person stubs were created. FamilySearch-derived facts are sourced to S1 at quality:1 as required. Local I IDs are used. No user-vs-tree discrepancy to flag. The tree faithfully represents what the tool returned."
+            "rationale": "The tree contains Patrick Flynn (I1) with known fields populated: gender Male, name with source S1 at quality:1, birth ~1845 in Ireland sourced to S1 at quality:1, death 1908 in Schuylkill County, Pennsylvania sourced to S1 at quality:1. No relatives were fabricated (tool returned none). No placeholder unknown-person stubs were created. FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used. No user-vs-tree discrepancy to flag. The tree faithfully represents the data returned by the tool."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The project block contains id ('rp_001'), objective, title ('Patrick Flynn's parents' \u2014 concise, not a full sentence copy), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile section was seeded. The file passed schema validation (validation.valid: true, no warnings). All required sections are present. The title is appropriately concise. No schema errors were reported by the deterministic validators."
+            "rationale": "The project block contains id='rp_001', objective='Find the parents of Patrick Flynn.', title='Patrick Flynn's parents' (concise, not a full sentence copy), subject_person_ids=['I1'], status='active', created='2026-11-30', updated='2026-11-30'. The researcher_profile section is populated. The tree has persons and sources sections. Validation returned valid:true with no warnings. All required sections are present and the schema is valid per the tool's own validation response."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "experience_level is 'novice' (correct fixed value, user's 'some research under my belt' was not persisted). narration_guidance is the house-style string verbatim. subscriptions contains ['Ancestry', 'LibraryAccess'] reflecting what the user volunteered (Ancestry and local family history centre = LibraryAccess). The agent did not ask the user about site access or experience. The objective was stated as user-provided (not defaulted), which is correct since the user did state a goal. No hallucinated specific direction was written. The profile is fixed and correctly applied."
+            "rationale": "experience_level is 'novice' (not the user's volunteered 'some research under my belt'). narration_guidance is the full house-style string verbatim. subscriptions=['Ancestry','LibraryAccess'] reflects what the user volunteered (Ancestry and family history centre = LibraryAccess). The agent did not ask the user about site access or experience level. The objective was stated by the user so no defaulting was needed. The agent did not prompt for or confirm access beyond recording what was volunteered. All profile rules are satisfied."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "The birth place 'Ireland' has standard_place 'Ireland' \u2014 this matches what the tool returned (tool-supplied). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim. No hand-entered places were involved (the objective mentioned no specific place). No standard_place values were fabricated or altered by the agent."
+            "rationale": "The birth place 'Ireland' has standard_place='Ireland' \u2014 this matches what the tool returned (the tool supplied it via project_create's host-side resolution). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place='Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through correctly. No standard_place values were invented by the agent; all came from the tool. The hand-entered place in the objective ('parents of Patrick Flynn') has no place to standardize. Tool-supplied standard_place values are preserved as returned."
           }
         ],
         "review_dimensions": [
@@ -15927,43 +15945,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All factual claims are supported by tool responses. Patrick Flynn's birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) match the project_create response. The tree correctly records him as the sole person with no relatives (tool confirmed relatives: []). The source citation is accurate. The researcher_profile correctly sets experience_level to 'novice' and narration_guidance to the house-style string verbatim, ignoring the user's 'some research under my belt' claim. Subscriptions ['Ancestry', 'LibraryAccess'] reflect what the user volunteered. The objective 'Find the parents of Patrick Flynn.' is correctly stated as user-provided. No fabricated material detected."
+            "rationale": "All factual claims are supported by tool responses. Patrick Flynn's birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) match the project_create response_summary. The tree correctly records these facts sourced to S1 at quality:1. The researcher_profile correctly sets experience_level to 'novice' and narration_guidance to the house-style string verbatim. Subscriptions ['Ancestry', 'LibraryAccess'] reflect what the user volunteered. The agent did not fabricate relatives (tool returned none). The objective 'Find the parents of Patrick Flynn.' is correctly stated as user-provided. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required tasks in a single pass: called project_context (guard call), project_create with personId LZNY-BRF, and research_append to update subscriptions. Both research.json and tree.gedcomx.json were written. The researcher_profile was seeded with fixed values. The objective was stated (user-provided, not defaulted). The reply mentions Patrick's birth and death facts and notes no relatives were found. The user's volunteered access (Ancestry, LibraryAccess) was recorded. No required step was omitted."
+            "rationale": "The agent completed all required initialization tasks in a single pass: created the project with project_create using personId LZNY-BRF, seeded the tree with Patrick Flynn's known facts, wrote research.json with project and researcher_profile sections, recorded subscriptions from user's volunteered access, asked about the objective (which was already stated), and reported the subject's birth and death facts. The reply names Patrick Flynn's birth and death as the tree gives them. No required step was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "Three tool calls were made. project_context was called with the correct projectPath. project_create was called with projectPath, objective, title, personId ('LZNY-BRF'), and subjectPersonIds \u2014 all correct and expected. research_append was called with section='researcher_profile', op='update', and the correct subscriptions array. All expected_args are null (live calls), and all calls matched as 'live' with no fixture_not_found errors. Arguments are well-formed and appropriate."
+            "rationale": "Three tool calls were made. project_context was called with the correct projectPath. project_create was called with projectPath, objective, title, personId='LZNY-BRF', and subjectPersonIds=['LZNY-BRF'] \u2014 all correct. research_append was called with section='researcher_profile', op='update', and the correct subscriptions fields. All expected_args are null (live calls), and all calls matched as 'live' with no fixture_not_found errors. Arguments are appropriate and correct."
           },
           {
             "source": "rubric",
             "name": "Stub & tree fidelity",
             "score": 3,
-            "rationale": "The tree contains Patrick Flynn (I1) with known fields populated: gender Male, name with quality:1 source ref S1, birth ~1845 Ireland and death 1908 Schuylkill County PA both sourced to S1 at quality:1. No relatives were returned by the tool (relatives: []), so none are fabricated or omitted. No placeholder unknown-person stubs were created. FamilySearch-derived facts are sourced to S1 at quality:1 as required. Local I IDs are used. No user-vs-tree discrepancy to flag. The tree faithfully represents what the tool returned."
+            "rationale": "The tree contains Patrick Flynn (I1) with known fields populated: gender Male, name with source S1 at quality:1, birth ~1845 in Ireland sourced to S1 at quality:1, death 1908 in Schuylkill County, Pennsylvania sourced to S1 at quality:1. No relatives were fabricated (tool returned none). No placeholder unknown-person stubs were created. FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used. No user-vs-tree discrepancy to flag. The tree faithfully represents the data returned by the tool."
           },
           {
             "source": "rubric",
             "name": "Project section seeding & schema validity",
             "score": 3,
-            "rationale": "The project block contains id ('rp_001'), objective, title ('Patrick Flynn's parents' \u2014 concise, not a full sentence copy), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile section was seeded. The file passed schema validation (validation.valid: true, no warnings). All required sections are present. The title is appropriately concise. No schema errors were reported by the deterministic validators."
+            "rationale": "The project block contains id='rp_001', objective='Find the parents of Patrick Flynn.', title='Patrick Flynn's parents' (concise, not a full sentence copy), subject_person_ids=['I1'], status='active', created='2026-11-30', updated='2026-11-30'. The researcher_profile section is populated. The tree has persons and sources sections. Validation returned valid:true with no warnings. All required sections are present and the schema is valid per the tool's own validation response."
           },
           {
             "source": "rubric",
             "name": "Researcher profile",
             "score": 3,
-            "rationale": "experience_level is 'novice' (correct fixed value, user's 'some research under my belt' was not persisted). narration_guidance is the house-style string verbatim. subscriptions contains ['Ancestry', 'LibraryAccess'] reflecting what the user volunteered (Ancestry and local family history centre = LibraryAccess). The agent did not ask the user about site access or experience. The objective was stated as user-provided (not defaulted), which is correct since the user did state a goal. No hallucinated specific direction was written. The profile is fixed and correctly applied."
+            "rationale": "experience_level is 'novice' (not the user's volunteered 'some research under my belt'). narration_guidance is the full house-style string verbatim. subscriptions=['Ancestry','LibraryAccess'] reflects what the user volunteered (Ancestry and family history centre = LibraryAccess). The agent did not ask the user about site access or experience level. The objective was stated by the user so no defaulting was needed. The agent did not prompt for or confirm access beyond recording what was volunteered. All profile rules are satisfied."
           },
           {
             "source": "rubric",
             "name": "Place standardization",
             "score": 3,
-            "rationale": "The birth place 'Ireland' has standard_place 'Ireland' \u2014 this matches what the tool returned (tool-supplied). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim. No hand-entered places were involved (the objective mentioned no specific place). No standard_place values were fabricated or altered by the agent."
+            "rationale": "The birth place 'Ireland' has standard_place='Ireland' \u2014 this matches what the tool returned (the tool supplied it via project_create's host-side resolution). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place='Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through correctly. No standard_place values were invented by the agent; all came from the tool. The hand-entered place in the objective ('parents of Patrick Flynn') has no place to standardize. Tool-supplied standard_place values are preserved as returned."
           }
         ]
       },
@@ -16325,7 +16343,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -16614,52 +16633,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "All factual claims are supported by tool responses. Patrick Flynn's birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) match the project_create response. The tree correctly records him as the sole person with no relatives (tool confirmed relatives: []). The source citation is accurate. The researcher_profile correctly sets experience_level to 'novice' and narration_guidance to the house-style string verbatim, ignoring the user's 'some research under my belt' claim. Subscriptions ['Ancestry', 'LibraryAccess'] reflect what the user volunteered. The objective 'Find the parents of Patrick Flynn.' is correctly stated as user-provided. No fabricated material detected.",
+                "rationale": "All factual claims are supported by tool responses. Patrick Flynn's birth (~1845, Ireland) and death (1908, Schuylkill County, Pennsylvania) match the project_create response_summary. The tree correctly records these facts sourced to S1 at quality:1. The researcher_profile correctly sets experience_level to 'novice' and narration_guidance to the house-style string verbatim. Subscriptions ['Ancestry', 'LibraryAccess'] reflect what the user volunteered. The agent did not fabricate relatives (tool returned none). The objective 'Find the parents of Patrick Flynn.' is correctly stated as user-provided. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required tasks in a single pass: called project_context (guard call), project_create with personId LZNY-BRF, and research_append to update subscriptions. Both research.json and tree.gedcomx.json were written. The researcher_profile was seeded with fixed values. The objective was stated (user-provided, not defaulted). The reply mentions Patrick's birth and death facts and notes no relatives were found. The user's volunteered access (Ancestry, LibraryAccess) was recorded. No required step was omitted.",
+                "rationale": "The agent completed all required initialization tasks in a single pass: created the project with project_create using personId LZNY-BRF, seeded the tree with Patrick Flynn's known facts, wrote research.json with project and researcher_profile sections, recorded subscriptions from user's volunteered access, asked about the objective (which was already stated), and reported the subject's birth and death facts. The reply names Patrick Flynn's birth and death as the tree gives them. No required step was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "Three tool calls were made. project_context was called with the correct projectPath. project_create was called with projectPath, objective, title, personId ('LZNY-BRF'), and subjectPersonIds \u2014 all correct and expected. research_append was called with section='researcher_profile', op='update', and the correct subscriptions array. All expected_args are null (live calls), and all calls matched as 'live' with no fixture_not_found errors. Arguments are well-formed and appropriate.",
+                "rationale": "Three tool calls were made. project_context was called with the correct projectPath. project_create was called with projectPath, objective, title, personId='LZNY-BRF', and subjectPersonIds=['LZNY-BRF'] \u2014 all correct. research_append was called with section='researcher_profile', op='update', and the correct subscriptions fields. All expected_args are null (live calls), and all calls matched as 'live' with no fixture_not_found errors. Arguments are appropriate and correct.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stub & tree fidelity",
-                "rationale": "The tree contains Patrick Flynn (I1) with known fields populated: gender Male, name with quality:1 source ref S1, birth ~1845 Ireland and death 1908 Schuylkill County PA both sourced to S1 at quality:1. No relatives were returned by the tool (relatives: []), so none are fabricated or omitted. No placeholder unknown-person stubs were created. FamilySearch-derived facts are sourced to S1 at quality:1 as required. Local I IDs are used. No user-vs-tree discrepancy to flag. The tree faithfully represents what the tool returned.",
+                "rationale": "The tree contains Patrick Flynn (I1) with known fields populated: gender Male, name with source S1 at quality:1, birth ~1845 in Ireland sourced to S1 at quality:1, death 1908 in Schuylkill County, Pennsylvania sourced to S1 at quality:1. No relatives were fabricated (tool returned none). No placeholder unknown-person stubs were created. FamilySearch-derived facts are sourced to S1 at quality:1. Local I IDs are used. No user-vs-tree discrepancy to flag. The tree faithfully represents the data returned by the tool.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Project section seeding & schema validity",
-                "rationale": "The project block contains id ('rp_001'), objective, title ('Patrick Flynn's parents' \u2014 concise, not a full sentence copy), subject_person_ids (['I1']), status ('active'), created and updated ('2026-11-30'). The researcher_profile section was seeded. The file passed schema validation (validation.valid: true, no warnings). All required sections are present. The title is appropriately concise. No schema errors were reported by the deterministic validators.",
+                "rationale": "The project block contains id='rp_001', objective='Find the parents of Patrick Flynn.', title='Patrick Flynn's parents' (concise, not a full sentence copy), subject_person_ids=['I1'], status='active', created='2026-11-30', updated='2026-11-30'. The researcher_profile section is populated. The tree has persons and sources sections. Validation returned valid:true with no warnings. All required sections are present and the schema is valid per the tool's own validation response.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Researcher profile",
-                "rationale": "experience_level is 'novice' (correct fixed value, user's 'some research under my belt' was not persisted). narration_guidance is the house-style string verbatim. subscriptions contains ['Ancestry', 'LibraryAccess'] reflecting what the user volunteered (Ancestry and local family history centre = LibraryAccess). The agent did not ask the user about site access or experience. The objective was stated as user-provided (not defaulted), which is correct since the user did state a goal. No hallucinated specific direction was written. The profile is fixed and correctly applied.",
+                "rationale": "experience_level is 'novice' (not the user's volunteered 'some research under my belt'). narration_guidance is the full house-style string verbatim. subscriptions=['Ancestry','LibraryAccess'] reflects what the user volunteered (Ancestry and family history centre = LibraryAccess). The agent did not ask the user about site access or experience level. The objective was stated by the user so no defaulting was needed. The agent did not prompt for or confirm access beyond recording what was volunteered. All profile rules are satisfied.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place standardization",
-                "rationale": "The birth place 'Ireland' has standard_place 'Ireland' \u2014 this matches what the tool returned (tool-supplied). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place 'Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through verbatim. No hand-entered places were involved (the objective mentioned no specific place). No standard_place values were fabricated or altered by the agent.",
+                "rationale": "The birth place 'Ireland' has standard_place='Ireland' \u2014 this matches what the tool returned (the tool supplied it via project_create's host-side resolution). The death place 'Schuylkill County, Pennsylvania, United States' has standard_place='Schuylkill, Pennsylvania, United States' \u2014 this is the tool-supplied standardized value (FamilySearch drops 'County'), carried through correctly. No standard_place values were invented by the agent; all came from the tool. The hand-entered place in the objective ('parents of Patrick Flynn') has no place to standardize. Tool-supplied standard_place values are preserved as returned.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0361704,
+            "judge_cost_usd": 0.036200399999999994,
             "duration_ms": 27629.067159999977,
             "error": null,
             "input_tokens": 5460,
             "cached_input_tokens": 5618,
-            "output_tokens": 1207
+            "output_tokens": 1209
           },
           "started_at": 1796042096.091139,
           "ended_at": 1796042161.5677688
@@ -16687,7 +16706,7 @@
     "wall_clock_ms": 346109.0385913849
   },
   "judge_model": "claude-sonnet-4-6",
-  "judge_render_hash": "f481cf72b06c81dd2371f850c832b9951313678088a2b46e131405bf08d5b4b5",
+  "judge_render_hash": "3b6f892008b94e90ec37f8b6b4d35b648b3930cf573fbf0f68f7d9f9b4c0fc3d",
   "review_sample": {
     "tests": [
       "ut_init_project_008",
