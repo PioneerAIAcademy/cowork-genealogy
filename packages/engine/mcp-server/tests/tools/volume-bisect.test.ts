@@ -38,6 +38,8 @@ import {
   recordImageBrowse,
 } from "../../src/utils/browse-budget.js";
 import { LOCAL } from "../../src/auth/principal.js";
+import { runWithProjectStore } from "../../src/store/project-store.js";
+import { countingStore } from "../helpers/counting-store.js";
 import { listGroupImageIds } from "../../src/tools/image-search.js";
 import { resolveFsImageInput, fetchFsImageBytes } from "../../src/utils/fs-image-fetch.js";
 import { runOcr } from "../../src/utils/ocr.js";
@@ -556,6 +558,21 @@ describe("image cap (#3010)", () => {
       await recordImageBrowse(await checkImageBrowseCap({ imageId: imageIdAt(i) }, undefined, "image_transcribe", LOCAL));
     }
     await expect(probe(1)).rejects.toThrow(/Image cap reached/);
+  });
+});
+
+describe("holds no project state (#4961)", () => {
+  it("probes a page given a stale projectPath and never calls the store", async () => {
+    const calls: string[] = [];
+    const result = await runWithProjectStore(countingStore("volume_bisect must not touch the project store", calls), () =>
+      volumeBisectTool(
+        { imageGroupNumber: GROUP, targetYear: 1700, ...({ projectPath: "/tmp/old-project" } as object) },
+        LOCAL,
+      ),
+    );
+    expect(ocr).toHaveBeenCalledTimes(1);
+    expect(result.reading?.year).toBe(1700);
+    expect(calls).toEqual([]);
   });
 });
 

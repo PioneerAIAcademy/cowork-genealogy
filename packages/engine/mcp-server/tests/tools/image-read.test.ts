@@ -1,6 +1,6 @@
 import { LOCAL, connectorPrincipal } from "../../src/auth/principal.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
+import { mkdtemp, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -18,6 +18,8 @@ import {
 } from "../../src/utils/image-store.js";
 import { __clearImageBrowseMemoryForTests } from "../../src/utils/browse-budget.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
+import { countingStore } from "../helpers/counting-store.js";
+import { runWithProjectStore } from "../../src/store/project-store.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -97,19 +99,14 @@ describe("imageReadTool — imageId input", () => {
     expect(result.imageData.length).toBeGreaterThan(0);
   });
 
-  it("saves nothing and returns no imageRef, given a stale projectPath (#4961)", async () => {
+  it("given a stale projectPath, never calls the store and returns no imageRef (#4961)", async () => {
     mockImageResponse(new Uint8Array([1, 2, 3]));
-    const dir = await mkdtemp(join(tmpdir(), "imgr-"));
-    try {
-      const result = await imageReadTool(
-        { imageId: "004884748_02613", ...({ projectPath: dir } as object) },
-        LOCAL,
-      );
-      expect(result.metadata).not.toHaveProperty("imageRef");
-      await expect(readFile(join(dir, "images", "004884748_02613.jpg"))).rejects.toThrow();
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    const calls: string[] = [];
+    const result = await runWithProjectStore(countingStore("image_read must not touch the project store", calls), () =>
+      imageReadTool({ imageId: "004884748_02613", ...({ projectPath: "/tmp/old-project" } as object) }, LOCAL),
+    );
+    expect(calls).toEqual([]);
+    expect(result.metadata).not.toHaveProperty("imageRef");
   });
 
   it.each([
