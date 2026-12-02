@@ -428,6 +428,8 @@ const PROJECT_MODULES = new Set([
  * - `rank_search_matches`: reads project context optionally for scoring.
  * - `person_quality`: reads tree optionally for quality scoring.
  * - `image_read`: saves source image optionally when inside a project.
+ * - `image_search`: reads research.json only to add browseNeedsLog; the
+ *   listing works without a project.
  * - `project_create`: writes project files, but it creates them rather than
  *   reading existing ones.
  * - `volume_bisect`: imports browse-budget which classifies the project path
@@ -436,6 +438,8 @@ const PROJECT_MODULES = new Set([
  *   imports `isInsideProject`; the page fetch works without a project.
  * - `project_list`: takes no projectPath; it reports which projects exist,
  *   and an empty answer is its no-project case.
+ * - `project_exists`: answers whether a folder holds a project, so a folder
+ *   with none is its `projectExists: false` case, not a refusal.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "build_external_search_url",
@@ -449,10 +453,12 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "rank_search_matches",
   "person_quality",
   "image_read",
+  "image_search",
   "project_create",
   "volume_bisect",
   "wiki_place_page",
   "project_list",
+  "project_exists",
 ]);
 
 const SRC_ROOT = resolve(__dirname, "../../src");

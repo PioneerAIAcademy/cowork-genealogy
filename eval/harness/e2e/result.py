@@ -201,7 +201,8 @@ from typing import Any
 # `digest`, entry 5's `transcription` is inline only when staging failed, and
 # the orchestrator saves a staged page under this key. Read the key when
 # present, else `response_summary`'s `transcription` — the shape every earlier
-# log has.
+# log has. So are `tool_calls[].elapsed_s` and `result_elapsed_s` (#4950): a `9`
+# log written before them lacks both, so branch on presence, not on the version.
 HARNESS_SCHEMA_VERSION = 9
 
 
@@ -600,11 +601,13 @@ def result_message_covers_last_query_only(usage: Any) -> bool:
     The SDK's ResultMessage reports `usage`, `num_turns` and `duration_ms` for the
     last query of a session. A query starts at each `system:init` row in
     `usage.timeline`, and a run gets a second one from a stall-resume or from a
-    background subagent's `task_notification` followed by a fresh `system:init`.
+    background subagent's `task_notification` followed by a fresh `system:init`,
+    and so does each turn of a step-mode run.
     Compaction emits `system:compact_boundary`, so a long run is still one query.
 
     On a flagged run `usage.usage`, `num_turns` and `duration_ms` describe the last
-    query only. `total_cost_usd` and `duration_api_ms` are per CLI process: they span
+    query only, except on a step-mode run, where `accumulate_usage` sums them over its
+    turns. `total_cost_usd` and `duration_api_ms` are per CLI process: they span
     the run when `resumes` is 0, and cover only the last process when it is not,
     because a stall-resume starts a new one.
 

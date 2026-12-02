@@ -179,6 +179,7 @@ is a key this rule can drop:
   }],
   waitingPages?: [{                      // read pages of held records — §2.8; absent when none
     sourceId: string,
+    title?: string,                      // the record's name: citation_detail.what, else citation; absent when neither has text
     ref: string,                         // the staged or logged page
     index: [{                            // the record's index: the source's live assertions
       assertionId: string, role: string, factType: string, value: string,
@@ -362,9 +363,9 @@ exists and gates nothing. A superseded verdict does not count — a
 replacement is itself present and satisfies the join; if nothing replaced it, the
 critique no longer stands.
 
-`nextStep` orders by what blocks what: **an unweighed attached-births identity
-question** outranks **an unsettled conflict that has weighed everything**, which
-outranks **a conflict that wants evidence already planned**, which
+`nextStep` orders by what blocks what: **an unsettled conflict that has
+weighed everything** outranks **a conflict that wants evidence already
+planned**, which
 outranks an unresolved conflict, which outranks a question
 with no linked assertion, which outranks an unregistered disagreement, which
 outranks competing parent sets, which outrank unlinked kin, which outranks
@@ -372,28 +373,6 @@ a partly-linked question that never reaches the subject, which outranks
 **the researcher's choice**, which
 outranks a missing resolve, which outranks a missing summary. A missing critique
 is never a next step.
-
-**An unweighed attached-births identity question comes first.** When a
-person in the question's family (the project's subjects and everyone live-linked
-to an assertion extracted for the question, each with one tree hop) carries two
-FamilySearch-attached births too far apart to be one birth, and no conflict has
-weighed them (an analysed identity conflict naming either record through any
-assertion of the same record party, or an analysed
-fact conflict naming both), `nextStep` is `conflict-resolution — identity: <p>'s
-attached births <a> ('<place>') and <b> ('<place>') cannot both be theirs; <action>,
-blocking <q>`, whether or not the question is resolved. `<action>` names the
-conflict already registered for a pair (an identity conflict naming either record,
-or a fact conflict naming both, not yet analysed) as `weigh <c> (registered, not yet
-analysed)`, and asks for `open a conflict_type 'identity' conflict naming the two
-records for <p>` only where none is: told to open one beside an unweighed `c_002`,
-an orchestrator asked for it to be registered again (thomas-hanrahan-marriage,
-2026-11-18). project_context computes the pairs with research_append's
-own scope, pair test and place lookup (`attachedBirthPairsByQuestion`), so the
-rung names exactly the pairs `research_append` refuses a proof summary on; it is
-above every rung that names proof-conclusion because that refusal holds every
-tier but `disproved`, and a lower rung would send proof-conclusion back to it.
-project_view's card reads the same pairs; a caller of `questionStates` that
-passes none (the dev replays) never sees this rung.
 
 **An unsettled conflict that has weighed everything ends the research** (step
 mode, section E; decision 12). When the question is unresolved and every open
@@ -485,7 +464,8 @@ question that is not resolved and has no proof summary has some assertions with 
 link (`countsForLinkedRung`) and some without, no such link names a
 `subject_person_ids` entry, and at least one subject is a tree person, its
 `nextStep` reads `person-evidence — N of this question's M assertions are unlinked
-and none of its links reaches the project subject (<ids>)`. This is the household
+and none of its links reaches the project subject (<names>)`, each subject by
+the name its `persons` row gives, as the unlinked-kin step names its people. This is the household
 record linked around the subject: in `flynn-household-skeleton` the 1850 census
 head is linked and the six children are not, and Patrick is not in that household.
 "Any unlinked assertion" would send the 53 partly-linked concluded households to
@@ -512,12 +492,17 @@ capture has not come back does not count, because it is an open hand-off. Otherw
 the lowest-sequence `planned` or `in_progress` item on a plan that is still active
 decides, skipping any item that waits only on the researcher's upload — the same
 skip the rest of this ladder applies, so a question whose only open item is waiting
-names no search — and any `in_progress` item (not `fs_hints`) whose own log entries
-are all `negative`. search-records leaves an item `in_progress` after a search that
-found nothing, for re-planning; picking it again re-ran the same searches turn after
-turn (kenneth-quass-death, 2026-11-26: one item nine times). The same picker names the
+names no search — any `in_progress` item (not `fs_hints`) already searched, and a
+fallback whose primary has not come back empty. An item is searched when it owns a log
+entry other than a page read the tool logged, and the latest is not an `error` (an
+errored search is due again). search-records leaves an item `in_progress` after it
+searches, whatever it found, for extraction or re-planning; picking it again re-ran the
+same searches turn after turn (kenneth-quass-death, 2026-11-26: one item nine times;
+thomas-hanrahan-marriage, 2026-11-30: four searched items took every search slot). This
+"due for a search" rule is `src/utils/search-due.ts`, shared with `searches` (§2.2.1),
+so the step named and the spawns handed out agree. The same picker names the
 search for a conflict that wants new evidence. Once nothing is left to search, a
-question holding such items reports `research-plan — dispose of <ids> (searched,
+question holding `in_progress` items whose own entries are all `negative` reports `research-plan — dispose of <ids> (searched,
 nothing found), then research-exhaustiveness and proof-conclusion`: research-plan's
 Dispose mode closes each as `completed`, because every gate reads `in_progress` as
 unfinished work (the declaration, `hasOpenWork`, the unsettled-conflict ending, the
@@ -527,14 +512,15 @@ Any other repository reports `search-external-sites — <item id> (<repository>)
 the routing table's own split for that row. With no such item left, the question
 reports `research-exhaustiveness`.
 
-A question at `evidence-gathered` reports `research-exhaustiveness` only when no
-item on its active plan is `planned`. With planned items it reports
+A question at `evidence-gathered` with no `planned` item due for a search reports what
+the dispatch arm reports once nothing is left: the disposal of its searched-out items
+first, then `research-exhaustiveness, then proof-conclusion`. With planned items due it reports
 `<search lane> — next item <id>, or research-plan — dispose of <ids> if the
 evidence already answers the question` (the external lane keeps its own form,
 `search-external-sites — <id> (<repo>)`, and an `fs_hints` item reads
 `search-hints — <id>`): the search is offered first so a still-needed item is not
-skipped by default. `in_progress` items, and a planned item waiting only on the
-researcher's upload, do not change it. Over the
+skipped by default. An `in_progress` item, a planned item waiting only on the
+researcher's upload, and a planned fallback not yet due do not change it. Over the
 corpus on 2026-11-02 (every scenario, unit-test state and e2e final state, 484
 question entries) this moves 13 entries off `research-exhaustiveness`: 3 scenarios
 and 10 e2e final states. An uncited entry does not move it back to extraction: agents log an
@@ -589,7 +575,14 @@ fires on 5 e2e question-runs (the two spot-checked are real: one father with two
 different mothers; two same-named mothers).
 
 **Unlinked kin** also needs the tree, and adds no field: only
-`nextStep` carries it, as `hypothesis-tracking — unlinked kin: <person ids>`. It
+`nextStep` carries it, as `hypothesis-tracking — unlinked kin: <person names>`,
+each person's `persons` row name or "an unnamed person". A person-naming step
+names each person as their `persons` row does, so a doubted given name gives the
+surname alone (`unsupportedGivenName`). No person-naming step names
+a tree id, because the main thread repeats `nextStep` to the researcher: the
+unregistered-disagreement (`<name>'s <fact> (<assertion ids>)`),
+competing-parent-sets (`<name> (<parent names>)`), unlinked-kin and
+unreached-subject steps all name people, and the ids go in the spawn (§2.2.2). It
 fires on an unresolved question that no `hypotheses` entry lists in
 `related_question_ids`, for each tree person linked by live `person_evidence` to
 one of its assertions who has no `ParentChild` or `Couple` path, of any length or
@@ -697,9 +690,14 @@ subject: {"subjectId","names","birth","death","parents"}
   name search. A plan written before the markers has none, and the router reads
   a browse-only item's rationale itself (research/SKILL.md, the browse row).
 - **Left out:** an item waiting on the researcher's upload (`awaitingUser`), an
-  item in `exhaustedImageGroups`, and a fallback whose primary is still open or
-  found something. A fallback runs once every entry its primary logged is
-  `negative`.
+  item in `exhaustedImageGroups`, an `in_progress` item already searched, and a
+  fallback whose primary is `planned`, is `in_progress` and not yet searched, or
+  found something, or that was skipped for a reason other than `inaccessible` or
+  `no_coverage` with nothing searched. A fallback runs once every entry its primary
+  logged, errors aside, is `negative`, or when its primary could not be searched:
+  skipped as `inaccessible` or `no_coverage`, or completed with only `error`
+  entries. "Searched" and "due" are `src/utils/search-due.ts`, the rule
+  `nextStep` uses (§2.2).
 - **A hints item at the head of the plan goes alone**, with a `personId:` line
   read from its rationale and no subject: its verdicts can save the searches
   behind it.
@@ -721,8 +719,9 @@ The top-level `subject` is the same block for `subject_person_ids[0]`, parents
 included, for a brief the router writes itself (a bounded record ask has no
 plan item); the router leaves `parents` out on a parentage ask.
 
-`attachedSources [{id, title}]` lists that subject's sources attached on
-FamilySearch when the project was made: `project_create` keeps the read's own
+`attachedSources` lists the titles of that subject's sources attached on
+FamilySearch when the project was made, with no tree id, since the router repeats
+the list to the researcher: `project_create` keeps the read's own
 sources as tree `S2…` and points the person's, names' and facts' refs at them
 (`attachedSources` in `src/utils/search-delegations.ts`). The Family Tree source
 (`S1`, "FamilySearch Family Tree (read from …") is left out, and a source
@@ -796,12 +795,13 @@ carries `spawn: {agent, prompt}` (`src/utils/step-spawn.ts`). The prompt is
 `projectPath:` and `questionId:` lines, then the agent's ids, then `reason:`
 and the `nextStep` text:
 
-- person-evidence: `assertionIds:` every live assertion of the question (the
-  rung fires only when none is linked) and `userPresent: yes`, which the router
+- person-evidence: `assertionIds:` every live assertion of the question; for the
+  unreached-subject step, a `personIds:` line with the subjects' tree ids; and
+  `userPresent: yes`, which the router
   turns to `no` on a wrap-up turn and in an autonomous run;
 - conflict-resolution: one `competingAssertionIds:` line per unregistered
   disagreement, or `conflictIds:` for an open conflict;
-- hypothesis-tracking: one `personId:`/`parentIds:` line per competing parent set.
+- hypothesis-tracking: one `personId:`/`parentIds:` line per competing parent set, and for unlinked kin a `personIds:` line with their tree ids.
 
 research-plan gets none: its rung does not know whether the question's
 jurisdiction has had its locality survey, which the router runs first. On Haiku
@@ -861,11 +861,24 @@ says the researcher already has the link, and the router never raises it again. 
 held only when the main thread relayed the agent's report, and in the Hagell alpha
 session it rewrote every report and no logged link reached the chat. So on both hosted
 web planes (`real_agent.py`, the alpha, and the prototype worker) the host posts the link
-itself: when a main-thread call that can open a hand-off returns — an `Agent`/`Task`
-delegation, or `research_log_append`, which the main thread may call itself
-(`continue_policy.opens_hand_offs`) — every row of this rule whose `log[].id` was not
-open when the turn's first such call began is written to the chat as its own paragraph
-of the turn's reply: the site's host name, one sentence, and the URL as a markdown
+itself: at the end of a turn that made a main-thread call able to open a hand-off — an
+`Agent`/`Task` delegation, or `research_log_append`, which the main thread may call
+itself (`continue_policy.opens_hand_offs`) — every row of this rule whose `log[].id` was
+not open when the turn's first such call began, and whose URL neither the main thread's
+own text that turn nor the completion summary shown after it already contains, is
+written to the chat as its own paragraph of the turn's reply, before a completion summary
+or an offer line. The verbatim relay (`research/SKILL.md`, "One step per turn") usually
+carries the agent's links, so the host posts only the ones it dropped; posting every row
+showed each link twice. URLs are compared whole, never as substrings (a search whose URL
+is the start of a shown one is still posted). Nothing is decoded, so `%26` and `&` stay
+different URLs: both sides have the scheme lower-cased and a space or control character
+percent-encoded as the link paragraph encodes it, a URL in the text keeps an apostrophe,
+parenthesis or `*` inside it, has an HTML `&amp;` read as `&`, and drops trailing sentence
+punctuation, a closing quote or `*` (markdown bold) and a `)` it never opened, and a
+logged URL is never trimmed and gets `https://` when it has no scheme. So a search URL
+that ends in its own `*` is posted again. A link waits for the
+end of its turn, which holds one step (an `--autonomous` run too), so at most the length
+of the search batch that opened it. Each paragraph gives the site's host name, one sentence, and the URL as a markdown
 autolink (a control character, space, `<` or `>` percent-encoded, and `https://` added
 to a bare host name that starts `www.` or ends in a common top-level domain; only an
 http(s) URL is a link, and anything else is shown as code, on one line).
@@ -873,27 +886,39 @@ http(s) URL is a link, and anything else is shown as code, on one line).
 before the tool does: by the time the host reads the call off the message stream, a fast
 `research_log_append` may already have written its row. If that read fails, the turn
 counts nothing as open, so a link may be posted twice but is never skipped. A link logged by a call that never
-returned (the researcher pressed Stop mid-search) is posted at the end of the turn, and
-a worker attempt that lost its grant lock posts its links before it raises. Each row is
-posted once per turn; a link sent again opens a new row and is posted again. The rule
-is `step_boundary.awaiting_hand_offs`, the Python mirror of `awaitingUserHandOffs`, held
-to it row for row by `test_awaiting_hand_offs_parity.py`; the trigger is
-`continue_policy.hand_off_texts`, shared by both planes. A turn with no such call reads
+returned (the researcher pressed Stop mid-search) is posted the same way. A turn that
+ends early posts its links on the way out: an alpha turn whose stream fails or ends with
+no result, before its error, and a worker attempt that raises anywhere before its close
+(a failed stream, a resume re-query, a lost grant lock, a shutdown's cancel), before it
+raises, and a worker close whose own read fails reads once more for them. An alpha turn that could not finish its post (cancelled from outside, when no
+event can be yielded, or whose read failed at the post) hands the rows it had seen to
+the next turn in memory, and that turn posts the rest, even when it makes no search
+call. Each row is posted at most once per turn; a link sent again
+opens a new row and is posted again, unless that turn's text already shows it. The rule is
+`step_boundary.awaiting_hand_offs`, the Python mirror of `awaitingUserHandOffs`, held to
+it row for row by `test_awaiting_hand_offs_parity.py`; the tracker is
+`continue_policy.HandOffLinks`, shared by both planes. A turn with no such call reads
 nothing for this.
 
-- **Not covered here:** the connector's chat, where `show_project` lists
-  `awaitingUser`, and Cowork and Desktop, which still rely on the relay.
-- **A turn that never reached its end** posts nothing for a call that had not
-  returned, and those rows read as handed over: a process that died, and a worker
-  attempt ended by the store going down, a newer claim superseding it, or a failed
-  transcript write. Catching those would need a stored "shown" flag, which the ruling
+- **The connector's chat:** the search card `show_project` draws
+  (`apps/mcp-viewer/src/cards/SearchCard.tsx`) lists every open hand-off in
+  `awaitingUser` on the question's plan, on no plan item, or on an item no plan holds
+  any more, with its link (`http`
+  raised to `https`), whatever the reply relayed. Its other rows are the question's
+  newest searches; nothing marks which searches one step ran.
+- **Not covered here:** Cowork and Desktop, which still rely on the relay.
+- **A turn that cannot write the chat at its end** posts nothing, and its rows read as
+  handed over: a process that died (the next turn's in-memory carry dies with it), and a
+  worker attempt ended by the store going down or by a newer claim superseding it.
+  Catching those would need a stored "shown" flag, which the ruling
   rejected: a schema change, set by the same relay that fails.
 - **A link logged after its turn ended** is read as open-before by the next turn and
   never posted. Both planes force every delegation to the foreground
   (`continue_policy.foreground_rewrite`), so a search agent does not outlive its turn;
   what is left is an agent the CLI backgrounded in spite of that.
-- The main thread may repeat a link the host already posted. A duplicate is accepted
-  over a drop.
+- A URL the main thread changed (a parameter dropped or reordered) is a different link,
+  so the host posts the logged one as well. When the two cannot be told apart, a
+  duplicate is accepted over a drop.
 
 ### 2.4 `externalCollections` — counts of the stored curated collections
 
@@ -1065,6 +1090,17 @@ answers with one `extraction_append({ attachWaitingPages: true, pageReadings })`
 drops out. It reads every fresh staged file while any source waits, as
 `unloggedStagedSearches` does on a search.
 
+Each entry also carries `title`, the name the router gives the page to the researcher:
+the source's `citation_detail.what`, falling back to its `citation`, and omitted when
+neither is a non-empty string. Without it the router guessed the record from the
+objective and called an 1860 census page "the 1850 census page" (`ut_research_wp1`).
+**Decided (review-ready, 2026-11-27):** research.json sources carry no `title`,
+and the tree's source title is the only other place the record's name appears, but
+reading the tree here would add a second document read to `extraction_append`'s attach
+path, which calls the same function. `citation_detail.what` is required on every source
+and carries the year; `citation` alone is also required but long. The wire key is
+`title`, matching `attachedSources [{id, title}]`.
+
 ### 2.9 `owedFindings` and `status` — what the project owes, and each object's status
 
 `owedFindings` (default projection, omitted when empty) lists
@@ -1220,7 +1256,7 @@ untouched.
 | Condition | Behavior |
 |-----------|----------|
 | `projectPath` is a real directory holding **neither** project file | `{ ok: false, reason: "no_project", errors, boundedRequest, buildId }` — the user is not in a research project, so this is an answer rather than a failure and is **not** marked `isError`. `errors[0]` is `project_context`'s own text (not shared with other tools): it ends with "While no project exists yet, a request about a named FamilySearch person starts a project first, through the research skill." One of the two reads that owed this. See the write-boundary invariants in `guardrail-enforcement-spec.md` |
-| Exactly one of `research.json` / `tree.gedcomx.json` present, or either invalid JSON — a *broken* project | `{ ok: false, errors, buildId }`, loud |
+| Exactly one of `research.json` / `tree.gedcomx.json` present, or either invalid JSON — a *broken* project | `{ ok: false, errors, buildId }`, loud. Invalid JSON, or a store that fails reading either file, is marked a fault: a connector caller sees it as an error |
 | `include` is not an array, or names a value outside `"persons"`, `"sources"`, `"status"` and `"historicalContext"` | `{ ok: false, errors, buildId }`, loud. Checked before either file is read, so it is refused even where the folder holds no project |
 | empty project (no questions/persons/sources) | `ok: true`, with those keys left out |
 | question with a >140-char text | truncated to 139 chars + `…` |

@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { getProjectStore } from "../store/project-store.js";
 import { isInsideProject, assertInsideProject, projectRelativeRef, readProjectJson } from "./project-io.js";
 import { arkToBareId } from "./ark.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 /** The mandatory staging subdirectory. Invisible to the validator orphan check
  *  (which scans results/ non-recursively for top-level *.json). */
@@ -841,15 +842,23 @@ export async function readStagedResults(
         `${STAGING_SUBDIR}/ or a finalized results/<log_id>.json sidecar.`,
     );
   }
+  let text: string;
+  try {
+    text = await getProjectStore().readText(projectPath, projectRelativeRef(projectPath, stagedResultsRef));
+  } catch (e) {
+    // Only a clean miss is an answer about the ref; any other read failure is a fault.
+    if ((e as { code?: unknown })?.code === "ENOENT") {
+      throw new RoutineAnswer(`stagedResultsRef '${stagedResultsRef}' does not exist.`);
+    }
+    throw new Error(
+      `stagedResultsRef '${stagedResultsRef}' could not be read (${e instanceof Error ? e.message : String(e)}).`,
+    );
+  }
   let envelope: { payload?: { results?: unknown[] } };
   try {
-    envelope = JSON.parse(
-      await getProjectStore().readText(projectPath, projectRelativeRef(projectPath, stagedResultsRef)),
-    );
+    envelope = JSON.parse(text);
   } catch {
-    throw new Error(
-      `stagedResultsRef '${stagedResultsRef}' does not exist or is invalid JSON.`,
-    );
+    throw new Error(`stagedResultsRef '${stagedResultsRef}' is invalid JSON.`);
   }
   const results = envelope?.payload?.results;
   if (!Array.isArray(results)) {

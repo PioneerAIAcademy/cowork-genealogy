@@ -1,0 +1,4034 @@
+{
+  "project": {
+    "id": "rp_matilde_cavagnaro_spouse",
+    "objective": "Was the Carmela Cavagnaro who bore a daughter, Maria Clementina Angelica Gentile Dondero, at Genova on 30 August 1883 with Pietro Dondero the same woman as Matilde Carmela Emanuela Cavagnaro, born 1866 in Lima?",
+    "subject_person_ids": [
+      "G4Z4-RJ1"
+    ],
+    "status": "active",
+    "created": "2026-09-07",
+    "updated": "2026-09-07"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "What are the full name, age, birthplace and stated parentage of the mother named as Carmela Cavagnaro in the 30 August 1883 Genova birth registration of Maria Clementina Angelica Gentile Dondero, daughter of Pietro Dondero?",
+      "rationale": "The objective asks whether the 1883 Genova birth-mother Carmela Cavagnaro is the subject, Matilde Carmela Emanuela Cavagnaro, born 1866 in Lima. The birth registration is the record that names her, so its stated details of the mother are the value needed to test the identity; the tree holds no records for the subject yet. The researcher asked for this to be tested; no researcher was present to answer which first.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "audits_tree": true,
+      "priority": "high",
+      "date_window": "1883-1883",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-01"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-01",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "marriage",
+          "jurisdiction": "Genoa, Liguria, Italy (Lorsica and Favale di Malvaro)",
+          "date_range": "1850-1853",
+          "repository": "FamilySearch",
+          "rationale": "Parent of the candidate mother, in the project tree: Giuseppe Cavagnaro (born 1832 Lorsica, died 26 Oct 1886 Lorsica, occupation possidente). The tree records one marriage to Maddalena Boitano on 28 Apr 1853 at Favale di Malvaro. He died before Maddalena, so this item covers his marriages before 1853: an earlier marriage would give a different mother for any Cavagnaro daughter. The date range is bounded by his birth year and the known marriage. Marriage collections for this province are name-searchable; the Lorsica and Favale entries are not confirmed as held there.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "marriage",
+          "jurisdiction": "Genoa, Liguria, Italy",
+          "date_range": "1886-1914",
+          "repository": "FamilySearch",
+          "rationale": "Parent of the candidate mother, in the project tree: Maddalena Boitano (born 1834 San Vincenzo di Favale, died 4 Mar 1914 Genoa). Her husband Giuseppe Cavagnaro died 26 Oct 1886, so this item covers any later marriage of Maddalena, which would change her surname on a 1883-or-later record. The date range runs from Giuseppe's death to Maddalena's own death. A remarriage record would name her parents and birthplace, testing the Cavagnaro line. Marriage collections for Genoa are name-searchable.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "vital_record",
+          "jurisdiction": "Genoa, Genoa, Liguria, Italy",
+          "date_range": "1883-1883",
+          "repository": "FamilySearch (full-text)",
+          "rationale": "The primary record for the question: the birth registration of Maria Clementina Angelica Gentile Dondero, 30 Aug 1883, naming Pietro Dondero as father and Carmela Cavagnaro as mother. Search Cavagnaro as the mother's surname and both forms of her given name (Carmela, and Matilde Carmela Emanuela for a baptism-style entry). Read the mother's stated age, birthplace and parentage. The tree gives the subject Matilde Carmela Emanuela Cavagnaro born 1866 in Lima, so an identical mother would be about 17 in Aug 1883 and would be recorded with a Lima birthplace. The civil registration (Tribunale) collection for Genoa is name-searchable; the locality survey does not confirm that the city's own 1883 birth register is among the listed volumes, so check the volume's jurisdiction on the entry and note any Bavari, Pegli or Sant'Ilario register found.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "vital_record",
+          "jurisdiction": "Genoa, Genoa, Liguria, Italy",
+          "date_range": "1883-1883",
+          "repository": "Antenati (Portale Antenati, image browse)",
+          "rationale": "Fallback for the 1883 birth item if the indexed search yields no entry or the index omits the mother: browse the Genova birth register for late August 1883 on Antenati, reading the entry for 30 Aug 1883 by its date and the father's name. The locality entry lists Antenati as holding online civil status images and name indexes. Part II transcriptions of the same event may appear in a later Genova volume, so note the register and volume number.",
+          "fallback_for": "pli_003",
+          "status": "skipped",
+          "skip_category": "fallback_not_triggered",
+          "skip_reason": "The Genoa 1883 birth register is already indexed on FamilySearch, so the indexed name search (the new item after this one) replaces the Antenati image browse. The browse is not needed unless that indexed search yields no entry."
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "marriage",
+          "jurisdiction": "Genoa, Genoa, Liguria, Italy",
+          "date_range": "1880-1884",
+          "repository": "FamilySearch",
+          "rationale": "Marriage of Pietro Dondero and Carmela Cavagnaro, the couple named in the 30 Aug 1883 birth. A marriage register names the bride's age, birthplace, and parents, so it would test the mother's identity directly against the tree (born 1866 Lima, parents Giuseppe Cavagnaro and Maddalena Boitano). The date range runs before and after the birth to allow for a marriage dated shortly before it. Women are recorded under their maiden surname in Italian registers, so search Cavagnaro. Marriage collections for Genoa are name-searchable. Its witnesses and bondsmen are also leads for the FAN pivot.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "vital_record",
+          "jurisdiction": "Genoa, Genoa, Liguria, Italy",
+          "date_range": "1883-1929",
+          "repository": "FamilySearch",
+          "rationale": "The subject's own death record. The tree holds a Death fact for Matilde Carmela Emanuela Cavagnaro with no date and no place, so it is unverified. A Genoa death entry naming her age, birthplace and parents would test whether the 1883 mother is the same woman; a Lima birthplace and 1866 age would support identity, and a different age or birthplace would exclude it. The Genoa death collections are name-searchable, and the range runs from the 1883 birth to the Tribunale collection's end year.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "vital_record",
+          "jurisdiction": "Genoa, Genoa, Liguria, Italy",
+          "date_range": "1914-1914",
+          "repository": "FamilySearch",
+          "rationale": "The death record of Maddalena Boitano, who the tree places in Genoa at her death on 4 Mar 1914. The tree's Death fact for her has no source attached. A death record names her surviving children and her parentage, so it would show whether Carmela or Matilde Cavagnaro is her daughter. This tests the stated parentage of the 1883 mother from the other side of the family. Genoa death records are name-searchable.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "vital_record",
+          "jurisdiction": "Genoa, Genoa, Liguria, Italy",
+          "date_range": "1876-1895",
+          "repository": "FamilySearch",
+          "rationale": "FAN item for the identity question: other births recorded in Genoa to Pietro Dondero and a Cavagnaro mother. A sibling's birth entry names the same mother and gives her age and birthplace, and it may repeat the 1883 entry. Search the surname Dondero for the father and Cavagnaro for the mother, in both name forms, across the Genoa birth collections. Name-searchable collections apply; the Genoa jurisdictions named in the locality entry include Bavari, Pegli and Sant'Ilario, so search those communes too if the city results are empty.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "vital_record",
+          "jurisdiction": "Genoa, Genoa, Liguria, Italy",
+          "date_range": "1883-1883",
+          "repository": "FamilySearch (indexed name search, not full-text)",
+          "rationale": "Next step for the 1883 birth: the indexed name search for the birth entry of Maria Clementina Angelica Gentile Dondero, born 30 Aug 1883 at Genova, daughter of Pietro Dondero, with mother Carmela Cavagnaro. The Genoa 1883 birth register is indexed on FamilySearch (the volume check behind pli_004), so the name search replaces the Antenati image browse. Search the child's name and the mother's name Carmela Cavagnaro, and read the mother's stated age, birthplace and parentage against the tree (born 1866 Lima, parents Giuseppe Cavagnaro and Maddalena Boitano).",
+          "fallback_for": null,
+          "status": "in_progress"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:19:09.648Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cavagnaro",
+        "givenName": "Giuseppe",
+        "recordType": "marriage",
+        "marriageYearFrom": 1850,
+        "marriageYearTo": 1853,
+        "marriagePlace": "Genoa, Liguria, Italy"
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 65,
+      "notes": "Groom-role hits for Giuseppe Cavagnaro, 1850-1853, marriage place expanded by the tool. Unranked (no subject; subject is the daughter). Candidates: 9 Feb 1850 Verzi, Lorsica (groom b.1831 Verzi) and 28 Apr 1853 Favale di Malvaro (tree marriage, groom b.1832 per tree) are the leads; 31 Aug 1850 Verzi (b.1826), 13 Jul 1853 Favale (b.1824) and 19 Jul 1853 Favale (b.1823) carry other birth years and need a check before any identity call. Several other Giuseppe Cavagnaro hits are fathers, fathers-in-law or other-role persons. Only the first 20 of 65 were triaged.",
+      "staged_ref": "results/.staging/ac0c7f4a-6b22-4c20-b54b-cd41de8dc022.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:19:09.657Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cavagnaro",
+        "givenName": "Giuseppe",
+        "recordType": "marriage",
+        "marriageYearFrom": 1850,
+        "marriageYearTo": 1853,
+        "marriagePlace": "Lorsica, Genoa, Liguria, Italy"
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 60,
+      "notes": "Lorsica-scoped variant of the same search. Same leads appear (9 Feb 1850 Verzi; 31 Aug 1850 Verzi; 1853 Favale entries). Unranked. Also surfaced a Chiavari hit (1866-1941), out of the date window.",
+      "staged_ref": "results/.staging/225938a7-84f3-463a-9cac-d7aea85e5dca.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T08:19:16.239Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Cavagnaro +Dondero",
+        "includeFacets": true
+      },
+      "outcome": "positive",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 597,
+      "notes": "Unscoped first pass, no place/year/record-type filter. 597 hits, too broad (over 500, so no further required terms added). Top 5 examined from stubs: Moconesi (Chiavari Tribunale) death and birth entries, a 1920 Moconesi marriage and a 1897-1901 Moconesi birth. None is a Genoa city 1883 birth. Facets show Genova city Tribunale collection 2046914 with 18 hits.",
+      "staged_ref": "results/.staging/fdced1f2-dd45-4461-a098-e4f59ecb54f4.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T08:19:16.246Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Cavagnaro +Dondero Carmela Lima 1883 nata figlia",
+        "collectionId": "2046914"
+      },
+      "outcome": "partial",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "results_available": 18,
+      "notes": "Scoped to facet collection 2046914 (Italy, Genova, Genova, Civil Registration (Tribunale), 1866-1929) with probable-word boosts (Carmela, Lima, 1883, nata, figlia). 18 hits; top 5 examined: Montebruno marriage proclamations 1884 and 1909, a Genoa birth 1868 naming Maria Carmela Cavagnaro (father Bartolomeo, not Dondero, so not the 1883 birth). Partial: collection holds the city registers but no 1883 Genoa birth hit yet in top 5; remaining 13 hits not yet triaged.",
+      "staged_ref": "results/.staging/be5bceef-aaff-4fbf-b3f3-d1732b2c45ec.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-01T08:19:18.573Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "marriage",
+        "surname": "Boitano",
+        "givenName": "Maddalena",
+        "marriageYearFrom": 1886,
+        "marriageYearTo": 1914,
+        "marriagePlace": "Genoa, Liguria, Italy"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 150,
+      "notes": "150 total, none a Maddalena Boitano of the tree's birth c.1834 in Genoa 1886-1914. Boitano-named brides seen: Maddalena Boitano b.1866 Favale, banns/marriage 29 Nov 1891 Favale di Malvaro (Chiavari collection), born 25 years after the tree's 1834 birth, so a different person; Maddalena Boitano b.1881 Favale, 1905 banns (different person). Olga Nicoletta Maddalena Boitano 1887 Genoa is a different given name pattern and birth 1872. Examined top 20 by reading only; no ranking run (no subjectId).",
+      "staged_ref": "results/.staging/bdbc3112-4bd0-4a6b-87cf-762f3b845b71.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-01T08:19:18.582Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "marriage",
+        "surname": "Cavagnaro",
+        "givenName": "Maddalena",
+        "marriageYearFrom": 1886,
+        "marriageYearTo": 1914,
+        "marriagePlace": "Genoa, Liguria, Italy"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 56,
+      "notes": "56 total under married surname Cavagnaro. Hits are Maddalena Luisa Cavagnaro 1910 Genoa (born 1880, not the tree's 1834 birth), Maddalena Cavagnaro 1896 Cicagna (born Verzi, not Genoa, different person), and several Mother/Mother-in-law roles that are not marriages of the subject. No candidate is a Genoa remarriage of a woman born c.1834 Favale. Read by hand, no ranking.",
+      "staged_ref": "results/.staging/1984b8e5-5bb9-4145-b6cf-baf836a05ccf.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-01T08:19:18.590Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "marriage",
+        "surname": "Boitano",
+        "givenName": "Maria Maddalena",
+        "marriageYearFrom": 1886,
+        "marriageYearTo": 1914,
+        "marriagePlace": "Genoa, Liguria, Italy"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 1016,
+      "notes": "Given-name variant (Maria Maddalena) under Boitano. 1016 total, mostly non-Boitano noise (Bottino, Bottini, Battefini). No Boitano bride matching the tree's birth c.1834 Favale. Read top 20 by hand; a broad pool, so not a full read. Logged as negative for the subject, not for every Maddalena in Genoa.",
+      "staged_ref": "results/.staging/b7ab01bd-3c8c-405f-b57f-24513edb450e.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:19:19.494Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:62QM-CHSH"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "notes": "Read of the 9 Feb 1850 Verzi, Lorsica marriage. Groom Giuseppe Cavagnaro, index birth 1831 (birth range 1830-1831), parents Giovanni Cavagnaro and Serafina Demartini. Bride Anna Cavagnaro, b. about 1829-1830 Verzi, parents Andrea and Luigia. Not yet matched to the tree groom: the tree's parentage for him is checked before any identity call.",
+      "staged_ref": "results/.staging/cee61de3-ed7b-45c2-874f-6afab92f3f7b.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T08:19:27.755Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cavagnaro",
+        "marriagePlace": "Genoa, Genoa, Liguria, Italy",
+        "marriageYearFrom": 1880,
+        "marriageYearTo": 1884,
+        "subjectId": "G4Z4-RJ1"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "results_available": 10986,
+      "notes": "10,986 hits, none a marriage of a Cavagnaro bride with Dondero in view. Top 50 read: no Carmela, no Pietro Dondero, no marriage event for the subject; ranker scored no candidate above 0.01 (real negative for this query). Pool is other Cavagnaro marriages and banns, 1880-1884 Genoa. Pool includes the subject's own birth record (Matilde Carmela Emanuela Cavagnaro, b. 20 May 1866, Genoa, collection 1928859) which gives birthplace Genoa, not Lima as the tree holds: conflict to be resolved, not a marriage. Marriage is not indexed under the bride's maiden name in this window.",
+      "staged_ref": "results/.staging/09dd99b0-1a5b-4510-a0f5-1089ee7ce5c9.json"
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T08:19:27.769Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cavagnaro",
+        "givenName": "Carmela",
+        "spouseSurname": "Dondero",
+        "marriagePlace": "Genoa, Genoa, Liguria, Italy",
+        "marriageYearFrom": 1880,
+        "marriageYearTo": 1884,
+        "subjectId": "G4Z4-RJ1"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "results_available": 106,
+      "notes": "Lever: bride given name plus groom surname. 106 hits, none a marriage event for Carmela Cavagnaro and Pietro Dondero. Rows are Carmela Cavagnaro as mother on Dondero children's birth records (Chiavari, Genoa) and unrelated Cavagnaro entries. Matilde's own birth record (attached to subject) is the top row, score 0.98, Genoa 20 May 1866; its birthplace conflicts with tree Lima and the record links no spouse. Matches with no spouse named and rows flagged surnameNotOnSubject are not confirmations. Nothing here confirms the parentage question.",
+      "staged_ref": "results/.staging/562b94c6-dae0-43f8-8676-4e462c165e72.json"
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T08:19:28.671Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Cavagnaro +Dondero Carmela Lima 1883 nata figlia",
+        "collectionId": "2046914",
+        "offset": 5,
+        "count": 13
+      },
+      "outcome": "negative",
+      "results_examined": 13,
+      "external_site": null,
+      "results_ref": "results/log_011.json",
+      "results_available": 18,
+      "notes": "Page 2 of the scoped Genoa Tribunale 1866-1929 collection search. Triaged the remaining 13 stubs: Montebruno marriage proclamations 1867-1909, Propata 1889 application, Rapallo 1909 marriage. None is a Genoa birth of 30 Aug 1883 and none names a Dondero father with a Cavagnaro mother. Collection hits are mostly Montebruno and Rapallo, not the city's birth register.",
+      "staged_ref": "results/.staging/9566b93b-027a-4c36-a0eb-2692ad5de219.json"
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T08:19:28.676Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Clementina +Dondero"
+      },
+      "outcome": "partial",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_012.json",
+      "results_available": 168,
+      "notes": "Unscoped, no filters. 168 hits; top 5 examined. Sicily 1938 marriage (Mistretta) names Maria Clementina Dondero and Carmela Cavagnaro, a different family in Messina, not the 1883 Genoa birth. Moconesi births and marriages name Clementina but not the Genoa 1883 entry. Partial: no 1883 Genoa birth in the top 5.",
+      "staged_ref": "results/.staging/bdacc0db-275f-4075-a6f8-3a7861bbaee7.json"
+    },
+    {
+      "id": "log_013",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T08:19:28.680Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Dondero +Carmela +Pietro +Genova"
+      },
+      "outcome": "partial",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_013.json",
+      "results_available": 20,
+      "notes": "Unscoped, no filters. 20 hits; top 5 examined. Results are Rapallo 1937-1939 marriage and supplement entries naming a Carmela Dondero (a different woman, married to Carmelo Giustra), a Chiavari 1925 birth, and a Cicagna 1902-1904 marriage supplement naming Pietro and Carmela Cavagnaro (a 1902 marriage, so not the 1883 birth). Partial: no Genoa city 1883 birth found in top 5.",
+      "staged_ref": "results/.staging/fe7bf0fd-98e2-4fcd-be2a-a3207a8fd5b8.json"
+    },
+    {
+      "id": "log_014",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T08:21:48.494Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Dondero",
+        "givenName": "Maria Clementina Angelica",
+        "birthYearFrom": 1883,
+        "birthYearTo": 1883,
+        "birthPlace": "Genoa, Genoa, Liguria, Italy",
+        "recordType": "vital_record"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_014.json",
+      "results_available": 309,
+      "notes": "Child-name search, 309 total (largest place-variant total). Child found: ark 6BHW-1HLY, Maria Clementina Angelica Gentile Dondero, birth 30 Aug 1883 Genoa, collection 2046914 (Genova Civil Registration, Tribunale, 1866-1929), attached to another tree person. Ranker scored against subject G4Z4-RJ1 and gave no usable score (all 0.01 or below); the ranking measures the subject, not the child, so triage here is by manual name and date check: child name and birth date match pli_009. Also in pool: 1928859 duplicate QVRD-5YGW (not in this top 50 but in the mother search). Father's name and Pietro Dondero not yet confirmed from the record; needs-review until the record is read. Many unrelated Maria Dondero pool entries not examined in full.",
+      "staged_ref": "results/.staging/835480b1-d3a5-45fd-89c8-2c7d3487debc.json"
+    },
+    {
+      "id": "log_015",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T08:21:48.505Z",
+      "tool": "record_search",
+      "query": {
+        "motherSurname": "Cavagnaro",
+        "motherGivenName": "Carmela",
+        "birthYearFrom": 1883,
+        "birthYearTo": 1883,
+        "birthPlace": "Genoa, Genoa, Liguria, Italy",
+        "recordCountry": "Italy",
+        "recordType": "vital_record"
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_015.json",
+      "results_available": 20,
+      "notes": "Mother-anchored search for Carmela Cavagnaro, 1883 Genoa births: 20 total. Two entries name the child Maria Clementina Angelica Gentile Dondero, birth 30 Aug 1883 Genoa, mother Carmela Cavagnaro present: 6BHW-1HLY (collection 2046914, attached to another tree person) and QVRD-5YGW (collection 1928859, Genova State Archive, attached to another tree person). Also Carmela Cavagnaro present on Attilio Dondero / Attilio Omero Dondero marriage banns 1911 Carasco/Chiavari (other children, not the 1883 birth); not examined beyond role check. Ranker again scored against subject, not usable. Child identity by name and date, not score. Surname not confirmed for mother's own Cavagnaro parentage.",
+      "staged_ref": "results/.staging/469b0484-b2de-4e55-b6da-44c126996879.json"
+    },
+    {
+      "id": "log_016",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T08:21:56.054Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:6BHW-1HLY"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_016.json",
+      "notes": "Read of the 1883 birth entry 6BHW-1HLY. Indexed fields: child Maria Clementina Angelica Gentile Dondero, birth 30 Aug 1883, Genova; father Pietro Dondero; mother Carmela Cavagnaro (Couple edge with Pietro). The read gives no mother's stated age, birthplace or parentage: those are not in the index fields, so they need the page image (imageArk 3:1:3QS7-89WL-N54F), which this agent cannot read. Matches pli_009 on name, date, place and mother's name. Not extracted: no extraction was requested.",
+      "staged_ref": "results/.staging/1664a12c-dd4e-4465-88f2-5ba9e39d855d.json"
+    },
+    {
+      "id": "log_017",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T08:22:43.802Z",
+      "tool": "image_transcribe",
+      "query": {
+        "ark": "ark:/61903/3:1:3QS7-89WL-N54F",
+        "lookingFor": "Carmela Cavagnaro (mother): age, birthplace, parents"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_017.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/2adb472a-f65a-44db-b9fa-f15abb91ef0b.json"
+    },
+    {
+      "id": "log_018",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T08:24:57.883Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cavagnaro",
+        "recordType": "vital_record",
+        "deathPlace": "Genoa, Genoa, Liguria, Italy",
+        "deathYearFrom": 1883,
+        "deathYearTo": 1929
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_018.json",
+      "results_available": 14911,
+      "notes": "Broad surname-plus-place pass, 14,911 matches in Genova Civil Registration (Tribunale) 1866-1929; top 50 read. No row is named Matilde and none scored above the ranking floor (0.01), so the subject is unresolvable on this pool. Ranking diagnostic: treat as real negative for this query. Next: given-name anchored search (Matilde) under the same surname and place.",
+      "staged_ref": "results/.staging/dc48adee-2bcb-4b52-a00e-b65499f1e05b.json"
+    },
+    {
+      "id": "log_019",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T08:25:14.551Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cavagnaro",
+        "givenName": "Matilde Carmela",
+        "recordType": "vital_record",
+        "deathPlace": "Genoa, Genoa, Liguria, Italy",
+        "deathYearFrom": 1883,
+        "deathYearTo": 1929
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_019.json",
+      "results_available": 207,
+      "notes": "Given-name pass, 207 matches (89 across place variants). Top rows are the subject by name: a 1900 Genoa/Bogliasco marriage record where she is the Spouse (Vaglio document, both tree-attached, score 0.99), and a Genoa Archivio di Stato birth of Matilde Carmela Emanuela Cavagnaro dated 20 May 1866 (Principal, score 0.98). The 1866 Genoa birth conflicts with the tree's Lima birthplace; needs-review, not adopted, not a namesake ruling. No death record of Matilde in the top 50; the death entry the plan item seeks was not located. Outcome partial because the pool is not a death-record set for her. Next: read the 1900 marriage record and the Genoa birth to check the mother's name and the Lima-versus-Genoa birthplace.",
+      "staged_ref": "results/.staging/5c934b32-2cd0-4266-a2be-7002c576371a.json"
+    },
+    {
+      "id": "log_020",
+      "plan_item_id": null,
+      "performed": "2026-12-01T08:25:39.823Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:X3G7-XG5Y"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_020.json",
+      "staged_ref": "results/.staging/a2ba534f-c1aa-4f8a-bf48-7a05e1398ee5.json"
+    },
+    {
+      "id": "log_021",
+      "plan_item_id": null,
+      "performed": "2026-12-01T08:25:39.826Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:X3L8-MFLR"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_021.json",
+      "staged_ref": "results/.staging/8f575b41-da8a-481b-8b77-da3648eaaf7a.json"
+    },
+    {
+      "id": "log_022",
+      "plan_item_id": null,
+      "performed": "2026-12-01T08:25:39.830Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:QVR6-Q9DC"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_022.json",
+      "staged_ref": "results/.staging/a166977f-acb3-40e8-9326-4cb2d345242d.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"Italia, Genova, Stato Civile (Archivio di Stato), 1796-1812, 1838-1859, 1866-1899\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:62QM-CHSH : Fri Sep 11 05:56:35 UTC 2026), Entry for Giuseppe Cavagnaro and Giovanni Cavagnaro, 9 Feb 1850.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Documento di Giuseppe Cavagnaro, \u201cItalia, Genova, Stato Civile (Archivio di Stato), 1796-1812, 1838-1859, 1866-1899\u201d",
+        "when_created": "1850",
+        "when_accessed": "2026-12-01",
+        "where": "Italy, Genova, Civil Registration (State Archive), 1796-1812, 1838-1859, 1866-1899",
+        "where_within": "ark:/61903/1:1:62QM-CHSH"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-01",
+      "log_entry_id": "log_008",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:H3ST-7YK6",
+      "image_ark": "ark:/61903/3:1:33SQ-G1BN-NZZ",
+      "gedcomx_source_description_id": "S1"
+    },
+    {
+      "id": "src_002",
+      "citation": "Atti di nascita, Comune di Genova, September 1883 entries, Entry Numero 877, declared 4 Settembre 1883, left page bottom continuing to right page top (accessed 2026-12-01).",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Atti di nascita, Comune di Genova, September 1883 entries",
+        "when_created": "unknown",
+        "when_accessed": "2026-12-01",
+        "where": "FamilySearch",
+        "where_within": "Entry Numero 877, declared 4 Settembre 1883, left page bottom continuing to right page top"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-01",
+      "log_entry_id": "log_017",
+      "notes": "read from a machine transcription of the page image. Marginal note reads Numero 877, Dondero Maria. Entry 876 (Zaino Anna) is the top entry on the left page and does not concern this child. The mother is named in the body only, not in the marginal note. The entry states no age, birthplace or parentage for the mother.",
+      "transcription": "### ATTI DI NASCITA\n\n---\n\n#### [Left Page \u2014 Top Entry]\n\n**[Marginal Note]**\nNumero *876*\nZaino Anna\n\n**[Main Body]**\nL'anno milleottocentottanta *tre*, add\u00ec *tre* di *Settembre*, a ore\n*po*meridiane *tre* e minuti *quindici*, nella Casa comunale.\nAvanti di me *Marchese Cavaliere Giacomo Vivaldi Pasqua Asses=*\n*sore Municipale facente funzioni di Sindaco per mancanza del titolare,*\nUffiziale dello Stato Civile del Comune di Genova \u00e8 comparso *Luigi Zaino*\ndi anni *ventisette*, *Sarto*, domi-\nciliato in *Genova*, il quale mi ha dichiarato che alle ore *ante*meridiane *quattro*\ne minuti , del d\u00ec *trenta* del *decorso* mese, nella casa\nposta in *Piazzetta della Commenda* al numero *settantasette*,\nda *Luigia Pagliari sua moglie secolui*\n*convivente*\n\u00e8 nato un bambino di sesso *femminile che non* mi presenta, e a cui d*\u00e0* i nom*e* di\n*Anna Maria Antonietta*\nA quanto sopra e a questo atto sono stati presenti quali testimoni *Giovanni Serventi*,\ndi anni *cinquantadue, filarmonico*,\ne *Giuseppe Camerano*, di anni *cinquanta*,\n*filarmonico*, entrambi residenti in questo Comune.\nPer valido motivo ho concesso dispensa dalla presentazione del bambino essendomi altrimenti accertato della\nverit\u00e0 della nascita *Letto il presente atto agl' intervenuti*\n*lo hanno meco firmato,*\n*Luigi Zaino*\n*Serventi Giovanni*\n*Camerano Giuseppe*\n*L'Ufficiale dello Stato Civile*\n*G. Vivaldi Pasqua*\n\n---\n\n#### [Left Page \u2014 Bottom Entry, continuing to Right Page \u2014 Top Entry]\n\n**[Marginal Note]**\nNumero *877*\nDondero Maria\n\n**[Main Body]**\nL'anno milleottocentottanta *tre*, add\u00ec *quattro* di *Settembre*, a ore\n*ante*meridiane *undici* e minuti *dieci*, nella Casa comunale.\nAvanti di me *Marchese Cavaliere Giacomo Vivaldi Pasqua, assessore*\n*Municipale, facente funzioni di Sindaco per mancanza del titolare,*\nUffiziale dello Stato Civile del Comune di Genova \u00e8 comparso *Pietro Dondero*,\ndi anni *ventotto, Maestro elementare*, domi-\nciliato in *Genova*, il quale mi ha dichiarato che alle ore *ante*meridiane *undici*\ne minuti *trenta*, del d\u00ec *trenta* del *decorso* mese, nella casa\nposta in *Piazzale San Bartolomeo* al numero *otto*,\nda *Carmela Cavagnaro sua moglie seco=*\n*lui convivente*\n\u00e8 nato un bambino di sesso *femminile che non* mi presenta, e a cui d*\u00e0* i nom*i* di\n*Maria, Clementina, Angelica, Gentile.*\nA quanto sopra e a questo atto sono stati presenti quali testimoni *Raffaele Gambaro*,\ndi anni *trenta, Impiegato civico*,\ne *Raffaele Costigliolo*, di anni *trentasette*,\n*Portiere civico*, entrambi residenti in questo Comune.\nPer valido motivo ho concesso dispensa dalla presentazione del bambino essendomi altrimenti accertato della\nverit\u00e0 della nascita *Letto il presente atto agli inter=*\n*venuti l'hanno meco firmato; dell'ot=*\n*tanta & postilla approvata*\n*Dondero Pietro*\n*R Gambaro*\n*Costigliolo R*\n*L'Uffiziale dello Stato Civile*\n*G. Vivaldi Pasqua*\n\n---\n\n#### [Right Page \u2014 Bottom Entry]\n\n**[Marginal Note]**\nNumero *878*\nFontana Caterina\n\n**[Main Body]**\nL'anno milleottocentottanta *tre*, add\u00ec *quattro* di *Settembre*, a ore\n*ante*meridiane *undici* e minuti *dieci*, nella Casa comunale.\nAvanti di me *Marchese Cavaliere Giacomo Vivaldi Pasqua asses-*\n*sore municipale, facente funzioni di Sindaco per mancanza del titolare,*\nUffiziale dello Stato Civile del Comune di Genova \u00e8 comparso *Eugenio Fontana*\ndi anni *trentadue, filarmonico*, domi-\nciliato in *Genova*, il quale mi ha dichiarato che alle ore *ante*meridiane *due*\ne minuti , del d\u00ec *ventuno* del *decorso* mese, nella casa\nposta in *Piazza Maddalena* al numero *undici*,\nda *Teresa Delucchi sua moglie secolui*\n*convivente*\n\u00e8 nato un bambino di sesso *femminile che non* mi presenta, e a cui d*\u00e0* i nom*e* di\n*Caterina, Luigietta, Erminia*\nA quanto sopra e a questo atto sono stati presenti quali testimoni *Filippo Ciarla*,\ndi anni *quarantatre, Pompiere civico*,\ne *Cesare Spadoni*, di anni *ventinove*,\n*Pompiere Civico*, entrambi residenti in questo Comune.\nPer valido motivo ho concesso dispensa dalla presentazione del bambino essendomi altrimenti accertato della\nverit\u00e0 della nascita. *Letto il presente atto agli in=*\n*tervenuti lo hanno meco firmato*\n*Fontana Eugenio*\n*Ciarla Filippo*\n*Spadoni Cesare*\n*L'Ufficiale dello Stato Civile*\n*G. Vivaldi Pasqua*",
+      "image_filename": "images/ark_61903_3_1_3QS7-89WL-N54F.jpg",
+      "gedcomx_source_description_id": "S2"
+    },
+    {
+      "id": "src_003",
+      "citation": "\"Italia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X3G7-XG52 : Wed Jun 18 19:45:36 UTC 2025), Entry for Paolo Andrea Vaglio and Angelo, 26 Jul 1900.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Documento di Paolo Andrea Vaglio, \u201cItalia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\u201d",
+        "when_created": "1900",
+        "when_accessed": "2026-12-01",
+        "where": "Italy, Genova, Genova, Civil Registration (Tribunale), 1866-1929",
+        "where_within": "ark:/61903/1:1:X3G7-XG5Y"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-01",
+      "log_entry_id": "log_020",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:HCQJ-1XDX",
+      "image_ark": "ark:/61903/3:1:3QSQ-G9WL-K4BM",
+      "gedcomx_source_description_id": "S3"
+    },
+    {
+      "id": "src_004",
+      "citation": "\"Italia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X3L8-MFLN : Wed Jun 18 14:06:36 UTC 2025), Entry for Paolo Andrea Vaglio and Angelo, 26 Jul 1900.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Documento di Paolo Andrea Vaglio, \u201cItalia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\u201d",
+        "when_created": "1900",
+        "when_accessed": "2026-12-01",
+        "where": "Italy, Genova, Genova, Civil Registration (Tribunale), 1866-1929",
+        "where_within": "ark:/61903/1:1:X3L8-MFLR"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-01",
+      "log_entry_id": "log_021",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:HCQQ-37J2",
+      "image_ark": "ark:/61903/3:1:3QS7-L9WL-JC3N",
+      "gedcomx_source_description_id": "S4"
+    },
+    {
+      "id": "src_005",
+      "citation": "\"Italia, Genova, Stato Civile (Archivio di Stato), 1796-1812, 1838-1859, 1866-1899\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVR6-Q9DC : Mon Aug 17 20:37:33 UTC 2026), Entry for Matilde Carmela Emanuela Cavagnaro and Giuseppe Cavagnaro, 20 May 1866.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Documento di Matilde Carmela Emanuela Cavagnaro, \u201cItalia, Genova, Stato Civile (Archivio di Stato), 1796-1812, 1838-1859, 1866-1899\u201d",
+        "when_created": "1866",
+        "when_accessed": "2026-12-01",
+        "where": "Italy, Genova, Civil Registration (State Archive), 1796-1812, 1838-1859, 1866-1899",
+        "where_within": "ark:/61903/1:1:QVR6-Q9DC"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-01",
+      "log_entry_id": "log_022",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:Q244-5PKG",
+      "image_ark": "ark:/61903/3:1:33S7-9Y2D-94JS",
+      "gedcomx_source_description_id": "S5"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "Giuseppe Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Giuseppe",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "age",
+      "value": "19 years",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "birth",
+      "value": "Verzi",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Verzi",
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6",
+      "standard_place": "Verzi, Lorsica, Genoa, Liguria, Italy"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "birth",
+      "value": "Bet 1830 and 1831",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1830 and 1831",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "father_of_groom",
+      "fact_type": "name",
+      "value": "Giovanni Cavagnaro",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Giovanni",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_298987450269",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "father_of_groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_298987450269",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_008",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "mother_of_groom",
+      "fact_type": "name",
+      "value": "Serafina Demartini",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Serafina",
+        "surname": "Demartini"
+      },
+      "record_persona_id": "p_298987450270",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_009",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "mother_of_groom",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_298987450270",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_010",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "bride",
+      "fact_type": "name",
+      "value": "Anna Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Anna",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_298987450272",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_011",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_298987450272",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_012",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "bride",
+      "fact_type": "age",
+      "value": "20 years",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_298987450272",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_013",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "bride",
+      "fact_type": "birth",
+      "value": "Verzi",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Verzi",
+      "record_persona_id": "p_298987450272",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6",
+      "standard_place": "Verzi, Lorsica, Genoa, Liguria, Italy"
+    },
+    {
+      "id": "a_014",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "bride",
+      "fact_type": "birth",
+      "value": "Bet 1829 and 1830",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1829 and 1830",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_298987450272",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_015",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "father_of_bride",
+      "fact_type": "name",
+      "value": "Andrea Cavagnaro",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Andrea",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_298987450271",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_016",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "father_of_bride",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_298987450271",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_017",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "mother_of_bride",
+      "fact_type": "name",
+      "value": "Luigia Cavagnaro",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Luigia",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_298987450267",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_018",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "mother_of_bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_298987450267",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_019",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "9 Feb 1850",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "9 Feb 1850",
+      "place": "Verzi, Lorsica, Genova, Liguria, Italia",
+      "standard_place": "Verzi, Lorsica, Genoa, Liguria, Italy",
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_020",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "9 Feb 1850",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "9 Feb 1850",
+      "place": "Verzi, Lorsica, Genova, Liguria, Italia",
+      "standard_place": "Verzi, Lorsica, Genoa, Liguria, Italy",
+      "record_persona_id": "p_298987450272",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_021",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "child of Serafina Demartini",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother_of_groom"
+      },
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_022",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "child of Giovanni Cavagnaro",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father_of_groom"
+      },
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_023",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "bride",
+      "fact_type": "relationship",
+      "value": "child of Luigia Cavagnaro",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother_of_bride"
+      },
+      "record_persona_id": "p_298987450272",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_024",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "bride",
+      "fact_type": "relationship",
+      "value": "child of Andrea Cavagnaro",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father_of_bride"
+      },
+      "record_persona_id": "p_298987450272",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_025",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of Anna Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_298987450268",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_026",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "father_of_groom",
+      "fact_type": "relationship",
+      "value": "spouse of Serafina Demartini",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother_of_groom"
+      },
+      "record_persona_id": "p_298987450269",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_027",
+      "record_id": "ark:/61903/1:1:62QM-CHSH",
+      "record_role": "father_of_bride",
+      "fact_type": "relationship",
+      "value": "spouse of Luigia Cavagnaro",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother_of_bride"
+      },
+      "record_persona_id": "p_298987450271",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "a_028",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "child",
+      "fact_type": "name",
+      "value": "Maria Clementina Angelica Gentile Dondero",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Maria Clementina Angelica Gentile",
+        "surname": "Dondero"
+      },
+      "informant_bias_notes": "Given names as the body gives them: Maria, Clementina, Angelica, Gentile. Surname Dondero from the marginal note and the father's name; the body does not write a surname for the child.",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_029",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "child",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_030",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "child",
+      "fact_type": "birth",
+      "value": "Piazzale San Bartolomeo al numero otto, Genova",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Piazzale San Bartolomeo al numero otto, Genova",
+      "informant_bias_notes": "Date given as the 30th of the previous month; August 1883 is computed from the declaration date of 4 Settembre 1883. Birth time stated as 11:30 ante meridiane.",
+      "source_id": "src_002",
+      "standard_place": "San Bartolomeo della Certosa, Genoa, Genoa, Liguria, Italy"
+    },
+    {
+      "id": "a_031",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "child",
+      "fact_type": "birth",
+      "value": "trenta del decorso mese (30 Agosto 1883)",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "trenta del decorso mese (30 Agosto 1883)",
+      "date_certainty": "approximate",
+      "informant_bias_notes": "Date given as the 30th of the previous month; August 1883 is computed from the declaration date of 4 Settembre 1883. Birth time stated as 11:30 ante meridiane.",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_032",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "child",
+      "fact_type": "birth_declaration",
+      "value": "4 Settembre 1883",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "4 Settembre 1883",
+      "place": "Casa comunale, Genova",
+      "source_id": "src_002",
+      "standard_place": "Casa Longo, Regalbuto, Enna, Sicily, Italy"
+    },
+    {
+      "id": "a_033",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Pietro Dondero",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Pietro",
+        "surname": "Dondero"
+      },
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_034",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "father",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_035",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "father",
+      "fact_type": "age",
+      "value": "28",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "informant_bias_notes": "di anni ventotto",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_036",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "father",
+      "fact_type": "occupation",
+      "value": "Maestro elementare",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_037",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "father",
+      "fact_type": "residence",
+      "value": "Genova",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Genova",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_038",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "father",
+      "fact_type": "birth",
+      "value": "Bet 1854 and 1855",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1854 and 1855",
+      "date_certainty": "approximate",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_039",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "mother",
+      "fact_type": "name",
+      "value": "Carmela Cavagnaro",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Carmela",
+        "surname": "Cavagnaro"
+      },
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_040",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "mother",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_041",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_1",
+      "fact_type": "name",
+      "value": "Raffaele Gambaro",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Raffaele",
+        "surname": "Gambaro"
+      },
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_042",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_1",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_043",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_1",
+      "fact_type": "age",
+      "value": "30",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_044",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_1",
+      "fact_type": "occupation",
+      "value": "Impiegato civico",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_045",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_1",
+      "fact_type": "residence",
+      "value": "Genova",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Genova",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_046",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_1",
+      "fact_type": "birth",
+      "value": "Bet 1852 and 1853",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1852 and 1853",
+      "date_certainty": "approximate",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_047",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_2",
+      "fact_type": "name",
+      "value": "Raffaele Costigliolo",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Raffaele",
+        "surname": "Costigliolo"
+      },
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_048",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_2",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_049",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_2",
+      "fact_type": "age",
+      "value": "37",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_050",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_2",
+      "fact_type": "occupation",
+      "value": "Portiere civico",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_051",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_2",
+      "fact_type": "residence",
+      "value": "Genova",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Genova",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_052",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "witness_2",
+      "fact_type": "birth",
+      "value": "Bet 1845 and 1846",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1845 and 1846",
+      "date_certainty": "approximate",
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_053",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Pietro Dondero",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_054",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Carmela Cavagnaro",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother"
+      },
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_055",
+      "record_id": "ark:/61903/3:1:3QS7-89WL-N54F",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Carmela Cavagnaro",
+      "information_quality": "primary",
+      "informant": "Pietro Dondero",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother"
+      },
+      "source_id": "src_002"
+    },
+    {
+      "id": "a_056",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "Paolo Andrea Vaglio",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Paolo Andrea",
+        "surname": "Vaglio"
+      },
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_057",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "age",
+      "value": "33",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_058",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "occupation",
+      "value": "Segretario",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_059",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "birth",
+      "value": "Bogliasco",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Bogliasco",
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX",
+      "standard_place": "Bogliasco, Genoa, Liguria, Italy"
+    },
+    {
+      "id": "a_060",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "birth",
+      "value": "Bet 1866 and 1867",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "inferred",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1866 and 1867",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_061",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "father_of_groom",
+      "fact_type": "name",
+      "value": "Angelo",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Angelo",
+        "surname": ""
+      },
+      "record_persona_id": "p_308906048542",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_062",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "father_of_groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308906048542",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_063",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "mother_of_groom",
+      "fact_type": "name",
+      "value": "Maria Fereccio",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Maria",
+        "surname": "Fereccio"
+      },
+      "record_persona_id": "p_308906048545",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_064",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "mother_of_groom",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308906048545",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_065",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "bride",
+      "fact_type": "name",
+      "value": "Matilde Carmela Emanuela Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Matilde Carmela Emanuela",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_308906048547",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_066",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "bride",
+      "fact_type": "age",
+      "value": "34",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308906048547",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_067",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "bride",
+      "fact_type": "occupation",
+      "value": "Maestra Elementare",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308906048547",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_068",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "bride",
+      "fact_type": "birth",
+      "value": "Lima",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Lima",
+      "record_persona_id": "p_308906048547",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_069",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "bride",
+      "fact_type": "birth",
+      "value": "Bet 1865 and 1866",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "inferred",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1865 and 1866",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_308906048547",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_070",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "father_of_bride",
+      "fact_type": "name",
+      "value": "Giuseppe",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Giuseppe",
+        "surname": ""
+      },
+      "record_persona_id": "p_308906048549",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_071",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "father_of_bride",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308906048549",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_072",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "mother_of_bride",
+      "fact_type": "name",
+      "value": "Maddalena Baitano",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Maddalena",
+        "surname": "Baitano"
+      },
+      "record_persona_id": "p_308906048551",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_073",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "mother_of_bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308906048551",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_074",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "26 Jul 1900",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "26 Jul 1900",
+      "place": "Genova, Genova, Liguria, Italia",
+      "standard_place": "Genoa, Genoa, Liguria, Italy",
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_075",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "26 Jul 1900",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "26 Jul 1900",
+      "place": "Genova, Genova, Liguria, Italia",
+      "standard_place": "Genoa, Genoa, Liguria, Italy",
+      "record_persona_id": "p_308906048547",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_076",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "child of Angelo",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father_of_groom"
+      },
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_077",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "child of Maria Fereccio",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother_of_groom"
+      },
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_078",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "bride",
+      "fact_type": "relationship",
+      "value": "child of Giuseppe",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father_of_bride"
+      },
+      "record_persona_id": "p_308906048547",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_079",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "bride",
+      "fact_type": "relationship",
+      "value": "child of Maddalena Baitano",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother_of_bride"
+      },
+      "record_persona_id": "p_308906048547",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_080",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of Matilde Carmela Emanuela Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_308906048540",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_081",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "father_of_groom",
+      "fact_type": "relationship",
+      "value": "spouse of Maria Fereccio",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother_of_groom"
+      },
+      "record_persona_id": "p_308906048542",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_082",
+      "record_id": "ark:/61903/1:1:X3G7-XG5Y",
+      "record_role": "father_of_bride",
+      "fact_type": "relationship",
+      "value": "spouse of Maddalena Baitano",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_020",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother_of_bride"
+      },
+      "record_persona_id": "p_308906048549",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "a_083",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "Paolo Andrea Vaglio",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Paolo Andrea",
+        "surname": "Vaglio"
+      },
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_084",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "age",
+      "value": "33",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_085",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "birth",
+      "value": "Bogliasco",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Bogliasco",
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2",
+      "standard_place": "Bogliasco, Genoa, Liguria, Italy"
+    },
+    {
+      "id": "a_086",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "birth",
+      "value": "Bet 1866 and 1867",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "inferred",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1866 and 1867",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_087",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "occupation",
+      "value": "Segretario Comunale",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_088",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "father_of_groom",
+      "fact_type": "name",
+      "value": "Angelo",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Angelo",
+        "surname": ""
+      },
+      "record_persona_id": "p_308886224150",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_089",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "father_of_groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308886224150",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_090",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "mother_of_groom",
+      "fact_type": "name",
+      "value": "Maria Fereccio",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Maria",
+        "surname": "Fereccio"
+      },
+      "record_persona_id": "p_308886224153",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_091",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "mother_of_groom",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308886224153",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_092",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "bride",
+      "fact_type": "name",
+      "value": "Matilde Carmela Emanuela Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Matilde Carmela Emanuela",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_308886224155",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_093",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "bride",
+      "fact_type": "age",
+      "value": "34",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308886224155",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_094",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "bride",
+      "fact_type": "birth",
+      "value": "Lima",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Lima",
+      "record_persona_id": "p_308886224155",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_095",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "bride",
+      "fact_type": "birth",
+      "value": "Bet 1865 and 1866",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "inferred",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1865 and 1866",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_308886224155",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_096",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "bride",
+      "fact_type": "occupation",
+      "value": "Macetra Elementare",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308886224155",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_097",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "father_of_bride",
+      "fact_type": "name",
+      "value": "Giuseppe",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Giuseppe",
+        "surname": ""
+      },
+      "record_persona_id": "p_308886224157",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_098",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "father_of_bride",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308886224157",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_099",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "mother_of_bride",
+      "fact_type": "name",
+      "value": "Maddalena Bitano",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Maddalena",
+        "surname": "Bitano"
+      },
+      "record_persona_id": "p_308886224159",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_100",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "mother_of_bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_308886224159",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_101",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "26 Jul 1900",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "26 Jul 1900",
+      "place": "Bogliasco, Genova, Liguria, Italia",
+      "standard_place": "Bogliasco, Genoa, Liguria, Italy",
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_102",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "26 Jul 1900",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "26 Jul 1900",
+      "place": "Bogliasco, Genova, Liguria, Italia",
+      "standard_place": "Bogliasco, Genoa, Liguria, Italy",
+      "record_persona_id": "p_308886224155",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_103",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "child of Angelo",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father_of_groom"
+      },
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_104",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "child of Maria Fereccio",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother_of_groom"
+      },
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_105",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "bride",
+      "fact_type": "relationship",
+      "value": "child of Maddalena Bitano",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother_of_bride"
+      },
+      "record_persona_id": "p_308886224155",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_106",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "bride",
+      "fact_type": "relationship",
+      "value": "child of Giuseppe",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father_of_bride"
+      },
+      "record_persona_id": "p_308886224155",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_107",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of Matilde Carmela Emanuela Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_308886224146",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_108",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "father_of_groom",
+      "fact_type": "relationship",
+      "value": "spouse of Maria Fereccio",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother_of_groom"
+      },
+      "record_persona_id": "p_308886224150",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_109",
+      "record_id": "ark:/61903/1:1:X3L8-MFLR",
+      "record_role": "father_of_bride",
+      "fact_type": "relationship",
+      "value": "spouse of Maddalena Bitano",
+      "information_quality": "secondary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother_of_bride"
+      },
+      "record_persona_id": "p_308886224157",
+      "informant_bias_notes": "the parent's name as stated by their own child",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "a_110",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "child",
+      "fact_type": "name",
+      "value": "Matilde Carmela Emanuela Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Matilde Carmela Emanuela",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_101220139269",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    },
+    {
+      "id": "a_111",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "child",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_101220139269",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    },
+    {
+      "id": "a_112",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "child",
+      "fact_type": "birth",
+      "value": "20 May 1866",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "20 May 1866",
+      "place": "Genova, Genova, Italy",
+      "record_persona_id": "p_101220139269",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG",
+      "standard_place": "Pra Genova, Genoa, Liguria, Italy"
+    },
+    {
+      "id": "a_113",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Giuseppe Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Giuseppe",
+        "surname": "Cavagnaro"
+      },
+      "record_persona_id": "p_101220139270",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    },
+    {
+      "id": "a_114",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "father",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_101220139270",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    },
+    {
+      "id": "a_115",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "mother",
+      "fact_type": "name",
+      "value": "Maddalena Boitano",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Maddalena",
+        "surname": "Boitano"
+      },
+      "record_persona_id": "p_101220139271",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    },
+    {
+      "id": "a_116",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "mother",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_101220139271",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    },
+    {
+      "id": "a_117",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Giuseppe Cavagnaro",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_101220139269",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    },
+    {
+      "id": "a_118",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Maddalena Boitano",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_101220139269",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    },
+    {
+      "id": "a_119",
+      "record_id": "ark:/61903/1:1:QVR6-Q9DC",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Maddalena Boitano",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_022",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_101220139270",
+      "source_id": "src_005",
+      "record_document_id": "ark:/61903/1:2:Q244-5PKG"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_065",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "confident",
+      "match_score": 0.987542,
+      "rationale": "Bride persona p_308906048547 in the 26 Jul 1900 Genoa marriage (src_003). Date check: record age 34 in 1900 gives birth 1865-1866 vs tree birth year 1866: gap 0 years, compatible. Residence check: Genoa 1900 vs none attested (tree holds only the Lima birth; a birthplace makes no residence cluster), so none attested; no move lookup fired. Agreement: full name Matilde Carmela Emanuela Cavagnaro (all three given names as in tree); age 34; occupation Maestra Elementare; birthplace Lima as the bride states (matches tree); parents Giuseppe Cavagnaro and Maddalena Baitano (Boitano in tree) match tree parents G9WF-FJQ and G4Z4-RJM. Score 0.988 (same_person). Strong. Open conflict to name, not resolved here: the 20 May 1866 Genova Pra birth record (src_005) gives birthplace Genova, against the tree's Lima. That record's link is withheld (see its own entries' absence); conflict-resolution needed before the Lima birth is treated as settled. Two registers of this marriage exist (src_003 Genoa, src_004 Bogliasco); src_003 carries the link.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_075",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "confident",
+      "match_score": 0.987542,
+      "rationale": "Marriage assertion, bride's side, 26 Jul 1900 Genoa (src_003). Covered by the same bride persona score (0.988) and the name link a_065 on this record. Date check: bride age 34 in 1900 vs tree birth 1866: gap 0 years. Residence check: Genoa 1900 vs none attested. Parents and occupation agree with tree; birthplace Lima agrees with tree. Birthplace contradiction from the 1866 Genova birth record (src_005) is named in a_065 and is not resolved here.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_070",
+      "person_id": "G9WF-FJQ",
+      "confidence": "probable",
+      "match_score": 0.9812269,
+      "rationale": "Father of the bride named 'Giuseppe' in the 26 Jul 1900 Genoa marriage (src_003, persona p_308906048549). Date check: none stated (no age or birth year for the father). Residence check: none attested. Given name only with no surname on the record; the partial name is not a different name, and the record's marriage pairs this Giuseppe with Maddalena Baitano, who matches tree spouse G4Z4-RJM (a_072). Score 0.981 (same_person). Moderate-to-strong: the parent link rests on the bride's link and the spouse pairing, not on the father's own identifiers. Tree father is recorded died 1886; the record names him as parent, not as living.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_072",
+      "person_id": "G4Z4-RJM",
+      "confidence": "probable",
+      "match_score": 0.98184985,
+      "rationale": "Mother of the bride, 'Maddalena Baitano', in the 26 Jul 1900 Genoa marriage (src_003, persona p_308906048551). Date check: none stated. Residence check: none attested. Spelling variant Baitano/Boitano is a transcription variant, not a different name. Pairs with Giuseppe (a_070) as spouse, matching tree Couple G9WF-FJQ/G4Z4-RJM. Score 0.982 (same_person). Probable: identity rests on name variant, spouse pairing and the bride link; no independent date of birth for this mother on the record.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_066",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "confident",
+      "match_score": null,
+      "rationale": "Derived from the link on a_065: the same record entry (X3G7-XG5Y/p_308906048547), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_067",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "confident",
+      "match_score": null,
+      "rationale": "Derived from the link on a_065: the same record entry (X3G7-XG5Y/p_308906048547), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_068",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "confident",
+      "match_score": null,
+      "rationale": "Derived from the link on a_065: the same record entry (X3G7-XG5Y/p_308906048547), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_069",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "confident",
+      "match_score": null,
+      "rationale": "Derived from the link on a_065: the same record entry (X3G7-XG5Y/p_308906048547), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_009",
+      "assertion_id": "a_071",
+      "person_id": "G9WF-FJQ",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_070: the same record entry (X3G7-XG5Y/p_308906048549), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_010",
+      "assertion_id": "a_073",
+      "person_id": "G4Z4-RJM",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_072: the same record entry (X3G7-XG5Y/p_308906048551), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_011",
+      "assertion_id": "a_092",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "probable",
+      "match_score": 0.9868939,
+      "rationale": "Bride persona p_308886224155 in the 26 Jul 1900 Bogliasco marriage register (src_004), the second register of the same wedding that src_003 records at Genoa. Date check: age 34 in 1900 vs tree birth 1866: gap 0 years, compatible. Residence check: Bogliasco 1900 vs none attested; no move lookup fired. Name, age, occupation (Macetra Elementare, a spelling variant of Maestra), birthplace Lima and parents Giuseppe and Maddalena Bitano all match tree. Score 0.987 (same_person). Held at probable, not confident: this register and src_003 are one marriage recorded twice, so they are one evidence unit, not two confirmations, and the two registers disagree on place (Bogliasco vs Genoa). The identity is not in doubt; the place of the event needs a note. Birthplace contradiction from the 1866 Genova birth (src_005) is named in pe_001 and not resolved here.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_012",
+      "assertion_id": "a_097",
+      "person_id": "G9WF-FJQ",
+      "confidence": "probable",
+      "match_score": 0.9806613,
+      "rationale": "Father of the bride named 'Giuseppe' in the 26 Jul 1900 Bogliasco marriage register (src_004, persona p_308886224157). Date check: none stated. Residence check: none attested. Given name only; a partial name is not a different name. Pairs with Maddalena Bitano (a_099) as spouse. Score 0.981 (same_person). Probable, and the same evidence unit as pe_003 (same marriage recorded twice).",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_013",
+      "assertion_id": "a_099",
+      "person_id": "G4Z4-RJM",
+      "confidence": "probable",
+      "match_score": 0.981087,
+      "rationale": "Mother of the bride, 'Maddalena Bitano', in the 26 Jul 1900 Bogliasco marriage register (src_004, persona p_308886224159). Date check: none stated. Residence check: none attested. Bitano/Boitano is a transcription variant. Pairs with Giuseppe (a_097) as spouse, matching tree Couple G9WF-FJQ/G4Z4-RJM. Score 0.981 (same_person). Probable, the same evidence unit as pe_004.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_014",
+      "assertion_id": "a_093",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_092: the same record entry (X3L8-MFLR/p_308886224155), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_015",
+      "assertion_id": "a_094",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_092: the same record entry (X3L8-MFLR/p_308886224155), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_016",
+      "assertion_id": "a_095",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_092: the same record entry (X3L8-MFLR/p_308886224155), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_017",
+      "assertion_id": "a_096",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_092: the same record entry (X3L8-MFLR/p_308886224155), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_018",
+      "assertion_id": "a_098",
+      "person_id": "G9WF-FJQ",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_097: the same record entry (X3L8-MFLR/p_308886224157), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_019",
+      "assertion_id": "a_100",
+      "person_id": "G4Z4-RJM",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_099: the same record entry (X3L8-MFLR/p_308886224159), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_020",
+      "assertion_id": "a_056",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Groom Paolo Andrea Vaglio in the 26 Jul 1900 Genoa marriage (src_003). Person I1 was minted from this record, so no match score (circular). Spouse of Matilde Carmela Emanuela Cavagnaro (G4Z4-RJ1). Probable: rests on a single record that introduced the person; the second register (src_004 Bogliasco) is a separate scoring step. Stated age 33 gives birth 1866-67; birthplace Bogliasco. Parents Angelo and Maria Fereccio are not in the tree and are not minted in this pass.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_021",
+      "assertion_id": "a_080",
+      "person_id": "G4Z4-RJ1",
+      "confidence": "probable",
+      "match_score": 0.9878963,
+      "rationale": "Spouse relationship naming Matilde Carmela Emanuela Cavagnaro as the groom's spouse, in the 26 Jul 1900 Genoa marriage (src_003). Scored on the bride's party (recordRole bride, same_person 0.988). Probable on the couple relationship; the groom's side is the minted stub I1. No Couple edge is written here; that waits for proof-conclusion.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_022",
+      "assertion_id": "a_057",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (X3G7-XG5Y/p_308906048540), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_023",
+      "assertion_id": "a_058",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (X3G7-XG5Y/p_308906048540), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_024",
+      "assertion_id": "a_059",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (X3G7-XG5Y/p_308906048540), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_025",
+      "assertion_id": "a_060",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (X3G7-XG5Y/p_308906048540), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_026",
+      "assertion_id": "a_083",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": 0.9458795,
+      "rationale": "Groom Paolo Andrea Vaglio in the 26 Jul 1900 Bogliasco marriage register (src_004, persona p_308886224146): the second register of the marriage src_003 records at Genoa, so one evidence unit with pe for a_056. Scored against I1 (minted from src_003): 0.946. Name, age 33, occupation Segretario Comunale and birthplace Bogliasco agree with src_003. Probable, not confident, because the stub rests on one marriage recorded twice and the two registers disagree on place.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_027",
+      "assertion_id": "a_084",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_083: the same record entry (X3L8-MFLR/p_308886224146), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_028",
+      "assertion_id": "a_085",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_083: the same record entry (X3L8-MFLR/p_308886224146), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_029",
+      "assertion_id": "a_086",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_083: the same record entry (X3L8-MFLR/p_308886224146), which that link identified as this person.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_030",
+      "assertion_id": "a_087",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_083: the same record entry (X3L8-MFLR/p_308886224146), which that link identified as this person.",
+      "created": "2026-12-01"
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "c_001",
+      "conflict_type": "fact",
+      "description": "Matilde Carmela Emanuela Cavagnaro's birthplace: Genova (Pra, Genoa), per the 20 May 1866 civil birth registration (a_112, src_005) vs Lima, per the bride's own statement at her 26 Jul 1900 Genoa marriage (a_068, src_003; the Bogliasco register src_004 repeats Lima in a_092). The tree holds Lima.",
+      "disputed_attribute": "birthplace",
+      "identity_question": null,
+      "competing_assertion_ids": [
+        "a_112",
+        "a_068"
+      ],
+      "independence_analysis": "The 1866 entry and the 1900 statement are not copies of each other, but they are not independent witnesses to the place either. The 1866 place was given by a parent, a household member, at the registration of the birth within days of the event. The 1900 place was given by the bride herself, aged 34, reporting where she was born; she could know that only from what her parents told her, and those same parents were the informants of 1866. The 1900 parents' names are a variant spelling (Baitano, not Boitano), so the clerk heard them rather than copied the 1866 entry. The Bogliasco register (a_092) of the same wedding repeats the Lima statement, so it is one marriage recorded twice and adds no further weight. The Lima statement therefore rests on one family recollection, and the Genoa entry on one contemporaneous registration by a parent.",
+      "weighing_analysis": "Decisive factor one is informant proximity and timing. The 1866 informant was a parent present at the birth and speaking within days of it, under a legal duty to declare the birth; the 1900 statement was made 34 years later by the child herself about a fact she did not witness. Decisive factor two is record category and jurisdiction. A birth in Lima would not be registered in the Genoa civil registry, so the existence of a Genoa birth entry for this child is itself evidence that the birth took place in the Genoa district. Decisive factor three is plausibility. A Genoese family with a newborn in Lima in May 1866 and back in Genoa for registration is not impossible, but nothing on file attests such a journey, and the 1900 statement is the only support for it. The 1866 date fits the bride's stated age of 34 in 1900, and the triple given name and both parents' names agree across the two records, which supports treating them as one person.",
+      "preferred_assertion_id": "a_112",
+      "resolution_kind": "competitor",
+      "resolution_rationale": "The disputed fact is where Matilde Carmela Emanuela Cavagnaro was born, and the tree currently holds Lima. The two records treat the same person as the child born in 1866 and the bride married in Genoa in 1900: the full three-part given name, the father Giuseppe Cavagnaro, the mother Maddalena (Boitano/Baitano), and an age of 34 in 1900 all agree, and the Genoa entry is the one that names her as born in the Genoa registration district. The 1866 civil birth entry records Genova, Pra, as the place, and was given by a parent present at the birth and within days of it, under a legal duty to declare it. The 1900 marriage statement and its Bogliasco register copy give Lima, but these are the bride's own account, given 34 years later, of a place she did not witness, and the two registers are one marriage recorded twice, so they count as one recollection. The Lima answer is the kind of error that arises when a daughter reports the place where she was raised or where the family lived abroad, rather than where she was born. Peru was a common destination for Genoese emigrants, and a later family story of a Lima origin could easily have been carried into the marriage declaration and repeated in the second register. The Genoa entry is the better-supported answer on informant proximity, record category and jurisdiction, and it is preferred.",
+      "status": "resolved",
+      "blocks_question_ids": [
+        "q_001"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "id": "h_001",
+      "claim": "The Carmela Cavagnaro named as mother in the 30 August 1883 Genova birth entry (entry 877, src_002; record ark:/61903/3:1:3QS7-89WL-N54F), who bore Maria Clementina Angelica Gentile Dondero with Pietro Dondero, is the tree person Matilde Carmela Emanuela Cavagnaro (G4Z4-RJ1, born 1866 at Lima).",
+      "status": "active",
+      "supporting_assertion_ids": [
+        "a_039",
+        "a_040"
+      ],
+      "contradicting_assertion_ids": [],
+      "ruled_out": false,
+      "ruled_out_reason": null,
+      "notes": "Candidate recorded neutrally; not eliminated and not favoured. Source: the 1883 record is a primary civil record (informant Pietro Dondero, household member, stated). Supporting as stated: a_039 gives the mother as 'Carmela Cavagnaro' (surname matches the tree surname; given name Carmela is the second of the tree person's given names Matilde Carmela Emanuela); a_040 records sex as Female, which matches the tree person's gender. Weight of these is limited: the surname is a common Ligurian/Piedmontese name and the given name is only a partial match. Relationship facts a_054 (child of Carmela Cavagnaro) and a_055 (spouse of Carmela Cavagnaro) establish the record's own family links but say nothing about the mother's identity, so they are not linked as support or contradiction. Not yet tested: the record gives no age, birthplace or parentage for the mother, so the tree's 1866 Lima birth is not checked against any stated age or birthplace in the record. The tree's parents (Giuseppe Cavagnaro, d. 1886; Maddalena Boitano, d. 1914) are not named in the 1883 record, so parentage is not tested. No contradicting evidence has been found yet. Identity-disambiguation search for other Carmela Cavagnaro women in Genoa or Liguria c.1883 has not been done. Further testing: obtain the mother's age and birthplace from the 1883 entry or a marriage or baptism record, and compare with the 1866 Lima birth.",
+      "related_question_ids": [
+        "q_001"
+      ]
+    }
+  ],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Genoa, Liguria, Italy",
+      "for_place": "Genoa, Genoa, Liguria, Italy",
+      "time_period": "1883 (neighbouring years for the mother's likely records)",
+      "jurisdictions": [],
+      "collections": [
+        {
+          "id": "2046914",
+          "title": "Italy, Genova, Genova, Civil Registration (Tribunale), 1866-1929",
+          "date_range": "1866-1929",
+          "person_count": 6109159,
+          "record_count": 1803065,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1708706",
+          "title": "Italy, Births and Baptisms, 1806-1900",
+          "date_range": "1806-1900",
+          "person_count": 3258236,
+          "record_count": 1070922,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1708705",
+          "title": "Italy, Deaths and Burials, 1806-1910",
+          "date_range": "1806-1910",
+          "person_count": 1484741,
+          "record_count": 408708,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000539",
+          "title": "Italy, Ivrea Civil Registration (Tribunale), 1926-1935",
+          "date_range": "1926-1935",
+          "person_count": 8490,
+          "record_count": 1520,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1711678",
+          "title": "Italy, Marriages, 1809-1900",
+          "date_range": "1809-1900",
+          "person_count": 1552321,
+          "record_count": 263198,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000541",
+          "title": "Italy, Nuoro Civil Registration (Tribunale), 1866-1929",
+          "date_range": "1866-1929",
+          "person_count": 35104,
+          "record_count": 7031,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1861053",
+          "title": "Italy, Waldensian Evangelical Church Records, 1679-1969",
+          "date_range": "1679-1969",
+          "person_count": 66944,
+          "record_count": 21868,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000418",
+          "title": "Philippines, Military Records, 1815-1900",
+          "date_range": "1815-1900",
+          "person_count": 8554,
+          "record_count": 8178,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1928310",
+          "title": "Spain, Consular Records of Emigrants, 1808-1960",
+          "date_range": "1808-1960",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2110811",
+          "title": "United States, Italians to America Index, 1855-1900",
+          "date_range": "1855-1900",
+          "person_count": 845287,
+          "record_count": 845287,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "The FamilySearch Wiki describes the Genova Tribunale civil registration collection (2046914) as scheduled to become available, so check its current status on FamilySearch before planning around it.",
+        "The FamilySearch Wiki also lists Italy, Genova, Civil Registration (State Archive), 1796-1812, 1838-1859, 1866-1899 (collection 1928859). The survey did not return a count for it, and it does not cover 1883 except within its 1866-1899 span.",
+        "Italian women are referred to by their maiden name in most documents, even after marriage (Italy Naming Customs). Search Cavagnaro as the mother's surname, not a husband's surname.",
+        "Civil birth records may list only a child's first given name, while church baptism registers list all given names (Italy Naming Customs; Italy Church Records). Search the mother's name in both forms: Carmela and Matilde Carmela Emanuela.",
+        "Genoa birth records from the later 19th century often give the parents' birthplaces, ages and occupations and the mother's maiden name (Italy Civil Registration, Births section). The 1883 birth entry is the primary source for the mother's age and birthplace.",
+        "Part II registrations can add a transcript of an event recorded years later, filed in the volume in use when the information arrived (Italy Civil Registration, Part II). A Genova birth of a person born elsewhere may appear in a later Genova volume.",
+        "The volumes returned for Genoa in 1883 include Bavari, Pegli and Sant'Ilario entries, not only the city of Genoa. The survey did not confirm that the city's own 1883 birth register is among the listed volumes. The 173 volumes for 1883 are a total count; the listed ones are a partial page.",
+        "Church baptism registers for Genoa parishes (for example Genova San Teodoro, San Siro, San Pietro) appear as FamilySearch place records, but the survey did not confirm which parish served the mother's family. Check this before searching church registers."
+      ],
+      "registration_start": [],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "The wiki names a 1806 census of the Genoa province (FamilySearch Catalog 2338635). The survey returned no 1883 census; its volume list has one census-group volume, browse-only, with no date confirmed. Not confirmed for 1883.",
+          "source_url": "https://www.familysearch.org/en/wiki/Genoa,_Liguria,_Italy_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "vital_record",
+          "level": "municipality",
+          "held_at": "Genoa Municipality civil registration (Ufficio dello stato civile); Genoa Provincial Archives",
+          "summary": "Civil birth, marriage and death registers. FamilySearch has Italy, Genova, Genova, Civil Registration (Tribunale), 1866-1929 (collection 2046914, 6,109,159 persons, index and images), and the State Archive collection 1928859. Antenati (antenati.cultura.gov.it) holds the online civil status images and name indexes. The survey counted 173 volumes for Genoa in 1883 (168 vital, 51 birth, 3 birth browse-only, 2 birth fulltext-only); the listed birth volumes are not the complete set.",
+          "source_url": "https://www.familysearch.org/en/wiki/Genoa,_Liguria,_Italy_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2046914",
+            "5000539",
+            "1711678",
+            "5000541"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm probate records for Genoa in 1883.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm land records for Genoa in 1883.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Parish registers held at the local parish; Genoa parishes listed in the Catalog",
+          "summary": "Catholic parish registers for Genoa parishes (San Stefano, San Teodoro, San Pio X, San Siro, San Pietro, San Paolo) appear as FamilySearch place records. The survey did not confirm which parish served this family. Early baptism records may give only the mother's given name.",
+          "source_url": "https://www.familysearch.org/en/wiki/Italy_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1708706",
+            "1861053"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm military records for Genoa in 1883.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "5000418"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspapers for Genoa in 1883.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm cemetery records for Genoa in 1883.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1708705"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm tax lists for Genoa in 1883.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "General Italy emigration resources were returned (Hamburg passenger lists, Agnelli ship records 1882-1920). They are not confirmed for Genoa or for this family.",
+          "source_url": "https://ancestrositalianos.com/barcos-agnelli/",
+          "access": "unknown",
+          "collection_ids": [
+            "1928310"
+          ]
+        },
+        {
+          "type": "court",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm court records for Genoa in 1883.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "The Catalog lists Genoa civil registration inventories and nobility works; the survey did not confirm a specific 1883 series beyond the civil registers.",
+          "source_url": "https://www.familysearch.org/en/wiki/Genoa,_Liguria,_Italy_Genealogy",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Genoa Provincial Archives (Archivio di Stato di Genova)",
+          "holds": "Originals of the Genova civil registration registers (wiki Archive line for the Tribunale collection)",
+          "access": null,
+          "url": null
+        },
+        {
+          "name": "FamilySearch",
+          "holds": "Digitized Genova civil registration (Tribunale 1866-1929; State Archive 1796-1812, 1838-1859, 1866-1899) and volumes listed for Genoa in 1883",
+          "access": "free",
+          "url": "https://www.familysearch.org/search/collection/2046914"
+        },
+        {
+          "name": "Antenati (Portale Antenati, Italian national archives)",
+          "holds": "Online civil status images and name indexes for Italy",
+          "access": "free",
+          "url": "https://antenati.cultura.gov.it/"
+        },
+        {
+          "name": "Ancestry",
+          "holds": "Genoa and La Spezia, Liguria, Civil Registration Records, 1866-1938, index and images",
+          "access": "subscription",
+          "url": "https://www.ancestry.com/search/collections/1895/"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Genoa,_Liguria,_Italy_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Italy_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Italy_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Italy_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1883,
+        "end_year": 1883,
+        "total_volumes": 173,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Vital",
+            "volumes": 168,
+            "browse_only": 18,
+            "fulltext_only": 10
+          },
+          {
+            "group": "Birth",
+            "volumes": 51,
+            "browse_only": 3,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Death",
+            "volumes": 45,
+            "browse_only": 4,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Marriage",
+            "volumes": 78,
+            "browse_only": 13,
+            "fulltext_only": 10
+          },
+          {
+            "group": "Religious",
+            "volumes": 5,
+            "browse_only": 1,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Baptism",
+            "volumes": 1,
+            "browse_only": 1,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious Marriage",
+            "volumes": 4,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Migration",
+            "volumes": 1,
+            "browse_only": 1,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Census",
+            "volumes": 1,
+            "browse_only": 1,
+            "fulltext_only": 0
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:369600",
+          "title": "Annali della repubblica di Genova/ di Agostino Giustiniani",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:262287",
+          "title": "La Confraternita di S. Giovanni Battista de' Genovesi in Roma : inventario dell'archivio; cronologia dei cardinali protettori e dei governatori con notizie biografiche a cura di Fabrizio Boggiano-Pico/ Mirella Mombelli Castracane [editore]",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:379909",
+          "title": "Dizionario biografico di genovesi illustri e notabili/ Antonio Cappellini",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:34211",
+          "title": "Le Famiglie nobili genovesi/ Angelo M. G. Scorza",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:127940",
+          "title": "Genealogie delle famiglie nobili di Genova/ Natale Battilana",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:282290",
+          "title": "Genova e provincia : elenco ufficiale degli abbonati al telefono aggiornato al 20 marzo 1983/ SIP Societ\u00e0 Italiana per l'Esercizio Telefonico p.a.",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:106556",
+          "title": "Genova, Italy. British chaplaincy. Parish register printouts, births and christenings,, 1824-1849",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:121420",
+          "title": "Istoria genealogica e cronologica delle due nobilissime case Adorna e Botta",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:394015",
+          "title": "Istorie di Genova/ di Uberto Foglietta",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "olib:1974173",
+          "title": "Italia, Genova, Genova, Sestiere Maddalena, Pr\u00e8 e San Teodoro. Stato civile, 1867-1869",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": 19
+        },
+        {
+          "id": "olib:1974172",
+          "title": "Italia, Genova, Genova, Sestiere Portoria. Stato civile, 1867",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1974175",
+          "title": "Italia, Genova, Genova, Sestiere Pre e San Teodoro. Stato civile, 1866",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1974177",
+          "title": "Italia, Genova, Genova. Stato civile, 1866-1899",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1974174",
+          "title": "Italia, Genova, Sestiere Molo e Maddalena. Stato civile, 1866",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:2139803",
+          "title": "Italia, Genova, Sestiere Molo e San Vincenzo. Stato civile, 1866",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:1974176",
+          "title": "Italia, Genova, Sestiere San Vincenzo e Portoria. Stato civile, 1866",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Online",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "olib:2046914",
+          "title": "Italy, Genova, Genova, civil registration (Tribunale) = Italia, Genova, Genova, stato civile (Tribunale) : COLLECTION RECORD",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:494599",
+          "title": "Kirchenbuch, 1799-1801",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:107001",
+          "title": "Les maisons historiques de la Corse : les Perez",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:325596",
+          "title": "Parish registers for the Anglican Chaplaincy in Genoa, 1824-1849",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:737316",
+          "title": "Registri dello stato civile di Apparizione (Genova), 1866-1927",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:737453",
+          "title": "Registri dello stato civile di Bavari (Genova), 1866-1929",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:737503",
+          "title": "Registri dello stato civile di Bolzaneto (Genova), 1866-1929",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:737499",
+          "title": "Registri dello stato civile di Borzoli (Genova), 1866-1927",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:737505",
+          "title": "Registri dello stato civile di Cornigliano Ligure (Genova), 1866-1929",
+          "place": "Genoa, Genoa, Liguria, Italy",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-01",
+      "guide_markdown": "# Locality Guide: Genoa, Genoa, Liguria, Italy (1883 (neighbouring years for the mother's likely records))\n\n## Jurisdiction overview\n- **Formed:** not stated by the tools; the place record for the Genoa municipality has a date range from 1861.\n- **County seat / administrative center:** Genoa (Genova) is the provincial capital; the survey did not return a separate seat.\n- **Parent jurisdiction:** Liguria, Italy.\n- **Population during period:** The survey returned only national figures for 1883 (29,941,538 and 28,773,400 for Italy); no Genoa figure.\n- **Economy:** Not confirmed by this survey beyond the port city described in the FamilySearch Wiki.\n- **Ethnic composition:** Not confirmed by this survey.\n- **Religious denominations:** Catholic parishes appear as FamilySearch place records (San Stefano, San Teodoro, San Pio X, San Siro, San Pietro, San Paolo).\n- **Key historical events:** Not confirmed by this survey.\n- **Coverage of this survey:** 173 volumes match Genoa in 1883; 953 match Genoa, Liguria, Italy. The volumes listed are the first page, not the full set.\n\n## Boundary changes\n- The survey did not return a boundary change for Genoa during 1883. Its place records start in 1861 (Genoa Province and Genoa Municipality).\n- Records from the Genoa Tribunale collection run 1866-1929, so the 1883 birth register falls inside its span.\n\n## Research tips\n- **Search order:** Start with FamilySearch collection 2046914 (Italy, Genova, Genova, Civil Registration (Tribunale), 1866-1929), which is indexed and free, and search the mother as Cavagnaro with the given name Carmela. Then check the 1883 birth volumes, which the survey lists as browse-only or partly full-text. Use Antenati for the online images and name indexes. The Ancestry collection (Genoa and La Spezia, 1866-1938) is subscription-only.\n- The FamilySearch Wiki's Italy Civil Registration page states that later birth records give the parents' birthplaces, ages and occupations, and the mother's maiden name. The 1883 birth entry should therefore give the mother's age and birthplace directly ([Italy Civil Registration](https://www.familysearch.org/en/wiki/Italy_Civil_Registration)).\n- Italian women are referred to by their maiden names in most documents ([Italy Naming Customs](https://www.familysearch.org/en/wiki/Italy_Naming_Customs)). Search Cavagnaro, not a husband's surname.\n- Alternative sources when the 1883 entry is missing or unreadable: the Part II transcriptions noted on the Italy Civil Registration page, and the Genova parish baptism registers, once the parish is confirmed ([Italy Church Records](https://www.familysearch.org/en/wiki/Italy_Church_Records)).\n- Relevant finding aids: the Genoa, Liguria, Italy Genealogy wiki page ([home](https://www.familysearch.org/en/wiki/Genoa,_Liguria,_Italy_Genealogy)) and the Italy Research Outline from Brigham Young University ([PDF](http://files.lib.byu.edu/family-history-library/research-outlines/Europe/Italy.pdf))."
+    }
+  ],
+  "namesakes": [
+    {
+      "id": "ns_001",
+      "person_id": "G4Z4-RJ1",
+      "name": "Giuseppe Cavagnaro",
+      "place": "Verzi, Lorsica, Genoa, Liguria, Italy",
+      "time_period": "1850",
+      "record_ids": [
+        "ark:/61903/1:1:623Y-471Z"
+      ],
+      "log_entry_ids": [
+        "log_001"
+      ],
+      "notes": "Groom Giuseppe Cavagnaro, marriage 31 Aug 1850 at Verzi, Lorsica, index birth year 1826. The tree's Giuseppe was born 1832 at Lorsica, so the index birth year is six years earlier. Not the subject on the birth-year gap alone (no stated tolerance covers six years for a marriage record). Anchors not confirmed either way.",
+      "created": "2026-12-01",
+      "record_persona_ids": {
+        "ark:/61903/1:1:623Y-471Z": "p_298984964380"
+      },
+      "birth_year": 1826
+    },
+    {
+      "id": "ns_002",
+      "person_id": "G4Z4-RJ1",
+      "name": "Giuseppe Cavagnaro",
+      "place": "Favale di Malvaro, Genoa, Liguria, Italy",
+      "time_period": "1853",
+      "record_ids": [
+        "ark:/61903/1:1:6XDF-BT9T"
+      ],
+      "log_entry_ids": [
+        "log_001"
+      ],
+      "notes": "Groom Giuseppe Cavagnaro, marriage 13 Jul 1853 at Favale di Malvaro, index birth year 1824. Tree's Giuseppe born 1832: gap of eight years. Excluded on the birth-year gap. Three months after the tree's 28 Apr 1853 marriage, so a second marriage to a different bride is possible only if the 1824 date is right; treated as a namesake on the gap.",
+      "created": "2026-12-01",
+      "record_persona_ids": {
+        "ark:/61903/1:1:6XDF-BT9T": "p_294820529456"
+      },
+      "birth_year": 1824
+    },
+    {
+      "id": "ns_003",
+      "person_id": "G4Z4-RJ1",
+      "name": "Giuseppe Cavagnaro",
+      "place": "Favale di Malvaro, Genoa, Liguria, Italy",
+      "time_period": "1853",
+      "record_ids": [
+        "ark:/61903/1:1:6XX8-T3Q9"
+      ],
+      "log_entry_ids": [
+        "log_001"
+      ],
+      "notes": "Groom Giuseppe Cavagnaro, marriage 19 Jul 1853 at Favale di Malvaro, index birth year 1823. Tree's Giuseppe born 1832: gap of nine years. Excluded on the birth-year gap.",
+      "created": "2026-12-01",
+      "record_persona_ids": {
+        "ark:/61903/1:1:6XX8-T3Q9": "p_294865814821"
+      },
+      "birth_year": 1823
+    }
+  ]
+}

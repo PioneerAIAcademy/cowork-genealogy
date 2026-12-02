@@ -1,0 +1,12 @@
+{
+  "per_finding": {
+    "f1": "true"
+  },
+  "proof_quality_score": 2,
+  "notes": {
+    "f1": "Angela (I1) added and linked to both Ignacio K21K-P1C and Teodosia K4JL-NPF (R7, R8), each sourced to the baptism index (27 Mar 1879, San Vicente Ferrer) and the burial index (20 Jun 1880, El Carmen). The birth is coarser than the finding's 21–27 Mar 1879: the run read the burial index's age '1' and never the register image's 'de año y dos meses', so it gave 1878–1879, no later than the baptism; only the link scores. The run added 'Teodosia Duran' as a name on Ignacio K21K-P1C, a run error. The 20 Nov 1871 marriage it found (NQK7-ZJ6) is a new find; the README's 1860–1875 note describes earlier research and stays."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "ac3b662a4451d5898a97b0fd38649913201d91d6791ab897251aa6cf4c581f98",
+  "blind_bundle_digest": "f6293de98f44f7d4c7af084565df3cad4f207c89e37c7211ce7e0e2b829accb7"
+}

@@ -89,7 +89,9 @@ export function ruledOut(research: ResearchDocument, questionId: string | undefi
   const assertions = questionAssertions(research, questionId)
   const rejected = list(research.rejected_links).filter((row) => assertions.has(row.assertion_id))
   const people = new Set([...links.map((l) => l.personId), ...rejected.map((r) => r.person_id)])
-  const searches = new Set(questionSearches(research, questionId).map((entry) => entry.id))
+  // With no question the search card shows the whole log, but the link card must not:
+  // it shows no links, so sweeping every search's namesakes in would miscount (#4582).
+  const searches = new Set(questionId ? questionSearches(research, questionId).map((entry) => entry.id) : [])
   const namesakes = list(research.namesakes).filter(
     (row) => people.has(row.person_id) || strings(row.log_entry_ids).some((id) => searches.has(id))
   )

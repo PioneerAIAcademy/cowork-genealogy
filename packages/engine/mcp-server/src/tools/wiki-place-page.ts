@@ -2,6 +2,7 @@ import type { Principal } from "../auth/principal.js";
 import { getPlaceCandidateNames } from "./place-search.js";
 import { standardPlaceToPlaceId, standardPlaceToRepId } from "../utils/place-resolver.js";
 import { getPlaceById } from "../utils/place-api.js";
+import { isFsBudgetExhausted } from "../utils/fs-budget.js";
 import { homeTitleShape, typeWordFits } from "../utils/wiki-home-title.js";
 import { WIKI_SEARCH_TIMEOUT_MS } from "./wiki-search.js";
 import type { WikiSearchAPIResponse } from "../types/wiki-search.js";
@@ -29,6 +30,7 @@ import {
   type WikiSearchHelp,
   type WikiTopicPage,
 } from "../types/wikiPage.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 const FS_WIKI_BASE = "https://www.familysearch.org/en/wiki";
 
@@ -162,14 +164,19 @@ async function searchTitles(baseUrl: string, query: string): Promise<string[]> {
  * The Places API `type` of the place (`County`, `Independent City`, `Lutheran
  * Parish`). Null when the name does not resolve to one place or the lookup
  * fails — and null rejects every title carrying a type word, so a failed lookup
- * can only cost a page, never return the wrong jurisdiction's.
+ * can only cost a page, never return the wrong jurisdiction's. `raiseFault`
+ * rethrows a failed lookup instead.
  */
-export async function placeTypeOf(standardPlace: string): Promise<string | null> {
+export async function placeTypeOf(
+  standardPlace: string,
+  { raiseFault = false }: { raiseFault?: boolean } = {},
+): Promise<string | null> {
   try {
-    const repId = await standardPlaceToRepId(standardPlace);
+    const repId = await standardPlaceToRepId(standardPlace, {}, { raiseFault });
     if (!repId) return null;
     return (await getPlaceById(repId))?.type ?? null;
-  } catch {
+  } catch (e) {
+    if (raiseFault) throw e;
     return null;
   }
 }
@@ -185,22 +192,32 @@ export async function placeTypeOf(standardPlace: string): Promise<string | null>
 async function homeByTitle(
   standardPlace: string,
   parts: string[],
-  baseUrl: string
+  baseUrl: string,
+  hold: (e: unknown) => void
 ): Promise<WikiPlacePageResult | null> {
   const titles = await searchTitles(baseUrl, `${parts[0]} ${parts[1]} genealogy`);
   if (titles.length === 0) return null;
   let placeType: Promise<string | null> | undefined;
   let placeNames: Promise<string[]> | undefined;
+  // A failed lookup reads as "unknown" so the next title is still tried; `hold` keeps the fault.
+  const held = <T>(lookup: Promise<T>, unknown: T): Promise<T> =>
+    lookup.catch((e: unknown) => {
+      hold(e);
+      return unknown;
+    });
   const namesOf = () =>
-    (placeNames ??= standardPlaceToPlaceId(standardPlace).then((id) =>
-      id ? getPlaceCandidateNames(id, {}, { anyLanguage: true }) : [],
+    (placeNames ??= held(
+      standardPlaceToPlaceId(standardPlace, {}, { raiseFault: true }).then((id) =>
+        id ? getPlaceCandidateNames(id, {}, { anyLanguage: true }) : [],
+      ),
+      [],
     ));
   const tryLeaf = async (leaf: string): Promise<WikiPlacePageResult | null> => {
     for (const title of titles) {
       const shape = homeTitleShape(title, [leaf, ...parts.slice(1)]);
       if (!shape.ok) continue;
       if (shape.typeWord) {
-        placeType ??= placeTypeOf(standardPlace);
+        placeType ??= held(placeTypeOf(standardPlace, { raiseFault: true }), null);
         if (!typeWordFits(shape.typeWord, await placeType)) {
           const qualifier = shape.head.split(",")[0].slice(leaf.length).trim();
           const ownName = /^\(.+\)$/.test(qualifier) &&
@@ -251,6 +268,13 @@ export async function findPlacePage(
   // section pages do not exist below state level at all (measured), so for those
   // a sub-state place gets "no page" and the caller broadens.
   const countryOrState = parts.length <= 2;
+  // A Places failure is held until the end: a later step may still find the page, and only
+  // "no page" must not hide the outage behind a routine answer.
+  let placesFault: unknown;
+  const hold = (e: unknown): void => {
+    if (isFsBudgetExhausted(e)) throw e;
+    placesFault ??= e;
+  };
 
   // 1) Common case: the leaf name (e.g. "Portugal" -> Portugal_Genealogy).
   if (leaf && countryOrState) {
@@ -260,14 +284,17 @@ export async function findPlacePage(
 
   // 2) A sub-national home page, by its real title from the wiki's own search.
   if (section === "home" && parts.length >= 2) {
-    const hit = await homeByTitle(standardPlace, parts, baseUrl);
+    const hit = await homeByTitle(standardPlace, parts, baseUrl, hold);
     if (hit) return hit;
   }
 
   // 3) Fallback: the places API's alternate name variants, for a country or
   //    state whose canonical wiki name differs from the leaf.
   if (countryOrState) {
-    const placeId = await standardPlaceToPlaceId(standardPlace);
+    const placeId = await standardPlaceToPlaceId(standardPlace, {}, { raiseFault: true }).catch((e: unknown) => {
+      hold(e);
+      return null;
+    });
     if (placeId) {
       const variants = (await getPlaceCandidateNames(placeId)).filter((n) => n !== leaf);
       const hit = await tryNames(variants, slugsFor, baseUrl, standardPlace);
@@ -275,6 +302,12 @@ export async function findPlacePage(
     }
   }
 
+  if (placesFault !== undefined) {
+    throw new Error(
+      `The FamilySearch place lookup for "${standardPlace}" failed ` +
+        `(${placesFault instanceof Error ? placesFault.message : String(placesFault)}), so its wiki page could not be resolved.`,
+    );
+  }
   return null;
 }
 
@@ -443,7 +476,7 @@ async function readPlacePage(
   }
 
   const hit = await findPlacePage(standardPlace, section, baseUrl);
-  if (!hit) throw new Error(`No wiki page found for "${standardPlace}".`);
+  if (!hit) throw new RoutineAnswer(`No wiki page found for "${standardPlace}".`);
   // `url` is `${FS_WIKI_BASE}/${slug}` wherever `findPlacePage` builds one.
   resolvedPages.set(key, { slug: hit.url.slice(FS_WIKI_BASE.length + 1), placeName: hit.placeName });
   return hit;

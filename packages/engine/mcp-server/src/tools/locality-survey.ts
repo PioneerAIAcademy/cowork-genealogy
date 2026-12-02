@@ -13,6 +13,7 @@ import { stripWikiSidebar } from "../utils/wiki-sidebar.js";
 import { LOCALITY_GUIDE_OUTLINE } from "../utils/locality-guide-sections.js";
 import { VALIDATOR_ENUMS } from "../validation/validator.js";
 import { recordExternalCollections, yearNum, type StoredCollectionRow } from "../utils/external-collections-store.js";
+import { overlaps } from "../utils/external-links-rank.js";
 import { stageSearchResults } from "../utils/results-staging.js";
 import type { CatalogHit } from "../types/catalog-search.js";
 import type { VolumeGroup, VolumeRollup } from "../types/volume-search.js";
@@ -441,21 +442,12 @@ function compactHit(h: CatalogHit) {
 const LINK_RECORD_TYPE =
   /vital|birth|marriage|death|church|parish|census|probate|will|court|land|property|military|cemetery|burial|newspaper|obituar|immigra|emigra|naturali|passenger|tax/i;
 
-function overlaps(row: StoredCollectionRow, startYear?: number, endYear?: number): boolean {
-  const s = yearNum(row.start_year);
-  const e = yearNum(row.end_year);
-  if (s === null && e === null) return true;
-  const lo = s ?? (e as number);
-  const hi = e ?? (s as number);
-  return lo <= (endYear ?? Infinity) && hi >= (startYear ?? -Infinity);
-}
-
 /** Links covering the most template record types first (a regional BMD index before a
  *  single-collection link), then those overlapping the period, then the most specific place. */
 function rankLinks(rows: StoredCollectionRow[], startYear?: number, endYear?: number): StoredCollectionRow[] {
   const score = (r: StoredCollectionRow) =>
     2 * Math.min(4, new Set([...r.record_types, r.link_text].filter((t) => LINK_RECORD_TYPE.test(t)).map((t) => t.toLowerCase())).size) +
-    (overlaps(r, startYear, endYear) ? 1 : 0);
+    (overlaps(yearNum(r.start_year), yearNum(r.end_year), startYear, endYear) ? 1 : 0);
   return rows
     .map((r, i) => ({ r, i }))
     .sort(
