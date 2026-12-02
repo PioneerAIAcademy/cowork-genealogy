@@ -1788,37 +1788,19 @@ PROJECT_WRITER_TOOLS = {
 # appends its in-flight hand-off log entry then, and writes nothing otherwise.
 # Counted only when it carried one, so a pure URL build cannot vouch for a
 # hand edit made in the same run.
-#
-# `record_search` joins them at issue #4527: with a projectPath it appends a nil
-# search's own log entry, and writes nothing without one. Conditional rather than
-# unconditional for the same reason — a no-project search cannot vouch for a hand
-# edit. It writes on a narrower condition still (only when the search found
-# nothing), but nil-ness is not visible in the call's args, and the projectPath
-# test is the one this guard can actually make.
-# `image_transcribe` joins them at issue #4721: in a project it logs its own page
-# read, keyed on the response for the same reason as record_search.
-CONDITIONAL_PROJECT_WRITER_TOOLS = {"build_external_search_url", "image_transcribe"}
+CONDITIONAL_PROJECT_WRITER_TOOLS = {"build_external_search_url"}
 
 #: Of the conditional writers, the ones whose write is decided by the RESPONSE,
 #: not the args, with the response keys that prove the write happened.
 #:
-#: `record_search` writes only on a nil (issue #4527), and nil-ness is not in its
-#: arguments. Keying it on `projectPath` instead would count EVERY search as a
-#: writer call — search-records and survey-surname pass `projectPath` on all of
-#: them — so `test_project_file_changes_route_through_writer_tools` would pass in
-#: any run of those suites, including the zero-writer hand-edit its own docstring
-#: cites (tree-edit ut_012). A guard that cannot fail in the case it exists to
-#: catch reads as coverage and is worse than none.
-#:
 #: `build_external_search_url` writes its in-flight entry unless the call carries
 #: `awaitingCapture: false`, and returns the entry's `logId` only when it wrote.
 #:
-#: `logId` only, never `nilLogRefused`: a refusal means the entry was NOT
-#: written, so it legitimizes no project-file change. Both keys survive into the
+#: `logId` only: a refusal means the entry was NOT written, so it
+#: legitimizes no project-file change. The key survives into the
 #: committed run log (`orchestrator._MOCK_ENRICHED_KEYS`), so this reads the same
 #: post hoc as it does live.
 RESPONSE_KEYED_PROJECT_WRITERS = {
-    "image_transcribe": ("logId",),
     "build_external_search_url": ("logId",),
 }
 

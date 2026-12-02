@@ -59,9 +59,7 @@ import { NO_PROJECT_MESSAGE_CONTEXT, NO_PROJECT_REFUSAL } from "../../src/utils/
  *  into `isError`. `person_warnings` classifies the directory itself;
  *  `sidecar_read` reads no project document, so it has no `readProjectJson`
  *  error to flatten into a result and mirrors the thrown messages instead. */
-// `image_transcribe` joined both sets with its `file` input (#2048): it classifies
-// the directory itself, throws the two loud states, and RETURNS the no-project answer.
-const THROWERS = new Set(["person_warnings", "sidecar_read", "image_transcribe", "validate_research_schema"]);
+const THROWERS = new Set(["person_warnings", "sidecar_read", "validate_research_schema"]);
 
 const minimalResearch = {
   project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
@@ -159,13 +157,6 @@ const CALLS: Array<{ tool: string; call: (projectPath: any) => Promise<any> }> =
   {
     tool: "sidecar_read",
     call: (projectPath) => sidecarRead({ projectPath, ref: "uploads/notes.txt" } as any),
-  },
-  {
-    tool: "image_transcribe",
-    // A `file`, not an imageId: a FamilySearch scan with no project is read and
-    // returned inline (#4136), but an upload's path is project-relative, so it
-    // still answers no-project.
-    call: (projectPath) => imageTranscribeMcpTool({ projectPath, file: "uploads/scan.jpg" } as any, LOCAL),
   },
   {
     tool: "merge_tree_persons",
@@ -410,6 +401,8 @@ const PROJECT_MODULES = new Set([
  * Tools that transitively reach a project module but are deliberately NOT in
  * CALLS.  Each entry explains why it is exempt:
  *
+ * - `image_transcribe`: its MCP entry passes no project on (#4961); the read it
+ *   wraps keeps project legs for in-process callers until #4960 removes them.
  * - `build_external_search_url`: returns `ok: true` with a note, not
  *   `noProjectResult()` — the URL is still useful without a project; tested
  *   separately above.
@@ -438,6 +431,7 @@ const PROJECT_MODULES = new Set([
  *   with none is its `projectExists: false` case, not a refusal.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
+  "image_transcribe",
   "build_external_search_url",
   "person_read",
   "record_read",

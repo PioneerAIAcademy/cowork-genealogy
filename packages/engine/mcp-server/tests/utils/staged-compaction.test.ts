@@ -902,7 +902,8 @@ describe("compactImageTranscribeAnswer", () => {
       `Only the first ${text.length.toLocaleString("en-US")} of the page's ${page.length.toLocaleString("en-US")} characters`,
     );
     expect(out.truncationNotice).toContain("`found` covers the whole page");
-    expect(out.truncationNotice).toContain("projectPath");
+    expect(out.truncationNotice).not.toContain("projectPath");
+    expect(out.truncationNotice).not.toContain("sidecar_read");
     expect(JSON.stringify(out).length).toBeLessThanOrEqual(37_000);
   });
 

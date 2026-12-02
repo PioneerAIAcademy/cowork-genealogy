@@ -936,22 +936,25 @@ describe("imageTranscribeTool — hard image cap (#3010, spec §5.8)", () => {
   });
 
   it("shares one count with image_read: 10 reads + 11 transcriptions, the 21st refuses", async () => {
+    fileStoreOnly("a pg-bound store anchors a no-projectPath read to its project");
+    // Both MCP entries pass no project (#4961), so both count per session.
     for (let i = 1; i <= 20; i++) {
-      if (i % 2 === 0) await imageReadTool({ imageId: img(i), projectPath: project }, LOCAL);
-      else await transcribe({ imageId: img(i), projectPath: project }, LOCAL);
+      if (i % 2 === 0) await imageReadTool({ imageId: img(i) }, LOCAL);
+      else await transcribe({ imageId: img(i) }, LOCAL);
     }
     fetchFsImageBytesMock.mockClear();
-    await expect(imageTranscribeTool({ imageId: img(21), projectPath: project }, LOCAL)).rejects.toThrow(
+    await expect(imageTranscribeTool({ imageId: img(21) }, LOCAL)).rejects.toThrow(
       /Image cap reached/,
     );
-    await expect(imageReadTool({ imageId: img(22), projectPath: project }, LOCAL)).rejects.toThrow(/Image cap reached/);
+    await expect(imageReadTool({ imageId: img(22) }, LOCAL)).rejects.toThrow(/Image cap reached/);
     expect(fetchFsImageBytesMock).not.toHaveBeenCalled();
   });
 
   it("re-reading one of the first 20 still works, and an image read by both tools counts once", async () => {
-    await imageReadTool({ imageId: img(1), projectPath: project }, LOCAL);
-    await readTwenty(project);
-    const again = await transcribe({ imageId: img(7), projectPath: project }, LOCAL);
+    fileStoreOnly("a pg-bound store anchors a no-projectPath read to its project");
+    await imageReadTool({ imageId: img(1) }, LOCAL);
+    for (let i = 1; i <= 20; i++) await transcribe({ imageId: img(i) }, LOCAL);
+    const again = await transcribe({ imageId: img(7) }, LOCAL);
     expect(again.transcription).toBe("page text");
   });
 
@@ -1682,60 +1685,41 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
     expect(imageTranscribeToolSchema.inputSchema).not.toHaveProperty("required");
   });
 
-  it("drops the inline transcription once staged; the staged file keeps it", async () => {
-    const page = "Johann Schreck";
-    mockOpenRouterOk(page);
-    mockOpenRouterOk("FOUND"); // the text-only found check
-    const r = await imageTranscribeMcpTool(
-      { imageId: "004884748_02613", projectPath: dir, lookingFor: "Schreck" },
-      LOCAL,
+  it("declares no project input of its own (#4961)", () => {
+    const props = imageTranscribeToolSchema.inputSchema.properties as Record<string, { description?: string }>;
+    // Until #4960, tool-schemas.ts may inject a generic projectPath; the tool must not declare one.
+    if (props.projectPath) {
+      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
+    }
+    expect(Object.keys(props).filter((k) => k !== "projectPath").sort()).toEqual(["ark", "imageId", "lookingFor", "memoryArtifactUrl"]);
+  });
+
+  it("never calls the store, given a stale projectPath, planItemId and file (#4961)", async () => {
+    mockOpenRouterOk("Elizabeth Martin, spinster");
+    const calls: string[] = [];
+    const inner = unboundProjectStore("image_transcribe must not touch the project store");
+    const store = new Proxy(inner, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          calls.push(String(prop));
+          return (value as (...a: unknown[]) => unknown).apply(target, args);
+        };
+      },
+    });
+    const r = await runWithProjectStore(store, () =>
+      imageTranscribeMcpTool(
+        { imageId: "004884748_02613", projectPath: dir, planItemId: "pli_001", file: "uploads/x.jpg" } as never,
+        LOCAL,
+      ),
     );
+    expect(calls).toEqual([]);
     if ("ok" in r) throw new Error("unexpected no-project answer");
-    expect(r).not.toHaveProperty("transcription");
-    expect(r.found).toBe("FOUND");
-    expect(r.digest).toMatchObject({ id: "004884748_02613", chars: page.length });
-    const envelope = JSON.parse(await readFile(join(dir, `results/${r.logId}.json`), "utf8"));
-    expect(envelope.payload.results[0].transcription).toBe(page);
-  });
-
-  it("puts the held record's indexed names beside the reading, with the note (#4578)", async () => {
-    const ARK = "ark:/61903/3:1:S3HT-DTXQ-WTP";
-    await writeFile(join(dir, "research.json"), JSON.stringify({
-      sources: [{ id: "src_001", image_ark: `${ARK}?cc=1325221` }, { id: "src_002" }],
-      assertions: [
-        { id: "a_001", source_id: "src_001", record_id: "ark:/61903/1:1:MMF1-WWF",
-          record_role: "head_of_household", fact_type: "name", value: "Tyler" },
-        { id: "a_002", source_id: "src_001", fact_type: "sex", value: "Female" },
-        { id: "a_003", source_id: "src_002", fact_type: "name", value: "Ann Tone Lightfoot" },
-      ],
-    }));
-    mockOpenRouterOk("23 | Tyler Anthony | Head");
-    const r = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
-    if ("ok" in r) throw new Error("unexpected no-project answer");
-    expect(r.indexReadings).toEqual([
-      { sourceId: "src_001", recordId: "ark:/61903/1:1:MMF1-WWF", role: "head_of_household", name: "Tyler" },
-    ]);
-    expect(r.readingNote).toMatch(/one machine reading/);
-  });
-
-  it("joins on the imageArk alias when ark is blank, as the read folds it", async () => {
-    const ARK = "ark:/61903/3:1:S3HT-DTXQ-WTP";
-    await writeFile(join(dir, "research.json"), JSON.stringify({
-      sources: [{ id: "src_001", image_ark: ARK }],
-      assertions: [{ id: "a_001", source_id: "src_001", record_id: "r", record_role: "head", fact_type: "name", value: "Tyler" }],
-    }));
-    mockOpenRouterOk("23 | Tyler Anthony");
-    const r = await imageTranscribeMcpTool({ ark: " ", imageArk: ARK, projectPath: dir }, LOCAL);
-    if ("ok" in r) throw new Error("unexpected no-project answer");
-    expect(r.indexReadings?.map((x) => x.name)).toEqual(["Tyler"]);
-  });
-
-  it("gives a page no held source names the note alone", async () => {
-    mockOpenRouterOk("page");
-    const r = await imageTranscribeMcpTool({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    if ("ok" in r) throw new Error("unexpected no-project answer");
-    expect(r.readingNote).toMatch(/one machine reading/);
-    expect(r).not.toHaveProperty("indexReadings");
+    expect(r.transcription).toBe("Elizabeth Martin, spinster");
+    for (const key of ["staged", "logId", "imageRef", "digest", "indexReadings", "readingNote", "reusedFrom"]) {
+      expect(r).not.toHaveProperty(key);
+    }
   });
 
   it("adds no note with no project", async () => {
@@ -1744,26 +1728,6 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
     if ("ok" in r) throw new Error("unexpected no-project answer");
     expect(r).not.toHaveProperty("readingNote");
     expect(r).not.toHaveProperty("indexReadings");
-  });
-
-  it("keeps the text inline when staging failed, since it is then the only copy", async () => {
-    await writeFile(join(dir, "results"), "not a directory");
-    mockOpenRouterOk("still read");
-    const r = await imageTranscribeMcpTool({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    if ("ok" in r) throw new Error("unexpected no-project answer");
-    expect(r.staged).toBeNull();
-    expect(r.stagingError).toBeTruthy();
-    expect(r.transcription).toBe("still read");
-  });
-
-  it("refuses a `file` on a folder that is not a project", async () => {
-    const empty = await mkdtemp(join(tmpdir(), "imgt-noproj-file-"));
-    try {
-      await expect(imageTranscribeMcpTool({ file: "uploads/scan.jpg", projectPath: empty }, LOCAL)).rejects.toThrow(/^No project:/);
-      expect(mockFetch).not.toHaveBeenCalled();
-    } finally {
-      await rm(empty, { recursive: true, force: true });
-    }
   });
 
   it("caps no-project reads at 20 distinct images of one group, refusing the 21st before its fetch", async () => {
@@ -1788,23 +1752,22 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
     expect(r.transcription).toBe("Memory text");
   });
 
-  it("shapes the staged and the no-project answer with the one compactor: no metadata, no nameExpansion", async () => {
-    mockOpenRouterOk("Elizabeth Martin, spinster");
-    mockOpenRouterOk("FOUND");
-    const staged = await imageTranscribeMcpTool(
-      { imageId: "004884748_02613", projectPath: dir, lookingFor: "Elizabeth Martin" },
-      LOCAL,
-    );
+  it("shapes the answer with the compactor: no metadata, no nameExpansion, and a stale projectPath changes nothing (#4961)", async () => {
     mockOpenRouterOk("Elizabeth Martin, spinster");
     mockOpenRouterOk("FOUND");
     const inline = await imageTranscribeMcpTool(
       { imageId: "004884748_02613", lookingFor: "Elizabeth Martin" },
       LOCAL,
     );
-    if ("ok" in staged || "ok" in inline) throw new Error("unexpected no-project answer");
-    expect(Object.keys(staged).sort()).toEqual(["digest", "found", "imageId", "imageRef", "logId", "readingNote", "staged", "viewerUrl"]);
+    mockOpenRouterOk("Elizabeth Martin, spinster");
+    mockOpenRouterOk("FOUND");
+    const stale = await imageTranscribeMcpTool(
+      { imageId: "004884748_02613", lookingFor: "Elizabeth Martin", projectPath: dir, planItemId: "pli_001" },
+      LOCAL,
+    );
+    if ("ok" in inline || "ok" in stale) throw new Error("unexpected no-project answer");
     expect(Object.keys(inline).sort()).toEqual(["found", "imageId", "transcription", "viewerUrl"]);
-    expect(staged.imageId).toBe("004884748_02613");
+    expect(Object.keys(stale).sort()).toEqual(["found", "imageId", "transcription", "viewerUrl"]);
     expect(inline.imageId).toBe("004884748_02613");
   });
 
@@ -1837,20 +1800,15 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
     expect(r).not.toHaveProperty("truncationNotice");
   });
 
-  it("cleans the OCR layout before the found check and staging, and digests the cleaned text", async () => {
+  it("cleans the OCR layout before the found check, and returns the cleaned text", async () => {
     mockOpenRouterOk("Name      \r\nAnna Weber\t\n\n\n\n==========\nPeter Weber");
     mockOpenRouterOk("FOUND");
-    const r = await imageTranscribeMcpTool(
-      { imageId: "004884748_02613", projectPath: dir, lookingFor: "Weber" },
-      LOCAL,
-    );
+    const r = await imageTranscribeMcpTool({ imageId: "004884748_02613", lookingFor: "Weber" }, LOCAL);
     if ("ok" in r) throw new Error("unexpected no-project answer");
     const cleaned = "Name\nAnna Weber\n\n===\nPeter Weber";
     const checkBody = JSON.parse((mockFetch.mock.calls[1] as [string, RequestInit])[1].body as string);
     expect(checkBody.messages[0].content[0].text).toContain(cleaned);
-    const envelope = JSON.parse(await readFile(join(dir, `results/${r.logId}.json`), "utf8"));
-    expect(envelope.payload.results[0].transcription).toBe(cleaned);
-    expect(r.digest).toEqual({ id: "004884748_02613", chars: cleaned.length, excerpt: "Name\nAnna Weber\nPeter Weber" });
+    expect(r.transcription).toBe(cleaned);
   });
 });
 
@@ -2104,347 +2062,6 @@ describe("imageTranscribeTool — connector time budget (self-hosted beta E5, #3
     const req = runOcrSpy.mock.calls[0][0];
     expect(req.timeoutMs).toBeGreaterThan(0);
     expect(req.timeoutMs).toBeLessThanOrEqual(6_000);
-  });
-});
-
-describe("imageTranscribeMcpTool — logs its own read (#4721)", () => {
-  let dir: string;
-  const research = () => ({
-    project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
-    questions: [], plans: [], log: [], sources: [], assertions: [], person_evidence: [], conflicts: [],
-    hypotheses: [], timelines: [], proof_summaries: [], evaluations: [],
-  });
-  const log = async () => JSON.parse(await readFile(join(dir, "research.json"), "utf8")).log as any[];
-  beforeEach(async () => {
-    dir = await makeProject();
-    await writeFile(join(dir, "research.json"), JSON.stringify(research()));
-    await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify({ persons: [], relationships: [], sources: [] }));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("a read with projectPath and no follow-up call leaves exactly one entry, under its plan item", async () => {
-    mockOpenRouterOk("Mary E. daughter of Benjamin F. & Mary L.");
-    const r = await imageTranscribeMcpTool(
-      { ark: "ark:/61903/3:1:S3HY-6WS9-MSB", projectPath: dir, planItemId: "pli_004" },
-      LOCAL,
-    );
-    const entries = await log();
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({
-      id: r.logId,
-      tool: "image_transcribe",
-      written_by: "image_transcribe",
-      plan_item_id: "pli_004",
-      outcome: "positive",
-      results_examined: 1,
-      staged_ref: r.staged!.resultsRef,
-      results_ref: `results/${r.logId}.json`,
-      query: { ark: "ark:/61903/3:1:S3HY-6WS9-MSB" },
-    });
-    expect(r).not.toHaveProperty("logRefused");
-  });
-
-  it("files an ad-hoc read under no plan item", async () => {
-    mockOpenRouterOk("page");
-    await imageTranscribeMcpTool({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect((await log())[0].plan_item_id).toBeNull();
-  });
-
-  it.each([
-    ["FOUND", "positive"],
-    ["NOT FOUND", "negative"],
-    ["no marker", "partial"],
-  ])("a found check answering %s logs %s", async (reply, outcome) => {
-    mockOpenRouterOk("Johann Schreck");
-    mockOpenRouterOk(reply);
-    await imageTranscribeMcpTool({ imageId: "004884748_02613", projectPath: dir, lookingFor: "Schreck" }, LOCAL);
-    expect((await log())[0].outcome).toBe(outcome);
-  });
-
-  it("logs a truncated read partial", async () => {
-    mockOpenRouterOk("half a page", "length");
-    await imageTranscribeMcpTool({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect((await log())[0].outcome).toBe("partial");
-  });
-
-  it("a read with no projectPath writes nothing", async () => {
-    mockOpenRouterOk("page");
-    const r = await imageTranscribeMcpTool({ imageId: "004884748_02613" }, LOCAL);
-    expect(r).not.toHaveProperty("logId");
-    expect(await log()).toEqual([]);
-  });
-
-  it("the shared function person_read and source_screen call writes nothing", async () => {
-    mockOpenRouterOk("page");
-    await imageTranscribeTool({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect(await log()).toEqual([]);
-  });
-
-  it("a read whose staging failed writes nothing", async () => {
-    await rm(join(dir, "results"), { recursive: true, force: true });
-    await writeFile(join(dir, "results"), "not a directory");
-    mockOpenRouterOk("still read");
-    const r = await imageTranscribeMcpTool({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect(r.staged).toBeNull();
-    expect(await log()).toEqual([]);
-  });
-
-  it("an agent's hand-log of that page afterwards returns the tool's entry and writes no second one", async () => {
-    mockOpenRouterOk("page");
-    const r = await imageTranscribeMcpTool({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    const again = await researchLogAppend({
-      projectPath: dir, tool: "image_transcribe", stagedResultsRef: r.staged!.resultsRef,
-      planItemId: "pli_009", outcome: "negative", resultsExamined: 1,
-    });
-    expect(again.ok).toBe(true);
-    expect((again as any).alreadyLogged).toBe(true);
-    expect((again as any).logId).toBe(r.logId);
-    expect(await log()).toHaveLength(1);
-  });
-
-  it("a refused plan item still leaves the page logged, under no plan item", async () => {
-    await writeFile(join(dir, "research.json"), JSON.stringify({
-      ...research(),
-      questions: [{ id: "q_001", status: "open" }],
-      plans: [
-        { id: "pl_001", question_id: "q_001", status: "superseded", items: [{ id: "pli_001", sequence: 1, status: "planned" }] },
-      ],
-    }));
-    mockOpenRouterOk("page");
-    const r = await imageTranscribeMcpTool(
-      { imageId: "004884748_02613", projectPath: dir, planItemId: "pli_001" },
-      LOCAL,
-    );
-    const entries = await log();
-    expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ id: r.logId, plan_item_id: null, written_by: "image_transcribe" });
-    expect(r.logRefused?.join(" ")).toMatch(/superseded/);
-  });
-
-  it("a malformed plan item still leaves the page logged", async () => {
-    mockOpenRouterOk("page");
-    const r = await imageTranscribeMcpTool(
-      { imageId: "004884748_02613", projectPath: dir, planItemId: "item-4" },
-      LOCAL,
-    );
-    expect((await log()).map((e) => e.plan_item_id)).toEqual([null]);
-    expect(r.logId).toBeTruthy();
-    expect(r.logRefused?.length).toBeGreaterThan(0);
-  });
-
-  it("reports a refused write and still answers the read", async () => {
-    await writeFile(join(dir, "research.json"), "{}");
-    mockOpenRouterOk("page");
-    const r = await imageTranscribeMcpTool({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect(r.staged).toBeTruthy();
-    expect(r.logRefused?.length).toBeGreaterThan(0);
-    expect(r).not.toHaveProperty("logId");
-  });
-});
-
-describe("imageTranscribeMcpTool — a page the project already read is not read again", () => {
-  let dir: string;
-  const IMAGE = "004884748_02613";
-  const log = async () => JSON.parse(await readFile(join(dir, "research.json"), "utf8")).log as any[];
-  const stored = async (logId: string) =>
-    JSON.parse(await readFile(join(dir, "results", `${logId}.json`), "utf8")).payload.results[0];
-  beforeEach(async () => {
-    dir = await makeProject();
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("returns the stored reading: one fetch, one OCR, and the found check run afresh", async () => {
-    mockOpenRouterOk("Johann Schreck, farmer");
-    mockOpenRouterOk("FOUND");
-    const first = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir, lookingFor: "Schreck" }, LOCAL);
-    mockOpenRouterOk("NOT FOUND");
-    const second = await imageTranscribeMcpTool(
-      { imageId: IMAGE, projectPath: dir, lookingFor: "Miller", planItemId: "pli_004" },
-      LOCAL,
-    );
-
-    expect(fetchFsImageBytesMock).toHaveBeenCalledTimes(1);
-    expect(runOcrSpy).toHaveBeenCalledTimes(1);
-    expect(first).not.toHaveProperty("reusedFrom");
-    expect(second.reusedFrom).toBe(first.logId);
-    expect(second.found).toBe("NOT FOUND");
-    expect(second.imageRef).toBe(first.imageRef);
-    expect(second.digest).toEqual(first.digest);
-
-    const entries = await log();
-    expect(entries).toHaveLength(2);
-    expect(entries[1]).toMatchObject({ id: second.logId, plan_item_id: "pli_004", outcome: "negative" });
-    const [a, b] = [await stored(first.logId!), await stored(second.logId!)];
-    expect(b.transcription).toBe(a.transcription);
-    expect(b).toMatchObject({ id: IMAGE, found: "NOT FOUND", model: a.model, size_bytes: a.size_bytes });
-  });
-
-  it("asks no model anything when nothing is looked for, and needs no key", async () => {
-    mockOpenRouterOk("a whole page");
-    await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    getOpenRouterApiKeyMock.mockRejectedValue(new Error("no key"));
-    const second = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    expect(second.reusedFrom).toBeTruthy();
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
-
-  it("keeps the place the first read looked up, without asking again", async () => {
-    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Trumbull, Ohio, United States" });
-    mockOpenRouterOk("a whole page");
-    await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    const second = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    expect(imageGroupLookupMock).toHaveBeenCalledTimes(1);
-    expect((await stored(second.logId!)).source.place).toBe("Trumbull, Ohio, United States");
-  });
-
-  it("reads a different image", async () => {
-    mockOpenRouterOk("page one");
-    await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    mockOpenRouterOk("page two");
-    const other = await imageTranscribeMcpTool({ imageId: "004884748_02614", projectPath: dir }, LOCAL);
-    expect(other).not.toHaveProperty("reusedFrom");
-    expect(fetchFsImageBytesMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("reads the same page under another spelling, since only the identifier as given is matched", async () => {
-    mockOpenRouterOk("page");
-    await imageTranscribeMcpTool({ ark: "ark:/61903/3:1:S3HY-6WS9-MSB", projectPath: dir }, LOCAL);
-    mockOpenRouterOk("page");
-    const other = await imageTranscribeMcpTool(
-      { ark: "https://www.familysearch.org/ark:/61903/3:1:S3HY-6WS9-MSB?i=4&cc=1727033", projectPath: dir },
-      LOCAL,
-    );
-    expect(other).not.toHaveProperty("reusedFrom");
-    expect(fetchFsImageBytesMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("reads a truncated page again", async () => {
-    mockOpenRouterOk("half a page", "length");
-    await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    mockOpenRouterOk("the whole page");
-    const second = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    expect(second).not.toHaveProperty("reusedFrom");
-    expect(runOcrSpy).toHaveBeenCalledTimes(2);
-  });
-
-  it("reads again when the retained scan is gone, so imageRef never names a missing file", async () => {
-    mockOpenRouterOk("page");
-    const first = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    await rm(join(dir, first.imageRef!));
-    mockOpenRouterOk("page");
-    const second = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    expect(second).not.toHaveProperty("reusedFrom");
-    expect(fetchFsImageBytesMock).toHaveBeenCalledTimes(2);
-    expect(second.imageRef).toBe(first.imageRef);
-  });
-
-  it("rewrites the scan it hands back, so the image cleanup counts its age from the reuse", async () => {
-    fileStoreOnly("the scan is aged with utimes, which only the file store reads");
-    mockOpenRouterOk("page");
-    const first = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    const dayAgo = (Date.now() - 25 * 60 * 60 * 1000) / 1000;
-    await utimes(join(dir, first.imageRef!), dayAgo, dayAgo);
-
-    const second = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    expect(second.reusedFrom).toBe(first.logId);
-    await gcUnreferencedImages(dir, new Set());
-    expect((await readdir(join(dir, "images"))).map((f) => `images/${f}`)).toEqual([second.imageRef]);
-  });
-
-  it("does not reuse a read the tool never logged", async () => {
-    mockOpenRouterOk("page");
-    await imageTranscribeTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    mockOpenRouterOk("page");
-    const second = await imageTranscribeMcpTool({ imageId: IMAGE, projectPath: dir }, LOCAL);
-    expect(second).not.toHaveProperty("reusedFrom");
-    expect(runOcrSpy).toHaveBeenCalledTimes(2);
-  });
-
-  it("reuses an upload's reading until the file is replaced", async () => {
-    await writeFile(join(dir, "uploads", "will.jpg"), JPEG);
-    mockOpenRouterOk("the will");
-    await imageTranscribeMcpTool({ file: "uploads/will.jpg", projectPath: dir }, LOCAL);
-    const again = await imageTranscribeMcpTool({ file: "uploads/will.jpg", projectPath: dir }, LOCAL);
-    expect(again.reusedFrom).toBeTruthy();
-    expect(runOcrSpy).toHaveBeenCalledTimes(1);
-
-    await writeFile(join(dir, "uploads", "will.jpg"), Buffer.concat([JPEG, Buffer.from([0, 0, 0])]));
-    mockOpenRouterOk("another will");
-    const replaced = await imageTranscribeMcpTool({ file: "uploads/will.jpg", projectPath: dir }, LOCAL);
-    expect(replaced).not.toHaveProperty("reusedFrom");
-    expect(runOcrSpy).toHaveBeenCalledTimes(2);
-  });
-});
-
-// Issue #4677: the answer names the page read, at the top level, so the page
-// before or after it can be read by that name plus or minus 1. `metadata` never
-// crosses the MCP boundary (`compactImageTranscribeAnswer`), so it cannot carry it.
-describe("imageTranscribeMcpTool — names the page read (#4677)", () => {
-  let dir: string;
-  const ARK = "ark:/61903/3:1:33SQ-GRNT-CQ2";
-  beforeEach(async () => {
-    dir = await makeProject();
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("returns an ark read's image name at the top level, from the one lookup", async () => {
-    imageGroupLookupMock.mockResolvedValue({ imageId: "004971593_00933", place: "Kentucky, United States" });
-    mockOpenRouterOk("Sheet 15A");
-    const answer = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
-    expect(answer.imageId).toBe("004971593_00933");
-    expect(answer).not.toHaveProperty("metadata");
-    expect(imageGroupLookupMock).toHaveBeenCalledTimes(1);
-    expect(imageNameMock).not.toHaveBeenCalled();
-  });
-
-  it("returns an imageId read's own id, whatever the lookup gives", async () => {
-    mockOpenRouterOk("Sheet 15B");
-    const answer = await imageTranscribeMcpTool({ imageId: "004971593_00934", projectPath: dir }, LOCAL);
-    expect(answer.imageId).toBe("004971593_00934");
-  });
-
-  it("gives no imageId when the ark's lookup names no image, and still stages the place", async () => {
-    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Kentucky, United States" });
-    mockOpenRouterOk("Sheet 15A");
-    const answer = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
-    expect(answer).not.toHaveProperty("imageId");
-    expect(answer.staged).toBeTruthy();
-  });
-
-  it("names the page on a reused read, asking for the name alone", async () => {
-    imageGroupLookupMock.mockResolvedValue({ imageId: "004971593_00933", place: "Kentucky, United States" });
-    imageNameMock.mockResolvedValue("004971593_00933");
-    mockOpenRouterOk("Sheet 15A");
-    await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
-    const again = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
-    expect(again.reusedFrom).toBeTruthy();
-    expect(again.imageId).toBe("004971593_00933");
-    expect(imageGroupLookupMock).toHaveBeenCalledTimes(1);
-    expect(imageNameMock).toHaveBeenCalledWith({ ark: ARK }, LOCAL);
-  });
-
-  it("still answers a reused read when its name lookup throws, a spent budget included", async () => {
-    mockOpenRouterOk("Sheet 15A");
-    await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
-    imageNameMock.mockRejectedValue(new Error("FamilySearch request budget spent"));
-    const again = await imageTranscribeMcpTool({ ark: ARK, projectPath: dir }, LOCAL);
-    expect(again.reusedFrom).toBeTruthy();
-    expect(again).not.toHaveProperty("imageId");
-  });
-
-  it("names no page for an uploaded file, and looks nothing up", async () => {
-    await writeFile(join(dir, "uploads", "scan.jpg"), JPEG);
-    mockOpenRouterOk("an upload");
-    const upload = await imageTranscribeMcpTool({ file: "uploads/scan.jpg", projectPath: dir }, LOCAL);
-    expect(upload).not.toHaveProperty("imageId");
-    expect(imageGroupLookupMock).not.toHaveBeenCalled();
-    expect(imageNameMock).not.toHaveBeenCalled();
   });
 });
 

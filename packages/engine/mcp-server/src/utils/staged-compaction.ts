@@ -441,8 +441,7 @@ function cutInlineTranscription(out: ImageTranscribeToolResponse, text: string):
     `Only the first ${n(content.length)} of the page's ${n(text.length)} characters are shown here, ` +
     "to keep this answer under the tool-result limit" +
     (out.found ? "; `found` covers the whole page" : "") +
-    ". To get the whole page, transcribe it in a project (with projectPath): the page is then " +
-    "staged, and sidecar_read returns it in parts.";
+    ".";
   out.truncationNotice = out.truncationNotice ? `${out.truncationNotice} ${cut}` : cut;
 }
 

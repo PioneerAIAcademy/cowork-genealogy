@@ -241,23 +241,20 @@
         {
           "agent": "agent:search-images",
           "tools": [
-            "research_log_append",
-            "image_transcribe"
+            "research_log_append"
           ]
         },
         {
           "agent": "agent:search-external-sites",
           "tools": [
             "research_log_append",
-            "build_external_search_url",
-            "image_transcribe"
+            "build_external_search_url"
           ]
         },
         {
           "agent": "agent:search-hints",
           "tools": [
-            "research_log_append",
-            "image_transcribe"
+            "research_log_append"
           ]
         },
         {
@@ -299,8 +296,7 @@
         {
           "agent": "agent:translation",
           "tools": [
-            "research_log_append",
-            "image_transcribe"
+            "research_log_append"
           ]
         },
         {
@@ -331,8 +327,7 @@
       "writerTools": [
         "research_log_append",
         "extraction_append",
-        "build_external_search_url",
-        "image_transcribe"
+        "build_external_search_url"
       ],
       "enforceableAt": [
         "unit",

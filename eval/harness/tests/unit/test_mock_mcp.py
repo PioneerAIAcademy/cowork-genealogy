@@ -2976,63 +2976,6 @@ def _transcribe(tmp_path, args):
 
 
 @pytest.mark.requires_engine_build
-def test_image_transcribe_stages_the_page_and_drops_the_inline_text(tmp_path):
-    """Production stages the page and strips `transcription` from the response;
-    the fixture keeps the full text, and the staged element is what it carries."""
-    full = json.loads(
-        (FIXTURES_DIR / "image-transcribe-schuylkill-probate-flynn-will.json").read_text(
-            encoding="utf-8"
-        )
-    )["response"]["transcription"]
-    body, _t = _transcribe(tmp_path, {**_WILL_ARGS, "projectPath": str(tmp_path)})
-    assert body.get("staged"), body.get("stagingError")
-    assert "transcription" not in body, "the page went back inline although it was staged"
-    assert body["digest"]["chars"] == len(full)
-    # The compiled `transcriptionDigest`, not a raw prefix: the blank line goes.
-    excerpt = body["digest"]["excerpt"]
-    assert len(excerpt) <= 300
-    assert excerpt.startswith("Will Book G, page 112. Schuylkill County, Pennsylvania.\nIn the name of God, Amen.")
-    assert body["digest"]["id"] == "007936749_00008"
-    assert set(body["digest"]) == {"id", "chars", "excerpt"}
-    # Production's compactor drops what no caller reads; the staged element
-    # keeps the model and the size.
-    assert "metadata" not in body
-    assert "nameExpansion" not in body
-    # The tool logs its own read (#4721), which moves the staged file to its sidecar.
-    envelope = json.loads((tmp_path / "results" / f"{body['logId']}.json").read_text(encoding="utf-8"))
-    assert envelope["tool"] == "image_transcribe"
-    assert envelope["payload"]["query"] == _WILL_ARGS
-    [element] = envelope["payload"]["results"]
-    assert element["id"] == "007936749_00008"
-    assert element["source"] == {"imageId": "007936749_00008"}
-    assert element["transcription"] == full
-
-
-@pytest.mark.requires_engine_build
-def test_image_transcribe_logs_its_own_read_as_production_does(tmp_path):
-    """Issue #4721: the mock writes the entry production's `imageTranscribeMcpTool`
-    writes, through the same compiled `researchLogAppend` and `readOutcome`: one
-    entry, `written_by: "image_transcribe"`, under the call's plan item, its query
-    the staged echo, its outcome from `found`."""
-    body, _t = _transcribe(tmp_path, {**_WILL_ARGS, "projectPath": str(tmp_path), "planItemId": "pli_004"})
-    assert body.get("staged"), body.get("stagingError")
-    assert body.get("logId"), body.get("logRefused")
-    log = json.loads((tmp_path / "research.json").read_text(encoding="utf-8"))["log"]
-    [entry] = [e for e in log if e.get("written_by") == "image_transcribe"]
-    assert entry["id"] == body["logId"]
-    assert {k: entry[k] for k in ("tool", "plan_item_id", "outcome", "results_examined", "staged_ref", "results_ref", "query")} == {
-        "tool": "image_transcribe",
-        "plan_item_id": "pli_004",
-        # The canned page carries no `found`, so a `lookingFor` with none is partial.
-        "outcome": "partial",
-        "results_examined": 1,
-        "staged_ref": body["staged"]["resultsRef"],
-        "results_ref": f"results/{body['logId']}.json",
-        "query": _WILL_ARGS,
-    }
-
-
-@pytest.mark.requires_engine_build
 def test_image_transcribe_keeps_the_text_inline_when_staging_fails(tmp_path, monkeypatch):
     """The other direction: with no staged copy, the inline text is the only
     one, so it stays, beside `staged: null` and a `stagingError`."""
@@ -3081,24 +3024,6 @@ def _messy_page_server(tmp_path, transcription, match=None):
     }), encoding="utf-8")
     _s, _c, tools_by_name = create_mock_server(["page"], fixtures, workspace=tmp_path)
     return tools_by_name
-
-
-@pytest.mark.requires_engine_build
-def test_image_transcribe_staged_page_is_cleaned_before_staging_and_digested_by_the_build(tmp_path):
-    """Production cleans the OCR layout before staging and digests the cleaned
-    text; the mock runs the same compiled functions, so `digest.chars` matches
-    the staged element the e2e orchestrator joins on."""
-    _copy_scenario(tmp_path)
-    tools_by_name = _messy_page_server(tmp_path, "Name      \r\nAnna Weber\t\n\n\n\n==========\nPeter Weber")
-    body = _extract_response_dict(
-        _invoke(tools_by_name, "image_transcribe", {"imageId": "004884748_02613", "projectPath": str(tmp_path)})
-    )
-    assert body.get("staged"), body.get("stagingError")
-    cleaned = "Name\nAnna Weber\n\n===\nPeter Weber"
-    envelope = json.loads((tmp_path / "results" / f"{body['logId']}.json").read_text(encoding="utf-8"))
-    assert envelope["payload"]["results"][0]["transcription"] == cleaned
-    assert body["digest"] == {"id": "004884748_02613", "chars": len(cleaned), "excerpt": "Name\nAnna Weber\nPeter Weber"}
-    assert sorted(body) == ["digest", "found", "logId", "readingNote", "staged"]
 
 
 def test_image_transcribe_capture_id_for_a_file(tmp_path, monkeypatch):
