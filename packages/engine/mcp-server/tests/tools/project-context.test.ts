@@ -107,7 +107,7 @@ describe("project_context", () => {
       },
     );
 
-    const r = await projectContext({ projectPath: dir }, LOCAL);
+    const r = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.projectStatus).toBe("active");
@@ -125,18 +125,14 @@ describe("project_context", () => {
       {
         id: "src_001",
         repository: "FamilySearch",
-        gedcomxSourceDescriptionId: "S1",
         recordIds: ["ark:/61903/1:1:AAAA-111", "ark:/61903/1:1:BBBB-222"],
-        assertionCount: 3,
       },
       {
         id: "src_002",
         repository: "Ancestry",
-        gedcomxSourceDescriptionId: "S1",
         recordIds: ["ancestry:coll:42"],
-        assertionCount: 1,
       },
-      { id: "src_003", repository: "NARA", gedcomxSourceDescriptionId: "S2", assertionCount: 0 },
+      { id: "src_003", repository: "NARA" },
     ]);
   });
 
@@ -603,7 +599,7 @@ describe("project_context", () => {
       await mkdir(join(dir, "uploads"), { recursive: true });
       await writeFile(join(dir, "uploads", "census.pdf"), "pdf");
 
-      const r = await projectContext({ projectPath: dir }, LOCAL);
+      const r = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
       if (!r.ok) throw new Error(r.errors.join("; "));
       // waitingPages and uploadUrl need a staged page and a hosted store; their own tests show them.
       expect(keys(r)).toEqual(
@@ -628,7 +624,7 @@ describe("project_context", () => {
         childIds: ["I6"],
         diedByYear: 1900,
       });
-      expect(keys(r.sources?.[0])).toEqual(["assertionCount", "gedcomxSourceDescriptionId", "id", "recordIds", "repository"]);
+      expect(keys(r.sources?.[0])).toEqual(["id", "recordIds", "repository"]);
       expect(keys(r.localities?.[0])).toEqual(["collections", "forPlace", "id", "jurisdictions", "place", "quirks", "timePeriod"]);
       expect(keys(r.localities?.[0].jurisdictions?.[0])).toEqual(["dateRange", "name"]);
       expect(keys(r.localities?.[0].collections?.[0])).toEqual(["dateRange", "id", "personCount", "recordCount", "title"]);
@@ -671,11 +667,11 @@ describe("project_context", () => {
       );
       await browse("008230326", 20);
 
-      const r = await projectContext({ projectPath: dir }, LOCAL);
+      const r = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
       if (!r.ok) throw new Error(r.errors.join("; "));
       expect(emptyPaths(r)).toEqual([]);
       expect(r.persons).toEqual([{ id: "I1" }]);
-      expect(r.sources).toEqual([{ id: "src_001", assertionCount: 0 }]);
+      expect(r.sources).toEqual([{ id: "src_001" }]);
       expect(r.localities).toEqual([{ id: "loc_001", jurisdictions: [{ name: "Ohio" }], collections: [{ id: "1" }] }]);
       expect(r.openQuestions).toEqual([{ id: "q_001" }]);
       expect(r.awaitingUser).toEqual([{ logId: "log_001", site: "archion", urlGenerated: URL_A }]);
@@ -1596,10 +1592,11 @@ describe("project_context owed findings and status (issue #3032 Stage 1b)", () =
   });
 });
 
-// Stage 1 of #4422 introduces `include` inert: accepted and validated, but the
-// answer is byte-identical whether or not it is passed. The default flip
-// (persons → subjects' one-hop family, sources on request) is a later stage.
-describe("project_context include parameter (#4422 stage 1)", () => {
+// Stage 3 of #4422 flips the default: `persons` carries only the subjects and
+// their one-hop family, `personsOmitted` counts the rest, `include: ["persons"]`
+// (or a project with no subjects) returns every person, and `sources` is
+// returned only under `include: ["sources"]`.
+describe("project_context default flip (#4422 stage 3)", () => {
   let dir: string;
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "project-context-include-test-"));
@@ -1608,63 +1605,105 @@ describe("project_context include parameter (#4422 stage 1)", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  async function writePopulated() {
+  // I1 is the subject; I2 (spouse), I3 (parent) and I4 (child) are its one-hop
+  // family. E0..E299 are 300 persons with no edge to the subject, so the default
+  // narrowing is visible. 100 sources exercise the sources gating.
+  const SUBJECT_FAMILY = ["I1", "I2", "I3", "I4"];
+  const EXTRA_COUNT = 300;
+  const SOURCE_COUNT = 100;
+
+  async function writeFlip(subjects: string[] | undefined) {
+    const sources = Array.from({ length: SOURCE_COUNT }, (_, i) => ({
+      id: `src_${String(i + 1).padStart(3, "0")}`,
+      repository: "FamilySearch",
+      gedcomx_source_description_id: "S1",
+    }));
+    // One assertion per source, so every sources row carries a non-empty recordIds.
+    const assertions = sources.map((s, i) => ({
+      id: `a_${String(i + 1).padStart(3, "0")}`,
+      source_id: s.id,
+      record_id: `ark:/61903/1:1:R-${i + 1}`,
+    }));
     await writeFile(
       join(dir, "research.json"),
-      JSON.stringify(
-        {
-          project: {
-            id: "rp_001",
-            objective: "Test",
-            status: "active",
-            subject_person_ids: ["I1"],
-            created: "2026-01-01",
-            updated: "2026-01-01",
-          },
-          questions: [{ id: "q_001", question: "Who were William's parents?", status: "open" }],
-          sources: [{ id: "src_001", repository: "FamilySearch", gedcomx_source_description_id: "S1" }],
-          assertions: [{ id: "a_001", source_id: "src_001", record_id: "ark:/61903/1:1:AAAA-111" }],
+      JSON.stringify({
+        project: {
+          id: "rp_001",
+          objective: "Test",
+          status: "active",
+          ...(subjects ? { subject_person_ids: subjects } : {}),
+          created: "2026-01-01",
+          updated: "2026-01-01",
         },
-        null,
-        2,
-      ),
+        sources,
+        assertions,
+      }),
     );
+    const persons = [
+      { id: "I1", gender: "Male", names: [{ id: "N1", given: "William", surname: "Bottermiller", preferred: true }] },
+      { id: "I2", gender: "Female", names: [{ id: "N2", given: "Mary", surname: "Bottermiller" }] },
+      { id: "I3", gender: "Male", names: [{ id: "N3", given: "John", surname: "Bottermiller" }] },
+      { id: "I4", gender: "Male", names: [{ id: "N4", given: "Henry", surname: "Bottermiller" }] },
+      ...Array.from({ length: EXTRA_COUNT }, (_, i) => ({
+        id: `E${i}`,
+        gender: "Male",
+        names: [{ id: `NE${i}`, given: "Stranger", surname: "Hale" }],
+      })),
+    ];
     await writeFile(
       join(dir, "tree.gedcomx.json"),
-      JSON.stringify(
-        {
-          persons: [
-            { id: "I1", gender: "Male", names: [{ id: "N1", given: "William", surname: "Bottermiller", preferred: true }] },
-            { id: "I2", gender: "Female", names: [{ id: "N2", given: "Mary", surname: "Bottermiller" }] },
-            // I3 is outside the subject's one-hop family (no edge). A Stage-3
-            // narrowing to subjects + one hop would drop it, so the inert and
-            // pinned-default checks below can see a premature narrowing.
-            { id: "I3", gender: "Male", names: [{ id: "N3", given: "John", surname: "Hale" }] },
-          ],
-          relationships: [{ type: "Couple", person1: "I1", person2: "I2" }],
-          sources: [{ id: "S1", title: "1880 census" }],
-        },
-        null,
-        2,
-      ),
+      JSON.stringify({
+        persons,
+        relationships: [
+          { id: "R1", type: "Couple", person1: "I1", person2: "I2" },
+          { id: "R2", type: "ParentChild", parent: "I3", child: "I1" },
+          { id: "R3", type: "ParentChild", parent: "I1", child: "I4" },
+        ],
+        sources: [{ id: "S1", title: "1880 census" }],
+      }),
     );
   }
 
-  it("is inert: the answer is byte-identical with include omitted, each value, and both", async () => {
-    await writePopulated();
-    const omitted = await projectContext({ projectPath: dir }, LOCAL);
-    const variants = [
-      await projectContext({ projectPath: dir, include: ["persons"] }, LOCAL),
-      await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL),
-      await projectContext({ projectPath: dir, include: ["persons", "sources"] }, LOCAL),
-      await projectContext({ projectPath: dir, include: [] }, LOCAL),
-    ];
-    expect(omitted.ok).toBe(true);
-    // Pin the default list: a narrowing that ignores include (always narrows)
-    // leaves every variant byte-identical, so only this line catches it.
-    expect(omitted.ok && omitted.persons?.map((p) => p.id)).toEqual(["I1", "I2", "I3"]);
-    const baseline = JSON.stringify(omitted);
-    for (const v of variants) expect(JSON.stringify(v)).toBe(baseline);
+  it("defaults persons to the subjects' one-hop family, counts the rest in personsOmitted, and omits sources", async () => {
+    await writeFlip(["I1"]);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.persons?.map((p) => p.id).sort()).toEqual([...SUBJECT_FAMILY].sort());
+    expect(r.personsOmitted).toBe(EXTRA_COUNT);
+    expect("sources" in r).toBe(false);
+    expect(r.sectionCounts.sources).toBe(SOURCE_COUNT);
+  });
+
+  it("returns every person under include ['persons'] with no personsOmitted, and sources under include ['sources']", async () => {
+    await writeFlip(["I1"]);
+    const all = await projectContext({ projectPath: dir, include: ["persons"] }, LOCAL);
+    expect(all.ok).toBe(true);
+    if (!all.ok) return;
+    expect(all.persons).toHaveLength(SUBJECT_FAMILY.length + EXTRA_COUNT);
+    expect("personsOmitted" in all).toBe(false);
+
+    const withSources = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
+    expect(withSources.ok).toBe(true);
+    if (!withSources.ok) return;
+    expect(withSources.sources).toHaveLength(SOURCE_COUNT);
+  });
+
+  it("returns every person when the project names no subjects, with no personsOmitted", async () => {
+    await writeFlip(undefined);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.persons).toHaveLength(SUBJECT_FAMILY.length + EXTRA_COUNT);
+    expect("personsOmitted" in r).toBe(false);
+  });
+
+  it("gives each sources row exactly id, recordIds and repository", async () => {
+    await writeFlip(["I1"]);
+    const r = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const s of r.sources ?? []) expect(Object.keys(s).sort()).toEqual(["id", "recordIds", "repository"]);
   });
 
   it("refuses an unknown value, keeping buildId, and does not read the project", async () => {
