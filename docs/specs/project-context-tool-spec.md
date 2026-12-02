@@ -257,11 +257,19 @@ Projection rules:
   from four letters up, or two from seven ("Christian" for Kristian); or when the
   bundled given-name table puts them in one family ("Jno", "Polly", "Bill"). The
   nickname table is not used, since it relates Anthony and Anton: "Ann", "Anton",
-  "Antone" and "Antoine" do not carry "Anthony". A machine reading of a page (an
-  assertion with `disputes_assertion_id` not logged as `user_provided`) counts as
-  linked evidence but never carries the name; a researcher's own reading does.
-  Measured 2026-11-20 over the 252 committed e2e end states: 18 people flagged in
-  15 runs, against 80 in 64 under a first-word exact match.
+  "Antone" and "Antoine" do not carry "Anthony". Before comparing, one use of each
+  of the person's own surname words is dropped from each linked value: "Evans" is
+  Evan Evans's surname, not a reading of Evan, and "Robert Williams" does not carry
+  William Williams. A machine reading of a page (`isMachinePageReading`: a page
+  reading as `image_transcribe-tool-spec.md` "Index readings" defines it, one that
+  disputes the index or adds a fact the index lacks, not logged as `user_provided`)
+  counts as linked evidence but never carries the name; a researcher's own reading
+  does. So a grandparent the index left out and one OCR pass added is flagged until
+  another record gives the name. Measured 2026-12-02 over the 256 committed e2e end
+  states: 22 people flagged in 16 runs (18 in 15 before the added-fact and surname
+  rules: the four new ones are the grandparents one page reading added in
+  cruz-corona-ancestry run-2026-10-13_02-39-07), against 80 in 64 under a
+  first-word exact match.
   A person with no linked name assertion is not judged, so a tree read from
   FamilySearch before any evidence is linked carries none. `searchAs` is the
   given name's first letter and `*`: one handwritten name read several ways agrees

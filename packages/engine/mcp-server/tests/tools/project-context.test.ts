@@ -266,6 +266,8 @@ describe("project_context", () => {
       ["William", "Bill Smith", false],
       ["Mary", "Maria 'Mary' Smith", false], // a quoted word
       ["Saml", "Samuel Tarrant", false], // the tree's contraction
+      ["Wilh", "Wilhelm Braun", false], // the record's fuller form
+      ["Zoë", "Zoe Smith", false], // an accent, too short for a changed letter
       ["Christina", "Christena Clark", false], // one letter
       ["Anthony", "Anton Tyler", true],
       ["Anthony", "Antone Tyler", true],
@@ -284,26 +286,41 @@ describe("project_context", () => {
       id: `pe_${100 + i}`, person_id: `P${i}`, assertion_id: `a_${100 + i}`, confidence: "probable",
     }));
     // A machine reading of the page, linked: evidence, never support. A researcher's reading supports.
+    // So does a reading that adds a fact the index lacks (#4578), unless the transcription
+    // is its own source, cited under that source's own entry: then it is the record.
     assertions.push(
       { id: "a_200", source_id: "src_001", record_id: "r0", fact_type: "name", value: "Tyler" },
       { id: "a_201", source_id: "src_001", record_id: "r0", fact_type: "name", value: "Anthony Tyler [?]", disputes_assertion_id: "a_200", log_entry_id: "log_001" },
       { id: "a_202", source_id: "src_001", record_id: "r0", fact_type: "name", value: "Anthony Tyler", disputes_assertion_id: "a_200", log_entry_id: "log_002" },
+      { id: "a_203", source_id: "src_001", record_id: "r0", fact_type: "name", value: "Winston Tyler", log_entry_id: "log_001" },
+      { id: "a_204", source_id: "src_002", record_id: "r9", fact_type: "name", value: "Winston Tyler", log_entry_id: "log_003" },
     );
     person_evidence.push(
       { id: "pe_200", person_id: "M1", assertion_id: "a_201", confidence: "probable" },
       { id: "pe_201", person_id: "M2", assertion_id: "a_202", confidence: "probable" },
+      { id: "pe_202", person_id: "M3", assertion_id: "a_200", confidence: "probable" },
+      { id: "pe_203", person_id: "M3", assertion_id: "a_203", confidence: "probable" },
+      { id: "pe_204", person_id: "M4", assertion_id: "a_204", confidence: "probable" },
     );
     const persons = [
       ...rows.map(([given], i) => ({ id: `P${i}`, gender: "Female", names: [{ id: `N${i}`, given, surname: "X", preferred: true }] })),
       { id: "M1", gender: "Female", names: [{ id: "NM1", given: "Anthony", surname: "Tyler", preferred: true }] },
       { id: "M2", gender: "Female", names: [{ id: "NM2", given: "Anthony", surname: "Tyler", preferred: true }] },
+      { id: "M3", gender: "Male", names: [{ id: "NM3", given: "Winston", surname: "Tyler", preferred: true }] },
+      { id: "M4", gender: "Male", names: [{ id: "NM4", given: "Winston", surname: "Tyler", preferred: true }] },
     ];
     await writeProject(
       {
         project: { id: "rp_001", objective: "x", status: "active", created: "2026-01-01", updated: "2026-01-01" },
         log: [
+          { id: "log_000", tool: "record_read" },
           { id: "log_001", tool: "image_transcribe" },
           { id: "log_002", tool: "user_provided" },
+          { id: "log_003", tool: "image_transcribe" },
+        ],
+        sources: [
+          { id: "src_001", log_entry_id: "log_000" },
+          { id: "src_002", log_entry_id: "log_003" },
         ],
         assertions,
         person_evidence,
@@ -318,7 +335,38 @@ describe("project_context", () => {
       ...Object.fromEntries(rows.map(([, , f], i) => [`P${i}`, f])),
       M1: true, // only a machine reading of the page
       M2: false, // the researcher's own reading
+      M3: true, // the index "Tyler" and a machine reading that added the given name
+      M4: false, // a transcription that is its own source
     });
+  });
+
+  it("never lets the person's own surname carry the given name (#4578)", async () => {
+    // [tree given, tree surname, linked name value, flagged?]
+    const rows: [string, string, string, boolean][] = [
+      ["Evan", "Evans", "Evans", true],
+      ["William", "Williams", "Robert Williams", true],
+      ["David", "Davis", "Thomas Davis", true],
+      ["William", "Williams", "Williams, William", false],
+      ["Thomas", "Thomas", "Thomas Thomas", false],
+      ["Evan", "Evans", "Evan Evans", false],
+    ];
+    await writeProject(
+      {
+        project: { id: "rp_001", objective: "x", status: "active", created: "2026-01-01", updated: "2026-01-01" },
+        assertions: rows.map(([, , value], i) => ({ id: `a_${100 + i}`, source_id: "src_001", record_id: `r${i}`, fact_type: "name", value })),
+        person_evidence: rows.map((_, i) => ({ id: `pe_${100 + i}`, person_id: `P${i}`, assertion_id: `a_${100 + i}`, confidence: "probable" })),
+      },
+      {
+        persons: rows.map(([given, surname], i) => ({ id: `P${i}`, gender: "Male", names: [{ id: `N${i}`, given, surname, preferred: true }] })),
+        relationships: [],
+        sources: [],
+      },
+    );
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const flagged = Object.fromEntries((r.persons ?? []).map((p) => [p.id, p.unsupportedGivenName !== undefined]));
+    expect(flagged).toEqual(Object.fromEntries(rows.map(([, , , f], i) => [`P${i}`, f])));
   });
 
   it("flags a given name none of the person's linked records gives, searched by its first letter (#4578)", async () => {

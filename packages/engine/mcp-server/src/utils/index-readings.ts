@@ -9,6 +9,7 @@
 
 import type { ImageTranscribeToolResponse, IndexReading } from "../types/image-transcribe.js";
 import { readProjectJson } from "./project-io.js";
+import { isPageReading, logEntriesById, sourcesById } from "./page-disputes.js";
 import { pageKey, sourceIndex } from "./waiting-pages.js";
 
 export const READING_NOTE =
@@ -30,13 +31,16 @@ export const READING_NOTE =
   "the project's own files contradict.";
 
 /** The held records' indexed names for the page an ARK names. A reading of the
- *  page (an assertion with `disputes_assertion_id`) is not the index: it is left out. */
+ *  page (`isPageReading`: one that disputes the index, or adds a fact the index
+ *  lacks) is not the index: it is left out. */
 export function indexReadingsForPage(research: any, ark: string): IndexReading[] {
   const key = pageKey(ark);
   if (key === null) return [];
+  const logById = logEntriesById(research);
+  const sourceById = sourcesById(research);
   const readings = new Set<string>(
     (Array.isArray(research?.assertions) ? research.assertions : [])
-      .filter((a: any) => typeof a?.id === "string" && typeof a?.disputes_assertion_id === "string")
+      .filter((a: any) => typeof a?.id === "string" && isPageReading(a, logById, sourceById))
       .map((a: any) => a.id as string),
   );
   const sources = (Array.isArray(research?.sources) ? research.sources : []).filter(

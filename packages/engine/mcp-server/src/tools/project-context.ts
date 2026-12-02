@@ -26,7 +26,7 @@ import { preferredDisplayName, preferredName } from "../utils/name-helpers.js";
 import { treePidOfArk } from "../utils/ark.js";
 import { levenshteinDistance, normalizeString } from "../utils/string-similarity.js";
 import { lookupNameFamily } from "../utils/name-variants.js";
-import { isMachinePageReading, logEntriesById } from "../utils/page-disputes.js";
+import { isMachinePageReading, logEntriesById, sourcesById } from "../utils/page-disputes.js";
 import { getStandardDate } from "../utils/fact-helpers.js";
 import { latestYear, latestIsUnbounded } from "../utils/date-helpers.js";
 import { awaitingUserHandOffs, type AwaitingHandOff } from "../utils/awaiting-hand-offs.js";
@@ -117,7 +117,9 @@ export interface ProjectContextPerson {
  * The person's preferred given name, when the person has linked live `name`
  * assertions and none of their words carries any word of it (`carriesGiven`). A
  * person with no linked name assertion is not judged: nothing is there to
- * support or contradict it. `searchAs` is its first letter and `*`: the readings
+ * support or contradict it. One use of each of the person's own surname words is
+ * dropped from each linked value first: "Evans" is Evan Evans's surname, not a
+ * reading of Evan. `searchAs` is its first letter and `*`: the readings
  * of one handwritten name agree on little more (Anthony, Armtogne, Ann Tone and
  * Atonne for one woman).
  */
@@ -132,9 +134,20 @@ export function unsupportedGivenName(
   const words = nameWords(given);
   const first = normalizeString(given).match(/\p{L}/u)?.[0];
   if (words.length === 0 || first === undefined) return undefined;
-  const linked = linkedNameValues.flatMap(nameWords);
+  const surnames = names.flatMap((n: any) => nameWords(typeof n?.surname === "string" ? n.surname : ""));
+  const linked = linkedNameValues.flatMap((v) => withoutSurnames(nameWords(v), surnames));
   const carried = words.some((g) => linked.some((w) => carriesGiven(w, g)));
   return carried ? undefined : { given, searchAs: `${first.toUpperCase()}*` };
+}
+
+/** A linked value's words less one use of each of the person's surname words. */
+function withoutSurnames(words: readonly string[], surnames: readonly string[]): string[] {
+  const out = [...words];
+  for (const s of new Set(surnames)) {
+    const i = out.lastIndexOf(s);
+    if (i !== -1) out.splice(i, 1);
+  }
+  return out;
 }
 
 /** A linked word carries a given word when either is a prefix or a contraction
@@ -170,14 +183,15 @@ function nameWords(value: string): string[] {
 
 /** Each person's live linked `name` assertion values: live rows of person_evidence
  *  (no `superseded_by`) pointing at live assertions. A machine reading of a page
- *  (`isMachinePageReading`) is linked evidence but never support, so it counts
- *  with an empty value. */
+ *  (`isMachinePageReading`: one that disputes the index, or adds a fact the index
+ *  lacks) is linked evidence but never support, so it counts with an empty value. */
 function linkedNameValuesByPerson(research: any): Map<string, string[]> {
   const logById = logEntriesById(research);
+  const sourceById = sourcesById(research);
   const nameById = new Map<string, string>();
   for (const a of Array.isArray(research?.assertions) ? research.assertions : []) {
     if (isLiveAssertion(a) && a.fact_type === "name" && typeof a.id === "string") {
-      nameById.set(a.id, isMachinePageReading(a, logById) ? "" : String(a.value ?? ""));
+      nameById.set(a.id, isMachinePageReading(a, logById, sourceById) ? "" : String(a.value ?? ""));
     }
   }
   const out = new Map<string, string[]>();
