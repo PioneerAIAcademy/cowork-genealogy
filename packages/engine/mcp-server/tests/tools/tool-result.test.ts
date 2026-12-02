@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   CONNECTOR_REFUSAL_NOTE,
+  CONNECTOR_ROUTINE_NOTE,
+  RoutineAnswer,
+  thrownToolResult,
   connectorToolResult,
+  markFault,
   markRefusal,
   writerToolResult,
   OK_FALSE_IS_FAILURE,
@@ -70,6 +74,43 @@ describe("connectorToolResult — a refusal is not an error in front of a chat u
   );
 });
 
+describe("thrownToolResult — a raised routine answer (#4865)", () => {
+  const text = (out: { content: Array<{ text: string }> }) => out.content[0].text;
+
+  it("builds the envelope the catch arms built before, for a fault and a routine answer alike", () => {
+    for (const error of [new Error("Wikipedia API error: 503"), new RoutineAnswer("No wiki page found for \"X\".")]) {
+      expect(thrownToolResult(error)).toEqual({
+        content: [{ type: "text", text: JSON.stringify({ error: error.message }) }],
+        isError: true,
+      });
+    }
+    expect(thrownToolResult("not an Error")).toEqual({
+      content: [{ type: "text", text: JSON.stringify({ error: "Unknown error" }) }],
+      isError: true,
+    });
+  });
+
+  it("gives a connector caller a routine answer under the routine note, never the refusal note", () => {
+    const out = connectorToolResult(thrownToolResult(new RoutineAnswer("No wiki page found for \"X\".")));
+    expect("isError" in out).toBe(false);
+    const body = JSON.parse(text(out));
+    expect(Object.keys(body)[0]).toBe("answer");
+    expect(body).toEqual({ answer: CONNECTOR_ROUTINE_NOTE, error: 'No wiki page found for "X".' });
+    expect(body.refused).toBeUndefined();
+  });
+
+  it("never gives a refusal the routine note", () => {
+    const body = JSON.parse(text(connectorToolResult(writerToolResult({ ok: false, errors: ["bad"] } as { ok: false; errors: string[] }))));
+    expect(body.refused).toBe(CONNECTOR_REFUSAL_NOTE);
+    expect(body.answer).toBeUndefined();
+  });
+
+  it("leaves a fault an error for a connector caller", () => {
+    const fault = thrownToolResult(new Error("FamilySearch request timed out"));
+    expect(connectorToolResult(fault)).toBe(fault);
+  });
+});
+
 describe("writerToolResult", () => {
   it("sets isError on a returned failure", () => {
     // Bound to a const, not passed inline: `OkFalseResult` is deliberately
@@ -134,5 +175,32 @@ describe("writerToolResult", () => {
     it("has no duplicates", () => {
       expect(new Set(OK_FALSE_IS_FAILURE).size).toBe(OK_FALSE_IS_FAILURE.length);
     });
+  });
+});
+
+describe("markFault — a fault a tool returns stays an error for a connector caller (#4865)", () => {
+  const body = (out: { content: Array<{ text: string }> }) => JSON.parse(out.content[0].text);
+
+  it("keeps isError on every surface, and the connector copy carries no refused note", () => {
+    const result = markFault({ ok: false, errors: ["research.json could not be read from the project store (ECONNREFUSED)."] });
+    const out = writerToolResult(result);
+    expect(out.isError).toBe(true);
+    const connector = connectorToolResult(out) as { isError?: boolean; content: Array<{ text: string }> };
+    expect(connector.isError).toBe(true);
+    expect(body(connector).refused).toBeUndefined();
+    expect(body(connector)).toEqual({ ok: false, errors: ["research.json could not be read from the project store (ECONNREFUSED)."] });
+  });
+
+  it("an untagged ok:false is still a refusal under the refused note", () => {
+    const result = { ok: false, errors: ["tree.gedcomx.json not found in projectPath"] };
+    const connector = connectorToolResult(writerToolResult(result)) as { isError?: boolean; content: Array<{ text: string }> };
+    expect(connector.isError).toBeUndefined();
+    expect(body(connector).refused).toBe(CONNECTOR_REFUSAL_NOTE);
+  });
+
+  it("a copy of a tagged result is untagged: it falls back to a refusal", () => {
+    const tagged = markFault({ ok: false, errors: ["x"] });
+    const connector = connectorToolResult(writerToolResult({ ...tagged })) as { isError?: boolean };
+    expect(connector.isError).toBeUndefined();
   });
 });

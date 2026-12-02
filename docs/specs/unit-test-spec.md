@@ -141,11 +141,7 @@ and a regrade prints the same count. Removing the fallback is the last step of
 the brief sweep.
 
 A new scenario needs a `judge-brief.md`. Every scenario a unit test references
-has one unless it is named in `eval/harness/tests/unit/scenarios_without_brief.txt`,
-the scenarios that had none when the sweep began. The list only shrinks:
-`test_scenario_brief.py` holds it to `WITHOUT_BRIEF_CAP` names, which each wave of
-briefs lowers, and fails a listed scenario that has a brief, a list out of byte order,
-a repeated name, and a name that no longer exists or no test reads. Every fixture id
+has one, and `test_scenario_brief.py` fails a referenced scenario without one. Every fixture id
 a brief names in code, inline or fenced (`a_017`, `p_2`, `I12`, `N3`, …), must exist
 somewhere in that scenario's JSON; an id is a letter prefix the fixtures use,
 followed by digits. A PR that edits a scenario's JSON re-checks the claims in its
@@ -708,7 +704,9 @@ annotations, which key on `(test_id, dimension_source, dimension_name)`.
 > dispatcher fidelity rather than a statement about production.
 > `make e2e-relay-fidelity` is the production counterpart, over the committed
 > e2e corpus: it scores a subagent's full return against main-thread narration
-> on a real route. A run log below `harness_schema_version` 8 is reported
+> on a real route, from that call to the end of its turn (a non-step run is one
+> turn), and reports how many of a `search-external-sites` return's links reach
+> that turn's text unchanged. A run log below `harness_schema_version` 8 is reported
 > **unscorable rather than clean** — such a log records the return cut at 500
 > characters and a narration with no `thread` tag, so scoring it would read
 > this harness's own truncation, and a subagent's own words, as the relay's
@@ -1709,8 +1707,11 @@ appears under `{file_changes_summary}`, not here.
 Each call's `response_summary` renders **every** result, not a 3-item sample:
 a grounding rubric marks a correct citation of result 4+ as fabricated when the
 judge can only see results 1-3. Prompt size is bounded by the total-size
-guard (`_TOOL_CALLS_MAX_CHARS`), which drops whole calls, oldest first, with a stated
-marker; per-string and depth caps still apply inside each result. A larger array
+guard (`_TOOL_CALLS_MAX_CHARS`), which drops whole calls, oldest uncited first
+and a cited call last, then adds back, newest first, each dropped call that
+still fits without moving the render to a later pass, with a stated marker
+that counts the calls still dropped; per-string
+and depth caps still apply inside each result. A larger array
 cap was rejected — it only moves the cliff. The drop budget is measured with
 the args of every live call (`matched.kind == "live"`, which is how every writer
 runs) replaced by a short omission marker, because the agent's own write is
@@ -1729,11 +1730,29 @@ that cut, the render appends one excerpt for it after the truncation suffix:
 ±150 chars, at most 16 per string, marked `[harness excerpt at char N of M]`,
 and the judge prompt says what that marker is. A wiki page runs 20–34K chars, so
 without this a URL correctly taken from later in the page read to the judge as
-invented. Excerpts are left out of the drop budget, and the guard drops the
-oldest call that carries no excerpt, keeping a cited page until no uncited call
-is left. Past the hard cap the render tries, in order: live args as-is with
-excerpts, live args string-capped with excerpts, string-capped without excerpts,
-then the measured view. `_summarize_response` is unchanged, so e2e run-log
+invented. A call carries an excerpt only when its render shows one: a string at
+the depth cap (`_RESPONSE_MAX_DEPTH`) is replaced by the depth marker and shows
+none, so a URL hidden there protects nothing. Excerpts are left out of the drop
+budget, and the guard drops the oldest call that carries no excerpt, keeping a
+cited page until no uncited call is left. That pass drops the agent's writes as
+readily as any uncited call, so a refill pass follows: each dropped call, newest
+first, is added back if the measured view, its marker recounted, still fits and
+the real render stays on the same pass below. The measured view stands a live
+call's args in by a short marker, so without that second condition a re-added
+write could push the real render past the hard cap and cost every excerpt, or
+cut another write to the string cap. The drop pass measures with the old
+marker's length, so it stops where it stopped before the marker changed (measured with the
+shorter marker it could stop one call early and keep a write that pushed the
+render to a later pass). Refill only adds, and never moves the render to a later
+pass, so nothing the judge saw before is lost. Sparing writes in the
+drop order itself was rejected: it dropped `ut_locality_guide_029`'s only
+Pulaski County `locality_survey` to keep six writes, leaving the judge a Pulaski
+guide with no Pulaski source. The `_dropped_for_size` marker states how
+many calls are dropped and how many of them carried an excerpt, and no order,
+because after the refill the missing calls are not simply the oldest. Past the
+hard cap the render tries, in order: live args as-is with excerpts, live args
+string-capped with excerpts, string-capped without excerpts, then the measured
+view. `_summarize_response` is unchanged, so e2e run-log
 captures carry no excerpts.
 
 `{skills_invoked}` is provided to the judge as diagnostic context, not as a grading input. The wrong-skill detection for positive and negative tests is already deterministic (Section 7 per-run outcome) — the judge doesn't decide whether the right skill was chosen, only how well it executed. Including `skills_invoked` in the prompt lets the judge write more grounded rationales ("the right skill was invoked but it skipped the citation step") rather than guessing what ran. The slot names each agent the skill spawned as well, because `skills_invoked` holds `Skill` calls only: a test's `judge_context` can ask whether the skill delegated to an agent (`ut_init_project_q7b` does), and without the spawns the judge answered that blind. The slot is filled as a value, not edited in the template, so adding the spawns did not move `judge_prompt_hash`.
@@ -1872,7 +1891,7 @@ So in a *committed* run log `flaky` fires only on a fail-retried test (below), a
 
 Why three: a test passing at rate q survives its retries with probability q³. A healthy test (97.5%) clears them 93% of the time; a test a PR knocked to 50% gets through 12.5% of the time. Three is also the most for which the modal aggregate means "every retry passed" — with a fourth, `(fail, pass, pass, pass, fail)` would aggregate to `pass`.
 
-**Over time, `make eval-health` estimates the rate, optimistically.** Rule 6 keeps out every log in which a test failed its retries, so committed first runs understate a flaky test's fail rate. It reads each test's **first** run (retries happen only after a fail, so counting them would skew the rate) across the suite's last 20 committed logs, and lists a test when its first-run fails would happen less than 10% of the time at a 95% pass rate — 2 fails for 5–10 logs, 3 for 11–20. It also lists tests that are `partial` in at least half their first runs. It is not a gate: each test it lists gets its own issue.
+**Over time, `make eval-health` estimates the rate, optimistically.** Rule 6 keeps out every log in which a test failed its retries, so committed first runs understate a flaky test's fail rate. It reads each test's **first** run (retries happen only after a fail, so counting them would skew the rate) across the suite's last 20 committed logs, and lists a test when its first-run fails would happen less than 10% of the time at a 95% pass rate — 2 fails for 5–10 logs, 3 for 11–20. It also lists tests that are `partial` in at least half their first runs. Each first run is scored with its log's `.ann.json` corrections where the judge scores decide the outcome — a single run, validators not failed, `dimensions_gate_outcome` true, the skill activated, and the lowest raw score equal to the stored outcome — and keeps its stored outcome everywhere else. A test is listed only when its newest first run is also non-pass; otherwise it is shown under PASSED ON THE NEWEST LOG. A snapshot or model filter was measured instead (2026-11-26): under keep-5 retention the newest skill or agent body matches only its own log in 26 of 33 suites, and the model set changed inside the window in 30 of 33, so either would leave no test at 5 logs. It is not a gate: each test it lists gets its own issue.
 
 ### Stability floor — ruled out
 

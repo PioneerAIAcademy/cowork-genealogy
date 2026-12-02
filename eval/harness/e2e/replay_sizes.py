@@ -94,6 +94,7 @@ PATH_ERRORS = (
     "projectPath is required",
     "projectPath does not exist",
     "not found in projectPath",
+    "could not be read from the project store",
     "tree.gedcomx.json not found at",
 )
 NO_PROJECT = '"reason":"no_project"'

@@ -18,11 +18,14 @@ import { realpathSync } from "node:fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import {
+  DEFAULT_OBJECTIVE,
+  DEFAULTED_OBJECTIVE_NOTE,
   HOUSE_RESEARCHER_PROFILE,
   nameForId,
   runProjectCreate,
   type ProjectCreateDeps,
 } from "../../src/tools/project-create.js";
+import { connectorToolResult, RoutineAnswer, writerToolResult } from "../../src/tool-result.js";
 import { PERSON_ID_REQUIRED, PROJECT_TREE_REMOVED } from "../../src/utils/tool-hint-messages.js";
 import { researchAppend } from "../../src/tools/research-append.js";
 import { researchLogAppend } from "../../src/tools/research-log-append.js";
@@ -457,18 +460,22 @@ describe("project_create", () => {
   });
 
   it.each([
-    ["a person FamilySearch does not hold", "Person KWCJ-RN4 not found in the FamilySearch Family Tree."],
-    ["an ended session", "Your FamilySearch session has ended. Call the login tool to authenticate."],
-    ["FamilySearch failing", "FamilySearch tree API error: 503"],
-  ])("returns a failed read (%s) as the create's refusal, in the read's own words, and writes NEITHER file", async (_label, message) => {
+    ["a person FamilySearch does not hold", new RoutineAnswer("Person KWCJ-RN4 not found in the FamilySearch Family Tree."), true],
+    ["an ended session", new Error("Your FamilySearch session has ended. Call the login tool to authenticate."), false],
+    ["FamilySearch failing", new Error("FamilySearch tree API error: 503"), false],
+  ])("returns a failed read (%s) as ok:false in the read's own words, writes NEITHER file, and marks only a fault (#4865)", async (_label, thrown, refusal) => {
     const r = await runProjectCreate(
       { projectPath: dir, objective: "Identify the parents of Patrick Flynn", personId: "KWCJ-RN4" } as never,
-      { readPerson: async () => { throw new Error(message); } },
+      { readPerson: async () => { throw thrown; } },
       LOCAL,
     );
-    expect(r).toEqual({ ok: false, errors: [message] });
+    expect(r).toEqual({ ok: false, errors: [thrown.message] });
     expect(await exists("research.json")).toBe(false);
     expect(await exists("tree.gedcomx.json")).toBe(false);
+    // A refusal reaches a connector caller under the refused note; a fault keeps isError.
+    const seen = connectorToolResult(writerToolResult(r as never)) as { isError?: boolean; content: Array<{ text: string }> };
+    expect(seen.isError === true).toBe(!refusal);
+    expect("refused" in JSON.parse(seen.content[0].text)).toBe(refusal);
   });
 
   it("accepts a subject person that IS in the read", async () => {
@@ -663,32 +670,66 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     expect(result).toMatchObject({
       ok: true,
       projectId: "rp_001",
-      subject: { id: "I1", familySearchId: "LZNY-BRF", name: "Patrick Flynn", birth: "~1845, Ireland" },
+      subject: { id: "I1", familySearchId: "LZNY-BRF", name: "Patrick Flynn", gender: "Male", birth: "~1845, Ireland" },
       counts: { persons: 6, relationships: 7, sources: 5, memorySources: 1 },
       memories: { transcribed: [src("228755097").title], notTranscribed: [src("175960782").title] },
     });
+    // Each relative's own parent and spouse slots ride along, so init-project
+    // checks them before a stub with no project read (#4848).
     expect(result.relatives).toEqual([
-      { id: "I2", name: "Mary Kelly", relationship: "spouse" },
-      { id: "I3", name: "James Flynn", relationship: "child" },
-      { id: "I4", name: "Margaret Flynn", relationship: "child" },
-      { id: "I5", name: "Michael Flynn", relationship: "father" },
-      { id: "I6", name: "Bridget Flynn", relationship: "sibling" },
+      { id: "I2", name: "Mary Kelly", relationship: "spouse", gender: "Female", spouseIds: ["I1"] },
+      { id: "I3", name: "James Flynn", relationship: "child", gender: "Male", parentIds: ["I1", "I2"] },
+      { id: "I4", name: "Margaret Flynn", relationship: "child", gender: "Female", parentIds: ["I1", "I2"] },
+      { id: "I5", name: "Michael Flynn", relationship: "father", gender: "Male" },
+      { id: "I6", name: "Bridget Flynn", relationship: "sibling", gender: "Female", parentIds: ["I5"] },
     ]);
     // The subject's attached sources, as project_context lists them: the
     // Family Tree source left out (#4791).
     expect(result.subjectSources).toEqual(attachedSources(expected, "I1"));
     expect(result.idMap).toBeUndefined();
-    expect(JSON.stringify(result).length).toBeLessThanOrEqual(2000);
+    expect(JSON.stringify(result).length).toBeLessThanOrEqual(3000);
   });
 
-  it("lists the subject's attached sources by tree id and title, without the Family Tree source (#4791)", async () => {
+  it("carries the defaulted-objective note only when the generic default was stored (#4848)", async () => {
+    const defaulted: any = await createWith({ projectPath: dir, objective: DEFAULT_OBJECTIVE, personId: "LZNY-BRF" }, FAMILY);
+    expect(defaulted.ok).toBe(true);
+    expect(defaulted.defaultedObjectiveNote).toBe(DEFAULTED_OBJECTIVE_NOTE);
+    const other = await mkdtemp(join(tmpdir(), "project-create-stated-"));
+    try {
+      const stated: any = await createWith({ projectPath: other, objective: "Find the parents of LZNY-BRF.", personId: "LZNY-BRF" }, FAMILY);
+      expect(stated.ok).toBe(true);
+      expect(stated.defaultedObjectiveNote).toBeUndefined();
+    } finally {
+      await rm(other, { recursive: true, force: true });
+    }
+  });
+
+  it("gives the subject's recorded sex, and none when it is unknown, so a parent slot the subject holds is checkable (#4848)", async () => {
+    const female = structuredClone(FAMILY);
+    female.persons[0].gender = "Female";
+    const withSex: any = await createWith({ projectPath: dir, objective: "x", personId: "LZNY-BRF" }, female);
+    expect(withSex.ok).toBe(true);
+    expect(withSex.subject.gender).toBe("Female");
+    const other = await mkdtemp(join(tmpdir(), "project-create-unknown-sex-"));
+    try {
+      const unknown = structuredClone(FAMILY);
+      unknown.persons[0].gender = "Unknown";
+      const without: any = await createWith({ projectPath: other, objective: "x", personId: "LZNY-BRF" }, unknown);
+      expect(without.ok).toBe(true);
+      expect("gender" in without.subject).toBe(false);
+    } finally {
+      await rm(other, { recursive: true, force: true });
+    }
+  });
+
+  it("lists the subject's attached sources by title, with no tree id and without the Family Tree source (#4791)", async () => {
     const read = structuredClone(FAMILY);
     read.persons[0].sources = [{ ref: "MMM9-1QF" }];
     const result: any = await createWith({ projectPath: dir, objective: "x", personId: "LZNY-BRF" }, read);
     expect(result.ok).toBe(true);
     const tree = await readJson("tree.gedcomx.json");
     const s2 = tree.sources.find((s: any) => s.title === src("MMM9-1QF").title);
-    expect(result.subjectSources).toEqual([{ id: s2.id, title: s2.title }]);
+    expect(result.subjectSources).toEqual([s2.title]);
     expect(result.subjectSources).toEqual(attachedSources(tree, "I1"));
   });
 
@@ -722,7 +763,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     expect(result.ok).toBe(true);
     expect(result.subjectSources).toHaveLength(40);
     expect(result.omitted?.subjectSources).toBeUndefined();
-    expect(JSON.stringify(result).length).toBeGreaterThan(2000);
+    expect(JSON.stringify(result).length).toBeGreaterThan(3000);
   });
 
   it("cites every relative's facts to a FamilySearch-tree source that names no one person's page", async () => {
@@ -946,7 +987,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     expect("transcription_truncated" in (await readJson("research.json")).sources[0]).toBe(false);
   });
 
-  it("holds the summary to 2,000 characters on a large family, counting what it left out", async () => {
+  it("holds the summary to 3,000 characters on a large family, counting what it left out", async () => {
     const read = structuredClone(FAMILY);
     for (let i = 0; i < 63; i++) {
       const id = `KID${String(i).padStart(2, "0")}-AAA`;
@@ -959,7 +1000,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
       LOCAL,
     );
     expect(result.ok).toBe(true);
-    expect(JSON.stringify(result).length).toBeLessThanOrEqual(2000);
+    expect(JSON.stringify(result).length).toBeLessThanOrEqual(3000);
     expect(result.counts.persons).toBe(69);
     expect(result.omitted.relatives).toBeGreaterThan(0);
     expect(result.relatives.length + result.omitted.relatives).toBe(68);
@@ -967,7 +1008,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     expect(result.relatives.every((r: any) => r.id && r.name && r.relationship)).toBe(true);
   });
 
-  it("returns no viewer link with the public URL set, inside the 2,000 characters", async () => {
+  it("returns no viewer link with the public URL set, inside the 3,000 characters", async () => {
     const read = structuredClone(FAMILY);
     for (let i = 0; i < 63; i++) {
       const id = `KID${String(i).padStart(2, "0")}-AAA`;
@@ -983,7 +1024,7 @@ describe("project_create — personId (#3384; the tree build from #2944 Stage B)
     )) as any;
     expect(created.ok).toBe(true);
     expect("projectUrl" in created).toBe(false);
-    expect(JSON.stringify(created).length).toBeLessThanOrEqual(2000);
+    expect(JSON.stringify(created).length).toBeLessThanOrEqual(3000);
   });
 
   it.each([

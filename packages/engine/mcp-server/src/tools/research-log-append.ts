@@ -23,7 +23,7 @@ import { isToolLoggedRead } from "../utils/tool-logged-read.js";
 import { VALIDATOR_ENUMS } from "../validation/validator.js";
 import { validateIntroduced } from "../validation/introduced-errors.js";
 import { sanitizeTree } from "../validation/tree-sanitize.js";
-import { atomicWriteJson, readProjectJson, formatIssues, withProjectLock, isInsideProject, assertInsideProject, projectRelativeRef } from "../utils/project-io.js";
+import { atomicWriteJson, readProjectJson, formatIssues, withProjectLock, isInsideProject, assertInsideProject, projectRelativeRef, faultIfProjectRead } from "../utils/project-io.js";
 import {
   checkStagedResults,
   consumeStagedResults,
@@ -49,6 +49,7 @@ import {
   EXTERNAL_COLLECTIONS_FILE,
   loadStoredCollectionUrls,
   namesCollection,
+  storeFault,
   type StoredCollectionUrls,
 } from "../utils/external-collections-store.js";
 import { isHttpUrl, isNonNegativeInteger } from "../utils/search-helpers.js";
@@ -1601,8 +1602,9 @@ export function stagedPayloadColumnFrom(tool: string, rows: readonly unknown[]):
 /**
  * Run the census check for one op BEFORE any op is applied, so a refusal is
  * reported before any op writes a sidecar. `notes` is read as researchLogAppend
- * left it (JSON-escaped tables already decoded, #3414); only `stagedResultsRef`
- * gets the "null"-string mapping.
+ * left it (JSON-escaped tables already decoded, #3414, a leaked closing quote
+ * dropped and a missing table rule row added); only `stagedResultsRef` gets the
+ * "null"-string mapping.
  */
 async function preflightCensusHedge(op: ResearchLogAppendOp, projectPath: string): Promise<void> {
   if (op.notes === undefined || op.notes === null) return;
@@ -2347,6 +2349,7 @@ async function preflightStoredCollection(
       `externalSite.urlGenerated cannot be checked: ${EXTERNAL_COLLECTIONS_FILE} could not be read ` +
         `(${found.error}). Re-fetch the place with external_links_search({standardPlace, projectPath}), ` +
         `or log a site-wide search instead.`,
+      { cause: storeFault(found) },
     );
   }
   if (found.keys.has(collectionKey(url))) return;
@@ -2481,13 +2484,29 @@ export function canonicalToolName(tool: unknown): string | undefined {
  * genuine: it takes no `file`. The messages offer neither unchecked tool for a
  * single-page reading, since a refused reading would come back relabelled under
  * it; `image_search` is named only for an entry whose `query` stands for
- * several pages (`isBrowseQuery`). Exported for
+ * several pages (`isBrowseQuery`). An `image_search` browse logged `negative`
+ * after reading 0 of a non-empty volume's images is refused too: nothing read
+ * cannot show the record is absent (2 of 86 e2e browse entries, both failed
+ * reads, measured 2026-11-30). Exported for
  * `dev/measure-image-log-entries.ts`.
  */
 export function imageToolEntryRefusal(
-  op: Pick<ResearchLogAppendOp, "tool" | "query" | "outcome" | "resultsExamined" | "stagedResultsRef">,
+  op: Pick<ResearchLogAppendOp, "tool" | "query" | "outcome" | "resultsExamined" | "resultsAvailable" | "stagedResultsRef">,
 ): string | null {
   const tool = canonicalToolName(op.tool);
+  if (tool === "image_search" && op.outcome === "negative") {
+    const examined = coerceJsonArg(op.resultsExamined);
+    const available = coerceJsonArg(asNull(op.resultsAvailable));
+    if (examined === 0 && typeof available === "number" && available > 0) {
+      return (
+        `an \`image_search\` browse logged \`negative\` read 0 of the volume's ${available} images, so it ` +
+        "cannot say the record is not there. Log it `outcome: \"error\"` when the page reads failed, or " +
+        "`outcome: \"partial\"` when the pages were left unread or handed to the user, with " +
+        "`resultsExamined: 0`. If you did read pages and the record is not on them, keep " +
+        "`negative` and set `resultsExamined` to the number of pages read."
+      );
+    }
+  }
   if (tool === "image_transcribe" && typeof asNull(op.stagedResultsRef) !== "string") {
     const examined = coerceJsonArg(op.resultsExamined);
     const failedCall = op.outcome === "error";
@@ -2666,11 +2685,110 @@ export function unescapeJsonNotes(notes: string | null | undefined): string | nu
   return out;
 }
 
+/**
+ * A full stop, then the notes string's own closing quote and anything typed
+ * after it: `stated."`, `stated.","`, `stated.">`, `stated."}]`, `stated."","`.
+ * It starts only at a full stop and its tail class has none, so it is linear.
+ */
+const LEAKED_TAIL_AFTER_STOP = /\.\s*"[\s",}\]>]*$/;
+/**
+ * The double quotation marks that pair with the straight one, for the even-count
+ * check: `"`, `“`, `”`, `„`, `‟`. Guillemets pair only with each other and double
+ * as separators and arrows, single marks double as apostrophes, and primes are
+ * inch marks, so none of those is counted.
+ */
+const QUOTE_MARK = /["\u201C\u201D\u201E\u201F]/g;
+
+/**
+ * Drop the notes string's own closing quote, and anything typed after it,
+ * when the model wrote them into the value after the note's last full stop:
+ * survey-surname's table on Haiku low ended `stated.","` and, once before,
+ * `stated.">`, and other agents' logged notes end `required."` or
+ * `relationship."}`. Only when the text up to that full stop holds an even
+ * number of quote marks (a backslash before one does not discount it), so the
+ * quote cannot close one the note opened. A quote after anything else is kept:
+ * `5 ft 11"` and `5 ft 11",` are inch marks.
+ */
+export function dropLeakedJsonTail(notes: string | null | undefined): string | null | undefined {
+  if (typeof notes !== "string") return notes;
+  const tail = LEAKED_TAIL_AFTER_STOP.exec(notes);
+  if (!tail) return notes;
+  const body = notes.slice(0, tail.index + 1);
+  if ((body.match(QUOTE_MARK)?.length ?? 0) % 2 !== 0) return notes;
+  return body;
+}
+
+/**
+ * A markdown table's rule row, framed or not: `| --- | :--: |`, `--- | ---`. The
+ * first class has no `-`, so a long line is read in linear time.
+ */
+const isTableRuleRow = (line: string): boolean => line.includes("|") && /^[\s|:]*-[\s|:-]*$/.test(line);
+
+/** A line that cannot be a table row: a list item, a blockquote, a heading, or indented code. */
+const NOT_A_ROW = /^(?:\s*(?:[-*+]|\d+[.)])\s|\s*>|\s*#{1,6}(?:\s|$)| {4}|\t)/;
+
+/** The opening or closing line of a fenced code block. */
+const CODE_FENCE = /^\s*(?:```|~~~)/;
+
+/**
+ * The number of pipe-separated cells in a table row (outer pipes optional), or 0
+ * for a line with fewer than two or one that cannot be a row.
+ */
+function pipeCells(line: string): number {
+  let row = line.trim();
+  if (!row.includes("|") || NOT_A_ROW.test(line)) return 0;
+  if (row.startsWith("|")) row = row.slice(1);
+  if (row.endsWith("|")) row = row.slice(0, -1);
+  const cells = row.split(/(?<!\\)\|/).length;
+  return cells >= 2 ? cells : 0;
+}
+
+/**
+ * Add the rule row a markdown table needs under its header when the model left
+ * it out: survey-surname on Haiku low wrote its six-column header straight onto
+ * the data rows, framed by pipes or not, which renders as text. Only a block of
+ * consecutive rows of two or more pipe-separated cells, none of them between two
+ * code-fence lines, with no rule row anywhere in it, two or more rows, a second
+ * row no wider than the first, and both rows starting with a pipe or neither,
+ * gets one after its first row, indented and line-ended like it.
+ */
+export function addMissingTableRule(notes: string | null | undefined): string | null | undefined {
+  if (typeof notes !== "string" || !notes.includes("|")) return notes;
+  const lines = notes.split("\n");
+  let fenced = false;
+  const cellsOf = lines.map((line) => {
+    if (CODE_FENCE.test(line)) {
+      fenced = !fenced;
+      return 0;
+    }
+    return fenced ? 0 : pipeCells(line);
+  });
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    out.push(lines[i]);
+    const cells = cellsOf[i];
+    if (cells === 0 || (i > 0 && cellsOf[i - 1] > 0)) continue;
+    let end = i;
+    while (end + 1 < lines.length && cellsOf[end + 1] > 0) end++;
+    if (end === i || cellsOf[i + 1] > cells) continue;
+    if (lines[i].trim().startsWith("|") !== lines[i + 1].trim().startsWith("|")) continue;
+    if (lines.slice(i, end + 1).some(isTableRuleRow)) continue;
+    const indent = /^ */.exec(lines[i])![0];
+    out.push(indent + "|" + " --- |".repeat(cells) + (lines[i].endsWith("\r") ? "\r" : ""));
+  }
+  return out.length === lines.length ? notes : out.join("\n");
+}
+
+/** Every repair a `notes` value gets before any check reads it. */
+function repairNotes(notes: string | null | undefined): string | null | undefined {
+  return addMissingTableRule(dropLeakedJsonTail(unescapeJsonNotes(notes)));
+}
+
 async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new LogAppendError(e instanceof Error ? e.message : String(e));
+    throw new LogAppendError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
@@ -3012,12 +3130,12 @@ export async function researchLogAppend(
   // Recover a batch `ops` array the model serialized as a JSON string (see
   // coerceJsonArg) before any shape checks.
   input.ops = coerceJsonArg(input.ops) as ResearchLogAppendOp[] | undefined;
-  // Repair JSON-escaped notes before any check reads them, so the gates judge
-  // the text that is stored.
-  input.notes = unescapeJsonNotes(input.notes);
+  // Repair JSON-escaped notes, a leaked closing quote and a table's missing rule
+  // row before any check reads them, so the gates judge the text that is stored.
+  input.notes = repairNotes(input.notes);
   if (Array.isArray(input.ops)) {
     for (const op of input.ops) {
-      if (op && typeof op === "object") op.notes = unescapeJsonNotes(op.notes);
+      if (op && typeof op === "object") op.notes = repairNotes(op.notes);
     }
   }
 
@@ -3260,6 +3378,7 @@ export async function researchLogAppend(
       const logged = new Map<number, DedupeHit>();
       const stagedChecks = new Map<number, StagedCheck>();
       const preflightErrors: string[] = [];
+      let preflightFault: unknown;
       for (let i = 0; i < input.ops.length; i++) {
         try {
           const found = (await alreadyLogged(input.ops[i])) ?? alreadyWrittenNil(input.ops[i]);
@@ -3279,12 +3398,13 @@ export async function researchLogAppend(
         } catch (e) {
           if (e instanceof LogAppendError) {
             preflightErrors.push(`ops[${i}]: ${e.message}`);
+            preflightFault ??= storeFault(e);
             continue;
           }
           throw e;
         }
       }
-      if (preflightErrors.length > 0) return { ok: false, errors: preflightErrors };
+      if (preflightErrors.length > 0) return faultIfProjectRead(preflightFault, { ok: false, errors: preflightErrors });
       if (logged.size === input.ops.length) {
         return {
           ok: true,
@@ -3450,7 +3570,7 @@ export async function researchLogAppend(
       },
     };
   } catch (e) {
-    if (e instanceof LogAppendError) return { ok: false, errors: [e.message] };
+    if (e instanceof LogAppendError) return faultIfProjectRead(e.cause, { ok: false, errors: [e.message] });
     throw e;
   }
   });

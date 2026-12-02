@@ -4,9 +4,24 @@ import { COMPOUND_DOC, FLYNN_DOC, MCANDREW_DOC, status } from '../test-views'
 import { conclusionLine, reviewer } from './conclusion'
 import { cardView, currentQuestion, latestKind } from './view'
 import { nextStepWords } from './words'
-import { firstSentence, questionSearches } from './searches'
+import { firstSentence, handOffLink, questionSearches } from './searches'
+import type { LogEntry } from '@genealogy/schema'
 import { linksByPerson, questionLinks, ruledOut } from './links'
 import type { ResearchDocument } from '../../contract'
+
+describe("a website search's link", () => {
+  const entry = (url: unknown, tool = 'external_site') =>
+    ({ id: 'log_1', tool, external_site: { site: 'ancestry', url_generated: url } }) as unknown as LogEntry
+
+  it('https as written; http raised to https; anything else, or another tool, no link', () => {
+    expect(handOffLink(entry('https://www.ancestry.com/search/?name=A'))).toBe('https://www.ancestry.com/search/?name=A')
+    expect(handOffLink(entry('http://www.myheritage.com/research?q=B'))).toBe('https://www.myheritage.com/research?q=B')
+    expect(handOffLink(entry('javascript:alert(1)'))).toBeNull()
+    expect(handOffLink(entry('www.ancestry.com/search'))).toBeNull()
+    expect(handOffLink(entry(undefined))).toBeNull()
+    expect(handOffLink(entry('https://x.org/', 'record_search'))).toBeNull()
+  })
+})
 
 describe('the current question', () => {
   it('a named question wins; an unknown name falls back', () => {
@@ -72,11 +87,21 @@ describe("the question's links", () => {
     research.namesakes = [namesake('I9'), namesake('I7')]
     expect(ruledOut(research, 'q_002', questionLinks(research, 'q_002'))).toEqual({ rejected: 1, namesakes: 1 })
   })
+
+  it('with no question, counts no namesakes from searches — the link card shows no links (#4582)', () => {
+    // The no-question search card shows the whole log, but ruledOut must not: with no
+    // question it shows no links, so sweeping every search's namesakes in would miscount.
+    const research = {
+      log: [{ id: 'log_001', plan_item_id: null, tool: 'record_search', outcome: 'negative', external_site: null }],
+      namesakes: [{ id: 'ns_001', person_id: 'I9', name: 'X', place: 'Y', record_ids: [], log_entry_ids: ['log_001'], created: '2026-11-16' }]
+    } as unknown as ResearchDocument
+    expect(ruledOut(research, undefined, [])).toEqual({ rejected: 0, namesakes: 0 })
+  })
 })
 
 describe('latest', () => {
   it.each([
-    ['framed', 'setup'],
+    ['framed', 'question'],
     ['planned', 'setup'],
     ['searching', 'search'],
     ['evidence-gathered', 'link'],
@@ -162,6 +187,17 @@ describe("the question's searches", () => {
     expect(questionSearches(research, 'q_001').map((e) => e.id)).toEqual(['log_001', 'log_002'])
   })
 
+  it('with no question, are the whole log — so a page read shows before any question exists (#4582)', () => {
+    const research = {
+      plans: [],
+      log: [
+        { id: 'log_001', plan_item_id: null, tool: 'image_transcribe', outcome: 'positive', external_site: null },
+        { id: 'log_002', plan_item_id: null, tool: 'record_search', outcome: 'negative', external_site: null }
+      ]
+    } as unknown as ResearchDocument
+    expect(questionSearches(research, undefined).map((e) => e.id)).toEqual(['log_001', 'log_002'])
+  })
+
   it('the first sentence of a note, cut at a word when long', () => {
     expect(firstSentence('Found her. Then more.')).toBe('Found her.')
     expect(firstSentence('In St. Louis (MO) she was found.')).toBe('In St. Louis (MO) she was found.')
@@ -182,8 +218,8 @@ describe('the next step in words', () => {
     ['research-plan', 'Plan the searches.'],
     ['locality-guide, then research-plan', 'Plan the searches.'],
     ['person-evidence — none of this question\'s 4 assertions is linked', 'Link what the records say to the people they are about.'],
-    ['hypothesis-tracking — competing parent sets: I3', 'Weigh the competing sets of parents.'],
-    ['hypothesis-tracking — unlinked kin: I2, I3', 'Set out how these people might be related before relying on it.']
+    ['hypothesis-tracking — competing parent sets: Elizabeth Stouer (Mary Doe, Ann Roe, Jane Poe)', 'Weigh the competing sets of parents.'],
+    ['hypothesis-tracking — unlinked kin: Nora Stowers, Lois E. Stowers', 'Set out how these people might be related before relying on it.']
   ])('%j', (nextStep, words) => {
     expect(nextStepWords(nextStep)).toBe(words)
   })

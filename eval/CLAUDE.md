@@ -20,7 +20,8 @@ Systematic evaluation of Cowork Genealogy skills through automated testing with 
 > times and keeps every run (`orchestrator.FAIL_RETRIES`): three passing retries
 > make it a pass, any failed retry keeps it a fail. That keeps one flake from
 > blocking an unrelated PR; it is not the fix. The entry keeps `flaky: true`, and
-> `make eval-health` lists every test below the 95% bar so it gets its own issue.
+> `make eval-health` lists every test below the 95% bar whose newest first run is
+> also non-pass (the others appear under PASSED ON THE NEWEST LOG), so it gets its own issue.
 > To check a suspect test yourself: `run_tests.py --test <id> --runs-per-test 3
 > --runlogs-root <tmp>`, read `flaky` / `per_run_outcomes` off the scratch log, and
 > fix whatever differs.
@@ -71,7 +72,7 @@ eval/
 - **`harness/harness/versioning.py`** — Run-log filename classification + next-version resolution.
 - **`harness/scripts/check_runlogs.py`** — Invoked by `.github/workflows/check-runlogs.yml`; enforces the runlog discipline rules (see "GitHub Action rules" below).
 - **`harness/provenance_report.py`** — `make provenance-report [SKILL=<name>]`. Offline scan for external identifiers (ARKs, 5+ digit ids) a skill persisted that no fixture, scenario or user message supplied — the mechanical half of the don't-fabricate rule seven skill bodies state in prose. A **report, not a gate**: triage the hits, since a derived value can land there too. Issue #1667.
-- **`harness/eval_health_report.py`** — `make eval-health [SKILL=<name>] [WINDOW=20]`. Weekly, run by the lead: unit tests whose first-run fail count in their suite's committed logs (the newest 5 retention keeps) is unlikely at a 95% pass rate, and tests `partial` in at least half of them, each with any open issue naming it. Skips retired suites (run logs, no tests). A **report, not a gate**: each test it lists gets its own issue. Issue #3733.
+- **`harness/eval_health_report.py`** — `make eval-health [SKILL=<name>] [WINDOW=20]`. Weekly, run by the lead: unit tests whose first-run fail count in their suite's committed logs (the newest 5 retention keeps) is unlikely at a 95% pass rate, and tests `partial` in at least half of them, each with any open issue naming it. Each first run is scored with its `.ann.json` corrections where the judge scores decide the outcome; a test whose newest first run passed is shown under PASSED ON THE NEWEST LOG instead. Skips retired suites (run logs, no tests). A **report, not a gate**: each test it lists gets its own issue. Issues #3733, #4834.
 - **`harness/conflict_verdict_report.py`** — `make conflict-verdicts [SKILL=<name>]`.
   Offline scan for run logs whose own tests reach opposite verdicts on one
   conflict: grouped by `(scenario, conflict id)`, disagreeing on `status` or
@@ -87,7 +88,7 @@ eval/
   supply a fallback. `GROUPS EXAMINED: 0` means the scan proves nothing. An
   unknown `--skill` is an error (exit 2), not an empty clean pass. Issue #1972 V7.
 - **`harness/validators/`** — Developer-written Python validators (one `test_*.py` file per skill). Run automatically by the harness after each test execution. Results visible in the CRUD UI.
-- **`fixtures/scenarios/`** — Shared project state fixtures. Each scenario is a directory with `research.json`, `tree.gedcomx.json`, `README.md` and `judge-brief.md`. The judge reads the brief in place of the README, which then reaches no grader (`harness/scenario_brief.py`; `docs/specs/unit-test-spec.md` §3.1). A run graded against a README because no brief exists carries a `scenario_readme_fallback` warning, and one whose scenario has neither file carries `scenario_brief_missing`; both are counted at the end of the suite. Only the scenarios in `harness/tests/unit/scenarios_without_brief.txt` may lack a brief; that list only shrinks, and each wave of briefs lowers `WITHOUT_BRIEF_CAP` (`test_scenario_brief.py`, issue #2478). Tests reference scenarios by directory name.
+- **`fixtures/scenarios/`** — Shared project state fixtures. Each scenario is a directory with `research.json`, `tree.gedcomx.json`, `README.md` and `judge-brief.md`. The judge reads the brief in place of the README, which then reaches no grader (`harness/scenario_brief.py`; `docs/specs/unit-test-spec.md` §3.1). A run graded against a README because no brief exists carries a `scenario_readme_fallback` warning, and one whose scenario has neither file carries `scenario_brief_missing`; both are counted at the end of the suite. Every scenario a unit test references has a brief, and `test_scenario_brief.py` fails one that does not (issue #2478). Tests reference scenarios by directory name.
 - **`fixtures/mcp/`** — Mocked MCP tool response fixtures. Each fixture is a single JSON file with `tool`, `description`, `args` (a non-empty match predicate; `{}` only for a tool that takes no arguments), and `response` fields. Tests reference fixtures by filename. When a skill emits a tool call that no loaded fixture's `args` predicate matches, the harness distinguishes two cases (Phase 2): **Type 1** (tool doesn't exist at all) aborts with `unmatched_tool_call` (test corpus issue, exit 2); **Type 2** (wrong args to existing tool) continues to judge after returning a `fixture_not_found` error, which typically fails on Tool Arguments (LLM mistake, exit 1). Warnings flag which fixtures need to be added or corrected. See `docs/specs/unit-test-spec.md` §15 "Uncovered tool calls". A fixture's `response` must be a shape its tool can actually return: the top-level fields are checked against the handler's declared return type by `packages/engine/mcp-server/tests/packaging/mcp-fixture-shape.test.ts`, so copy the envelope from a sibling fixture for the same tool rather than writing a short form.
 
 > **NEVER hand-write or edit *unit* `.ann.json` files (under `runlogs/unit/`) — and if
@@ -200,7 +201,12 @@ Two things it never touches. The **calibration triple** —
 `run-<ts>.ann.json`, `run-<ts>.final-tree.gedcomx.json`,
 `run-<ts>.final-research.json` — is kept forever at any age, because
 `e2e/calibrate_judge.py` hard-errors without the tree sibling and reads
-`run-<ts>.json` never. And the four `william-ferber-origins` runs in
+`run-<ts>.json` never. The exceptions so far are fixtures whose starting tree
+was corrected by hand: `thomas-hanrahan-marriage` (lead rulings on #4444,
+2026-11-27 and 2026-11-30, which also changed its research question) and those
+corrected under issue #4899. Their runs on the old tree or question were removed
+with the change, since they were graded against findings the fixture no longer
+has. And the four `william-ferber-origins` runs in
 `E2E_STRIP_EXEMPT`, which are the sole calibration evidence for the ToolSearch
 abort backstop: `tests/unit/test_e2e_mcp_health.py` replays them through the
 real detector, which matches a marker *inside* `response_summary`. Stripping
@@ -237,7 +243,7 @@ The run-log-level `outcome` (`pass | partial | fail | aborted`) is per-test, not
 
 **Read every outcome off the end-of-suite table, never the live progress lines.** The progress stream is long and gets truncated in captured output, so a test you did not see is a test you did not read — not a pass. Inferring "it passed" from absence in a `tail` is how a `fail` gets reported as a `pass`.
 
-**Before calling a red test a regression, get its non-pass rate across the committed run logs: its `runs[0]` outcome in each `v*.json` in the skill's run-log dir.** `make eval-health SKILL=<skill>` lists only the tests already below the bar. One run is not a measurement. `record-extraction`'s four committed logs span **17, 19, 24 and 24 passes (of 27–28 tests) with no code change between them**, and per-test rates inside that spread run as high as 3-of-4 non-pass (`ut_record_extraction_009`, `_021`). A red run inside a test's normal rate says nothing about the change under review. It costs **no API spend**, so do it *before* diagnosing, not after. Committed logs read optimistic: rule 6 keeps out every log in which a test failed its retries. Worked instance and the per-test table: issue #1443.
+**Before calling a red test a regression, get its non-pass rate across the committed run logs: its `runs[0]` outcome in each `v*.json` in the skill's run-log dir.** `make eval-health SKILL=<skill>` lists only the tests already below the bar whose newest first run is also non-pass. One run is not a measurement. `record-extraction`'s four committed logs span **17, 19, 24 and 24 passes (of 27–28 tests) with no code change between them**, and per-test rates inside that spread run as high as 3-of-4 non-pass (`ut_record_extraction_009`, `_021`). A red run inside a test's normal rate says nothing about the change under review. It costs **no API spend**, so do it *before* diagnosing, not after. Committed logs read optimistic: rule 6 keeps out every log in which a test failed its retries. Worked instance and the per-test table: issue #1443.
 
 **Clearing a card that names specific tests: `--runs-per-test 3`, then one committed run.** A card clears when each test it names comes back `flaky: false` and non-failing on `run_tests.py --test <ut_id> --runs-per-test 3` — a scratch run; paste its `per_run_outcomes` into the PR body — followed by one normal committed `make eval-skill SKILL=<skill>`. This is the same API spend as three suite runs but one annotation pass instead of three, no snapshot clock to reset, and it names *which* test is inconsistent. It replaces the retired "three consecutive all-green suite runs" bar, which graded the whole suite: one unrelated flapper blocked a card that had fixed every red it named (across the baseline-reds suites, runs with zero fail/abort were 8 of 54, so three-in-a-row was ~2%). A *committed* ×3 log was rejected for the same reason — Rule 6 grades every test in a log, so a ×3 suite log would let one unrelated flapper red the card at ~3× the spend — which is why the ×3 run is a scratch run and Rule 6 is unchanged.
 

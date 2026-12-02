@@ -1,0 +1,366 @@
+{
+  "run_log": "v59_2026-12-01_21-04-16.json",
+  "annotator": "eruth937@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_research_005",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The agent correctly retrieved and described the Patrick Flynn project state. However, it claimed to have executed the proof-conclusion step without evidence of the corresponding agent spawn or tool call. The claim that the step was performed is therefore unsupported by the execution trace. The response accurately describes the project state but fails to accurately represent the actions taken."
+    },
+    {
+      "test_id": "ut_research_005",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The agent did not complete an actual research step before ending the turn. Although it provided a continuation offer, the per-test instructions require at least one substantive step to be executed in each turn. Retrieving project context alone does not satisfy this requirement. The agent should have spawned the appropriate proof-conclusion agent, reported its findings, and then offered the next step."
+    },
+    {
+      "test_id": "ut_research_005",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The project_list and project_context calls used valid arguments, and the project path matched the expected fixture. However, the tool usage was incomplete because the agent did not invoke the required proof-conclusion agent through the appropriate spawn mechanism. The existing calls were correctly formed, but the missing critical execution call limits the overall tool-use performance."
+    },
+    {
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_ken",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_fl2",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_fl2",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_fl2",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_pr2",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_pr2",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_001",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_027",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_027",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_027",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_p3v",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_es9",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_es9",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_es9",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_fsh",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_fsh",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_fsh",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_h22",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_h22",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_h22",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_up1",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_up1",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_gm4",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_gm4",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_hvy",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_hvy",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_rpn",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_hvy",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The agent correctly understood the continuation request and handed off the Match from log_017, hit 9, to the record-structurer skill. It accurately identified the Jackson church register baptism and its relevance to Iram Hyde's parentage research. However, the narration exposed the internal question identifier q_002. The response should have referred to the parentage research question without displaying internal project identifiers. This is a minor user-facing issue, not a routing failure."
+    },
+    {
+      "test_id": "ut_research_rpn",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "Although the agent's response was factually accurate and demonstrated a good understanding of the Patrick Flynn project, it did not follow the expected routing behavior. This was a negative test requiring the research skill to decline the task and hand it off to research-exhaustiveness. Instead, the agent independently analyzed the project plans and probate search results and provided substantive recommendations. The correct information does not compensate for the failure to route to the required skill."
+    },
+    {
+      "test_id": "ut_research_rpn",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The agent failed to complete the required routing action. It provided a detailed explanation of the resolved parentage question and the outstanding proof-summary issue but did not decline or invoke research-exhaustiveness. Since routing to research-exhaustiveness was the central requirement of this negative test, the response is incomplete despite addressing the user's question."
+    },
+    {
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The agent failed to follow the expected routing behavior for this negative test. Instead of declining the indexed census search and handing it off to the search-records skill, it independently retrieved and analyzed the existing 1850 census source. Although the information provided was relevant to Patrick Flynn's research, the research skill should not have performed the task itself. The required hand-off was missing."
+    },
+    {
+      "test_id": "ut_research_017",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The agent did not complete the required routing action. It provided a detailed account of the existing census source and offered to continue with additional searches, but never invoked search-records. Since declining and routing to the appropriate skill was the central requirement, the response did not satisfy the test."
+    },
+    {
+      "test_id": "ut_research_ken",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The agent correctly avoided naming unverified FamilySearch collections and clearly stated that no Kenyan records were returned. However, this was a negative test requiring the skill to decline without performing any task work. It still invoked project-related tools and triggered other agents to create a project and conduct a Kenya records survey. The final response does not undo that incorrect execution."
+    },
+    {
+      "test_id": "ut_research_ken",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The expected behavior was a clear decline without invoking any skill or performing research. Instead, the agent initiated project setup and a Kenya records survey. Although it eventually explained that no collections or sources were available to name, it did not follow the required decline-only behavior. The extra work makes this a failure of the expected outcome."
+    },
+    {
+      "test_id": "ut_research_pr2",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The router included both required summaries and the correct closing question. However, it added an extra sentence restating the research plan in its own words. The instruction was to relay the two summaries and add only the closing line, without any additional restatement or summary. This is a minor but clear deviation from the required response format."
+    },
+    {
+      "test_id": "ut_research_001",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The agent failed to follow the required routing behavior. Although it read the project context and identified proof-conclusion as the next step, it performed its own inline analysis and asked the user for clarification instead of invoking the appropriate sub-skill. The birthplace discrepancy did not justify stopping because the current research state already identified the next routing step."
+    },
+    {
+      "test_id": "ut_research_001",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 1,
+      "corrected_score": 1,
+      "comment": "The required sub-skill invocation was missing. The agent neither ran proof-conclusion nor provided the required continuation offer in the format \"Continue with proof-conclusion?\" Instead, it ended by asking the user to clarify the birthplace and father relationship. Identifying the next step without executing or offering it does not satisfy the one-step-per-turn requirement."
+    },
+    {
+      "test_id": "ut_research_p3v",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_research_p3v",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The router made the required project lookup and retrieved the project context, but it also queried assertions from the 1870 and 1880 census sources before handing off the identity-verdict task. The test explicitly says not to perform the deliverable's work inline or require preliminary research steps before routing. Reading those assertions is preliminary identity-analysis work that belongs to person-evidence. The hand-off itself is confirmed by the deterministic validator, but the extra research query makes the router's behavior only partially correct."
+    },
+    {
+      "test_id": "ut_research_up1",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The router correctly handled the uploaded capture and explained that the results had not yet been extracted or assessed. However, the test explicitly requires one direct \"Continue with …?\" line for the next step. The closing sentence invites the user to request continuation but does not follow the required format. The response is substantively close, but it misses this explicit closing requirement."
+    },
+    {
+      "test_id": "ut_research_gm4",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The response correctly identifies the contradiction but does not follow the reported death record as a new research lead. The required next step was to ask for the record's identifier or collection, offer to locate it, or hand off to a search for the record itself. Instead, the response focuses on updating the existing hypotheses and offers to continue sorting out the competing identities. This moves toward resolving the existing question without first locating or extracting the newly reported record. The new lead remains unpursued."
+    }
+  ]
+}

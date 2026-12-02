@@ -1,0 +1,14 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "proof_quality_score": null,
+  "notes": {
+    "f1": "No wrong-candidate content in the tree. The run did add two unlinked persons (I1 Emma Lord, I2 Bertha Howard) from the 1911 household of a different Robert Lord (X4M4-98G, b. Clayton-le-Moors, m. 1902), which is not one of the finding's listed records; the subject links to it only at speculative.",
+    "f2": "Question left open; the run stopped after one search timed out twice. Partial negatives sit in log notes only (log_003, log_019)."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "fb2d28cf230d2e98a79f20d65abd106c22fbcc6cd4d1427ba8854223e719c7fe",
+  "blind_bundle_digest": "80f6074ce7b76b2ac5f4e5b73835976a1d691a64ef3a235e42659bf3738dfa56"
+}

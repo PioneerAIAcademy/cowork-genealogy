@@ -68,7 +68,7 @@ import {
 } from "./research-append.js";
 import { readStartingTree, startingPersonIdsOf } from "../utils/starting-tree.js";
 import { sanitizeTree } from "../validation/tree-sanitize.js";
-import { atomicWriteJson, atomicWriteBoth, readProjectJson, formatIssues, withProjectLock } from "../utils/project-io.js";
+import { atomicWriteJson, atomicWriteBoth, readProjectJson, formatIssues, withProjectLock, faultIfProjectRead } from "../utils/project-io.js";
 import { nextId } from "../utils/gedcomx-ids.js";
 import { coerceJsonArg } from "../utils/coerce-json-arg.js";
 import { isRelationshipEstablishing } from "../utils/source-ref-resolver.js";
@@ -182,7 +182,7 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new MaterializeFactsError(e instanceof Error ? e.message : String(e));
+    throw new MaterializeFactsError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
@@ -1438,7 +1438,7 @@ export async function materializeFacts(
       },
     };
   } catch (e) {
-    if (e instanceof MaterializeFactsError) return { ok: false, errors: [e.message] };
+    if (e instanceof MaterializeFactsError) return faultIfProjectRead(e.cause, { ok: false, errors: [e.message] });
     throw e;
   }
   });
