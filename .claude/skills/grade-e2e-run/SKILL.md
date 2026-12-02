@@ -58,7 +58,8 @@ in calibration the same way.
 A lite run lives under `eval/runlogs/e2e-lite/<slug>/` and has no tree. Grade it with
 the steps below, changed as follows:
 
-- **Pass `--lite` and the stem to every command**:
+- **Pass `--lite` to `blind_bundle` (with the slug and stem) and to `stamp_bundle_digest`**;
+  `stamp_findings_hash` takes the lite annotation's path as it is:
   `uv run python -m e2e.blind_bundle --lite <slug> <stem>`, then
   `uv run python -m e2e.stamp_findings_hash eval/runlogs/e2e-lite/<slug>/<stem>.ann.json` and
   `uv run python -m e2e.stamp_bundle_digest --lite eval/runlogs/e2e-lite/<slug>/<stem>.ann.json`.

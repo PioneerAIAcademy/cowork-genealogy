@@ -2965,10 +2965,10 @@ model brings the method and the server only answers.
 `make e2e-lite-run TEST=<slug> [DENY=<tool>,<tool>] [DRY_RUN=1]` runs
 `e2e.run_lite`, a runner of its own: it imports the orchestrator's fixture loading
 and result helpers and adds no path to the orchestrator. `DRY_RUN=1` prints what
-the run would send (model, tools, denials, budget, prompt, the empty workspace)
+the run would send (model, tools, denials, budget, caps, prompt, the empty workspace)
 and stops before any session; the environment is not printed. It exits 0 when the
-run is graded, 1 when it ended ungraded (no reply, or the judge failed), and 2 when
-it never happened.
+run is graded, 1 when it ended ungraded (no reply, a host sleep, or the judge
+failed), and 2 when it never happened (§17.2).
 
 ### 17.1 Directories
 
@@ -2998,25 +2998,38 @@ not the same directory. Old-stack runs are made from a worktree at the
   off, the model `claude-opus-5-5` unless overridden, and effort left to the CLI.
   The only hook is the run's PreToolUse hook: no relay, routing or sources note.
 - **One turn.** No continue nudges and no stall resume, as in single-ask (§16.3).
-- **Caps** are the fixture's (§6), the same ones its old-stack run had, so the two
-  compare like for like; most fixtures set none and get the defaults. `max_cost_usd`
-  is passed as the CLI's own `max_budget_usd`, so it ends the run when reached; a
-  budget stop is recorded as `cost_cap`, a turn-cap stop as `max_turns`. The tool-call
-  cap is enforced in the hook. A run that a cap or the clock cuts off before its final
-  result keeps the token usage the stream reported (`usage_source:
-  "streamed_fallback"`), as an autonomous run does.
+- **Caps** are the fixture's (§6), applied as the old stack applies them, so the two
+  compare like for like; most fixtures set none and get the defaults. The tool-call
+  cap is enforced in the hook, `max_turns` by the CLI, and the wall clock
+  (`max_wall_clock_seconds`), inactivity (`sdk_stream_silence`) and progress-stall
+  (`no_progress_stall`; progress is assistant text, a tool call or a tool result)
+  caps by the runner. None of them resumes: the run is one turn. `max_cost_usd` is a
+  label, as in §6: a run whose cost passes it is recorded `cost_cap` and still
+  graded. `MAX_BUDGET_USD` (`--max-budget-usd`) makes a hard stop instead, passed as
+  the CLI's own `max_budget_usd`, and a run it stops is recorded `cost_cap` too. A
+  turn-cap stop is `max_turns`. A cap that a host sleep set off is relabelled
+  `host_slept` and the run is left ungraded (§6 "Clocks"). A run that a cap or the
+  clock cuts off before its final result keeps the token usage the stream reported
+  (`usage_source: "streamed_fallback"`), as an autonomous run does.
 - **At session start**, a session that lists any tool that is not a genealogy
   server tool ends `lite_tool_surface`: the options did not bind. A server that is
   unavailable ends `mcp_unavailable`, as in §6.
 - **Never happened** (exit 2, nothing written): `lite_tool_surface`,
   `mcp_unavailable`, or a run whose every call to an allowed tool failed, since its
-  reply is the model's memory, not research. A run that called no allowed tool is
-  graded: the model chose not to.
+  reply is the model's memory, not research. The sign-in tools (`auth_status`,
+  `login`, `logout`) count neither way: a FamilySearch sign-in error sends the model
+  to `login`. A run that called no allowed tool is graded: the model chose not to.
+- **Refused before it starts** (exit 2, nothing spent): a missing fixture, no Claude
+  sign-in, no `ANTHROPIC_API_KEY` or one the API rejects (the judge's, checked as
+  `run_e2e` checks it), and a server that is still the old stack. While the server
+  serves `project_create` (issue #4960 drops it), a run could create a project from
+  live Family Tree, with the stripped answer in it, so only `DRY_RUN=1` runs.
 - **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
-  `denied_tools`, the prompt, the engine commit, the final reply and the judge's
-  output, beside the usual `tool_calls`, `narration`, `usage`, `aborted_reason`,
-  `blocked_tree_reads` and `blocked_context_calls`. Time is `usage.duration_ms`
-  (and `usage.wall_clock_seconds`), the tool-call count is `len(tool_calls)`, and
+  `denied_tools`, `fixture_blocked_tools`, the prompt, the engine commit, the final
+  reply and the judge's output, beside the usual `tool_calls`, `narration`, `usage`,
+  `aborted_reason`, `blocked_tree_reads` and `blocked_context_calls`. Time is
+  `usage.duration_ms` (and `usage.wall_clock_seconds`, with §6's other clock
+  fields), the tool-call count is `len(tool_calls)`, and
   cost is in `usage`: `total_cost_usd` is the CLI's own figure, at the run's model,
   while `whole_run_cost_usd_estimated` prices every token at Sonnet 4.6's rate
   (`pricing.estimate_cost_usd`), so it is not an Opus figure.
@@ -3038,10 +3051,13 @@ shape the live tool returns. Until the engine serves them that way, the hook ref
 them too, so no run reads them from live Family Tree.
 
 `DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
-a name that is not a bare tool name is refused before anything runs. The fixture's
-own `blocked_tools` still apply (§6.1). Every refused call is recorded in
-`blocked_tree_reads` (`blocked_by: "lite"` or `"fixture"`), and the run log lists
-every denied tool.
+a name that is not a bare tool name, or one the server does not serve, is refused
+before anything runs. The fixture's own `blocked_tools` still apply (§6.1). Every
+refused call is recorded in `blocked_tree_reads` (`blocked_by: "lite"` for the tools
+above, `"deny"` for a `DENY=` tool, `"fixture"` for the fixture's own), and the run
+log lists them all (`denied_tools`, `fixture_blocked_tools`). A tool refused for
+hiding the answer is told so and pointed at the record tools the run still allows; a
+`DENY=` tool is told only that it is not available in this run.
 
 A fixture whose question names its answer keeps that question, so the comparison
 with its old-stack run is like for like; the reply judge credits such a finding only
@@ -3051,7 +3067,10 @@ when the reply cites the record that shows it (§17.4).
 
 **The final reply** is every main-thread assistant text after the run's last tool
 call, joined; not only the last text block, which would drop an answer followed by a
-sign-off.
+sign-off. An API failure the CLI reports as an assistant message (overload, usage
+limit, sign-in; its `error` is set) is narration kind `api_error` and never part of
+the reply, so a run that ends on one with no model text after its last tool call is
+ungraded.
 
 `judge.run_reply_judge` grades it with `judge_reply_prompt.md`, against the same
 output schema as the tree judge less `proof_quality` (a lite run writes no proof).

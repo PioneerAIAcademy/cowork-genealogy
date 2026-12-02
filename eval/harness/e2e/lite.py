@@ -56,11 +56,20 @@ ANSWER_HIDING_DENIALS: tuple[str, ...] = (
 #: #4961); until then refused, so no lite run reads them from live Family Tree.
 STARTING_TREE_TOOLS: tuple[str, ...] = ("person_read", "person_ancestors")
 
-DENIAL_REASON = (
-    "reads live Family Tree, which still holds the answer this benchmark stripped; "
-    "recover it from records instead (record_search, record_read, fulltext_search, "
-    "image_search, image_transcribe)"
+#: The record tools an answer-hiding refusal points the model to, less any the run refuses.
+RECORD_TOOLS: tuple[str, ...] = (
+    "record_search", "record_read", "fulltext_search", "image_search", "image_transcribe",
 )
+
+#: Calls that reach no research data. The FamilySearch sign-in error sends the model to
+#: `login`, whose plain reply would otherwise make a run with no working research call
+#: look like research.
+NON_RESEARCH_TOOLS: tuple[str, ...] = ("auth_status", "login", "logout")
+
+#: Served only by the old stack: issue #4960 drops it. While the server still has it, a
+#: lite run could create a project, snapshot live Family Tree with the stripped answer,
+#: and read it back through the project tools.
+OLD_STACK_SENTINEL = "project_create"
 
 #: Built-in Claude Code tools refused by name as well as dropped with ``tools=[]``, so
 #: a CLI that ignores one setting is still held by the other.
@@ -103,6 +112,26 @@ def unknown_tools(names: tuple[str, ...], served: frozenset[str] | None = None) 
     while the run log said it was denied, so the runner refuses it before starting."""
     known = manifest_tool_names() if served is None else served
     return [n for n in names if n not in known]
+
+
+def old_stack_server(served: frozenset[str] | None = None) -> bool:
+    """True while the genealogy server is still the old stack (issue #4960 not landed):
+    a live lite run then would leak the answer, so the runner refuses to start one."""
+    return OLD_STACK_SENTINEL in (manifest_tool_names() if served is None else served)
+
+
+def refusal(bare: str, denied: tuple[str, ...]) -> tuple[str, str]:
+    """``(blocked_by, reason)`` for a tool the run refuses by name. An answer-hiding or
+    starting-tree tool says why and names the record tools the run still allows; a
+    ``DENY=`` tool says only that it is not available, which is all that is true of it."""
+    if bare in ANSWER_HIDING_DENIALS or bare in STARTING_TREE_TOOLS:
+        open_tools = [t for t in RECORD_TOOLS if t not in denied]
+        hint = f" ({', '.join(open_tools)})" if open_tools else ""
+        return "lite", (
+            f"{bare} is disabled in this benchmark run: it reads live Family Tree, which "
+            f"still holds the answer this benchmark stripped; recover it from records instead{hint}."
+        )
+    return "deny", f"{bare} is not available in this run."
 
 
 def denied_tools(extra: tuple[str, ...] = ()) -> tuple[str, ...]:
@@ -159,11 +188,13 @@ def final_reply(narration: list[dict[str, Any]] | None, tool_call_count: int) ->
 def every_usable_call_failed(tool_calls: list[dict[str, Any]] | None, denied: tuple[str, ...]) -> bool:
     """True when the run called tools it was allowed and not one call succeeded: the
     server or its sign-in failed, so the reply is the model's memory, not research. A
-    run that called no allowed tool at all is graded: the model chose not to."""
+    run that called no allowed tool at all is graded: the model chose not to. Sign-in
+    tools (``NON_RESEARCH_TOOLS``) are not research calls and count neither way."""
     attempts = [
         c for c in tool_calls or []
         if str(c.get("tool") or "").startswith(MCP_PREFIX)
         and bare_tool_name(str(c.get("tool"))) not in denied
+        and bare_tool_name(str(c.get("tool"))) not in NON_RESEARCH_TOOLS
     ]
     return bool(attempts) and all(c.get("is_error") for c in attempts)
 

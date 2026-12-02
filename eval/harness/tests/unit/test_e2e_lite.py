@@ -364,7 +364,10 @@ def test_a_dry_run_prints_what_a_run_would_send_and_starts_nothing(tmp_path, mon
     report = json.loads(capsys.readouterr().out)
     assert report["builtin_tools"] == [] and report["setting_sources"] == []
     assert report["workspace"] == [] and report["hooks"] == ["PreToolUse"]
-    assert report["max_budget_usd"] == 15.0
+    # No hard budget unless asked: the fixture's cost cap only labels the run, as in §6.
+    assert report["max_budget_usd"] is None and report["cost_cap_label_usd"] == 15.0
+    assert report["inactivity_cap_seconds"] == 600 and report["progress_stall_cap_seconds"] == 600
+    assert report["fixture_blocked_tools"] == []
     assert report["denied_tools"][-1] == "wiki_search"
     assert report["prompt"].endswith("The subject's FamilySearch ID is KNS4-P6W.")
     assert "api_key" not in json.dumps(report).lower()
@@ -524,7 +527,7 @@ def test_a_run_the_clock_ends_keeps_its_streamed_tokens(tmp_path, monkeypatch):
     record = asyncio.run(run_lite.run_lite_turn(
         fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"), denied=lite.denied_tools(),
     ))
-    assert record["aborted_reason"] == "timeout"
+    assert record["aborted_reason"] == "max_wall_clock_seconds"  # the §6 name
     assert record["usage"]["usage"]["input_tokens"] == 90
 
 
@@ -575,6 +578,8 @@ def test_a_fixture_blocked_call_is_a_denial_not_a_failed_call(tmp_path, monkeypa
         agent_model="m", effort=None, max_budget_usd=1.0, judge_model=None,
     ))
     assert path.exists()
+    # The log lists the fixture's own refusals beside the lite ones (§17.3).
+    assert json.loads(path.read_text(encoding="utf-8"))["fixture_blocked_tools"] == ["wiki_search"]
 
 
 @pytest.mark.parametrize(
@@ -596,6 +601,275 @@ def test_main_exits_0_graded_1_ungraded_2_never_happened(tmp_path, monkeypatch, 
         return log_path, None
 
     monkeypatch.setattr(run_lite, "run_one", fake_run_one)
+    _live_main_ready(monkeypatch)
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures)]) == code
+
+
+def _live_main_ready(monkeypatch, *, key="sk-test", rejected=None, old_stack=False):
+    """Everything a live `main` checks before it spends, stubbed to pass unless told not to."""
+    _stub_auth(monkeypatch)
     monkeypatch.setattr(run_lite, "load_env_file", lambda: None)
     monkeypatch.setattr(run_lite, "stage_openrouter_key", lambda: None)
-    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures)]) == code
+    monkeypatch.setattr(run_lite, "old_stack_server", lambda: old_stack)
+    monkeypatch.setattr(run_lite, "verify_judge_key", lambda _key, _model: rejected)
+    if key is None:
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    else:
+        monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+
+
+# ── independent review fixes (PLAN revision 6) ──────────────────────────────
+
+
+def test_an_api_error_is_not_the_reply(tmp_path, monkeypatch):
+    """The CLI ends a failed run with an assistant message carrying `error`; its text
+    is the CLI's, so the run has no reply and is never judged."""
+    messages = [
+        _init(),
+        AssistantMessage(content=[ToolUseBlock(id="t1", name="mcp__genealogy__record_search", input={})], model="m"),
+        UserMessage(content=[ToolResultBlock(tool_use_id="t1", content=[{"type": "text", "text": "2 rows"}], is_error=False)]),
+        AssistantMessage(content=[TextBlock(text="API Error: Repeated 529 Overloaded errors")], model="m", error="server_error"),
+        _result(subtype="success", is_error=True, result="API Error: Repeated 529 Overloaded errors"),
+    ]
+    record, _, _ = _turn(tmp_path, monkeypatch, messages=messages)
+    assert record["aborted_reason"] == "error"
+    assert [e["kind"] for e in record["narration"]] == ["api_error"]
+    assert lite.final_reply(record["narration"], len(record["tool_calls"])) is None
+
+    monkeypatch.setattr(run_lite, "run_lite_turn", _fake_turn(record))
+
+    def judge_must_not_run(**_kw):
+        raise AssertionError("judged the CLI's error text")
+
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", judge_must_not_run)
+    path, ungraded = _run_one(tmp_path / "second", tmp_path / "out")
+    log = json.loads(path.read_text(encoding="utf-8"))
+    assert ungraded == "error" and log["judge"] is None
+    assert log["judge_error"] == "no final reply to grade (the run stopped: error)"
+
+
+@pytest.mark.parametrize("tool", lite.NON_RESEARCH_TOOLS)
+def test_a_working_sign_in_call_does_not_make_a_failed_run_research(tool):
+    calls = [
+        {"tool": "mcp__genealogy__record_search", "is_error": True},
+        {"tool": lite.MCP_PREFIX + tool, "is_error": False},
+    ]
+    assert lite.every_usable_call_failed(calls, lite.denied_tools()) is True
+    assert lite.every_usable_call_failed(calls[1:], lite.denied_tools()) is False
+
+
+def test_a_deny_flag_tool_gets_a_neutral_reason(tmp_path, monkeypatch):
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("w", _call("mcp__genealogy__wiki_search"))], deny=("wiki_search",))
+    assert sink["w"]["hookSpecificOutput"]["permissionDecisionReason"] == "wiki_search is not available in this run."
+    assert record["blocked_tree_reads"][0]["blocked_by"] == "deny"
+
+
+def test_an_answer_hiding_reason_names_no_tool_the_run_refuses(tmp_path, monkeypatch):
+    _, sink, _ = _turn(
+        tmp_path, monkeypatch, inputs=[("p", _call("mcp__genealogy__person_search"))],
+        deny=("record_search", "fulltext_search"),
+    )
+    reason = sink["p"]["hookSpecificOutput"]["permissionDecisionReason"]
+    assert "live Family Tree" in reason and "record_read" in reason
+    assert "record_search" not in reason and "fulltext_search" not in reason
+
+
+def test_a_judge_failure_keeps_the_run_ungraded(tmp_path, monkeypatch):
+    from e2e.judge import JudgeOutputError
+
+    monkeypatch.setattr(run_lite, "run_lite_turn", _fake_turn(_record()))
+
+    def broken_judge(**_kw):
+        raise JudgeOutputError("truncated")
+
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", broken_judge)
+    path, ungraded = _run_one(tmp_path, tmp_path / "out")
+    log = json.loads(path.read_text(encoding="utf-8"))
+    assert ungraded is None and log["judge"] is None
+    assert log["judge_error"].startswith("JudgeOutputError")
+    # The reply is kept for a grader, so the run can be graded later.
+    assert Path(str(path)[: -len(".json")] + ".final-reply.md").exists()
+
+
+def test_main_exits_1_when_the_judge_fails(tmp_path, monkeypatch):
+    fixtures = _fixture_dir(tmp_path).parent
+    monkeypatch.setattr(run_lite, "run_lite_turn", _fake_turn(_record()))
+
+    def broken_judge(**_kw):
+        raise RuntimeError("judge down")  # a RuntimeError must not read as "never happened"
+
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", broken_judge)
+    _live_main_ready(monkeypatch)
+    out = tmp_path / "out"
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--runlog-root", str(out)]) == 1
+    assert len(list((out / "fx").glob("run-*.json"))) == 1
+
+
+def test_a_missing_fixture_never_happened(tmp_path, capsys):
+    code = run_lite.main(["--test", "no-such-slug", "--fixtures-root", str(tmp_path), "--dry-run"])
+    assert code == 2
+    assert "no fixture at" in capsys.readouterr().err
+
+
+def test_no_claude_sign_in_never_happened(tmp_path, monkeypatch, capsys):
+    from harness.auth import AuthError
+
+    def no_auth():
+        raise AuthError("No auth available.")
+
+    monkeypatch.setattr(run_lite, "resolve_auth", no_auth)
+    fixtures = _fixture_dir(tmp_path).parent
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run"]) == 2
+    assert "No auth available" in capsys.readouterr().err
+
+
+def _must_not_run(*_a, **_kw):
+    raise AssertionError("a run started")
+
+
+@pytest.mark.parametrize(
+    "ready, says",
+    [
+        ({"old_stack": True}, "old stack"),
+        ({"key": None}, "no ANTHROPIC_API_KEY"),
+        ({"key": "   "}, "no ANTHROPIC_API_KEY"),
+        ({"rejected": 401}, "rejected ANTHROPIC_API_KEY (401)"),
+    ],
+)
+def test_a_live_run_that_could_not_be_graded_or_would_leak_never_starts(tmp_path, monkeypatch, capsys, ready, says):
+    fixtures = _fixture_dir(tmp_path).parent
+    monkeypatch.setattr(run_lite, "run_one", _must_not_run)
+    _live_main_ready(monkeypatch, **ready)
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures)]) == 2
+    assert says in capsys.readouterr().err
+
+
+def test_the_old_stack_check_reads_the_served_list():
+    assert lite.old_stack_server(frozenset({"project_create", "record_search"})) is True
+    assert lite.old_stack_server(frozenset({"record_search"})) is False
+
+
+def test_a_dry_run_on_the_old_stack_is_still_allowed(tmp_path, monkeypatch):
+    _stub_auth(monkeypatch)
+    monkeypatch.setattr(run_lite, "old_stack_server", lambda: True)
+    monkeypatch.setattr(run_lite, "open_query", _must_not_run)
+    fixtures = _fixture_dir(tmp_path).parent
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run"]) == 0
+
+
+def test_a_cost_over_the_fixtures_cap_is_a_label_and_still_graded(tmp_path, monkeypatch):
+    record, _, _ = _turn(tmp_path, monkeypatch, messages=[_init(), _result(total_cost_usd=20.0)])
+    assert record["aborted_reason"] == "cost_cap" and record["error"] is None
+
+    monkeypatch.setattr(run_lite, "run_lite_turn", _fake_turn(_record(aborted_reason="cost_cap")))
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", lambda **_kw: {"verdict": "pass", "per_finding": []})
+    path, ungraded = _run_one(tmp_path / "second", tmp_path / "out")
+    assert ungraded is None
+    assert json.loads(path.read_text(encoding="utf-8"))["judge"] == {"verdict": "pass", "per_finding": []}
+
+
+def test_a_cost_under_the_cap_is_no_stop(tmp_path, monkeypatch):
+    record, _, _ = _turn(tmp_path, monkeypatch, messages=[_init(), _result(total_cost_usd=14.99)])
+    assert record["aborted_reason"] is None
+
+
+class _PausedStream(_Stream):
+    """Sleeps before yielding message ``pause_at``."""
+
+    def __init__(self, *a, pause_at, seconds, **kw):
+        super().__init__(*a, **kw)
+        self._pause_at, self._seconds = pause_at, seconds
+
+    async def __anext__(self):
+        if self.i == self._pause_at:
+            await asyncio.sleep(self._seconds)
+        return await super().__anext__()
+
+
+def _paused_turn(tmp_path, monkeypatch, *, caps, messages, pause_at, seconds, detector=None):
+    _stub_auth(monkeypatch)
+
+    def fake_open_query(*, prompt, options):
+        hook = options.hooks["PreToolUse"][0].hooks[0]
+        return _PausedStream(hook, [], messages, {}, pause_at=pause_at, seconds=seconds)
+
+    monkeypatch.setattr(run_lite, "open_query", fake_open_query)
+    if detector is not None:
+        monkeypatch.setattr(run_lite, "SleepDetector", detector)
+    fixture = load_fixture(_fixture_dir(tmp_path, caps=caps))
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    return asyncio.run(run_lite.run_lite_turn(
+        fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"), denied=lite.denied_tools(),
+    ))
+
+
+def test_a_silent_stream_ends_at_the_inactivity_cap(tmp_path, monkeypatch):
+    record = _paused_turn(
+        tmp_path, monkeypatch, caps={"inactivity_seconds": 1, "wall_clock_seconds": 60},
+        messages=[_init(), _assistant(tokens=50), _result()], pause_at=2, seconds=30,
+    )
+    assert record["aborted_reason"] == "sdk_stream_silence"
+    assert record["usage"]["usage"]["input_tokens"] == 50
+
+
+def test_a_stream_with_no_progress_ends_at_the_stall_cap(tmp_path, monkeypatch):
+    status = SystemMessage(subtype="status", data={})
+    record = _paused_turn(
+        tmp_path, monkeypatch, caps={"progress_stall_seconds": 1, "wall_clock_seconds": 60},
+        messages=[_init(), status, _result()], pause_at=1, seconds=1.5,
+    )
+    assert record["aborted_reason"] == "no_progress_stall"
+
+
+def test_assistant_text_counts_as_progress(tmp_path, monkeypatch):
+    record = _paused_turn(
+        tmp_path, monkeypatch, caps={"progress_stall_seconds": 1, "wall_clock_seconds": 60},
+        messages=[_init(), _assistant(), _result()], pause_at=1, seconds=1.5,
+    )
+    assert record["aborted_reason"] is None
+
+
+class _SleptDetector:
+    def __init__(self, **_kw):
+        self.tick_seconds = 5.0
+        self.counted_sleep_seconds = 10_000.0
+
+    def tick(self):
+        return None
+
+
+def test_a_cap_a_host_sleep_set_off_is_host_slept_and_not_graded(tmp_path, monkeypatch):
+    record = _paused_turn(
+        tmp_path, monkeypatch, caps={"wall_clock_seconds": 1},
+        messages=[_init(), _assistant(), _result()], pause_at=2, seconds=30, detector=_SleptDetector,
+    )
+    assert record["aborted_reason"] == "host_slept"
+    assert "host slept" in record["error"]
+
+    monkeypatch.setattr(run_lite, "run_lite_turn", _fake_turn(_record(aborted_reason="host_slept", error="host slept")))
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", _must_not_run)
+    path, ungraded = _run_one(tmp_path / "second", tmp_path / "out")
+    log = json.loads(path.read_text(encoding="utf-8"))
+    assert ungraded == "host_slept" and log["judge"] is None
+    assert log["judge_error"].startswith("not graded: the run stopped host_slept")
+
+
+def test_a_dry_run_prints_a_question_outside_cp1252_to_a_redirected_stdout(tmp_path):
+    """A redirected stdout on Windows is cp1252; the runner writes UTF-8, as run_single_ask."""
+    import os
+    import subprocess
+    import sys
+
+    d = _fixture_dir(tmp_path)
+    raw = json.loads((d / "fixture.json").read_text(encoding="utf-8"))
+    raw["researcher_question"] = "Who were Łucja Skóra's parents?"
+    (d / "fixture.json").write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONUTF8", "CLAUDE_CODE_EFFORT_LEVEL")}
+    env.update({"PYTHONIOENCODING": "cp1252", "ANTHROPIC_API_KEY": env.get("ANTHROPIC_API_KEY") or "sk-test"})
+    out = subprocess.run(
+        [sys.executable, "-m", "e2e.run_lite", "--test", "fx", "--fixtures-root", str(d.parent), "--dry-run"],
+        cwd=Path(run_lite.__file__).resolve().parents[1], env=env, capture_output=True,
+    )
+    assert out.returncode == 0, out.stderr.decode("utf-8", "replace")
+    assert "Łucja Skóra" in json.loads(out.stdout.decode("utf-8"))["prompt"]

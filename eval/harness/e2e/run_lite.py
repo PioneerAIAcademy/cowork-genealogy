@@ -14,15 +14,17 @@ model call, no cost. A real run is live and billed.
 A runner of its own, not a path in ``orchestrator.py`` (lead, 2026-12-01): it imports
 the orchestrator's fixture loading and result helpers and adds no branch to it.
 
-Exit codes: 0 every run graded; 1 a run ended ungraded (no reply, judge failed);
-2 a run never happened (the server or the tool surface failed at session start, or
-every call to an allowed tool failed).
+Exit codes: 0 every run graded; 1 a run ended ungraded (no reply, the host slept, the
+judge failed); 2 a run never happened (a missing fixture, no Claude sign-in, no judge
+key, the old-stack server, the server or the tool surface failing at session start, or
+every call to an allowed tool failing).
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import os
 import sys
 import tempfile
 import time
@@ -48,7 +50,6 @@ from e2e.lite import (
     BUILTIN_BACKSTOP,
     DEFAULT_LITE_MODEL,
     DEFAULT_LITE_RUNLOGS,
-    DENIAL_REASON,
     LITE_SCHEMA_VERSION,
     MCP_PREFIX,
     bare_tool_name,
@@ -58,8 +59,10 @@ from e2e.lite import (
     lite_log_paths,
     lite_prompt,
     off_surface_tools,
+    old_stack_server,
     parse_deny,
     real_pid,
+    refusal,
     unknown_tools,
 )
 from e2e.mcp_health import classify_server_status, genealogy_mcp_config, should_abort_at_init
@@ -67,6 +70,7 @@ from e2e.orchestrator import (
     DEFAULT_MCP_SERVER_ENTRY,
     REPO_ROOT,
     Fixture,
+    SleepDetector,
     _accumulate_usage,
     _fallback_usage,
     _summarize_tool_response,
@@ -76,15 +80,21 @@ from e2e.orchestrator import (
     load_fixture,
     merge_whole_run_usage,
     message_thread,
+    run_with_heartbeat,
+    sleep_relabel,
+    sleep_usage_fields,
 )
 from e2e.result import timestamp_slug
-from harness.auth import env_for_sdk, resolve_auth
+from harness.auth import AuthError, env_for_sdk, resolve_auth, verify_judge_key
 from harness.sdk_query import close_query, open_query
 
 DEFAULT_FIXTURES = REPO_ROOT / "eval" / "tests" / "e2e"
 
 #: A run that never happened: nothing to grade or keep.
 NEVER_HAPPENED = frozenset({"mcp_unavailable", "lite_tool_surface"})
+
+#: Stops a reply is not graded after, as the old stack leaves them ungraded (§6).
+UNGRADED_STOPS = frozenset({"host_slept"})
 
 #: Messages read after the tool-call cap fires, waiting for the turn's ResultMessage
 #: (the run's cost); past this the run ends without it.
@@ -107,7 +117,8 @@ def build_lite_options(
     every built-in tool and ``disallowed_tools`` names them again; tool search is off,
     so the server's schemas load up front. The genealogy server is the one every run
     spawns, and once it serves only the lite list that is all the model sees.
-    ``max_budget_usd`` is the CLI's own spend cap. ``effort`` passes through; ``None``
+    ``max_budget_usd`` is the CLI's own spend cap, ``None`` (the default) for none: the
+    fixture's cost cap is then a label, as in §6. ``effort`` passes through; ``None``
     is the CLI's own default, not the plugin's main-thread setting. The only hook is the
     run's PreToolUse hook: no relay, routing or sources note.
     """
@@ -178,7 +189,7 @@ async def run_lite_turn(
         blocked_by = None
         reason = None
         if bare in denied_set:
-            blocked_by, reason = "lite", f"{bare} is disabled in this benchmark run: it {DENIAL_REASON}."
+            blocked_by, reason = refusal(bare, denied)
         elif is_fixture_blocked_tool(tool_name, fixture.blocked_tools):
             blocked_by, reason = "fixture", (
                 f"{bare} is disabled for this benchmark fixture: its ground truth derives "
@@ -206,8 +217,22 @@ async def run_lite_turn(
         pretool_hook=pretool,
     )
 
+    last_progress = {"t": time.monotonic()}
+
     async def consume(stream) -> None:
-        async for message in stream:
+        iterator = stream.__aiter__()
+        while True:
+            try:
+                message = await asyncio.wait_for(iterator.__anext__(), timeout=fixture.caps.inactivity_seconds)
+            except StopAsyncIteration:
+                return
+            except asyncio.TimeoutError:
+                state["aborted"] = state["aborted"] or "sdk_stream_silence"
+                state["error"] = state["error"] or (
+                    f"no SDK message within {fixture.caps.inactivity_seconds}s (inactivity)"
+                )
+                return
+            progressed = False
             if isinstance(message, SystemMessage) and message.subtype == "init":
                 data = message.data or {}
                 extras = off_surface_tools(data.get("tools"))
@@ -225,18 +250,23 @@ async def run_lite_turn(
                 # its tokens are then all the usage the run has.
                 _accumulate_usage(streamed, message)
                 thread = message_thread(message)
+                # The CLI reports an API failure (overload, usage limit, sign-in) as
+                # an assistant message carrying `error`; its text is not the model's.
+                api_error = getattr(message, "error", None)
                 for block in message.content:
                     if isinstance(block, TextBlock):
                         narration.append({
                             "tool_calls_before": len(tool_calls),
-                            "kind": "assistant",
+                            "kind": "api_error" if api_error else "assistant",
                             "thread": thread,
                             "text": block.text,
                         })
+                        progressed = progressed or not api_error
                     elif isinstance(block, ToolUseBlock):
                         entry = {"tool": block.name, "args": dict(block.input or {}), "response_summary": None, "thread": thread}
                         tool_calls.append(entry)
                         pending[block.id] = entry
+                        progressed = True
             elif isinstance(message, UserMessage) and isinstance(message.content, list):
                 for block in message.content:
                     if isinstance(block, ToolResultBlock):
@@ -244,6 +274,7 @@ async def run_lite_turn(
                         summary = _summarize_tool_response(block.content, tool_name=entry["tool"] if entry else None)
                         if entry is not None:
                             apply_tool_result(entry, block, summary)
+                        progressed = True
             elif isinstance(message, ResultMessage):
                 usage.update({
                     "duration_ms": message.duration_ms,
@@ -272,8 +303,24 @@ async def run_lite_turn(
                         state["aborted"], state["error"] = "max_turns", str(detail)
                     else:
                         state["aborted"], state["error"] = "error", str(detail)
+                # The fixture's cost cap is a label unless --max-budget-usd made it a
+                # stop, as the old stack's (§6): the run is still graded.
+                if (
+                    state["aborted"] is None
+                    and message.total_cost_usd is not None
+                    and message.total_cost_usd > fixture.caps.max_cost_usd
+                ):
+                    state["aborted"] = "cost_cap"
                 if state["aborted"] is None and message.stop_reason == "max_turns":
                     state["aborted"] = "max_turns"
+                return
+            if progressed:
+                last_progress["t"] = time.monotonic()
+            elif state["aborted"] is None and time.monotonic() - last_progress["t"] > fixture.caps.progress_stall_seconds:
+                state["aborted"] = "no_progress_stall"
+                state["error"] = (
+                    f"no progress (assistant text / tool call) for {fixture.caps.progress_stall_seconds}s"
+                )
                 return
             if state["calls"] > fixture.caps.tool_calls and state["aborted"] is None:
                 # The hook's `continue_: False` ends the turn; drain to its
@@ -285,12 +332,17 @@ async def run_lite_turn(
                 if state["drained"] > _CAP_DRAIN_MESSAGES:
                     return
 
+    sleep_detector = SleepDetector()
     started = time.monotonic()
+    started_real = time.time()
     stream = open_query(prompt=prompt, options=options)
     try:
-        await asyncio.wait_for(consume(stream), timeout=fixture.caps.wall_clock_seconds)
+        await asyncio.wait_for(
+            run_with_heartbeat(consume(stream), sleep_detector),
+            timeout=fixture.caps.wall_clock_seconds,
+        )
     except asyncio.TimeoutError:
-        state["aborted"] = state["aborted"] or "timeout"
+        state["aborted"] = state["aborted"] or "max_wall_clock_seconds"
         state["error"] = state["error"] or f"wall-clock cap ({fixture.caps.wall_clock_seconds}s) reached"
     except Exception as e:  # noqa: BLE001 - recorded, so the run is kept and labelled
         detail = f"{type(e).__name__}: {e}"
@@ -307,7 +359,17 @@ async def run_lite_turn(
             state["error"] = state["error"] or detail
     finally:
         consume_ended = time.monotonic()
+        consume_ended_real = time.time()
         await close_query(stream)
+    # A Windows host sleep runs the monotonic clock on, so a cap or watchdog it set off
+    # is relabelled and the run left ungraded, as the old stack does (§6 "Clocks").
+    relabelled = sleep_relabel(state["aborted"], sleep_detector.counted_sleep_seconds, fixture.caps.inactivity_seconds)
+    if relabelled == "host_slept" and state["aborted"] != "host_slept":
+        state["error"] = (
+            f"host slept {sleep_detector.counted_sleep_seconds:.0f}s >= inactivity cap "
+            f"{fixture.caps.inactivity_seconds}s (was: {state['error']})"
+        )
+        state["aborted"] = "host_slept"
     result_message_seen = "num_turns" in usage
     if not result_message_seen:
         # No ResultMessage: a cap, the clock or an error cut the stream. Use what
@@ -315,7 +377,12 @@ async def run_lite_turn(
         usage.update(_fallback_usage(streamed, int((consume_ended - started) * 1000)))
     # Which block this is: merge_whole_run_usage prices only a ResultMessage's.
     usage["usage_source"] = "result_message" if result_message_seen else "streamed_fallback"
-    usage["wall_clock_seconds"] = round(consume_ended - started, 1)
+    usage.update({
+        k: round(v, 1)
+        for k, v in sleep_usage_fields(
+            consume_ended - started, consume_ended_real - started_real, sleep_detector.counted_sleep_seconds,
+        ).items()
+    })
     whole, whole_cost = merge_whole_run_usage(usage, [])
     usage["whole_run_usage"] = whole
     usage["whole_run_cost_usd_estimated"] = whole_cost
@@ -373,11 +440,15 @@ def dry_run_report(
         "allowed_tools": list(options.allowed_tools),
         "disallowed_tools": list(options.disallowed_tools),
         "denied_tools": list(denied),
+        "fixture_blocked_tools": sorted(fixture.blocked_tools),
         "tool_search": (options.env or {}).get("ENABLE_TOOL_SEARCH"),
         "max_turns": options.max_turns,
         "max_budget_usd": options.max_budget_usd,
+        "cost_cap_label_usd": fixture.caps.max_cost_usd,
         "tool_call_cap": fixture.caps.tool_calls,
         "wall_clock_cap_seconds": fixture.caps.wall_clock_seconds,
+        "inactivity_cap_seconds": fixture.caps.inactivity_seconds,
+        "progress_stall_cap_seconds": fixture.caps.progress_stall_seconds,
         "hooks": sorted((options.hooks or {}).keys()),
         "workspace": sorted(p.name for p in workspace.iterdir()),
         "prompt": prompt,
@@ -426,7 +497,9 @@ async def run_one(
     graded: dict[str, Any] | None = None
     judge_error: str | None = None
     if reply is None:
-        judge_error = "no final reply to grade"
+        judge_error = "no final reply to grade" + (f" (the run stopped: {aborted})" if aborted else "")
+    elif aborted in UNGRADED_STOPS:
+        judge_error = f"not graded: the run stopped {aborted} ({record.get('error')})"
     else:
         try:
             graded = judge_module.run_reply_judge(
@@ -449,6 +522,7 @@ async def run_one(
         "effort_level": effort,
         "max_budget_usd": max_budget_usd,
         "denied_tools": list(denied),
+        "fixture_blocked_tools": sorted(fixture.blocked_tools),
         "prompt": prompt,
         "subject_pid": pid,
         "final_reply": reply,
@@ -465,17 +539,30 @@ async def run_one(
     return paths["log"], aborted if graded is None else None
 
 
-def fixture_dirs(root: Path, tests: list[str]) -> list[Path]:
-    out = []
-    for t in tests:
-        d = root / t
-        if not (d / "fixture.json").is_file():
-            raise SystemExit(f"no fixture at {d}")
-        out.append(d)
-    return out
+def judge_key_problem(judge_models: list[str]) -> str | None:
+    """Why the judge could not grade a run, checked before a billed run starts (as
+    ``run_e2e``'s preflight): no ``ANTHROPIC_API_KEY``, or one the API rejects."""
+    api_key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
+    if not api_key:
+        return (
+            "Judge preflight failed: no ANTHROPIC_API_KEY is set, so a billed lite run "
+            "would end ungraded.\n  Fix: set it in eval/.env or your shell "
+            "(in a git worktree: make worktree-link)."
+        )
+    for model in judge_models:
+        status = verify_judge_key(api_key, model)
+        if status is not None:
+            return (
+                f"Judge preflight failed: the API rejected ANTHROPIC_API_KEY ({status}) "
+                f"for {model}.\n  Fix: check eval/.env for a duplicated or expired key."
+            )
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--test", nargs="+", required=True, help="fixture slug(s) under eval/tests/e2e/")
     parser.add_argument("--fixtures-root", type=Path, default=DEFAULT_FIXTURES)
@@ -483,7 +570,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--agent-model", default=DEFAULT_LITE_MODEL)
     parser.add_argument("--effort-level", default=None)
     parser.add_argument("--max-budget-usd", type=float, default=None,
-                        help="the CLI's spend cap for the run; defaults to the fixture's max_cost_usd")
+                        help="a hard spend cap for the run (the CLI's own); without it the "
+                             "fixture's max_cost_usd only labels the run cost_cap, as in §6")
     parser.add_argument("--deny", default="",
                         help="bare tool names to refuse on top of the answer-hiding set, comma-separated")
     parser.add_argument("--mcp-server-entry", type=Path, default=DEFAULT_MCP_SERVER_ENTRY)
@@ -497,7 +585,15 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(e))
     if unknown := unknown_tools(deny):
         parser.error(f"DENY names tools the genealogy server does not serve: {', '.join(unknown)}")
-    dirs = fixture_dirs(args.fixtures_root, args.test)
+    dirs = [args.fixtures_root / t for t in args.test]
+    if missing := [d for d in dirs if not (d / "fixture.json").is_file()]:
+        print(f"no fixture at {', '.join(str(d) for d in missing)}", file=sys.stderr)
+        return 2
+    try:
+        env_for_sdk(resolve_auth(), tool_search=False)
+    except (AuthError, ValueError) as e:
+        print(f"cannot start a session: {e}", file=sys.stderr)
+        return 2
 
     if args.dry_run:
         for d in dirs:
@@ -512,7 +608,7 @@ def main(argv: list[str] | None = None) -> int:
                     mcp_server_entry=args.mcp_server_entry,
                     agent_model=args.agent_model,
                     effort=args.effort_level,
-                    max_budget_usd=(args.max_budget_usd if args.max_budget_usd is not None else fixture.caps.max_cost_usd),
+                    max_budget_usd=args.max_budget_usd,
                     denied=denied_tools(deny),
                 )
             print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -520,10 +616,19 @@ def main(argv: list[str] | None = None) -> int:
 
     load_env_file()
     stage_openrouter_key()
+    if old_stack_server():
+        print(
+            "Refusing a live lite run: the genealogy server is still the old stack (it serves "
+            "project_create, which issue #4960 drops). On it a run could snapshot live Family "
+            "Tree with the stripped answer. Use --dry-run until #4960 lands.",
+            file=sys.stderr,
+        )
+        return 2
+    if problem := judge_key_problem(sorted({load_fixture(d).judge_model for d in dirs})):
+        print(problem, file=sys.stderr)
+        return 2
     worst = 0
     for d in dirs:
-        fixture = load_fixture(d)
-        budget = args.max_budget_usd if args.max_budget_usd is not None else fixture.caps.max_cost_usd
         try:
             path, _ = asyncio.run(run_one(
                 d,
@@ -531,7 +636,7 @@ def main(argv: list[str] | None = None) -> int:
                 mcp_server_entry=args.mcp_server_entry,
                 agent_model=args.agent_model,
                 effort=args.effort_level,
-                max_budget_usd=budget,
+                max_budget_usd=args.max_budget_usd,
                 judge_model=None,
                 deny=deny,
             ))
