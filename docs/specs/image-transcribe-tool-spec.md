@@ -8,8 +8,8 @@
 >
 > Owner: unassigned. Review against this spec once implemented.
 >
-> **Revision (2026-12-01) — German-script OCR now has a human-sourced key
-> (issue #4404); the "open item" from 2026-08-30 is measured, not resolved.**
+> **Revision (2026-12-01) — German-script OCR now has a human-sourced key;
+> the "open item" from 2026-08-30 is measured, not resolved.**
 > Three German-script pages (`german-kurrent`, `luxembourg-1819`,
 > `neubronn-1849`) now carry a key in `dev/ocr-keys/`, built from multiple
 > independent Fable 5.2 passes reconciled by a human who does not read
@@ -299,7 +299,7 @@ Two findings outrank the table:
 The switch to Gemini does not rest on the unsettled half: Qwen loses to Gemini
 on every page, under a key that flatters neither.
 
-### German-script human-keyed re-measurement (2026-12-01, issue #4404)
+### German-script human-keyed re-measurement (2026-12-01)
 
 The table above grades German-script pages only against an Opus-4.8 key,
 which cannot see the fabrication class this whole bet is about — an
@@ -322,7 +322,8 @@ unresolved as of this measurement:
 
 - ~~**neubronn-1849, entry 1.**~~ RESOLVED 2026-12-01: "Meeder," not "Melder."
   The reconciled key read the bride's mother's maiden name as "Meeder"; the
-  original #4337 feedback tester had corrected the same word to "Melder."
+  original feedback tester, who reads German Kurrent, had corrected the same
+  word to "Melder."
   Settled by direct inspection of a high-resolution crop of the scan: the
   stroke after "Mee" is a low, flat trailing flourish sitting at or below the
   baseline, not a tall ascending loop — Kurrent "l" needs that loop (visible
