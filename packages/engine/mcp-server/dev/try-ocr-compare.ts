@@ -45,6 +45,18 @@ const MAX_LONGEST_SIDE = 2000; // for the enhanced (prep) variant only
 const GROUND_TRUTH_MODEL = "claude-opus-4-8";
 const REQUEST_TIMEOUT_MS = 300_000;
 
+// A key file's content up to this marker (on its own line) is the graded
+// transcription; anything after it is the reader's own uncertainty notes —
+// alternate candidate readings, "[illegible] words considered", method notes
+// — which must never reach the judge as part of "the answer key. It is
+// correct." A key with no marker (the holt-* human-verified gold, which
+// carries no such notes) is graded in full, unchanged.
+const KEY_TRANSCRIPTION_END_MARKER = "===END TRANSCRIPTION===";
+function extractGradedKeyText(fullKeyText: string): string {
+  const idx = fullKeyText.indexOf(KEY_TRANSCRIPTION_END_MARKER);
+  return idx === -1 ? fullKeyText : fullKeyText.slice(0, idx);
+}
+
 // ---------------------------------------------------------------------------
 // Corpus — the T13 "oversize" scans image_read hard-refuses today, pulled from
 // the birk/cruz/zuniga/bottem/… e2e run transcripts, chosen for a language/
@@ -809,7 +821,7 @@ async function main() {
     // re-reads, so a re-grade cannot silently drift from what was graded.
     let humanKey: string | undefined;
     if (img.keyPath) {
-      humanKey = readFileSync(join(KEYS_DIR, img.keyPath), "utf-8");
+      humanKey = extractGradedKeyText(readFileSync(join(KEYS_DIR, img.keyPath), "utf-8"));
       console.log(`  human key [${img.keyPath}]: ${humanKey.trim().length} chars`);
     }
 

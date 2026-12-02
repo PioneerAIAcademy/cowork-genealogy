@@ -21,7 +21,7 @@ Columns 1, 7 and 11 are blank in all three entries.
 Entry 1 (top):
 2  Namen          Johan̄ Adam Ulshöfer. — An̄a Elisabetha Habel.
 3  Stand          Schmidmeister in Edelfingen. ev. — ev.
-4  Eltern         weil. Johan̄ Melchior Ulshöfer, B. u Häcker in Edelfingen. weil. Maria Elisabetha geb. Schuman̄. — Johan̄ Wilhelm Habel, B. u Bauer in Neubron̄. Eva Maria geb. Mee der.
+4  Eltern         weil. Johan̄ Melchior Ulshöfer, B. u Häcker in Edelfingen. weil. Maria Elisabetha geb. Schuman̄. — Johan̄ Wilhelm Habel, B. u Bauer in Neubron̄. Eva Maria geb. Meeder.
 5  Ledig          led. — led.
 6  Geboren        17 April 1816 zu Edelfingen. — 28 Aug. 1822 zu Neubron̄.
 8  Proklamation   Edelfingen u. Neubron̄. a. 22. 23 p. Tr: [illegible] 1 Adv. b. 22. 23 p. Tr: × 1 Epiph.
@@ -51,6 +51,8 @@ Entry 3 (bottom):
 10 Geistlicher    Pf. Asimo[illegible]t
 12 Seitenzahl     (26.)
 
+===END TRANSCRIPTION===
+
 Words marked [illegible]:
 Entry 2, marriage month: the letters "br." are clear, but the capital could be F or J. It looks most like "Febr.", yet 30 February does not exist. The banns on the 2nd to 4th Sundays after Epiphany would fit a January wedding.
 Entry 3, groom's surname (written twice): the readers split between "Bahl" and "Bast". The strokes favour "Bahl", but the capital is not this scribe's usual B.
@@ -60,7 +62,8 @@ Entry 1, banns line 5: the small sign before "1 Adv." is a blot, probably the sa
 Film target stamp: one digit of the faint number is unreadable.
 
 Readings given but not certain:
-Entry 1: "Schmidmeister" — the minims between Sch and d cannot be counted. "Häcker" — the mark over the a may not be an umlaut, so possibly "Hacker". "Wilhelm" — a short bar sits above the word and one tall letter seems to be missing. "Mee"/"der." — the first e could be a c. "Epiph." — read from the word's shape, which matches the same word in entry 2. "Hochstetter" — the letters after "Hochst" are cramped.
+Entry 1: "Schmidmeister" — the minims between Sch and d cannot be counted. "Häcker" — the mark over the a may not be an umlaut, so possibly "Hacker". "Wilhelm" — a short bar sits above the word and one tall letter seems to be missing. "Epiph." — read from the word's shape, which matches the same word in entry 2. "Hochstetter" — the letters after "Hochst" are cramped.
+Entry 1, mother's maiden name: confirmed 2026-12-01 as "Meeder" by direct inspection of a high-resolution crop — the stroke after "Mee" is a low, flat trailing flourish sitting at or below the baseline, not a tall ascending loop, which Kurrent "l" requires (compare "Gerlinger" in entry 2 directly below). No loop, so no "l."
 Entry 2: "Dec" — could be "Oct". "Bock." — could be "Book.". "Leonhard" — less likely "Bernhard". "S." after the numerals — could be "D.".
 Entry 3: "Spt." — the middle letter is p or g. "Egenbacher", "Auernhofen", "Oberndorf" — the small middle letters cannot be counted one by one. "Küster" — one reader saw "Küstler". "S." after the numerals — could be "D.". "(26.)" — less likely "(20.)".
 
