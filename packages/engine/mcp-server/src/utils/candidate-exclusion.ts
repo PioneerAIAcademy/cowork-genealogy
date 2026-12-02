@@ -74,7 +74,7 @@
  */
 
 import { arkToBareId } from "./ark.js";
-import { birthCountriesDiffer, yearsIn } from "./attached-births.js";
+import { birthCountriesDiffer, yearsIn } from "./birth-places.js";
 import { givenNamesRelated } from "./attachment-support.js";
 import { stdDate } from "./date-standardize.js";
 import { isPerfectStandardDate } from "./fact-helpers.js";

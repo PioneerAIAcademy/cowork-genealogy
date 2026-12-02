@@ -47,7 +47,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getProjectStore } from "../src/store/project-store.js";
-import { yearsIn } from "../src/utils/attached-births.js";
+import { yearsIn } from "../src/utils/birth-places.js";
 import {
   excludedCandidates,
   namesakeCandidateRefusals,
