@@ -57,7 +57,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "7d180f50-b007-402c-9c26-d8f905ed6f3d",
           "type": "Birth",
           "date": "29 Apr 1873",
           "standard_date": "29 Apr 1873",
@@ -65,7 +65,7 @@
           "standard_place": "Dervock, Derrykeighan, County Antrim, Ireland"
         },
         {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "id": "1746b361-5a70-4c7d-b0b4-088f6d207317",
           "type": "Death"
         }
       ]
@@ -99,7 +99,7 @@
           "standard_place": "Ohio Township, Clermont, Northwest Territory, United States"
         },
         {
-          "id": "9381f219-2889-4bfc-9b03-5527232282c1",
+          "id": "dbffdb02-1a97-4771-b969-fa55558ac6a4",
           "type": "Death"
         }
       ]
@@ -117,7 +117,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "914e9019-c921-4edc-832b-466863cc45a5",
           "type": "Birth",
           "date": "25 Oct 1870",
           "standard_date": "25 Oct 1870",
@@ -125,7 +125,7 @@
           "standard_place": "County Antrim, Ireland"
         },
         {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "id": "03677a3e-aec8-4495-90ac-fe30a0e79e2f",
           "type": "Death"
         }
       ]
@@ -143,7 +143,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "435b00cb-90ec-41d8-a78d-1f31336d8472",
           "type": "Birth",
           "date": "13 Jan 1869",
           "standard_date": "13 Jan 1869",
@@ -151,7 +151,7 @@
           "standard_place": "County Antrim, Ireland"
         },
         {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "id": "1cfb1fca-0426-4380-9cf3-619e20f6ec93",
           "type": "Death"
         }
       ]
@@ -169,7 +169,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "c4999322-269c-4958-95cd-e40db109d651",
           "type": "Birth",
           "date": "24 FEB 1870",
           "standard_date": "24 Feb 1870",
@@ -177,62 +177,8 @@
           "standard_place": "Scotland, United Kingdom"
         },
         {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "id": "82f8ec8d-87d9-4fb7-b188-d059c21783d0",
           "type": "Death"
-        }
-      ]
-    },
-    {
-      "id": "LZDC-MTY",
-      "gender": "Female",
-      "living": false,
-      "names": [
-        {
-          "id": "N8",
-          "given": "Mary Jane",
-          "surname": "Magee"
-        }
-      ],
-      "facts": [
-        {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
-          "type": "Birth",
-          "date": "1844",
-          "standard_date": "1844",
-          "place": "Ireland",
-          "standard_place": "Ireland"
-        },
-        {
-          "id": "719d5cf2-120d-4ebf-b8c3-22cc1f826501",
-          "type": "Christening",
-          "date": "5 September 1844",
-          "standard_date": "5 Sep 1844",
-          "place": "Balbriggan, County Dublin, Ireland",
-          "standard_place": "Balbriggan, Balrothery, County Dublin, Ireland"
-        },
-        {
-          "id": "de1a65b8-d2ae-4b64-abbb-4c59beecf06f",
-          "type": "Immigration",
-          "date": "1865",
-          "standard_date": "1865",
-          "place": "United States of America",
-          "standard_place": "United States"
-        },
-        {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
-          "type": "Death",
-          "date": "21 June 1903",
-          "standard_date": "21 Jun 1903",
-          "place": "Killinchy, Down, Ireland",
-          "standard_place": "Killinchy, County Down, Ireland"
-        },
-        {
-          "id": "0637acca-2016-44c0-9257-f7efe502b204",
-          "type": "Residence",
-          "date": "1910",
-          "standard_date": "1910",
-          "place": "Brick, 120, Ocean, New Jersey, United States",
-          "standard_place": "Brick Township, Ocean, New Jersey, United States"
         }
       ]
     },
@@ -249,19 +195,13 @@
       ],
       "facts": [
         {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "id": "e753fd16-5b00-4937-8a6f-0d7deaaff407",
           "type": "Death"
         }
       ]
     }
   ],
   "relationships": [
-    {
-      "id": "R1",
-      "type": "Couple",
-      "person1": "LZDC-MJN",
-      "person2": "LZDC-MTY"
-    },
     {
       "id": "R2",
       "type": "Couple",
@@ -310,13 +250,6 @@
       "subtype": "Biological"
     },
     {
-      "id": "R9",
-      "type": "ParentChild",
-      "parent": "LZDC-MTY",
-      "child": "93C7-GLN",
-      "subtype": "Biological"
-    },
-    {
       "id": "R10",
       "type": "ParentChild",
       "parent": "LZDC-MJN",
@@ -333,40 +266,10 @@
   ],
   "sources": [
     {
-      "id": "9QH3-BCK",
-      "title": "William Mc Ferran in entry for Mary Jane Mc Ferran, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", database, <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:FRW4-3J4 : 15 February 2020), William Mc Ferran in entry for Mary Jane Mc Ferran, 1874.",
-      "url": "https://familysearch.org/ark:/61903/1:1:FRW4-3J4"
-    },
-    {
-      "id": "932Y-RCB",
-      "title": "William Mc Ferran in entry for Mary Jane Mc Ferran, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", , <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:FRWM-LH5 : 15 February 2020), William Mc Ferran in entry for Mary Jane Mc Ferran, 1869.",
-      "url": "https://familysearch.org/ark:/61903/1:1:FRWM-LH5"
-    },
-    {
-      "id": "935C-ZRQ",
-      "title": "William McFerran in entry for Thomas John McFerran, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", , <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:FRQY-WQD : 15 February 2020), William McFerran in entry for Thomas John McFerran, 1864.",
-      "url": "https://familysearch.org/ark:/61903/1:1:FRQY-WQD"
-    },
-    {
       "id": "93GF-CSV",
       "title": "William Mc Callion in entry for Thomas Mc Callion, \"Ireland, Births and Baptisms, 1620-1881\"",
       "citation": "\"Ireland, Births and Baptisms, 1620-1881\", database, <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:FR7Y-FRC : 15 February 2020), William Mc Callion in entry for Thomas Mc Callion, 1869.",
       "url": "https://familysearch.org/ark:/61903/1:1:FR7Y-FRC"
-    },
-    {
-      "id": "93L2-BJ7",
-      "title": "William McFerran in entry for William McFerran, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", , <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:F521-VV8 : 15 February 2020), William McFerran in entry for William McFerran, 1866.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F521-VV8"
-    },
-    {
-      "id": "932H-HMK",
-      "title": "William McFerran in entry for James McFerran, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", , <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:F521-VNG : 15 February 2020), William McFerran in entry for James McFerran, 1866.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F521-VNG"
     },
     {
       "id": "9QML-JDP",
@@ -385,12 +288,6 @@
       "title": "William Mc Callion in entry for Robert James Magee Mc Callion, \"Ireland, Births and Baptisms, 1620-1881\"",
       "citation": "\"Ireland, Births and Baptisms, 1620-1881\", , <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:FRCC-6JK : 15 February 2020), William Mc Callion in entry for Robert James Magee Mc Callion, 1873.",
       "url": "https://familysearch.org/ark:/61903/1:1:FRCC-6JK"
-    },
-    {
-      "id": "93YL-VDL",
-      "title": "William McFerran in entry for Eliza McFerran, \"Ireland, Births and Baptisms, 1620-1881\"",
-      "citation": "\"Ireland, Births and Baptisms, 1620-1881\", , <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:FR4H-X2X : 15 February 2020), William McFerran in entry for Eliza McFerran, 1871.",
-      "url": "https://familysearch.org/ark:/61903/1:1:FR4H-X2X"
     }
   ]
 }

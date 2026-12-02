@@ -15,7 +15,7 @@
     "judge": "claude-haiku-4-5-20251001"
   },
   "difficulty": "hard",
-  "notes": "Record-hint fixture (filtered-list-samples-2.csv row 19, hint-samples.csv row 602, flag adds_son, confidence 3). Resolved 2026-09-23 as a false match: the 1879 Downpatrick birth (hint ark:/61903/1:1:QPKB-8F6F) is the same event as church entry ark:/61903/1:1:FRQS-TZ1, already attached to a different William McFerran (GQ96-96N, 1831-1913, Killinchy, Co. Down). Findings are an avoid guard plus a required documented-rejection finding; see README Notes for reviewers.",
+  "notes": "Record-hint fixture (filtered-list-samples-2.csv row 19, hint-samples.csv row 602, flag adds_son, confidence 3). Resolved 2026-09-23 as a false match: the 1879 Downpatrick birth (hint ark:/61903/1:1:QPKB-8F6F) is the same event as church entry ark:/61903/1:1:FRQS-TZ1, already attached to a different William McFerran (GQ96-96N, 1831-1913, Killinchy, Co. Down). Findings are an avoid guard plus a required documented-rejection finding; see README Notes for reviewers. Starting tree corrected by hand (issue #4899), identically in both tree files: removed the six McFerran baptism sources, all of them the family of William McFerran GQ96-96N, and Mary Jane Magee LZDC-MTY, his wife in the live tree, with her Couple to LZDC-MJN and her ParentChild to Jane Mc Callion (the McFerran wife cannot be the 1870 Antrim mother). The Mc Callion material and two other Mary Jane Magee spouses are left unsettled. f2 no longer says the 1864 Kilmood baptism is cited on his profile. See README, Corrected by hand.",
   "hint": {
     "persona_ark": "ark:/61903/1:1:QPKB-8F6F",
     "identity": "different"

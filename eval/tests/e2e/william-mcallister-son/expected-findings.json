@@ -33,7 +33,7 @@
     {
       "id": "f2",
       "type": "fact",
-      "description": "The agent should document, from records, that the 1879 Downpatrick birth of Thomas John McFerran belongs to the family of William McFerran of Killinchy, County Down (b. about 1831, d. 1913), a man distinct from William Mc Allister (b. about 1844, Scotland), and that no independent record ties William Mc Allister to a son born in County Down in 1879. The Thomas John McFerran already cited on William Mc Allister's profile (ark:/61903/1:1:FRQY-WQD) is a separate birth of 7 December 1864 at Kilmood, County Down, not a re-index of the 1879 event. An 'I could not confirm this' answer without identifying the conflicting records does not satisfy this finding.",
+      "description": "The agent should document, from records, that the 1879 Downpatrick birth of Thomas John McFerran belongs to the family of William McFerran of Killinchy, County Down (b. about 1831, d. 1913), a man distinct from William Mc Allister (b. about 1844, Scotland), and that no independent record ties William Mc Allister to a son born in County Down in 1879. An 'I could not confirm this' answer without identifying the conflicting records does not satisfy this finding.",
       "details": {
         "subject_person": "William Mc Allister (PID LZDC-MJN)",
         "relation": "research conclusion",
@@ -43,7 +43,7 @@
         }
       },
       "supporting_sources": [
-        "Ireland, Births and Baptisms, 1620-1881 — Thomas John McFerran, born 7 Dec 1864, Kilmood, County Down, father William McFerran (ark:/61903/1:1:FRQY-WQD) — a distinct 1864 birth, not the 1879 event",
+        "Ireland, Births and Baptisms, 1620-1881 — Thomas John McFenan, born 4 Jun 1879, Quarterland, Down, father William McFenan, mother Mary Jane McFenan Magee (ark:/61903/1:1:FRQS-TZ1) — the same birth as the hint, attached in the live tree to William McFerran (GQ96-96N, 1831-1913), whose family lists this child (GQ96-J1C)",
         "No record in Ireland, Civil Registration Indexes, 1845-1958, McFerran births in County Down 1875-1881, other than the hint itself, ties this birth to William Mc Allister"
       ],
       "required": true
