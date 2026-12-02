@@ -46,7 +46,7 @@ project_context({ projectPath: string, include?: ("persons" | "sources" | "statu
 `include` is an optional closed list naming the larger lists to return; an
 unknown value is refused with `{ ok: false, errors, buildId }`, the errors
 reading `include must be an array of: persons, sources, status, historicalContext.`
-`"persons"` and `"sources"` are returned whether or not they are passed (§3, "A
+`"persons"` defaults to the subjects and their one-hop family (`include: ["persons"]` for every person); `"sources"` is returned only when passed (§3, "A
 projection, not a query language"); `"status"` (§2.9) and `"historicalContext"`
 (§2.2.3) are returned only when named.
 
@@ -115,7 +115,7 @@ is a key this rule can drop:
       prompt: string,
     },
   }],
-  persons?: [{
+  persons?: [{                           // default: the subjects + their one-hop family; every person under include: ["persons"]
     id: string,                          // I id (or FS id)
     name?: string,                       // preferred names entry, "Given Surname";
                                          //   the surname alone when
@@ -128,12 +128,11 @@ is a key this rule can drop:
     diedByYear?: number,                 // year certainly dead by, from dated Death/Burial facts
     unsupportedGivenName?: { given: string, searchAs: string }, // a given name no linked record gives
   }],
-  sources?: [{
+  personsOmitted?: number,               // persons left out of the default projection; absent when none were
+  sources?: [{                           // only under include: ["sources"]
     id: string,                          // src_*
     repository?: string,
-    gedcomxSourceDescriptionId?: string,
     recordIds?: string[],                // distinct record_id values across its assertions
-    assertionCount: number,              // assertions with source_id = this id
   }],
   localities?: [{                        // place/locale projection for research-plan
     id: string,                          // loc_*
@@ -270,10 +269,10 @@ Projection rules:
   Tyler, born 1853 in Virginia, gives 7,326 matches under `A*` and 63,855 with no
   given name). It exists so the router keeps a reading in doubt out of a search
   brief's `names` and searches the given name as that wildcard.
-- **`sources`** — every `research.sources[]` entry, in array order.
+- **`sources`** — only under `include: ["sources"]`; every `research.sources[]` entry, in array order.
   `recordIds` are the distinct `record_id` values (verbatim, first-seen
   order) across `research.assertions[]` entries whose `source_id` is this
-  source's id; `assertionCount` counts those assertions.
+  source's id. The default answer keeps the source count in `sectionCounts.sources`.
 - **`localities`** — every `research.localities[]` entry, renamed to camelCase. `guide_markdown`
   and `pages_read` are left out; `research_query` serves the whole entry. A collection count
   that is not an integer is left out. A collection carries `availability: "browse-only"` when
@@ -1184,11 +1183,13 @@ the project has one. Pinned by `docs/specs/schemas/conclusion-status-vectors.jso
   proof-conclusion, the viewer), and the per-object status list is too large to
   send to every one of them by default, so `"status"` is returned only when
   named. *Rejected:* jq-style path parameters (open-ended context cost,
-  un-promptable). **`"persons"` and `"sources"` are returned whether or not
-  `include` is passed** — the parameter is accepted and validated only for
-  them, and an unknown value is refused (`ok:false`); the default then narrows
-  persons to the subjects' one-hop family and drops `sources` from the default
-  in a later stage.
+  un-promptable). **The default `persons` is the subjects and their one-hop
+  family; `include: ["persons"]` returns every person, and `"sources"` is
+  returned only when named** — the parameter is accepted and validated for every
+  value, and an unknown value is refused (`ok:false`). When persons is narrowed,
+  `personsOmitted` counts the rest; a project with no subjects returns every
+  person, and `sectionCounts.sources` keeps the source count in the default
+  answer.
 - **No assertion bodies.** Per-assertion detail (values, classifications) is
   deliberately excluded — it is exactly the growing payload the diet
   removes. Refinement flows get the specific `a_` ids from the delegating
@@ -1281,7 +1282,7 @@ untouched.
 
 - **populated project** — projection correctness: open-vs-resolved question
   filtering; preferred-name rendering; per-source `recordIds` (distinct, verbatim)
-  and `assertionCount`; `projectStatus` echoed.
+  under `include: ["sources"]`; `projectStatus` echoed.
 - **empty project** — the empty lists left out, `ok: true`.
 - **shape** — a project where every field has a value carries every documented
   key at every level; a project whose rows hold nothing carries no `null`, `""`
@@ -1299,11 +1300,14 @@ untouched.
   half of a project.
 - **not a project at all** — `{ ok: false, reason: "no_project", errors }`, and
   no `isError`.
-- **`include`** — omitted, each value, both and `[]` give byte-identical answers on
-  a project with a person outside the subjects' one-hop family; an unknown value or
-  a non-array is refused with `{ ok: false, errors, buildId }` and no `reason`, also
-  on a folder with no project files; through the server, `include` is not refused as
-  an unknown parameter.
+- **`include`** — the default narrows `persons` to the subjects and their
+  one-hop family (with `personsOmitted`) and omits `sources`, verified on a
+  project with persons and sources outside that set; `include: ["persons"]`
+  returns every person and `include: ["sources"]` the sources; a project with no
+  subjects returns every person. An unknown value or a non-array is refused with
+  `{ ok: false, errors, buildId }` and no `reason`, also on a folder with no
+  project files; through the server, `include` is not refused as an unknown
+  parameter.
 - **`awaitingUser`** — lists an open partial hand-off with its plan item and
   timestamp; drops it once a later entry for the same URL carries the capture,
   and when a later `error` entry records that the user could not access the site;
