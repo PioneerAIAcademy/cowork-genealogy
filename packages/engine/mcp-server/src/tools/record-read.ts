@@ -55,15 +55,13 @@ export const recordReadSchema = {
     "image_read or image_transcribe — do not construct an image ARK from " +
     "the record ARK. " +
     "A record with no `imageArk` may instead carry `imageGroupNumber`, the " +
-    "film its page is on (pass it to image_search; the page within it is not " +
+    "film its page is on (the page within it is not " +
     "known, so it is a browse), and/or `externalImageUrl`, the page on another " +
-    "site, which no image tool can read: give it to the researcher to open or " +
-    "save. Both are absent when `imageArk` is present. " +
+    "site, which no image tool can read. Both are absent when `imageArk` is present. " +
     "A top-level `birthRanges` maps a persona id to the birth years its " +
     "stated age implies (\"Bet 1838 and 1839\"): the record's event year less " +
     "the age, less one, to the event year less the age. FamilySearch's bare " +
-    "birth year is usually the age restated, so state the birth from the " +
-    "range. A persona has an entry only when the age is a whole number of " +
+    "birth year is usually the age restated. A persona has an entry only when the age is a whole number of " +
     "years and the record has no full or month-and-year birth date; a bare " +
     "year outside the range is kept and gets no entry. Absent when no " +
     "persona has one. " +

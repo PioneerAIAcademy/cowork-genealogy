@@ -156,7 +156,7 @@ describe("readPerson — transcription phase (project_create)", () => {
     const s = out.sources.find((x) => x.id === "d1");
     expect(out.persons[0].id).toBe(PID);
     expect(s?.text).toBeUndefined();
-    expect(s?.notes?.join(" ")).toMatch(/image_transcribe/);
+    expect(s?.notes?.join(" ")).toMatch(/^Not transcribed: the transcription attempt failed\.$/);
   });
 
   it("returns un-transcribed memories WITH a budget note when the budget expires", async () => {

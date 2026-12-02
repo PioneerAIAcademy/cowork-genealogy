@@ -166,10 +166,10 @@ export async function saveSourceImage(args: {
 
   const state = await store.projectDirState(projectPath);
   if (state === "missing") {
-    throw new Error(`projectPath '${projectPath}' does not exist`);
+    throw new Error(`'${projectPath}' does not exist`);
   }
   if (state === "not_directory") {
-    throw new Error(`projectPath '${projectPath}' is not a directory`);
+    throw new Error(`'${projectPath}' is not a directory`);
   }
 
   const ref = `${IMAGES_SUBDIR}/${imageFilenameFor(imageKey)}`;

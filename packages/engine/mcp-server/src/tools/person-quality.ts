@@ -144,8 +144,7 @@ export const personQualityToolSchema = {
       personId: {
         type: "string",
         description:
-          'FamilySearch tree-person id (e.g. "KD96-TV2"). ' +
-          "Resolve a name to an id with person_search first if you don't have one.",
+          'FamilySearch tree-person id (e.g. "KD96-TV2").',
       },
       detail: {
         type: "boolean",

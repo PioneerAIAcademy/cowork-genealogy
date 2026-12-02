@@ -232,10 +232,8 @@ export async function runOcr(req: OcrRequest): Promise<OcrOutcome> {
       truncated
         ? "OpenRouter hit its output-token limit before returning any " +
             "transcription (the budget was likely spent on reasoning). The page " +
-            "was not read — do not fabricate; a retry at this cap is unlikely to " +
-            "help, so pivot to the indexed record (record_read / record_search)."
-        : "OpenRouter returned an empty transcription. Do not fabricate a read — " +
-            "pivot to the indexed record for this image (record_read / record_search).",
+            "was not read."
+        : "OpenRouter returned an empty transcription.",
     );
   }
 

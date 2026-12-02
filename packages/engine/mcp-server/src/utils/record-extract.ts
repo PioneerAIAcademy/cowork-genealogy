@@ -1249,7 +1249,7 @@ export function extractRecord(
       notes.push(
         `census jurisdiction not in the relationship-column table ` +
           `(place ${shown}, year ${year || "unknown"}) — ` +
-          `treated as stating no relationships, so no relationship assertion is written`,
+          `treated as stating no relationships`,
       );
     }
 
@@ -1615,8 +1615,7 @@ export function extractRecord(
       // name a party the record never identified here.
       notes.push(
         `census household states relationships but no persona is the head — ` +
-          `roles assigned from the stated relation, and NO relationship assertion ` +
-          `written, because the party each relation points at is not in this record`,
+          `roles assigned from the stated relation`,
       );
       continue;
     }
@@ -1788,13 +1787,10 @@ export function extractRecord(
     notes.push(
       censusStatesRelationships === true
         ? `${n} relationship edge(s) on this census were not persisted from the graph: ` +
-            `this schedule HAS a relationship column, so the assertions above come from ` +
-            `what each person's entry states, which is the record's own claim rather than ` +
-            `the indexer's reading of it. Persisting both duplicated every tie.`
+            `this schedule HAS a relationship column.`
         : `${n} relationship edge(s) on this census were NOT persisted: the schedule has ` +
             `no relationship column, so the indexer inferred them from household position ` +
-            `exactly as the role rule did. The household looks like a family — carry that ` +
-            `to the correlation skills as a hypothesis, not as an assertion.`,
+            `exactly as the role rule did.`,
     );
   }
 
@@ -1965,7 +1961,7 @@ export function summarizeExtraction(
   if (calendar.length > 0) {
     lines.push(
       `Calendar: ${calendar.join("; ")} may fall under the Old Style calendar or a ` +
-        `double-dated year. Run convert-dates on each, and correct the assertion if it changes.`,
+        `double-dated year.`,
     );
   }
   const suspicious = result.assertions.filter(flagged);

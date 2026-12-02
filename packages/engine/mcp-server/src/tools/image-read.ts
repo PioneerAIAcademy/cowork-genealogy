@@ -79,7 +79,7 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
         `The MCP transport caps a single response near 1 MB and base64 encoding inflates ` +
         `the image by ~33%, so returning it would crash the session. OCR it with ` +
         `image_transcribe instead (it reads the scan host-side and returns text, with no ` +
-        `size limit), or read the indexed record with record_read / record_search.`
+        `size limit).`
     );
   }
 

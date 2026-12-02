@@ -1365,9 +1365,7 @@ export const recordSearchToolSchema = {
     "narrow ranking. Returns ranked person matches with key facts, " +
     "persistent URLs, source-record details, and Family-Tree-person match " +
     "suggestions. Requires authentication — call the login tool first if " +
-    "not logged in. For ambiguous place names, call the places tool first. " +
-    "To scope to a specific record collection, call the collections tool " +
-    "first to find the right collectionId. " +
+    "not logged in. " +
     "EXACT-MATCH TOGGLES: without an `*Exact` flag a name field also matches " +
     "fuzzy spellings, and it keeps records where that field is EMPTY — for " +
     "`givenName` and for a father's, mother's, parent's or spouse's name " +
@@ -1380,9 +1378,7 @@ export const recordSearchToolSchema = {
     "and naming; `death*` matches death, burial and cremation; `marriage*` " +
     "matches marriage, engagement, licence and banns; `residence*` matches " +
     "census, directory, tax and land residence; `any*` matches every event " +
-    "type. A typed date+place pair must match the SAME event, so reach for " +
-    "`anyYearFrom`/`anyYearTo` with `anyPlace` when the event type is " +
-    "uncertain rather than guessing a family. " +
+    "type. A typed date+place pair must match the SAME event. " +
     "DATES: only the YEAR is matched, and this tool takes years only — every " +
     "`*YearFrom` must be sent with its `*YearTo`, and a range is INCLUSIVE on " +
     "both ends. An unqualified range also matches by ESTIMATE OVERLAP: a record " +
@@ -1397,8 +1393,7 @@ export const recordSearchToolSchema = {
     "matches places ABOVE the one given, and measurably far wider than the " +
     "nominal three jurisdiction levels: a county scope barely discriminates at " +
     "all, and the WRONG county returned a total within about a tenth of a " +
-    "percent of the right one. Read a county-level total as saying almost " +
-    "nothing about whether the records are in that county. Whether an `*Exact` " +
+    "percent of the right one. Whether an `*Exact` " +
     "place still descends to CHILD localities is NOT established.",
   // The `*Exact` descriptions below state only what is specific to each
   // parameter; the rule they share lives in the tool-level description above and
@@ -1429,7 +1424,7 @@ export const recordSearchToolSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      surname: { type: "string", description: "Family name of the searched person. Strongest anchor for genealogy queries. At least one of `surname`, `recordCountry` or `batchNumber` must be supplied. Send a particle surname as written, spaces and all (`van der Linde`). Quotes are stripped server-side, and spacing, case and the particle itself carry no signal — `vanderlinde`, `Van Der Linde` and `Linde` all return the identical set. The one form that differs is the INVERTED `Linde, van der` (how Dutch and Belgian indexes often alphabetise): send that only if the record itself is written that way." },
+      surname: { type: "string", description: "Family name of the searched person. Strongest anchor for genealogy queries. At least one of `surname`, `recordCountry` or `batchNumber` must be supplied. Send a particle surname as written, spaces and all (`van der Linde`). Quotes are stripped server-side, and spacing, case and the particle itself carry no signal — `vanderlinde`, `Van Der Linde` and `Linde` all return the identical set. The one form that differs is the INVERTED `Linde, van der` (how Dutch and Belgian indexes often alphabetise)." },
       givenName: { type: "string", description: "Given (first) name of the searched person." },
       surnameAlt: { type: "string", description: "Alternate family name (e.g., a woman's maiden name when also searching by married surname). Triggers a UNION search — results match either `surname` OR `surnameAlt`. The tool auto-fills `givenNameAlt = givenName` if only this side is supplied." },
       givenNameAlt: { type: "string", description: "Alternate given name. UNION with `givenName`. The tool auto-fills `surnameAlt = surname` if only this side is supplied." },
@@ -1440,31 +1435,31 @@ export const recordSearchToolSchema = {
       birthYearFrom: { type: "number", description: "Lower bound of the birth-year range. 4-digit year (e.g., 1850). Must be paired with `birthYearTo`." },
       birthYearTo: { type: "number", description: "Upper bound of the birth-year range. 4-digit year (e.g., 1859). Must be paired with `birthYearFrom`." },
       birthYearExact: { type: "boolean", description: "With `true`, only records whose indexed date is inside the range survive. Unqualified, a range also admits records whose estimated date range overlaps it. Records with no indexed date at all are reached by neither." },
-      birthPlace: { type: "string", description: "Birth place name (e.g., `'Kentucky'`, `'Hardin, Kentucky, United States'`). For ambiguous place names, call the `place_search` tool first to disambiguate." },
-      birthPlaceExact: { type: "boolean", description: "Stop upward expansion to parent jurisdictions. A different mechanism from the rule above — expansion, not fuzz. Large effect on the count; set it when the count must mean something. Ordering effect measured on one target only." },
+      birthPlace: { type: "string", description: "Birth place name (e.g., `'Kentucky'`, `'Hardin, Kentucky, United States'`).." },
+      birthPlaceExact: { type: "boolean", description: "Stop upward expansion to parent jurisdictions. A different mechanism from the rule above — expansion, not fuzz. Large effect on the count. Ordering effect measured on one target only." },
 
       deathYearFrom: { type: "number", description: "Lower bound of the death-year range. 4-digit year (e.g., 1900). Must be paired with `deathYearTo`." },
       deathYearTo: { type: "number", description: "Upper bound of the death-year range. 4-digit year (e.g., 1920). Must be paired with `deathYearFrom`." },
       deathYearExact: { type: "boolean", description: "As `birthYearExact`, for the death-year range." },
-      deathPlace: { type: "string", description: "Death place name. For ambiguous place names, call the `place_search` tool first to disambiguate." },
+      deathPlace: { type: "string", description: "Death place name.." },
       deathPlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the death place." },
 
       marriageYearFrom: { type: "number", description: "Lower bound of the marriage-year range. 4-digit year (e.g., 1830). Must be paired with `marriageYearTo`." },
       marriageYearTo: { type: "number", description: "Upper bound of the marriage-year range. 4-digit year (e.g., 1840). Must be paired with `marriageYearFrom`." },
       marriageYearExact: { type: "boolean", description: "As `birthYearExact`, for the marriage-year range." },
-      marriagePlace: { type: "string", description: "Marriage place name. For ambiguous place names, call the `place_search` tool first to disambiguate." },
+      marriagePlace: { type: "string", description: "Marriage place name.." },
       marriagePlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the marriage place." },
 
       residenceYearFrom: { type: "number", description: "Lower bound of the residence-year range (typically census-style anchor). 4-digit year (e.g., 1860). Must be paired with `residenceYearTo`." },
       residenceYearTo: { type: "number", description: "Upper bound of the residence-year range. 4-digit year (e.g., 1870). Must be paired with `residenceYearFrom`." },
       residenceYearExact: { type: "boolean", description: "For the residence-year range. Behaves like `birthYearExact`. How much `.exact` narrows depends on the collection — nothing where every row is already dated, a meaningful share where many are dated only through others." },
-      residencePlace: { type: "string", description: "Residence place name. For ambiguous place names, call the `place_search` tool first to disambiguate." },
+      residencePlace: { type: "string", description: "Residence place name.." },
       residencePlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the residence place." },
 
       anyYearFrom: { type: "number", description: "Lower bound of an any-event year range. 4-digit year (e.g., 1850). Use when the event type is unknown or doesn't matter. Must be paired with `anyYearTo`." },
       anyYearTo: { type: "number", description: "Upper bound of an any-event year range. 4-digit year (e.g., 1880). Must be paired with `anyYearFrom`." },
       anyYearExact: { type: "boolean", description: "As `birthYearExact`, for the any-event year range (never measured on this family)." },
-      anyPlace: { type: "string", description: "Place name for an event of any type. For ambiguous place names, call the `place_search` tool first to disambiguate." },
+      anyPlace: { type: "string", description: "Place name for an event of any type.." },
       anyPlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the any-event place." },
 
       spouseGivenName: { type: "string", description: "Spouse's given name (a person mentioned alongside the searched person as their spouse on the record). A record that names no spouse at all is kept too, since silence is not a contradiction — read `relativeTerms.spouse` on each result to see which." },
@@ -1473,7 +1468,7 @@ export const recordSearchToolSchema = {
       spouseSurnameExact: { type: "boolean", description: "Require the spouse's family name to be present and match exactly. Same trade-off as `spouseGivenNameExact`." },
       fatherGivenName: { type: "string", description: "Father's given name (a person mentioned on the record as the searched person's father). A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
       fatherSurname: { type: "string", description: "Father's family name. A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
-      fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly. Rarely worth it." },
+      fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly." },
       fatherSurnameExact: { type: "boolean", description: "Require the father's family name to be present and match exactly. Same trade-off as `fatherGivenNameExact`." },
       motherGivenName: { type: "string", description: "Mother's given name (a person mentioned on the record as the searched person's mother). A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
       motherSurname: { type: "string", description: "Mother's family name. A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
@@ -1488,14 +1483,14 @@ export const recordSearchToolSchema = {
       otherGivenNameExact: { type: "boolean", description: "Require the co-occurring given name to be present and match exactly. Not measured." },
       otherSurnameExact: { type: "boolean", description: "Require the co-occurring family name to be present and match exactly. Not measured." },
 
-      collectionId: { type: "string", description: "A single FamilySearch collection ID — the `id` string returned by the `collections_search` tool (e.g., `\"1743384\"`). Call `collections_search` first to find the right ID for a place or topic. Note: this is a different ID system from the `place_search` tool's IDs — pass a place *name* to `collections_search`, not a place ID." },
-      batchNumber: { type: "string", description: "IGI batch number (e.g., `\"M01048-5\"`), the extraction batch behind a legacy parish register. OBTAIN ONE from the `batchNumber` field on a previous result (search the collection by name, then scan the hits for one that carries it — most records carry none, and a hit without one says nothing about the collection); `ranked[]` stubs carry it too. A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It anchors by itself — adding `recordCountry` or `recordSubdivision` is REJECTED by the tool, because a country that does not match the batch silently returns 0 (a batch number carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end — partition it with `surname`, not by paging deeper. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive." },
-      imageGroupNumber: { type: "string", description: "Filter to a specific digitized volume by image group number (e.g., `'004010852'`). Also accepts split DGS format (e.g., `'004010852_001_M9QY-X6Y'`). Use the `volume_search` tool first to find the image group number for a place and date range." },
+      collectionId: { type: "string", description: "A single FamilySearch collection ID — the `id` string returned by the `collections_search` tool (e.g., `\"1743384\"`). Note: this is a different ID system from the `place_search` tool's IDs — pass a place *name* to `collections_search`, not a place ID." },
+      batchNumber: { type: "string", description: "IGI batch number (e.g., `\"M01048-5\"`), the extraction batch behind a legacy parish register. OBTAIN ONE from the `batchNumber` field on a previous result (search the collection by name, then scan the hits for one that carries it — most records carry none, and a hit without one says nothing about the collection); `ranked[]` stubs carry it too. A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It anchors by itself — adding `recordCountry` or `recordSubdivision` is REJECTED by the tool, because a country that does not match the batch silently returns 0 (a batch number carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive." },
+      imageGroupNumber: { type: "string", description: "Filter to a specific digitized volume by image group number (e.g., `'004010852'`). Also accepts split DGS format (e.g., `'004010852_001_M9QY-X6Y'`)." },
       recordCountry: { type: "string", description: "Country where the record was created (e.g., `'United States'`, `'England'`). Acts as an anchor — at least one of `surname`, `recordCountry` or `batchNumber` must be supplied. Combining it (or `recordSubdivision`) with `batchNumber` is REJECTED (the batch anchors on its own): a country that does not match the batch silently returns 0, which is indistinguishable from a wrong batch." },
-      recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed. Reading a nil: a nil at one place level does NOT settle another. Whether dropping to a STATE-level scope rescues a search that nils at COUNTY level is a separate, unfinished place investigation, so re-run at the wider level rather than concluding the record is absent." },
+      recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed." },
       recordType: { type: "string", enum: ["birth", "marriage", "death", "census", "immigration", "military", "probate", "other", "vital_record", "church", "cemetery", "land", "court", "tax"], description: "Type of record. Mapped to the upstream's integer recordType encoding by the tool. The last six types search where their records are indexed: land 'other'; tax 'other'+census; court 'other'+probate; vital_record and church birth+marriage+death; cemetery death." },
       maritalStatus: { type: "string", enum: ["Married", "Single", "Divorced", "Widowed"], description: "Marital status of the searched person. Case-sensitive — must be supplied with the exact capitalization shown. Many records leave this field unfilled, so filtering on it excludes records where the field is blank." },
-      isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Pick by intent, do not default to omitting. Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record — read it before inferring the role from the relationship graph. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },
+      isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },
 
       count: { type: "number", description: "Number of results per page. Max 100. Default 20." },
       offset: { type: "number", description: "Pagination offset. Default 0. The combined value `offset + count` must be at most 4999 (FamilySearch's hard search-depth limit)." },

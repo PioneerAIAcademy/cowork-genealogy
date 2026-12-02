@@ -269,7 +269,7 @@ interface FulltextSearchResponse {
 
 ## Search advice
 
-Three notes say how to search next. All are computed by one pure function,
+Three notes state a fact about the search; none says what to do next. All are computed by one pure function,
 `fulltextAdvice(input, totalResults)` in `src/utils/fulltext-advice.ts`, from the
 call's own arguments and the upstream total. The eval mock runs the same compiled
 function (`eval/harness/harness/mock_mcp.py`), so the tool and the mock cannot
@@ -277,9 +277,9 @@ disagree.
 
 | Field | Fires when | Says |
 |---|---|---|
-| `nameFieldRetry` | `keywords` sent, total is 0, and none of `name`, `nlQuery`, `place`, `collectionId`, `imageGroupNumber`, `yearFrom`, `yearTo`, `recordType`, `recordPlace0`-`recordPlace3` sent | The Name field searches a different index: if no earlier search found this person and the name has not been sent in `name`, send it once before reporting the person not found. |
-| `tooManyResults` | `keywords` sent, no `nlQuery`, total above 500, and `offset` absent or 0 | Do not add another `+required` term. Add probable words without `+`, or scope to one collection from an `includeFacets` response. Probable words do not lower the total. |
-| `wordListRead` | no `nlQuery`, `offset` absent or 0, and `keywords` or `name` carries a letter outside ASCII (an accented vowel, ñ, ß, a non-Latin script); any total | The records are probably not in English: if `{Language}_Genealogical_Word_List` has not been read with `wiki_read` in this task, read it before reporting, check the search terms against the abbreviations and spellings it lists, and say which were checked. |
+| `nameFieldRetry` | `keywords` sent, total is 0, and none of `name`, `nlQuery`, `place`, `collectionId`, `imageGroupNumber`, `yearFrom`, `yearTo`, `recordType`, `recordPlace0`-`recordPlace3` sent | This keywords search found nothing. The Name field searches a different index. |
+| `tooManyResults` | `keywords` sent, no `nlQuery`, total above 500, and `offset` absent or 0 | More than 500 results. |
+| `wordListRead` | no `nlQuery`, `offset` absent or 0, and `keywords` or `name` carries a letter outside ASCII (an accented vowel, ñ, ß, a non-Latin script); any total | This query has a letter English does not use, so the records are probably not in English. |
 
 "Sent" means a non-blank string or a finite number, as `buildUrl` reads its
 arguments. `includeFacets` and `count` gate no note. A nil held
@@ -287,13 +287,11 @@ by a filter carries no `nameFieldRetry`: that search is repeated without the fil
 first.
 
 The function is stateless, so `nameFieldRetry` also fires on a variant spelling
-that found nothing after another spelling found the person. Its text carries the
-condition ("if no earlier search in this task found this person") for that case.
+that found nothing after another spelling found the person.
 
 `wordListRead` is keyed on the spelling the caller chose, because the upstream
 answer carries no language. A query for a non-English record spelled in plain
-ASCII gets no note, and the tool cannot see whether the page was already read,
-so the text carries that condition too.
+ASCII gets no note.
 
 All are advisory and refuse nothing.
 

@@ -43,7 +43,7 @@ export const MAX_CENSUS_SCHEDULES = 8;
 
 export const CENSUS_SCHEDULES_NOTE =
   "From this tool's census table, not from the search results: what each census " +
-  "schedule recorded. Say nothing else about what a schedule collected.";
+  "schedule recorded.";
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v.trim() : undefined);
 const year = (v: unknown): number | undefined => (typeof v === "number" && Number.isInteger(v) ? v : undefined);
@@ -226,6 +226,6 @@ export function censusNote(
     note:
       `This tool's census table lists no census of ${place} for ${span} that FamilySearch indexes. ` +
       "`indexedYears` are the census years it does list for that place. The table leaves out a census " +
-      "indexed only in part, so run the search once before reporting these years as not on FamilySearch.",
+      "indexed only in part.",
   };
 }

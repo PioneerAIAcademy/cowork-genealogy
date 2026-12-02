@@ -117,7 +117,7 @@ function fileRefProblem(ref: string): string | null {
   if (ref.includes("\\")) return `\`file\` '${ref}' contains a backslash — use '/'. ${rule}`;
   if (ref.includes("\u0000")) return `\`file\` contains a NUL character. ${rule}`;
   if (ref.startsWith("/") || /^[A-Za-z]:/.test(ref)) {
-    return `\`file\` '${ref}' is an absolute path — it must be relative to projectPath. ${rule}`;
+    return `\`file\` '${ref}' is an absolute path. ${rule}`;
   }
   for (const seg of ref.split("/")) {
     if (seg === "" || seg === "." || seg === "..") {
@@ -146,8 +146,7 @@ function assertOneImageForm(input: ImageTranscribeInput): void {
   );
   if (forms.length === 0) {
     throw new Error(
-      "image_transcribe requires one of imageId, ark, memoryArtifactUrl, or file " +
-        `(a project-relative path to an uploaded image or PDF, with projectPath). ${receivedKeys(input)}`,
+      `image_transcribe requires one of imageId, ark, memoryArtifactUrl, or file. ${receivedKeys(input)}`,
     );
   }
   if (forms.length > 1) {
@@ -285,7 +284,7 @@ async function imageTranscribeToolInner(
     if (!sniffed) {
       throw new Error(
         `\`file\` '${input.file}' is not an image or a PDF (by its content, not its name) — ` +
-          "image_transcribe reads JPEG, PNG, GIF, WEBP and PDF. A text upload is read by sidecar_read.",
+          "image_transcribe reads JPEG, PNG, GIF, WEBP and PDF.",
       );
     }
     contentType = sniffed;

@@ -222,14 +222,12 @@ runs, the same-collection sentence in 2 of 3 tries of one committed test).
   being blocked, not evidence the record is missing; measured 2026-10-22),
   `blm_glo` (federal land only — the public-land states; patents only, other
   GLO record types via the site's Document Category filter; and a free-text
-  name search that can miss a patent indexed under initials, so re-run
-  surname-only before reading a nil as absence; §10.1),
+  name search that can miss a patent indexed under initials; §10.1),
   and the two browse sites
   `archion` and `matricula` (the path through the site — parish → register
   type → volume → image — and, for Archion, that viewing needs a pass; §3.11).
 - **A browse site called without `baseUrl`** returns the site root with a note
-  leading through the site's own place search to the parish, or asking for the
-  parish page (§3.11).
+  leading through the site's own place search to the parish (§3.11).
 
 `access` classifies the target site's own barrier to entry — `"free"` (no
 barrier), `"free_bot_protected"` (free, but bot protection blocks an
@@ -486,8 +484,7 @@ sites**:
   of them.
 - Without `baseUrl`, the site root (`https://www.archion.de/de/`,
   `https://data.matricula-online.eu/de/`) and a note that starts from the
-  site's own place search, then confirms the jurisdiction, or else asks for
-  the parish page. Matricula: Suchen → Ortssuche (`/de/suchen/`), the town as
+  site's own place search, then confirms the jurisdiction. Matricula: Suchen → Ortssuche (`/de/suchen/`), the town as
   *Ort*, then confirm the diocese, which each parish result carries in its
   path. Archion: the home page's *Ortsname eingeben…* box, then confirm the
   parish from the archive / Dekanat / parish path under each register. Both
@@ -644,7 +641,7 @@ nil.
 | `baseUrl`'s host does not belong to `site` (a MyHeritage link with `site: "ancestry"`), or is a host the site retired (`chroniclingamerica.loc.gov`) | `{ ok: false, reason: "invalid_base_url" }` naming both hosts (§3.2) |
 | `chronicling_america` with `searchStartYear` after `searchEndYear` | no `dates` window; `notes` says the start is after the end |
 | `chronicling_america` window entirely outside 1798–1963 | `{ ok: false, reason: "outside_coverage" }` — a URL for it could only log a nil as evidence of absence; a window that only partly overlaps succeeds, with a note |
-| `blm_glo` with a `usState` outside the 30 public-land states (the 13 original states, TX, KY, TN, VT, ME, WV, HI, and DC) | `{ ok: false, reason: "outside_coverage" }` — BLM GLO holds no federal patent there, so a URL could only log a nil as evidence of absence; the error routes to the state's own land office and county deed records |
+| `blm_glo` with a `usState` outside the 30 public-land states (the 13 original states, TX, KY, TN, VT, ME, WV, HI, and DC) | `{ ok: false, reason: "outside_coverage" }` — BLM GLO holds no federal patent there, so a URL could only log a nil as evidence of absence |
 | `blm_glo` `baseUrl` on any path but `/s/advanced-search` (the legacy `/search/default.aspx` and `/results/default.aspx`, or the portal root) | `{ ok: false, reason: "invalid_base_url" }` — the legacy paths 301 to `/s/` and drop every parameter, and no other portal path reads `searchTerm`, so the search would run unscoped (§10.1) |
 | `findmypast` call carrying only a tuning knob (`birthYearOffset` / `placeProximityMiles`) | `{ ok: false, reason: "no_attributes" }` — a knob without its slot searches nothing |
 | `attributes` is a JSON string | coerced to the object first; if the result is still not an object, `no_attributes` with an error naming the type |
@@ -663,7 +660,7 @@ nil.
 | A supplied attribute the target site doesn't read (e.g. `keywords` on `ancestry`) | succeeds; `notes` flags the attribute as unused |
 | Any relative-name field given with only given-name or only surname (e.g. `fatherGivenName` but no `fatherSurname`) | the joined value uses whichever half is present — not an error |
 | `archion`/`matricula` with `attributes: {}` | succeeds — a browse site appends nothing, so it is exempt from `no_attributes` (§3.11) |
-| `archion`/`matricula` with no `baseUrl` | succeeds with the site root; `notes` leads through the site's place search to the parish, or asks for the parish page |
+| `archion`/`matricula` with no `baseUrl` | succeeds with the site root; `notes` leads through the site's place search to the parish |
 
 ---
 

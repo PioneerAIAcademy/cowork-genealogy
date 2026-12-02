@@ -341,8 +341,7 @@ export const fulltextSearchToolSchema = {
     "No fuzzy matching — use + to require terms, otherwise default is OR. " +
     "Coverage is an incomplete, continuously growing subset of FamilySearch's images — " +
     "weighted toward English-language records from the Americas, the UK and Australasia, " +
-    "and weaker on non-Latin scripts and continental Europe. Verify coverage before reading " +
-    "a nil result as absence: the document may be unsearchable rather than missing. " +
+    "and weaker on non-Latin scripts and continental Europe. " +
     "Each result is a triage stub with no transcript. " +
     "A long names, places or dates list keeps the entries sharing the most words with highlightTerms, then those nearest them, " +
     "and namesCount, placesCount or datesCount gives the full count. " +
@@ -359,13 +358,12 @@ export const fulltextSearchToolSchema = {
       name: {
         type: "string",
         description:
-          "Search within name fields only. Do not prefix terms with + (m.queryRequireDefault requires at least one term to match). " +
-          "Use get_name_variants to get explicit variant forms before querying.",
+          "Search within name fields only. Do not prefix terms with + (m.queryRequireDefault requires at least one term to match).",
       },
       place: {
         type: "string",
         description:
-          "Search within place fields. Note: place matches collection metadata and can cause false positives. Prefer post-filtering.",
+          "Search within place fields. Note: place matches collection metadata and can cause false positives.",
       },
       nlQuery: {
         type: "string",
