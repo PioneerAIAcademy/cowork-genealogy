@@ -3022,7 +3022,7 @@ not the same directory. Old-stack runs are made from a worktree at the
 - **Refused before it starts** (exit 2, nothing spent): a missing fixture, no Claude
   sign-in, no `ANTHROPIC_API_KEY` or one the API rejects (the judge's, checked as
   `run_e2e` checks it), and a server that is still the old stack. While the server
-  serves `project_create` (issue #4960 drops it), a run could create a project from
+  serves `project_create` (the lite server drops it), a run could create a project from
   live Family Tree, with the stripped answer in it, so only `DRY_RUN=1` runs.
 - **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
   `denied_tools`, `fixture_blocked_tools`, the prompt, the engine commit, the final
