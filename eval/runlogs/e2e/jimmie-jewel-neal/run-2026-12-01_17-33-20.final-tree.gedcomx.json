@@ -9,18 +9,6 @@
           "id": "N1",
           "given": "Jimmie Jewel",
           "surname": "Neal"
-        },
-        {
-          "id": "N6",
-          "type": "BirthName",
-          "given": "James [indexed; likely Jimmie Jewel]",
-          "surname": "Neal",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
         }
       ],
       "facts": [
@@ -30,14 +18,7 @@
           "date": "10 July 1884",
           "standard_date": "10 Jul 1884",
           "place": "Hillsboro, Hill, Texas, United States",
-          "standard_place": "Hillsboro, Hill, Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ],
-          "primary": true
+          "standard_place": "Hillsboro, Hill, Texas, United States"
         },
         {
           "id": "3663d6e2-272a-404b-a366-d430f40eddc6",
@@ -88,6 +69,14 @@
           "standard_place": "Carlsbad Cemetery, Carlsbad, Eddy, New Mexico, United States"
         },
         {
+          "id": "af5814bf-2b2c-406e-99a2-dcf5ab471f75",
+          "type": "Residence",
+          "date": "1940",
+          "standard_date": "1940",
+          "place": "Loving, Eddy, New Mexico, United States",
+          "standard_place": "Loving, Eddy, New Mexico, United States"
+        },
+        {
           "id": "89b14047-56bb-480d-9d14-0734ef8e1f6c",
           "type": "LifeSketch",
           "value": "Mrs. Elmer Yarbro, 53, resident of Loving for the past 25 years, died last night at a local hospital following a short illness.\nFuneral will be held at 3 o'clock Wednesday afternoon at the First Methodist Church with interment in Carlsbad Cemetery, Rev. C. Frank York will be in charge of the service.\nMrs. Yarbro is survived by her husband and the following seven children: Mrs. Neil Warren of Bisbee, Ariz., Mrs. Hazel Davis of Barstow, Mrs. T.R. Conboy of Carlsbad, Edward, Hayden, Dorothy and Willie May Yarbro, all of Loving."
@@ -96,30 +85,6 @@
           "id": "409ffdec-2a43-4859-b473-0c43bc07dbf1",
           "type": "Reference #",
           "value": "146"
-        },
-        {
-          "id": "F4",
-          "type": "Residence",
-          "date": "1900",
-          "place": "Justice Precinct 2, Hill, Texas, United States",
-          "standard_place": "Justice Precinct 2, Hill, Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        },
-        {
-          "id": "F5",
-          "type": "MaritalStatus",
-          "value": "Single",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
         }
       ]
     },
@@ -131,11 +96,10 @@
         {
           "id": "N2",
           "given": "Martha J",
-          "surname": "Wood"
+          "surname": ""
         },
         {
           "id": "N5",
-          "type": "BirthName",
           "given": "Mattie",
           "surname": "Landham",
           "sources": [
@@ -154,14 +118,6 @@
           "standard_date": "1855",
           "place": "Georgia, United States",
           "standard_place": "Georgia, United States"
-        },
-        {
-          "id": "73b1c845-4802-44fc-873e-8cef88927e3c",
-          "type": "Residence",
-          "date": "1860",
-          "standard_date": "1860",
-          "place": "Blount, Alabama, United States",
-          "standard_place": "Blount, Alabama, United States"
         },
         {
           "id": "a3ca8aea-4b58-4dbf-aecf-8fd8437e7791",
@@ -186,19 +142,6 @@
           "standard_date": "1906",
           "place": "Files Valley, Hill, Texas, United States of America",
           "standard_place": "Files Valley, Hill, Texas, United States"
-        },
-        {
-          "id": "F3",
-          "type": "Marriage",
-          "date": "31 Jul 1879",
-          "place": "Hill, Texas, United States",
-          "standard_place": "Hill, Texas, United States",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
         }
       ]
     },
@@ -214,8 +157,7 @@
         },
         {
           "id": "N4",
-          "type": "BirthName",
-          "given": "James M",
+          "given": "James M.",
           "surname": "Neal",
           "sources": [
             {
@@ -223,23 +165,11 @@
               "quality": 3
             }
           ]
-        },
-        {
-          "id": "N7",
-          "type": "BirthName",
-          "given": "Jim",
-          "surname": "Neal",
-          "sources": [
-            {
-              "ref": "S2",
-              "quality": 2
-            }
-          ]
         }
       ],
       "facts": [
         {
-          "id": "248eaba5-34ae-4182-9874-bfcc07166241",
+          "id": "7753827b-fc05-43ff-a6f0-3b7d0f6a0784",
           "type": "Birth",
           "date": "1857",
           "standard_date": "1857",
@@ -257,329 +187,8 @@
         {
           "id": "9381f219-2889-4bfc-9b03-5527232282c1",
           "type": "Death"
-        },
-        {
-          "id": "F2",
-          "type": "Marriage",
-          "date": "31 Jul 1879",
-          "place": "Hill, Texas, United States",
-          "standard_place": "Hill, Texas, United States",
-          "sources": [
-            {
-              "ref": "S1",
-              "quality": 3
-            }
-          ]
         }
       ]
-    },
-    {
-      "id": "I1",
-      "gender": "Male",
-      "names": [
-        {
-          "id": "N8",
-          "type": "BirthName",
-          "given": "William S",
-          "surname": "Hamby",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ],
-      "facts": [
-        {
-          "id": "F6",
-          "type": "Birth",
-          "date": "July 1847",
-          "place": "South Carolina",
-          "standard_place": "South Carolina, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        },
-        {
-          "id": "F7",
-          "type": "Residence",
-          "date": "1900",
-          "place": "Justice Precinct 2, Hill, Texas, United States",
-          "standard_place": "Justice Precinct 2, Hill, Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "I2",
-      "gender": "Female",
-      "names": [
-        {
-          "id": "N9",
-          "type": "BirthName",
-          "given": "Claudie",
-          "surname": "Neal",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ],
-      "facts": [
-        {
-          "id": "F8",
-          "type": "Birth",
-          "date": "September 1882",
-          "place": "Texas",
-          "standard_place": "Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        },
-        {
-          "id": "F9",
-          "type": "Residence",
-          "date": "1900",
-          "place": "Justice Precinct 2, Hill, Texas, United States",
-          "standard_place": "Justice Precinct 2, Hill, Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "I3",
-      "gender": "Female",
-      "names": [
-        {
-          "id": "N10",
-          "type": "BirthName",
-          "given": "Jeannette",
-          "surname": "Hamby",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ],
-      "facts": [
-        {
-          "id": "F10",
-          "type": "Birth",
-          "date": "June 1886",
-          "place": "Texas",
-          "standard_place": "Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "I4",
-      "gender": "Male",
-      "names": [
-        {
-          "id": "N11",
-          "type": "BirthName",
-          "given": "William A",
-          "surname": "Hamby",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ],
-      "facts": [
-        {
-          "id": "F11",
-          "type": "Birth",
-          "date": "December 1890",
-          "place": "Texas",
-          "standard_place": "Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "I5",
-      "gender": "Male",
-      "names": [
-        {
-          "id": "N12",
-          "type": "BirthName",
-          "given": "Hubbard S",
-          "surname": "Hamby",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ],
-      "facts": [
-        {
-          "id": "F12",
-          "type": "Birth",
-          "date": "March 1893",
-          "place": "Texas",
-          "standard_place": "Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "I6",
-      "gender": "Male",
-      "names": [
-        {
-          "id": "N13",
-          "type": "BirthName",
-          "given": "Robert E",
-          "surname": "Knott",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ],
-      "facts": [
-        {
-          "id": "F13",
-          "type": "Birth",
-          "date": "March 1883",
-          "place": "Texas",
-          "standard_place": "Texas, United States",
-          "sources": [
-            {
-              "ref": "S3",
-              "quality": 3
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "gender": "Male",
-      "names": [
-        {
-          "type": "BirthName",
-          "given": "Joseph B",
-          "surname": "Wood",
-          "preferred": true,
-          "id": "N14"
-        }
-      ],
-      "facts": [
-        {
-          "type": "Birth",
-          "date": "1836",
-          "standard_date": "1836",
-          "place": "Georgia, United States",
-          "standard_place": "Georgia, United States",
-          "primary": true,
-          "sources": [
-            {
-              "ref": "S4"
-            }
-          ],
-          "id": "F14"
-        },
-        {
-          "type": "Residence",
-          "date": "1870",
-          "standard_date": "1870",
-          "place": "Whitfield, Georgia, United States",
-          "standard_place": "Whitfield, Georgia, United States",
-          "sources": [
-            {
-              "ref": "S4"
-            }
-          ],
-          "id": "F15"
-        }
-      ],
-      "id": "I7"
-    },
-    {
-      "gender": "Female",
-      "names": [
-        {
-          "type": "BirthName",
-          "given": "Mary E",
-          "surname": "Wood",
-          "preferred": true,
-          "id": "N15"
-        }
-      ],
-      "facts": [
-        {
-          "type": "Birth",
-          "date": "1841",
-          "standard_date": "1841",
-          "place": "Georgia, United States",
-          "standard_place": "Georgia, United States",
-          "primary": true,
-          "sources": [
-            {
-              "ref": "S4"
-            }
-          ],
-          "id": "F16"
-        },
-        {
-          "type": "Residence",
-          "date": "1870",
-          "standard_date": "1870",
-          "place": "Whitfield, Georgia, United States",
-          "standard_place": "Whitfield, Georgia, United States",
-          "sources": [
-            {
-              "ref": "S4"
-            }
-          ],
-          "id": "F17"
-        }
-      ],
-      "id": "I8"
     }
   ],
   "relationships": [
@@ -610,138 +219,6 @@
       "type": "ParentChild",
       "parent": "LKYG-VKB",
       "child": "KNXW-M3T"
-    },
-    {
-      "type": "Couple",
-      "person1": "LKYG-VKB",
-      "person2": "I1",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R4"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "LKYG-VKB",
-      "child": "I2",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R5"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "I1",
-      "child": "I2",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R6"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "LKYG-VKB",
-      "child": "I3",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R7"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "I1",
-      "child": "I3",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R8"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "LKYG-VKB",
-      "child": "I4",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R9"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "I1",
-      "child": "I4",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R10"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "LKYG-VKB",
-      "child": "I5",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R11"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "I1",
-      "child": "I5",
-      "sources": [
-        {
-          "ref": "S3"
-        }
-      ],
-      "id": "R12"
-    },
-    {
-      "type": "Couple",
-      "person1": "I7",
-      "person2": "I8",
-      "sources": [
-        {
-          "ref": "S4"
-        }
-      ],
-      "id": "R13"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "I7",
-      "child": "LKYG-VKB",
-      "sources": [
-        {
-          "ref": "S4"
-        }
-      ],
-      "id": "R14"
-    },
-    {
-      "type": "ParentChild",
-      "parent": "I8",
-      "child": "LKYG-VKB",
-      "sources": [
-        {
-          "ref": "S4"
-        }
-      ],
-      "id": "R15"
     }
   ],
   "sources": [
@@ -842,12 +319,6 @@
       "url": "https://familysearch.org/ark:/61903/1:1:FXQ7-88J"
     },
     {
-      "id": "Q3ZW-YBN",
-      "title": "Martha Wood, \"United States, Census, 1860\"",
-      "citation": "\"United States, Census, 1860\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MHDC-LKK : Mon Jul 08 02:33:10 UTC 2024), Entry for M M Wood and Martha Wood, 1860.",
-      "url": "https://familysearch.org/ark:/61903/1:1:MHDC-LKY"
-    },
-    {
       "id": "9PKG-FC2",
       "title": "Martha J. Wood Hamby, \"Find a Grave Index\"",
       "citation": "\"Find a Grave Index\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVKM-XVCJ : Thu Apr 03 05:34:37 UTC 2025), Entry for Martha J. Wood Hamby, 1906.",
@@ -867,23 +338,8 @@
     },
     {
       "id": "S1",
-      "title": "Entry for James M Neal and Mattie Landham, \"Texas, County Marriage Records, 1837-2010\"",
-      "url": "https://www.familysearch.org/ark:/61903/1:1:QV14-6CNS"
-    },
-    {
-      "id": "S2",
-      "title": "Entry for Jewel Yarbro, \"New Mexico, Deaths, 1889-1945\"",
-      "url": "https://www.familysearch.org/ark:/61903/1:1:FLBC-TZW"
-    },
-    {
-      "id": "S3",
-      "title": "Household of William S Hamby, 1900 United States Federal Census, Justice Precinct 2, Hill County, Texas",
-      "url": "https://www.familysearch.org/ark:/61903/1:1:M3G5-GWF"
-    },
-    {
-      "id": "S4",
-      "title": "United States, Census, 1870 \u2014 Joseph B Wood household, Whitfield County, Georgia",
-      "url": "https://www.familysearch.org/ark:/61903/1:1:MCQS-WMD"
+      "title": "Entry for James M. Neal, \"Texas, Marriages, 1837-1973\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:9MWG-CCK2"
     }
   ]
 }

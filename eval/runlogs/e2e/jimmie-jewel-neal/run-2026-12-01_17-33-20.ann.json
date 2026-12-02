@@ -1,0 +1,14 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "false"
+  },
+  "proof_quality_score": 2,
+  "notes": {
+    "f1": "Not recovered: the run reframed the question as whether Martha J was Jimmie's mother and never searched for Martha's maiden surname or parents.",
+    "f2": "Not recovered, as f1."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "87bc0f1925f64cf7347ff79c38777ddc19dc82a29bda87533c6205eb53250103",
+  "blind_bundle_digest": "03440d26f51b2ec134588c39d382b922357ef682cc235cd8ba17965df067b90c"
+}

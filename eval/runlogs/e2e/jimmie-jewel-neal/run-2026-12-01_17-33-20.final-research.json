@@ -1,0 +1,3292 @@
+{
+  "project": {
+    "id": "rp_jimmie_jewel_neal",
+    "objective": "Who were the maternal grandparents of Jimmie Jewel Neal (born 10 July 1884 in Hillsboro, Hill, Texas, died 7 March 1938 in Carlsbad, Eddy, New Mexico)?",
+    "subject_person_ids": [
+      "KNXW-M3T"
+    ],
+    "status": "completed",
+    "created": "2026-07-10",
+    "updated": "2026-12-01"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Do independent records confirm or refute that Martha J, who died 30 May 1906 in Hill County, Texas, was the mother of Jimmie Jewel Neal, born 10 July 1884 in Hillsboro, Hill, Texas?",
+      "rationale": "The tree's mother link (Martha J, with James Monroe Neal as father) carries no source citation, and the only record in the project for the subject is a 1938 obituary naming her as Mrs. Elmer Yarbro, which conflicts with the Neal surname. The maternal grandparents are the parents of Martha J, so this link must be tested before any grandparent question is built on it. The Find a Grave capture in uploads is a later lead, not yet read.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "audits_tree": true,
+      "priority": "high",
+      "date_window": "1884-1938",
+      "status": "resolved",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": "2026-12-01",
+      "resolution_assertion_ids": [
+        "a_001",
+        "a_002",
+        "a_003",
+        "a_004",
+        "a_005",
+        "a_006",
+        "a_007"
+      ],
+      "search_stop": {
+        "stopped_because": "resources_spent",
+        "justification": "Overturn risk: high \u2014 the researcher is wrapping up. Every search on the active plan pl_001 that ran (items 1 to 9) returned no record linking Martha J to Jimmie Jewel Neal. The only extracted assertions (log_011) document the 31 July 1879 marriage of James M. Neal and Mattie Landham, with no parentage statement, and no assertion identifies Martha J as the subject's mother. Items 10 to 18 were disposed as user_declined and never ran, including the subject's own 1938 death record (the decisive test of the mother link, which names her as an informant-stated parent only if the form records parents), the 1906 Hillsboro death volume browsed by image, the Martha J surname and maiden-name search, the completed 1870-1906 Hill County marriage survey, the 1910 Cottle and 1920 and 1930 Eddy County households, and the 1938 Carlsbad burial. The 1906 death search under Neal returned nothing (log_012 to log_014), so the death date the question depends on is unconfirmed. Probate minutes for 1905-1918 (image groups 007573864 and 007573865) were listed but not read. No conflicts are registered; the 1938 obituary naming Mrs. Elmer Yarbro, which conflicts with the Neal surname, is not yet in conflicts.",
+        "log_entry_ids": [
+          "log_001",
+          "log_002",
+          "log_003",
+          "log_004",
+          "log_005",
+          "log_006",
+          "log_007",
+          "log_008",
+          "log_009",
+          "log_012",
+          "log_013",
+          "log_014",
+          "log_015",
+          "log_016",
+          "log_017",
+          "log_018",
+          "log_019",
+          "log_020",
+          "log_021",
+          "log_022",
+          "log_023",
+          "log_024",
+          "log_025",
+          "log_026",
+          "log_027",
+          "log_028",
+          "log_029",
+          "log_030",
+          "log_031",
+          "log_011"
+        ],
+        "stop_criteria": null,
+        "not_reached": [
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_010: the subject's own 1938 death record, Carlsbad, Eddy County (New Mexico, Deaths 1889-1945 and Eddy County 1938 image group 004229757), which would name the mother if the form records parents. Skipped: user_declined."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_011: Carlsbad Cemetery records typescript (catalog koha:157218, film 874003) and New Mexico Deaths and Burials for the March 1938 burial. Skipped: user_declined."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_012: certified copy request to the New Mexico Vital Records Office, Santa Fe, as fallback to pli_010 (requires written family authorization). Skipped: user_declined."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_013: 1920 census, Loving, Eddy County, New Mexico (household of the subject). Skipped: user_declined."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_014: 1930 census, Eddy County, New Mexico (subject's household under her married name). Skipped: user_declined."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_015: browse of the Hillsboro death volume 1903-1917 (image group 007611640_004_M99P-JMK) by image through the 1906 pages covering Martha J's death on 30 May 1906. Skipped: user_declined."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_016: surname confirmation for Martha J (and Mattie) across the 1906 death entries and the 1879 marriage image, before any Neal spelling variant. Skipped: user_declined."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_017: completion of the Martha J marriage survey 1870-1906 with Hill County place and exact years, paging to the 1879 entry and any earlier marriage of hers (searches log_002, log_004, log_009 read only first pages). Skipped: user_declined."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_018: 1900 census household of James Neal (b. March 1863 Kentucky, record M3GR-RHS, Justice Precinct 6 south part), read to test whether the wife is Martha and whether Jimmie is listed. Skipped: user_declined."
+          },
+          {
+            "kind": "deferred",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "Hill County probate minutes v. 26-27, 1907-1918 (film 985175), image group 007573865, 546 images: listed in log_023, no page read; image 007573865_00200 returned 403 (affiliate-library restriction). Name-indexing not confirmed. Probate minutes could name Martha J's heirs or a guardian."
+          },
+          {
+            "kind": "deferred",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "Hill County probate minutes v. 24-25, 1905-1914 (film 985174), image group 007573864, 596 images: listed in log_024, no page read; name-indexing not checked."
+          },
+          {
+            "kind": "deferred",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "Uploaded Find a Grave capture findagrave-jimmie-jewel-yarbro-154846291.pdf (uploads, no text extracted): a later lead on the subject's burial and family, not yet read or triaged."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Hill_County,_Texas_Genealogy",
+            "description": "Hill County Courthouse card index to delayed births, 1869-1972 (catalog koha:642231; films 1462496 and 1462497; guide names it for the 1884 Hillsboro birth registered late). No log entry on this question searched it; the subject's 1884 birth was searched only in the Texas Births and Christenings index (log_005 to log_007)."
+          }
+        ]
+      },
+      "created": "2026-12-01"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-01",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1879-1880",
+          "repository": "Hill County Courthouse (County Clerk); FamilySearch",
+          "rationale": "Tree Couple fact: James Monroe Neal and Martha J married 31 July 1879 in Hill County (no source attached). This marriage record tests the couple as a unit and gives Martha's surname as written then. It supplies her maiden name only if this was her first marriage, which item 2 tests. Its date sits before Jimmie's 10 July 1884 birth and corroborates the parentage but does not establish it alone. Texas, County Marriage Records, 1837-2010 (1803985) and Texas, County Marriage Index, 1837-1977 (1803987) are name-searchable; Texas, Marriages, 1837-1973 (1681052) is name-searchable.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1870-1906",
+          "repository": "FamilySearch",
+          "rationale": "Tree gives Martha J's birth as 1855 in Georgia (no source) and the 1879 marriage as her only marriage on record, but she may have married earlier. Search every Martha J marriage in Hill County and the adjoining counties named in loc_001 (Bosque, Ellis, Johnson, Limestone, McLennan, Navarro), with no surname filter. Each marriage found is a separate record to test against the 1879 marriage. Texas, County Marriage Index, 1837-1977 (1803987) and Texas, Marriages, 1837-1973 (1681052) are name-searchable. The 1879 surname is not taken as her maiden name by this search.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1884-1890",
+          "repository": "Hill County Courthouse (County Clerk); FamilySearch",
+          "rationale": "Tree gives Jimmie Jewel Neal's birth as 10 July 1884 in Hillsboro (no source). The birth predates statewide registration in 1903, so the County Clerk's birth records (from 1876) and the delayed-birth card index are the places to look (loc_001). A registered birth or late registration that names the mother is direct parentage evidence. Texas, Births and Christenings, 1840-1981 (1681015) is name-searchable. The delayed-birth card index (catalog koha:642231, films 1462496 and 1462497) is browse-only.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "census",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1900",
+          "repository": "FamilySearch",
+          "rationale": "The tree places Martha J in Justice Precinct 2 (east part), Hill County, in 1900 (no source). The 1900 census is the first to give each member's relationship to the head and the mother's number of children born and living. Search the household headed by James Monroe Neal with Martha J as wife, and check whether Jimmie (age about 15) is listed as their child. United States, Census, 1900 (1325221) is name-searchable.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1906",
+          "repository": "Texas Department of State Health Services; Hill County death register; FamilySearch",
+          "rationale": "Tree gives Martha J's death as 30 May 1906 at Files Valley, Hill County (no source). The death record is a primary record of her death and names the informant, which may be a child. It confirms the death date the question depends on. Texas, Deaths and Burials, 1903-1973 (1681049) is name-searchable. The Hillsboro death volume 1903-1917 (image group 007611640_004_M99P-JMK) is 92 percent name-searchable per loc_001.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "probate",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1906-1910",
+          "repository": "Hill County Courthouse (probate clerk); FamilySearch (images)",
+          "rationale": "Martha J's estate, whether intestate administration or a will, and any guardianship of minor children after her 1906 death name the heirs. The date window is sized to her death and the estate years that followed, not to the subject's own research window. Probate minutes 1853-1934 are indexed per loc_001. Texas, Probate Records, 1800-1990 (2016287) is browse-only.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "cemetery",
+          "jurisdiction": "Files Valley, Hill, Texas, United States",
+          "date_range": "1906",
+          "repository": "BillionGraves Index (FamilySearch); Find a Grave (external)",
+          "rationale": "The tree's burial fact for Martha J at Files Valley in 1906 has no source. A tombstone or burial entry may name her husband and children. BillionGraves Index (2026973) is name-searchable. Find a Grave is an external site and is searched by search-external-sites, not by a FamilySearch search.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1898-1930",
+          "repository": "FamilySearch",
+          "rationale": "FAN item: the children of James Monroe Neal and Martha J other than Jimmie are not in the tree. A sibling's birth, marriage or death record that names the same parents tests the parentage from a second family member's record, and a sibling's marriage record may name the mother. Texas, Births and Christenings, 1840-1981 (1681015) and Texas, Marriages, 1837-1973 (1681052) are name-searchable.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "census",
+          "jurisdiction": "Cottle, Texas, United States",
+          "date_range": "1910",
+          "repository": "FamilySearch",
+          "rationale": "The tree places Jimmie Jewel Neal in Cottle, Texas in 1910 (no source). Martha J died in 1906, so this household shows whether James Monroe Neal had remarried. A new wife in the household would change which woman is the mother of the children listed. The relationship column tests Jimmie as a child of the head. United States, Census, 1910 (1727033) is name-searchable.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_010",
+          "sequence": 10,
+          "record_type": "vital_record",
+          "jurisdiction": "Eddy, New Mexico, United States",
+          "date_range": "1938",
+          "repository": "FamilySearch (images); New Mexico Vital Records",
+          "rationale": "The subject's own death record, 7 March 1938 at Carlsbad (tree, no source). Where the form records the decedent's parents, the mother's name there is an informant's statement made in 1938 and the strongest independent test of the link, since the 1938 obituary names only her husband and children. Compare the name given with Martha J's surname from items 1 and 2 before treating it as a match. New Mexico, Deaths, 1889-1945 (1546466) is name-searchable. The Eddy County 1938 death volume (image group 004229757, shared with Catron County) is 97 percent name-searchable per loc_002. Whether the form records parents is not confirmed by this survey.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        },
+        {
+          "id": "pli_011",
+          "sequence": 11,
+          "record_type": "cemetery",
+          "jurisdiction": "Eddy, New Mexico, United States",
+          "date_range": "1938",
+          "repository": "Carlsbad Cemetery records (FamilySearch Library microfilm); New Mexico Deaths and Burials",
+          "rationale": "The tree's burial fact for 9 March 1938 at Carlsbad Cemetery has no source. The Carlsbad cemetery records typescript (catalog koha:157218, film 874003) may give the parents or informant. The catalog does not state its date span, and this survey did not confirm a 1930s Carlsbad burial series. New Mexico, Deaths and Burials, 1788-1798; 1838-1955 (1680843) is name-searchable.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        },
+        {
+          "id": "pli_012",
+          "sequence": 12,
+          "record_type": "vital_record",
+          "jurisdiction": "Eddy, New Mexico, United States",
+          "date_range": "1938",
+          "repository": "New Mexico Vital Records and Health Statistics Office, Santa Fe",
+          "rationale": "Fallback to item 10: if the 1938 image group does not show the certificate, or its parent fields are illegible or blank, request a certified copy of the certificate from Santa Fe. The office requires written family authorization for a copy (loc_002), so the researcher makes this request, not the search.",
+          "fallback_for": "pli_010",
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        },
+        {
+          "id": "pli_013",
+          "sequence": 13,
+          "record_type": "census",
+          "jurisdiction": "Loving, Eddy, New Mexico, United States",
+          "date_range": "1920",
+          "repository": "FamilySearch",
+          "rationale": "The tree places Jimmie Jewel Neal in Loving, Eddy County, New Mexico in 1920 (no source). The census gives each member's relationship to the head, so it shows whether the household holds James Monroe Neal or another head, and who raised her. The national 1920 census is not in this survey's localities, so run collections_search for 1920 before the search step.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        },
+        {
+          "id": "pli_014",
+          "sequence": 14,
+          "record_type": "census",
+          "jurisdiction": "Eddy, New Mexico, United States",
+          "date_range": "1930",
+          "repository": "FamilySearch",
+          "rationale": "The tree places Jimmie Jewel Neal in Eddy County, New Mexico in 1930 (no source). The household under her married name gives her husband, children and each member's relationship to the head, which tests whether the children listed are hers and whether any listed child is a child of Martha J. United States, Census, 1930 (1810731) is name-searchable.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        },
+        {
+          "id": "pli_015",
+          "sequence": 15,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1906",
+          "repository": "FamilySearch (images)",
+          "rationale": "Browse the Hillsboro death volume 1903-1917 (image group 007611640_004_M99P-JMK) by image through the 1906 pages that cover Martha J's death on 30 May 1906 (tree, no source). Taken because the indexed 1906 search under the assumed surname Neal returned nothing for her (log_012 to log_014), and that surname is not confirmed. An index miss under the wrong surname does not rule out an entry under her real surname, and browsing by image does not depend on the surname. The volume is 92 percent name-searchable per loc_001, so the browse is the fallback for an entry the index did not capture. Record the entry's surname as written, the informant, and any parents named, for the surname item that follows.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        },
+        {
+          "id": "pli_016",
+          "sequence": 16,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1879-1906",
+          "repository": "FamilySearch",
+          "rationale": "Confirm Martha's surname before any further spelling-variant search. The 1879 marriage index gives the bride as Mattie Landham (log_001), a candidate maiden name that is not confirmed; the Neal surname used on the 1906 searches was assumed from the subject, not from a record of hers. Search Martha J, and her nickname Mattie, with no surname across the 1906 death entries and the 1879 marriage entries, and read the 1879 marriage image for the bride's surname as written. Texas, Deaths and Burials, 1903-1973 (1681049) and Texas, County Marriage Records, 1837-2010 (1803985) are name-searchable. No Neal spelling variant is run until this item returns.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        },
+        {
+          "id": "pli_017",
+          "sequence": 17,
+          "record_type": "vital_record",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1870-1906",
+          "repository": "FamilySearch",
+          "rationale": "Finish the Martha marriage survey that pli_002 left partial. Its Martha J searches gave totals of 25,196 and 560,545 with the place widened to Texas, and only the first page of each was read (log_002, log_004, log_009), so the 1879 marriage was not reached. Run the Martha J (and Mattie) marriage search with the Hill County place and exact years 1870-1906, paging through the Hill County rows until the 1879 entry and any other marriage of hers are found. Each marriage found is a separate record to test against the 1879 marriage; a marriage to another husband before 1879 would show the 1879 marriage was not her first. The maiden-name reading depends on the surname item. Texas, County Marriage Index, 1837-1977 (1803987) and Texas, Marriages, 1837-1973 (1681052) are name-searchable.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        },
+        {
+          "id": "pli_018",
+          "sequence": 18,
+          "record_type": "census",
+          "jurisdiction": "Hill, Texas, United States",
+          "date_range": "1900",
+          "repository": "FamilySearch",
+          "rationale": "Read the 1900 household the spouse search surfaced (log_008): a James Neal, born March 1863 in Kentucky, married, Justice Precinct 6 south part, record M3GR-RHS. The spouse name was not shown on the search row, so it is not yet a fit for James Monroe Neal and Martha J. The tree places them in Justice Precinct 2 east part (pli_004), so this household is tested, not assumed. If the wife is Martha and Jimmie, about 15, is listed as a child, it is direct household evidence; if the wife is another woman, or Jimmie is absent, it tests the tree's couple. United States, Census, 1900 (1325221) is name-searchable.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up q_001; this search had not run."
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T17:26:44.418Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "James Monroe",
+        "recordType": "marriage",
+        "marriageYearFrom": 1879,
+        "marriageYearTo": 1880,
+        "marriagePlace": "Hill, Texas, United States"
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 40,
+      "notes": "Totals 40; 20 returned, not ranked (no subjectId: the searched person is the subject's father, not the subject). Top hits: three entries for James M Neal, groom, marriage 31 Jul 1879, Hill, Texas, in Texas County Marriage Records (1803985), County Marriage Index (1803987) and Texas Marriages (1681052). Date and place match the tree Couple fact exactly. Spouse indexed as Mattie Landham, a nickname for Martha, so it fits the tree's Martha J but is not yet confirmed; the surname Landham would be her maiden name only if this is her first marriage (item 2). Not yet a confirmed identity: the same name also appears in 3 Nov 1879 (M R Neal, a different given name). Other hits are out-of-state or different given names. Extraction not run.",
+      "staged_ref": "results/.staging/292b5d9e-5946-4187-8e1c-2ac7020e6757.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-01T17:26:45.831Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Martha J",
+        "recordCountry": "United States",
+        "recordSubdivision": "Texas",
+        "marriagePlace": "Hill, Texas, United States",
+        "marriageYearFrom": 1870,
+        "marriageYearTo": 1906
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 25196,
+      "notes": "Martha J, no surname, recordCountry US, recordSubdivision Texas, marriagePlace Hill Texas, marriage 1870-1906. Total 25,196 (place scope not exact, expands upward). Page 1 of 20 all Hill County marriages, 1874-1892; no 1879 entry on this page. Cross-check: the 1879 marriage is not on this page. No subject ranking: subject is Jimmie, not Martha. Needs paging or exact-place narrowing.",
+      "staged_ref": "results/.staging/39581a27-6e8d-47c0-90fa-c1bc2cb2c990.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T17:26:50.717Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Neal",
+        "givenName": "Jimmie Jewel",
+        "residencePlace": "Hill, Texas, United States",
+        "residenceYearFrom": 1900,
+        "residenceYearTo": 1900
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 74,
+      "notes": "1900 census, Hill County TX, surname Neal, given name Jimmie Jewel. 74 total, top 50 scored. No row carries the given name Jimmie; the top rows are James Neal, James P Neil, Margarett J Oneil and other fuzzy surname variants. Not a match for Jimmie Jewel Neal. Subject's given name is the filter here, so this pool does not test the household question. Next: search by spouse Martha and by surname only.",
+      "staged_ref": "results/.staging/8e6b0004-85d1-46eb-b899-86f7ae62492d.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-01T17:26:53.801Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Martha J",
+        "recordCountry": "United States",
+        "recordSubdivision": "Texas",
+        "marriagePlace": "Hill, Texas, United States",
+        "marriagePlaceExact": true,
+        "marriageYearFrom": 1870,
+        "marriageYearTo": 1906,
+        "marriageYearExact": true
+      },
+      "outcome": "partial",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "results_available": 560545,
+      "notes": "Martha J, exact Hill County place and exact 1870-1906 years. Still 560,545 total: place expanded to all Texas (14,224 under Hill alone). Page 1 is mixed Hill, Coryell and Texas-only entries, 1872-1890. Not a complete survey; the expansion is not removed by the place-exact flag. No 1879 entry on this page. Partial.",
+      "staged_ref": "results/.staging/c6a63af2-f5af-4b9e-90eb-2bc2b78271f6.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T17:26:59.686Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "Jimmie Jewel",
+        "recordCountry": "United States",
+        "birthPlace": "Hill, Texas, United States",
+        "birthYearFrom": 1884,
+        "birthYearTo": 1890,
+        "collectionId": "1681015"
+      },
+      "outcome": "negative",
+      "results_examined": 25,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 25,
+      "notes": "Texas, Births and Christenings 1840-1981. 25 hits, none a principal birth of Jimmie Jewel Neal. Every hit is a parent role (Mother/Father) on another child's entry; no hit carries the subject as principal. Cross-check: the ranked top rows are Jimmie O'Neal (Female, Mother, 1 match), Jewel Myrtle Oniel (Mother), and Neal/McNeal/Neel/Niles fathers; none ties to the subject's 10 July 1884 Hillsboro birth. Index-only, no subject-principal row; negative for this query shape.",
+      "staged_ref": "results/.staging/800edfec-7de3-4594-b697-5860336c14b3.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T17:26:59.706Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "Jimmie",
+        "recordCountry": "United States",
+        "birthPlace": "Hill, Texas, United States",
+        "birthYearFrom": 1884,
+        "birthYearTo": 1890,
+        "collectionId": "1681015"
+      },
+      "outcome": "negative",
+      "results_examined": 24,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 24,
+      "notes": "Spelling/name variant: given name cut to Jimmie (Jewel dropped). 24 hits, none a principal birth of the subject; all parent roles on other entries. Negative for this query shape.",
+      "staged_ref": "results/.staging/a4990049-26da-4ad8-b83c-baba869ca041.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-01T17:26:59.755Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neil",
+        "givenName": "Jimmie Jewel",
+        "recordCountry": "United States",
+        "birthPlace": "Hill, Texas, United States",
+        "birthYearFrom": 1884,
+        "birthYearTo": 1890,
+        "collectionId": "1681015"
+      },
+      "outcome": "negative",
+      "results_examined": 25,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 25,
+      "notes": "Surname spelling variant: Neil for Neal, given name Jimmie Jewel. 25 hits, none a principal birth of the subject; parent roles only. Negative for this query shape.",
+      "staged_ref": "results/.staging/c02b8a6c-0973-4a1a-8886-21fb40e8f6bf.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T17:27:00.943Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Neal",
+        "spouseGivenName": "Martha",
+        "residencePlace": "Hill, Texas, United States",
+        "residenceYearFrom": 1900,
+        "residenceYearTo": 1900
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "results_available": 571,
+      "notes": "1900 census, Hill County TX, surname Neal, spouse given name Martha. 571 total, top 50 scored. Only one Neal household head fits the James Monroe Neal pattern: James Neal (b. Mar 1863, Kentucky, married, Justice Precinct 6 south part, spouse present, record M3GR-RHS). Spouse name not shown in the search row; reading the record to check. Martha Neel (b. 1835 Tennessee, widowed) is not a fit for wife of a 1863-born husband with a child born 1884. No Jimmie Neal appears in the top 50. The spouse-name filter does not show Martha as spouse on any row, so the anchor is not confirmed. Plan item stays in progress.",
+      "staged_ref": "results/.staging/04d3fd04-5e7c-40b9-990a-7a43fddfe82f.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-01T17:27:01.157Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Martha J",
+        "recordCountry": "United States",
+        "recordSubdivision": "Texas",
+        "marriagePlace": "Hill, Texas, United States",
+        "marriageYearFrom": 1879,
+        "marriageYearTo": 1879,
+        "marriageYearExact": true
+      },
+      "outcome": "partial",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "results_available": 666,
+      "notes": "Martha J (given name only, no surname), Hill County scope, marriage exact year 1879. Total 666 (place expanded to Texas-wide; page 1 has Gregg and Travis County entries, which are outside Hill and the adjoining counties named in loc_001). Hill County 1879 Martha entries on page 1: Martha Hicks (9 Nov 1879, M B Goodlett); Martha B Hicklen (20 Aug 1879, W E Woods); Martha Elecker/Eleoker/Coker (13 Feb 1879, John Early); Martha Ivey (29 Jun 1879, Jas T Moore); Martha M Johnson (28 Jan 1879, A E Scott). Tree's 1879 spouse name not checked in this search, so none is tested against it yet. Not a complete survey of Martha J marriages.",
+      "staged_ref": "results/.staging/73a84d7f-448a-42d5-b9b0-c390c28044c6.json"
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": null,
+      "performed": "2026-12-01T17:27:07.541Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:M3GR-RHS"
+      },
+      "outcome": "partial",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 1,
+      "notes": "Read of the 1900 census persona for James Neal (b. Mar 1863 Kentucky, married, Justice Precinct 6 south part, Hill County). The index names the spouse only as an unknown person, not as Martha, and lists no children on this persona. Household record 1B17-DCC has an image (ark 3:1:S3HY-XXX9-M33), not yet read. Not established as James Monroe Neal's household and no link to Jimmie. Birth year 1863 is 21 years before the subject's 1884 birth, so it is not confirmed as the subject's father. Needs image read to check the household."
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": null,
+      "performed": "2026-12-01T17:27:17.359Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:V2MS-1NM"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_011.json",
+      "staged_ref": "results/.staging/5e13d785-475b-4325-b6bb-5613d81e482f.json"
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T17:28:38.991Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "Martha J",
+        "recordType": "death",
+        "deathPlace": "Hill, Texas, United States",
+        "deathYearFrom": 1905,
+        "deathYearTo": 1907
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_012.json",
+      "results_available": 1325,
+      "notes": "1325 matches, none a 1906 Hill County death for Martha J. Neal. Top 20 are Texas Deaths and Burials and Texas Deaths 1890-1977 entries naming a Martha as mother or other, plus a 1905 Hill County death (J. Poke Neal) and GenealogyBank and cemetery noise. Surname Neal is assumed from the subject, not confirmed as Martha's. Tree death 30 May 1906 at Files Valley is unsourced.",
+      "staged_ref": "results/.staging/36c1a00a-df79-4162-9417-21eaa2ce4b50.json"
+    },
+    {
+      "id": "log_013",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T17:28:38.999Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1681049",
+        "surname": "Neal",
+        "givenName": "Martha",
+        "deathPlace": "Hill, Texas, United States",
+        "deathYearFrom": 1906,
+        "deathYearTo": 1906,
+        "deathYearExact": true
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil pinned to Texas, Deaths and Burials, 1903-1973 (1681049). Not evidence of absence, since the pinned search can miss records indexed elsewhere; paired with the unpinned retry below."
+    },
+    {
+      "id": "log_014",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T17:28:38.999Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "Martha",
+        "deathPlace": "Hill, Texas, United States",
+        "deathYearFrom": 1906,
+        "deathYearTo": 1906,
+        "deathYearExact": true
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_014.json",
+      "results_available": 1,
+      "notes": "Unpinned retry: one hit, James M McNeill, cemetery abstract, not a Martha Neal. No Martha Neal 1906 Hill County death indexed under these names. Death register volume (image group 007611640_004_M99P-JMK) not yet browsed; that is the next check.",
+      "staged_ref": "results/.staging/01d00e32-254a-4230-b61c-26fc2c902e3c.json"
+    },
+    {
+      "id": "log_015",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T17:29:56.076Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "Jimmie Jewel",
+        "collectionId": "1727033",
+        "recordCountry": "United States",
+        "residencePlace": "Cottle, Texas, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_009 retry pinned to 1910 census collection 1727033 (the first search returned directories and other collections only)"
+    },
+    {
+      "id": "log_016",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-01T17:29:57.407Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "cemetery",
+        "surname": "Neal",
+        "givenName": "Martha J",
+        "anyPlace": "Files Valley, Hill, Texas, United States",
+        "anyYearFrom": 1901,
+        "anyYearTo": 1911,
+        "subjectId": "KNXW-M3T"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_016.json",
+      "results_available": 5294,
+      "notes": "Unscoped by collection. 5294 hits, all Martha Neal variants in Texas Deaths, GenealogyBank, Find a Grave Index and other collections. None is a Files Valley burial. Ranking: no candidate above floor 0.01, subject not resolvable. Real negative for this pool; the search did not reach the BillionGraves collection, so a collection-pinned search follows.",
+      "staged_ref": "results/.staging/74afe128-751e-4175-b6d4-faabbc65d36d.json"
+    },
+    {
+      "id": "log_017",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-01T17:29:58.765Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "cemetery",
+        "collectionId": "2026973",
+        "surname": "Neal",
+        "givenName": "Martha J",
+        "anyPlace": "Files Valley, Hill, Texas, United States",
+        "anyYearFrom": 1901,
+        "anyYearTo": 1911
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_007: BillionGraves Index (2026973), pinned collection. Martha J Neal at Files Valley, Hill County, Texas, 1906 burial, to name husband and children on the tombstone."
+    },
+    {
+      "id": "log_018",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T17:30:01.481Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "Jimmie Jewel",
+        "recordType": "census",
+        "residencePlace": "Cottle, Texas, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910,
+        "subjectId": "KNXW-M3T"
+      },
+      "outcome": "partial",
+      "results_examined": 25,
+      "external_site": null,
+      "results_ref": "results/log_018.json",
+      "results_available": 25,
+      "notes": "Collection mismatch: all 25 hits are from City and Business Directories (3754697), Native American Census Rolls (2761958), Freedman's Bank (1417695) and a residence database (5000290). None is the 1910 US census (1727033). Scores all 0.01 floor; subject not resolvable against this pool. Real negative for the 1910 census in this query shape; the pinned retry (log_015) returned nothing.",
+      "staged_ref": "results/.staging/0713b162-38eb-4539-a4d3-7ae1cc6a4c59.json"
+    },
+    {
+      "id": "log_019",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-01T17:30:11.186Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "fatherGivenName": "James",
+        "motherGivenName": "Martha",
+        "recordCountry": "United States",
+        "recordSubdivision": "Texas",
+        "recordType": "vital_record"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_019.json",
+      "results_available": 231288,
+      "notes": "Parent-anchored sibling search (James, Martha) within Texas, vital records. 231,288 total; 50 returned and ranked. Ranker: no candidate above floor 0.01; no sibling of Jimmie Neal identified. Cross-check: none of the top rows is a Neal child of James and Martha; top rows name other parents (McGee, Reed, Reamer, Neal of Itasca with Jim/Martha Anderson). Collections in pool: Texas Births 1681015, Texas Deaths 1681049, Texas Birth Index 1949342, Texas Deaths 1983324. Real negative for this query; pool is not the subject's family.",
+      "staged_ref": "results/.staging/6813f83a-23ee-4f08-be67-188d5ba2d6e8.json"
+    },
+    {
+      "id": "log_020",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-01T17:30:11.199Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "marriagePlace": "Hill, Texas, United States",
+        "marriageYearFrom": 1898,
+        "marriageYearTo": 1930,
+        "motherGivenName": "Martha",
+        "recordCountry": "United States",
+        "recordType": "marriage"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_020.json",
+      "results_available": 1247,
+      "notes": "Sibling marriage search, Hill County, 1898-1930, mother Martha. 1,247 total; 50 returned, ranked. Ranker: no candidate above floor 0.01 for subject. Zero of 50 rows names a mother (relativeTerms mother absent on all), so none confirms the Martha link. Pool holds Neal brides and grooms of Hill County (e.g., Jewell 1903, Mattie 1901, Claude 1900, Luther 1911, Carl J D 1906), none tied to James Monroe Neal or to Jimmie. Not evidence for or against parentage. childrenSearch flag held to marriagePlace; followed by place-free search below.",
+      "staged_ref": "results/.staging/2725938e-ac6e-4eba-a757-915cad9b2916.json"
+    },
+    {
+      "id": "log_021",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-01T17:30:11.210Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "fatherGivenName": "James",
+        "motherGivenName": "Martha",
+        "recordCountry": "United States"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_021.json",
+      "results_available": 6130488,
+      "notes": "Place-free children-enumeration search required by childrenSearch flag. 6,130,488 total; 50 returned, ranked. Ranker: no candidate above floor 0.01. Rows with father James and mother Martha in other states (Arkansas, Louisiana, Ohio, Alabama, Tennessee) do not match Jimmie's family: none is placed in Hill County, Texas, and none carries the subject's birth year range with a Hill County link. Not sufficient to identify siblings; the parent-name anchors are common across the US.",
+      "staged_ref": "results/.staging/f65a44ba-702f-4507-8d7b-daf82dfd1949.json"
+    },
+    {
+      "id": "log_022",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T17:30:12.785Z",
+      "tool": "volume_search",
+      "query": {
+        "standardPlace": "Hill, Texas, United States",
+        "startYear": 1906,
+        "endYear": 1910,
+        "recordTypeGroups": [
+          "Probate"
+        ],
+        "omitSearchable": true
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "Probate-filtered volume search for Hill County 1906-1910 returned no volumes in results or searchableOmitted. A second search without the record-type filter returned 32 volumes, all labelled indexed or full-text (none probate), so the Hill County probate minutes are not in volume_search coverage for this window. The Catalog holds the probate minutes on films for 1905-1919 (koha:5327), so the nil is a gap in volume_search, not an absence of the record."
+    },
+    {
+      "id": "log_023",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T17:30:12.785Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "7573865",
+        "standardPlace": "Hill, Texas, United States",
+        "recordType": "Probate minutes v. 26-27, 1907-1918 (film 985175)",
+        "imagesExamined": "none"
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 546,
+      "notes": "Listed the group: 546 images (007573865_00001 to 007573865_00546). No page read from this group yet. Image 007573865_00200 returned 403 Forbidden from FamilySearch (restricted to a FamilySearch Center or affiliate library per the tool error). Whether this film is name-indexed was not confirmed."
+    },
+    {
+      "id": "log_024",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T17:30:12.785Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "7573864",
+        "standardPlace": "Hill, Texas, United States",
+        "recordType": "Probate minutes v. 24-25, 1905-1914 (film 985174)",
+        "imagesExamined": "none"
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 596,
+      "notes": "Listed the group: 596 images (007573864_00001 to 007573864_00596). No page read from this group. Not yet checked for name-indexing."
+    },
+    {
+      "id": "log_025",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T17:30:20.611Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "givenName": "Jimmie",
+        "collectionId": "1727033",
+        "recordCountry": "United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910,
+        "subjectId": "KNXW-M3T"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_025.json",
+      "results_available": 11121,
+      "notes": "Given-name lever on the 1910 census collection, no place. 50 of 11,121 hits read on the ranked page. No Cottle County hit and no Jimmie Neal with a Texas Hillsboro birth. Candidates named Jimmie or James Neal elsewhere (Georgia, Mississippi, Tennessee, others) carry birth years and birthplaces that do not fit the subject (b. 10 July 1884 Hillsboro, Texas). Matching score floor 0.01. Real negative for the subject on this pool.",
+      "staged_ref": "results/.staging/dc3516de-aca6-4868-b35b-e50bc28415a7.json"
+    },
+    {
+      "id": "log_026",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T17:30:20.897Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neal",
+        "residencePlace": "Cottle, Texas, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910,
+        "collectionId": "1727033",
+        "recordCountry": "United States"
+      },
+      "outcome": "negative",
+      "results_examined": 12,
+      "external_site": null,
+      "results_ref": "results/log_026.json",
+      "results_available": 12,
+      "notes": "Cottle County 1910 census under the surname Neal, collection pinned. Returned 12 hits, all spelled Oneal or O-prefixed, in Justice Precinct 2, Cottle, Texas, and one Puerto Rico entry. No Neal and no Jimmie. The Oneal household members (Charles E, Sarah E, Mary F, Calver T, Ray E, Charles F, Nelle E, Jessie C, Delvin F, Wilina R, Larance L) are not linked to the subject and no given name or birth year here matches him. Recorded as an unresolved surname-variant lead only; not a match and not extracted. Subject still not found.",
+      "staged_ref": "results/.staging/f3bd10bc-7814-4deb-99ea-fa34928d25ed.json"
+    },
+    {
+      "id": "log_027",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-01T17:30:21.868Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "cemetery",
+        "collectionId": "2026973",
+        "surname": "Neal",
+        "anyPlace": "Hill, Texas, United States",
+        "anyYearFrom": 1896,
+        "anyYearTo": 1916
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_027.json",
+      "results_available": 1,
+      "notes": "BillionGraves pinned, surname Neal only, given name dropped, Hill County, 1896-1916. One hit: Abbie O'Neil Davis, burial Hubbard, Hill County, born 24 March 1886. Different surname and town, not Martha J, not Files Valley. Not a candidate for the tombstone; no extraction.",
+      "staged_ref": "results/.staging/9226f56f-edb6-44b0-9fbd-56226a97d756.json"
+    },
+    {
+      "id": "log_028",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-01T17:30:21.879Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "cemetery",
+        "collectionId": "2026973",
+        "surname": "Neil",
+        "givenName": "Martha",
+        "anyPlace": "Hill, Texas, United States",
+        "anyYearFrom": 1896,
+        "anyYearTo": 1916
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Spelling variant Neil, pinned to BillionGraves. Zero results. Logged by hand because the tool refused the nil log (nilLogRefused). Real nil for this pinned pool; the unpinned retry follows."
+    },
+    {
+      "id": "log_029",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-01T17:30:21.879Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "cemetery",
+        "surname": "Neil",
+        "givenName": "Martha",
+        "anyPlace": "Hill, Texas, United States",
+        "anyYearFrom": 1896,
+        "anyYearTo": 1916
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_029.json",
+      "results_available": 3751,
+      "notes": "Unpinned retry of the Neil variant, 3751 hits across Texas Deaths, Social Security, Find a Grave Index, cemetery abstracts and GenealogyBank. No Files Valley or BillionGraves burial among the first 50 ranked; no candidate above the 0.01 floor. Lead only: a Texas Deaths entry for Martha Jane O'Neal, born 5 November 1872 in Texas, widowed, attached to another tree person. Not a burial record, not placed at Files Valley, not triaged for identity.",
+      "staged_ref": "results/.staging/dc8464e0-bbf1-45f1-ab21-1c1dcf22deaf.json"
+    },
+    {
+      "id": "log_030",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T17:30:36.554Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neil",
+        "givenName": "Jimmie Jewel",
+        "collectionId": "1727033",
+        "recordCountry": "United States",
+        "residencePlace": "Cottle, Texas, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Surname spelling variant Neal to Neil, pinned to the 1910 census collection. Zero hits. Logged with the unpinned retry below, as the nil refusal required."
+    },
+    {
+      "id": "log_031",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-01T17:30:36.554Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Neil",
+        "givenName": "Jimmie Jewel",
+        "recordCountry": "United States",
+        "residencePlace": "Cottle, Texas, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910,
+        "subjectId": "KNXW-M3T"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_031.json",
+      "results_available": 49658,
+      "notes": "Unpinned retry of the Neil variant. 49,658 hits, 50 read on the ranked page. Nothing from the 1910 census. Hits are obituary, SSDI, NUMIDENT, WWI draft, Texas death and other-collection entries for other people. No Jimmie Neal in Cottle County 1910. Subject score floor 0.01. Real negative for this variant on the first page.",
+      "staged_ref": "results/.staging/26c69fe5-5acf-455e-9afd-0c6da43a506e.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"Texas, Marriages, 1837-1973\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:V2MS-1NM : Sat Oct 17 00:09:36 UTC 2026), Entry for James M. Neal and Mattie Landham, 31 July 1879.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for James M. Neal, \"Texas, Marriages, 1837-1973\"",
+        "when_created": "1879",
+        "when_accessed": "2026-12-01",
+        "where": "Texas, Marriages, 1837-1973",
+        "where_within": "ark:/61903/1:1:V2MS-1NM"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-01",
+      "log_entry_id": "log_011",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:9MWG-CCK2",
+      "gedcomx_source_description_id": "S1"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:V2MS-1NM",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "James M. Neal",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "James M.",
+        "surname": "Neal"
+      },
+      "record_persona_id": "p_13608080580",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9MWG-CCK2"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:V2MS-1NM",
+      "record_role": "groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_13608080580",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9MWG-CCK2"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:V2MS-1NM",
+      "record_role": "bride",
+      "fact_type": "name",
+      "value": "Mattie Landham",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Mattie",
+        "surname": "Landham"
+      },
+      "record_persona_id": "p_13608080579",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9MWG-CCK2"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:V2MS-1NM",
+      "record_role": "bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_13608080579",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9MWG-CCK2"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:V2MS-1NM",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "31 July 1879",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "31 July 1879",
+      "place": "Hill, Texas, United States",
+      "standard_place": "Hill, Texas, United States",
+      "record_persona_id": "p_13608080580",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9MWG-CCK2"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:V2MS-1NM",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "31 July 1879",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "31 July 1879",
+      "place": "Hill, Texas, United States",
+      "standard_place": "Hill, Texas, United States",
+      "record_persona_id": "p_13608080579",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9MWG-CCK2"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:V2MS-1NM",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of Mattie Landham",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_011",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_13608080580",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9MWG-CCK2"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_001",
+      "person_id": "LH8W-LBC",
+      "confidence": "confident",
+      "match_score": 0.95,
+      "rationale": "Date check: none stated (record gives no age or birth year for the groom) vs tree birth 1857: gap not computable, no conflict. Residence check: Hill, Texas, 1879 vs nearest attested residence Hill, Texas, 1860: same, 0 km. Name agrees: 'James M. Neal' on the record is 'James Monroe Neal' in the tree, middle initial consistent. Sex male agrees. The record's marriage date and place (31 July 1879, Hill, Texas) are identical to the tree's Couple marriage fact between James Monroe Neal and Martha J (R1). Score 0.95 from same_person; strong name, place, and relationship-fit correlation. Linked confident.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_002",
+      "person_id": "LH8W-LBC",
+      "confidence": "confident",
+      "match_score": 0.95,
+      "rationale": "Sex Male on the groom persona agrees with the tree's Male. Same persona and same score as a_001 (same_person 0.95). Date check: none stated vs tree birth 1857, no conflict. Residence check: Hill, Texas, 1879 vs Hill, Texas, 1860 attested residence: same. Marriage date and place match the tree Couple R1. Linked confident.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_005",
+      "person_id": "LH8W-LBC",
+      "confidence": "confident",
+      "match_score": 0.95,
+      "rationale": "Marriage 31 July 1879, Hill, Texas, on the groom persona. Identical to the tree Couple marriage fact R1/F1 (31 Jul 1879, Hill, Texas) between James Monroe Neal and Martha J. Date check: none stated vs tree birth 1857, no conflict. Residence check: Hill, Texas 1879 vs Hill, Texas 1860: same. Score 0.95 from same_person on a_001. Linked confident. The marriage fact itself belongs on the Couple edge, not the person; no tree write here.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_007",
+      "person_id": "LH8W-LBC",
+      "confidence": "confident",
+      "match_score": 0.95,
+      "rationale": "Relationship assertion on the groom persona: spouse of Mattie Landham. This bears on both spouses, so it is linked to the groom and, separately, to the bride. Groom identity as James Monroe Neal rests on a_001 (same_person 0.95; name, Hill County residence 1860, and marriage date/place identical to the tree Couple R1). Date check: none stated vs tree birth 1857. Residence check: Hill, Texas 1879 vs Hill, Texas 1860: same. Linked confident.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_003",
+      "person_id": "LKYG-VKB",
+      "confidence": "probable",
+      "match_score": 0.94,
+      "rationale": "Bride persona 'Mattie Landham' linked to tree person Martha J (LKYG-VKB). Score 0.94 from same_person (recordRole bride). Why probable and not confident: the given name Mattie is a familiar form of Martha, a recognized variant, and the tree holds Martha J with no surname, so Landham neither confirms nor conflicts. Correlation: the marriage is the same event the tree attests for James Monroe Neal and Martha J (31 July 1879, Hill, Texas, Couple R1); the bride's residence Hill, Texas matches the tree's Martha J Hill County residence (1900). Date check: none stated (no age for the bride) vs tree birth 1855, gap not computable, no conflict; a bride of about 24 in 1879 is within the norm. Residence check: Hill, Texas 1879 vs Hill, Texas 1900 attested residence: same, 0 km. Not assumed: the identity of the bride as Martha J rests on the same marriage event and the nickname form; no record here names her as Martha. Naturalization check: not applicable.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_004",
+      "person_id": "LKYG-VKB",
+      "confidence": "probable",
+      "match_score": 0.94,
+      "rationale": "Sex Female on the bride persona agrees with tree Martha J (Female). Same persona and score as a_003 (same_person 0.94). The bride's identity as Martha J is probable, not confident, because the record's given name is Mattie, a diminutive form, and the surname Landham is not in the tree. Date check: none stated vs tree birth 1855, no conflict. Residence check: Hill, Texas 1879 vs Hill, Texas 1900: same.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_006",
+      "person_id": "LKYG-VKB",
+      "confidence": "probable",
+      "match_score": 0.94,
+      "rationale": "Marriage 31 July 1879, Hill, Texas, on the bride persona. Same event as the tree Couple R1 between James Monroe Neal and Martha J, which is the basis for linking this bride persona to Martha J. Score 0.94 from same_person on a_003. Probable, because the bride's given name is Mattie (a diminutive form) and the tree's Martha J has no surname to compare against Landham. Date check: none stated vs tree birth 1855, no conflict. Residence check: Hill, Texas 1879 vs Hill, Texas 1900: same. Naturalization check: not applicable.",
+      "created": "2026-12-01"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_007",
+      "person_id": "LKYG-VKB",
+      "confidence": "probable",
+      "match_score": 0.94,
+      "rationale": "Relationship assertion on the groom persona names the bride: spouse of Mattie Landham. Linked to the bride person (Martha J) as the second party, with recordRole bride. Score 0.94 from same_person (recordRole bride). Probable, for the same reason as a_003: the name Mattie is a diminutive form of Martha and the tree has no surname for Martha J. The marriage date and place match Couple R1. Date check: none stated vs tree birth 1855. Residence check: Hill, Texas 1879 vs Hill, Texas 1900: same.",
+      "created": "2026-12-01"
+    }
+  ],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [
+    {
+      "id": "ps_001",
+      "question_id": "q_001",
+      "tier": "not_proved",
+      "vehicle": "argument",
+      "shortfall": "gap",
+      "supporting_assertion_ids": [
+        "a_001",
+        "a_002",
+        "a_003",
+        "a_004",
+        "a_005",
+        "a_006",
+        "a_007"
+      ],
+      "resolved_conflict_ids": [],
+      "exhaustive_search_summary": "Searched (log_001 to log_031): the 1879 Hill County marriage of James M. Neal and Martha J or Mattie Landham, in the marriage index and county marriage records, first pages only (log_001, log_002, log_004, log_009); Texas Births and Christenings 1840-1981 for the subject's 1884 Hillsboro birth under three name variants (log_005 to log_007); the 1900 census for Hill County under the subject's given name and under spouse Martha (log_003, log_008); Texas death indexes for a 1906 Hill County death of Martha J Neal, pinned and unpinned (log_012 to log_014); a parent-anchored sibling search and a place-free children search for James and Martha (log_019 to log_021); a Hill County marriage search 1898-1930 for a Neal child with mother Martha (log_020); the 1910 census in Cottle County under Neal, Neil and Jimmie Jewel (log_015, log_018, log_025, log_026, log_030, log_031); BillionGraves and cemetery indexes for a Files Valley burial of Martha J (log_016, log_017, log_027 to log_029); the Hill County 1905-1918 probate volumes by volume search, which returned no probate volume for the window (log_022), and two probate image groups listed but not read (log_023, log_024). Not searched, each of which could narrow the answer: the subject's 1938 death record in Carlsbad, Eddy County, New Mexico, which would name a mother if the form records parents (pli_010); the Carlsbad burial and New Mexico burial records for March 1938 (pli_011); the New Mexico Vital Records certified copy (pli_012); the 1920 and 1930 Eddy County census households (pli_013, pli_014); the Hillsboro death volume 1903-1917 browsed by image to the 1906 pages (pli_015); surname confirmation for Martha J and Mattie across the 1906 death entries (pli_016); completion of the Hill County 1870-1906 marriage survey for Martha J (pli_017); the 1900 census household of James Neal, record M3GR-RHS (pli_018); the Hill County probate minutes v. 24-27 for 1905-1918, image groups 007573864 and 007573865, of which image 007573865_00200 returned 403; the Hill County delayed-birth card index, catalog koha:642231 (films 1462496 and 1462497), which the county guide names for a late-registered 1884 birth; the adjoining counties named in the Hill County guide; the uploaded Find a Grave capture for the subject, not yet read. Whether the subject's 1938 death record names parents is unknown.",
+      "narrative_markdown": "## Question\n\nDo independent records confirm or refute that Martha J, who died 30 May 1906 in Hill County, Texas, was the mother of Jimmie Jewel Neal, born 10 July 1884 in Hillsboro, Hill County, Texas?\n\n## Conclusion\n\nThe project does not establish that Martha J was the mother of Jimmie Jewel Neal. The tree's ParentChild link from Martha J (LKYG-VKB) to Jimmie Jewel Neal (KNXW-M3T) is unsourced in the project, and no assertion in the project links Jimmie Jewel Neal to any record. The tier is **not proved**. The question is closed on this evidence at the researcher's request, not because the parentage was answered.\n\n## Content note\n\nThe finding here is an absence of confirmation, not a finding of non-paternity or of an unknown mother. Nothing in the evidence gathered so far contradicts the tree link.\n\n## The evidence that is in the project\n\nThe project holds one source, a Texas marriage entry: \"Texas, Marriages, 1837-1973\", FamilySearch (https://www.familysearch.org/ark:/61903/1:1:V2MS-1NM : Sat Oct 17 00:09:36 UTC 2026), Entry for James M. Neal and Mattie Landham, 31 July 1879. Its seven extracted assertions (a_001 to a_007) record a marriage on 31 July 1879 in Hill, Texas, between James M. Neal and Mattie Landham. Each is classified as a primary, stated statement by the parties themselves, from a derivative index image.\n\nThe assertions identify two persons. James M. Neal is linked to the tree person James Monroe Neal (LH8W-LBC) at confidence confident, score 0.95, through a name match, the same 1879 marriage date and place as the tree's Couple fact (R1/F1), and a 1860 Hill County residence. Mattie Landham is linked to the tree person Martha J (LKYG-VKB) at confidence probable, score 0.94. The link rests on the marriage event and on Mattie being a familiar form of Martha. The tree gives Martha J no surname, so Landham neither confirms nor conflicts.\n\nThe record says nothing about children, parentage or the subject. No assertion in the project links Jimmie Jewel Neal (KNXW-M3T) to this marriage or to any other record. The tree's own facts for the subject (birth 10 July 1884, Hillsboro; death 7 March 1938, Carlsbad) carry no source entry in the project. The tree's ParentChild edge from Martha J to the subject (R3) carries no source entry in the project either.\n\n## What the searches did and did not show\n\nSearches for a principal birth of the subject in Texas Births and Christenings returned only parent roles on other children's entries, so no birth record for him was found in that index (log_005 to log_007). Searches for a 1906 Hill County death for Martha J Neal returned nothing, and the unpinned retry returned no Martha Neal death in that year (log_012 to log_014). Parent-anchored searches for James and Martha as the parents of a Neal child in Texas, in Hill County marriages 1898 to 1930, and across the United States returned no household that could be tied to this family (log_019 to log_021). A Texas 1910 census search for the subject in Cottle County returned nothing (log_015, log_018, log_025, log_026, log_030, log_031). None of these searches is a complete survey.\n\nThe 1906 Hill County probate volume search returned no volume for that window, which is a gap in the volume index and not evidence of absence (log_022). Two probate minute volumes that could name a widow's heirs or a guardian were listed but not read (log_023, log_024).\n\n## Why the conclusion is not higher\n\nThree gaps prevent any tier above not proved. First, the subject is not linked to any record in the project, so the mother link cannot be tested against a record that names him. Second, the one record that could test the link directly is not yet read: the subject's 1938 death record in Carlsbad, Eddy County, New Mexico, which would name his mother if the form records parents, and the 1906 Hillsboro death entry for Martha J. Third, the tree's 30 May 1906 death for Martha J at Files Valley carries no source in the project, and no record for that date has been read.\n\nTwo unregistered items bear on this question and are not weighed here. The subject's tree life sketch is a 1938 obituary naming \"Mrs. Elmer Yarbro, 53\" as the deceased mother of his family. The name Yarbro is not the Neal surname, so this item may conflict with the tree link, but no conflict is registered and the obituary is not yet extracted as an assertion. An uploaded Find a Grave capture for the subject has no extracted text and has not been read.\n\n## Records still open\n\nThe records that would narrow this answer are the subject's 1938 New Mexico death record, the Hillsboro death volume 1903 to 1917 browsed to the 1906 entries, the Hill County delayed-birth card index for the 1884 birth, the 1900 census household of James Neal, the Hill County probate minutes for 1905 to 1918, and the Find a Grave capture. Any of these could raise or lower the tier. The full list is in the exhaustive search summary.\n\n## Tier declaration\n\nThe question is answered at not proved. No relationship is written to the tree from this conclusion, and the starting-tree ParentChild edge from Martha J to the subject remains as the researcher's starting tree gave it, with no source in this project.",
+      "updated": "2026-12-01T17:32:53.299Z",
+      "claims": [
+        {
+          "claim": "maternity",
+          "proof_tier": "not_proved",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [],
+          "relationship": {
+            "type": "ParentChild",
+            "parent": "LKYG-VKB",
+            "child": "KNXW-M3T"
+          }
+        }
+      ]
+    }
+  ],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Hill, Texas, United States",
+      "for_place": "Hillsboro, Hill County, Texas",
+      "time_period": "1860-1910",
+      "jurisdictions": [
+        {
+          "name": "Hill, Texas, United States",
+          "date_range": "+1853/"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1983324",
+          "title": "Texas, Deaths, 1890-1977",
+          "date_range": "1890-1977",
+          "person_count": 12507765,
+          "record_count": 4539443,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1949337",
+          "title": "Texas, Death Index, 1903-2000",
+          "date_range": "1903-2000",
+          "person_count": 7255794,
+          "record_count": 7255830,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681049",
+          "title": "Texas, Deaths and Burials, 1903-1973",
+          "date_range": "1903-1973",
+          "person_count": 584602,
+          "record_count": 241388,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1949342",
+          "title": "Texas, Birth Index, 1903-1997",
+          "date_range": "1903-1997",
+          "person_count": 47587776,
+          "record_count": 17102106,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681015",
+          "title": "Texas, Births and Christenings, 1840-1981",
+          "date_range": "1840-1981",
+          "person_count": 3953531,
+          "record_count": 1339376,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1827575",
+          "title": "Texas, County Tax Rolls, 1837-1910",
+          "date_range": "1837-1910",
+          "person_count": 4575346,
+          "record_count": 4575333,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681052",
+          "title": "Texas, Marriages, 1837-1973",
+          "date_range": "1837-1973",
+          "person_count": 2396528,
+          "record_count": 1155237,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932381",
+          "title": "Texas, Civil War Service Records of Confederate Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 956501,
+          "record_count": 956501,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1828544",
+          "title": "Texas, Bexar County, San Antonio Cemetery Records, 1893-2007",
+          "date_range": "1893-2007",
+          "person_count": 59252,
+          "record_count": 59251,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803956",
+          "title": "Texas, Birth Certificates, 1903-1936",
+          "date_range": "1903-1936",
+          "person_count": 6612281,
+          "record_count": 2280173,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2534480",
+          "title": "Texas, Church Marriages, 1839-1982",
+          "date_range": "1839-1982",
+          "person_count": 138,
+          "record_count": 69,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2534484",
+          "title": "Texas, Church Records, 1845-1957",
+          "date_range": "1845-1957",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2790180",
+          "title": "Texas, Church Records, 1852-1994",
+          "date_range": "1852-1994",
+          "person_count": 14134,
+          "record_count": 6107,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932425",
+          "title": "Texas, Civil War Service Records of Union Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 33955,
+          "record_count": 33955,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930271",
+          "title": "Texas, Coleman County Records, 1849-2008",
+          "date_range": "1849-2008",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1831470",
+          "title": "Texas, Comanche County Records, 1858-1955",
+          "date_range": "1858-1955",
+          "person_count": 125654,
+          "record_count": 48522,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930272",
+          "title": "Texas, Concho County Records, 1849-2008",
+          "date_range": "1849-2008",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3736261",
+          "title": "Texas, Confederate Army and Commanding Officer Card Index, ca.1861-ca.1865",
+          "date_range": "1860-1866",
+          "person_count": 83002,
+          "record_count": 83001,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2691683",
+          "title": "Texas, Cooke County, Birth Records 1873-1876",
+          "date_range": "1873-1876",
+          "person_count": 486,
+          "record_count": 162,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2804974",
+          "title": "Texas, Cooke County, Deeds, 1895-1924",
+          "date_range": "1895-1924",
+          "person_count": 67856,
+          "record_count": 32795,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2804902",
+          "title": "Texas, Cooke County, Probate Records, 1849-1982",
+          "date_range": "1849-1982",
+          "person_count": 4854,
+          "record_count": 4854,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803987",
+          "title": "Texas, County Marriage Index, 1837-1977",
+          "date_range": "1837-1977",
+          "person_count": 3170766,
+          "record_count": 1579466,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803985",
+          "title": "Texas, County Marriage Records, 1837-2010",
+          "date_range": "1837-2010",
+          "person_count": 4319781,
+          "record_count": 2149016,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3656813",
+          "title": "Texas, Dallas County, Oakland Cemetery Interment Cards, 1891-1999",
+          "date_range": "1891-1999",
+          "person_count": 87779,
+          "record_count": 79888,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1375599",
+          "title": "Texas, Death Index, 1964-1998",
+          "date_range": "1964-1998",
+          "person_count": 4113934,
+          "record_count": 4113934,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930157",
+          "title": "Texas, Deaths, 1977-1986",
+          "date_range": "1977-1986",
+          "person_count": 308503,
+          "record_count": 108598,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2038378",
+          "title": "Texas, Divorce Index, 1968-2010",
+          "date_range": "1968-2010",
+          "person_count": 7198520,
+          "record_count": 3599260,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1911179",
+          "title": "Texas, Eastland County Records, 1868-1949",
+          "date_range": "1868-1949",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1989155",
+          "title": "Texas, Freedmen's Bureau Field Office Records, 1865-1870",
+          "date_range": "1865-1870",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3023822",
+          "title": "Texas, Gonzales County, Birth Records, 1878-1945",
+          "date_range": "1878-1945",
+          "person_count": 215511,
+          "record_count": 55105,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2761118",
+          "title": "Texas, Gonzales County, Death records, 1863-1985",
+          "date_range": "1863-1985",
+          "person_count": 98218,
+          "record_count": 36321,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3029257",
+          "title": "Texas, Gonzales County, Divorce Records, 1911-1958",
+          "date_range": "1911-1958",
+          "person_count": 3868,
+          "record_count": 1934,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3019663",
+          "title": "Texas, Gonzales County, School Records, 1910-1970",
+          "date_range": "1910-1970",
+          "person_count": 453948,
+          "record_count": 453948,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1918470",
+          "title": "Texas, Gonzalez de la Garza Genealogy Collection",
+          "date_range": "1892-2010",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "4129993",
+          "title": "Texas, Grimes County, Deed Records, 1869-1917",
+          "date_range": "1869-1917",
+          "person_count": 28592,
+          "record_count": 14873,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3518927",
+          "title": "Texas, Grimes County, Marriage Records, 1916-1971",
+          "date_range": "1916-1971",
+          "person_count": 23294,
+          "record_count": 6237,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3661039",
+          "title": "Texas, Grimes County, Probate Records of Births, 1939-1957",
+          "date_range": "1870-1957",
+          "person_count": 30228,
+          "record_count": 10138,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502088",
+          "title": "Texas, Hardin County Clerk, Death Records, 1908-1948",
+          "date_range": "1908-1948",
+          "person_count": 11210,
+          "record_count": 4017,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502091",
+          "title": "Texas, Hardin County, Deed Records, 1840-1920",
+          "date_range": "1840-1920",
+          "person_count": 70182,
+          "record_count": 37487,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502089",
+          "title": "Texas, Hardin County, Marriage Records, 1837-2009",
+          "date_range": "1837-2009",
+          "person_count": 113378,
+          "record_count": 56689,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502087",
+          "title": "Texas, Hardin County, Registers of Births, 1882-1939",
+          "date_range": "1882-1939",
+          "person_count": 18140,
+          "record_count": 6107,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3460988",
+          "title": "Texas, Harrison County Delayed Birth Records, 1860-1960",
+          "date_range": "1860-1960",
+          "person_count": 18754,
+          "record_count": 6319,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2526188",
+          "title": "Texas, Manifests of Permanent and Statistical Alien Arrivals at El Paso, 1924-1954",
+          "date_range": "1924-1954",
+          "person_count": 81013,
+          "record_count": 81002,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2031191",
+          "title": "Texas, Marriages, 1966-2010",
+          "date_range": "1966-2010",
+          "person_count": 15212254,
+          "record_count": 7606127,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1390096",
+          "title": "Texas, Matagorda County, School Census Records, 1923-1946",
+          "date_range": "1923-1946",
+          "person_count": 114526,
+          "record_count": 114526,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3734716",
+          "title": "Texas, Military Discharge Records, 1916-1990",
+          "date_range": "1916-1990",
+          "person_count": 43215,
+          "record_count": 43059,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1837923",
+          "title": "Texas, Mills County Clerk Records, 1841-1985",
+          "date_range": "1841-1985",
+          "person_count": 17658,
+          "record_count": 8828,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1389983",
+          "title": "Texas, Naturalization Records, 1906-1989",
+          "date_range": "1906-1989",
+          "person_count": 85638,
+          "record_count": 85937,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1425534",
+          "title": "Texas, Nolan County, Civil Court Minutes and Case Files, 1881-1938",
+          "date_range": "1881-1938",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2141045",
+          "title": "Texas, Passenger and Crew List of Airplanes, 1931-1964",
+          "date_range": "1931-1964",
+          "person_count": 374857,
+          "record_count": 374851,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3348478",
+          "title": "Texas, Passenger and Crew Lists Arriving at Various Ports, 1896-1951",
+          "date_range": "1896-1951",
+          "person_count": 196104,
+          "record_count": 196075,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3160706",
+          "title": "Texas, Passenger and Crew Lists of Vessels Arriving at Corpus Christi, Texas, and Vicinity, June 1948-January 1959",
+          "date_range": "1948-1959",
+          "person_count": 80009,
+          "record_count": 80009,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2016287",
+          "title": "Texas, Probate Records, 1800-1990",
+          "date_range": "1800-1990",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2103490",
+          "title": "Texas, Swisher County Records, 1879-2012",
+          "date_range": "1879-2012",
+          "person_count": 29340,
+          "record_count": 11410,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3163398",
+          "title": "Texas, Voter Records, 1867-1918",
+          "date_range": "1867-1918",
+          "person_count": 163552,
+          "record_count": 158565,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3748251",
+          "title": "Texas, Washington County, Birth Records, 1903-1991",
+          "date_range": "1901-1991",
+          "person_count": 51038,
+          "record_count": 17807,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3158845",
+          "title": "Texas, Wills and Deeds, ca. 1700s-2017",
+          "date_range": "1700-2017",
+          "person_count": 72846,
+          "record_count": 1,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2202707",
+          "title": "Texas, World War I Records, 1917-1920",
+          "date_range": "1917-1920",
+          "person_count": 217025,
+          "record_count": 209675,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2729394",
+          "title": "Texas, World War II Draft Registration Cards, 1940-1947",
+          "date_range": "1940-1947",
+          "person_count": 3576567,
+          "record_count": 1794395,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000290",
+          "title": "United States, Residence Database, 1970-2024",
+          "date_range": "1970-2024",
+          "person_count": 413857768,
+          "record_count": 413857768,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000016",
+          "title": "United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007",
+          "date_range": "1936-2007",
+          "person_count": 151308217,
+          "record_count": 63700462,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1420441",
+          "title": "United States Census (Mortality Schedule), 1850-1880",
+          "date_range": "1850-1880",
+          "person_count": 1356791,
+          "record_count": 1356791,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473181",
+          "title": "United States, Census, 1860",
+          "date_range": "1860-1860",
+          "person_count": 27176265,
+          "record_count": 27176265,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1438024",
+          "title": "United States, Census, 1870",
+          "date_range": "1870-1870",
+          "person_count": 40350030,
+          "record_count": 40350030,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1417683",
+          "title": "United States, Census, 1880",
+          "date_range": "1880-1880",
+          "person_count": 50472677,
+          "record_count": 50472677,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1610551",
+          "title": "United States, Census, 1890",
+          "date_range": "1890-1890",
+          "person_count": 6285,
+          "record_count": 6285,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1325221",
+          "title": "United States, Census, 1900",
+          "date_range": "1900-1900",
+          "person_count": 76492831,
+          "record_count": 76492831,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1727033",
+          "title": "United States, Census, 1910",
+          "date_range": "1910-1910",
+          "person_count": 93758702,
+          "record_count": 93758702,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "Statewide registration of births and deaths began in 1903 (Texas Department of Public Health), per the Texas Vital Records page (https://www.familysearch.org/en/wiki/Texas_Vital_Records). A 1906 death falls under statewide registration; the 1884 birth predates it, so Hill County's own birth records (County Clerk, from 1876 per https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy) and the delayed-birth card index are the places to look.",
+        "Hill County Courthouse: County Clerk holds birth and marriage records from 1876, probate records from 1879, and land records from 1853 (https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy). Probate minutes 1853-1934 with index are listed there too.",
+        "Hillsboro death volume 1903-1956 (image group 007611640_005_M99P-JM2, 39% name-searchable) and 1903-1917 (image group 007611640_004_M99P-JMK, 92% name-searchable) are reachable through fulltext search; these cover the 1906 death year.",
+        "Catalog card index to delayed births, 1869-1972 (catalog entry koha:642231; film 1462496 and 1462497) is a microfilm copy of originals in Hill County Courthouse, Hillsboro. Check it for an 1884 Hillsboro birth registered late.",
+        "Search adjoining counties across the border lines in the Hill County wiki page: Bosque, Ellis, Johnson, Limestone, McLennan and Navarro. The neighbour list is from that page; the survey did not check each county's records.",
+        "Hill County 1860 census image groups (004297439_004_M9CJ-V27; 004297452_017_M9CJ-YZQ) are not name-searchable; the 1870 census (004267882_003_M9CV-NZ2) and 1900 census (004118499_001_M9GW-KMT, 004118498_003_M9LK-6S6) are high-percent indexed on the survey's count but not fulltext-searchable.",
+        "Church records: Antioch Cumberland Presbyterian Church (Hillsboro), 1884-1945, session records on film 2030494 (catalog koha:772995); originals at the Cumberland Presbyterian Church Archives in Memphis, Tennessee. Blum Baptist Church minutes 1886-1902 (catalog koha:358972). These are denominational series, not parish registers; this survey did not confirm whether either church recorded baptisms or burials for the family."
+      ],
+      "registration_start": [
+        {
+          "event": "death",
+          "level": "state",
+          "year": 1903,
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Vital_Records"
+        },
+        {
+          "event": "birth",
+          "level": "county",
+          "year": 1876,
+          "source_url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "1860 Hill County image groups are browse-only (0% name-searchable, not fulltext); 1870 and 1900 federal census images are listed for Hill, Texas. The 1880 census appears in the catalog as online. Name searching is limited.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1390096",
+            "1420441",
+            "1473181",
+            "1438024",
+            "1417683",
+            "1610551",
+            "1325221",
+            "1727033"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "county",
+          "held_at": "Hill County Courthouse, Hillsboro (County Clerk)",
+          "summary": "County Clerk birth and marriage records from 1876; delayed-birth card index 1869-1972 on film. Statewide death registration from 1903: Texas Deaths and Burials 1903-1973 and Texas Death Index 1903-2000 (indexes, free). Hillsboro death volume 1903-1956 is partly name-searchable.",
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1983324",
+            "1949337",
+            "1949342",
+            "1681052",
+            "1803956",
+            "2691683",
+            "1803987",
+            "1803985",
+            "1375599",
+            "1930157",
+            "2038378",
+            "3023822",
+            "2761118",
+            "3029257",
+            "3518927",
+            "3502088",
+            "3502089",
+            "3502087",
+            "3460988",
+            "2031191",
+            "3748251",
+            "1202535"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Hill County Courthouse, Hillsboro (probate clerk)",
+          "summary": "Probate records from 1879 with probate minutes 1853-1934 (indexed) per the county page; Texas Probate Records 1800-1990 are images only on FamilySearch. Look for wills (testate) or administrations (intestate) in the minutes.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2804902",
+            "3661039",
+            "2016287",
+            "3158845"
+          ]
+        },
+        {
+          "type": "land",
+          "level": "county",
+          "held_at": "Hill County Courthouse, Hillsboro (County Clerk)",
+          "summary": "Land records from 1853 at the County Clerk; deed volumes for Hillsboro 1881-1884 are fulltext-searchable but 0% name-indexed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2804974",
+            "4129993",
+            "3502091"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": null,
+          "summary": "Antioch Cumberland Presbyterian Church (Hillsboro) 1884-1945 session records on film; Blum Baptist Church minutes 1886-1902. Denominational series; parish registers not confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1681015",
+            "2534480",
+            "2534484",
+            "2790180"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "Texas, Civil War Service Records of Confederate Soldiers, 1861-1865 is listed on FamilySearch for Texas; the survey did not confirm Hill County-specific military rolls.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1932381",
+            "1932425",
+            "3736261",
+            "3734716",
+            "2202707",
+            "2729394"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "One Hill County newspaper volume is listed (browse-only). The survey did not confirm the title or its years.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm Hill County cemetery records; the Hill County wiki page lists a Cemeteries section that was not read.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1681049",
+            "1828544",
+            "3656813"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "Texas, County Tax Rolls, 1837-1910 is listed for Texas; the survey did not confirm Hill County-specific tax rolls.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1827575"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "Hillsboro naturalization volume 1896-1913 is fulltext-searchable, 0% name-indexed. The survey did not confirm other immigration records for Hill County.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1389983",
+            "2141045",
+            "3348478",
+            "3160706"
+          ]
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": "Hill County (District Court records, Hillsboro)",
+          "summary": "Civil court cases 1872-1949 on film (index to civil cases 1872-1949; boxes 52-66 1872-1904), originals at the Hill County courthouse. Fulltext search and browse.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1425534"
+          ]
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Biographies, genealogies and local histories are listed for Hill (5 browse-only biography volumes; genealogies 8 volumes). The Hill County wiki Cemeteries, Bible Records and Local Histories sections were not read.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Hill County Courthouse, Hillsboro, Texas (County Clerk, District Clerk, probate clerk)",
+          "holds": "County birth and marriage records from 1876, probate from 1879, land from 1853, divorce records (District Clerk)",
+          "access": null,
+          "url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy"
+        },
+        {
+          "name": "Texas Department of State Health Services, Bureau of Vital Statistics",
+          "holds": "State death certificates from 1903",
+          "access": null,
+          "url": "http://www.dshs.state.tx.us/vs/default.shtm"
+        },
+        {
+          "name": "Cumberland Presbyterian Church Archives, Memphis, Tennessee",
+          "holds": "Original records of Antioch Cumberland Presbyterian Church (Hillsboro)",
+          "access": null,
+          "url": null
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Hill_County,_Texas_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1860,
+        "end_year": 1910,
+        "total_volumes": 99,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Genealogies",
+            "volumes": 8,
+            "browse_only": 5,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Biography",
+            "volumes": 6,
+            "browse_only": 5,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Vital",
+            "volumes": 22,
+            "browse_only": 0,
+            "fulltext_only": 8
+          },
+          {
+            "group": "Birth",
+            "volumes": 9,
+            "browse_only": 0,
+            "fulltext_only": 8
+          },
+          {
+            "group": "Death",
+            "volumes": 4,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Marriage",
+            "volumes": 9,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious",
+            "volumes": 1,
+            "browse_only": 1,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Migration",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Naturalization",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Census",
+            "volumes": 6,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Legal",
+            "volumes": 53,
+            "browse_only": 0,
+            "fulltext_only": 51
+          },
+          {
+            "group": "Court",
+            "volumes": 12,
+            "browse_only": 0,
+            "fulltext_only": 11
+          },
+          {
+            "group": "Land",
+            "volumes": 41,
+            "browse_only": 0,
+            "fulltext_only": 40
+          },
+          {
+            "group": "Government",
+            "volumes": 6,
+            "browse_only": 0,
+            "fulltext_only": 5
+          },
+          {
+            "group": "Tax",
+            "volumes": 6,
+            "browse_only": 0,
+            "fulltext_only": 5
+          },
+          {
+            "group": "Reference",
+            "volumes": 6,
+            "browse_only": 5,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Miscellaneous",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Newspapers",
+            "volumes": 1,
+            "browse_only": 1,
+            "fulltext_only": 0
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:2494888",
+          "title": "1880 Hill Co., Texas : census",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:1840223",
+          "title": "Abbott, Texas 1881-1981 : a history",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:642231",
+          "title": "Card index to delayed births, 1869-1972",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 5
+        },
+        {
+          "id": "koha:358972",
+          "title": "Church minutes, 1886-1902",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:772995",
+          "title": "Church records, 1884-1945",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:600588",
+          "title": "Civil court cases, 1872-1949",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 21
+        },
+        {
+          "id": "koha:4519",
+          "title": "Civil minutes, 1867-1932",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 13
+        },
+        {
+          "id": "koha:607275",
+          "title": "Death records, 1903-1956",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Granite Mountain Record Vault",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:218575",
+          "title": "Deed of trust mortgages, 1877-1887",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:218537",
+          "title": "Deeds, 1853-1901",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 47
+        },
+        {
+          "id": "koha:600612",
+          "title": "Divorce records, 1911-1947",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:71607",
+          "title": "The early settlers life in Texas and the organization of Hill County/ A. Y. Kirkpatrick",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:3032063",
+          "title": "El Guiador",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:307780",
+          "title": "Evening mirror : (Hillsboro, Texas)",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4580295",
+          "title": "Frazierville community, Hill County, Texas : application for Texas historical marker/ researched and compiled by Homer W. Porter.",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1345507",
+          "title": "The heritage of Hill County, Texas/ Hill County Heritage Book Committee",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:474043",
+          "title": "Hill County (Texas) trilogy/ by Harold B. Simpson",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:541871",
+          "title": "Hill County crossroads : quarterly of the Hill County Genealogical Society",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2513498",
+          "title": "Hill County, Texas in the Civil War/ compiled by Carolyn Reeves Ericson",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1709272",
+          "title": "Hill County, Texas marriages/ transcribed by Lindsey Austin ... [et al.]",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:607283",
+          "title": "Hill County, Texas, births, 1860-1986 and indexes, 1903-1960",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2158895",
+          "title": "Hill County, Texas, births, 1903-1934 and indexes, 1903-1956",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Granite Mountain Record Vault",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:488129",
+          "title": "Hill County, Texas, marriage records, 1873-1880/ compiled by Frances Terry Ingmire",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:5354",
+          "title": "Hill County, Texas, marriage records, 1873-1934; index, 1873-1941; general birth index, 1903-1956",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1910728",
+          "title": "Hillsboro, Texas city directories 1913",
+          "place": "Hill, Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-01",
+      "guide_markdown": "# Locality Guide: Hillsboro, Hill County, Texas (1860-1910)\n\n## Jurisdiction overview\n- **Formed:** 14 May 1853 from Navarro County (per the Hill County wiki page)\n- **County seat / administrative center:** Hillsboro\n- **Parent jurisdiction:** Texas, United States\n- **Population during period:** Not confirmed by this survey at county level; the survey returned only national census figures.\n- **Economy:** Not confirmed by this survey.\n- **Ethnic composition:** Not confirmed by this survey.\n- **Religious denominations:** Cumberland Presbyterian (Antioch, Hillsboro) and Baptist (Blum) church records are catalogued.\n- **Key historical events:** Not confirmed by this survey.\n- **Coverage of this survey:** 99 digitized volumes match the place and period (the survey's volume summary is complete); 4 are listed in detail, so the detail is partial.\n\n## Boundary changes\n- Hill County was organized 14 May 1853 from Navarro County (Hill County wiki page).\n- The survey did not check later boundary changes; no tool result reported one.\n\n## Research tips\n- **Search order:** First the free, indexed statewide death sources for 1906 (Texas Deaths and Burials 1903-1973, collection 1681049; Texas Death Index 1903-2000, collection 1949337), then the Hillsboro death volume 1903-1917 by fulltext search (image group 007611640_004_M99P-JMK, 92% name-searchable). Second, the county birth records and delayed-birth card index (catalog koha:642231) for the 1884 birth. Third, probate minutes and deed records at the Hill County Courthouse, browse-only or fulltext-only.\n- Texas Vital Records (https://www.familysearch.org/en/wiki/Texas_Vital_Records) states statewide birth and death registration began in 1903, so the 1884 birth has no state certificate.\n- Church records: the Hill County wiki lists church records but this survey did not read that section; the Antioch Cumberland Presbyterian records (film 2030494) are session records, not confirmed as baptism or burial registers.\n- Naming: the United States Naming Customs page (https://www.familysearch.org/en/wiki/United_States_Naming_Customs) gives only online resource links; no Texas naming pattern was confirmed.\n- Search adjoining counties (Bosque, Ellis, Johnson, Limestone, McLennan, Navarro) per the Hill County wiki page's neighbour list."
+    },
+    {
+      "id": "loc_002",
+      "place": "Eddy, New Mexico, United States",
+      "for_place": "Carlsbad, Eddy County, New Mexico",
+      "time_period": "1930-1938",
+      "jurisdictions": [
+        {
+          "name": "Eddy, New Mexico, United States",
+          "date_range": "+1891/"
+        },
+        {
+          "name": "Lincoln, New Mexico, United States",
+          "date_range": "before 1889 (parent county of Eddy)"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1546466",
+          "title": "New Mexico, Deaths, 1889-1945",
+          "date_range": "1889-1945",
+          "person_count": 514548,
+          "record_count": 167925,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1966081",
+          "title": "New Mexico, County Death Records, 1907-1952",
+          "date_range": "1907-1952",
+          "person_count": 16088,
+          "record_count": 7655,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680843",
+          "title": "New Mexico, Deaths and Burials, 1788-1798; 1838-1955",
+          "date_range": "1788-1955",
+          "person_count": 21536,
+          "record_count": 9534,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3465358",
+          "title": "New Mexico, Alien Arrivals, 1917-1954",
+          "date_range": "1917-1954",
+          "person_count": 17243,
+          "record_count": 17240,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680839",
+          "title": "New Mexico, Births and Christenings, 1726-1918",
+          "date_range": "1726-1918",
+          "person_count": 794004,
+          "record_count": 264938,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2341907",
+          "title": "New Mexico, Catholic Church Records, 1701-1956",
+          "date_range": "1701-1956",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1932418",
+          "title": "New Mexico, Civil War Service Records of Union Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 118866,
+          "record_count": 118866,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2110325",
+          "title": "New Mexico, County Marriages, 1885-1954",
+          "date_range": "1885-1954",
+          "person_count": 162523,
+          "record_count": 31585,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680844",
+          "title": "New Mexico, Marriages, 1751-1918",
+          "date_range": "1751-1918",
+          "person_count": 251443,
+          "record_count": 66434,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4233366",
+          "title": "New Mexico, Military Discharge Records, ca.1918 - ca.1989",
+          "date_range": "1891-1959",
+          "person_count": 801,
+          "record_count": 801,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2187007",
+          "title": "New Mexico, Naturalization Records, 1882-1983",
+          "date_range": "1882-1983",
+          "person_count": 27046,
+          "record_count": 1810,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2110742",
+          "title": "New Mexico, Territorial Census, 1885",
+          "date_range": "1885-1885",
+          "person_count": 59040,
+          "record_count": 59040,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2548056",
+          "title": "New Mexico, World War II Draft Registration Cards, 1940-1945",
+          "date_range": "1940-1945",
+          "person_count": 279966,
+          "record_count": 140702,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2074276",
+          "title": "United States, Bureau of Land Management Tract Books, 1800-c. 1955",
+          "date_range": "1799-1956",
+          "person_count": 7493426,
+          "record_count": 7213160,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1877095",
+          "title": "United States, Census of Union Veterans and Widows of the Civil War, 1890",
+          "date_range": "1890-1890",
+          "person_count": 1012702,
+          "record_count": 864707,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1417695",
+          "title": "United States, Freedman's Bank Records, 1865-1874",
+          "date_range": "1865-1874",
+          "person_count": 1082119,
+          "record_count": 480597,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1858291",
+          "title": "United States, Index to Naturalizations of World War I Soldiers, 1918",
+          "date_range": "1918-1918",
+          "person_count": 18324,
+          "record_count": 18324,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2075263",
+          "title": "United States, Internal Revenue Assessment Lists, 1862-1874",
+          "date_range": "1862-1874",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2185145",
+          "title": "United States, Passport Applications, 1795-1925",
+          "date_range": "1795-1925",
+          "person_count": 1960908,
+          "record_count": 1326771,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000290",
+          "title": "United States, Residence Database, 1970-2024",
+          "date_range": "1970-2024",
+          "person_count": 413857768,
+          "record_count": 413857768,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2546162",
+          "title": "United States, Rosters of Revolutionary War Soldiers and Sailors, 1775-1966",
+          "date_range": "1775-1966",
+          "person_count": 1324459,
+          "record_count": 1252372,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000016",
+          "title": "United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007",
+          "date_range": "1936-2007",
+          "person_count": 151308217,
+          "record_count": 63700462,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1854302",
+          "title": "United States, Western States Marriage Index",
+          "date_range": "1846-2008",
+          "person_count": 1828958,
+          "record_count": 914500,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1810731",
+          "title": "United States, Census, 1930",
+          "date_range": "1930-1930",
+          "person_count": 125179955,
+          "record_count": 125179955,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "Eddy County was created 25 February 1889 from Lincoln County (FamilySearch Wiki, Eddy County, New Mexico Genealogy); the county seat is Carlsbad.",
+        "Statewide registration: the Eddy County wiki page gives 1907 for county-kept death records and says statewide registration for births and deaths started in 1907 with general compliance by 1930; the New Mexico Vital Records page gives statewide vital statistics beginning 1920, generally complied with by 1930. Both are reported; the sources disagree on the start year.",
+        "The New Mexico Vital Records and Health Statistics Office holds birth and death certificates, with records since 1920 and delayed records since 1880 (Eddy County Genealogy wiki page). Certificates are ordered by mail or in person in Santa Fe; written family authorization is required for a copy.",
+        "The New Mexico Death Index 1899-1949 at USGenWeb Archives is an index only; the FamilySearch New Mexico Deaths 1889-1945 collection is an index with Ancestry as a paid alternative.",
+        "Search the March 1938 death in the state death collections and the Eddy County death volumes together; the Eddy County page places County Death Records 1907-1952 at the county level, and this survey did not confirm which of them covers Carlsbad for March 1938.",
+        "Carlsbad cemetery records (catalog koha:157218, typescript, also on microfilm 874003) and the Carlsbad Cemetery Association records (koha:1209260, 1906-1910, outside the period) are the local burial sources the Catalog returned; a 1930s Carlsbad burial series was not confirmed by this survey.",
+        "Carlsbad church records 1915-1956 (image group 008139123, 310 images) are browse-only, not full-text searchable, and must be read image by image; parish affiliation is not confirmed by this survey.",
+        "The Eddy County Clerk holds probate, marriage and land records from 1891 (Eddy County wiki page); the District Court Clerk holds court and divorce records."
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm a 1930-1938 census for Eddy County.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2110742",
+            "1877095",
+            "1810731"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "New Mexico Vital Records and Health Statistics Office, Santa Fe",
+          "summary": "Death records are indexed in New Mexico, Deaths, 1889-1945 (collection 1546466, index) and New Mexico, County Death Records, 1907-1952 (collection 1966081, index and images). Digitized death-certificate volumes for Eddy County: image group 004229717 covers 1932 (2,496 images, 99 percent name-searchable); image group 004229757 covers 1938 with Catron County (2,587 images, 97 percent name-searchable). Image groups 004533694 (1932) and 004533702 (1938, with Catron) are full-text searchable only. Statewide registration began 1920 per the Vital Records page; county death records from 1907 per the Eddy County page.",
+          "source_url": "https://www.familysearch.org/en/wiki/New_Mexico_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1546466",
+            "1966081",
+            "2110325",
+            "1680844",
+            "1202535",
+            "1854302"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Eddy County Clerk, Carlsbad",
+          "summary": "Probate records held at the Eddy County Clerk from 1891 (wills and estate files; whether testate or intestate is not confirmed by this survey). Probate can name a deceased's heirs.",
+          "source_url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "land",
+          "level": "county",
+          "held_at": "Eddy County Clerk, Carlsbad",
+          "summary": "Land and property records from 1891 at the County Clerk, per the Eddy County wiki page.",
+          "source_url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2074276"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": "Carlsbad churches; parish affiliation not confirmed",
+          "summary": "Carlsbad church records 1915-1956 (image group 008139123, 310 images, browse-only, not full-text searchable) and a 1944 parish record and 1896 baptisms (image group 008124849, browse-only). Denominations not named by the tools; the parish register's affiliation for Carlsbad is not confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/New_Mexico_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1680839",
+            "2341907"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "New Mexico, Military Discharge Records, ca.1918-ca.1989 (collection 4233366, 801 persons) is listed for the state; not confirmed as relevant to a 1938 death.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1932418",
+            "4233366",
+            "2548056",
+            "2546162"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "The Eddy County wiki page lists newspapers as a record section, but this survey did not retrieve Carlsbad newspaper content; the New Mexico Digitized Newspapers (Chronicling America) link is a free statewide source for obituaries.",
+          "source_url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": "Carlsbad Cemetery Association; FamilySearch Library microfilm",
+          "summary": "Carlsbad cemetery records typescript (catalog koha:157218, film 874003, date span not stated in the catalog) and Carlsbad Cemetery Association records 1906-1910 (koha:1209260, film 2203940). Findagrave and BillionGraves list tombstone transcriptions for the county. (held at: local)",
+          "source_url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1680843"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm tax lists for Eddy County in 1930-1938.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2075263"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "New Mexico, Alien Arrivals, 1917-1954 (collection 3465358) and New Mexico, Naturalization Records, 1882-1983 (collection 2187007) are listed for the state; not confirmed for this county.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2187007",
+            "1858291",
+            "2185145"
+          ]
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": "Eddy County District Court Clerk, Carlsbad",
+          "summary": "Court and divorce records at the District Court Clerk; the Eddy County wiki page gives no start date for court records.",
+          "source_url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": "FamilySearch Library",
+          "summary": "Carlsbad city directory (Hudspeth Directory Co, catalog koha:78848) is online and can place a person in the city between censuses.",
+          "source_url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "New Mexico Vital Records and Health Statistics Office (Bureau of Vital Records), Santa Fe",
+          "holds": "birth and death certificates, records since 1920 and delayed records since 1880",
+          "access": "mail or in person; written authorization from family required for a copy",
+          "url": "https://www.familysearch.org/en/wiki/New_Mexico_Vital_Records"
+        },
+        {
+          "name": "Eddy County Clerk, Carlsbad",
+          "holds": "marriage, probate and land records from 1891; newspapers from 1891",
+          "access": null,
+          "url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy"
+        },
+        {
+          "name": "Eddy County District Court Clerk, Carlsbad",
+          "holds": "divorce and court records",
+          "access": null,
+          "url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy"
+        },
+        {
+          "name": "New Mexico State Archives, Santa Fe",
+          "holds": "original microfilm of Carlsbad Cemetery Association records, 1906-1910 (per catalog koha:1209260)",
+          "access": null,
+          "url": null
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Eddy_County,_New_Mexico_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/New_Mexico_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/New_Mexico_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/New_Mexico_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1930,
+        "end_year": 1938,
+        "total_volumes": 10,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Genealogies",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Vital",
+            "volumes": 6,
+            "browse_only": 0,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Death",
+            "volumes": 6,
+            "browse_only": 0,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Marriage",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Religious",
+            "volumes": 4,
+            "browse_only": 2,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Baptism",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Confirmation",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 2
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:75532",
+          "title": "Artesia : heart of the Pecos/ by Lela and Rufus Waltrip",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:2479757",
+          "title": "The bulldog",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:78848",
+          "title": "Carlsbad (Eddy County, N.M.) city directory : including Happy Valley, also a buyers' guide and a complete classified business directory",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:2244810",
+          "title": "Carlsbad Army Air field : class ..., Carlsbad, New Mexico",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:1209260",
+          "title": "Carlsbad Cemetery Association (Eddy County, New Mexico), 1906-1910",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:157218",
+          "title": "Carlsbad cemetery records, Carlsbad, Eddy County, New Mexico",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:2773098",
+          "title": "The Carlsbad, New Mexico story/ by F. Stanley",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:704837",
+          "title": "Carlsbad, New Mexico, city directory : including: Happy Valley",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:357625",
+          "title": "Church records, 1896-1956",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:353403",
+          "title": "Church records, 1914-1956",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:358855",
+          "title": "Church records, 1915-1956",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:353499",
+          "title": "Church records, 1946-1956",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1209258",
+          "title": "Coroner's records (Eddy County, New Mexico), 1873-1913",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4542203",
+          "title": "Crossroads",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:1209252",
+          "title": "Discharge certificate of Rufus F. Parks, 1919",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4118583",
+          "title": "Eddy County pictorial/ dedicated to the men and women of Eddy county, New Mexico, who have served in five wars of America.",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:469096",
+          "title": "Eddy County, New Mexico, to 1981",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1006412",
+          "title": "Every name index, Eddy County, New Mexico, 1910 territorial census/ Howard W. Henry, editor and project coordinator ; Eldon W. Pierce, technical advisor",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:818778",
+          "title": "A genealogical index of early Eddy County, New Mexico deeds : 1884 to 1905/ compiled by Morton L. Ervin ; Doris Ann Ervin ; Barbara Duckworth",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:78734",
+          "title": "Hudspeth's Artesia (Eddy County, N. M.) city directory : also a buyers' guide and a complete classified business directory",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:156269",
+          "title": "Inventory of the county archives of New Mexico, no. 08, Eddy County (Carlsbad)/ prepared by the Historical Records Survey, Division of Professional and Service Projects, Works Progress Administration",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1204474",
+          "title": "Marriage certificates (Eddy County, New Mexico)",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:537930",
+          "title": "Marriage indexes for Eddy County, New Mexico, bride and groom indexes, for the years 1889 to 1985",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1211246",
+          "title": "Naturalization records (Eddy County, New Mexico), 1897-1928",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:385360",
+          "title": "Obituaries of people born in the 1800s [from Iowa, Illinois, New Mexico, and other records]/ Ellen Risser Farrell, New Mexico [DAR] Genealogical Records Chairman",
+          "place": "Eddy, New Mexico, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-01",
+      "guide_markdown": "# Locality Guide: Carlsbad, Eddy County, New Mexico (1930-1938)\n\n## Jurisdiction overview\n- **Formed:** 25 February 1889 from Lincoln County (Eddy County, New Mexico Genealogy wiki page)\n- **County seat / administrative center:** Carlsbad\n- **Parent jurisdiction:** New Mexico, United States\n- **Population during period:** not stated in the survey for 1930-1938; the wiki historical table gives 15,842 for 1930 and 24,311 for 1940 for the county\n- **Economy:** not confirmed by this survey\n- **Ethnic composition:** not confirmed by this survey\n- **Religious denominations:** not named by the tools beyond the Carlsbad and Artesia church record series\n- **Key historical events:** not confirmed by this survey\n- **Coverage of this survey:** the volume list is complete at 10 volumes for this place and period; the Catalog returned 30 hits for Eddy, New Mexico, with 6 shown\n\n## Boundary changes\n- Eddy County was created 25 February 1889 from Lincoln County; before that the area was part of Lincoln County, so pre-1889 records are filed there.\n- Before 1848 the land was under New Spain and then Mexico; it became part of the United States under the Treaty of Guadalupe Hidalgo (1848).\n- Boundaries for 1930-1938 are not shown to have changed; the Newberry Library county chronologies list all changes by county.\n\n## Research tips\n- **Search order:** Start with New Mexico, Deaths, 1889-1945 (collection 1546466) and New Mexico, County Death Records, 1907-1952 (collection 1966081), both indexed and free on FamilySearch, for a March 1938 Carlsbad death. Then check the digitized Eddy County death-certificate volumes for 1938 (image group 004229757, 97 percent name-searchable). Then the browse-only Carlsbad church records (image group 008139123) and the Carlsbad cemetery typescript (catalog koha:157218). Image group 004533702 (1938) is full-text only.\n- The New Mexico Vital Records page says statewide vital statistics began in 1920 with general compliance by 1930. The Eddy County page gives county death records from 1907. Search both series.\n- Carlsbad is the county seat; the Eddy County Clerk holds probate from 1891 and the District Court Clerk holds court records, so probate for an intestate or testate estate may name heirs (Eddy County Genealogy wiki page).\n- Order a certified death certificate from the New Mexico Vital Records and Health Statistics Office if the index or images do not confirm the 1938 death; written family authorization is required.\n- Cross-border search: the Eddy County wiki page lists Chaves, Lea and Otero counties in New Mexico and Culberson, Loving and Reeves counties in Texas as neighbours; search these when the family lived near a county line.\n- Naming conventions: the United States Naming Customs page lists abbreviation and name-variation resources; this survey did not retrieve specific Eddy County naming patterns.\n- Find a Grave, BillionGraves and the NM Gravestone Project list cemetery transcriptions for the county (Eddy County wiki page); no Carlsbad cemetery index for 1938 was confirmed."
+    }
+  ],
+  "namesakes": [
+    {
+      "id": "ns_001",
+      "person_id": "KNXW-M3T",
+      "name": "Jimmie Neal (and James Neal, Jim Neal variants)",
+      "place": "United States, 1910 census, various states",
+      "time_period": "1910",
+      "record_ids": [],
+      "log_entry_ids": [
+        "log_025"
+      ],
+      "notes": "pool: the 1910 census hits for Jimmie or James Neal outside Cottle County (for example Georgia, Mississippi, Tennessee, Arkansas, North Carolina, Oklahoma, Ohio and Pennsylvania) were not told apart from the subject on this census alone. Grounds for leaving them out of the subject: birthplaces and birth years do not fit the subject (born 10 July 1884, Hillsboro, Hill County, Texas). None is in Cottle County. Cannot be ruled out individually because the census does not state parents, so they remain a pool, not a match.",
+      "created": "2026-12-01"
+    }
+  ]
+}

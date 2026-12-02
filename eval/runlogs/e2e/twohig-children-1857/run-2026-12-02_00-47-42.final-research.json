@@ -1,0 +1,4126 @@
+{
+  "project": {
+    "id": "rp_twohig_children_1857",
+    "objective": "Did Stephen Joseph Twohig have any children beyond the two already linked in the FamilySearch tree (Genevieve \"Jennie\" Ballard and Robert P. Twohig)?",
+    "subject_person_ids": [
+      "GQV2-NKK"
+    ],
+    "status": "active",
+    "created": "2026-07-07",
+    "updated": "2026-07-07"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Who were all the children of Stephen Joseph Twohig (born 8 February 1857, United States; died 18 January 1920, The Bronx, New York)?",
+      "rationale": "The objective asks whether the tree's two children of Stephen Joseph Twohig are the complete set. No sources are attached to him yet and the tree holds no record of any other child, so the complete child list is the open fact. The tree's child links are unverified until records are read, so this question also tests them.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "enumerative",
+      "audits_tree": true,
+      "priority": "high",
+      "date_window": "1880-1920",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-02"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-02",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "marriage",
+          "jurisdiction": "The Bronx, New York City, New York, United States (pre-1898 records may sit under New York County)",
+          "date_range": "1880-1919",
+          "repository": "FamilySearch",
+          "rationale": "The tree holds no spouse for Stephen Joseph Twohig, yet his death fact records him as Widowed (loc_001 jurisdictions: Bronx village in New York County 1874-1897, borough from 1898). The New York City Marriage Records collection (2143225, name-searchable) supplies the wife's name, which is needed to search the births and baptisms by mother. Search the groom Stephen Twohig and record every marriage, since a second marriage would split the children between two mothers.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "vital_record",
+          "jurisdiction": "New York City (Bronx and New York County), New York",
+          "date_range": "1880-1909",
+          "repository": "FamilySearch",
+          "rationale": "New York City Births, 1846-1909 (2240282, name-searchable) is parent-indexed. Search the father Stephen Twohig with no surname-only filter, first alone and then with the mother's name from the marriage item, to list every child born 1880-1909. Pre-1898 Bronx births may be filed under New York County (loc_001 quirk).",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "vital_record",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1910-1920",
+          "repository": "FamilySearch (images)",
+          "rationale": "The NYC birth index (2240282) stops at 1909, so births from 1910 to 1920 need the Bronx birth registers. Catalog entry 'Births reported in the city of New York, 1881-1965' (koha:209636) and the Bronx birth certificate series 1898-1909 are the locality's record sources. Browse the Bronx register images for entries naming Stephen Twohig as father, since no index is confirmed for this span.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "census",
+          "jurisdiction": "The Bronx, New York City, New York, United States (pre-1898 within New York County)",
+          "date_range": "1880-1880",
+          "repository": "FamilySearch",
+          "rationale": "The 1880 federal census (1417683, name-searchable) is the first census after Stephen's marriage window opens. Stephen would be about 23. Find his household and list any wife and children born by 1880.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "census",
+          "jurisdiction": "New York City, New York",
+          "date_range": "1890",
+          "repository": "FamilySearch",
+          "rationale": "The 1890 New York City Police Census (2381996, name-searchable) is the only surviving 1890 city count. It lists Stephen's household with any children born 1880-1890, including Robert P. Twohig (tree birth 1889, Bronx).",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "census",
+          "jurisdiction": "United States",
+          "date_range": "1890",
+          "repository": "FamilySearch",
+          "rationale": "The 1890 federal census survives only in fragments (the national row holds 6,285 persons), so the Bronx household cannot be recovered from it.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "no_coverage",
+          "skip_reason": "1890 federal census largely destroyed; only fragments survive in the collection (6,285 persons). Covered by the 1890 police census and the 1892 state census."
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "census",
+          "jurisdiction": "New York State (Bronx households)",
+          "date_range": "1892",
+          "repository": "FamilySearch",
+          "rationale": "New York State Census 1892 (1529100, name-searchable) falls between the 1890 and 1900 federal censuses. Use it to catch children born 1885-1892 who are missing from the 1890 police census.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "census",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1900",
+          "repository": "FamilySearch",
+          "rationale": "The 1900 federal census (1325221, name-searchable) records the full household with birth month and year of each child, giving the birth range to check against the birth items.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "census",
+          "jurisdiction": "New York State (Bronx households)",
+          "date_range": "1905",
+          "repository": "FamilySearch",
+          "rationale": "New York State Census 1905 (1463113, name-searchable) gives a second household view between the 1900 and 1910 federal censuses, for children who left or were born after 1900.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_010",
+          "sequence": 10,
+          "record_type": "census",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1910",
+          "repository": "FamilySearch",
+          "rationale": "The 1910 federal census (1727033, name-searchable) shows Stephen's Bronx residence (tree fact, 1910). It lists the children at home with their ages and birthplaces, and checks the children born 1900-1910.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_011",
+          "sequence": 11,
+          "record_type": "census",
+          "jurisdiction": "New York State (Bronx households)",
+          "date_range": "1915",
+          "repository": "FamilySearch",
+          "rationale": "New York State Census 1915 (1937454, name-searchable) gives a household view between 1910 and 1920 for children born 1910-1915.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_012",
+          "sequence": 12,
+          "record_type": "census",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1920",
+          "repository": "FamilySearch",
+          "rationale": "The 1920 federal census (1488411, name-searchable) was taken weeks before Stephen's death on 18 Jan 1920 (tree fact, Bronx). It is the last household in which he is alive and lists the children present, including any adult children still at home.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_013",
+          "sequence": 13,
+          "record_type": "vital_record",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1920",
+          "repository": "NYC Municipal Archives",
+          "rationale": "Stephen's own death certificate (Bronx death certificates 1898-1948 per the locality's vital records page; the State Death Index 1880-1956, 2803479, is name-searchable for the record). The informant and survivors often name the children or the widow, which the index alone does not show.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "The NYC Municipal Archives death certificate could not be built as an external link: the search-external-sites run found no pre-filled URL. The route moved to the FamilySearch State Death Index (2803479, name-searchable) for Stephen Joseph Twohig, died 18 Jan 1920, The Bronx, carried forward as a new search-records item. The certificate's informant and survivor details are still needed."
+        },
+        {
+          "id": "pli_014",
+          "sequence": 14,
+          "record_type": "newspaper",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1920",
+          "repository": "other",
+          "rationale": "A 1920 obituary normally lists surviving children by name. The locality survey confirmed no 1900-1920 newspaper obituary in its collections, so this needs an external newspaper search (Bronx and New York City papers, January 1920) via search-external-sites.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "Capture required and no user was present to make one. Search deferred; the Chronicling America URL is logged as log_043 for the researcher to run later."
+        },
+        {
+          "id": "pli_015",
+          "sequence": 15,
+          "record_type": "probate",
+          "jurisdiction": "Bronx County (Surrogate's Court), New York",
+          "date_range": "1920-1971",
+          "repository": "county_courthouse",
+          "rationale": "A probate petition or letters of administration names the next of kin, which usually includes all children. The New York Probate Records 1629-1971 collection (1920234) is browse-only and holds few persons, so this is an image browse of the Bronx Surrogate's file for Stephen Joseph Twohig. Range sized to the collection. Testate or intestate status is unconfirmed, and the locality's 1918 administrator letters do not cover a 1920 death.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "out_of_scope",
+          "skip_reason": "Sized to a browse-only collection (New York Probate Records 1629-1971, 1920234) that holds few persons, so no name search applies. The image browse of the Bronx Surrogate's file belongs to search-images, not a search skill. Reopen only if a probate record is found by another route."
+        },
+        {
+          "id": "pli_016",
+          "sequence": 16,
+          "record_type": "cemetery",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1920",
+          "repository": "FamilySearch",
+          "rationale": "The tree holds a burial fact dated 21 Jan 1920 with no place. Cemetery Abstracts 1800-1965 (2552111, name-searchable) and Deaths and Burials 1795-1952 (1680846) may name the cemetery, which the locality lists as Saint Raymond's New Cemetery in the Bronx. Family lot records can list children as lot holders or interments.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_017",
+          "sequence": 17,
+          "record_type": "vital_record",
+          "jurisdiction": "New York State (outside New York City)",
+          "date_range": "1881-1920",
+          "repository": "FamilySearch",
+          "rationale": "The locality says the family may have moved across the Westchester line, and Stephen's 1870 residence was West Farms, Westchester (tree fact). New York Birth Indexes outside New York City, 1881-1942 (4460198, name-searchable) finds children born in Westchester or elsewhere in the state while the family lived there.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_018",
+          "sequence": 18,
+          "record_type": "church",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1880-1920",
+          "repository": "FamilySearch",
+          "rationale": "The family's parish is not confirmed (locality). New York Church and Civil Births and Baptisms 1704-1962 (2443988, name-searchable) is parent-indexed and can name the father Stephen and the mother. It covers baptisms of children whose civil birth entry is missing or unindexed, and it is the route for children born before the 1909 index ends.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_019",
+          "sequence": 19,
+          "record_type": "census",
+          "jurisdiction": "West Farms, Westchester County, New York",
+          "date_range": "1860",
+          "repository": "FamilySearch",
+          "rationale": "The 1860 federal census shows Stephen as a child of about three in his parents' household. It does not name his children, so it cannot settle the enumeration.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "out_of_scope",
+          "skip_reason": "Documents Stephen as a child in his parents' household (age about 3). It does not name his children."
+        },
+        {
+          "id": "pli_020",
+          "sequence": 20,
+          "record_type": "census",
+          "jurisdiction": "West Farms, Westchester County, New York",
+          "date_range": "1870",
+          "repository": "FamilySearch",
+          "rationale": "The 1870 census is the tree's residence fact for Stephen and his parents (West Farms, Westchester). Stephen was about 13, so the census lists no children of his.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "out_of_scope",
+          "skip_reason": "Stephen was a child in his parents' household in 1870. It names no children of his."
+        },
+        {
+          "id": "pli_021",
+          "sequence": 21,
+          "record_type": "vital_record",
+          "jurisdiction": "The Bronx, New York City, New York, United States",
+          "date_range": "1920",
+          "repository": "FamilySearch",
+          "rationale": "Replaces the skipped death-certificate item pli_013. Run the New York State Death Index, 1880-1956 (2803479, name-searchable) for Stephen Joseph Twohig, died 18 Jan 1920 in The Bronx. The index entry may name the informant or survivors, so read the informant and survivor details to check for children. The question is not answered by this item; the children are not yet established.",
+          "fallback_for": null,
+          "status": "in_progress"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T00:36:44.327Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "007458800_003_M99K-K6Z",
+        "standardPlace": "The Bronx, New York City, New York, United States",
+        "recordType": "Birth registers (coverage 1898-1923)",
+        "imagesExamined": "none readable"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 704,
+      "notes": "Listed the Bronx volume 007458800_003_M99K-K6Z (704 images, ids 007458800_01048-007458800_01751, coverage 1898-1923). volume_bisect toward 1910 was refused: FamilySearch returned 403 Forbidden for the image fetch (restricted for this account or location). No page was read, so no Stephen Twohig entry was seen or ruled out."
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T00:36:44.327Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "007458800_002_M99K-NC1",
+        "standardPlace": "The Bronx, New York City, New York, United States",
+        "recordType": "Birth registers (coverage 1902-1916)",
+        "imagesExamined": "none readable"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 253,
+      "notes": "Listed the Bronx volume 007458800_002_M99K-NC1 (253 images, ids 007458800_00795-007458800_01047, coverage 1902-1916). volume_bisect toward 1910 was refused: FamilySearch returned 403 Forbidden for the image fetch (restricted for this account or location). No page was read. Record-type label for this coverage (recordTypeConceptId 123564) is not confirmed as births. Both Bronx groups are restricted from this account or location; a retry later or access at a FamilySearch Center or affiliate library may be needed."
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T00:36:46.330Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "2240282",
+        "recordCountry": "United States",
+        "fatherGivenName": "Stephen",
+        "fatherSurname": "Twohig",
+        "birthYearFrom": 1880,
+        "birthYearTo": 1909
+      },
+      "outcome": "positive",
+      "results_examined": 4,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 4,
+      "notes": "NYC Births 1846-1909, father-anchored. 4 hits, all Manhattan births naming father Stephen Twohig: Robert 1 Mar 1889 (C04522-5), Edward 27 Mar 1891 (C04495-8), Jane 26 Aug 1884 (C04488-9), Mary 11 Jun 1886 (C04491-0). Ranker: no candidate scored above 0.01 against subject GQV2-NKK (tree has no linked evidence to these children), so identity of the father as the subject is NOT yet confirmed. Relative check: father name present on all four. Birth years 1884-1891 fall in window. Mother name not yet tested (next step per plan rationale).",
+      "staged_ref": "results/.staging/d309ccb2-a9a3-47cd-9fc1-2260da4d781c.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T00:36:46.335Z",
+      "tool": "record_search",
+      "query": {
+        "recordCountry": "United States",
+        "fatherGivenName": "Stephen",
+        "fatherSurname": "Twohig",
+        "birthYearFrom": 1880,
+        "birthYearTo": 1909
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "results_available": 148,
+      "notes": "Children-enumeration place-free check (no collection or place filter), per childrenSearch instruction. 148 total, top 50 read. Pool is mostly other Twohig/Twigg families in other collections (1900 and 1905 censuses, 1920 census, WV/Ohio/Wisconsin births). Relevant rows: 1900 US census (1325221) Bronx household with father Steven Twohig and children Robert (b. Mar 1889), Janette (b. Aug 1884), Florence (b. Jun 1886); 1905 NY state census (1463113) father Stephen W Twohig with Robert, Florence, Jennie L (b. 1884). These are consistent with the NYC birth hits but father is indexed with a middle initial W in 1905 and the subject bears middle name Joseph; not confirmed as the subject. Ranker: no candidate scored above 0.01. Wisconsin, West Virginia and Ohio Twohig rows name fathers James S, Dennis S, Francis S, D. S. \u2014 not the subject's line, not children of Stephen Twohig in these rows. Subject's mother (Mary O'Connell) not named on any row read.",
+      "staged_ref": "results/.staging/392df415-0b40-4705-bacd-43853b11c266.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T00:36:47.163Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "recordType": "marriage",
+        "marriageYearFrom": 1880,
+        "marriageYearTo": 1919,
+        "marriagePlace": "The Bronx, New York City, New York, United States"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 1,
+      "notes": "Groom search, Bronx marriages 1880-1919 (place expanded to New York County). One row, a Twig recorded as mother of groom: not the subject (matchScore 0). Subject not found under this place.",
+      "staged_ref": "results/.staging/81edc1a3-da86-44c1-85f6-93108d6ab9ba.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T00:36:47.168Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "recordType": "marriage",
+        "marriageYearFrom": 1875,
+        "marriageYearTo": 1919
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 194,
+      "notes": "Dropped place per jurisdictionHints. 194 matches, first 50 triaged. No row is Stephen Twohig in a New York record; top row Stephen Twohig (Ireland civil registration 1914, Clonakilty) scores 0.06, different country and date window, not linked to subject. Ranker: no candidate above 0.01 for the subject; real negative for this pool. Remaining 144 rows not read.",
+      "staged_ref": "results/.staging/4ae5cc25-b3d9-496d-a223-d94235b95b09.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T00:36:47.178Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "collectionId": "2143225",
+        "recordType": "marriage"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 178,
+      "notes": "Pinned to New York City Marriage Records 1829-1938 with surname only. 178 matches, first 50 triaged. No Stephen in the first 50; the given name Stephen appears nowhere in them. Subject not found in the collection pool as read. Remaining 128 rows not read; a paged read would be needed before calling this a full negative.",
+      "staged_ref": "results/.staging/1089ac42-339c-40bf-9ec9-ed3499f7db57.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T00:37:09.886Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen Joseph",
+        "recordType": "census",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880,
+        "residencePlace": "The Bronx, New York City, New York, United States"
+      },
+      "outcome": "negative",
+      "results_examined": 8,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "results_available": 8,
+      "notes": "Broad first pass, subject-anchored. 8 hits, none named Twohig (Tawssig, Twig, Twigg, Twiggs, Tawssig). Top-ranked pool scored 0 or 0.01 against subject; real negative for this query. Hits are mostly city directories, not census.",
+      "staged_ref": "results/.staging/53602160-0363-4be5-b506-fecc852b2bcf.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T00:37:09.899Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Stephen Joseph",
+        "recordCountry": "United States",
+        "collectionId": "1417683",
+        "birthYearFrom": 1852,
+        "birthYearTo": 1862,
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "results_available": 12103,
+      "notes": "Census nil escalation step 1: surname cleared, anchored on recordCountry and collection 1417683. 12103 hits across both Bronx place names; only the top 50 were ranked and read. No Twohig in them; no candidate scored above the 0.01 floor; the rows are other Stephens and Josephs with surnames not on the subject. Pool NOT exhausted; this is a partial read, not a nil for the whole pool.",
+      "staged_ref": "results/.staging/45d422d2-8c65-44ea-b369-df60f38121f2.json"
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T00:37:09.917Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "T?ohig",
+        "givenName": "Stephen",
+        "collectionId": "1417683",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Census nil escalation step 2: wildcard surname T?ohig, collection-pinned. Zero hits. The pinned zero does not rule out the record; see the unpinned retry logged next."
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T00:37:09.917Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "T?ohig",
+        "givenName": "Stephen",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880
+      },
+      "outcome": "partial",
+      "results_examined": 24,
+      "external_site": null,
+      "results_ref": "results/log_011.json",
+      "results_available": 24,
+      "notes": "Unpinned retry of the wildcard search. 24 hits, none from the 1880 census (collection 1417683). Hits are other collections: NYC Municipal Deaths (2240477), NYC Births 1846-1909 (2240282), Find a Grave, NUMIDENT. Subject's own death record (Stephen J. Twohig, b. 8 Feb 1857, d. 18 Jan 1920, The Bronx) is attached to the subject, so it is not new. Other rows naming a Stephen Twohig as FATHER on NYC birth entries (Jane, Robert, Mary, Edward Twohig) are candidates needing review: no birth date or parent check made, so not adopted for the subject. Collection mismatch for the census question.",
+      "staged_ref": "results/.staging/ee803ebc-7964-4a8a-a579-e4054e9e75c2.json"
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T00:37:09.931Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Tuohy",
+        "givenName": "Stephen",
+        "collectionId": "1417683",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Census nil escalation step 3: spelling variant Tuohy, collection-pinned. Zero hits. Unpinned retry logged next."
+    },
+    {
+      "id": "log_013",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T00:37:09.931Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Tuohy",
+        "givenName": "Stephen",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_013.json",
+      "results_available": 193,
+      "notes": "Unpinned retry of Tuohy spelling variant. 193 hits; top 50 read. Hits are Stephen Tuohy / Towey / Tuohey in naturalization, military, NUMIDENT, passenger lists. No 1880 Bronx census record for a Stephen Tuohy or Stephen Twohig; no candidate above the 0.01 floor against the subject.",
+      "staged_ref": "results/.staging/421510b7-296c-4a20-be96-1dfa347aa468.json"
+    },
+    {
+      "id": "log_014",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T00:38:09.229Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "2240282",
+        "recordCountry": "United States",
+        "fatherGivenName": "Stephen",
+        "fatherSurname": "Twohig",
+        "birthYearFrom": 1880,
+        "birthYearTo": 1909,
+        "subjectId": "GQV2-NKK"
+      },
+      "outcome": "positive",
+      "results_examined": 4,
+      "external_site": null,
+      "results_ref": "results/log_014.json",
+      "results_available": 4,
+      "notes": "Re-run of log_003 search to retain record IDs. Four hits, all Manhattan births naming father Stephen Twohig (relativeTerms father present): Robert 1 Mar 1889 ark:/61903/1:1:2W3N-TGC; Edward 27 Mar 1891 ark:/61903/1:1:2W99-GJ8; Jane 26 Aug 1884 ark:/61903/1:1:2WMQ-RRT; Mary 11 Jun 1886 ark:/61903/1:1:2WMF-MMJ. Ranker matchScore 0 for all: the subject is the father, so the principal-scoring pool is a real negative for identity scoring, not a rejection of these children. Cross-check: birth years 1884-1891 fall inside 1880-1909; place is Manhattan, inside the NYC jurisdiction. Pre-1898 Bronx births are not in this pool, so the Manhattan births are the collection's hits. Not a confirmation of the father's identity; the tree's Stephen Twohig is linked only through the father field.",
+      "staged_ref": "results/.staging/2e4b2ac8-cd48-4f53-b3b7-95e14c005bd9.json"
+    },
+    {
+      "id": "log_015",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T00:38:09.236Z",
+      "tool": "record_search",
+      "query": {
+        "recordCountry": "United States",
+        "fatherGivenName": "Stephen",
+        "fatherSurname": "Twohig",
+        "birthYearFrom": 1880,
+        "birthYearTo": 1909,
+        "subjectId": "GQV2-NKK"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_015.json",
+      "results_available": 148,
+      "notes": "Children-enumeration check required by childrenSearch: same father-anchored search with no collectionId or place, anchored on recordCountry. 148 total, 50 examined (page 1 only). Within the first 50, the children naming father Stephen Twohig are: Robert 1889 and Edward 1891, Jane 1884 and Mary 1886 (collection 2240282); Janette Aug 1884, Florence Jun 1886 and Robert Mar 1889 in 1900 census 1325221 (father indexed Steven Twohig, The Bronx); Florence 1886 and Jennie L 1884 in 1905 NY state census 1463113 (father Stephen W Twohig, Bronx); Jane Aug 1884 christening in 1680842. Most of the other 50 name fathers James S Twohig, Dennis, Francis or Michael Twigg and are not this family. Remaining 98 hits unread. Father-anchored surname match does not by itself establish parentage; census and 1905 entries are derivative, not originals.",
+      "staged_ref": "results/.staging/27038650-212a-4c93-8e84-628bf1a04b0d.json"
+    },
+    {
+      "id": "log_016",
+      "plan_item_id": null,
+      "performed": "2026-12-02T00:38:20.269Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:2W3N-TGC"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_016.json",
+      "staged_ref": "results/.staging/bdcb03a0-7ed6-40de-8b1a-54a12df0c980.json"
+    },
+    {
+      "id": "log_017",
+      "plan_item_id": null,
+      "performed": "2026-12-02T00:38:20.273Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:2W99-GJ8"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_017.json",
+      "staged_ref": "results/.staging/666d8272-0999-4568-a2b4-72774b6e2107.json"
+    },
+    {
+      "id": "log_018",
+      "plan_item_id": null,
+      "performed": "2026-12-02T00:38:20.276Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:2WMQ-RRT"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_018.json",
+      "staged_ref": "results/.staging/b56de50f-f052-47e1-864c-a8f1e43d4b6e.json"
+    },
+    {
+      "id": "log_019",
+      "plan_item_id": null,
+      "performed": "2026-12-02T00:38:20.279Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:2WMF-MMJ"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_019.json",
+      "staged_ref": "results/.staging/1fc190cb-2644-435a-8fb6-c77c42da4a04.json"
+    },
+    {
+      "id": "log_020",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T00:41:57.429Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "collectionId": "2381996",
+        "residencePlace": "New York City, New York, United States",
+        "residenceYearFrom": 1890,
+        "residenceYearTo": 1890,
+        "subjectId": "GQV2-NKK"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_020.json",
+      "results_available": 58,
+      "notes": "1890 NYC Police Census (2381996), surname Twohig, 58 total, 50 ranked. Top match Stephen Twohig b.1858 (Q24W-D6V1), matchScore 0.92, birth gap ~1 yr from subject (b.1857) \u2014 not flagged. Household not yet read. Robert Twohig b.1889 (Q24W-D6PW) is listed as a separate principal, unattached, matchScore 0 in this pool. Other Twohig principals (Daniel, Patrick, Edward, Stephen b.1888 flagged birthYearConflict) triaged as not the subject or needs-review. Pre-1880 not applicable; 1890 police census schedule has no relationship column \u2014 household structure to be inferred. Pool is name-only; relationships not verified.",
+      "staged_ref": "results/.staging/1bfd3407-bf09-46b5-bc1f-e2618a5b65fb.json"
+    },
+    {
+      "id": "log_021",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-02T00:41:59.654Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen Joseph",
+        "recordType": "census",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1900,
+        "residenceYearTo": 1900,
+        "collectionId": "1325221"
+      },
+      "outcome": "positive",
+      "results_examined": 7,
+      "external_site": null,
+      "results_ref": "results/log_021.json",
+      "results_available": 7,
+      "notes": "pli_008, 1900 US census (1325221), Bronx. 7 hits, 7 examined. Top match ark:/61903/1:1:MS2W-GPL, Steven Twohig, Bronx 1900, widowed, born Feb 1856 NY, marriage 1884, matchScore 0.99, attachedToOther. Cross-check: birth 1856 vs subject 8 Feb 1857 is a one-year gap; indexed given name 'Steven' without 'Joseph'. Record is attached to another tree person. Verdict: needs-review, not extracted. Anchors that would settle identity: the 1884 marriage (spouse name) and the children's names matching the subject's children. Remaining hits are other Twigg/Twiggs surnames, not the subject. Household children not yet read; relationship column present in 1900 schedule.",
+      "staged_ref": "results/.staging/f73e085a-342f-4a6d-9558-1ff479bcd2d0.json"
+    },
+    {
+      "id": "log_022",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T00:42:03.438Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:Q24W-D6V1"
+      },
+      "outcome": "partial",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Read of top match Stephen Twohig (1890 police census, b. 1858 indexed, image ark 3:1:3Q9M-C9TZ-Z19T). The index entry lists only Stephen as a person on the record; no household members, no relationship and no children are named in the index. Household composition not confirmed. Robert P. Twohig (b. 1889) is a separate index entry (Q24W-D6PW) not shown as in this household. Image not read."
+    },
+    {
+      "id": "log_023",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T00:42:13.532Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "residenceYearFrom": 1892,
+        "residenceYearTo": 1892,
+        "residencePlace": "Bronx, New York, New York, United States"
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_023.json",
+      "results_available": 199,
+      "notes": "Unpinned search, 199 total across all collections. None of the 50 returned rows is from the NY State Census 1892 (1529100); the rows are NYC births, death indexes, passenger lists, directories, NUMIDENT. Collection mismatch: the unpinned search does not reach the census. Subject Stephen Twohig not found in these rows. Cross-check of top rows: Stephen J Twohig (2240477 NYC deaths, principal, attached to subject) is the death record, not a census entry.",
+      "staged_ref": "results/.staging/2bc33394-ff8a-4bfc-bcc9-31b3587c51e3.json"
+    },
+    {
+      "id": "log_024",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T00:42:13.541Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1529100",
+        "surname": "Twohig",
+        "residenceYearFrom": 1892,
+        "residenceYearTo": 1892,
+        "recordCountry": "United States"
+      },
+      "outcome": "negative",
+      "results_examined": 36,
+      "external_site": null,
+      "results_ref": "results/log_024.json",
+      "results_available": 36,
+      "notes": "NY State Census 1892 pinned. 36 rows, all surname variants of Tweig/Twigg/Twiggs/Twigge plus Delia Twohig (Brooklyn, Kings, b.1871, Ireland). No Stephen Twohig and no household of Stephen with wife Mary and children; no Bronx (Westchester/New York County Bronx) household appears. Delia Twohig is not ranked as the subject (no candidate scored above 0.01; ranker reports a real negative). Not a match, not extracted. No Stephen Twohig in census pool means the Bronx 1892 household is not located under the surname in this collection.",
+      "staged_ref": "results/.staging/01f4c52d-019f-405c-9080-52f320db3ad1.json"
+    },
+    {
+      "id": "log_025",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T00:42:13.548Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1529100",
+        "surname": "Tw*hig",
+        "residenceYearFrom": 1892,
+        "residenceYearTo": 1892,
+        "recordCountry": "United States"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_025.json",
+      "results_available": 1,
+      "notes": "Wildcard spelling variant Tw*hig in NY State Census 1892. One row: Delia Twohig, Brooklyn, b.1871, Ireland. Subject not scored (no candidate above 0.01). Real negative for the subject under this spelling family.",
+      "staged_ref": "results/.staging/be3cfda1-40cf-474a-b92d-82b1edcb7800.json"
+    },
+    {
+      "id": "log_026",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T00:42:20.091Z",
+      "tool": "volume_search",
+      "query": {
+        "standardPlace": "The Bronx, New York City, New York, United States",
+        "startYear": 1910,
+        "endYear": 1920,
+        "recordTypeGroups": [
+          "Birth"
+        ],
+        "omitSearchable": true
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "No Bronx-place birth image group returned for 1910-1920 with the Birth record-type filter. Retried without a record-type filter: only Bronx Probate Administrator Letters (1917-1918) and probate administration records (1919) came back, none of them births. The Bronx-level search therefore yields no birth register for the span. Births for 1910-1920 sit in the New York City-level Births catalog entry koha:209636 (films 1322461-1322466, image groups 7900140-7900144 and 7895372), not in a Bronx-only group."
+    },
+    {
+      "id": "log_027",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T00:42:20.091Z",
+      "tool": "volume_search",
+      "query": {
+        "standardPlace": "New York City, New York, United States",
+        "startYear": 1910,
+        "endYear": 1920,
+        "recordTypeGroups": [
+          "Birth"
+        ],
+        "omitSearchable": true
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 12,
+      "notes": "Omitted as already searchable (not browsed): full-text | Birth Index | 1908-1912; full-text | Birth Index | 1909/1910; full-text | Birth Index | 1903-1912; full-text | Birth Index | 1908/1912; full-text | Birth Index | 1908-1917; full-text | Birth Index | 1908/1910; full-text | concept-id:123841 | 1910-1914. Those birth-index volumes are full-text searchable and cover 1910-1914 and 1917 births, so the plan's premise that no index is confirmed for 1910-1920 is contradicted. The route is search-full-text, not image browsing. The Manhattan certificate groups 004186132 and 004186133 show zero images."
+    },
+    {
+      "id": "log_028",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T00:42:20.091Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "7900143",
+        "standardPlace": "New York City, New York, United States",
+        "recordType": "Births reported (index to certificates)",
+        "imagesExamined": "none"
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 3072,
+      "notes": "Listed the film group for 'All boroughs 1917-1918' of the Births reported in the city of New York, 1881-1965 catalog entry (koha:209636, film 1322465). 3072 images. Not read: a single probe of image 007900143_00010 returned 403 Forbidden (image restricted for this account or location). The catalog reports no online access for this entry. Per the catalog's film note this is a name index with borough and certificate number, not a register naming fathers, so a page-by-page browse would not reach the father field."
+    },
+    {
+      "id": "log_029",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T00:42:20.091Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "7900144",
+        "standardPlace": "New York City, New York, United States",
+        "recordType": "Births reported (index to certificates)",
+        "imagesExamined": "none"
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 2974,
+      "notes": "Listed the film group for 'All boroughs 1919-1920' of koha:209636 (film 1322466). 2974 images. Not browsed; the 1917-1918 probe returned 403 Forbidden on the same catalog entry, which reports no online access. Same index-format limit applies."
+    },
+    {
+      "id": "log_030",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T00:42:26.140Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1529100",
+        "givenName": "Stephen",
+        "birthYearFrom": 1852,
+        "birthYearTo": 1862,
+        "residenceYearFrom": 1892,
+        "residenceYearTo": 1892,
+        "recordCountry": "United States"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_030.json",
+      "results_available": 11371,
+      "notes": "Census not-found check with surname cleared, per the census rule. 11,371 hits, too broad to read to the end; the top 50 hold no Stephen Twohig and no Bronx household (Stephen J Herbert, Stephen Nawrod, Stephen Weir and others are surname-not-on-subject rows, needs-review, not this subject). Not a finding of absence: the pool is not exhausted. Spouse name is not in the tree, so the spouse anchor was not available. Real negative only for the top 50 rows.",
+      "staged_ref": "results/.staging/8451a29b-4c3d-4586-94b1-1a1a2651724b.json"
+    },
+    {
+      "id": "log_031",
+      "plan_item_id": "pli_011",
+      "performed": "2026-12-02T00:42:51.347Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "residenceYearFrom": 1915,
+        "residenceYearTo": 1915,
+        "residencePlace": "Bronx, New York, New York, United States",
+        "collectionId": "1937454"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_011: NY State Census 1915, Bronx household view for Stephen Twohig (b. 1857, d. 1920 Bronx) and family, to locate children born 1910-1915 in household."
+    },
+    {
+      "id": "log_032",
+      "plan_item_id": "pli_010",
+      "performed": "2026-12-02T00:42:57.802Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen Joseph",
+        "recordType": "census",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910
+      },
+      "outcome": "negative",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_032.json",
+      "results_available": 5,
+      "notes": "Subject not found. 5 hits, all other people (Joseph J Twohig b.1882 Manhattan Ward 12 single; Augustus J Twiggs; Valentine J Twomeg; Florence J Twiggs x2). Ranker: no candidate above 0.01, subjectResolvable false, real negative for this query. Census schedule 1910 records names and relationship to head. None of the hits is in the Bronx; none names a wife or children of Stephen.",
+      "staged_ref": "results/.staging/729a8b54-9528-4faa-987b-135ab7699038.json"
+    },
+    {
+      "id": "log_033",
+      "plan_item_id": "pli_010",
+      "performed": "2026-12-02T00:42:59.604Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "recordType": "census",
+        "residencePlace": "Bronx, New York, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_010 lever: given name shortened to Stephen, Bronx county-level place string, 1910 census"
+    },
+    {
+      "id": "log_034",
+      "plan_item_id": "pli_010",
+      "performed": "2026-12-02T00:43:00.354Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Tuohig",
+        "givenName": "Stephen",
+        "recordType": "census",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_010 spelling variant: Tuohig for Twohig, Stephen, Bronx, 1910 census"
+    },
+    {
+      "id": "log_035",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-02T00:43:04.778Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "recordType": "census",
+        "collectionId": "1463113",
+        "residenceYearFrom": 1905,
+        "residenceYearTo": 1905,
+        "residencePlace": "Bronx, New York, New York, United States"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_035.json",
+      "results_available": 1,
+      "notes": "NY State Census 1905, Bronx. One hit: Stephen W Twohig, b.1858 US, Bronx AD35 ED50, matchScore 0.99, unattached. Cross-check: birth year 1 year off the subject (1857); middle initial W, not J (Stephen Joseph). Same dwelling indexes Florence (b.1886), Robert (b.1889), Jennie L (b.1884), all Twohig, Bronx. Household relationships inferred from surname, age and order, not stated by the schedule. needs-review: initial conflict and no spouse or parent anchor; identity not confirmed.",
+      "staged_ref": "results/.staging/1066da09-4e8c-477b-904c-f5c1cac8c496.json"
+    },
+    {
+      "id": "log_036",
+      "plan_item_id": "pli_009",
+      "performed": "2026-12-02T00:43:04.783Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "recordType": "census",
+        "collectionId": "1463113",
+        "residenceYearFrom": 1905,
+        "residenceYearTo": 1905,
+        "residencePlace": "Bronx, New York, New York, United States"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_036.json",
+      "results_available": 60,
+      "notes": "Surname-only sweep, NY State Census 1905, Bronx scope. 60 total, 50 triaged (page 1 only). Bronx Twohig hits: Stephen W (AD35 ED50, same dwelling as Florence, Robert, Jennie L), and no others in the 50 read. Remaining Bronx Twohig hits in the Manhattan-heavy pool were not seen beyond page 1. Other hits are Twigg, Twiggs, Twig, Twigs and other surnames, excluded as different surnames. Manhattan Twohig households (William, Henry, Jeremiah, Patrick, Joseph, Daniel, John, Hugh, Timothy, James, Hanna, Marget, Mary, Mildred, Nellie, Minnie) carry no Bronx residence in the page read.",
+      "staged_ref": "results/.staging/68373e34-9878-4856-935d-4eaf66445c73.json"
+    },
+    {
+      "id": "log_037",
+      "plan_item_id": "pli_011",
+      "performed": "2026-12-02T00:43:05.768Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "residenceYearFrom": 1915,
+        "residenceYearTo": 1915,
+        "residencePlace": "New York, United States",
+        "collectionId": "1937454"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_037.json",
+      "results_available": 124,
+      "notes": "pli_011 retry 1 (Step 8 lever: drop given name, broaden place to New York State). 124 hits; top 50 ranked against subject GQV2-NKK, no candidate above floor 0.01; Stephen Twohig not among them. Bronx-resident Twohigs in the pool (e.g. Mary J b.1851, Mary b.1886, Eleanor b.1914, Michael b.1898, John J b.1900, David b.1883) carry no link to the subject's household and are not adopted. Real negative for this query shape; the 1915 household is not located by surname alone.",
+      "staged_ref": "results/.staging/566db8ba-e27c-41d4-8852-1a309f5ed9f2.json"
+    },
+    {
+      "id": "log_038",
+      "plan_item_id": "pli_011",
+      "performed": "2026-12-02T00:43:05.777Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Mary",
+        "residenceYearFrom": 1915,
+        "residenceYearTo": 1915,
+        "residencePlace": "New York, United States",
+        "collectionId": "1937454"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_038.json",
+      "results_available": 20,
+      "notes": "pli_011 retry 2 (wife-name anchor Mary under the surname, statewide). 20 hits; none scored above floor 0.01 against GQV2-NKK; no Stephen Twohig household member surfaced. Negative for this anchor.",
+      "staged_ref": "results/.staging/47ea9f80-9b3e-491d-aaff-b1d0052a6e60.json"
+    },
+    {
+      "id": "log_039",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T00:43:18.425Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1920,
+        "residenceYearTo": 1920,
+        "collectionId": "1488411"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_039.json",
+      "results_available": 1,
+      "notes": "1920 census, Bronx, Stephen Twohig. One result, Twiggs (b.1904, Manhattan, single), not the subject. Ranker: no candidate above floor. Subject not found under this spelling and collection. Note the index omitted the Twohig/Stephen pairing entirely.",
+      "staged_ref": "results/.staging/f445849a-bd30-4a9c-b5dc-5d2fe419127c.json"
+    },
+    {
+      "id": "log_040",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T00:43:18.431Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1920,
+        "residenceYearTo": 1920,
+        "collectionId": "1488411"
+      },
+      "outcome": "negative",
+      "results_examined": 47,
+      "external_site": null,
+      "results_ref": "results/log_040.json",
+      "results_available": 47,
+      "notes": "Surname-only variant, 1920 census, Bronx. 47 hits, almost all Manhattan or Queens Twohigs, Twiggs and Twiggs-like names. Bronx-residence Twohigs: David (b.1886, NY, married), Mary (b.1886, CT, married), Eleanor (b.1913, single), one household in batch N02079-0. No Stephen Twohig in any role. Mary Twohig's household is not tied to the subject; no ground given here to treat it as his. Ranker: no candidate above floor, so no matched subject. Negative for this collection.",
+      "staged_ref": "results/.staging/aadf8f7d-0abc-4079-9785-d233903f9418.json"
+    },
+    {
+      "id": "log_041",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T00:43:18.442Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohy",
+        "givenName": "Stephen",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1920,
+        "residenceYearTo": 1920,
+        "collectionId": "1488411"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Spelling variant Twohy, pinned to 1920 census collection: zero results. Pinned zero does not rule out the record, so an unpinned retry followed (next entry)."
+    },
+    {
+      "id": "log_042",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T00:43:18.442Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohy",
+        "givenName": "Stephen",
+        "residencePlace": "The Bronx, New York City, New York, United States",
+        "residenceYearFrom": 1920,
+        "residenceYearTo": 1920
+      },
+      "outcome": "negative",
+      "results_examined": 31,
+      "external_site": null,
+      "results_ref": "results/log_042.json",
+      "results_available": 31,
+      "notes": "Unpinned retry of Twohy/Stephen, Bronx 1920 (no collection filter). 31 hits across other collections (NUMIDENT, passenger lists, birth and death indexes, obituaries); none is Stephen Twohy in the 1920 census or a Bronx 1920 household. Two Bronx-residence hits (1909 Louise S Twoney, 1943 Twohy burial) are not the subject. Surname-note: all returned Twohy-type surnames are not on the subject in the project, so each is needs-review and none is a match.",
+      "staged_ref": "results/.staging/1b2553dd-72ee-4774-ae29-bafe9df91002.json"
+    },
+    {
+      "id": "log_043",
+      "plan_item_id": "pli_014",
+      "performed": "2026-12-02T00:43:51.579Z",
+      "tool": "external_site",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "keywords": "obituary",
+        "usState": "New York",
+        "searchStartYear": 1920,
+        "searchEndYear": 1920,
+        "recordType": "newspaper"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": {
+        "site": "chronicling_america",
+        "url_generated": "https://www.loc.gov/collections/chronicling-america/?dl=page&q=Stephen+Twohig+obituary&dates=1920%2F1920&fa=location_state:new+york",
+        "capture_received": false,
+        "capture_filename": null
+      },
+      "results_ref": null,
+      "notes": "Deferred: requires a user capture, which cannot happen while the run is working. Search not run. Free archive (Chronicling America, New York State titles, 1920) generated for the 1920 obituary of Stephen Joseph Twohig (d. 18 Jan 1920, The Bronx). Access reported free_bot_protected, so a capture is needed. The page corpus is title-by-title and incomplete for New York City dailies, so a nil result would not prove no obituary was printed. The Ancestry and Findmypast NYC newspaper collections in the locality stored list hold no 1920 coverage, so no paid search was generated. Unconfirmed until a capture is made."
+    },
+    {
+      "id": "log_044",
+      "plan_item_id": "pli_016",
+      "performed": "2026-12-02T00:43:55.363Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "collectionId": "2552111",
+        "recordCountry": "United States"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_016 follow-up: Cemetery Abstracts 1800-1965 (2552111) pinned, to find the Bronx cemetery named in the plan rationale."
+    },
+    {
+      "id": "log_045",
+      "plan_item_id": "pli_016",
+      "performed": "2026-12-02T00:43:58.574Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "recordType": "cemetery",
+        "deathPlace": "The Bronx, New York City, New York, United States",
+        "deathYearFrom": 1920,
+        "deathYearTo": 1920
+      },
+      "outcome": "positive",
+      "results_examined": 23,
+      "external_site": null,
+      "results_ref": "results/log_045.json",
+      "results_available": 23,
+      "notes": "Cross-check top match: NYC Municipal Deaths (2240477) entry, Stephen J. Twohig, born 8 Feb 1857, died 18 Jan 1920 in The Bronx, burial 21 Jan 1920, principal, widowed builder; birth and death dates match the subject exactly; attached to subject. No cemetery named in this entry. Second hit is Find a Grave Index (2221801), same name and exact birth and death dates, burial recorded at Woodside, Queens, NY, not the Bronx; the cemetery is not named in the excerpt. Remaining 21 hits are other Twohig/Twigg-surname persons in other states' indexes with no matching dates. Note: the plan rationale expected a Bronx cemetery; the Find a Grave burial place conflicts with it and must be examined before accepting the Bronx assumption.",
+      "staged_ref": "results/.staging/28766969-3721-4717-8fad-0c395f135fe3.json"
+    },
+    {
+      "id": "log_046",
+      "plan_item_id": "pli_016",
+      "performed": "2026-12-02T00:44:06.093Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen",
+        "collectionId": "1680846",
+        "recordCountry": "United States"
+      },
+      "outcome": "partial",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_046.json",
+      "results_available": 1,
+      "notes": "Deaths and Burials 1795-1952 (1680846) pinned on surname Twohig, given name Stephen, country United States: one hit, Mary Twigg (b. 1837), a different person with no score against the subject. Not a Twohig record; no cemetery named for the subject. Logged as partial because the hit is from the collection but does not answer the question.",
+      "staged_ref": "results/.staging/70dad825-0ae8-45cb-a4a1-99dad7a2c181.json"
+    },
+    {
+      "id": "log_047",
+      "plan_item_id": "pli_017",
+      "performed": "2026-12-02T00:44:41.375Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "collectionId": "4460198",
+        "birthYearFrom": 1881,
+        "birthYearTo": 1920
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Pinned search of New York Birth Indexes outside NYC (4460198) returned 0. A zero-hit pinned search does not rule the record out; the unpinned retry below was run to check other collections."
+    },
+    {
+      "id": "log_048",
+      "plan_item_id": "pli_017",
+      "performed": "2026-12-02T00:44:41.375Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "birthYearFrom": 1881,
+        "birthYearTo": 1920
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_048.json",
+      "results_available": 100889,
+      "notes": "Unpinned retry, 100,889 total, 50 examined. The top 50 are England and Wales Birth Registration Index, Massachusetts State Vital Records, and Ireland Catholic Parish Registers. None is in New York State. Ranking floor 0.01, subject not resolvable on this pool. Real negative for the top of the pool; the New York pool is not yet narrowed.",
+      "staged_ref": "results/.staging/3723764c-e1b6-43b7-864a-d3b4e9110e2d.json"
+    },
+    {
+      "id": "log_049",
+      "plan_item_id": "pli_017",
+      "performed": "2026-12-02T00:44:50.967Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "recordCountry": "United States",
+        "recordSubdivision": "New York",
+        "birthYearFrom": 1881,
+        "birthYearTo": 1920
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_049.json",
+      "results_available": 3562,
+      "notes": "State-scoped retry, 3,562 total, 50 examined. Hits are NYC census (1900, 1905, 1910, 1915), NYC births 1846-1909, and WWII draft records. None is a Births index outside NYC, and none is a Westchester or upstate birth. Collection 4460198 did not appear. Real negative on the top 50; the pool is too broad to close the question. Not a confirmed absence of Twohig births in Westchester.",
+      "staged_ref": "results/.staging/8036aa2a-4bf0-4f19-9a07-2ff00571d050.json"
+    },
+    {
+      "id": "log_050",
+      "plan_item_id": "pli_018",
+      "performed": "2026-12-02T00:44:56.634Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "collectionId": "2443988",
+        "fatherGivenName": "Stephen",
+        "fatherSurname": "Twohig",
+        "birthPlace": "The Bronx, New York City, New York, United States",
+        "birthYearFrom": 1880,
+        "birthYearTo": 1920
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "Pinned nil: New York Church and Civil Births and Baptisms 1704-1962 (2443988) returned 0 for father Stephen Twohig, 1880-1920, Bronx. A pinned zero does not rule the record out; the unpinned retries below cover other collections. Place expansion (Bronx; Bronx, New York County) also 0."
+    },
+    {
+      "id": "log_051",
+      "plan_item_id": "pli_018",
+      "performed": "2026-12-02T00:44:56.634Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "fatherGivenName": "Stephen",
+        "fatherSurname": "Twohig",
+        "birthPlace": "The Bronx, New York City, New York, United States",
+        "birthYearFrom": 1880,
+        "birthYearTo": 1920
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_051.json",
+      "results_available": 8959,
+      "notes": "Unpinned retry of the nil above. 8,959 total, 50 returned, ranked against GQV2-NKK. No row scored above 0.02 and none clearly matches the subject. Pool is mostly other Twohigs (census, draft, social security). Relevant but unattached rows: Robert Twohig b. 1 Mar 1889 Manhattan, father Stephen (inProject src_001); Edward Twohig b. 27 Mar 1891 Manhattan, father Stephen (inProject src_002); Jane Twohig b. 26 Aug 1884 Manhattan, father Stephen (src_003); Mary Twohig b. 11 Jun 1886 Manhattan, father Stephen (src_004). These are already in the project and were not re-extracted. Pool is not fully triaged; 49 rows beyond the first page remain. Cross-check: the top row (Stephen Twohig, 1888 census) is birthYearConflict, gap 31 years. Pre-1880 check not applicable. Collection mismatch: several rows from 1900-1940 census and draft collections, so outcome partial.",
+      "staged_ref": "results/.staging/a7a03371-a3e3-4358-8da7-7463d7c5f54e.json"
+    },
+    {
+      "id": "log_052",
+      "plan_item_id": "pli_018",
+      "performed": "2026-12-02T00:44:56.646Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "recordCountry": "United States",
+        "fatherGivenName": "Stephen",
+        "fatherSurname": "Twohig",
+        "birthYearFrom": 1880,
+        "birthYearTo": 1920
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_052.json",
+      "results_available": 49475,
+      "notes": "Children-search check required by childrenSearch: no collection, no place, anchored on recordCountry. 49,475 total; first 50 ranked against GQV2-NKK. No candidate scored above 0.01 (subjectResolvable false, real negative for this page). The Bronx and Manhattan Stephen-fathered rows are the same four already in the project (src_001 to src_004). Not triaged past rank 50.",
+      "staged_ref": "results/.staging/173459e3-dc1b-4b36-8936-d918a9b631ec.json"
+    },
+    {
+      "id": "log_053",
+      "plan_item_id": "pli_021",
+      "performed": "2026-12-02T00:46:33.301Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "2803479",
+        "surname": "Twohig",
+        "givenName": "Stephen Joseph",
+        "deathYearFrom": 1920,
+        "deathYearTo": 1920,
+        "deathPlace": "The Bronx, New York City, New York, United States"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Two attempts (original and one retry) timed out after 25s with the tool's transient-failure message. This is NOT an empty result; coverage is unknown. Search not executed successfully. Plan item pli_021 left at planned pending a re-run."
+    },
+    {
+      "id": "log_054",
+      "plan_item_id": "pli_021",
+      "performed": "2026-12-02T00:47:15.084Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Twohig",
+        "givenName": "Stephen Joseph",
+        "deathYearFrom": 1920,
+        "deathYearTo": 1920,
+        "deathPlace": "The Bronx, New York City, New York, United States",
+        "collectionId": "2803479"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Retry of log_053 (which timed out twice). Third attempt: record_search timed out after 25s, not retried within this run. Transient failure, not an empty result; coverage unknown. Collection 2803479 (New York State Death Index, 1880-1956). Subject: Stephen Joseph Twohig, d. 18 Jan 1920, The Bronx. Children not checked. Plan item stays in_progress."
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"New York, New York City Births, 1846-1909\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:2W3N-TGC : Wed Jul 08 15:16:45 UTC 2026), Entry for Robert Twohig and Stephen Twohig, 01 Mar 1889.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for Robert Twohig, \"New York, New York City Births, 1846-1909\"",
+        "when_created": "1889",
+        "when_accessed": "2026-12-02",
+        "where": "New York, New York City Births, 1846-1909",
+        "where_within": "ark:/61903/1:1:2W3N-TGC"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_016",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:997M-9653",
+      "image_ark": "ark:/61903/3:1:3QS7-89G4-Q5H9",
+      "gedcomx_source_description_id": "S1"
+    },
+    {
+      "id": "src_002",
+      "citation": "\"New York, New York City Births, 1846-1909\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:2W99-GJ8 : Wed Jul 08 14:59:44 UTC 2026), Entry for Edward Twohig and Stephen Twohig, 27 Mar 1891.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for Edward Twohig, \"New York, New York City Births, 1846-1909\"",
+        "when_created": "1891",
+        "when_accessed": "2026-12-02",
+        "where": "New York, New York City Births, 1846-1909",
+        "where_within": "ark:/61903/1:1:2W99-GJ8"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_017",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:99Q1-W93J",
+      "image_ark": "ark:/61903/3:1:3QS7-L9GC-K95N-7",
+      "gedcomx_source_description_id": "S2"
+    },
+    {
+      "id": "src_003",
+      "citation": "\"New York, New York City Births, 1846-1909\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:2WMQ-RRT : Wed Jul 08 15:01:26 UTC 2026), Entry for Jane Twohig and Stephen Twohig, 26 Aug 1884.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for Jane Twohig, \"New York, New York City Births, 1846-1909\"",
+        "when_created": "1884",
+        "when_accessed": "2026-12-02",
+        "where": "New York, New York City Births, 1846-1909",
+        "where_within": "ark:/61903/1:1:2WMQ-RRT"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_018",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:99QB-Y3ND",
+      "image_ark": "ark:/61903/3:1:3QS7-99GZ-9F3G",
+      "gedcomx_source_description_id": "S3"
+    },
+    {
+      "id": "src_004",
+      "citation": "\"New York, New York City Births, 1846-1909\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:2WMF-MMJ : Wed Jul 08 14:57:52 UTC 2026), Entry for Mary Twohig and Stephen Twohig, 11 Jun 1886.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for Mary Twohig, \"New York, New York City Births, 1846-1909\"",
+        "when_created": "1886",
+        "when_accessed": "2026-12-02",
+        "where": "New York, New York City Births, 1846-1909",
+        "where_within": "ark:/61903/1:1:2WMF-MMJ"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_019",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:99Q1-M6J1",
+      "image_ark": "ark:/61903/3:1:3QS7-89GC-KRMN",
+      "gedcomx_source_description_id": "S4"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "child",
+      "fact_type": "name",
+      "value": "Robert Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Robert",
+        "surname": "Twohig"
+      },
+      "record_persona_id": "p_14728686069",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "child",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14728686069",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "child",
+      "fact_type": "birth",
+      "value": "01 Mar 1889",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "01 Mar 1889",
+      "place": "Manhattan, New York, New York, United States",
+      "record_persona_id": "p_14728686069",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653",
+      "standard_place": "New York County, New York, United States"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "child",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14728686069",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Stephen Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Stephen",
+        "surname": "Twohig"
+      },
+      "record_persona_id": "p_14728686067",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "father",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14728686067",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "father",
+      "fact_type": "birth",
+      "value": "N.Y.",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "N.Y.",
+      "record_persona_id": "p_14728686067",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653",
+      "standard_place": "New York, United States"
+    },
+    {
+      "id": "a_008",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "mother",
+      "fact_type": "name",
+      "value": "Jennie Colhane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Jennie",
+        "surname": "Colhane Twohig"
+      },
+      "record_persona_id": "p_14728686068",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_009",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "mother",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14728686068",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_010",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "mother",
+      "fact_type": "birth",
+      "value": "N.Y.",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "N.Y.",
+      "record_persona_id": "p_14728686068",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653",
+      "standard_place": "New York, United States"
+    },
+    {
+      "id": "a_011",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Jennie Colhane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_14728686069",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_012",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Stephen Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_14728686069",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_013",
+      "record_id": "ark:/61903/1:1:2W3N-TGC",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Jennie Colhane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_016",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_14728686067",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:997M-9653"
+    },
+    {
+      "id": "a_014",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "child",
+      "fact_type": "name",
+      "value": "Edward Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Edward",
+        "surname": "Twohig"
+      },
+      "record_persona_id": "p_14726657321",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_015",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "child",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14726657321",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_016",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "child",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14726657321",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_017",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "child",
+      "fact_type": "birth",
+      "value": "27 Mar 1891",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "27 Mar 1891",
+      "place": "Manhattan, New York, New York, United States",
+      "record_persona_id": "p_14726657321",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J",
+      "standard_place": "New York County, New York, United States"
+    },
+    {
+      "id": "a_018",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Stephen Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Stephen",
+        "surname": "Twohig"
+      },
+      "record_persona_id": "p_14726657319",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_019",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "father",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14726657319",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_020",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "father",
+      "fact_type": "birth",
+      "value": "N.Z.",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "N.Z.",
+      "record_persona_id": "p_14726657319",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_021",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "mother",
+      "fact_type": "name",
+      "value": "Jennie Culhane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Jennie",
+        "surname": "Culhane Twohig"
+      },
+      "record_persona_id": "p_14726657320",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_022",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "mother",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14726657320",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_023",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "mother",
+      "fact_type": "birth",
+      "value": "N.Z.",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "N.Z.",
+      "record_persona_id": "p_14726657320",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_024",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Jennie Culhane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_14726657321",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_025",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Stephen Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_14726657321",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_026",
+      "record_id": "ark:/61903/1:1:2W99-GJ8",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Jennie Culhane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_017",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_14726657319",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "a_027",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "child",
+      "fact_type": "name",
+      "value": "Jane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Jane",
+        "surname": "Twohig"
+      },
+      "record_persona_id": "p_14725931276",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_028",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "child",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14725931276",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_029",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "child",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14725931276",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_030",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "child",
+      "fact_type": "birth",
+      "value": "26 Aug 1884",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "26 Aug 1884",
+      "place": "Manhattan, New York, New York, United States",
+      "record_persona_id": "p_14725931276",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND",
+      "standard_place": "New York County, New York, United States"
+    },
+    {
+      "id": "a_031",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Stephen Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Stephen",
+        "surname": "Twohig"
+      },
+      "record_persona_id": "p_14725931274",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_032",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "father",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14725931274",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_033",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "father",
+      "fact_type": "birth",
+      "value": "N.Y.",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "N.Y.",
+      "record_persona_id": "p_14725931274",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND",
+      "standard_place": "New York, United States"
+    },
+    {
+      "id": "a_034",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "mother",
+      "fact_type": "name",
+      "value": "Jane Calhene",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Jane",
+        "surname": "Calhene"
+      },
+      "record_persona_id": "p_14725931275",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_035",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "mother",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14725931275",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_036",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "mother",
+      "fact_type": "birth",
+      "value": "N.Y.",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "N.Y.",
+      "record_persona_id": "p_14725931275",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND",
+      "standard_place": "New York, United States"
+    },
+    {
+      "id": "a_037",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Jane Calhene",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_14725931276",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_038",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Stephen Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_14725931276",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_039",
+      "record_id": "ark:/61903/1:1:2WMQ-RRT",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Jane Calhene",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_018",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_14725931274",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "a_040",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "child",
+      "fact_type": "name",
+      "value": "Mary Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Mary",
+        "surname": "Twohig"
+      },
+      "record_persona_id": "p_14726205017",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_041",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "child",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14726205017",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_042",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "child",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14726205017",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_043",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "child",
+      "fact_type": "birth",
+      "value": "11 Jun 1886",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "11 Jun 1886",
+      "place": "Manhattan, New York, New York, United States",
+      "record_persona_id": "p_14726205017",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1",
+      "standard_place": "New York County, New York, United States"
+    },
+    {
+      "id": "a_044",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Stephen Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Stephen",
+        "surname": "Twohig"
+      },
+      "record_persona_id": "p_14726205015",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_045",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "father",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14726205015",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_046",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "father",
+      "fact_type": "birth",
+      "value": "N.Y.",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "N.Y.",
+      "record_persona_id": "p_14726205015",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1",
+      "standard_place": "New York, United States"
+    },
+    {
+      "id": "a_047",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "mother",
+      "fact_type": "name",
+      "value": "Jennie Cullane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Jennie",
+        "surname": "Cullane Twohig"
+      },
+      "record_persona_id": "p_14726205016",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_048",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "mother",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_14726205016",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_049",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "mother",
+      "fact_type": "birth",
+      "value": "N.Y.",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "N.Y.",
+      "record_persona_id": "p_14726205016",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1",
+      "standard_place": "New York, United States"
+    },
+    {
+      "id": "a_050",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Stephen Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_14726205017",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_051",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "child",
+      "fact_type": "relationship",
+      "value": "child of Jennie Cullane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_14726205017",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    },
+    {
+      "id": "a_052",
+      "record_id": "ark:/61903/1:1:2WMF-MMJ",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Jennie Cullane Twohig",
+      "information_quality": "primary",
+      "informant": "the informant (usually a parent)",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_14726205015",
+      "source_id": "src_004",
+      "record_document_id": "ark:/61903/1:2:99Q1-M6J1"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_001",
+      "person_id": "GT51-LBD",
+      "confidence": "confident",
+      "match_score": 0.9026096,
+      "rationale": "Record 1 (1900-era household, Stephen Twohig household, child persona Robert Twohig b. 1 Mar 1889 Manhattan). Name Robert Twohig matches tree Robert P Twohig. Date check: 1 Mar 1889 vs tree birth 1889: gap 0 years. Residence check: Manhattan, 1889 vs nearest attested residence Robert's Bronx residence 1910 (the Bronx was part of New York County before 1898): neighbouring, no km line needed. Father Stephen Twohig (N.Y.-born) matches tree Stephen Joseph Twohig (b. 1857 U.S.). Score 0.90 (same_person). Strong correlation: name, birth year, place within the neighbouring cluster, and father matches the tree. Mother Jennie Colhane Twohig is not yet in the tree. Tree birthplace Bronx vs record Manhattan is the same pre-1898 county, not a conflict.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_002",
+      "person_id": "GT51-LBD",
+      "confidence": "confident",
+      "match_score": 0.9026096,
+      "rationale": "Same persona and record as a_001: child Robert Twohig, sex male, consistent with tree Robert P Twohig (male). Date check: 1889 vs 1889, gap 0. Residence check: Manhattan 1889 vs Bronx 1910, neighbouring. Score 0.90 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_003",
+      "person_id": "GT51-LBD",
+      "confidence": "confident",
+      "match_score": 0.9026096,
+      "rationale": "Same persona: birth 01 Mar 1889 Manhattan vs tree Robert P Twohig birth 1889 Bronx. Date check: 1889 vs 1889, gap 0 years. Residence check: Manhattan 1889 vs Bronx 1910, neighbouring. Pre-1898 the Bronx was in New York County, so place is compatible. Score 0.90 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_004",
+      "person_id": "GT51-LBD",
+      "confidence": "confident",
+      "match_score": 0.9026096,
+      "rationale": "Same persona: race White, consistent with tree Robert P Twohig (ethnicity White). Date check: 1889 vs 1889, gap 0 years. Residence check: Manhattan 1889 vs Bronx 1910, neighbouring. Score 0.90 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_011",
+      "person_id": "GT51-LBD",
+      "confidence": "confident",
+      "match_score": 0.9026096,
+      "rationale": "Relationship assertion about Robert: child of Jennie Colhane Twohig (mother). Date check: 1889 vs tree 1889, gap 0 years. Residence check: Manhattan 1889 vs Bronx 1910, neighbouring. Score 0.90 (same_person). Mother named here is not yet linked to a tree person; see her persona link.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_012",
+      "person_id": "GT51-LBD",
+      "confidence": "confident",
+      "match_score": 0.9026096,
+      "rationale": "Relationship assertion about Robert: child of Stephen Twohig (father). Date check: 1889 vs tree 1889, gap 0 years. Residence check: Manhattan 1889 vs Bronx 1910, neighbouring. Score 0.90 (same_person). Father linked to tree Stephen Joseph Twohig in a separate link.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_005",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.962222,
+      "rationale": "Record 1 father persona Stephen Twohig, household head, with wife Jennie Colhane Twohig and child Robert b. 1889. Name Stephen Twohig matches tree Stephen Joseph Twohig. Date check: none stated (record gives no year for the father) vs tree birth 8 Feb 1857: gap none stated. Residence check: Manhattan 1889 vs nearest attested residence West Farms, Westchester 1870: neighbouring. Birthplace N.Y. is compatible with tree U.S. Score 0.96 (same_person). Strong: name, sex, birthplace, child fit (Robert matches tree child).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_006",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.962222,
+      "rationale": "Same father persona: sex male, matches tree Stephen Joseph Twohig. Date check: none stated vs tree 1857. Residence check: Manhattan 1889 vs West Farms, Westchester 1870: neighbouring. Score 0.96 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_009",
+      "assertion_id": "a_007",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.962222,
+      "rationale": "Same father persona: birthplace N.Y. as stated in the record. Tree gives U.S. for Stephen's birth (1857), which is compatible at country level. Date check: none stated vs tree 1857. Residence check: Manhattan 1889 vs West Farms, Westchester 1870: neighbouring. Score 0.96 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_010",
+      "assertion_id": "a_013",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.962222,
+      "rationale": "Relationship assertion about Stephen: spouse of Jennie Colhane Twohig. Date check: none stated vs tree 1857. Residence check: Manhattan 1889 vs West Farms, Westchester 1870: neighbouring. Score 0.96 (same_person). The wife persona is not yet linked to a tree person.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_011",
+      "assertion_id": "a_012",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.962222,
+      "rationale": "Second party of the child-of-father relationship on Robert's persona: the record names Stephen Twohig as father. Scored with recordRole father (same_person 0.96, Stephen Joseph Twohig). Date check: none stated for the father vs tree 1857. Residence check: Manhattan 1889 vs West Farms, Westchester 1870: neighbouring. Consistent with Robert being Stephen's child in the tree.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_012",
+      "assertion_id": "a_031",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.97487384,
+      "rationale": "Record 3 (household with child Jane Twohig b. 26 Aug 1884 Manhattan) father persona Stephen Twohig, N.Y.-born. Name matches tree Stephen Joseph Twohig. Date check: none stated vs tree 1857. Residence check: Manhattan 1884 vs nearest attested residence West Farms, Westchester 1870: neighbouring. Score 0.97 (same_person). Strong: name, sex, birthplace compatible with tree U.S., and paternity of a child whose record names the same wife family. Mother named Jane Calhene here is a name variant of the Jennie Colhane of record 1; not yet linked.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_013",
+      "assertion_id": "a_032",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.97487384,
+      "rationale": "Same father persona: sex male, matches tree Stephen Joseph Twohig. Date check: none stated vs tree 1857. Residence check: Manhattan 1884 vs West Farms, Westchester 1870: neighbouring. Score 0.97 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_014",
+      "assertion_id": "a_033",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.97487384,
+      "rationale": "Same father persona: birthplace N.Y. as stated; compatible at country level with tree U.S. Date check: none stated vs tree 1857. Residence check: Manhattan 1884 vs West Farms, Westchester 1870: neighbouring. Score 0.97 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_015",
+      "assertion_id": "a_039",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.97487384,
+      "rationale": "Relationship assertion about Stephen: spouse of Jane Calhene. Date check: none stated vs tree 1857. Residence check: Manhattan 1884 vs West Farms, Westchester 1870: neighbouring. Score 0.97 (same_person). The wife named here is not yet linked to a tree person.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_016",
+      "assertion_id": "a_038",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.97487384,
+      "rationale": "Second party of the child-of-father relationship on the Jane Twohig persona (b. 26 Aug 1884 Manhattan): the record names Stephen Twohig as father. Scored with recordRole father (same_person 0.97, Stephen Joseph Twohig). Date check: none stated for the father vs tree 1857. Residence check: Manhattan 1884 vs West Farms, Westchester 1870: neighbouring. Consistent with the tree's Stephen as father of a daughter.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_017",
+      "assertion_id": "a_044",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.9557829,
+      "rationale": "Record 4 (household with child Mary Twohig b. 11 Jun 1886 Manhattan) father persona Stephen Twohig, N.Y.-born. Name matches tree Stephen Joseph Twohig. Date check: none stated vs tree 1857. Residence check: Manhattan 1886 vs West Farms, Westchester 1870: neighbouring. Score 0.96 (same_person). Strong: name, sex, birthplace compatible, child fit. Mother named Jennie Cullane Twohig is a spelling variant of the record 1 mother; not yet linked.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_018",
+      "assertion_id": "a_045",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.9557829,
+      "rationale": "Same father persona: sex male, matches tree Stephen Joseph Twohig. Date check: none stated vs tree 1857. Residence check: Manhattan 1886 vs West Farms, Westchester 1870: neighbouring. Score 0.96 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_019",
+      "assertion_id": "a_046",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.9557829,
+      "rationale": "Same father persona: birthplace N.Y. as stated, compatible with tree U.S. Date check: none stated vs tree 1857. Residence check: Manhattan 1886 vs West Farms, Westchester 1870: neighbouring. Score 0.96 (same_person).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_020",
+      "assertion_id": "a_052",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.9557829,
+      "rationale": "Relationship assertion about Stephen: spouse of Jennie Cullane Twohig. Date check: none stated vs tree 1857. Residence check: Manhattan 1886 vs West Farms, Westchester 1870: neighbouring. Score 0.96 (same_person). The wife is not yet linked to a tree person.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_021",
+      "assertion_id": "a_050",
+      "person_id": "GQV2-NKK",
+      "confidence": "confident",
+      "match_score": 0.9557829,
+      "rationale": "Second party of the child-of-father relationship on the Mary Twohig persona (b. 11 Jun 1886 Manhattan): the record names Stephen Twohig as father. Scored with recordRole father (same_person 0.96, Stephen Joseph Twohig). Date check: none stated for the father vs tree 1857. Residence check: Manhattan 1886 vs West Farms, Westchester 1870: neighbouring. Consistent with the tree's Stephen as father of a daughter.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_022",
+      "assertion_id": "a_008",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Record 1 mother persona Jennie Colhane Twohig, N.Y.-born, wife of Stephen Twohig, mother of Robert (b. 1889). Minted as I3 from this record, so no match score (a score against a person minted from this record is circular). Single record, so probable. Date check: none stated vs no tree birth year for the mother: none stated. Residence check: Manhattan 1889 vs none attested for her; the household residence is shared with Stephen (West Farms 1870, neighbouring). The name Jennie matches no tree person; I3 is new.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_023",
+      "assertion_id": "a_009",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Same mother persona: sex female. Minted from this record, so no score. Probable on one record. Date check: none stated. Residence check: Manhattan 1889, shared household residence, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_024",
+      "assertion_id": "a_010",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Same mother persona: birthplace N.Y. as stated. Minted from this record, so no score. Probable on one record. Date check: none stated. Residence check: Manhattan 1889, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_025",
+      "assertion_id": "a_011",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Second party of the child-of-mother relationship on Robert's persona: the record names Jennie Colhane Twohig as mother. Minted from this record, so no score. Probable on one record. Date check: none stated for the mother vs none attested. Residence check: Manhattan 1889, neighbouring. Robert (tree) is linked on a score of 0.90.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_026",
+      "assertion_id": "a_013",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Second party of the spouse relationship on Stephen's persona: the record names Jennie Colhane Twohig as wife. Minted from this record, so no score. Probable on one record. Stephen (tree) is linked on a score of 0.96.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_027",
+      "assertion_id": "a_027",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Record 3 child persona Jane Twohig, b. 26 Aug 1884 Manhattan, female, daughter of Stephen Twohig and Jane Calhene. Minted as I1 from this record, so no match score (circular). Probable on one record. Date check: 1884 birth; no tree birth year for this child. Residence check: Manhattan 1884 vs Stephen's West Farms, Westchester 1870: neighbouring. Name Jane is not the tree's Genevieve Jennie Ballard (score 0.02 against that person), so I1 is a new person. Sex and father match the tree's Stephen.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_028",
+      "assertion_id": "a_028",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Same child persona: sex female. Minted from this record, so no score. Probable on one record. Date check: 1884, none in tree. Residence check: Manhattan 1884, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_029",
+      "assertion_id": "a_029",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Same child persona: race White. Minted from this record, so no score. Probable on one record. Date check: 1884, none in tree. Residence check: Manhattan 1884, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_030",
+      "assertion_id": "a_030",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Same child persona: birth 26 Aug 1884 Manhattan. Minted from this record, so no score. Probable on one record. Date check: 1884, none in tree. Residence check: Manhattan 1884, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_031",
+      "assertion_id": "a_037",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Relationship assertion about Jane: child of Jane Calhene. Minted from this record, so no score. The mother persona on this record is not linked to a tree person (score 0.08 against I3, too low to link). Date check: 1884, none in tree. Residence check: Manhattan 1884, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_032",
+      "assertion_id": "a_038",
+      "person_id": "I1",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Relationship assertion about Jane: child of Stephen Twohig. Minted from this record, so no score. Probable on one record. Father is linked to the tree's Stephen Joseph Twohig at 0.97 (a_038 pe for the father). Date check: 1884, none in tree. Residence check: Manhattan 1884, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_033",
+      "assertion_id": "a_040",
+      "person_id": "I2",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Record 4 child persona Mary Twohig, b. 11 Jun 1886 Manhattan, female, daughter of Stephen Twohig and Jennie Cullane Twohig. Minted as I2 from this record, so no match score (circular). Probable on one record. No tree Mary is among the Stephen children (the tree has Robert and Genevieve Jennie Ballard only). Date check: 1886, none in tree. Residence check: Manhattan 1886 vs Stephen's West Farms, Westchester 1870: neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_034",
+      "assertion_id": "a_041",
+      "person_id": "I2",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Same child persona: sex female. Minted from this record, so no score. Probable on one record. Date check: 1886, none in tree. Residence check: Manhattan 1886, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_035",
+      "assertion_id": "a_042",
+      "person_id": "I2",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Same child persona: race White. Minted from this record, so no score. Probable on one record. Date check: 1886, none in tree. Residence check: Manhattan 1886, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_036",
+      "assertion_id": "a_043",
+      "person_id": "I2",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Same child persona: birth 11 Jun 1886 Manhattan. Minted from this record, so no score. Probable on one record. Date check: 1886, none in tree. Residence check: Manhattan 1886, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_037",
+      "assertion_id": "a_050",
+      "person_id": "I2",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Relationship assertion about Mary: child of Stephen Twohig. Minted from this record, so no score. Father linked to the tree's Stephen Joseph Twohig at 0.96 (a_050 pe for the father). Date check: 1886, none in tree. Residence check: Manhattan 1886, neighbouring.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_038",
+      "assertion_id": "a_051",
+      "person_id": "I2",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Relationship assertion about Mary: child of Jennie Cullane Twohig (mother). Minted from this record, so no score. Probable on one record. Date check: 1886, none in tree. Residence check: Manhattan 1886, neighbouring. The mother is linked to I3 on a separate, low-scored link.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_039",
+      "assertion_id": "a_047",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": 0.1688754,
+      "rationale": "Record 4 mother persona Jennie Cullane Twohig, N.Y.-born, wife of Stephen Twohig, mother of Mary (b. 1886). Linked to I3 (Jennie Colhane Twohig, record 1) at probable. Score 0.17 (same_person) is low, explained by a thin subject: I3 carries only the record-1 facts, and the record-1 persona is the only other fact. Name: Jennie matches; Cullane vs Colhane is a spelling variant of the same surname as recorded in record 1 (Culhane and Colhane also appear across the project's records). Husband Stephen is the same tree person in both records (0.96). Residence check: Manhattan 1886 vs Manhattan 1889 shared household residence, same. Not confident: the score is low and the surname variant is unresolved; probable only.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_040",
+      "assertion_id": "a_048",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": 0.1688754,
+      "rationale": "Same mother persona: sex female. Linked at probable; score 0.17 (same_person) is low for a thin subject. Date check: none stated vs none attested. Residence check: Manhattan 1886, same household residence as record 1.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_041",
+      "assertion_id": "a_049",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": 0.1688754,
+      "rationale": "Same mother persona: birthplace N.Y., consistent with record 1 mother (N.Y.). Linked at probable; score 0.17 (same_person). Date check: none stated. Residence check: Manhattan 1886, same.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_042",
+      "assertion_id": "a_051",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": 0.1688754,
+      "rationale": "Second party of the child-of-mother relationship on Mary's persona: the record names Jennie Cullane Twohig as mother. Scored with recordRole mother (same_person 0.17, Jennie Colhane Twohig). Probable: the score is low for a thin subject, but the given name, husband, birthplace and household agree. Date check: none stated. Residence check: Manhattan 1886, same.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_043",
+      "assertion_id": "a_052",
+      "person_id": "I3",
+      "confidence": "probable",
+      "match_score": 0.1688754,
+      "rationale": "Second party of the spouse relationship on Stephen's persona in record 4: the record names Jennie Cullane Twohig as wife. Scored with recordRole mother (same_person 0.17). Probable. Date check: none stated. Residence check: Manhattan 1886, same.",
+      "created": "2026-12-02"
+    }
+  ],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "The Bronx, New York City, New York, United States",
+      "for_place": "The Bronx, New York City, New York, United States",
+      "time_period": "1857-1920",
+      "jurisdictions": [
+        {
+          "name": "The Bronx, New York City, New York County, New York, United States",
+          "date_range": "1874-1897"
+        },
+        {
+          "name": "The Bronx, New York City, New York, United States",
+          "date_range": "1898-present"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1937454",
+          "title": "New York, State Census, 1915",
+          "date_range": "1915-1915",
+          "person_count": 9742867,
+          "record_count": 9742867,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1463113",
+          "title": "New York, State Census, 1905",
+          "date_range": "1905-1905",
+          "person_count": 7547642,
+          "record_count": 7547642,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1529100",
+          "title": "New York, State Census, 1892",
+          "date_range": "1892-1915",
+          "person_count": 3766269,
+          "record_count": 3766269,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1918735",
+          "title": "New York, State Census, 1875",
+          "date_range": "1875-1875",
+          "person_count": 3124780,
+          "record_count": 3124780,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1491284",
+          "title": "New York, State Census, 1865",
+          "date_range": "1865-1865",
+          "person_count": 2642022,
+          "record_count": 2642022,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2381996",
+          "title": "New York, New York City, Police Census, 1890",
+          "date_range": "1890-1890",
+          "person_count": 1479855,
+          "record_count": 1479855,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2240282",
+          "title": "New York, New York City Births, 1846-1909",
+          "date_range": "1846-1909",
+          "person_count": 8357582,
+          "record_count": 2795266,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2240477",
+          "title": "New York, New York City Municipal Deaths, 1795-1949",
+          "date_range": "1846-1909",
+          "person_count": 17211525,
+          "record_count": 6209923,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2143225",
+          "title": "New York, New York City Marriage Records, 1829-1938",
+          "date_range": "1829-1940",
+          "person_count": 16964497,
+          "record_count": 2942326,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2803479",
+          "title": "New York, State Death Index, 1880-1956",
+          "date_range": "1880-1956",
+          "person_count": 4749396,
+          "record_count": 4749322,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680842",
+          "title": "New York, Births and Christenings, 1640-1962",
+          "date_range": "1640-1962",
+          "person_count": 2301088,
+          "record_count": 794468,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2078654",
+          "title": "New York, Land Records, 1630-1975",
+          "date_range": "1630-1975",
+          "person_count": 135738900,
+          "record_count": 65562377,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4460198",
+          "title": "New York, Birth Indexes outside of New York City, 1881-1942",
+          "date_range": "1881-1942",
+          "person_count": 59306,
+          "record_count": 59306,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2299396",
+          "title": "New York, Book Indexes to Passenger Lists, 1906-1942",
+          "date_range": "1906-1942",
+          "person_count": 15223513,
+          "record_count": 15223402,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2552111",
+          "title": "New York, Cemetery Abstracts, 1800-1965",
+          "date_range": "1800-1965",
+          "person_count": 251828,
+          "record_count": 175959,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2787817",
+          "title": "New York, Church Records, 1660-1954",
+          "date_range": "1660-1954",
+          "person_count": 303598,
+          "record_count": 127105,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2443988",
+          "title": "New York, Church and Civil Births and Baptisms, 1704-1962",
+          "date_range": "1704-1962",
+          "person_count": 119571,
+          "record_count": 39566,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2373798",
+          "title": "New York, Church and Civil Deaths, 1797-1963",
+          "date_range": "1797-1963",
+          "person_count": 308440,
+          "record_count": 253898,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2373836",
+          "title": "New York, Church and Civil Marriages, 1704-1995",
+          "date_range": "1704-1995",
+          "person_count": 41948,
+          "record_count": 7001,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932388",
+          "title": "New York, Civil War Service Records of Union Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 60000,
+          "record_count": 60000,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1618491",
+          "title": "New York, County Marriages, 1778-1848; 1908-1937",
+          "date_range": "1778-1937",
+          "person_count": 6491579,
+          "record_count": 1371329,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1999177",
+          "title": "New York, County Naturalization Records, 1791-1980",
+          "date_range": "1791-1980",
+          "person_count": 3858923,
+          "record_count": 3332563,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680846",
+          "title": "New York, Deaths and Burials, 1795-1952",
+          "date_range": "1795-1952",
+          "person_count": 137076,
+          "record_count": 77505,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1840491",
+          "title": "New York, Eastern District Naturalization Petitions, Index, 1865-1957",
+          "date_range": "1865-1957",
+          "person_count": 751240,
+          "record_count": 675035,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2058668",
+          "title": "New York, Frank S. Rowland Church Register, 1889-1917",
+          "date_range": "1889-1917",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1466356",
+          "title": "New York, Kings County Estate Files, 1866-1923",
+          "date_range": "1866-1923",
+          "person_count": 168482,
+          "record_count": 168543,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680847",
+          "title": "New York, Marriages, 1686-1980",
+          "date_range": "1686-1980",
+          "person_count": 1142835,
+          "record_count": 266138,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4229127",
+          "title": "New York, Military Discharges, 1865-1953",
+          "date_range": "1865-1953",
+          "person_count": 53510,
+          "record_count": 53510,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2043782",
+          "title": "New York, Naturalization Index (Soundex), 1792-1906",
+          "date_range": "1792-1906",
+          "person_count": 744952,
+          "record_count": 744919,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2727138",
+          "title": "New York, New York City Marriage Licenses Index, 1950-1995",
+          "date_range": "1950-1995",
+          "person_count": 6249148,
+          "record_count": 3124555,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2109939",
+          "title": "New York, New York City, Church of the Transfiguration Records, 1847-1938",
+          "date_range": "1847-1938",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3029266",
+          "title": "New York, New York City, Index to Passengers Arriving at New York City, compiled 1944-1948",
+          "date_range": "1944-1948",
+          "person_count": 1129942,
+          "record_count": 1129705,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1921435",
+          "title": "New York, New York City, Saint Peter's Lutheran Church Records, 1862-1955",
+          "date_range": "1862-1955",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3288447",
+          "title": "New York, New York City, World War II Draft Registration Cards, 1940-1947",
+          "date_range": "1940-1947",
+          "person_count": 6899857,
+          "record_count": 2333631,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1923888",
+          "title": "New York, New York Passenger and Crew Lists, 1909, 1925-1958",
+          "date_range": "1909-1958",
+          "person_count": 28826928,
+          "record_count": 28826162,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2467808",
+          "title": "New York, New York, Index to Alien Crewmen Who Were Discharged or Who Deserted, 1917-1957",
+          "date_range": "1917-1957",
+          "person_count": 1270045,
+          "record_count": 1270045,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1919703",
+          "title": "New York, New York, Index to Passenger Lists, 1820-1846",
+          "date_range": "1820-1846",
+          "person_count": 526423,
+          "record_count": 526400,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3031525",
+          "title": "New York, New York, Index to Passengers Lists of Vessels, 1897-1902",
+          "date_range": "1897-1902",
+          "person_count": 1728225,
+          "record_count": 1728001,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2451053",
+          "title": "New York, New York, Index to Vessels, 1897-1956",
+          "date_range": "1897-1956",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2443349",
+          "title": "New York, New York, Soundex to Passenger and Crew Lists, 1887-1921",
+          "date_range": "1887-1921",
+          "person_count": 5785,
+          "record_count": 5785,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1876434",
+          "title": "New York, Northern Arrival Manifests, 1902-1967",
+          "date_range": "1902-1967",
+          "person_count": 1374704,
+          "record_count": 1374584,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1918465",
+          "title": "New York, Orange County Probate Records, 1787-1938",
+          "date_range": "1787-1938",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1368704",
+          "title": "New York, Passenger Arrival Lists (Ellis Island), 1892-1925",
+          "date_range": "1892-1925",
+          "person_count": 47287207,
+          "record_count": 24541092,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1849782",
+          "title": "New York, Passenger Lists, 1820-1920",
+          "date_range": "1820-1920",
+          "person_count": 13476299,
+          "record_count": 13475967,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1920234",
+          "title": "New York, Probate Records, 1629-1971",
+          "date_range": "1629-1971",
+          "person_count": 59,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1916211",
+          "title": "New York, Queens County Probate Records, 1785-1950",
+          "date_range": "1785-1950",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "4117523",
+          "title": "New York, Record of Naturalized Voters Registered, 1872-1878",
+          "date_range": "1872-1878",
+          "person_count": 584240,
+          "record_count": 584240,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2329262",
+          "title": "New York, Records of the State National Guard, 1906-1954",
+          "date_range": "1906-1954",
+          "person_count": 724535,
+          "record_count": 724527,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1840501",
+          "title": "New York, Southern District Index to Petitions for Naturalization, 1824-1941",
+          "date_range": "1824-1941",
+          "person_count": 527965,
+          "record_count": 462441,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1840493",
+          "title": "New York, Southern District Naturalization Index, 1917-1950",
+          "date_range": "1917-1950",
+          "person_count": 560546,
+          "record_count": 560546,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1937366",
+          "title": "New York, State Census, 1855",
+          "date_range": "1855-1855",
+          "person_count": 2791632,
+          "record_count": 2791632,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1937489",
+          "title": "New York, State Census, 1925",
+          "date_range": "1925-1925",
+          "person_count": 11117922,
+          "record_count": 11117922,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2285574",
+          "title": "New York, State Health Department, Genealogical Research Death Index, 1957-1963",
+          "date_range": "1957-1963",
+          "person_count": 590658,
+          "record_count": 590658,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2060123",
+          "title": "New York, U.S. District and Circuit Court Naturalization Records, 1824-1991",
+          "date_range": "1824-1991",
+          "person_count": 6983537,
+          "record_count": 5196573,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1854307",
+          "title": "New York, Western District, Naturalization Index, 1907-1966",
+          "date_range": "1907-1966",
+          "person_count": 89554,
+          "record_count": 89554,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2739057",
+          "title": "New York, Wills and Deeds, ca. 1700s-2017",
+          "date_range": "1700-2017",
+          "person_count": 172,
+          "record_count": 1,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1880619",
+          "title": "New York, Yates County, Swann Vital Records Collection, 1723-2009",
+          "date_range": "1723-2009",
+          "person_count": 151885,
+          "record_count": 94601,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1877095",
+          "title": "United States, Census of Union Veterans and Widows of the Civil War, 1890",
+          "date_range": "1890-1890",
+          "person_count": 1012702,
+          "record_count": 864707,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2110821",
+          "title": "United States, Famine Irish Passenger Index, 1846-1851",
+          "date_range": "1846-1851",
+          "person_count": 604596,
+          "record_count": 604596,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2075263",
+          "title": "United States, Internal Revenue Assessment Lists, 1862-1874",
+          "date_range": "1862-1874",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1420441",
+          "title": "United States Census (Mortality Schedule), 1850-1880",
+          "date_range": "1850-1880",
+          "person_count": 1356791,
+          "record_count": 1356791,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473181",
+          "title": "United States, Census, 1860",
+          "date_range": "1860-1860",
+          "person_count": 27176265,
+          "record_count": 27176265,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1438024",
+          "title": "United States, Census, 1870",
+          "date_range": "1870-1870",
+          "person_count": 40350030,
+          "record_count": 40350030,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1417683",
+          "title": "United States, Census, 1880",
+          "date_range": "1880-1880",
+          "person_count": 50472677,
+          "record_count": 50472677,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1610551",
+          "title": "United States, Census, 1890",
+          "date_range": "1890-1890",
+          "person_count": 6285,
+          "record_count": 6285,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1325221",
+          "title": "United States, Census, 1900",
+          "date_range": "1900-1900",
+          "person_count": 76492831,
+          "record_count": 76492831,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1727033",
+          "title": "United States, Census, 1910",
+          "date_range": "1910-1910",
+          "person_count": 93758702,
+          "record_count": 93758702,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1488411",
+          "title": "United States, Census, 1920",
+          "date_range": "1920-1920",
+          "person_count": 107660184,
+          "record_count": 107660184,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1968530",
+          "title": "United States, World War I Draft Registration Cards, 1917-1918",
+          "date_range": "1917-1918",
+          "person_count": 44906730,
+          "record_count": 32592786,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "Before 1898 the Bronx was a village inside New York County (1874-1897 per the place data); records for pre-1898 Bronx events may be filed under New York County or the village. Search both.",
+        "The FamilySearch Wiki Bronx vital records page says the borough has been official since 1914, while the place data gives the borough from 1898. This survey does not resolve the conflict; check both dates before relying on either.",
+        "The Bronx administrator-letter image groups returned by the volume survey are dated 1918, so they do not cover the death of 18 Jan 1920. A 1920 estate needs a different series.",
+        "The New York State censuses for 1865, 1875, 1892, 1905 and 1915 are statewide collections. This survey did not confirm a Bronx-specific federal census row or the enumeration details for Bronx households.",
+        "The survey did not return the neighbouring-county list for New York County or Bronx County. The Bronx borders Westchester County; search Westchester records as well for a family that moved across the line. This is a standing instruction, not a tool finding.",
+        "The volume survey counts 1,567 volumes for the Bronx place level but returned only 10 detailed volumes, all Probate administrator letters from 1918. Do not treat those 10 as the full set."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "municipality",
+          "year": 1847,
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_Vital_Records"
+        },
+        {
+          "event": "birth",
+          "level": "state",
+          "year": 1880,
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_Vital_Records"
+        },
+        {
+          "event": "marriage",
+          "level": "municipality",
+          "year": 1829,
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "municipality",
+          "year": 1812,
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "state",
+          "year": 1880,
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": "state",
+          "held_at": null,
+          "summary": "New York State censuses for 1865, 1875, 1892, 1905 and 1915 are listed as statewide collections. The survey did not return a Bronx-specific federal census row and did not confirm Bronx enumeration coverage.",
+          "source_url": "https://www.familysearch.org/search/collection/1937454",
+          "access": "unknown",
+          "collection_ids": [
+            "1937454",
+            "1463113",
+            "1529100",
+            "1918735",
+            "1491284",
+            "2381996",
+            "1937366",
+            "1937489",
+            "1877095",
+            "1420441",
+            "1473181",
+            "1438024",
+            "1417683",
+            "1610551",
+            "1325221",
+            "1727033",
+            "1488411"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "municipality",
+          "held_at": "NYC Municipal Archives",
+          "summary": "Bronx birth certificates 1898-1909, death certificates 1898-1948 and marriage certificates 1897-1938 are named on the Wiki Bronx vital records page. City-wide NYC births and deaths 1846-1909 are collections. Pre-1898 Bronx-area entries are not confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_City_Vital_Records#Bronx_(Bronx_County)",
+          "access": "unknown",
+          "collection_ids": [
+            "2240282",
+            "2240477",
+            "2143225",
+            "2803479",
+            "4460198",
+            "1618491",
+            "1680847",
+            "2727138",
+            "2285574",
+            "1880619",
+            "1202535"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "Volumes returned are Bronx administrator letters dated 1918; they do not cover a 1920 death. Testate or intestate status for this estate is not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1466356",
+            "1918465",
+            "1920234",
+            "1916211",
+            "2739057"
+          ]
+        },
+        {
+          "type": "land",
+          "level": "state",
+          "held_at": null,
+          "summary": "New York Land Records 1630-1975 is listed as a statewide collection. The survey did not confirm a Bronx-specific land office or Bronx land series.",
+          "source_url": "https://www.familysearch.org/search/collection/2078654",
+          "access": "unknown",
+          "collection_ids": [
+            "2078654"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": null,
+          "summary": "New York Church Records 1660-1954 and New York Births and Christenings 1640-1962 are incomplete indexes. The survey did not confirm the parish or denomination serving the family. Parish registers are held by the parish, not the town.",
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1680842",
+            "2787817",
+            "2443988",
+            "2373798",
+            "2373836",
+            "2058668",
+            "2109939",
+            "1921435"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "The Wiki Bronx page names Town Clerks' Registers of Men who Served in the Civil War. Stephen, born 1857, is too young for that service. No other military series for the family is confirmed.",
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_City_Vital_Records#Bronx_(Bronx_County)",
+          "access": "unknown",
+          "collection_ids": [
+            "1932388",
+            "4229127",
+            "3288447",
+            "1968530"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "The survey returned only a 1889 New York Times obituary index (Ancestry, subscription) and NYC death notices 1835-1880. No newspaper obituaries for 1900-1920 were confirmed.",
+          "source_url": "https://www.ancestry.com/search/collections/5662",
+          "access": "unknown",
+          "collection_ids": [
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "Saint Raymond's New Cemetery in the Bronx (dates from 1880) and New Saint Raymonds Cemetery are listed as Bronx places. The survey did not confirm a burial for this family.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2552111",
+            "1680846"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on tax lists for the Bronx.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2075263"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": "state",
+          "held_at": null,
+          "summary": "New York passenger and naturalization collections are statewide or port-level. The subject is US-born, so these are mainly relevant to in-laws or naturalization of a spouse. No Bronx-specific series confirmed.",
+          "source_url": "https://www.familysearch.org/search/collection/1368704",
+          "access": "unknown",
+          "collection_ids": [
+            "2299396",
+            "1999177",
+            "1840491",
+            "2043782",
+            "3029266",
+            "1923888",
+            "1919703",
+            "3031525",
+            "2443349",
+            "1368704",
+            "1849782",
+            "4117523",
+            "1840501",
+            "1840493",
+            "2060123",
+            "1854307",
+            "2110821"
+          ]
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": null,
+          "summary": "Court volumes listed at the Bronx place level number 1,164, with 1,156 full-text searchable and 7 browse-only. The survey did not identify the court or the years.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": "municipality",
+          "held_at": "NYC Municipal Archives",
+          "summary": "The Municipal Archives holds city birth, death and marriage records, the 1890 police census, city directories and voter registrations. The 1890 police census is collection 2381996.",
+          "source_url": "https://www.familysearch.org/en/wiki/New_York_City,_New_York_Genealogy",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "NYC Municipal Archives (Department of Records and Information Services)",
+          "holds": "City birth, death and marriage records, the 1890 police census, city directories, voter registrations and almshouse records",
+          "access": "in person or by mail; copies require a self-addressed stamped envelope",
+          "url": "http://www.nyc.gov/html/records/home.html"
+        },
+        {
+          "name": "FamilySearch Library",
+          "holds": "Microfilm copies of the Municipal Archives collection and the Bronx catalog series",
+          "access": "free",
+          "url": null
+        },
+        {
+          "name": "Ancestry",
+          "holds": "NYC birth, death and marriage indexes and extracted indexes, plus NYT obituary index 1889",
+          "access": "subscription",
+          "url": "https://www.ancestry.com/search/collections/61778/"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/New_York_City,_New_York_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/New_York_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/New_York_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/New_York_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1857,
+        "end_year": 1920,
+        "total_volumes": 1567,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Vital",
+            "volumes": 80,
+            "browse_only": 76,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Birth",
+            "volumes": 31,
+            "browse_only": 30,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Death",
+            "volumes": 17,
+            "browse_only": 16,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Marriage",
+            "volumes": 33,
+            "browse_only": 30,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Religious",
+            "volumes": 13,
+            "browse_only": 5,
+            "fulltext_only": 5
+          },
+          {
+            "group": "Baptism",
+            "volumes": 4,
+            "browse_only": 0,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Migration",
+            "volumes": 268,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Naturalization",
+            "volumes": 212,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Census",
+            "volumes": 30,
+            "browse_only": 24,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Legal",
+            "volumes": 1182,
+            "browse_only": 7,
+            "fulltext_only": 1170
+          },
+          {
+            "group": "Court",
+            "volumes": 1164,
+            "browse_only": 7,
+            "fulltext_only": 1156
+          },
+          {
+            "group": "Probate",
+            "volumes": 1164,
+            "browse_only": 7,
+            "fulltext_only": 1156
+          },
+          {
+            "group": "Land",
+            "volumes": 18,
+            "browse_only": 0,
+            "fulltext_only": 14
+          },
+          {
+            "group": "Business",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Miscellaneous",
+            "volumes": 37,
+            "browse_only": 0,
+            "fulltext_only": 0
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:1323290",
+          "title": "Afro-Americans in New York life and history v. 9-11 (1985-1987)",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:4540711",
+          "title": "Albert Einstein college of medicine [yearbook]",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [],
+          "film_count": 0
+        },
+        {
+          "id": "koha:674806",
+          "title": "Alphabetical index to petitions for naturalization of the U.S. District Court [and Circuit Court] for the Southern District of New York, 1824-1941 : NARA RG21 publication M1676",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 102
+        },
+        {
+          "id": "koha:209636",
+          "title": "Births reported in the city of New York, 1881-1965",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center"
+          ],
+          "film_count": 30
+        },
+        {
+          "id": "koha:753617",
+          "title": "Borough of the Bronx certificate and record of birth, 1898-1909",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center"
+          ],
+          "film_count": 30
+        },
+        {
+          "id": "koha:277752",
+          "title": "The Bronx and its people : a history, 1609-1927/ board of editors: James L. Wells, Louis F. Haffen, Josiah A. Briggs",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:588614",
+          "title": "Bronx County, New York, census records, 1915",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center"
+          ],
+          "film_count": 14
+        },
+        {
+          "id": "koha:125232",
+          "title": "Bronx County, New York, census records, 1925/ New York Secretary of State",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center"
+          ],
+          "film_count": 18
+        },
+        {
+          "id": "koha:209640",
+          "title": "Bronx death certificates, 1898-1948",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center"
+          ],
+          "film_count": 313
+        },
+        {
+          "id": "koha:278211",
+          "title": "The Bronx in print : an annotated catalogue of books and pamphlets about the Bronx/ edited by Candace Kuhta",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:747406",
+          "title": "The Bronx in the frontier era, from the beginning to 1696/ by Lloyd Ultan written in collaboration with the Bronx County Historical Society ; editor Gary D. Hermalyn",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:693839",
+          "title": "Bronx marriage certificates, 1897-1938; groom index, 1898-1937",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:157795",
+          "title": "A Bronx tercentenary : a Dane, Jonas Bronck, gave his name to the borough/ by Joost Dahlerup",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:371347",
+          "title": "The Bronx triangle : a portrait of Norwood/ Edna Mead",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:712095",
+          "title": "Bronx, New York marriage index to brides, 1898-1937; index to delayed marriages, 1902-1907",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1199001",
+          "title": "Burials in the Dyckman-Nagel burial ground and the Berrian graveyards near Kingsbridge, New York City/ compiled by Fred C. Haacker",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2720196",
+          "title": "The cemeteries of the Bronx/ Patrick Raftery",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:265796",
+          "title": "Certified copies of Westchester County (now Bronx County) deeds, 1657-1895 ; indexes, 1657-1895",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:249580",
+          "title": "A check list of books, maps, pictures and other printed matter relating to the counties of Westchester and Bronx/ by Otto Hufeland",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:61605",
+          "title": "Church records, 1838-1918",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:61607",
+          "title": "Church records, 1886-1925",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:62840",
+          "title": "Church records, 1893-1929",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:769922",
+          "title": "Church register, 1838-1866 [West Farms, New York]",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4509442",
+          "title": "The Clintonian yearbook",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:280237",
+          "title": "Conveyances of land originally in New York County (now Bronx County), New York, 1874-1890 ; indexes, 1874-1890/ copies by Commissioner of Records of Bronx County",
+          "place": "The Bronx, New York City, New York, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: The Bronx, New York City, New York, United States (1857-1920)\n\n## Jurisdiction overview\n- **Formed:** The Bronx was a village in New York County from 1874 to 1897 and a borough of New York City from 1898 (place data). The Wiki Bronx page gives the borough as official since 1914; this conflicts with the place data.\n- **County seat / administrative center:** Not returned by this survey.\n- **Parent jurisdiction:** New York State; New York City.\n- **Population during period:** The survey returned New York State totals only (about 29.2 million in 1857 and 10.4 million in 1920 per the state series); no Bronx-specific figures.\n- **Economy:** Not returned by this survey.\n- **Ethnic composition:** Not returned by this survey.\n- **Religious denominations:** Not confirmed by this survey.\n- **Key historical events:** Not returned by this survey.\n- **Coverage of this survey:** 1,567 volumes match the Bronx place level; 10 detailed volumes are listed, all 1918 Probate administrator letters.\n\n## Boundary changes\n- The Bronx was a village within New York County from 1874 to 1897 (place data).\n- The Bronx became a borough of the consolidated City of New York from 1898 (place data). The Wiki Bronx page gives \"since 1914\" for the official borough; this survey does not resolve the difference.\n- The Bronx County is coterminous with the Borough of the Bronx (Wiki Bronx page).\n- Records of pre-1898 Bronx events may sit under New York County records; see quirks.\n\n## Research tips\n- **Search order:** Start with the 1890 NYC Police Census (collection 2381996) and the NYC Births, Deaths and Marriages collections (2240282, 2240477, 2143225), which are indexed and free on FamilySearch. Next, the New York State censuses of 1892, 1905 and 1915 (collections 1529100, 1463113, 1937454), which the survey did not confirm include the Bronx by name. Then the browse-only Bronx vital record and court images held in the FamilySearch Catalog and at the NYC Municipal Archives.\n- Bronx birth certificates 1898-1909, death certificates 1898-1948 and marriage certificates 1897-1938 are named on [New York City Vital Records, Bronx](https://www.familysearch.org/en/wiki/New_York_City_Vital_Records#Bronx_(Bronx_County)).\n- The 1890 police census and city directories are held by the [NYC Municipal Archives](https://www.familysearch.org/en/wiki/New_York_City,_New_York_Genealogy).\n- Church registers are held by the parish, not the town. The survey did not confirm which parish served the family; see [New York Church Records](https://www.familysearch.org/en/wiki/New_York_Church_Records).\n- Substitute source for a missing birth or death: the Bronx Borough page's newspaper and birth substitutes, such as the 1898-1964 birth index and the 1866-1909 NYC index on Ancestry (subscription).\n- Naming: the [New York Naming Customs](https://www.familysearch.org/en/wiki/New_York_Naming_Customs) page does not state a naming pattern for this area."
+    }
+  ]
+}

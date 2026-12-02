@@ -96,7 +96,7 @@
         {
           "id": "N2",
           "given": "Martha J",
-          "surname": "Wood"
+          "surname": ""
         }
       ],
       "facts": [
@@ -107,14 +107,6 @@
           "standard_date": "1855",
           "place": "Georgia, United States",
           "standard_place": "Georgia, United States"
-        },
-        {
-          "id": "73b1c845-4802-44fc-873e-8cef88927e3c",
-          "type": "Residence",
-          "date": "1860",
-          "standard_date": "1860",
-          "place": "Blount, Alabama, United States",
-          "standard_place": "Blount, Alabama, United States"
         },
         {
           "id": "a3ca8aea-4b58-4dbf-aecf-8fd8437e7791",
@@ -155,7 +147,7 @@
       ],
       "facts": [
         {
-          "id": "248eaba5-34ae-4182-9874-bfcc07166241",
+          "id": "7753827b-fc05-43ff-a6f0-3b7d0f6a0784",
           "type": "Birth",
           "date": "1857",
           "standard_date": "1857",
@@ -303,12 +295,6 @@
       "title": "Mattie Landham in entry for James M. Neal, \"Texas, Marriages, 1837-1973\"",
       "citation": "\"Texas, Marriages, 1837-1973\", , <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:FXQ7-88J : 22 January 2020), Mattie Landham in entry for James M. Neal, 1879.",
       "url": "https://familysearch.org/ark:/61903/1:1:FXQ7-88J"
-    },
-    {
-      "id": "Q3ZW-YBN",
-      "title": "Martha Wood, \"United States, Census, 1860\"",
-      "citation": "\"United States, Census, 1860\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MHDC-LKK : Mon Jul 08 02:33:10 UTC 2024), Entry for M M Wood and Martha Wood, 1860.",
-      "url": "https://familysearch.org/ark:/61903/1:1:MHDC-LKY"
     },
     {
       "id": "9PKG-FC2",
