@@ -358,7 +358,7 @@ batch is relayed in full too (issue #4660): `ut_research_rb1`
 search-full-text in one search step, and `test_reply_relays_each_summary` (one
 `relays-each:<agent>` tag per agent) finds each summary verbatim in the reply:
 the website search's links unchanged, and the full-text search's negative result
-with the next step it names. `relays-only:` cannot grade a batch, since it fails
+with the next step it names in plain words. `relays-only:` cannot grade a batch, since it fails
 any text after its one callee's summary. The
 validators are pinned in
 `eval/harness/tests/unit/test_research_setup_stops_validators.py`.

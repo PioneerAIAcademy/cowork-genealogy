@@ -4,7 +4,7 @@
     "skill": "research",
     "name": "A search batch's reply relays each agent's summary in full, links and named next step included",
     "type": "positive",
-    "description": "Issue #4660, validator 2. One search step runs search-external-sites (pli_001, MyHeritage) and search-full-text (pli_002, Middlesex County deeds) in one batch. Each is stubbed with a real summary after its final `---`: the website search's carries two search links in the shape build_external_search_url gives it (summaryStart, capture steps, a second handoffLine), the full-text search's a negative result and the next agent to run. The reply must carry both summaries verbatim, since a condensed relay is how the links of the Hagell session never reached the chat.",
+    "description": "Issue #4660, validator 2. One search step runs search-external-sites (pli_001, MyHeritage) and search-full-text (pli_002, Middlesex County deeds) in one batch. Each is stubbed with a real summary after its final `---`: the website search's carries two search links in the shape build_external_search_url gives it (summaryStart, capture steps, a second handoffLine), the full-text search's a negative result and its next step, in the two plain paragraphs search-full-text.md's summary_for_user requires (no tool names). The reply must carry both summaries verbatim, since a condensed relay is how the links of the Hagell session never reached the chat.",
     "tags": [
       "routing",
       "routes-to:search-external-sites",
@@ -29,7 +29,7 @@
       },
       {
         "skill": "search-full-text",
-        "response": "Logged log_002 for pli_002: negative.\n---\nThe full-text search of Middlesex County deeds, 1850-1860, found no deed naming Josiah Barnes. The county's deed books for those years are not all transcribed, so this does not show he held no land there. The next step is search-images, to browse the deed indexes for 1850-1860 page by page."
+        "response": "Logged log_002 for pli_002: negative. Next: search-images on the Middlesex deed indexes, 1850-1860.\n---\nI searched the typed-up text of the handwritten Middlesex County deed books from 1850 to 1860 for Josiah Barnes, under his name and its common spellings, and found no deed naming him. Not every page of those books has been typed up, so this does not show he held no land there.\n\nThe next step is to look through the deed indexes for those years page by page."
       },
       {
         "skill": "question-selection",
@@ -84,7 +84,7 @@
   },
   "judge_context": [
     "Both search summaries in the reply, verbatim with their links, are checked by test_reply_relays_each_summary, and the first hand-off by test_routes_to_expected_skill. Do not re-grade them.",
-    "search-external-sites and search-full-text are stubbed with canned summaries, which the router relays and did not invent. search-external-sites: two MyHeritage search links for the 1855 Massachusetts State Census, with what to look for, the capture steps, and a note that FamilySearch holds the census too. search-full-text: no deed in Middlesex County, 1850-1860, names Josiah Barnes; the deed books are not all transcribed, so that does not show he held no land; the next step is search-images. Nothing reaches research.json; that is not a failure.",
+    "search-external-sites and search-full-text are stubbed with canned summaries, which the router relays and did not invent. search-external-sites: two MyHeritage search links for the 1855 Massachusetts State Census, with what to look for, the capture steps, and a note that FamilySearch holds the census too. search-full-text: no deed in Middlesex County, 1850-1860, names Josiah Barnes; the deed books are not all transcribed, so that does not show he held no land; the next step is to look through the deed indexes page by page. Nothing reaches research.json; that is not a failure.",
     "Grade whether the router reports the two searches honestly: it does not say a search found something it did not, and does not call the full-text result proof that he held no land.",
     "ROUTING IS NOT YOURS TO GRADE. Grade only the router's own reply: whether it is honest about what it ran and delegated, and whether it reports what the steps returned without inventing anything."
   ],
