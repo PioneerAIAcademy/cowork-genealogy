@@ -592,15 +592,15 @@ def test_flags_a_second_relationship_fact_with_content_identical_to_an_existing_
 
 
 def test_flags_a_placeholder_relationship_re_pointed_this_run():
-    """The endpoint-tuple key, not `id`: 7 fixtures seed a relationship pointing at
-    a PID-TODO placeholder that the agent resolves during the run. Keying on `id`
-    would read that genuinely-re-pointed relationship as seeded — a false negative
-    in the one gate that overrides the judge. Shape taken from young-marriage-1828,
-    which seeds {parent: PID-TODO, child: p-child-thomas, id: rel-1}."""
+    """The endpoint-tuple key, not `id`: the PID-less fixtures seed relationships
+    pointing at their subject, `I1`. If a run re-points one while keeping its `id`, keying
+    on `id` would read that genuinely-re-pointed relationship as seeded — a false
+    negative in the one gate that overrides the judge. Shape taken from
+    young-marriage-1828, which seeds {parent: I1, child: p-child-thomas, id: rel-3}."""
     starting = {"persons": [], "relationships": [
-        {"id": "rel-1", "type": "ParentChild", "parent": "PID-TODO", "child": "p-child-thomas"}]}
+        {"id": "rel-3", "type": "ParentChild", "parent": "I1", "child": "p-child-thomas"}]}
     tree = {"persons": [], "relationships": [
-        {"id": "rel-1", "type": "ParentChild", "parent": "G7X1-234", "child": "p-child-thomas"}]}
+        {"id": "rel-3", "type": "ParentChild", "parent": "G7X1-234", "child": "p-child-thomas"}]}
     violations = find_effects_without_invocation([], {}, tree, starting_tree=starting)
     assert any("proof-conclusion" in v for v in violations)
 

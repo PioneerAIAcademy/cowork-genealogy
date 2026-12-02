@@ -46,7 +46,7 @@ import {
   type ExtractDocument,
   type ExtractResult,
 } from "../utils/record-extract.js";
-import { readProjectJson } from "../utils/project-io.js";
+import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
 import { preferredDisplayName } from "../utils/name-helpers.js";
 import {
   listStagedEnvelopes,
@@ -166,7 +166,7 @@ export async function runExtractionAppend(
     await readProjectJson(input.projectPath, "research.json");
     await readProjectJson(input.projectPath, "tree.gedcomx.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] });
   }
   if (input.recordIds !== undefined) return recordIdsMode(input, deps, principal);
   if (input.personId !== undefined) return personIdMode(input, deps, principal);
@@ -186,7 +186,17 @@ export async function runExtractionAppend(
  */
 export interface ExtractionAppendDeps {
   readRecord: (input: RecordReadInput, principal: Principal) => Promise<RecordReadResult>;
+  /** The clock `READ_AGAIN_DEADLINE_MS` is read on; `Date.now` unless a test injects one. */
+  now?: () => number;
 }
+
+/** How long after the call starts a record that failed for a moment may still be
+ *  read again. The reads again run one at a time, and each can take a fetch
+ *  timeout, so without a bound four of them outlast the Cowork bridge's 60s
+ *  abort and the call returns nothing. This leaves the rest of the 60s for the
+ *  extraction and its writes; a read again that has not answered by then is
+ *  reported failed, and its late answer is ignored. */
+export const READ_AGAIN_DEADLINE_MS = 40_000;
 
 const DEFAULT_DEPS: ExtractionAppendDeps = { readRecord: recordReadTool };
 
@@ -498,8 +508,12 @@ async function noteRetired(projectPath: string, outcomes: (RecordOutcome & { ret
 interface RecordIdsOptions {
   /** Bare record id -> the tree S the import already made for it. */
   sourceDescriptionIdByBare?: ReadonlyMap<string, string>;
-  /** Filled with the record ids whose read failed for a moment both times. */
+  /** Filled with the record ids whose read failed for a moment and was not read
+   *  back. When set, the caller names the retry, so the records' own summaries
+   *  do not: person mode retries by `personId`, not by `recordIds`. */
   retryableReads?: Set<string>;
+  /** When the call started, for `READ_AGAIN_DEADLINE_MS`. Defaults to this mode's entry. */
+  startedAt?: number;
 }
 
 /** The sections a link write reaches: `personId` mode's attachment links only,
@@ -540,6 +554,7 @@ async function personIdMode(
   deps: ExtractionAppendDeps,
   principal: Principal,
 ): Promise<ExtractionBatchResult> {
+  const startedAt = (deps.now ?? Date.now)();
   const personId = typeof input.personId === "string" ? input.personId.trim() : "";
   if (personId === "") return { ok: false, records: [], errors: ["`personId` must be a non-empty tree or FamilySearch person id."] };
   let tree: any;
@@ -548,7 +563,7 @@ async function personIdMode(
     tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] });
   }
   let person: any;
   try {
@@ -618,7 +633,7 @@ async function personIdMode(
     { projectPath: input.projectPath, recordIds: [...importedS.keys()].map((b) => `ark:/61903/1:1:${b}`) },
     deps,
     principal,
-    { sourceDescriptionIdByBare: importedS, retryableReads },
+    { sourceDescriptionIdByBare: importedS, retryableReads, startedAt },
   );
 
   // Link, against the project as it now stands.
@@ -871,6 +886,8 @@ async function recordIdsMode(
   principal: Principal,
   opts: RecordIdsOptions = {},
 ): Promise<ExtractionBatchResult> {
+  const clock = deps.now ?? Date.now;
+  const startedAt = opts.startedAt ?? clock();
   const ids = input.recordIds ?? [];
   if (!Array.isArray(ids) || ids.length === 0 || ids.some((r) => typeof r !== "string" || r.trim() === "")) {
     return { ok: false, records: [], errors: ["`recordIds` must be a non-empty list of record ids (any ARK form)."] };
@@ -880,7 +897,7 @@ async function recordIdsMode(
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
 
   let tree: any;
@@ -888,7 +905,7 @@ async function recordIdsMode(
     try {
       tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     } catch (e) {
-      return { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] };
+      return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] });
     }
   }
 
@@ -961,21 +978,52 @@ async function recordIdsMode(
   //    a network failure `record_read`'s own retries outlasted is marked so the
   //    summary can say calling again may read it.
   const toRead = outcomes.filter((o) => o.status === "extracted" && !o.logId);
-  await mapWithConcurrency(toRead, READ_CONCURRENCY, async (o) => {
-    try {
-      const r = await deps.readRecord({ recordId: o.recordId, projectPath: input.projectPath }, principal);
-      if (!r.staged) {
+  type Reading = (typeof outcomes)[number];
+  const passingFailure = new Set<Reading>();
+  const readRaw = (o: Reading) =>
+    deps.readRecord({ recordId: o.recordId, projectPath: input.projectPath }, principal).then(
+      (r) => ({ r }),
+      (e: unknown) => ({ e }),
+    );
+  const settle = (o: Reading, got: { r: RecordReadResult } | { e: unknown }) => {
+    if ("r" in got) {
+      passingFailure.delete(o);
+      if (!got.r.staged) {
         o.status = "read_failed";
-        o.summary = `${o.recordId}: read, but not staged, so it cannot be extracted: ${r.stagingError ?? "no staging handle returned"}.`;
+        o.summary = `${o.recordId}: read, but not staged, so it cannot be extracted: ${got.r.stagingError ?? "no staging handle returned"}.`;
       } else {
-        o.stagedRef = r.staged.resultsRef;
+        o.status = "extracted";
+        o.summary = "";
+        o.stagedRef = got.r.staged.resultsRef;
       }
-    } catch (e) {
+    } else {
       o.status = "read_failed";
-      o.summary = `${o.recordId}: could not be read: ${describeFetchError(e)}.`;
-      if (isTransientReadError(e)) opts.retryableReads?.add(o.recordId);
+      o.summary = `${o.recordId}: could not be read: ${describeFetchError(got.e)}.`;
+      if (isTransientReadError(got.e)) passingFailure.add(o);
+      else passingFailure.delete(o);
     }
-  });
+  };
+  await mapWithConcurrency(toRead, READ_CONCURRENCY, async (o: Reading) => settle(o, await readRaw(o)));
+  //    A passing failure is read once more, one at a time, once the parallel
+  //    reads are done (thomas-hanrahan-marriage 2026-11-27, log not kept: four
+  //    of nine timed out connecting, the disproving record among them), until
+  //    READ_AGAIN_DEADLINE_MS.
+  for (const o of [...passingFailure]) {
+    const left = startedAt + READ_AGAIN_DEADLINE_MS - clock();
+    if (left <= 0) break;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<"late">((resolve) => {
+      timer = setTimeout(() => resolve("late"), left);
+    });
+    const got = await Promise.race([readRaw(o), late]);
+    clearTimeout(timer);
+    if (got === "late") break;
+    settle(o, got);
+  }
+  for (const o of passingFailure) {
+    if (opts.retryableReads) opts.retryableReads.add(o.recordId);
+    else o.summary += ` Call extraction_append again with recordIds ['${o.recordId}'] to retry it.`;
+  }
 
   // 3b. Household skip. Step 1 widens an id only by sidecars already logged,
   //     so it cannot see a member of a record extracted under an accepted hint
@@ -1406,7 +1454,7 @@ async function attachWaitingPagesMode(
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
   const waiting = await waitingPages(input.projectPath, research);
   const refOf = new Map<string, string>(waiting.map((w) => [w.sourceId, w.ref]));
@@ -1599,7 +1647,7 @@ async function absencesMode(input: ExtractionBatchInput): Promise<ExtractionBatc
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
   const logIds = new Set((Array.isArray(research.log) ? research.log : []).map((e: any) => e?.id));
   const missing = [...new Set(absences.map((a) => a.logEntryId).filter((id) => !logIds.has(id)))];
@@ -1962,7 +2010,7 @@ async function documentsMode(input: ExtractionBatchInput): Promise<ExtractionBat
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
 
   let tree: any;
@@ -1970,7 +2018,7 @@ async function documentsMode(input: ExtractionBatchInput): Promise<ExtractionBat
     try {
       tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     } catch (e) {
-      return { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] };
+      return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] });
     }
   }
 

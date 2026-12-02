@@ -2,7 +2,7 @@
   "project": {
     "id": "rp_butler_ancestry",
     "objective": "Who were the parents of Mary Catherine Butler, born 20 March 1908 in Waterford, Ireland?",
-    "subject_person_ids": ["PID-TODO"],
+    "subject_person_ids": ["I1"],
     "status": "active",
     "created": "2026-06-19",
     "updated": "2026-06-19"

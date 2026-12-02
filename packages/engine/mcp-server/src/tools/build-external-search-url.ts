@@ -16,6 +16,7 @@ import {
   EXTERNAL_COLLECTIONS_FILE,
   loadStoredCollectionUrls,
   loadStoredPlaces,
+  storeFault,
   namesCollection,
   placeIsStored,
 } from "../utils/external-collections-store.js";
@@ -1669,6 +1670,8 @@ async function uncuratedBaseUrlError(projectPath: string, baseUrl: string): Prom
     "Omit baseUrl for a site-wide search, or use a stored collection's url from " +
     "research_query({section: \"external_collections\", place, recordType}).";
   const stored = await loadStoredCollectionUrls(projectPath);
+  const fault = storeFault(stored);
+  if (fault) throw fault;
   if ("error" in stored) {
     return `baseUrl cannot be checked: ${EXTERNAL_COLLECTIONS_FILE} could not be read (${stored.error}). ${ways}`;
   }
@@ -1698,6 +1701,8 @@ async function placeNotFetchedError(projectPath: string, standardPlace: unknown)
   }
   const next = `Call external_links_search(${JSON.stringify({ standardPlace: place, projectPath })}) first, then build again.`;
   const stored = await loadStoredPlaces(projectPath);
+  const fault = storeFault(stored);
+  if (fault) throw fault;
   if ("error" in stored) {
     return `"${place}" cannot be checked: ${EXTERNAL_COLLECTIONS_FILE} could not be read (${stored.error}). ${next}`;
   }

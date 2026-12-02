@@ -633,21 +633,29 @@ choice. The alpha sends no `options`.
   the prototype and the web app.
 - **`next_reply(boundary, state, turn_mode, prev_step, turn_step, offered_step, outcome,
   *, research=None)`** returns `{"reply", "state"}`. Its state is
-  `{replies, planning_rounds, answered, touched_items}`, one dict for the run.
+  `{replies, planning_rounds, answered}` plus the progress counts below, one dict for the
+  run.
   - Any offer gets `/research --autonomous Continue.` (`UNATTENDED_CONTINUE`): each reply
     carries the opener's `--autonomous` flag, so the router keeps passing `userPresent:
     no` on later turns, and `step_mode` still reads it as a step turn. The plan offer
     after a planning round gets a bare "Wrap it up." instead.
   - **A planning round** is a research-plan turn whose `prev_step` is outside setup,
-    question and plan (`_planning_exempt`). The first is allowed; a second ends the run.
-    That bounds a second "not exhaustive" round and a conflict's second evidence round.
+    question and plan (`_planning_exempt`) and that added plan items (`plan_items`, every
+    item on every plan, grew). The first is allowed; a second ends the run. That bounds a
+    second "not exhaustive" round and a conflict's second evidence round, which both add
+    items. A disposal only closes items, so it is not a round.
   - **It returns no reply, ending the run,** after a wrap-up turn; when the outcome is not
     `ok` or `completed`; the turn has no offer; the offer is `wrap-up`; the turn ran
     proof-conclusion and the question it worked already has a proof summary (or
     `research` could not be read); the (`turn_step`, `offered_step`) pair was already
-    answered since the last planning round or since the CURRENT question's active-plan
-    items last grew in count (`touched_items`, the items no longer `planned`); or
-    `MAX_REPLIES` (30) replies were sent.
+    answered since the last planning round or since the run last made progress; or
+    `MAX_REPLIES` (30) replies were sent. Progress is growth in any count of the CURRENT
+    question's active plan: its items no longer `planned` (`touched_items`), its items
+    `completed` or `skipped` (`closed_items`), the log entries naming one of its items,
+    other than `error` entries (`logged`), or the weighed or settled conflicts
+    (`weighed_conflicts`). `logged` is what lets a turn finish an item already
+    `in_progress`, such as the second collection a plan item names; it is unbounded, so
+    `MAX_REPLIES` is what bounds a run that keeps searching.
   - The proof-conclusion check finds the question it worked with `_last_question_id`
     (creation order), deliberately **not** `current_question`: a successful conclusion
     resolves its own question in the same batch as the summary, so by the time this reads

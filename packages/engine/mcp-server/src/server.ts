@@ -121,6 +121,7 @@ import {
   type ProjectContextInput,
 } from "./tools/project-context.js";
 import { projectList } from "./tools/project-list.js";
+import { projectExists, type ProjectExistsInput } from "./tools/project-exists.js";
 import { treeQuery, type TreeQueryInput } from "./tools/tree-query.js";
 import { extractionAppend } from "./tools/extraction-append.js";
 import { evaluationAppend } from "./tools/evaluation-append.js";
@@ -228,9 +229,15 @@ export function createServer(principal: Principal): Server {
     // manage projects or sign-in refuses a call with no project and names the two
     // calls that start one. The two connector-only view tools were dispatched
     // above, outside this gate on purpose: they resolve the project themselves.
-    const noProject = ADVERTISED_TOOLS.has(request.params.name)
-      ? await projectGateRefusal(request.params.name, request.params.arguments)
-      : null;
+    // A store that fails while the gate classifies is a fault, not "no project" (#4865).
+    let noProject: string | null;
+    try {
+      noProject = ADVERTISED_TOOLS.has(request.params.name)
+        ? await projectGateRefusal(request.params.name, request.params.arguments)
+        : null;
+    } catch (error) {
+      return thrownToolResult(error);
+    }
     if (noProject !== null) {
       return markRefusal({
         content: [{ type: "text" as const, text: JSON.stringify({ error: noProject }) }],
@@ -796,6 +803,15 @@ export function createServer(principal: Principal): Server {
         const args = request.params.arguments as unknown as TreeQueryInput;
         const result = await treeQuery(args);
         return writerToolResult(result);
+      } catch (error) {
+        return thrownToolResult(error);
+      }
+    }
+    if (request.params.name === "project_exists") {
+      try {
+        const args = request.params.arguments as unknown as ProjectExistsInput;
+        const result = await projectExists(args);
+        return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
         return thrownToolResult(error);
       }

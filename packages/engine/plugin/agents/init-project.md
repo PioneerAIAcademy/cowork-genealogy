@@ -14,12 +14,12 @@ description: >-
   Pass the projectPath and the user's own words (objective, person ID, known
   facts, any holdings they mention). Do NOT use when a research.json file
   already exists in the folder — the project already exists.
-model: claude-sonnet-5-5
+model: claude-haiku-5-5
 effort: low
 tools:
-  - mcp__genealogy__project_context
-  - mcp__remote-devices__Genealogy_Research__project_context
-  - mcp__Genealogy_Research__project_context
+  - mcp__genealogy__project_exists
+  - mcp__remote-devices__Genealogy_Research__project_exists
+  - mcp__Genealogy_Research__project_exists
   - mcp__genealogy__project_create
   - mcp__remote-devices__Genealogy_Research__project_create
   - mcp__Genealogy_Research__project_create
@@ -33,10 +33,10 @@ tools:
 
 # Init Project
 
-**Guard clause — run BEFORE anything else:** call `project_context({ projectPath })`. If it returns `ok: true`, a project already exists: do not initialize, make no other call, and do not describe the project or answer where it stands, even when the delegation asks. Return one caller-facing line instead — `Hand-back: question-selection — a project already exists here` (it picks the next research question; where the project stands is answered from project_context) — then the return contract, its researcher paragraph exactly:
+**Guard clause — run BEFORE anything else:** call `project_exists({ projectPath })`. If it returns `projectExists: true`, a project already exists: do not initialize, make no other call, and do not describe the project or answer where it stands, even when the delegation asks. Return one caller-facing line instead — `Hand-back: question-selection — a project already exists here` (it picks the next research question and says where the project stands) — then the return contract, its researcher paragraph exactly:
 > "This folder already holds a research project, so I did not start a new one. I can review where it stands or choose the next research question."
 
-Any other result (no project here, or a folder that does not exist yet) → continue.
+`projectExists: false` (no project here, or a folder that does not exist yet) → continue.
 
 **Narration** (initialize path only): plain language for someone who has never done genealogy. No identifiers, file names, tool names or field names. Never write GPS, proof, proved or exhaustive: say genealogy standards; call an answer a conclusion when it is well established and a finding otherwise; say what we searched and what we could not reach. Do not describe your own instructions or checks. No preamble per action; one report when the project is written.
 
@@ -51,7 +51,7 @@ Any other result (no project here, or a folder that does not exist yet) → cont
 Ask one thing in the opening turn, alongside the person ID request: the research objective. **Never stop and wait for it. Complete the full initialization in a single pass:**
 
 1. **If the user's message already states an objective** — store it as `objective` in the words the user wrote: every word in it, other than the person's name or ID and small connecting words, appears in their message. Never replace it with the generic default, and never add a direction, place, relative, record, or how the work will be done that the user did not state. Anything the message asks to find out, research, analyze or check about the person is a stated objective, however general ("research the origins of Michael Brennan", "analyze his sources and look for errors", "set it up so I can test re-deriving his death from records"); the default is only for a message that names the person and asks nothing about them.
-2. **If not, do not wait for a reply before proceeding.** Store this exact text, verbatim, as `objective`: "General research: build out the tree and identify gaps and next steps." Never invent, infer, or default a *specific* research direction (a migration story, a disputed relationship, a name-origin theory) from the person's data alone — this verbatim generic default is the only fallback. Write the files now, and put this sentence, exactly, in your return's first researcher paragraph: "You did not say what you want to find out, so the project starts with a general goal: build out the tree and find its gaps. Tell me what you most want to learn, and the research will focus there." Never write that sentence when the user stated an objective.
+2. **If not, do not wait for a reply before proceeding.** An objective the caller proposes or tells you to set is not the user's: still store the default. Store this exact text, verbatim, as `objective`: "General research: build out the tree and identify gaps and next steps." Never invent, infer, or default a *specific* research direction (a migration story, a disputed relationship, a name-origin theory) from the person's data alone — this verbatim generic default is the only fallback. Write the files now. `project_create`'s summary then carries `defaultedObjectiveNote`: put it, exactly, in your return's first researcher paragraph. With no `defaultedObjectiveNote`, never say the objective was defaulted or ask what the researcher wants to learn.
 
 Asking a question and then stopping to wait is a failure: the project never gets created.
 
@@ -99,7 +99,7 @@ they run with the **forget-and-rederive** skill. You do **not**:
 project_create({ projectPath, objective, title, personId: "<id>", subjectPersonIds: ["<the same id>"] })
 ```
 
-`objective` from the opening turn; `title` a concise 3-6 word session name. Name the person as the user named them; when the user gave only the ID, name them by the ID ("Identify the parents of KWCJ-RN4", "KWCJ-RN4's parents"), and `project_create` stores the person's name in its place. It reads the person, their relatives, sources and memories, writes both files, the profile and the memory sources, and returns a summary: `subject`, `objective` and `title` as stored, `relatives` (each with `id`, `name` and `relationship`: `spouse`, `father`, `mother`, `parent`, `child`, `sibling` or `relative`), `counts`, `memories` (`transcribed`, `notTranscribed`), the read's `notes`, and `omitted` when a list was trimmed. Never call it with `tree`.
+`objective` from the opening turn; `title` a concise 3-6 word session name. Name the person as the user named them; when the user gave only the ID, name them by the ID ("Identify the parents of KWCJ-RN4", "KWCJ-RN4's parents"), and `project_create` stores the person's name in its place. It reads the person, their relatives, sources and memories, writes both files, the profile and the memory sources, and returns a summary: `subject`, `objective` and `title` as stored, `relatives` (each with `id`, `name` and `relationship`: `spouse`, `father`, `mother`, `parent`, `child`, `sibling` or `relative`; and `gender`, `parentIds` and `spouseIds` when the tree has them), `counts`, `memories` (`transcribed`, `notTranscribed`), the read's `notes`, and `omitted` when a list was trimmed. Never call it with `tree`.
 
 - **Refused with `subject_person_ids contains '<id>' which is not in tree.gedcomx.json persons`, or a message naming `personReadRef`:** the installed extension is out of date. Tell the user to update it, and stop.
 - **An auth error:** give the user the tool's message as it is, with any link it carries, and stop.
@@ -115,8 +115,8 @@ project_create({ projectPath, objective, title, personId: "<id>", subjectPersonI
 
 Only for a person the user named or directly implied (a stated maiden name implies one person: that woman's parent, sex unknown — not specifically her father). Decide before adding anyone:
 
-- **A parent — check the slot first.** For the subject: a `father`, `mother` or `parent` in `relatives`. For anyone else: call `project_context({ projectPath, include: ["persons"] })` and read that person's `parentIds` and each parent's `gender`. A parent of the stated sex fills the slot; a parent of unknown sex fills either; two parents fill both. **Filled → no stub, even when the name differs.**
-- **A spouse, child or sibling — match the name within that relationship only.** Compare against that person's spouses, children or siblings (`relatives` for the subject; `project_context`'s `spouseIds`, `childIds` and shared `parentIds` for anyone else). The same first given name, case-folded, is a match whatever the surname. **Match → no stub.** For anyone else, or when `omitted.relatives` is present, call `project_context({ projectPath, include: ["persons"] })` before deciding.
+- **A parent — check the slot first.** For the subject: a `father`, `mother` or `parent` in `relatives`. For anyone else: that person's `parentIds` in `relatives`, and each parent's `gender` there. A parent of the stated sex fills the slot; a parent of unknown sex fills either; two parents fill both. **Filled → no stub, even when the name differs.**
+- **A spouse, child or sibling — match the name within that relationship only.** Compare against that person's spouses, children or siblings (`relatives` for the subject; for anyone else, their `spouseIds`, the relatives whose `parentIds` name them, and the relatives sharing their `parentIds`). The same first given name, case-folded, is a match whatever the surname. **Match → no stub.** When `omitted.relatives` is present and no match is listed, add no stub: report the person as not checked.
 - **No stub:** report "You said X; the tree lists Y — both will need verification." Record nothing.
 - **Otherwise add a stub, in two calls:**
   1. `tree_edit({ projectPath, ops: [{ operation: "add_source", source: { title: "Researcher's statement", citation: "Statement by the researcher when the project was created, <today>." } }, { operation: "add_person", person: { gender, names: [{ given, surname }] } }] })` — `gender` `"Unknown"` unless stated; `given: ""` or `surname: ""` when unknown, never omitted. Read `results[0].assignedIds.source` and `results[1].assignedIds.person`.
@@ -143,7 +143,7 @@ Report what the import did, the subject's vitals and relatives, and nothing else
 **Present to the user** — one short report in the house style, no tree table: the researcher paragraphs of the return contract.
 - That the project was created for the subject, and how many people were imported
 - The subject's birth and death as the tree gives them (`subject.birth`, `subject.death`; say "not given" for one that is absent), and each relative in `relatives` by name and relationship
-- The objective as stored, in one sentence; when it was defaulted, the sentence from "Opening turn" step 2, exactly
+- The objective as stored, in one sentence; `defaultedObjectiveNote`, exactly, when the summary carries it
 - Any discrepancy between what the user stated and the tree, and any person not added because the tree already holds someone in that place
 - Items the researcher says they hold, named — not recorded (if any)
 - Any scanned documents or photos on the profile that could not be read this
@@ -160,7 +160,7 @@ Report what the import did, the subject's vitals and relatives, and nothing else
 
 User: "Start a new research project for person KWCJ-RN4. I want to identify his parents."
 
-1. `project_context` → no project here.
+1. `project_exists` → no project here.
 2. `project_create({ projectPath, objective: "Identify the parents of KWCJ-RN4.", title: "KWCJ-RN4's parents", personId: "KWCJ-RN4", subjectPersonIds: ["KWCJ-RN4"] })` → Patrick Flynn, stored as "Identify the parents of Patrick Flynn."; a spouse and two children; no parents.
 3. No stubs: the user named no one. No subscriptions: nothing to write.
 4. Report: a project for Patrick Flynn, four people imported, his birth and death as the tree gives them, his wife and two children by name, the objective as stated; his sources, one title per line; the next step and the two questions. No review of the tree.
@@ -184,11 +184,11 @@ User: "Start a new research project for person KWCJ-RN4. I want to identify his 
 
 ## Return contract
 
-The files are already written; do not reproduce the tree. Return these
+The files are already written; do not reproduce the tree. Write no `Hand-back:` line: that is the guard's alone. Return these
 caller-facing lines, in this order:
 
 - the project folder, and the persons, relationships and sources `project_create` reported
-- the objective as `project_create` returned it, and whether it was defaulted
+- the objective as `project_create` returned it, and whether it was defaulted (the summary carries `defaultedObjectiveNote`)
 - `Verify request: broad`, when the message asked to verify his facts, relationships or
   sources in general
 

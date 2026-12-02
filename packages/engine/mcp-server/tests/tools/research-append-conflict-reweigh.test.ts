@@ -144,12 +144,14 @@ describe("conflictReweighRefusals", () => {
   });
 });
 
-const RUN_1412 = join(__dirname, "../../../../../eval/runlogs/e2e/thomas-hanrahan-marriage/run-2026-11-18_14-12-58");
+// The final documents of thomas-hanrahan-marriage run 2026-11-18 14:12, kept here
+// after that run was voided with the fixture's corrected tree (#4444).
+const RUN_1412 = join(__dirname, "../fixtures/conflict-reweigh/run-2026-11-18_14-12-58");
 
 async function runDir(): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "conflict-reweigh-"));
-  await cp(`${RUN_1412}.final-research.json`, join(dir, "research.json"));
-  await cp(`${RUN_1412}.final-tree.gedcomx.json`, join(dir, "tree.gedcomx.json"));
+  await cp(`${RUN_1412}.research.json`, join(dir, "research.json"));
+  await cp(`${RUN_1412}.tree.gedcomx.json`, join(dir, "tree.gedcomx.json"));
   return dir;
 }
 
@@ -236,7 +238,7 @@ describe("research_append on run 2026-11-18 14:12 (c_001, c_002 bare; c_003, c_0
 
 // Keep the fixture honest: the run state this file replays is the starvation shape.
 it("the 14:12 final state holds two bare and two analysed open conflicts on q_001", async () => {
-  const research = JSON.parse(readFileSync(`${RUN_1412}.final-research.json`, "utf-8"));
+  const research = JSON.parse(readFileSync(`${RUN_1412}.research.json`, "utf-8"));
   const open = research.conflicts.filter((c: any) => c.status === "unresolved");
   const isA = (c: any) => typeof c.independence_analysis === "string" && c.independence_analysis.trim() !== "";
   expect(open.filter(isA).map((c: any) => c.id)).toEqual(["c_003", "c_004"]);

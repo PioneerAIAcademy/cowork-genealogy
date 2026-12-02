@@ -144,6 +144,54 @@ export function birthReading(person: SimplifiedPerson): BirthReading | null {
   };
 }
 
+/** True when the person has a Birth fact with a readable date. */
+export function personHasDatedBirth(person: SimplifiedPerson): boolean {
+  return rangesOf(person.facts ?? [], BIRTH_ONLY).length > 0;
+}
+
+/** True when the person has a Birth fact whose date has a latest day: a dated
+ *  Birth that is not open-ended like `Aft 1800`. */
+function personHasBoundedBirth(person: SimplifiedPerson): boolean {
+  return rangesOf(person.facts ?? [], BIRTH_ONLY).some((b) => Number.isFinite(b.range.max));
+}
+
+/**
+ * The fact types not read as this person's birth by a check that takes the
+ * person's LATEST birth-like date: the christening-like types when the person
+ * has a Birth with a latest day, since a christening after the birth is
+ * ordinary (13.7% of a 1,187-person sample were christened more than 2 years
+ * after it, issues #4287 and #4937). None otherwise: with no Birth the
+ * christening is the birth's proxy, and after an open-ended Birth (`Aft 1800`)
+ * it is the only latest bound the birth has. Pass it as the `antiFactTypes` of
+ * that one person's read.
+ */
+export function birthReadExclusions(person: SimplifiedPerson): ReadonlySet<string> | null {
+  return personHasBoundedBirth(person) ? CHRISTENING_LIKE_TYPES : null;
+}
+
+/**
+ * `birthReadExclusions` for `person`'s side of a comparison with `other`. The
+ * christening is set aside only when both have a Birth with a latest day AND no
+ * christening of `person`'s falls within a Birth of `other`'s. A duplicate is often
+ * built from the other record's baptism: entered from it alone (no Birth), or with
+ * its date as the Birth (`1850`, `Abt 1850`). Setting that shared christening aside
+ * would read one person as two.
+ */
+export function pairBirthReadExclusions(
+  person: SimplifiedPerson,
+  other: SimplifiedPerson,
+): ReadonlySet<string> | null {
+  if (!personHasBoundedBirth(person) || !personHasBoundedBirth(other)) return null;
+  // Only dates bounded at both ends are compared: an open-ended one (`Bef 1850`,
+  // `Aft 1825`) meets every date on its open side, so it cannot show a copy.
+  const bounded = (r: { range: GenerousRange }) => Number.isFinite(r.range.min) && Number.isFinite(r.range.max);
+  const otherBirths = rangesOf(other.facts ?? [], BIRTH_ONLY).filter(bounded);
+  const meetsOtherBirth = rangesOf(person.facts ?? [], CHRISTENING_LIKE_TYPES)
+    .filter(bounded)
+    .some((c) => otherBirths.some((b) => c.range.min <= b.range.max && b.range.min <= c.range.max));
+  return meetsOtherBirth ? null : CHRISTENING_LIKE_TYPES;
+}
+
 export interface DeathReading {
   /** The latest day the death can have happened. */
   upper: number;
