@@ -4,7 +4,8 @@
 // tree_edit): where those removed "re-serialize large JSON to write," this
 // removes "re-read large JSON to think." One call returns the judgment-
 // relevant projection of research.json + tree.gedcomx.json — open questions,
-// tree persons with their one-hop family, sources with their record ids — so a
+// the subjects and their one-hop family (every person on `include: ["persons"]`),
+// sources with their record ids on `include: ["sources"]` — so a
 // fresh-context agent never opens either file. A key whose value would be null,
 // "" or [] is left out (`omitEmpty`).
 // Spec: docs/specs/project-context-tool-spec.md.
@@ -70,8 +71,9 @@ export const BOUNDED_REQUEST_RULE =
 
 /** The closed set of lists `include` may name. A list, not `includeX` booleans,
  *  because the conclusion tree (#3032) adds to it (lead, 2026-11-09).
- *  "persons" and "sources" are returned regardless of `include` until #4422
- *  stage 3 flips the default; "status" and "historicalContext" are returned only when named. */
+ *  The default `persons` is the subjects and their one-hop family; "persons"
+ *  returns every person, and "sources", "status" and "historicalContext" are
+ *  each returned only when named (#4422 stage 3). */
 export const PROJECT_CONTEXT_INCLUDE = ["persons", "sources", "status", "historicalContext"] as const;
 export type ProjectContextInclude = (typeof PROJECT_CONTEXT_INCLUDE)[number];
 
@@ -195,9 +197,7 @@ function linkedNameValuesByPerson(research: any): Map<string, string[]> {
 export interface ProjectContextSource {
   id: string;
   repository?: string;
-  gedcomxSourceDescriptionId?: string;
   recordIds?: string[];
-  assertionCount: number;
 }
 
 export interface ProjectContextLocality {
@@ -427,7 +427,15 @@ export type ProjectContextResult =
       /** Advisory per-question state and next step, resolved questions included,
        *  each with its text truncated as in openQuestions. Nothing gates on it. */
       questionStatuses?: ProjectContextQuestionStatus[];
+      /** By default the subjects and their one-hop family (spouses, parents,
+       *  children); `include: ["persons"]`, or a project with no subjects,
+       *  returns every person. */
       persons?: ProjectContextPerson[];
+      /** Count of tree persons left out of the default `persons` projection;
+       *  absent when none were (all returned). */
+      personsOmitted?: number;
+      /** Only under `include: ["sources"]`; the default answer keeps the count
+       *  in `sectionCounts.sources`. */
       sources?: ProjectContextSource[];
       localities?: ProjectContextLocality[];
       /** The localities' country-wide collections in the United States, Canada and
@@ -491,8 +499,9 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
 
   // `include` is a closed list; an unknown value is a clear error, not a silent
   // no-op. Validated before the file reads — a malformed request is refused
-  // whatever the project state. "persons" and "sources" are returned by default
-  // until #4422 stage 3; only "status" is branched on below.
+  // whatever the project state. persons defaults to the subjects' one-hop family
+  // (every person under "persons"); "sources", "status" and "historicalContext"
+  // are each branched on below.
   if (input.include !== undefined) {
     const bad =
       !Array.isArray(input.include) ||
@@ -532,8 +541,12 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
   }
 
   const family = familyIndex(tree);
+  const subjectPersonIds: string[] = (
+    Array.isArray(research?.project?.subject_person_ids) ? research.project.subject_person_ids : []
+  ).filter((id: unknown): id is string => typeof id === "string");
+
   const linkedNames = linkedNameValuesByPerson(research);
-  const persons: ProjectContextPerson[] = [];
+  let persons: ProjectContextPerson[] = [];
   for (const p of Array.isArray(tree?.persons) ? tree.persons : []) {
     if (!p || typeof p !== "object" || typeof p.id !== "string") continue;
     const f = family.get(p.id);
@@ -556,33 +569,43 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     );
   }
 
-  // Per-source assertion rollup: distinct record_id values (verbatim,
-  // first-seen order) + assertion count.
-  const bySource = new Map<string, { recordIds: string[]; count: number }>();
+  // #4422 stage 3: the default answer carries only the subjects and their
+  // one-hop family (spouses, parents, children). `include: ["persons"]`, or a
+  // project with no subjects, returns every person; `personsOmitted` reports how
+  // many the default left out.
+  let personsOmitted = 0;
+  if (!input.include?.includes("persons") && subjectPersonIds.length > 0) {
+    const keep = new Set<string>(subjectPersonIds);
+    for (const id of subjectPersonIds) {
+      const f = family.get(id);
+      if (f) for (const rel of [...f.spouseIds, ...f.parentIds, ...f.childIds]) keep.add(rel);
+    }
+    const full = persons.length;
+    persons = persons.filter((p) => keep.has(p.id));
+    personsOmitted = full - persons.length;
+  }
+
+  // Per-source record-id rollup: distinct record_id values (verbatim,
+  // first-seen order) across the source's live assertions.
+  const recordIdsBySource = new Map<string, string[]>();
   for (const a of Array.isArray(research?.assertions) ? research.assertions : []) {
     if (!isLiveAssertion(a) || typeof a.source_id !== "string") continue;
-    let bucket = bySource.get(a.source_id);
-    if (!bucket) {
-      bucket = { recordIds: [], count: 0 };
-      bySource.set(a.source_id, bucket);
+    if (typeof a.record_id !== "string" || a.record_id === "") continue;
+    let ids = recordIdsBySource.get(a.source_id);
+    if (!ids) {
+      ids = [];
+      recordIdsBySource.set(a.source_id, ids);
     }
-    bucket.count += 1;
-    if (typeof a.record_id === "string" && a.record_id !== "" && !bucket.recordIds.includes(a.record_id)) {
-      bucket.recordIds.push(a.record_id);
-    }
+    if (!ids.includes(a.record_id)) ids.push(a.record_id);
   }
   const sources: ProjectContextSource[] = [];
   for (const s of Array.isArray(research?.sources) ? research.sources : []) {
     if (!s || typeof s !== "object" || typeof s.id !== "string") continue;
-    const bucket = bySource.get(s.id);
     sources.push(
       omitEmpty({
         id: s.id,
         repository: typeof s.repository === "string" ? s.repository : null,
-        gedcomxSourceDescriptionId:
-          typeof s.gedcomx_source_description_id === "string" ? s.gedcomx_source_description_id : null,
-        recordIds: bucket ? bucket.recordIds : [],
-        assertionCount: bucket ? bucket.count : 0,
+        recordIds: recordIdsBySource.get(s.id) ?? [],
       }) as ProjectContextSource,
     );
   }
@@ -768,9 +791,7 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     projectStatus,
     objective,
     boundedRequest: BOUNDED_REQUEST_RULE,
-    subjectPersonIds: (Array.isArray(research?.project?.subject_person_ids) ? research.project.subject_person_ids : []).filter(
-      (id: unknown): id is string => typeof id === "string",
-    ),
+    subjectPersonIds,
     familyReadPersonIds: familyReadPersonIds(tree),
     ...(subject ? { subject } : {}),
     attachedSources: typeof subjectId === "string" ? attachedSources(tree, subjectId) : [],
@@ -799,7 +820,8 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     ...(status ? { status } : {}),
     ...(historicalContext ? { historicalContext } : {}),
     persons,
-    sources,
+    ...(personsOmitted > 0 ? { personsOmitted } : {}),
+    ...(input.include?.includes("sources") ? { sources } : {}),
     localities,
     ...(national.size > 0 ? { nationalCollections } : {}),
     awaitingUser,
@@ -890,22 +912,23 @@ export const projectContextSchema = {
     "\"not in the project tree\"; say what Family Tree records only after person_read of their " +
     "pid, and only when your answer depends on it, not to summarize the project. A person " +
     "with no pid cannot be checked. An optional include list (closed: \"persons\", \"sources\", \"status\", \"historicalContext\") names " +
-    "the larger lists you read; persons and sources are returned whether or not you pass it, status and " +
-    "historicalContext only when named. " +
+    "the larger lists you read. persons defaults to the subjects and their one-hop family, with personsOmitted " +
+    "counting the rest; pass include \"persons\" for every person (a project with no subjects returns every " +
+    "person anyway). sources is returned only under include \"sources\"; its count stays in sectionCounts.sources. " +
+    "status and historicalContext only when named. " +
     "Returns projectStatus; " +
     "objective (research.project.objective verbatim, including any stated doubt " +
     "about its premise); " +
     "openQuestions [{id, question}] (unresolved only, text truncated); persons " +
     "[{id, name, pid, gender, spouseIds, parentIds, childIds, diedByYear, " +
-    "unsupportedGivenName}] — every " +
-    "tree person, its FamilySearch ID (pid, from a tree-person ark or URL only), " +
+    "unsupportedGivenName}] — by default the subjects and their one-hop family (every person " +
+    "under include \"persons\"), each with its FamilySearch ID (pid, from a tree-person ark or URL only), " +
     "and its one-hop family from " +
     "the tree's Couple and ParentChild edges, and the year it was certainly dead " +
     "by from its dated Death or Burial facts; unsupportedGivenName {given, searchAs} " +
     "marks a given name none of the person's linked records gives: brief it as a " +
     "reading in doubt, keep it out of a subject's names, and search the given name " +
-    "as searchAs; and sources [{id, repository, " +
-    "gedcomxSourceDescriptionId, recordIds, assertionCount}] — every research " +
+    "as searchAs; and (under include \"sources\") sources [{id, repository, recordIds}] — every research " +
     "source with the record ids its assertions cover; and localities [{id, place, " +
     "forPlace, timePeriod, jurisdictions, collections [{id, title, dateRange, personCount, " +
     "recordCount, availability?}], quirks, recordTypes [{type, years, level, heldAt, access, collectionIds, summary}], " +
