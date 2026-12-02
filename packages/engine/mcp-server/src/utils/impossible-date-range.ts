@@ -65,13 +65,9 @@ function lastOldStyleDay(range: GenerousRange): number | null {
   return candidate >= range.min ? candidate : null;
 }
 
-/** A standardized date's day range, read as generously as the date allows. */
-export function generousRange(std: string): GenerousRange | null {
-  const base = getDayRange(std, 0);
-  if (base === null) return null;
-  const range: GenerousRange = { min: base.min, max: base.max };
-  if (earliestIsUnbounded(std)) range.min = -Infinity;
-  if (latestIsUnbounded(std)) range.max = Infinity;
+/** `range` with its latest day moved up to a year later when it holds a 1 Jan–24
+ *  Mar day before 1752: the Old Style year. */
+function withOldStyleYear(std: string, range: GenerousRange): GenerousRange {
   // A split year (`Feb 1700/01`) is already read as the later year.
   if (!SPLIT_YEAR.test(std)) {
     const oldStyle = lastOldStyleDay(range);
@@ -80,6 +76,24 @@ export function generousRange(std: string): GenerousRange | null {
     }
   }
   return range;
+}
+
+/** A standardized date's day range, read as generously as the date allows. */
+export function generousRange(std: string): GenerousRange | null {
+  const base = getDayRange(std, 0);
+  if (base === null) return null;
+  const range: GenerousRange = { min: base.min, max: base.max };
+  if (earliestIsUnbounded(std)) range.min = -Infinity;
+  if (latestIsUnbounded(std)) range.max = Infinity;
+  return withOldStyleYear(std, range);
+}
+
+/** The day range of the date a standardized date names, with no `Bef`, `Aft` or
+ *  `Abt` widening (`Bef 6 Jun 1850` names 6 Jun 1850, `Aft 1825` the year 1825),
+ *  and the Old Style year `generousRange` allows. */
+function namedRange(std: string): GenerousRange | null {
+  const base = getDayRange(std, 0, false);
+  return base === null ? null : withOldStyleYear(std, { min: base.min, max: base.max });
 }
 
 /** The generous range of one fact, or null when it carries no readable date. */
@@ -174,21 +188,25 @@ export function birthReadExclusions(person: SimplifiedPerson): ReadonlySet<strin
  * christening is set aside only when both have a Birth with a latest day AND no
  * christening of `person`'s falls within a Birth of `other`'s. A duplicate is often
  * built from the other record's baptism: entered from it alone (no Birth), or with
- * its date as the Birth (`1850`, `Abt 1850`). Setting that shared christening aside
- * would read one person as two.
+ * its date as the Birth (`1850`, `Abt 1850`, `Bef 6 Jun 1850`). Setting that shared
+ * christening aside would read one person as two.
  */
 export function pairBirthReadExclusions(
   person: SimplifiedPerson,
   other: SimplifiedPerson,
 ): ReadonlySet<string> | null {
   if (!personHasBoundedBirth(person) || !personHasBoundedBirth(other)) return null;
-  // Only dates bounded at both ends are compared: an open-ended one (`Bef 1850`,
-  // `Aft 1825`) meets every date on its open side, so it cannot show a copy.
-  const bounded = (r: { range: GenerousRange }) => Number.isFinite(r.range.min) && Number.isFinite(r.range.max);
-  const otherBirths = rangesOf(other.facts ?? [], BIRTH_ONLY).filter(bounded);
+  // An open-ended date (`Bef 6 Jun 1850`, `Aft 1825`) is compared by the date it
+  // names: its open side meets every date, and a record copied from a baptism
+  // often gives the Birth as before that day.
+  const named = (r: { fact: SimplifiedFact; range: GenerousRange }): GenerousRange =>
+    Number.isFinite(r.range.min) && Number.isFinite(r.range.max)
+      ? r.range
+      : (namedRange(getStandardDate(r.fact) ?? "") ?? r.range);
+  const otherBirths = rangesOf(other.facts ?? [], BIRTH_ONLY).map(named);
   const meetsOtherBirth = rangesOf(person.facts ?? [], CHRISTENING_LIKE_TYPES)
-    .filter(bounded)
-    .some((c) => otherBirths.some((b) => c.range.min <= b.range.max && b.range.min <= c.range.max));
+    .map(named)
+    .some((c) => otherBirths.some((b) => c.min <= b.max && b.min <= c.max));
   return meetsOtherBirth ? null : CHRISTENING_LIKE_TYPES;
 }
 
