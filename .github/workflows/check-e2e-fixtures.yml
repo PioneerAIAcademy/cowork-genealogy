@@ -60,7 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          PATTERNS: '^eval/tests/e2e/|^eval/runlogs/e2e/|^eval/harness/scripts/check_e2e_fixtures\.py$|^\.github/workflows/check-e2e-fixtures\.yml$'
+          PATTERNS: '^eval/tests/e2e/|^eval/runlogs/e2e/|^eval/runlogs/e2e-lite/|^eval/harness/scripts/check_e2e_fixtures\.py$|^\.github/workflows/check-e2e-fixtures\.yml$'
         run: |
           set -euo pipefail
           files="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \
