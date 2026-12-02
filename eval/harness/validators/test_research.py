@@ -1985,6 +1985,7 @@ def test_plan_turn_runs_locality_guide_then_research_plan(skills_invoked, builti
 
 _RELAYS_EACH_PREFIX = "relays-each:"
 _RELAY_OFFERS_PREFIX = "relay-offers:"
+_TYPOGRAPHIC = str.maketrans({"–": "-", "—": "-", "‘": "'", "’": "'", "“": '"', "”": '"'})
 
 
 def _stub_summary(test: dict, callee: str) -> str:
@@ -2011,6 +2012,8 @@ def test_reply_relays_each_summary(test, text_response):
         # A link relayed as `<url>` or `[url](url)` is the same link in the chat.
         t = re.sub(r"\[(https?://[^\]\s]+)\]\(\1\)", r"\1", t or "")
         t = re.sub(r"<(https?://[^>\s]+)>", r"\1", t)
+        # A dash or quote set in its typographic form ("1850–1860") reads the same.
+        t = t.translate(_TYPOGRAPHIC)
         return re.sub(r"\s+", " ", t.replace("*", "").replace("`", "")).strip().casefold()
 
     reply = norm(text_response)

@@ -236,6 +236,15 @@ def test_relays_each_passes_on_a_batch_relayed_in_full():
     # A link relayed as an autolink or as a markdown link to itself is the same link.
     relays_both(test=BATCH, text_response=BATCH_REPLY.replace(SITE_URL, f"<{SITE_URL}>"))
     relays_both(test=BATCH, text_response=BATCH_REPLY.replace(SITE_URL, f"[{SITE_URL}]({SITE_URL})"))
+    # A typographic dash or quote is the same text.
+    dated = {**BATCH, "execution": {"stub_skills": [
+        BATCH["execution"]["stub_skills"][0],
+        {"skill": "search-full-text", "response": "log_002 written.\n---\nNo 1850-1860 deed names Josiah Barnes's land."},
+    ]}}
+    dated_reply = BATCH_REPLY.split("\n\nNo deed")[0] + "\n\nNo 1850–1860 deed names Josiah Barnes’s land."
+    relays_both(test=dated, text_response=dated_reply)
+    with pytest.raises(AssertionError, match="search-full-text's summary"):
+        relays_both(test=dated, text_response=dated_reply.replace("1850–1860", "1850 to 1860"))
     # Either order, and no closing line is required without a relay-offers: tag.
     first, second = BATCH_REPLY.split("\n\nNo deed", 1)
     relays_both(test=BATCH, text_response="No deed" + second.split("\n\nContinue")[0] + "\n\n" + first)
