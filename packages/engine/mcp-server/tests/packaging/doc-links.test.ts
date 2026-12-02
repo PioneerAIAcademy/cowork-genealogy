@@ -360,6 +360,26 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
     why: "single-ask run logs are written by `make e2e-single-ask` and never committed; gitignored, so absent at rest",
   },
   {
+    file: "docs/specs/e2e-test-spec.md",
+    path: "eval/runlogs/e2e-lite/<slug>/run-<timestamp>.json",
+    why: "written by `make e2e-lite-run`; no lite run is committed until the smoke run, which waits for the MCP-lite server. Remove when it lands",
+  },
+  {
+    file: "docs/specs/e2e-test-spec.md",
+    path: "eval/runlogs/e2e-lite/<slug>/old-stack-run-<timestamp>.reply-grade.json",
+    why: "written by `make e2e-lite-grade`; none is committed until the smoke run's old-stack run is graded, which waits for the MCP-lite server. Remove when it lands",
+  },
+  {
+    file: ".claude/skills/grade-e2e-run/SKILL.md",
+    path: "eval/runlogs/e2e-lite/<slug>/",
+    why: "written by `make e2e-lite-run`; no lite run is committed until the smoke run, which waits for the MCP-lite server. Remove when it lands",
+  },
+  {
+    file: ".claude/skills/grade-e2e-run/SKILL.md",
+    path: "eval/runlogs/e2e-lite/<slug>/<stem>.ann.json",
+    why: "a lite run's annotation; none exists until the smoke run is graded. Remove when it lands",
+  },
+  {
     file: "docs/realtime-architecture.md",
     path: "apps/server/app/ws.py",
     why: "named because it was deleted; the doc says so",
