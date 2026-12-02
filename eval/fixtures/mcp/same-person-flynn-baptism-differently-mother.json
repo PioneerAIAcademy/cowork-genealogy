@@ -7,15 +7,6 @@
   "response": {
     "score": 8.247907e-05,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "BP3",
-      "name": "Bridget Doyle",
-      "role": "mother"
-    },
-    "treePerson": {
-      "id": "I3",
-      "name": "Mary Doyle"
-    }
+    "recorded": true
   }
 }

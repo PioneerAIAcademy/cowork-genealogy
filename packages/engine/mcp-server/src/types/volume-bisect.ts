@@ -14,7 +14,6 @@ export interface VolumeBisectInput {
   imageGroupNumber: string;
   targetYear: number;
   readings?: VolumeBisectReading[];
-  projectPath?: string;
 }
 
 export type VolumeBisectConfidence =

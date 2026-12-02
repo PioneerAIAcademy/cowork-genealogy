@@ -15,19 +15,16 @@ and rewording the instruction changed nothing. This tool does the arithmetic so 
 caller only reports it.
 
 It is offline: no FamilySearch read, and the same input always gives the same
-answer. It writes nothing. It has two modes. **Explicit mode** takes the known
-children as input and is pure. **Tree mode** (`projectPath` + `motherId`) reads
-the mother's children and their dates from the project's `tree.gedcomx.json`, so
-no caller ever copies dates by hand — the transcription step the tool exists to
-remove.
+answer. It writes nothing. It takes the known children as input and is pure.
+It reads no project: the tree mode (`projectPath` + `motherId`), which read the
+mother's children from a project's `tree.gedcomx.json`, is gone and lives at the
+`old-server` tag.
 
 ## 2. Callers
 
 - `check-warnings` — the stand-alone tree check: reports the
   missing children next to `person_warnings`' errors whenever counts are
-  available. It uses tree mode: it holds no file read, and no other read tool
-  returns birth dates (`project_context` gives a person's children, but no
-  dates).
+  available.
 - `question-selection` — turns a result into a research question.
 
 `record-extractor` (since retired) was deliberately not a caller (lead, 2026-10-08:
@@ -38,8 +35,7 @@ check-warnings owns errors, question-selection owns gaps).
 ```
 census_children_gap({
   censuses: [{ year: 1900 | 1910, childrenBorn, childrenLiving }],   // 1 or 2, distinct years
-  knownChildren?: [{ name?, birthDate, deathDate? }],   // explicit mode
-  projectPath?, motherId?                                // tree mode
+  knownChildren?: [{ name?, birthDate, deathDate? }],
 })
 ```
 
@@ -53,8 +49,6 @@ census_children_gap({
 | `knownChildren[].name` | string, optional | Used only to label output. |
 | `knownChildren[].birthDate` | `YYYY`, `YYYY-MM` or `YYYY-MM-DD` | **Required.** |
 | `knownChildren[].deathDate` | same, optional | Absent means the child is treated as living at both censuses (reported in `assumptions`). |
-| `motherId` | string, optional | **Tree mode.** A tree person id, or a FamilySearch id one tree person's `ark` links to (the same lookup `person_warnings` uses for its anchor). Not with `knownChildren`. |
-| `projectPath` | string | The project folder. Read only in tree mode; ignored otherwise (the eval harness injects one into every call). |
 
 **Where the counts come from.** Decided 2026-10-08 (review-ready): the tool takes the counts as parameters only. The caller supplies
 them from the user's message or from a 1900/1910 census record it has read.
@@ -76,46 +70,6 @@ enough.
 
 An unknown top-level key is refused by `server.ts`'s unknown-argument guard
 (`rejectUnknownArgs`); unknown keys inside a `knownChildren` entry are ignored.
-
-**Tree mode.** The tool reads `tree.gedcomx.json`, finds the mother, and takes
-every child on a `ParentChild` relationship from her, unless its subtype denies
-biological parentage (adoptive, step, foster, guardian — read as `person_warnings`
-reads them, tolerating case and a `…Parent` suffix; an unknown subtype counts as
-biological). A child linked twice counts once. Starting from the mother, not the
-couple, is what includes children by an earlier husband. Dates come from each
-fact's standard date, read by the same parser `person_warnings` uses:
-
-- birth: every Birth fact; with none, any other birth-like fact (Christening,
-  Baptism and the rest of `BIRTHLIKE_FACT_TYPES` in `utils/mob.ts`) bounds it
-  from above only (born on or before);
-- death: every Death fact; with none, any other death-like fact (Burial,
-  Cremation, Funeral, Obituary, Probate, the registrations —
-  `DEATHLIKE_FACT_TYPES`) bounds it from above only (died on or before). **Will
-  is excluded**: `person_warnings` counts it as death-like, but a will is signed
-  by the living, so its date is no evidence the person had died. A death fact
-  with **no date at all** says the child died but not when: the child is
-  `undetermined`, never counted as living.
-
-When only such an upper bound exists and it straddles a census day, the
-`undetermined` reason says that a birth (or death) date would place the child,
-not that a fuller date is needed — the bound's date may already be exact.
-
-An open-ended date is not evidence for its open side: `Aft 1890` says nothing
-about how late, and `Bef 1895` nothing about how early, so that side is read as
-unbounded rather than at the parser's ten-year plausibility cap. Otherwise a
-child known only to be alive after 1890 would be counted dead by 1910.
-
-A child the tree cannot place — no birth evidence, a date that cannot be read,
-a death before its birth — is reported in `undetermined`, never as a failure of
-the whole call. Like any unplaceable child (§4.2) it takes each census it cannot
-be placed against out of the arithmetic, so a tree with one undated stub child
-returns no missing counts; the `undetermined` entry names the child whose date
-would unlock them, and contradictions the placed children already prove are
-still reported.
-
-The tool refuses a `motherId` that names a person recorded as male: the counts
-are the mother's, and walking a father's children would mix in children of
-another wife.
 
 ## 4. The rules
 
@@ -248,15 +202,9 @@ reports is ever negative.
   unresolved: [{ count, bornAfter, bornOnOrBefore, status1900, status1910, description }],
   conflicts: [{ census: 1900 | 1910 | "both", message }],
   undetermined: [{ census, child, reason }],
-  assumptions: string[],
-  mother?: { personId, name },                          // tree mode
-  knownChildrenUsed?: [{ personId, name, birth, death }] } // tree mode: the dates read
-| { ok: false, reason?: "no_project", errors: string[] }
+  assumptions: string[] }
+| { ok: false, errors: string[] }
 ```
-
-In tree mode `knownChildrenUsed` names each child and the standard dates read
-(`birth`/`death` are `null` when absent; a christening or burial stands in as
-`christened …` / `buried …`), so a caller can name them without reading the tree.
 
 `status1900` / `status1910` are `"dead" | "living" | "not_born" | "unknown"`.
 Groups with a count of 0 are left out.
@@ -272,17 +220,10 @@ pattern, listed in `OK_FALSE_IS_FAILURE`) for malformed input only:
 - `knownChildren` not an array, or a child with no `birthDate`
 - a date not in `YYYY`, `YYYY-MM` or `YYYY-MM-DD` form, or not a real date
 - a death date wholly before the birth date
-- tree mode: `motherId` together with `knownChildren`; a `motherId` that names no
-  tree person (or names a FamilySearch id linked to more than one); a missing
-  `projectPath`, a folder that does not exist, or a broken project (a missing or
-  unparseable tree)
-
-A folder that holds no project is refused: the gate in `server.ts` answers first, and
-called directly, tree mode returns `{ ok: false, errors }` carrying `NO_PROJECT_REFUSAL`.
 
 ## 7. Not in scope
 
-- Reading `research.json`, or any project file but the tree; writing anything.
+- Reading any project file; writing anything.
 - Any census other than 1900 and 1910.
 - Deciding which known child is which census child, or naming the missing ones.
 - Putting the arithmetic back into agent prose when the tool errors: the caller
@@ -290,14 +231,10 @@ called directly, tree mode returns `{ ok: false, errors }` carrying `NO_PROJECT_
 
 ## 8. Files
 
-`src/tools/census-children-gap.ts` (`censusChildrenGap`, the pure explicit mode;
-`censusChildrenGapTool`, the async entry point that adds tree mode),
+`src/tools/census-children-gap.ts` (`censusChildrenGap`, the pure computation;
+`censusChildrenGapTool`, the async entry point),
 `src/types/census-children-gap.ts`, `tests/tools/census-children-gap.test.ts`,
-`tests/tools/census-children-gap-tree.test.ts`, `dev/try-census-children-gap.ts`.
-Tree mode reuses `findAnchor` from `src/utils/tree-person.ts`,
-`isNonBiologicalSubtype` from `src/tools/person-warnings.ts`, and the date parser
-in `src/utils/date-helpers.ts`;
-`tests/tools/no-project.test.ts` covers its folder states. Registered in `src/tool-schemas.ts`, `src/server.ts`, `manifest.json`,
+`dev/try-census-children-gap.ts`. Registered in `src/tool-schemas.ts`, `src/server.ts`, `manifest.json`,
 `src/tool-result.ts` (`OK_FALSE_IS_FAILURE`, `NOT_A_DOCUMENT_WRITER`),
 `dev/smoke-calls.ts`, and the eval harness's `mock_mcp.py` (`LIVE_TOOLS`,
 `_COMPILED_TOOLS`, `OK_FALSE_IS_FAILURE_LIVE`), so unit evals run the compiled

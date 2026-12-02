@@ -12,10 +12,6 @@ import type { Principal } from "../auth/principal.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { isFamilySearchPersonId } from "../utils/fs-id.js";
-import { toArk } from "../utils/ark.js";
-import { preferredName } from "../utils/name-helpers.js";
-import { getProjectStore } from "../store/project-store.js";
-import type { SimplifiedGedcomX } from "../types/gedcomx.js";
 import { renderIssueSentence } from "./person-quality-templates.js";
 import type {
   FSCategoryScore,
@@ -139,10 +135,8 @@ export const personQualityToolSchema = {
     "overall score. Each issue carries its conclusionType. Pass detail=true to also get " +
     "the attached sources that disagree with each other, each as the field, " +
     "the differing values and the sources' links (the `url` person_read returns). Accepts any " +
-    "tree-person id. With projectPath, a project's own id is looked up in the " +
-    "project's tree and the person is scored under their FamilySearch link; a " +
-    "person with no link gets a one-sentence answer, without contacting " +
-    "FamilySearch. Scoring requires authentication — call the login tool first " +
+    "FamilySearch tree-person id; any other id gets a one-sentence answer, " +
+    "without contacting FamilySearch. Scoring requires authentication — call the login tool first " +
     "if not logged in.",
   inputSchema: {
     type: "object" as const,
@@ -150,15 +144,8 @@ export const personQualityToolSchema = {
       personId: {
         type: "string",
         description:
-          'Tree-person id from the project (a FamilySearch id looks like "KD96-TV2"). ' +
+          'FamilySearch tree-person id (e.g. "KD96-TV2"). ' +
           "Resolve a name to an id with person_search first if you don't have one.",
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path of the project folder. Pass it so a project's own tree " +
-          "id is looked up in the project's tree and scored under the person's " +
-          "FamilySearch link.",
       },
       detail: {
         type: "boolean",
@@ -229,72 +216,28 @@ function buildDetail(scores: FSPersonScores): PersonQualityDetail {
 export const NOT_FAMILYSEARCH_ID_MESSAGE =
   "No FamilySearch quality score was retrieved for this person.";
 
-/** Returned for a person in the project with no FamilySearch link. True, by name. */
-export function notLinkedMessage(name: string): string {
-  return `${name} isn't linked to FamilySearch, so there's no FamilySearch quality score.`;
-}
-
 function notFamilySearchIdResult(message: string): PersonQualityNotFamilySearchId {
   return { ok: false, reason: "not_familysearch_id", errors: [message] };
 }
-
-const TREE_FILE = "tree.gedcomx.json";
-const TREE_PERSON_ARK_RE = /^ark:\/61903\/4:1:(.+)$/;
 
 export type PersonQualityTarget =
   | { kind: "familysearch"; familySearchId: string }
   | { kind: "answer"; result: PersonQualityNotFamilySearchId };
 
 /**
- * Decide what to score, with no network call and no token.
- *
- * A FamilySearch person id is scored as given. A project's local id (`I1`) is
- * looked up in the project's tree: init-project gives every person it imports a
- * local id AND keeps their FamilySearch link in `ark`, so an imported person is
- * scored under the id inside that link. Only a `4:1:` link is a tree person; a
- * `1:1:` link is a record persona and has no quality score. A person with no such
- * link gets a true sentence by name. Anything that cannot be settled — no
- * projectPath, the person not in the tree, the tree unreadable, no name — gets
- * the neutral sentence, never a throw: a quality call must not fail because of
- * project state. Exported so the eval harness runs this exact decision.
+ * Decide what to score, with no network call and no token. A FamilySearch
+ * person id is scored as given; any other id gets the neutral sentence. It reads
+ * no project (#4961): a project's own id is no longer looked up in its tree.
+ * Exported so the eval harness runs this exact decision.
  */
 export async function resolvePersonQualityTarget(
-  input: Pick<PersonQualityInput, "personId" | "projectPath">,
+  input: Pick<PersonQualityInput, "personId">,
 ): Promise<PersonQualityTarget> {
   const personId = typeof input.personId === "string" ? input.personId.trim() : "";
   if (isFamilySearchPersonId(personId)) {
     return { kind: "familysearch", familySearchId: personId };
   }
-  const neutral: PersonQualityTarget = {
-    kind: "answer",
-    result: notFamilySearchIdResult(NOT_FAMILYSEARCH_ID_MESSAGE),
-  };
-  const projectPath = typeof input.projectPath === "string" ? input.projectPath.trim() : "";
-  if (projectPath === "") return neutral;
-
-  let tree: SimplifiedGedcomX;
-  try {
-    tree = JSON.parse(await getProjectStore().readText(projectPath, TREE_FILE)) as SimplifiedGedcomX;
-  } catch {
-    return neutral;
-  }
-  const person = (tree.persons ?? []).find((p) => p?.id === personId);
-  if (!person) return neutral;
-
-  const ark = typeof person.ark === "string" ? toArk(person.ark) : "";
-  const link = ark.match(TREE_PERSON_ARK_RE);
-  if (link) {
-    // A tree link whose id is not a FamilySearch person id cannot be scored,
-    // but it IS a link — "isn't linked" would be false, so say only what was done.
-    return isFamilySearchPersonId(link[1])
-      ? { kind: "familysearch", familySearchId: link[1] }
-      : neutral;
-  }
-
-  const chosen = preferredName(person.names);
-  const name = [chosen?.given?.trim(), chosen?.surname?.trim()].filter(Boolean).join(" ");
-  if (name === "") return neutral;
-  return { kind: "answer", result: notFamilySearchIdResult(notLinkedMessage(name)) };
+  return { kind: "answer", result: notFamilySearchIdResult(NOT_FAMILYSEARCH_ID_MESSAGE) };
 }
 
 export async function personQualityTool(

@@ -100,7 +100,7 @@ export const recordReadSchema = {
 /**
  * The `record_read` tool call: a live read of `recordId` alone, then
  * `compactRecordReadAnswer` (record-read-tool-spec.md §6). It reads and writes no
- * project state (#4961): a stale `projectPath` or `resultsRef` is never passed on.
+ * project state (#4961): a stale `projectPath` is never passed on.
  * In-process callers of `recordReadTool` keep the full document; the compaction
  * lives here so it cannot reach them. The return type admits the full shape too:
  * the compactor is idempotent, and the eval fixtures carry the full shape, which
@@ -119,23 +119,12 @@ export async function recordReadTool(
   input: RecordReadInput,
   principal: Principal,
 ): Promise<RecordReadResult> {
-  const { recordId, resultsRef, projectPath } = input;
+  const { recordId, projectPath } = input;
   if (typeof recordId !== "string" || recordId.trim() === "") {
     throw new Error(
       'The record_read tool requires a non-empty recordId string ' +
         '(e.g., "QVS9-DHDB" or "ark:/61903/1:1:QVS9-DHDB").',
     );
-  }
-
-  // Sidecar mode: resolve the record from a staged/finalized search sidecar
-  // instead of a live FS fetch (no network round-trip). The staged gedcomx
-  // carries the same persons, facts, and relationships as a live read (verified),
-  // and it already carries standardized places from the search stage
-  // (record_search runs standardizePlaces) — so we return it as-is and do NOT
-  // re-standardize here. A live read (omit `resultsRef`) additionally guarantees
-  // the authoritative source citation.
-  if (resultsRef !== undefined) {
-    return await readFromSidecar(recordId.trim(), resultsRef, projectPath);
   }
 
   const entityId = extractEntityId(recordId.trim());
@@ -344,82 +333,6 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
     return sd.url;
   }
   return undefined;
-}
-
-// Resolve one record's gedcomx from a staged/finalized search sidecar by id,
-// returning it as-is. The staged search result already carries standardized
-// places from the search stage; this path does not re-standardize (and a live
-// record_read never runs the name resolver either — see recordReadDocument).
-async function readFromSidecar(
-  recordId: string,
-  resultsRef: string,
-  projectPath: string | undefined,
-): Promise<RecordReadResult> {
-  if (typeof projectPath !== "string" || projectPath.trim() === "") {
-    throw new Error(
-      "record_read with `resultsRef` also requires `projectPath` — the sidecar " +
-        "lives under the project's results/ directory.",
-    );
-  }
-  // Validate the CALLER's id before reading the sidecar, so a 1:2:/3:1: ARK is
-  // refused on this path too rather than only on the live one.
-  const wanted = extractEntityId(recordId);
-  // `StagedRecordReadElement`, not `RecordSearchResult`: this path reads back
-  // BOTH shapes — a `record_search` sidecar and a `record_read` one — and only
-  // the former is a search result. The two differ by `indexFields`, which a
-  // record_read sidecar carries and a search sidecar does not, and typing the
-  // read-back as the search shape left that field unrepresented on the one path
-  // that reads it.
-  const results = (await readStagedResults(
-    projectPath,
-    resultsRef,
-  )) as StagedRecordReadElement[];
-  // Reduce each STAGED id with the lenient arkToBareId, not the validating
-  // extractEntityId above. These values are stored data, not caller input: a
-  // record_search sidecar carries 1:1: personas, but if one ever did not, a
-  // throw inside this predicate would fail the whole read with an error naming
-  // a record the caller never asked for. Collapsing the type segment is safe
-  // *here* specifically because the comparison is within a single sidecar,
-  // where two entities sharing an id suffix cannot both be present — the same
-  // reasoning that makes arkToBareId correct for the record_id → sidecar join
-  // in validator.ts.
-  const match = results.find(
-    (r) => typeof r?.recordId === "string" && arkToBareId(r.recordId) === wanted,
-  );
-  if (!match || !match.gedcomx) {
-    throw new RoutineAnswer(
-      `record '${recordId}' was not found in staged results '${resultsRef}'. ` +
-        "Do a live read (omit `resultsRef`) instead, or verify the ref/id.",
-    );
-  }
-  // Return the staged record as-is. Its standard_place values are a mixture set
-  // at search time: FS-normalized where the search response supplied a
-  // `normalized` value (via toSimplified), resolver-derived where it did not (via
-  // record_search's standardizePlaces, whose filter fills only facts that lack a
-  // standard_place). We do NOT re-run standardizePlaces here — that same filter
-  // skips every fact that already has a standard_place, so a re-run cannot change
-  // any value already set; it could only retry the few that resolved to null or
-  // hit the soft cap, spending FS round-trips on the one path whose purpose is to
-  // avoid them. A live record_read (omit resultsRef) does not resolver-standardize
-  // at all: it keeps only the places FamilySearch standardized on the record,
-  // named by their ids — never resolving an ambiguous place NAME and mis-placing
-  // it (see recordReadDocument for the observed mis-resolutions).
-  // The staged source DOES carry the page-image ark, as a bare `{ id, url }`
-  // with no resource_type (a search response does not set `resourceType`), so
-  // extractImageArk must not require that label — see its comment. This is the
-  // path the motivating run used for all 8 of its record_read calls.
-  const staged = match.gedcomx as SimplifiedGedcomX;
-  const imageArk = extractImageArk(staged, wanted);
-  const viewerUrl = imageArk
-    ? imageViewerUrl({ ark: imageArk }, extractImageContextQuery)
-    : undefined;
-  const birthRanges = birthRangesFor(staged, match.indexFields);
-  return {
-    ...staged,
-    ...(imageArk ? { imageArk } : {}),
-    ...(viewerUrl ? { viewerUrl } : {}),
-    ...(birthRanges ? { birthRanges } : {}),
-  };
 }
 
 /**

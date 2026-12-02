@@ -8,15 +8,6 @@
   "response": {
     "score": 0.96,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "p_10727698603",
-      "name": "Amelia Nichols",
-      "role": "mother_of_bride"
-    },
-    "treePerson": {
-      "id": "I4",
-      "name": "Amelia Nichols"
-    }
+    "recorded": true
   }
 }

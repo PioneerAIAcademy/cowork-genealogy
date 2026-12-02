@@ -175,15 +175,6 @@ const CALLS: Array<{ tool: string; call: (projectPath: any) => Promise<any> }> =
     call: (projectPath) => sourceScreenTool({ projectPath, personId: "I1" } as any, LOCAL),
   },
   {
-    tool: "census_children_gap",
-    call: (projectPath) =>
-      censusChildrenGapTool({
-        projectPath,
-        motherId: "I1",
-        censuses: [{ year: 1900, childrenBorn: 1, childrenLiving: 1 }],
-      } as any),
-  },
-  {
     tool: "validate_research_schema",
     call: (projectPath) => validateResearchSchema({ projectPath }),
   },
@@ -277,7 +268,7 @@ describe("half a project — research.json present, tree.gedcomx.json missing", 
   const READS_TREE = CALLS.filter(({ tool }) =>
     ["research_append", "extraction_append", "research_log_append", "tree_edit",
      "tree_correct", "materialize_facts", "tree_forget", "project_context",
-     "merge_tree_persons", "merge_warnings", "census_children_gap", "timeline_build"].includes(tool),
+     "merge_tree_persons", "merge_warnings", "timeline_build"].includes(tool),
   );
   for (const { tool, call } of READS_TREE) {
     it(`${tool} stays loud`, async () => {
@@ -413,9 +404,7 @@ const PROJECT_MODULES = new Set([
  * - `external_links_search`: stores external-collections.json optionally.
  * - `locality_survey`: stages its answer and stores external-collections.json
  *   when given a project; the survey works without one.
- * - `same_person`: reads project context optionally for enrichment.
  * - `rank_search_matches`: reads project context optionally for scoring.
- * - `person_quality`: reads tree optionally for quality scoring.
  * - `image_read`: saves source image optionally when inside a project.
  * - `image_search`: reads research.json only to add browseNeedsLog; the
  *   listing works without a project.
@@ -437,9 +426,7 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "record_read",
   "external_links_search",
   "locality_survey",
-  "same_person",
   "rank_search_matches",
-  "person_quality",
   "image_read",
   "image_search",
   "project_create",
@@ -580,8 +567,22 @@ describe("CALLS roster derivation (issue #2480)", () => {
     expect(reachesProjectModule(file)).toBe(true);
   });
 
+  // #4961: these tools declare no projectPath of their own. Until #4960 deletes the
+  // injection, tool-schemas.ts adds a generic one; any other description is the
+  // tool's own declaration.
+  it.each([
+    "record_search", "record_read", "person_read", "fulltext_search", "image_transcribe",
+    "image_read", "same_person", "person_quality", "tree_gaps", "volume_bisect",
+    "census_children_gap",
+  ])("%s declares no projectPath of its own", (tool) => {
+    const schema = allToolSchemas.find((s) => (s as any).name === tool) as any;
+    expect(schema).toBeDefined();
+    const own = schema.inputSchema.properties?.projectPath;
+    if (own) expect(own.description).toBe("Absolute path of the project directory. Required.");
+  });
+
   // #4961: these hold no project state, so no import may reach one.
-  it.each(["record_search", "fulltext_search"])("%s reaches no project module", (tool) => {
+  it.each(["record_search", "fulltext_search", "same_person", "person_quality", "census_children_gap"])("%s reaches no project module", (tool) => {
     const file = toolFileMap.get(tool)!;
     expect(file).toBeDefined();
     expect(reachesProjectModule(file)).toBe(false);

@@ -10,13 +10,9 @@ import type { SimplifiedGedcomX } from "./gedcomx.js";
 
 export interface RecordReadInput {
   recordId: string;
-  // In-process callers only (extraction_append, same_person's project mode):
-  // never on the MCP schema, and `recordReadMcpTool` never passes them (#4961).
-  // Both go when those callers do.
-  // Optional sidecar mode: when set, resolve the record from this staged
-  // (`results/.staging/<uuid>.json`) or finalized (`results/<log_id>.json`)
-  // search sidecar instead of a live FS fetch. Requires `projectPath`.
-  resultsRef?: string;
+  // In-process callers only (extraction_append): never on the MCP schema, and
+  // `recordReadMcpTool` never passes it (#4961). A live read with it stages the
+  // record. It goes when that caller does.
   projectPath?: string;
 }
 

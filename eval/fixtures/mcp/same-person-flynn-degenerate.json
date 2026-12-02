@@ -8,15 +8,6 @@
   "response": {
     "score": 0.2415185,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "P1",
-      "name": "Patrick Flynn",
-      "role": "child_1"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "Patrick Flynn"
-    }
+    "recorded": true
   }
 }

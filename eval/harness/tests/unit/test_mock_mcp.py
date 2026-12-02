@@ -1137,49 +1137,6 @@ def test_timeline_build_with_nothing_linked_writes_nothing(tmp_path):
     assert (tmp_path / "research.json").read_text(encoding="utf-8") == before
 
 
-def test_census_children_gap_tree_mode_reads_the_workspace_tree(tmp_path):
-    """Tree mode (motherId) reads the mother's children from the WORKSPACE's
-    tree via the injected projectPath -- what check-warnings' census tests grade.
-    Also pins `_COMPILED_TOOLS` at the async `censusChildrenGapTool` export: the
-    sync `censusChildrenGap` would ignore motherId and see no children."""
-    if not (BUILD_TOOLS / "census-children-gap.js").exists():
-        pytest.skip("compiled MCP build absent")
-    (tmp_path / "research.json").write_text(
-        json.dumps({"project": {"id": "rp_001"}}), encoding="utf-8"
-    )
-    births = {"C1": "1889", "C2": "1891", "C3": "1893", "C4": "1896", "C5": "1898", "W6": "1906"}
-    persons = [{"id": "M", "gender": "Female", "facts": []}] + [
-        {"id": pid, "facts": [{"id": f"F{pid}", "type": "Birth", "date": y, "standard_date": y}]}
-        for pid, y in births.items()
-    ]
-    relationships = [
-        {"id": f"R{pid}", "type": "ParentChild", "parent": "M", "child": pid} for pid in births
-    ]
-    (tmp_path / "tree.gedcomx.json").write_text(
-        json.dumps({"persons": persons, "relationships": relationships, "sources": []}),
-        encoding="utf-8",
-    )
-    server, call_log, tools_by_name = create_mock_server(
-        [], FIXTURES_DIR, workspace=tmp_path
-    )
-    result = _invoke(
-        tools_by_name,
-        "census_children_gap",
-        {
-            "motherId": "M",
-            "censuses": [
-                {"year": 1900, "childrenBorn": 6, "childrenLiving": 5},
-                {"year": 1910, "childrenBorn": 8, "childrenLiving": 7},
-            ],
-        },
-    )
-    body = _extract_response_dict(result)
-    assert body.get("ok") is True, body
-    assert body["totalMissing"] == 2
-    assert [c["personId"] for c in body["knownChildrenUsed"]] == list(births)
-    assert call_log[-1]["matched"] == {"kind": "live", "index": None}
-
-
 def test_ok_false_gate_set_has_not_drifted_from_the_typescript_source():
     """The Python gate set must equal OK_FALSE_IS_FAILURE ∩ LIVE_TOOLS.
 
@@ -1623,34 +1580,6 @@ def test_person_quality_registered_with_and_without_fixtures(tmp_path):
         assert "person_quality" in tools_by_name, fixtures
 
 
-def test_person_quality_unlinked_person_gets_the_tools_real_sentence(tmp_path):
-    _pq_tree(tmp_path, [PATRICK])
-    response, entry = _pq(tmp_path, [], {"personId": "I1", "projectPath": "/p"})
-    assert response["reason"] == "not_familysearch_id"
-    assert response["errors"] == ["Patrick Flynn isn't linked to FamilySearch, so there's no FamilySearch quality score."]
-    assert entry["matched"]["kind"] == "live"
-
-
-def test_person_quality_linked_person_answered_from_a_fixture_keyed_on_the_resolved_id(tmp_path):
-    """The fixture is keyed KD96-TV2; the call is made with I1. It must be
-    logged live with expected_args None — the judge fails a wrong identifier,
-    and I1 is the correct argument here."""
-    _pq_tree(tmp_path, [dict(PATRICK, ark="ark:/61903/4:1:KD96-TV2")])
-    response, entry = _pq(tmp_path, ["person-quality-hole-christian"], {"personId": "I1", "projectPath": "/p"})
-    assert "reason" not in response and "overallScore" in response, response
-    assert entry["matched"]["kind"] == "live"
-    assert entry["expected_args"] is None
-    assert entry["response_fixture"] and not str(entry["response_fixture"]).startswith("live:")
-
-
-def test_person_quality_linked_person_without_a_fixture_is_refused_not_crashed(tmp_path):
-    _pq_tree(tmp_path, [dict(PATRICK, ark="ark:/61903/4:1:MKVT-7XR")])
-    response, entry = _pq(tmp_path, [], {"personId": "I1", "projectPath": "/p"})
-    assert "MKVT-7XR" in response["errors"][0] and "Declare a person-quality fixture" in response["errors"][0]
-    assert "resolution failed" not in response["errors"][0]
-    assert entry["matched"]["kind"] == "none"  # the uncovered-call warning names it
-
-
 def test_person_quality_without_projectpath_does_not_read_the_tree(tmp_path):
     """The workspace replaces a projectPath the skill sent; it is never
     supplied for one the skill left out. Otherwise a skill that drops the
@@ -1764,30 +1693,6 @@ def _call_same_person(ws, args):
 
 
 @pytest.mark.requires_engine_build
-def test_same_person_attests_on_the_project_relative_arm(tmp_path):
-    """The whole point: a fixture-served call leaves a real attestation."""
-    ws = _score_workspace(tmp_path)
-    call_log, written = _call_same_person(ws, {"assertionId": "a_001", "treePersonId": "I1"})
-    assert len(written) == 1, "expected one results/.scores/ file"
-    rec = json.loads(written[0].read_text(encoding="utf-8"))
-    # Keyed on (assertion, tree person): the pair BOTH sides hold. Keying on the
-    # party filed it under what the fetch resolved while the reader computes the
-    # key from the assertion, so a real score became unfindable.
-    entry = rec["scores"]["a_001|I1"]
-    assert entry["record_id"] == "1:1:ABCD-123"
-    assert entry["tree_person_id"] == "I1"
-    fixture = json.loads(
-        (FIXTURES_DIR / "same-person-flynn-degenerate.json").read_text(encoding="utf-8")
-    )
-    assert entry["score"] == fixture["response"]["score"]   # the fixture's own number
-    assert entry["record_source"] == "record_read"   # persona id present
-    assert entry["scorer"] == "familysearch"   # the fixtures were recorded against it
-    assert entry["model"] is None
-    assert "matched" not in entry and "confidence" not in entry
-    assert call_log[-1]["attested"] is True
-
-
-@pytest.mark.requires_engine_build
 def test_same_person_does_not_attest_on_the_two_document_arm(tmp_path):
     """That arm records nothing in production, so attesting here would let a
     unit run satisfy a gate production would refuse."""
@@ -1813,55 +1718,6 @@ def test_same_person_does_not_attest_for_an_unknown_assertion(tmp_path):
     ws = _score_workspace(tmp_path)
     _log, written = _call_same_person(ws, {"assertionId": "a_999", "treePersonId": "I1"})
     assert written == []
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_does_not_attest_when_no_fixture_matched(tmp_path):
-    """A fixture_not_found response is not a score. Uses a fixture whose
-    predicate cannot match, so the handler falls through to the error."""
-    ws = _score_workspace(tmp_path)
-    _cfg, _log, tools = mock_mcp.create_mock_server(
-        ["same-person-flynn-mother-distinctive-surname"], FIXTURES_DIR, workspace=ws
-    )
-    out = asyncio.run(
-        tools["same_person"].handler(
-            {"projectPath": str(ws), "assertionId": "a_001", "treePersonId": "I9"}
-        )
-    )
-    assert "fixture_not_found" in json.dumps(out)
-    scores = ws / "results" / ".scores"
-    assert not scores.exists() or list(scores.glob("*.json")) == []
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_attests_when_the_assertion_names_no_party(tmp_path):
-    """An assertion with neither a persona id nor a role still attests.
-
-    It did not when the key was the party: both empty meant nothing could look
-    the score up, so `recordMatchScore` no-opped and the writer-side gate then
-    refused a link whose call had been made. Keying on the assertion removes
-    that whole class -- the assertion id is always present on this arm."""
-    ws = _score_workspace(tmp_path)
-    (ws / "research.json").write_text(
-        json.dumps({"assertions": [{"id": "a_004", "record_id": "r3"}], "log": []}),
-        encoding="utf-8",
-    )
-    _log, written = _call_same_person(ws, {"assertionId": "a_004", "treePersonId": "I1"})
-    assert len(written) == 1
-    rec = json.loads(written[0].read_text(encoding="utf-8"))
-    assert "a_004|I1" in rec["scores"]
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_attestation_records_a_projection_route(tmp_path):
-    """record_source is the one field a mock cannot copy from the fetch, so it
-    is derived. A full-text-sourced assertion is not fetchable."""
-    ws = _score_workspace(tmp_path)
-    _log, written = _call_same_person(ws, {"assertionId": "a_003", "treePersonId": "I1"})
-    assert len(written) == 1
-    rec = json.loads(written[0].read_text(encoding="utf-8"))
-    entry = next(iter(rec["scores"].values()))
-    assert entry["record_source"] == "projection"
 
 
 # --- the attestation and the served answer name the persona production resolves --
@@ -1952,31 +1808,6 @@ def _synthetic_fixture(tmp_path, recorded_persona, recorded_tree_person):
     return fixtures_dir
 
 
-@pytest.mark.requires_engine_build
-def test_same_person_attests_the_persona_of_the_requested_role(tmp_path):
-    """A call for the father files the father's persona, as production does.
-
-    The attestation used to file the assertion's own persona whatever role the
-    call asked for: a child's persona under the role father."""
-    ws = _household_workspace(tmp_path)
-    _serve_same_person(
-        ws, {"assertionId": "a_038", "treePersonId": "I1", "recordRole": "father"}
-    )
-    entry = _written_scores(ws)["a_038|I1"]
-    assert entry["record_persona_id"] == "p_father"
-    assert entry["record_role"] == "father"
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_attests_an_explicit_record_persona_id(tmp_path):
-    ws = _household_workspace(tmp_path)
-    _serve_same_person(
-        ws, {"assertionId": "a_034", "treePersonId": "I3", "recordPersonaId": "p_child"}
-    )
-    # The caller named the persona, so that is the persona, not the assertion's own.
-    assert _written_scores(ws)["a_034|I3"]["record_persona_id"] == "p_child"
-
-
 def _add_assertion(ws, assertion):
     """Append one assertion to a workspace's research.json."""
     path = ws / "research.json"
@@ -1993,110 +1824,6 @@ def _father_assertion(id_, persona, value):
     }
 
 
-@pytest.mark.requires_engine_build
-def test_same_person_attests_the_role_the_named_persona_holds(tmp_path):
-    """Naming a persona files the role the record gives THAT persona, and the
-    answer served names the same role: the entry never lists the role asked
-    beside another persona's id."""
-    ws = _household_workspace(tmp_path)
-    served = _serve_same_person(
-        ws,
-        {"assertionId": "a_038", "treePersonId": "I3", "recordRole": "father",
-         "recordPersonaId": "p_child"},
-    )
-    entry = _written_scores(ws)["a_038|I3"]
-    assert entry["record_persona_id"] == "p_child"
-    assert entry["record_role"] == "child"
-    assert served["recordPersona"]["role"] == entry["record_role"]
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_attests_no_persona_the_record_gives_to_several_roles(tmp_path):
-    """The record stamps the child's persona id on the father's assertion too. That
-    id names no single party, so a call for the father files no persona, as
-    production's lookup finds none, and the answer names the one group at the role."""
-    ws = _household_workspace(tmp_path)
-    research = json.loads((ws / "research.json").read_text(encoding="utf-8"))
-    for a in research["assertions"]:
-        if a["id"] == "a_034":
-            a["record_persona_id"] = "p_child"
-    (ws / "research.json").write_text(json.dumps(research), encoding="utf-8")
-    served = _serve_same_person(
-        ws, {"assertionId": "a_038", "treePersonId": "I1", "recordRole": "father"}
-    )
-    assert _written_scores(ws)["a_038|I1"]["record_persona_id"] is None
-    assert served["recordPersona"] == {"id": None, "name": "Pierre Mouchang", "role": "father"}
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_attests_no_own_persona_the_record_gives_to_several_roles(tmp_path):
-    """The child's persona id is on the father's OWN assertion too. With no other
-    role asked, that id names no single party, so the entry files no persona
-    (production passes it over and finds the father by his name) and the answer
-    names the one group at the role."""
-    ws = _household_workspace(tmp_path)
-    research = json.loads((ws / "research.json").read_text(encoding="utf-8"))
-    for a in research["assertions"]:
-        if a["id"] == "a_034":
-            a["record_persona_id"] = "p_child"
-    (ws / "research.json").write_text(json.dumps(research), encoding="utf-8")
-    served = _serve_same_person(ws, {"assertionId": "a_034", "treePersonId": "I1"})
-    assert _written_scores(ws)["a_034|I1"]["record_persona_id"] is None
-    assert served["recordPersona"] == {"id": None, "name": "Pierre Mouchang", "role": "father"}
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_attests_an_own_persona_one_role_carries(tmp_path):
-    """The other direction: an own id that one role carries is filed, as before."""
-    ws = _household_workspace(tmp_path)
-    served = _serve_same_person(ws, {"assertionId": "a_034", "treePersonId": "I1"})
-    assert _written_scores(ws)["a_034|I1"]["record_persona_id"] == "p_father"
-    assert served["recordPersona"] == {"id": "p_father", "name": "Pierre Mouchang", "role": "father"}
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_names_nobody_production_would_refuse(tmp_path):
-    """Two fathers on the record: production refuses to choose between them, so the
-    answer served does not name one."""
-    ws = _household_workspace(tmp_path)
-    _add_assertion(ws, _father_assertion("a_050", "p_other", "Johann Mouchang"))
-    served = _serve_same_person(
-        ws, {"assertionId": "a_038", "treePersonId": "I1", "recordRole": "father"}
-    )
-    assert served["recordPersona"] == {"id": None, "name": "", "role": "father"}
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_serves_each_pairing_its_own_persona(tmp_path):
-    """One `~` fixture answers every pairing its test makes. Each answer names
-    the pair that call asked for, not the pair the fixture was recorded with."""
-    ws = _household_workspace(tmp_path)
-    fixtures_dir = _synthetic_fixture(
-        tmp_path,
-        {"id": "P1", "name": "Patrick Flynn", "role": "child_1"},
-        {"id": "I1", "name": "Patrick Flynn"},
-    )
-    _cfg, _log, tools = mock_mcp.create_mock_server(
-        ["same-person-synthetic"], fixtures_dir, workspace=ws
-    )
-
-    def call(args):
-        out = asyncio.run(tools["same_person"].handler({"projectPath": str(ws), **args}))
-        return _extract_response_dict(out)
-
-    father = call({"assertionId": "a_038", "treePersonId": "I1", "recordRole": "father"})
-    child = call({"assertionId": "a_031", "treePersonId": "I3"})
-
-    assert father["recordPersona"] == {"id": "p_father", "name": "Pierre Mouchang", "role": "father"}
-    assert father["treePerson"] == {"id": "I1", "name": "Pierre Mouchang"}
-    assert child["recordPersona"] == {
-        "id": "p_child", "name": "Maria Elisabeth Mouchang", "role": "child"
-    }
-    assert child["treePerson"] == {"id": "I3", "name": "Maria Elisabeth Mouchang"}
-    # Only the persona and tree person are overlaid: the fixture's own score stands.
-    assert father["score"] == child["score"] == 0.7
-
-
 def _wildcard_same_person_fixtures():
     """Every committed same_person fixture that answers ANY pairing: both ids `~`."""
     out = []
@@ -2110,112 +1837,6 @@ def _wildcard_same_person_fixtures():
 def test_there_are_wildcard_same_person_fixtures_to_check():
     # A parametrize over an empty list runs nothing and reports nothing wrong.
     assert len(_wildcard_same_person_fixtures()) >= 5
-
-
-@pytest.mark.requires_engine_build
-@pytest.mark.parametrize("fixture", _wildcard_same_person_fixtures())
-def test_a_committed_wildcard_fixture_serves_each_pairing_its_own_persona(tmp_path, fixture):
-    """The same, on the real fixtures: whichever `~` fixture a test loads, two
-    pairings through it name two different pairs."""
-    ws = _household_workspace(tmp_path)
-    _cfg, _log, tools = mock_mcp.create_mock_server([fixture], FIXTURES_DIR, workspace=ws)
-
-    def call(args):
-        out = asyncio.run(tools["same_person"].handler({"projectPath": str(ws), **args}))
-        return _extract_response_dict(out)
-
-    father = call({"assertionId": "a_038", "treePersonId": "I1", "recordRole": "father"})
-    child = call({"assertionId": "a_031", "treePersonId": "I3"})
-    assert father["recordPersona"] == {"id": "p_father", "name": "Pierre Mouchang", "role": "father"}
-    assert father["treePerson"] == {"id": "I1", "name": "Pierre Mouchang"}
-    assert child["recordPersona"] == {
-        "id": "p_child", "name": "Maria Elisabeth Mouchang", "role": "child"
-    }
-    assert child["treePerson"] == {"id": "I3", "name": "Maria Elisabeth Mouchang"}
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_keeps_the_fixture_persona_when_the_documents_cannot_contradict_it(tmp_path):
-    """A party the documents cannot name (no persona id, no name assertion) keeps
-    the fixture's own persona on the one pairing the fixture was written for."""
-    ws = tmp_path / "silent"
-    ws.mkdir()
-    (ws / "research.json").write_text(
-        json.dumps({"assertions": [{"id": "a_005", "record_id": "r1", "record_role": "principal",
-                                    "fact_type": "marriage", "value": "married",
-                                    "record_persona_id": None, "record_basis": "stated"}],
-                    "log": []}),
-        encoding="utf-8",
-    )
-    (ws / "tree.gedcomx.json").write_text(
-        json.dumps({"persons": [{"id": "I2", "names": [{"given": "Thomas", "surname": "Flynn"}]}]}),
-        encoding="utf-8",
-    )
-    recorded = {"id": "MP1", "name": "Thomas Flynn", "role": "principal"}
-    fixtures_dir = _synthetic_fixture(tmp_path, recorded, {"id": "I2", "name": "Thomas Flynn"})
-    served = _serve_same_person(
-        ws, {"assertionId": "a_005", "treePersonId": "I2"},
-        fixtures=("same-person-synthetic",), fixtures_dir=fixtures_dir,
-    )
-    assert served["recordPersona"] == recorded
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_does_not_borrow_the_fixture_persona_for_another_role(tmp_path):
-    """The same silent documents, but the call asks for the bride: the fixture's
-    persona is the principal, so it must not be served as hers."""
-    ws = tmp_path / "silent"
-    ws.mkdir()
-    (ws / "research.json").write_text(
-        json.dumps({"assertions": [{"id": "a_005", "record_id": "r1", "record_role": "principal",
-                                    "fact_type": "marriage", "value": "married",
-                                    "record_persona_id": None, "record_basis": "stated"}],
-                    "log": []}),
-        encoding="utf-8",
-    )
-    (ws / "tree.gedcomx.json").write_text(
-        json.dumps({"persons": [{"id": "I2", "names": [{"given": "Mary", "surname": "Doyle"}]}]}),
-        encoding="utf-8",
-    )
-    fixtures_dir = _synthetic_fixture(
-        tmp_path, {"id": "MP1", "name": "Thomas Flynn", "role": "principal"},
-        {"id": "I1", "name": "Thomas Flynn"},
-    )
-    served = _serve_same_person(
-        ws, {"assertionId": "a_005", "treePersonId": "I2", "recordRole": "bride"},
-        fixtures=("same-person-synthetic",), fixtures_dir=fixtures_dir,
-    )
-    assert served["recordPersona"] == {"id": None, "name": "", "role": "bride"}
-    assert served["treePerson"] == {"id": "I2", "name": "Mary Doyle"}
-
-
-@pytest.mark.requires_engine_build
-def test_same_person_overlay_never_stops_the_attestation(tmp_path):
-    """The overlay reads the tree, and a tree that cannot be read must cost the
-    overlay only: the attestation is the side effect a writer-side gate reads, and
-    the call log must still say it was written."""
-    ws = _household_workspace(tmp_path)
-    (ws / "tree.gedcomx.json").write_text("not json", encoding="utf-8")
-    _cfg, call_log, tools = mock_mcp.create_mock_server(
-        ["same-person-flynn-degenerate"], FIXTURES_DIR, workspace=ws
-    )
-    out = asyncio.run(
-        tools["same_person"].handler(
-            {"projectPath": str(ws), "assertionId": "a_034", "treePersonId": "I1"}
-        )
-    )
-    assert "a_034|I1" in _written_scores(ws)
-    assert call_log[-1]["attested"] is True
-    # Nothing was overlaid, so the persona and the tree person are the fixture's own.
-    # The score is no evidence of that: the overlay never touches it. What the
-    # documents alone say for this call is the father (p_father), not the fixture's
-    # child_1, so an overlay that ran despite the unreadable tree would show here.
-    fixture = json.loads(
-        (FIXTURES_DIR / "same-person-flynn-degenerate.json").read_text(encoding="utf-8")
-    )["response"]
-    served = _extract_response_dict(out)
-    assert served["recordPersona"] == fixture["recordPersona"]
-    assert served["treePerson"] == fixture["treePerson"]
 
 
 @pytest.mark.requires_engine_build

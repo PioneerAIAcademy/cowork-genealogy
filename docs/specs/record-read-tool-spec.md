@@ -28,10 +28,9 @@ Fetches the persona from FamilySearch's record API, converts it with
 and adds `imageArk`, `viewerUrl`, `imageGroupNumber`, `externalImageUrl` and
 `birthRanges` (§4).
 
-`recordReadTool` still takes `resultsRef` and `projectPath` for its in-process
-callers (`extraction_append`, and `same_person`'s project mode): with `resultsRef`
-it reads a staged sidecar, and on a live read with `projectPath` it stages the
-record (§5). `recordReadMcpTool` passes neither, so the tool never does either.
+`recordReadTool` still takes `projectPath` for its in-process caller
+(`extraction_append`): a live read with it stages the record (§5).
+`recordReadMcpTool` never passes it, so the tool never stages.
 
 ## 3. Errors
 
@@ -59,7 +58,6 @@ not found in staged results, and a missing staged ref, are routine answers
   on 2026-11-16, losing three of the five records attached to its subject. A first
   attempt that times out spends the budget, so a read never retries past its own
   timeout.
-- Sidecar mode with no `projectPath`, or no element matching the id.
 
 ## 4. Fields the handler adds
 
@@ -173,7 +171,6 @@ Only the MCP answer is compacted. These keep the full document:
 - the staged sidecar of an in-process read (§5);
 - `extraction_append`, which calls `recordReadTool` in-process
   (`DEFAULT_DEPS.readRecord`);
-- `same_person`, which calls it in-process for a fetched record.
 
 `tests/tools/record-read.test.ts` pins that only `record-read.ts` imports
 `compactRecordReadAnswer` and only `server.ts` imports `recordReadMcpTool`. No read returns the full document to the caller;

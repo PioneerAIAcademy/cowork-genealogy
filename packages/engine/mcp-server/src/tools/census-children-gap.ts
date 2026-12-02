@@ -1,7 +1,6 @@
 // census_children_gap — the 1900/1910 US census children-born/children-living
 // arithmetic: how many of a mother's children the tree is missing, and the
-// birth window of each. Offline; writes nothing. Explicit mode is pure; tree
-// mode (`motherId`) reads the mother's children from tree.gedcomx.json.
+// birth window of each. Offline; writes nothing; pure.
 // Spec: docs/specs/census-children-gap-tool-spec.md.
 
 import type {
@@ -14,17 +13,9 @@ import type {
   KnownChild,
   MissingChildGroup,
   MissingChildKind,
-  TreeChildUsed,
   UndeterminedCensus,
   UnresolvedChildGroup,
 } from "../types/census-children-gap.js";
-import type { SimplifiedFact, SimplifiedGedcomX, SimplifiedPerson } from "../types/gedcomx.js";
-import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
-import { getStandardDate } from "../utils/fact-helpers.js";
-import { earliestIsUnbounded, getDayRange, latestIsUnbounded } from "../utils/date-helpers.js";
-import { BIRTHLIKE_FACT_TYPES, DEATHLIKE_FACT_TYPES } from "../utils/mob.js";
-import { getPersonName, isNonBiologicalSubtype } from "./person-warnings.js";
-import { findAnchor } from "../utils/tree-person.js";
 
 export const ENUMERATION_DAYS: Record<CensusYear, string> = {
   1900: "1900-06-01",
@@ -33,9 +24,7 @@ export const ENUMERATION_DAYS: Record<CensusYear, string> = {
 
 const CENSUS_YEARS: CensusYear[] = [1900, 1910];
 
-/** A date as the closed interval of days it could be: YYYYMMDD in explicit mode,
- *  `getDayRange` day numbers in tree mode. Never compare across modes; each
- *  mode passes `computeGap` the census-day function in its own unit. */
+/** A date as the closed interval of days it could be, as YYYYMMDD. */
 interface DayInterval {
   earliest: number;
   latest: number;
@@ -77,13 +66,6 @@ const EXPLICIT_DAY: Record<CensusYear, number> = {
   1910: Number(ENUMERATION_DAYS[1910].replace(/-/g, "")),
 };
 const explicitDayOf: CensusDayOf = (year) => EXPLICIT_DAY[year];
-
-/** Tree mode: intervals are `getDayRange` day numbers, so census days are too. */
-const TREE_DAY: Record<CensusYear, number> = {
-  1900: getDayRange("1 Jun 1900")!.min,
-  1910: getDayRange("15 Apr 1910")!.min,
-};
-const treeDayOf: CensusDayOf = (year) => TREE_DAY[year];
 
 function isCount(n: unknown): n is number {
   return typeof n === "number" && Number.isInteger(n) && n >= 0;
@@ -405,184 +387,12 @@ function computeGap(
   return { ...base, totalMissing, missing: kept, unresolved };
 }
 
-const TREE_FILE = "tree.gedcomx.json";
-
-function factKind(fact: SimplifiedFact): string {
-  return (fact.type ?? "").replace(/^.*[/#]/, "");
-}
-
-/** The union of the day ranges of `person`'s facts of the given kinds, the
- *  standard dates read, and whether a fact of those kinds had a date that
- *  could not be read. */
-function factInterval(
-  person: SimplifiedPerson,
-  kinds: ReadonlySet<string>,
-): { interval: DayInterval | null; dates: string[]; unreadable: boolean; undated: boolean } {
-  let interval: DayInterval | null = null;
-  const dates: string[] = [];
-  let unreadable = false;
-  let undated = false;
-  for (const fact of person.facts ?? []) {
-    if (!kinds.has(factKind(fact))) continue;
-    const std = getStandardDate(fact);
-    if (std === null) {
-      if (fact.date) unreadable = true;
-      else undated = true;
-      continue;
-    }
-    const range = getDayRange(std);
-    if (!range) {
-      unreadable = true;
-      continue;
-    }
-    // `Aft`/`Bef` (and `Est`) get a plausibility cap from getDayRange; an
-    // open end is not evidence, so it must not decide a census placement.
-    const earliest = earliestIsUnbounded(std) ? -Infinity : range.min;
-    const latest = latestIsUnbounded(std) ? Infinity : range.max;
-    dates.push(kinds.size > 1 ? `${factKind(fact)} ${std}` : std);
-    interval = interval
-      ? { earliest: Math.min(interval.earliest, earliest), latest: Math.max(interval.latest, latest) }
-      : { earliest, latest };
-  }
-  return { interval, dates, unreadable, undated };
-}
-
-const BIRTH_KINDS: ReadonlySet<string> = new Set(["Birth"]);
-/** Born on or before any of these. */
-const BIRTH_BOUND_KINDS: ReadonlySet<string> = new Set([...BIRTHLIKE_FACT_TYPES].filter((k) => k !== "Birth"));
-const DEATH_KINDS: ReadonlySet<string> = new Set(["Death"]);
-/** Died on or before any of these. */
-const DEATH_BOUND_KINDS: ReadonlySet<string> = new Set(
-  [...DEATHLIKE_FACT_TYPES].filter((k) => k !== "Death" && k !== "Will"),
-);
-
-/** The mother's children from the tree, as placement input. Every ParentChild
- *  edge from her counts unless its subtype denies biological parentage, so a
- *  child by any husband is included. A child the tree cannot place carries a
- *  `problem` and is reported as undetermined, never as a whole-call error. */
-function childrenFromTree(
-  tree: SimplifiedGedcomX,
-  mother: SimplifiedPerson,
-): { children: ParsedChild[]; used: TreeChildUsed[] } {
-  const byId = new Map((tree.persons ?? []).map((p) => [p.id, p]));
-  const childIds: string[] = [];
-  for (const rel of tree.relationships ?? []) {
-    if (factKind({ type: rel.type }) !== "ParentChild") continue;
-    if (rel.parent !== mother.id || !rel.child) continue;
-    if (isNonBiologicalSubtype(rel.subtype)) continue;
-    if (!childIds.includes(rel.child)) childIds.push(rel.child);
-  }
-
-  const children: ParsedChild[] = [];
-  const used: TreeChildUsed[] = [];
-  for (const id of childIds) {
-    const person = byId.get(id);
-    if (!person) {
-      children.push({ label: id, birth: null, death: null, hasDeathDate: false, problem: `child ${id} is linked but not in ${TREE_FILE}` });
-      used.push({ personId: id, name: id, birth: null, death: null });
-      continue;
-    }
-    const name = getPersonName(person);
-    const label = `${name} (${id})`;
-    const birth = factInterval(person, BIRTH_KINDS);
-    const birthBound = factInterval(person, BIRTH_BOUND_KINDS);
-    const death = factInterval(person, DEATH_KINDS);
-    const deathBound = factInterval(person, DEATH_BOUND_KINDS);
-    used.push({
-      personId: id,
-      name,
-      birth: birth.dates.join(" / ") || (birthBound.dates.length ? `on or before ${birthBound.dates.join(" / ")}` : null),
-      death: death.dates.join(" / ") || (deathBound.dates.length ? `on or before ${deathBound.dates.join(" / ")}` : null),
-    });
-
-    let birthInterval = birth.interval;
-    if (!birthInterval && birthBound.interval) {
-      birthInterval = { earliest: -Infinity, latest: birthBound.interval.latest };
-    }
-    let problem: string | undefined;
-    if (!birthInterval) {
-      problem = birth.unreadable || birthBound.unreadable
-        ? "its birth date in the tree cannot be read"
-        : "the tree has no birth or christening date for this child";
-    }
-    let deathInterval = death.interval;
-    if (!deathInterval && deathBound.interval) {
-      deathInterval = { earliest: birthInterval?.earliest ?? -Infinity, latest: deathBound.interval.latest };
-    }
-    if (!problem && !deathInterval && (death.unreadable || deathBound.unreadable)) {
-      problem = "its death date in the tree cannot be read";
-    }
-    if (!problem && !deathInterval && (death.undated || deathBound.undated)) {
-      problem = "the tree records a death for this child with no date";
-    }
-    if (!problem && birthInterval && deathInterval && deathInterval.latest < birthInterval.earliest) {
-      problem = "its death date in the tree is before its birth date";
-    }
-    children.push({
-      label,
-      birth: birthInterval,
-      death: deathInterval,
-      hasDeathDate: deathInterval !== null,
-      ...(problem ? { problem } : {}),
-      ...(!birth.interval && birthBound.interval
-        ? { birthHint: "the tree has only a christening-type date, which shows the birth was on or before it; a birth date would place it" }
-        : {}),
-      ...(!death.interval && deathBound.interval
-        ? { deathHint: "the tree has only a burial-type date, which shows the death was on or before it; a death date would place it" }
-        : {}),
-    });
-  }
-  return { children, used };
-}
-
 /**
- * The tool's entry point. Without `motherId` this is `censusChildrenGap` (an
- * injected `projectPath` is ignored). With it, the mother's children and their
- * dates are read from tree.gedcomx.json instead of being passed in.
+ * The tool's entry point: the explicit mode, with the counts and known children
+ * passed in. It reads no project (#4961): the tree mode (`motherId`) is gone.
  */
 export async function censusChildrenGapTool(input: CensusChildrenGapInput): Promise<CensusChildrenGapResult> {
-  const motherId = (input as { motherId?: unknown })?.motherId;
-  if (motherId === undefined || motherId === null) return censusChildrenGap(input);
-  if (typeof motherId !== "string" || !motherId.trim()) {
-    return { ok: false, errors: ["motherId must be a tree person id or a FamilySearch id."] };
-  }
-  const knownChildren = (input as { knownChildren?: unknown }).knownChildren;
-  if (knownChildren !== undefined && knownChildren !== null) {
-    return {
-      ok: false,
-      errors: ["Pass either motherId (the tool reads her children from the tree) or knownChildren, not both."],
-    };
-  }
-  const { errors, censuses } = validateCensuses(input);
-  if (errors.length > 0) return { ok: false, errors };
-
-  let tree: SimplifiedGedcomX;
-  try {
-    tree = (await readProjectJson(input.projectPath as string, TREE_FILE)) as SimplifiedGedcomX;
-  } catch (e) {
-    return faultIfProjectRead(e, { ok: false, errors: [e instanceof Error ? e.message : String(e)] });
-  }
-  let mother: SimplifiedPerson;
-  try {
-    mother = findAnchor(tree.persons ?? [], motherId.trim());
-  } catch (e) {
-    return { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
-  }
-  if ((mother.gender ?? "").replace(/^.*[/#]/, "").toLowerCase() === "male") {
-    return {
-      ok: false,
-      errors: [`motherId '${motherId}' names ${getPersonName(mother)}, who is recorded as male; pass the mother's id.`],
-    };
-  }
-
-  const { children, used } = childrenFromTree(tree, mother);
-  const result = computeGap(censuses, children, treeDayOf);
-  if (!result.ok) return result;
-  return {
-    ...result,
-    mother: { personId: mother.id ?? motherId, name: getPersonName(mother) },
-    knownChildrenUsed: used,
-  };
+  return censusChildrenGap(input);
 }
 
 export const censusChildrenGapSchema = {
@@ -593,17 +403,15 @@ export const censusChildrenGapSchema = {
     "birth window. Use it whenever a 1900/1910 census record or the user gives those counts " +
     "— never do this arithmetic yourself.\n" +
     "\n" +
-    "Pass the counts for each census you have. In a project, also pass `projectPath` and " +
-    "`motherId` (her tree id or FamilySearch id): the tool reads every child she bore from " +
-    "the tree, by any husband, with their dates — do not copy dates yourself. With no " +
-    "project, pass `knownChildren` instead: every child of hers you know of, with birth " +
-    "date (required) and death date if known, as YYYY, YYYY-MM or YYYY-MM-DD; a child born " +
-    "or dying in the census year needs the month, and in June 1900 or April 1910 the day.\n" +
+    "Pass the counts for each census you have, and `knownChildren`: every child of hers " +
+    "you know of, by any husband, with birth date (required) and death date if known, as " +
+    "YYYY, YYYY-MM or YYYY-MM-DD; a child born or dying in the census year needs the month, " +
+    "and in June 1900 or April 1910 the day.\n" +
     "\n" +
     "Returns `missing` groups (count, birth window, status at each census), `unresolved` " +
     "pairs the counts cannot settle, `conflicts` (the counts and the tree cannot both be " +
     "right — report them, nothing is computed), `undetermined` (a date too coarse to place " +
-    "against a census day) and `assumptions`; tree mode adds `mother` and `knownChildrenUsed`. Windows are bounded by the census days " +
+    "against a census day) and `assumptions`. Windows are bounded by the census days " +
     `(${DAY_1900}, ${DAY_1910}), never by siblings' births. Report the windows as given. ` +
     "If the call errors, surface the error; do not fall back to hand arithmetic. Writes nothing.",
   inputSchema: {
@@ -624,17 +432,9 @@ export const censusChildrenGapSchema = {
           required: ["year", "childrenBorn", "childrenLiving"],
         },
       },
-      projectPath: {
-        type: "string",
-        description: "Absolute path of the research project. Used only with motherId.",
-      },
-      motherId: {
-        type: "string",
-        description: "Tree mode: the mother's tree person id or FamilySearch id. The tool reads her children from tree.gedcomx.json. Do not also pass knownChildren.",
-      },
       knownChildren: {
         type: "array",
-        description: "Without a project: every child of hers you know of, by any husband. Do not pass with motherId.",
+        description: "Every child of hers you know of, by any husband.",
         items: {
           type: "object",
           properties: {

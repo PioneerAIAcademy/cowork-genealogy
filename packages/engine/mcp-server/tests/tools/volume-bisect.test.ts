@@ -486,7 +486,7 @@ describe("image cap (#3010)", () => {
    * stops. The seed year is below the target, so the high end stays undated and
    * the bracket cannot close.
    */
-  async function probe(n: number, projectPath: string | undefined, fromSeed = 0) {
+  async function probe(n: number, fromSeed = 0) {
     let last!: Awaited<ReturnType<typeof volumeBisectTool>>;
     const probed: VolumeBisectReading[] = [];
     for (let i = 0; i < n; i++) {
@@ -498,7 +498,6 @@ describe("image cap (#3010)", () => {
           readings: [
             { position: seedPosition, imageId: imageIdAt(seedPosition), year: 1600 },
           ],
-          projectPath,
         },
         LOCAL,
       );
@@ -508,12 +507,12 @@ describe("image cap (#3010)", () => {
   }
 
   it("allows 20 distinct probes and refuses the 21st before fetching it", async () => {
-    const under = await probe(20, "/projects/alpha");
+    const under = await probe(20);
     expect(under.probed).toHaveLength(20);
     expect(new Set(under.probed.map((r) => r.imageId)).size).toBe(20);
 
     fetchBytes.mockClear();
-    const err = await probe(1, "/projects/alpha", 20).catch((e) => e);
+    const err = await probe(1, 20).catch((e) => e);
     expect(err).toBeInstanceOf(Error);
     expect((err as Error).message).toMatch(/Image cap reached/);
     expect((err as Error).message).toContain(PREFIX);
@@ -525,57 +524,38 @@ describe("image cap (#3010)", () => {
   });
 
   it("a failed probe fetch does not advance the count", async () => {
-    await probe(19, "/projects/alpha");
+    await probe(19);
     fetchBytes.mockRejectedValueOnce(new Error("FamilySearch image fetch failed: 503"));
-    await expect(probe(1, "/projects/alpha", 19)).rejects.toThrow(/503/);
-    const next = await probe(1, "/projects/alpha", 20);
+    await expect(probe(1, 19)).rejects.toThrow(/503/);
+    const next = await probe(1, 20);
     expect(next.last.reading).toBeDefined();
   });
 
   it("15 image_transcribe reads, then a bisect in the same group: refused on its 6th page, unfetched", async () => {
     for (let i = 300; i < 315; i++) {
-      await imageTranscribeTool({ imageId: imageIdAt(i), projectPath: "/projects/alpha" }, LOCAL);
+      await imageTranscribeTool({ imageId: imageIdAt(i) }, LOCAL);
     }
-    const five = await probe(5, "/projects/alpha");
+    const five = await probe(5);
     expect(five.probed).toHaveLength(5);
 
     fetchBytes.mockClear();
-    await expect(probe(1, "/projects/alpha", 5)).rejects.toThrow(/Image cap reached/);
+    await expect(probe(1, 5)).rejects.toThrow(/Image cap reached/);
     expect(fetchBytes).not.toHaveBeenCalled();
   });
 
   it("a probe whose OCR fails does not advance the count", async () => {
-    await probe(19, "/projects/alpha");
+    await probe(19);
     ocr.mockRejectedValueOnce(new Error("Could not reach OpenRouter"));
-    await expect(probe(1, "/projects/alpha", 19)).rejects.toThrow(/OpenRouter/);
-    const next = await probe(1, "/projects/alpha", 20);
+    await expect(probe(1, 19)).rejects.toThrow(/OpenRouter/);
+    const next = await probe(1, 20);
     expect(next.last.reading).toBeDefined();
   });
 
   it("shares one count with image_transcribe and image_read", async () => {
     for (let i = 300; i < 320; i++) {
-      await recordImageBrowse(await checkImageBrowseCap({ imageId: imageIdAt(i) }, "/projects/alpha", "image_transcribe", LOCAL));
+      await recordImageBrowse(await checkImageBrowseCap({ imageId: imageIdAt(i) }, undefined, "image_transcribe", LOCAL));
     }
-    await expect(probe(1, "/projects/alpha")).rejects.toThrow(/Image cap reached/);
-  });
-
-  it("charges the project's key, not a shared one", async () => {
-    await probe(20, "/projects/alpha");
-    // Keyed on the group alone this 21st read lands in alpha's bucket and
-    // refuses. Keyed on the project, it is beta's first.
-    const beta = await probe(1, "/projects/beta", 20);
-    expect(beta.last.reading).toBeDefined();
-
-    // A probe with no projectPath cannot say which project it belongs to, so on
-    // the file backend it sees every in-process read of the group — alpha's 20
-    // included — rather than getting a second 20 of its own.
-    await expect(probe(1, undefined, 21)).rejects.toThrow(/Image cap reached/);
-  });
-
-  it("normalizes the project path before keying", async () => {
-    await probe(20, "/projects/alpha");
-    // The same project spelled differently must not get a fresh count.
-    await expect(probe(1, "/projects/alpha/", 20)).rejects.toThrow(/Image cap reached/);
+    await expect(probe(1)).rejects.toThrow(/Image cap reached/);
   });
 });
 
