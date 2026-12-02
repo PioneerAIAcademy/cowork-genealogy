@@ -1,0 +1,881 @@
+{
+  "project": {
+    "id": "rp_cruz_corona_ancestry",
+    "objective": "Who were the parents of Mauro Cruz Corona, born about 1910 in or near Nueva Italia, Michoac\u00e1n, Mexico?",
+    "subject_person_ids": [
+      "PID-TODO"
+    ],
+    "status": "active",
+    "created": "2026-06-19",
+    "updated": "2026-06-19"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Who were the parents of Mauro Cruz Corona, born about 1910 near Nueva Italia, Michoac\u00e1n, Mexico, and died 21 April 1999 in Nueva Italia?",
+      "rationale": "The objective is a single parentage fact (both parents are one fact). The tree holds Mauro with no parent links, and three siblings (Miguel, Liborio, Facundo Cruz) with 1913-1918 births in Guerrero and 1930 residence in Nueva Italia, so the parents are the missing link. No question exists yet and no researcher was present, so this follows the objective's order.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "priority": "high",
+      "date_window": "1890-1999",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-02"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-02",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "vital_record",
+          "jurisdiction": "Nueva Italia de Ruiz, M\u00fagica, Michoacan, Mexico (civil registry of M\u00fagica municipality)",
+          "date_range": "1909-1911",
+          "repository": "FamilySearch (name search, collection 1916243)",
+          "rationale": "Tree fact: Mauro's birth is 'about 1910, near Nueva Italia' (standard place written as Nueva Italia, Par\u00e1cuaro, a conflict with loc_001's M\u00fagica jurisdiction, so search both municipal names). Birth is after 1867, so civil registration comes first (loc_001 quirk). A civil birth record names both parents, which answers the question directly. Search under the paternal surname Cruz with Mauro's given name; the mother's maiden surname comes from the record itself.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "church",
+          "jurisdiction": "Nueva Italia / M\u00fagica, Michoacan, Mexico (parish serving Nueva Italia, not yet confirmed)",
+          "date_range": "1909-1911",
+          "repository": "FamilySearch (name search, collections 1883388 and 1473011)",
+          "rationale": "Fallback for the civil birth record (sequence 1): a baptism names the parents when the civil entry is missing or not indexed, and the civil series covers only about 90-95 percent of the population (loc_001). The parish is not confirmed by any tool result, so take its name from the registers before relying on it. The M\u00fagica church register series (catalog 257378, 1786-1973) is the likely physical source.",
+          "fallback_for": "pli_001",
+          "status": "planned"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "census",
+          "jurisdiction": "Nueva Italia, M\u00fagica, Michoacan, Mexico (1930 enumeration)",
+          "date_range": "1930",
+          "repository": "FamilySearch (name search, Mexico Census 1930, collection 1307314)",
+          "rationale": "Tree facts: Mauro, Miguel, Liborio and Facundo are each recorded as resident in Nueva Italia in 1930. A 1930 household listing with a head and wife who have Mauro and the three brothers as children is direct parentage evidence and a FAN source for the siblings. Search by each sibling's name to find the household. The Nueva Italia enumeration is not confirmed (loc_001), and the catalog hit 668329 is titled for La Huacana, so check the film title before ordering it.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "vital_record",
+          "jurisdiction": "Nueva Italia, M\u00fagica, Michoacan, Mexico (civil registry of the municipality)",
+          "date_range": "1999",
+          "repository": "Registro Civil of M\u00fagica municipality (certified copy requested by the researcher; not in a FamilySearch index)",
+          "rationale": "Tree fact: Mauro's death is 21 April 1999 in Nueva Italia, and the tree names no parents. A Mexican death act of this period typically names the decedent's parents, and the death date is outside the 1859-1940 civil collection (loc_001), so the record must be requested from the registry. This is the subject's own death entry, required for a parentage question whose subject has died.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "vital_record",
+          "jurisdiction": "Michoacan, Mexico (Nueva Italia and M\u00fagica municipal registers)",
+          "date_range": "1933-1940",
+          "repository": "FamilySearch (name search, collection 1916243)",
+          "rationale": "FAN item. Tree facts: Miguel (born 24 Apr 1913, El Coco, La Uni\u00f3n, Guerrero), Liborio (born 23 Jul 1916, Pochutla, Coahuayutla, Guerrero) and Facundo (born 27 Nov 1918, Rosario, Coahuayutla, Guerrero) were each in Nueva Italia in 1930. A brother's civil marriage in Michoac\u00e1n names both of his parents, so it can confirm the parents without relying on Mauro's record. The window covers marriages from about age 20 to 1940, the end of the collection.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "vital_record",
+          "jurisdiction": "M\u00fagica, Michoacan, Mexico (municipal civil registry; the predecessor of Nueva Italia de Ruiz if the marriage was before 1909)",
+          "date_range": "1895-1910",
+          "repository": "FamilySearch (name search, collection 1916243)",
+          "rationale": "Parents' marriage, the dedicated item for the candidate couple. It supplies the mother's maiden surname and corroborates the father's date. It cannot be searched until the parents' names are known from sequences 1-5, so run it after them. If the mother married before, search each of her marriage records, because her surname may be a prior married name. This record shows the couple but does not by itself prove the children are theirs.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "church",
+          "jurisdiction": "M\u00fagica, Michoacan, Mexico (parish register, not yet confirmed)",
+          "date_range": "1895-1910",
+          "repository": "FamilySearch (name search, collections 1473012 and 1883388)",
+          "rationale": "Fallback for the parents' civil marriage (sequence 6): a church marriage register covers the couple if the civil entry is missing or not indexed. Search the same surnames and the same window. The M\u00fagica parish register series (catalog 257378) is the physical source to check if the index fails.",
+          "fallback_for": "pli_006",
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T02:53:57.222Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz",
+        "givenName": "Mauro",
+        "recordCountry": "Mexico",
+        "birthYearFrom": 1905,
+        "birthYearTo": 1915,
+        "birthPlace": "M\u00fagica, Michoac\u00e1n, Mexico",
+        "collectionId": "1916243"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 108,
+      "notes": "108 matches, 20 read. No subjectId was passed (the delegated subject id PID-TODO is a placeholder, not a tree id), so no ranking ran. None of the 20 is born in M\u00fagica or Nueva Italia; the Mauro Cruz births shown are in Panind\u00edcuaro (1913), Quiroga (1913) and Contepec (death 1909). Not a match for the subject by place. Ran as a first pass with a municipal filter; the Nueva Italia spelling is next.",
+      "staged_ref": "results/.staging/1b6fc1d9-5d70-4d0a-a8ba-f1234ba0d274.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T02:53:58.679Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1307314",
+        "surname": "Cruz Corona",
+        "givenName": "Mauro",
+        "residenceYearFrom": 1930,
+        "residenceYearTo": 1930,
+        "residencePlace": "Nueva Italia, M\u00fagica, Michoac\u00e1n, Mexico"
+      },
+      "outcome": "negative",
+      "results_examined": 6,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 6,
+      "notes": "Mexico National Census 1930 (collection 1307314), given Mauro, surname Cruz Corona, residence Nueva Italia 1930. 6 hits, none indexed as Mauro Cruz Corona. Nearest: Mauro Cruz (b.1914, birthplace Guerrero, single, in household of Feliciano Anguiano) and Maurilio Cruz (b.1914, Michoac\u00e1n, single, in household of Modesta Pacheco). Neither carries a Cruz Corona surname or a parent or sibling named in the plan; census of 1930 has no relationship column so household structure is not stated. Not confirmed as subject; birth place of the first conflicts with the subject's Nueva Italia birth. Remaining hits are other surnames. Sibling-name searches still to run.",
+      "staged_ref": "results/.staging/a3d70203-db4a-46e2-88a7-59fb2f780b7f.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T02:54:00.089Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz Corona",
+        "givenName": "Mauro",
+        "deathYearFrom": 1999,
+        "deathYearTo": 1999,
+        "deathPlace": "Nueva Italia, M\u00fagica, Michoac\u00e1n, Mexico"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 2028,
+      "notes": "Target not found. Search returned 2028 matches, none of which is Mauro Cruz Corona or a 1999 death in Nueva Italia. The top 20 were other Mauros (1930 census, Oaxaca/Puebla/Hidalgo/Tamaulipas civil registrations, 1902-1926 births), none placed in M\u00fagica in 1999. No subjectId was passed, so no ranking ran. The civil collections indexed here do not cover a 1999 death, consistent with the plan's note that loc_001 stops at 1940. This is a negative for FamilySearch's index only, not evidence the death is absent. The certified copy from the Registro Civil remains the route.",
+      "staged_ref": "results/.staging/3eddfd39-ee78-4bf5-bd9f-56a6ed060eec.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T02:54:04.218Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz",
+        "givenName": "Mauro",
+        "recordCountry": "Mexico",
+        "birthYearFrom": 1905,
+        "birthYearTo": 1915,
+        "birthPlace": "Nueva Italia, Par\u00e1cuaro, Michoac\u00e1n, Mexico",
+        "collectionId": "1916243"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "results_available": 108,
+      "notes": "Second pass with the Nueva Italia, Par\u00e1cuaro jurisdiction: 108 matches, the same total and the same first 20 rows as log_001, so the place filter did not narrow this pool. No Mauro Cruz born in Nueva Italia or Par\u00e1cuaro among the 20 read. No subjectId, so no ranking. Pool of 108 read only to row 20; rows 21-108 not triaged. Not a finding of absence.",
+      "staged_ref": "results/.staging/cbc4800d-ee17-4f52-a052-505b681f3619.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T02:54:11.265Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz Corona",
+        "givenName": "Miguel",
+        "residenceYearFrom": 1930,
+        "residenceYearTo": 1930,
+        "residencePlace": "Nueva Italia, M\u00fagica, Michoac\u00e1n, Mexico",
+        "collectionId": "1307314"
+      },
+      "outcome": "negative",
+      "results_examined": 7,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 7,
+      "notes": "Sibling search Miguel. No Cruz Corona indexed. Closest: Migel Cruz (b.1916, Guerrero) in the Feliciano Anguiano household, the same household as Mauro Cruz (b.1914, Guerrero) and Facundo Cruz (b.1920, Guerrero); Migel Cruz (b.1905, Michoac\u00e1n, married) in Vista Hermosa, a different household and marital status. Pool of Cruz-surnamed hits not tied to subject. Household has no stated relationships (1930 schedule). Not confirmed as subject; birth places conflict with subject's Nueva Italia birth. needs-review.",
+      "staged_ref": "results/.staging/cd81550f-f91b-4bd3-b767-4e695d709d7c.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T02:54:11.271Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz Corona",
+        "givenName": "Liborio",
+        "residenceYearFrom": 1930,
+        "residenceYearTo": 1930,
+        "residencePlace": "Nueva Italia, M\u00fagica, Michoac\u00e1n, Mexico",
+        "collectionId": "1307314"
+      },
+      "outcome": "partial",
+      "results_examined": 2,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 2,
+      "notes": "Sibling search Liborio. Two hits, neither named Liborio or Cruz Corona: Librada Cruz (b.1905) in a Felipe Rosalino household and an unnamed-given Cruz (b.1929) in Zaragoza. Partial: names do not match the searched given name; no Liborio indexed in this collection under this place.",
+      "staged_ref": "results/.staging/5accd599-263a-4b6a-a364-36ed6bd24825.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T02:54:11.276Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz Corona",
+        "givenName": "Facundo",
+        "residenceYearFrom": 1930,
+        "residenceYearTo": 1930,
+        "residencePlace": "Nueva Italia, M\u00fagica, Michoac\u00e1n, Mexico",
+        "collectionId": "1307314"
+      },
+      "outcome": "partial",
+      "results_examined": 3,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 3,
+      "notes": "Sibling search Facundo. Facundo Cruz (b.1920, Guerrero) in the Feliciano Anguiano household, with Mauro Cruz (b.1914) and Migel Cruz (b.1916). Only Cruz-surnamed Facundo indexed. Not tied to subject; birth place conflicts with subject's Nueva Italia birth; needs-review. Anguiano household is the lead to check against the catalog film and image, not extracted.",
+      "staged_ref": "results/.staging/5956d27e-c427-40ab-9cbc-456bbf0f1c8e.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T02:54:13.197Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz Corona",
+        "collectionId": "1916243",
+        "marriageYearFrom": 1933,
+        "marriageYearTo": 1940,
+        "marriagePlace": "Michoac\u00e1n, Mexico"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "results_available": 42567,
+      "notes": "FAN search for brothers' marriages. 42,567 total, no subjectId (placeholder PID-TODO, not a tree id), so unranked. Top 20 hold no Cruz Corona; hits are other Corona and Cruz surnames. Not a match. Cross-check not possible without ranking.",
+      "staged_ref": "results/.staging/95560cc7-f277-43e3-a052-4103b555bd0b.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T02:54:13.206Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz",
+        "givenName": "Miguel",
+        "collectionId": "1916243",
+        "marriageYearFrom": 1933,
+        "marriageYearTo": 1940,
+        "marriagePlace": "Michoac\u00e1n, Mexico"
+      },
+      "outcome": "partial",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "results_available": 410,
+      "notes": "Brother Miguel (b. 1913 El Coco). 410 total, unranked. One candidate in window: Miguel Cruz, groom, marriage 13 Oct 1934, Tac\u00e1mbaro, Michoac\u00e1n (ark:/61903/1:1:XS9C-4N7L, bride <Unknown>). Stub shows no parents and no birth year; Tac\u00e1mbaro is not Nueva Italia or M\u00fagica. Needs-review: identity unconfirmed, cannot tell if brother. Other Miguel Cruz hits are birth/death/father entries outside the window or other places.",
+      "staged_ref": "results/.staging/fb71f743-fd94-4d09-b9af-62eab3aaba61.json"
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T02:54:13.214Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz",
+        "givenName": "Liborio",
+        "collectionId": "1916243",
+        "marriageYearFrom": 1933,
+        "marriageYearTo": 1940,
+        "marriagePlace": "Michoac\u00e1n, Mexico"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "results_available": 194,
+      "notes": "Brother Liborio (b. 1916 Pochutla). 194 total, unranked. No Liborio Cruz groom in 1933-1940 marriage pool on the stubs. Hits are birth/death/parent entries (Liborio Cruz Naranjo b. 1903 Zinap\u00e9cuaro, Jose Liborio Cruz b. 1900 Morelia) and other Liborio/Librado/Librada names, none with a 1933-40 marriage and none linked to the family.",
+      "staged_ref": "results/.staging/7221db5d-a3b4-4545-bb7d-a0df11546bf0.json"
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T02:54:13.222Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz",
+        "givenName": "Facundo",
+        "collectionId": "1916243",
+        "marriageYearFrom": 1933,
+        "marriageYearTo": 1940,
+        "marriagePlace": "Michoac\u00e1n, Mexico"
+      },
+      "outcome": "negative",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_011.json",
+      "results_available": 159,
+      "notes": "Brother Facundo (b. 1918 Rosario). 159 total, unranked. No Facundo Cruz groom in 1933-1940 marriage pool on the stubs. Hits are death/birth/parent entries (e.g., Facundo Cruz d. 1921 Contepec, b. 1913 per index), none with a 1933-40 marriage and none linked to the family. Other Facundo entries cover parents of brides and grooms in unrelated families.",
+      "staged_ref": "results/.staging/355035ce-0533-4ed1-a636-00ff79f048af.json"
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": null,
+      "performed": "2026-12-02T02:54:41.595Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:XS9C-4N7L"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_012.json",
+      "staged_ref": "results/.staging/8a740aa8-5f6b-49ba-8a7e-736266b1e8e7.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"M\u00e9xico, Michoac\u00e1n, Registro Civil, 1859-1940\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XS9C-4N7L : Tue Dec 30 21:42:22 UTC 2025), Entry for Miguel Cruz and <Unknown>, 13 de octubre de 1934.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Registro para Miguel Cruz y <Unknown>, \"M\u00e9xico, Michoac\u00e1n, Registro Civil, 1859-1940\"",
+        "when_created": "1934",
+        "when_accessed": "2026-12-02",
+        "where": "Mexico, Michoac\u00e1n, Civil Registration, 1859-1940",
+        "where_within": "ark:/61903/1:1:XS9C-4N7L"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_012",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:H4BY-PB5V",
+      "image_ark": "ark:/61903/3:1:9392-KRBT-7",
+      "gedcomx_source_description_id": "S1"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:XS9C-4N7L",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "Miguel Cruz",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_012",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Miguel",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_307669793571",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H4BY-PB5V"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:XS9C-4N7L",
+      "record_role": "groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_012",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_307669793571",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H4BY-PB5V"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:XS9C-4N7L",
+      "record_role": "bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_012",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_307669793572",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H4BY-PB5V"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:XS9C-4N7L",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "13 de octubre de 1934",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_012",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "13 de octubre de 1934",
+      "place": "Tac\u00e1mbaro, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_307669793571",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H4BY-PB5V",
+      "standard_place": "Tac\u00e1mbaro, Michoacan, Mexico"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:XS9C-4N7L",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "13 de octubre de 1934",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_012",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "13 de octubre de 1934",
+      "place": "Tac\u00e1mbaro, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_307669793572",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H4BY-PB5V",
+      "standard_place": "Tac\u00e1mbaro, Michoacan, Mexico"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:XS9C-4N7L",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of p_307669793572",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_012",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_307669793571",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:H4BY-PB5V"
+    }
+  ],
+  "person_evidence": [],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Michoacan, Mexico",
+      "for_place": "M\u00fagica, Michoacan, Mexico",
+      "time_period": "1880-1930",
+      "jurisdictions": [
+        {
+          "name": "Nueva Italia de Ruiz, M\u00fagica, Michoacan, Mexico",
+          "date_range": "+1909/"
+        },
+        {
+          "name": "M\u00fagica, Michoacan, Mexico",
+          "date_range": "+1942/"
+        },
+        {
+          "name": "Michoacan, Mexico",
+          "date_range": "+1823/"
+        },
+        {
+          "name": "La Huacana, Michoacan, Mexico",
+          "date_range": "+1861/"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1916243",
+          "title": "Mexico, Michoac\u00e1n, Civil Registration, 1859-1940",
+          "date_range": "1859-1940",
+          "person_count": 8737835,
+          "record_count": 2411756,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1883388",
+          "title": "Mexico, Michoacan and Michoacan, Catholic Church Records, 1555-1996",
+          "date_range": "1555-1996",
+          "person_count": 35092464,
+          "record_count": 7178319,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473011",
+          "title": "Mexico Baptisms, 1560-1950",
+          "date_range": "1560-1950",
+          "person_count": 95235011,
+          "record_count": 29516010,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473012",
+          "title": "Mexico Marriages, 1570-1950",
+          "date_range": "1570-1950",
+          "person_count": 4654,
+          "record_count": 5262735,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473013",
+          "title": "Mexico Deaths, 1680-1940",
+          "date_range": "1680-1940",
+          "person_count": 623486,
+          "record_count": 257827,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1307314",
+          "title": "Mexico Census, 1930",
+          "date_range": "1930",
+          "person_count": 12797584,
+          "record_count": 12797584,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2221801",
+          "title": "Find a Grave Index",
+          "date_range": "1500-2013",
+          "person_count": 282858016,
+          "record_count": 274118434,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1837906",
+          "title": "Mexico, Puebla, Catholic Church Records, 1545-2009",
+          "date_range": "1544-2009",
+          "person_count": 77080576,
+          "record_count": 7154548,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1928310",
+          "title": "Spain, Consular Records of Emigrants, 1808-1960",
+          "date_range": "1808-1960",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1803932",
+          "title": "United States, Border Crossings from Mexico to United States, 1903-1957",
+          "date_range": "1903-1957",
+          "person_count": 6555222,
+          "record_count": 3610754,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "Nueva Italia de Ruiz (standard place dated from 1909) lies in the municipality of M\u00fagica (dated from 1942 in the place data). Search under Nueva Italia as the locality, and the municipality of M\u00fagica for the civil and church series that name the municipality.",
+        "Civil registration in Michoac\u00e1n was instituted in 1859 and not strictly enforced until 1867; the FamilySearch collection 1916243 covers 1859-1940 and the wiki says it covers about 90-95 percent of the population (https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records). Search civil records first for births after 1867, then church baptisms.",
+        "The FamilySearch Wiki states that for births before 1867 the Catholic church records are the source, and for births after 1867 civil registration first, then church records (https://www.familysearch.org/en/wiki/Mexico_Vital_Records).",
+        "Boundary history for before 1942 was not confirmed by a tool result: the place data dates the M\u00fagica municipality from 1942 and Nueva Italia de Ruiz from 1909. Search the predecessor jurisdiction for births before that date.",
+        "The Catalog hit for the 1930 census (entry 668329) is titled for the municipality of La Huacana, Michoac\u00e1n, although it was returned under the M\u00fagica level; check the film title before ordering it.",
+        "Volumes: the survey returned zero digitized volumes for Nueva Italia de Ruiz and for M\u00fagica; this is a digitization gap, not proof that the records do not exist.",
+        "Names: the FamilySearch Wiki says a woman keeps her maiden surname in Catholic and civil records, and the Spanish double surname system means searches should use the first (paternal) surname (https://www.familysearch.org/en/wiki/Mexico_Naming_Customs; https://www.familysearch.org/en/wiki/Improve_your_Search_Results_for_Hispanic_Ancestors_in_FamilySearch.org)."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "municipality",
+          "year": 1859,
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "vital_record",
+          "level": "municipality",
+          "held_at": "Municipal civil registry (Michoac\u00e1n)",
+          "summary": "Michoac\u00e1n civil registration births, marriages and deaths 1859-1940 (FamilySearch collection 1916243; Ancestry index and images 1859-1934 births, 1859-1935 deaths). Records are organised by state, then municipality; coverage about 90-95 percent after 1867.",
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1916243",
+            "1473012",
+            "1473013"
+          ]
+        },
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Catholic parish registers",
+          "summary": "Catholic baptisms, marriages and burials: Mexico, Michoacan and Michoacan, Catholic Church Records 1555-1996 (collection 1883388), Mexico Baptisms 1560-1950 and Marriages 1570-1950 (index, coverage varies). The parish serving Nueva Italia at the research date is not confirmed by any tool result; take it from the parish registers themselves before relying on any parish name.",
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1883388",
+            "1473011",
+            "1837906"
+          ]
+        },
+        {
+          "type": "census",
+          "level": "national",
+          "held_at": "Archivo General de la Naci\u00f3n (microfilm copies in FamilySearch catalog)",
+          "summary": "Mexico National Census 1930 (collection 1307314), indexed and imaged on FamilySearch. The catalog hit is titled for La Huacana, Michoac\u00e1n, 1930; the survey did not confirm a Nueva Italia census enumeration.",
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico_Getting_Started",
+          "access": "unknown",
+          "collection_ids": [
+            "1307314"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm probate records for Nueva Italia or M\u00fagica.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm land records for this place.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm military records for this place.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspapers for this place.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "Cemetery listings for Michoac\u00e1n (Find a Grave, BillionGraves) exist statewide; no Nueva Italia cemetery was confirmed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Michoac%C3%A1n,_Mexico_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2221801"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm tax lists for this place.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "External index Border Crossings from Mexico to US, 1895-1964 (Ancestry) is listed for Mexico; this survey did not confirm Mexican emigration records for this place.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1928310",
+            "1803932"
+          ]
+        },
+        {
+          "type": "court",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm court records for this place.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Michoac\u00e1n has 63 archives in 55 municipalities per the FamilySearch Wiki; the list is at sic.gob.mx. This survey did not confirm which archive holds Nueva Italia material.",
+          "source_url": "https://www.familysearch.org/en/wiki/Michoac%C3%A1n,_Mexico_Genealogy",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Archivo General de la Naci\u00f3n (Mexico City)",
+          "holds": "1930 census manuscripts (microfilmed; FamilySearch catalog entry 668329)",
+          "access": null,
+          "url": "http://www.agn.gob.mx/"
+        },
+        {
+          "name": "FamilySearch Library / Granite Mountain Record Vault",
+          "holds": "microfilm copies of the 1930 census (catalog entry 668329); storage, not an original custodian",
+          "access": "free",
+          "url": null
+        },
+        {
+          "name": "Michoac\u00e1n historical archives (list)",
+          "holds": "63 archives in 55 municipalities (FamilySearch Wiki); holdings not confirmed",
+          "access": null,
+          "url": "https://sic.gob.mx/lista.php?table=archivo&disciplina=&estado_id=16"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Michoac\u00e1n,_Mexico_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Mexico_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Mexico_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Mexico_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1880,
+        "end_year": 1930,
+        "total_volumes": 0,
+        "complete": true,
+        "by_record_type": [],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:668329",
+          "title": "Censo de poblaci\u00f3n del municipio de La Huacana, Michoac\u00e1n, 1930",
+          "place": "M\u00fagica, Michoacan, Mexico",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:196316",
+          "title": "Registros civiles del municipio de La Huacana, 1881-1933",
+          "place": "M\u00fagica, Michoacan, Mexico",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 29
+        },
+        {
+          "id": "koha:257378",
+          "title": "Registros parroquiales, 1786-1973",
+          "place": "M\u00fagica, Michoacan, Mexico",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 61
+        },
+        {
+          "id": "koha:208429",
+          "title": "Registros parroquiales, 1799-1964",
+          "place": "M\u00fagica, Michoacan, Mexico",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 31
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: M\u00fagica, Michoacan, Mexico (1880-1930)\n\n## Jurisdiction overview\n- **Formed:** Michoac\u00e1n became a state on 22 December 1823 (FamilySearch Wiki, https://www.familysearch.org/en/wiki/Micho\u00e1n,_Mexico_Genealogy). The place data dates Nueva Italia de Ruiz from 1909 and the municipality of M\u00fagica from 1942.\n- **County seat / administrative center:** not confirmed by this survey.\n- **Parent jurisdiction:** State of Michoac\u00e1n, Mexico.\n- **Population during period:** the survey returned only national figures (Mexico, 1880-1930); no Nueva Italia or M\u00fagica count was returned.\n- **Economy:** not confirmed by this survey.\n- **Ethnic composition:** not confirmed by this survey.\n- **Religious denominations:** Catholic is the primary church per the FamilySearch Wiki (https://www.familysearch.org/en/wiki/Mexico_Getting_Started).\n- **Key historical events:** not confirmed by this survey.\n- **Coverage of this survey:** the survey returned 0 digitized volumes for Nueva Italia de Ruiz and for M\u00fagica; the Catalog returned 4 hits at the M\u00fagica level (3 omitted), 1 listed.\n\n## Boundary changes\n- Nueva Italia de Ruiz is dated from 1909 and the municipality of M\u00fagica from 1942 in the place data; the survey did not confirm which jurisdiction held the Nueva Italia records before 1942.\n- The Michoac\u00e1n civil registration series began in 1859 and was not strictly enforced until 1867 (https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records), so births that predate 1867 are more likely to be in church registers.\n- Boundary change before 1909 or 1942 was not confirmed by any tool result; state that no earlier boundary history is confirmed.\n\n## Research tips\n- **Search order:** start with the Michoac\u00e1n civil registration collection 1916243 (1859-1940, indexed and imaged), since the FamilySearch Wiki says to look at civil records first for births after 1867 (https://www.familysearch.org/en/wiki/Mexico_Vital_Records). Then the Catholic church records (collection 1883388, and the baptism collection 1473011) for births before 1867 and as a check. The 1930 census (collection 1307314) comes after, for the parents' households around 1930.\n- The FamilySearch Wiki says civil registration covers about 90-95 percent of the population and that church records should be used alongside it (https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records).\n- **Naming:** the Wiki says a woman keeps her maiden surname in Catholic and civil records; search the first (paternal) surname, since most indexed records carry one surname (https://www.familysearch.org/en/wiki/Mexico_Naming_Customs; https://www.familysearch.org/en/wiki/Improve_your_Search_Results_for_Hispanic_Ancestors_in_FamilySearch.org).\n- **Browse-only and offline:** the survey returned no digitized volumes for this place, so any unindexed image series must be browsed by image, and the Catalog must be checked for the parish and municipal registers.\n- **Alternative sources:** the Michoac\u00e1n historical archives list (https://sic.gob.mx/lista.php?table=archivo&disciplina=&estado_id=16) names 63 archives in 55 municipalities; holdings for Nueva Italia were not confirmed.\n- **Finding aids:** the FamilySearch Wiki Michoac\u00e1n page (https://www.familysearch.org/en/wiki/Micho\u00e1n,_Mexico_Genealogy) lists the same collections."
+    }
+  ]
+}

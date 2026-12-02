@@ -1,0 +1,2393 @@
+{
+  "project": {
+    "id": "rp_kenneth_quass_death",
+    "objective": "When and where did Kenneth Werner Quass die?",
+    "subject_person_ids": [
+      "KNS4-P6W"
+    ],
+    "status": "active",
+    "created": "2026-06-15",
+    "updated": "2026-06-15"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "When and where did Kenneth Werner Quass, born 4 December 1917 in Sumner, Bremer County, Iowa, die?",
+      "rationale": "The objective names one event, the death, with its date and place, so it is restated with identifying detail as the first question. No question exists yet and the tree holds no death fact for the subject. The researcher's pre-provided captures in the uploads folder are not read here and are left for the plan stage. Researcher was not present, so no reply was taken.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "priority": "high",
+      "date_window": "1917-2026",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-02"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-02",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "fs_hints",
+          "jurisdiction": "Family Tree person KNS4-P6W (no place filter)",
+          "date_range": "1917-2026",
+          "repository": "FamilySearch",
+          "rationale": "Review pending FamilySearch hints on KNS4-P6W before searching; an attached hint may already give a death date or place. The tree copy returned for this person shows no death fact, so any hint is new evidence. The tree copy returned no ark field, so this item rests on the subject being a Family Tree person.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "person_record_matches is disabled in this e2e run (PreToolUse hook refused the call), so the pending FamilySearch hints on KNS4-P6W could not be read. No hint was reviewed or logged."
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "vital_record",
+          "jurisdiction": "Texas, United States (as shown on the uploaded capture)",
+          "date_range": "1917-2009",
+          "repository": "Ancestry (uploaded capture uploads/ancestry-texas-death-cert-quass.pdf)",
+          "rationale": "Read the uploaded Texas death certificate locally, not by asking the researcher to upload it. If it names Kenneth Werner Quass, it may give the death date, place, county, cause and informant, which answers the question directly. Check every identifier against the tree before accepting it: birth 4 December 1917, Iowa birth, parents Ralph Kennedy Quass and Emma Wilhelmina Nehls. loc_002 covers Texas statewide.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "cemetery",
+          "jurisdiction": "Unknown; memorial page in the uploaded capture (Find a Grave memorial 54602333)",
+          "date_range": "1917-2026",
+          "repository": "Find a Grave (uploaded capture uploads/findagrave-quass-54602333.pdf)",
+          "rationale": "Read the uploaded Find a Grave memorial locally. A memorial usually gives a death date and a burial place, which would name the death place's county or cemetery, and may link a family member's record. Treat any date or place as a lead to confirm against an original record, not as evidence in itself. It is not yet known whether this memorial belongs to Kenneth Werner Quass; confirm the name, birth date and family links on the page.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "vital_record",
+          "jurisdiction": "United States (national index)",
+          "date_range": "1936-2014",
+          "repository": "FamilySearch",
+          "rationale": "Search United States, Social Security Death Index (1202535) and United States, Social Security Numerical Identification Files (5000016), both name-searchable. They give a death month and year and the last residence ZIP or state, which points to the state to search for the certificate. They do not name a place of death, so use them to narrow the state, not to answer the place. Match on name, birth 4 December 1917.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "vital_record",
+          "jurisdiction": "Bremer County, Iowa (seat: Waverly); neighbouring Buchanan County also to be checked for the birthplace given in the life sketch",
+          "date_range": "1917-1990",
+          "repository": "FamilySearch (full-text and index)",
+          "rationale": "Search Iowa, County Death Records, 1880-1992 (2110820) and Iowa, Death Records, 1904-1951 (2531337), both name-searchable and listed first in loc_001. Bremer County is the birth county in the tree (Sumner, Bremer). The life sketch in the Ivyl Greenley person page gives his birth as Independence, Buchanan County, so search Buchanan County as well. loc_001 notes that Iowa registration was incomplete before 1921, so a 1917-1920 death may be absent here, which is why items 6 and 7 are fallbacks. A negative result here is not proof of no death record.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "vital_record",
+          "jurisdiction": "Iowa, United States (statewide index)",
+          "date_range": "1917-1990",
+          "repository": "FamilySearch",
+          "rationale": "Search Iowa, Deaths and Burials, 1850-1990 (1674841), name-searchable. loc_001 says this statewide index often has death and burial dates when county records do not. It is the fallback if item 5 returns nothing, and it covers the 1917-1920 gap when registration was incomplete.",
+          "fallback_for": "pli_005",
+          "status": "planned"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "cemetery",
+          "jurisdiction": "Waverly, Bremer County, Iowa",
+          "date_range": "1917-1979",
+          "repository": "FamilySearch (images)",
+          "rationale": "Browse the Waverly burial registers (volumes 008198806_001, _002 and _003, covering 1835-1979) image by image, or search by keyword. These are digitized but 0% name-indexed, so no name search will find them. loc_001 names them as the main substitute when civil death records are missing for 1917-1920. Use only if items 5 and 6 find nothing and a Bremer County burial is suspected.",
+          "fallback_for": "pli_005",
+          "status": "planned"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "vital_record",
+          "jurisdiction": "Texas, United States (statewide)",
+          "date_range": "1917-2009",
+          "repository": "FamilySearch",
+          "rationale": "Search the Texas death indexes name-searchable under loc_002: Texas, Deaths, 1890-1977 (1983324), Texas Death Index, 1903-2000 (1949337), Texas Death Index, 1964-1998 (1375599) and Texas, Deaths and Burials, 1903-1973 (1681049). Run this only if the uploaded capture in item 2 names Texas or an index hit points there. loc_002 notes that a death from 1977 onward may appear only in the index, so a hit would need a certificate ordered from the Texas Bureau of Vital Statistics.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "vital_record",
+          "jurisdiction": "California, United States (statewide)",
+          "date_range": "1962-2009",
+          "repository": "FamilySearch",
+          "rationale": "Search California, Death Index, 1940-1997 (2015582) and California, County Birth and Death Records, 1800-1994 (2001287), both name-searchable. The tree's Move fact places Kenneth in Los Angeles, California on 2 July 1962, so a California death is a real possibility. No California locality entry exists yet; the search uses the collections returned for California. Check the place of death against his later residence in any index hit.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_010",
+          "sequence": 10,
+          "record_type": "newspaper",
+          "jurisdiction": "United States (national obituary collection)",
+          "date_range": "1980-2015",
+          "repository": "FamilySearch",
+          "rationale": "Search United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015 (2333694) by name. An obituary usually gives the death place and date. This collection ends in 2015, so it will not reach a death after that year; if nothing is found, search newspaper archives through the external-site search.",
+          "fallback_for": null,
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T03:00:09.824Z",
+      "tool": "external_site",
+      "query": {
+        "site": "ancestry",
+        "collection": "Texas, U.S., Death Certificates, 1903-1982 (collection 2272)",
+        "givenName": "Kenneth Werner",
+        "surname": "Quass",
+        "birthYear": 1917,
+        "birthPlace": "Iowa",
+        "deathYear": 1982,
+        "deathPlace": "Texas",
+        "recordId": "99712"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": {
+        "site": "ancestry",
+        "url_generated": "https://www.ancestry.com/search/collections/2272?name=Kenneth+Werner_Quass&birth=1917&birthplace=Iowa&death=1982&deathplace=Texas",
+        "capture_received": true,
+        "capture_filename": "ancestry-texas-death-cert-quass.pdf"
+      },
+      "results_ref": null,
+      "notes": "Uploaded capture read locally: Ancestry record page for Kenneth Quass, Texas, U.S., Death Certificates, 1903-1982, record 99712, certificate number 76852. It gives male, white, age 64, birth 4 Dec 1917 in Iowa, death 17 Sep 1982 in Grapevine, Tarrant, Texas, residence about 1982 in San Diego, California, father Ralph K Quass, mother Emma Nehls, spouse Ivyl Greenley. Identity check against the tree: birth date matches (4 Dec 1917); Iowa birth matches (tree gives Sumner, Bremer County; the record gives state only, not contradicted); parents match Ralph Kennedy Quass and Emma Wilhelmina Nehls; spouse matches Ivyl Phylena Greenley (KWZP-4Q8); age 64 on 17 Sep 1982 fits the birth date. This is an Ancestry index-style transcription, not the certificate image. Cause of death, informant and place of death within the county are not shown. The certificate itself (number 76852) should be obtained from the Texas Bureau of Vital Statistics or viewed as an image to confirm the transcribed date and place."
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T03:00:12.842Z",
+      "tool": "external_site",
+      "query": {
+        "site": "findagrave",
+        "memorialId": "54602333",
+        "memorialUrl": "https://www.findagrave.com/memorial/54602333/kenneth-werner-quass"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": {
+        "site": "findagrave",
+        "url_generated": "https://www.findagrave.com/memorial/54602333/kenneth-werner-quass",
+        "capture_received": true,
+        "capture_filename": "findagrave-quass-54602333.pdf"
+      },
+      "results_ref": null,
+      "notes": "Uploaded capture of Find a Grave memorial 54602333 (Kenneth Werner Quass Sr.), created by a contributor, added 2010. Compiled, user-contributed source: a lead only, not evidence. Page gives birth 4 Dec 1917 (Buchanan County, Iowa), death 17 Sep 1982 (Grapevine, Tarrant County, Texas), burial Riverside Cemetery, Madelia, Watonwan County, Minnesota. Family links match the project tree: parents Ralph Kennedy Quass (1891-1968) and Emma Wilhelmina Nehls (1894-1991); spouse Ivyl Phylena Greenley (1914-2005, m. 1938); child Donald Wendell Quass (1940-2024). Identity is supported by the family links and birth date, but not yet confirmed against an original record. The contributor's narrative states the death certificate's place of death is false: the death occurred en route on a commercial flight and the body was found on arrival at Dallas airport; the cause of death is stated as unknown and no autopsy was performed. The contributor cites no original record for these statements. Birth place differs from the tree (Sumner, Bremer County), though the life sketch cited in the tree gives Buchanan County. Lead for verification against the Texas death certificate and any Dallas or Tarrant County records."
+    }
+  ],
+  "sources": [],
+  "assertions": [],
+  "person_evidence": [],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Bremer, Iowa, United States",
+      "for_place": "Bremer County, Iowa (seat: Waverly)",
+      "time_period": "1917-1990",
+      "jurisdictions": [
+        {
+          "name": "Bremer, Iowa, United States",
+          "date_range": "from 1851"
+        },
+        {
+          "name": "Waverly, Bremer, Iowa, United States",
+          "date_range": "from 1852"
+        }
+      ],
+      "collections": [
+        {
+          "id": "2110820",
+          "title": "Iowa, County Death Records, 1880-1992",
+          "date_range": "1880-1992",
+          "person_count": 1490200,
+          "record_count": 850994,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2531337",
+          "title": "Iowa, Death Records, 1904-1951",
+          "date_range": "1904-1951",
+          "person_count": 7873811,
+          "record_count": 2227961,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1674841",
+          "title": "Iowa, Deaths and Burials, 1850-1990",
+          "date_range": "1850-1990",
+          "person_count": 810065,
+          "record_count": 321781,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2515886",
+          "title": "Iowa, Armed Forces Grave Registrations, ca. 1835-1998",
+          "date_range": "1834-1999",
+          "person_count": 908654,
+          "record_count": 289493,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2573700",
+          "title": "Iowa, Old Age Tax Assistance Records, 1934-1958",
+          "date_range": "1934-1958",
+          "person_count": 2176925,
+          "record_count": 944412,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000051",
+          "title": "Iowa, World War I Bonus Applications, 1922-1954",
+          "date_range": "1922-1954",
+          "person_count": 141313,
+          "record_count": 53097,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1805551",
+          "title": "Iowa, County Marriages, 1838-1934",
+          "date_range": "1838-1934",
+          "person_count": 15760196,
+          "record_count": 2309289,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3155890",
+          "title": "Iowa Naturalization Records, 1859-1990",
+          "date_range": "1859-1990",
+          "person_count": 101880,
+          "record_count": 39765,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1674820",
+          "title": "Iowa, Births and Christenings, 1830-1950",
+          "date_range": "1830-1950",
+          "person_count": 1153387,
+          "record_count": 386750,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2849548",
+          "title": "Iowa, Births and Stillbirths, 1921-1947",
+          "date_range": "1921-1947",
+          "person_count": 2342084,
+          "record_count": 783714,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3230830",
+          "title": "Iowa, Black Hawk County, Waterloo, World War I Pledge Cards, 1917-1918",
+          "date_range": "1917-1918",
+          "person_count": 44185,
+          "record_count": 44185,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3740406",
+          "title": "Iowa, Buchanan County Obituaries and Cemetery Records, ca.1796-1988",
+          "date_range": "1795-1989",
+          "person_count": 218560,
+          "record_count": 218560,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2790247",
+          "title": "Iowa, Church Records, 1839-2004",
+          "date_range": "1839-2004",
+          "person_count": 32375,
+          "record_count": 17202,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2366597",
+          "title": "Iowa, Church and Civil Births and Baptisms, 1837-1987",
+          "date_range": "1837-1987",
+          "person_count": 247525,
+          "record_count": 88313,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2366613",
+          "title": "Iowa, Church and Civil Deaths, 1845-1987",
+          "date_range": "1845-1987",
+          "person_count": 35150,
+          "record_count": 20371,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2366605",
+          "title": "Iowa, Church and Civil Marriages, 1837-1989",
+          "date_range": "1837-1989",
+          "person_count": 30304,
+          "record_count": 9720,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1821206",
+          "title": "Iowa, County Births, 1880-1935",
+          "date_range": "1880-1935",
+          "person_count": 12226886,
+          "record_count": 2242106,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3751746",
+          "title": "Iowa, Dallas County, Violet Hill Cemetery, Lot Records, 1846-1988",
+          "date_range": "1846-1988",
+          "person_count": 6605,
+          "record_count": 6605,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000144",
+          "title": "Iowa, Death Records, 1888-1904",
+          "date_range": "1888-1904",
+          "person_count": 249390,
+          "record_count": 251928,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2527591",
+          "title": "Iowa, Delayed Birth Records, 1850-1944",
+          "date_range": "1850-1944",
+          "person_count": 3645040,
+          "record_count": 1019740,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1978346",
+          "title": "Iowa, Fayette County Probate Records, 1851-1928",
+          "date_range": "1851-1928",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2351982",
+          "title": "Iowa, Grand Army of the Republic Membership Records, 1861-1949",
+          "date_range": "1861-1949",
+          "person_count": 87402,
+          "record_count": 87376,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3749557",
+          "title": "Iowa, Lyon County, Cemetery Records, ca.1800- ca.2000",
+          "date_range": "1799-2001",
+          "person_count": 12385,
+          "record_count": 12385,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4127799",
+          "title": "Iowa, Marriage Records, 1941-1951",
+          "date_range": "1941-1951",
+          "person_count": 1486688,
+          "record_count": 55295,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1674842",
+          "title": "Iowa, Marriages, 1809-1992",
+          "date_range": "1809-1992",
+          "person_count": 693557,
+          "record_count": 191286,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3714665",
+          "title": "Iowa, Marshall County, Marshalltown, Riverside Cemetery Burial Records, ca.1800-ca.1975",
+          "date_range": "1799-1976",
+          "person_count": 36060,
+          "record_count": 36060,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4114270",
+          "title": "Iowa, Military Discharge Records, ca.1862 - ca.1976",
+          "date_range": "1861-1977",
+          "person_count": 184179,
+          "record_count": 137157,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2849247",
+          "title": "Iowa, Monroe County, Card Index of Births, Deaths & Marriages from Newspaper Clippings, 1898-2015",
+          "date_range": "1898-2015",
+          "person_count": 399182,
+          "record_count": 387722,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2659389",
+          "title": "Iowa, Mortality Schedules, 1850-1880",
+          "date_range": "1850-1880",
+          "person_count": 39348,
+          "record_count": 39148,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2274801",
+          "title": "Iowa, Non-Population Census Schedules, 1850-1880",
+          "date_range": "1850-1880",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2138591",
+          "title": "Iowa, Polk County Probate Records, 1914-1924",
+          "date_range": "1914-1924",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3478691",
+          "title": "Iowa, Polk County, Cemetery Gravestone Records",
+          "date_range": "1800-2000",
+          "person_count": 24050,
+          "record_count": 24050,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2235530",
+          "title": "Iowa, Poweshiek County Land Records, 1855-1934",
+          "date_range": "1855-1934",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2211980",
+          "title": "Iowa, Poweshiek County Probate, School, and Court Records, 1850-1954",
+          "date_range": "1850-1954",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2261471",
+          "title": "Iowa, Poweshiek County, School Records, 1895-1941",
+          "date_range": "1895-1941",
+          "person_count": 215487,
+          "record_count": 210858,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2821291",
+          "title": "Iowa, Records of Persons Subject to Military Duty, 1862-1910",
+          "date_range": "1862-1910",
+          "person_count": 5075811,
+          "record_count": 5075786,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3749566",
+          "title": "Iowa, Scott County, Oakdale Cemetery, Interment Records, 1856-1989",
+          "date_range": "1856-1989",
+          "person_count": 23867,
+          "record_count": 23867,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803643",
+          "title": "Iowa, State Census, 1885",
+          "date_range": "1885-1885",
+          "person_count": 1737228,
+          "record_count": 1737228,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803957",
+          "title": "Iowa, State Census, 1895",
+          "date_range": "1895-1895",
+          "person_count": 2110508,
+          "record_count": 2110508,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2126961",
+          "title": "Iowa, State Census, 1905",
+          "date_range": "1905-1905",
+          "person_count": 2182231,
+          "record_count": 2182231,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2240483",
+          "title": "Iowa, State Census, 1915",
+          "date_range": "1915-1915",
+          "person_count": 2574691,
+          "record_count": 2574691,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2224537",
+          "title": "Iowa, State Census, 1925",
+          "date_range": "1925-1925",
+          "person_count": 2487917,
+          "record_count": 2487917,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3246418",
+          "title": "Iowa, Tama County, Tax Records, 1865-1939",
+          "date_range": "1865-1939",
+          "person_count": 373777,
+          "record_count": 373777,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3158837",
+          "title": "Iowa, Wills and Deeds, ca. 1700s-2017",
+          "date_range": "1700-2017",
+          "person_count": 15272,
+          "record_count": 1,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2074276",
+          "title": "United States, Bureau of Land Management Tract Books, 1800-c. 1955",
+          "date_range": "1799-1956",
+          "person_count": 7493426,
+          "record_count": 7213160,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2075263",
+          "title": "United States, Internal Revenue Assessment Lists, 1862-1874",
+          "date_range": "1862-1874",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "5000290",
+          "title": "United States, Residence Database, 1970-2024",
+          "date_range": "1970-2024",
+          "person_count": 413857768,
+          "record_count": 413857768,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000016",
+          "title": "United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007",
+          "date_range": "1936-2007",
+          "person_count": 151308217,
+          "record_count": 63700462,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1488411",
+          "title": "United States, Census, 1920",
+          "date_range": "1920-1920",
+          "person_count": 107660184,
+          "record_count": 107660184,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1810731",
+          "title": "United States, Census, 1930",
+          "date_range": "1930-1930",
+          "person_count": 125179955,
+          "record_count": 125179955,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2000219",
+          "title": "United States, Census, 1940",
+          "date_range": "1940-1940",
+          "person_count": 134826560,
+          "record_count": 134826560,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4464515",
+          "title": "United States, Census, 1950",
+          "date_range": "1950-1950",
+          "person_count": 157892854,
+          "record_count": 157892854,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1968530",
+          "title": "United States, World War I Draft Registration Cards, 1917-1918",
+          "date_range": "1917-1918",
+          "person_count": 44906730,
+          "record_count": 32592786,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1861144",
+          "title": "United States, World War II Draft Registration Cards, 1942",
+          "date_range": "1942-1942",
+          "person_count": 15714786,
+          "record_count": 12217993,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1339071",
+          "title": "United States, World War II Draft Registration Cards, 1942",
+          "date_range": "1942-1942",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        }
+      ],
+      "quirks": [
+        "Death-record search order: start with Iowa, County Death Records, 1880-1992 (collection 2110820) and Iowa, Death Records, 1904-1951 (collection 2531337), both indexed and free on FamilySearch, then Iowa Deaths and Burials, 1850-1990 (collection 1674841). A negative result in these is not proof of no death record.",
+        "Waverly cemetery and burial registers (volumes 008198806_001, _002, _003 and 007579626 / 007579625 series) are digitized and full-text searchable but 0% name-indexed; they must be searched by keyword or browsed image by image. Burial registers for Waverly cover 1835-1979 (1943-1979 in one volume).",
+        "Waverly church registers (volumes 007579626_001, _002, _007 and 007579625_003) are digitized, mostly 0-9% name-indexed and not full-text searchable; browse image by image. Volume 008198806_004 (Bremer, church records 1903-1957) is not full-text searchable and was not confirmed as indexed.",
+        "Date conflict: place_search gives the county date range from 1851, while the FamilySearch Wiki county page gives organized 15 August 1853 (parent: unorganized territory). The guide follows the wiki for the organization date and treats 1851 as the place database start.",
+        "Iowa statewide registration: per the FamilySearch Wiki Iowa Vital Records table, county/town registration of deaths began 1880 and general compliance 1921 (https://www.familysearch.org/en/wiki/Iowa_Vital_Records). Deaths before 1921 may be absent from state-level civil registration; search county and church records for that period.",
+        "Cross-border: the wiki county page lists neighbouring counties Black Hawk, Buchanan, Butler, Chickasaw, Fayette and Floyd. A death may have been registered or buried in a neighbouring county; search those too when Bremer County results are empty.",
+        "Burial and cemetery records for Bremer County and Waverly are the main substitute when civil death records are missing for 1917-1920. A catalog hit lists Iowa, Bremer County probate records 1852-1927 (catalog 14771) and miscellaneous records 1880-1948 (catalog 525190), useful for estate or guardianship references to a death."
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm Bremer County census volumes for 1917-1990. The Iowa State Census 1925 (collection 2224537) is listed by the survey and may help place a person alive in 1925.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2274801",
+            "1803643",
+            "1803957",
+            "2126961",
+            "2240483",
+            "2224537",
+            "1488411",
+            "1810731",
+            "2000219",
+            "4464515"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Iowa State Department of Health / Bremer County clerk (county register)",
+          "summary": "Iowa county death records 1880-1992 indexed (collection 2110820) and Iowa Death Records 1904-1951 (collection 2531337) with images; statewide registration began 1880 and general compliance 1921 per the wiki. Pre-1921 coverage is incomplete.",
+          "source_url": "https://www.familysearch.org/en/wiki/Iowa_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "2110820",
+            "2531337",
+            "1805551",
+            "2849548",
+            "1821206",
+            "5000144",
+            "2527591",
+            "4127799",
+            "1674842",
+            "1202535"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Bremer County District Court",
+          "summary": "Probate records 1852-1927 (FamilySearch catalog 14771) and miscellaneous records 1880-1948 (catalog 525190); Probate volumes for Bremer have 43 digitized entries, 42 full-text searchable. Look for wills (testate) or administrations (intestate) for 1917-1927 deaths.",
+          "source_url": "https://www.familysearch.org/en/wiki/Bremer_County,_Iowa_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1978346",
+            "2138591",
+            "2211980",
+            "3158837"
+          ]
+        },
+        {
+          "type": "land",
+          "level": "county",
+          "held_at": "Bremer County Courthouse, Waverly",
+          "summary": "Land records, 31 digitized volumes, all full-text searchable; the survey did not confirm dates for death-related land transfers.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2235530",
+            "2074276"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": "Parish or congregation registers; Waverly church registers are digitized",
+          "summary": "Waverly church registers 1854-1921 (volume 007579626_007, 9% name-indexed), 1871-1945 (007579626_001, 1% indexed), and 1916-1976 religious records (007579625_003, browse-only). The denomination was not confirmed by the survey. (held at: local)",
+          "source_url": "https://www.familysearch.org/en/wiki/Iowa_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1674820",
+            "2790247",
+            "2366597",
+            "2366613",
+            "2366605"
+          ]
+        },
+        {
+          "type": "military",
+          "level": "state",
+          "held_at": "Iowa Armed Forces Grave Registrations collection on FamilySearch",
+          "summary": "Iowa, Armed Forces Grave Registrations, ca. 1835-1998 (collection 2515886) and Iowa, World War I Bonus Applications, 1922-1954 (collection 5000051); Iowa Military Discharge Records (collection 4114270) and 1 military volume in Bremer. Useful if Kenneth Quass served.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "5000051",
+            "3230830",
+            "2351982",
+            "4114270",
+            "2821291",
+            "1968530",
+            "1861144",
+            "1339071"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm any Bremer County newspaper or obituary series for 1917-1990. An Iowa obituary collection was returned only for Buchanan County and is not for this place.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2849247",
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": "Waverly cemetery records (volumes on FamilySearch)",
+          "summary": "Waverly burial registers 1835-1979 (008198806_001 and _002, 1835-1947; _003, 1943-1979) and cemetery records 1868-1974 (007579625_002, full-text searchable). Bremer County burials are not indexed by name; search by keyword or browse image by image. (held at: local)",
+          "source_url": "https://www.familysearch.org/en/wiki/Bremer_County,_Iowa_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1674841",
+            "2515886",
+            "3740406",
+            "3751746",
+            "3749557",
+            "3714665",
+            "3478691",
+            "3749566"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": "county",
+          "held_at": null,
+          "summary": "Bremer County tax volumes: 15 digitized, 12 full-text searchable; the survey did not confirm their dates. Iowa, Old Age Tax Assistance Records, 1934-1958 (collection 2573700) may name people in later years.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2573700",
+            "3246418",
+            "2075263"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm immigration or naturalization records for Bremer County. The Waverly burial and church volumes include German-language text, and the survey lists Ancestry and MyHeritage naturalization indexes as external links only.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "3155890"
+          ]
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": "Bremer County District Court",
+          "summary": "Court volumes for Bremer: 51 digitized, 50 full-text searchable. Iowa, Historical Society divorce records 1906-1937 (collection 3648676) are statewide.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": "county",
+          "held_at": "Bremer County Courthouse, Waverly",
+          "summary": "Government volumes (21, 18 full-text searchable) and business volumes (9). Iowa Deaths and Burials, 1850-1990 (collection 1674841, 810,065 persons) is a statewide index that often has death and burial dates when county records do not.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Bremer County Courthouse, Waverly, Iowa",
+          "holds": "county birth and death registers, probate and county records; microfilm of original records per FamilySearch catalog notes",
+          "access": null,
+          "url": "https://www.familysearch.org/en/wiki/Bremer_County,_Iowa_Genealogy"
+        },
+        {
+          "name": "Iowa State Historical Society / Iowa Vital Records office",
+          "holds": "statewide vital records from 1880 per the Iowa Vital Records wiki page; the survey did not confirm the custodian for 1917-1990 deaths",
+          "access": null,
+          "url": "https://www.familysearch.org/en/wiki/Iowa_Vital_Records"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Bremer_County,_Iowa_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Iowa_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Iowa_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Iowa_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1917,
+        "end_year": 1990,
+        "total_volumes": 146,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Genealogies",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Vital",
+            "volumes": 17,
+            "browse_only": 0,
+            "fulltext_only": 4
+          },
+          {
+            "group": "Birth",
+            "volumes": 4,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Death",
+            "volumes": 8,
+            "browse_only": 0,
+            "fulltext_only": 4
+          },
+          {
+            "group": "Marriage",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Divorce",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious",
+            "volumes": 8,
+            "browse_only": 3,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Military",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Migration",
+            "volumes": 9,
+            "browse_only": 0,
+            "fulltext_only": 9
+          },
+          {
+            "group": "Naturalization",
+            "volumes": 9,
+            "browse_only": 0,
+            "fulltext_only": 9
+          },
+          {
+            "group": "Census",
+            "volumes": 38,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Legal",
+            "volumes": 65,
+            "browse_only": 0,
+            "fulltext_only": 64
+          },
+          {
+            "group": "Court",
+            "volumes": 51,
+            "browse_only": 0,
+            "fulltext_only": 50
+          },
+          {
+            "group": "Probate",
+            "volumes": 43,
+            "browse_only": 0,
+            "fulltext_only": 42
+          },
+          {
+            "group": "Guardianship",
+            "volumes": 8,
+            "browse_only": 0,
+            "fulltext_only": 8
+          },
+          {
+            "group": "Wills",
+            "volumes": 5,
+            "browse_only": 0,
+            "fulltext_only": 5
+          },
+          {
+            "group": "Land",
+            "volumes": 31,
+            "browse_only": 0,
+            "fulltext_only": 31
+          },
+          {
+            "group": "Government",
+            "volumes": 21,
+            "browse_only": 0,
+            "fulltext_only": 18
+          },
+          {
+            "group": "Tax",
+            "volumes": 15,
+            "browse_only": 0,
+            "fulltext_only": 12
+          },
+          {
+            "group": "Business",
+            "volumes": 9,
+            "browse_only": 0,
+            "fulltext_only": 9
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:3038959",
+          "title": "The 1976 atlas of Bremer County, Iowa : with township plats corrected to May 19, 1976",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Richland Washington Family History Center"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:14045",
+          "title": "Abstracts of original entries in Bremer County, Iowa, from the United States Land Office, Dubuque, in 1858",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:41218",
+          "title": "Atlas of Bremer County, Iowa",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:552884",
+          "title": "Birth records, 1880-1980; delayed certificates of birth, 1880-1980 ;  index, 1880-1897",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:1805578",
+          "title": "Bremer County browsings",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:963637",
+          "title": "Bremer County cemeteries ; Jackson Township cemeteries: Oakland, Sewell, Westpoint, through 7 July 1997/ Bremer County Genealogical Society, Cemetery Committee",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:671631",
+          "title": "Bremer County history/ written by the people of Bremer County, Iowa and compiled by the Bremer County History Book Committee",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:428323",
+          "title": "Bremer County old age assistance head tax, 1934-1937",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 3
+        },
+        {
+          "id": "koha:1196589",
+          "title": "Bremer County, Iowa : census 1925 state/ compiled by Bremer County Genealogical Society",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:963636",
+          "title": "Bremer County, Iowa burials, 1983 - August - 1996/ Bremer County Genealogical Society",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:8377",
+          "title": "Burial register, 1835-1979 [Waverly, Iowa]",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:203973",
+          "title": "Cemeteries of Bremer, Black Hawk, Buchanan, and Fayette counties/ copied by Charlotte and William Struck; compiled by Clara C. Matthias",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:11230",
+          "title": "Cemetery records",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:26275",
+          "title": "Cemetery records, Bremer County, Iowa",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2853249",
+          "title": "The centennial story of St. John Lutheran, Buck Creek, R.R. 2, Sumner, Iowa/ [editors: Allan J. Stoa, Mrs. Marvin Nichols]",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:18303",
+          "title": "Church records, 1856-1921 // v. 1-6",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:18320",
+          "title": "Church records, 1869-1893",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:18398",
+          "title": "Church records, 1871-1937",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:18327",
+          "title": "Church records, 1902-1962",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:643526",
+          "title": "Civil War records for Bremer County, Iowa : Part I: Muster records 1864, Part II: Veteran census 1880/ extracted by Renee Aldrich",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2793319",
+          "title": "Clockwork",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:14012",
+          "title": "Court records, 1853-1866",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:14025",
+          "title": "Court records, 1854-1862",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:3658358",
+          "title": "The Cyclone",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:552947",
+          "title": "Death records, 1880-1921; index, 1880-1909",
+          "place": "Bremer, Iowa, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Bremer County, Iowa (seat: Waverly) (1917-1990)\n\n## Jurisdiction overview\n- **Formed:** Bremer County was organized 15 August 1853 from unorganized territory, per the FamilySearch Wiki (https://www.familysearch.org/en/wiki/Bremer_County,_Iowa_Genealogy).\n- **County seat / administrative center:** Waverly.\n- **Parent jurisdiction:** Iowa, United States.\n- **Population during period:** The survey returned only statewide figures for Iowa (1917-1990); no Bremer County population was returned.\n- **Economy:** Not confirmed by this survey.\n- **Ethnic composition:** Not confirmed by this survey. Waverly burial and church volumes carry German-language text.\n- **Religious denominations:** Not confirmed by this survey beyond the Waverly church registers listed above.\n- **Key historical events:** Not confirmed by this survey.\n- **Coverage of this survey:** 146 Bremer volumes match (complete); the 17 detailed in the survey are not the full set. Catalog returned 56 hits for Bremer.\n\n## Boundary changes\n- The county was organized 15 August 1853 (FamilySearch Wiki). The survey's place database gives a start date of 1851, so the two dates differ; the wiki date is the one the guide follows.\n- Neighbouring counties per the wiki: Black Hawk, Buchanan, Butler, Chickasaw, Fayette and Floyd. A death near a county line may have a record on the other side.\n- No boundary change during 1917-1990 was confirmed by this survey.\n\n## Research tips\n- **Search order:** First, Iowa, County Death Records, 1880-1992 (collection 2110820) and Iowa, Death Records, 1904-1951 (collection 2531337), both indexed on FamilySearch. Second, Iowa Deaths and Burials, 1850-1990 (collection 1674841). Third, the Waverly burial registers and church registers, which are digitized but mostly not name-indexed, so they must be browsed or keyword-searched.\n- Iowa's statewide death registration began in 1880, with general compliance in 1921 (https://www.familysearch.org/en/wiki/Iowa_Vital_Records). A death from 1917-1920 may be absent from civil registration, so check burial and church records for that span.\n- Probate and court volumes for Bremer County (catalog 14771 for 1852-1927) can name an estate or a guardianship that records a death.\n- Ancestry and MyHeritage carry Iowa death indexes as paid external links (survey external links), including the Iowa U.S. Deaths and Burials, 1850-1990 index. Use them only as finding aids and confirm against the FamilySearch images.\n- Alternative sources if no record is found: Iowa Armed Forces Grave Registrations (collection 2515886) if he served, and the Iowa Death Index 1900-1939 (MyHeritage, paid) for earlier deaths.\n- Negative results are not proof of absence: a record may be undigitized, unindexed, indexed under a variant spelling, or held only at the Bremer County Courthouse in Waverly."
+    },
+    {
+      "id": "loc_002",
+      "place": "Texas, United States",
+      "for_place": "Texas, United States (statewide; death place for Kenneth Werner Quass unknown)",
+      "time_period": "1917-2009",
+      "jurisdictions": [
+        {
+          "name": "Texas, United States",
+          "date_range": "1845-"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1983324",
+          "title": "Texas, Deaths, 1890-1977",
+          "date_range": "1890-1977",
+          "person_count": 12507768,
+          "record_count": 4539443,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1949337",
+          "title": "Texas, Death Index, 1903-2000",
+          "date_range": "1903-2000",
+          "person_count": 7255794,
+          "record_count": 7255830,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681049",
+          "title": "Texas, Deaths and Burials, 1903-1973",
+          "date_range": "1903-1973",
+          "person_count": 584602,
+          "record_count": 241388,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1375599",
+          "title": "Texas, Death Index, 1964-1998",
+          "date_range": "1964-1998",
+          "person_count": 4113934,
+          "record_count": 4113934,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2729394",
+          "title": "Texas, World War II Draft Registration Cards, 1940-1947",
+          "date_range": "1940-1947",
+          "person_count": 3576567,
+          "record_count": 1794395,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1828544",
+          "title": "Texas, Bexar County, San Antonio Cemetery Records, 1893-2007",
+          "date_range": "1893-2007",
+          "person_count": 59252,
+          "record_count": 59251,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803956",
+          "title": "Texas, Birth Certificates, 1903-1936",
+          "date_range": "1903-1936",
+          "person_count": 6612281,
+          "record_count": 2280173,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1949342",
+          "title": "Texas, Birth Index, 1903-1997",
+          "date_range": "1903-1997",
+          "person_count": 47587776,
+          "record_count": 17102106,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681015",
+          "title": "Texas, Births and Christenings, 1840-1981",
+          "date_range": "1840-1981",
+          "person_count": 3953531,
+          "record_count": 1339376,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2534480",
+          "title": "Texas, Church Marriages, 1839-1982",
+          "date_range": "1839-1982",
+          "person_count": 138,
+          "record_count": 69,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2534484",
+          "title": "Texas, Church Records, 1845-1957",
+          "date_range": "1845-1957",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2790180",
+          "title": "Texas, Church Records, 1852-1994",
+          "date_range": "1852-1994",
+          "person_count": 14134,
+          "record_count": 6107,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932381",
+          "title": "Texas, Civil War Service Records of Confederate Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 956501,
+          "record_count": 956501,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932425",
+          "title": "Texas, Civil War Service Records of Union Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 33955,
+          "record_count": 33955,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930271",
+          "title": "Texas, Coleman County Records, 1849-2008",
+          "date_range": "1849-2008",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1831470",
+          "title": "Texas, Comanche County Records, 1858-1955",
+          "date_range": "1858-1955",
+          "person_count": 125654,
+          "record_count": 48522,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930272",
+          "title": "Texas, Concho County Records, 1849-2008",
+          "date_range": "1849-2008",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3736261",
+          "title": "Texas, Confederate Army and Commanding Officer Card Index, ca.1861-ca.1865",
+          "date_range": "1860-1866",
+          "person_count": 83002,
+          "record_count": 83001,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2691683",
+          "title": "Texas, Cooke County, Birth Records 1873-1876",
+          "date_range": "1873-1876",
+          "person_count": 486,
+          "record_count": 162,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2804974",
+          "title": "Texas, Cooke County, Deeds, 1895-1924",
+          "date_range": "1895-1924",
+          "person_count": 67856,
+          "record_count": 32795,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2804902",
+          "title": "Texas, Cooke County, Probate Records, 1849-1982",
+          "date_range": "1849-1982",
+          "person_count": 4854,
+          "record_count": 4854,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803987",
+          "title": "Texas, County Marriage Index, 1837-1977",
+          "date_range": "1837-1977",
+          "person_count": 3170766,
+          "record_count": 1579466,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1803985",
+          "title": "Texas, County Marriage Records, 1837-2010",
+          "date_range": "1837-2010",
+          "person_count": 4319781,
+          "record_count": 2149016,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1827575",
+          "title": "Texas, County Tax Rolls, 1837-1910",
+          "date_range": "1837-1910",
+          "person_count": 4575346,
+          "record_count": 4575333,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3656813",
+          "title": "Texas, Dallas County, Oakland Cemetery Interment Cards, 1891-1999",
+          "date_range": "1891-1999",
+          "person_count": 87779,
+          "record_count": 79888,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1930157",
+          "title": "Texas, Deaths, 1977-1986",
+          "date_range": "1977-1986",
+          "person_count": 308503,
+          "record_count": 108598,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2038378",
+          "title": "Texas, Divorce Index, 1968-2010",
+          "date_range": "1968-2010",
+          "person_count": 7198520,
+          "record_count": 3599260,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1911179",
+          "title": "Texas, Eastland County Records, 1868-1949",
+          "date_range": "1868-1949",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1989155",
+          "title": "Texas, Freedmen's Bureau Field Office Records, 1865-1870",
+          "date_range": "1865-1870",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "3023822",
+          "title": "Texas, Gonzales County, Birth Records, 1878-1945",
+          "date_range": "1878-1945",
+          "person_count": 215511,
+          "record_count": 55105,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2761118",
+          "title": "Texas, Gonzales County, Death records, 1863-1985",
+          "date_range": "1863-1985",
+          "person_count": 98218,
+          "record_count": 36321,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3029257",
+          "title": "Texas, Gonzales County, Divorce Records, 1911-1958",
+          "date_range": "1911-1958",
+          "person_count": 3868,
+          "record_count": 1934,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3019663",
+          "title": "Texas, Gonzales County, School Records, 1910-1970",
+          "date_range": "1910-1970",
+          "person_count": 453948,
+          "record_count": 453948,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1918470",
+          "title": "Texas, Gonzalez de la Garza Genealogy Collection",
+          "date_range": "1892-2010",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "4129993",
+          "title": "Texas, Grimes County, Deed Records, 1869-1917",
+          "date_range": "1869-1917",
+          "person_count": 28592,
+          "record_count": 14873,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3518927",
+          "title": "Texas, Grimes County, Marriage Records, 1916-1971",
+          "date_range": "1916-1971",
+          "person_count": 23294,
+          "record_count": 6237,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3661039",
+          "title": "Texas, Grimes County, Probate Records of Births, 1939-1957",
+          "date_range": "1870-1957",
+          "person_count": 30228,
+          "record_count": 10138,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502088",
+          "title": "Texas, Hardin County Clerk, Death Records, 1908-1948",
+          "date_range": "1908-1948",
+          "person_count": 11210,
+          "record_count": 4017,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502091",
+          "title": "Texas, Hardin County, Deed Records, 1840-1920",
+          "date_range": "1840-1920",
+          "person_count": 70182,
+          "record_count": 37487,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502089",
+          "title": "Texas, Hardin County, Marriage Records, 1837-2009",
+          "date_range": "1837-2009",
+          "person_count": 113378,
+          "record_count": 56689,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3502087",
+          "title": "Texas, Hardin County, Registers of Births, 1882-1939",
+          "date_range": "1882-1939",
+          "person_count": 18140,
+          "record_count": 6107,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3460988",
+          "title": "Texas, Harrison County Delayed Birth Records, 1860-1960",
+          "date_range": "1860-1960",
+          "person_count": 18754,
+          "record_count": 6319,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2526188",
+          "title": "Texas, Manifests of Permanent and Statistical Alien Arrivals at El Paso, 1924-1954",
+          "date_range": "1924-1954",
+          "person_count": 81013,
+          "record_count": 81002,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681052",
+          "title": "Texas, Marriages, 1837-1973",
+          "date_range": "1837-1973",
+          "person_count": 2396528,
+          "record_count": 1155237,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2031191",
+          "title": "Texas, Marriages, 1966-2010",
+          "date_range": "1966-2010",
+          "person_count": 15212254,
+          "record_count": 7606127,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1390096",
+          "title": "Texas, Matagorda County, School Census Records, 1923-1946",
+          "date_range": "1923-1946",
+          "person_count": 114526,
+          "record_count": 114526,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3734716",
+          "title": "Texas, Military Discharge Records, 1916-1990",
+          "date_range": "1916-1990",
+          "person_count": 43215,
+          "record_count": 43059,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1837923",
+          "title": "Texas, Mills County Clerk Records, 1841-1985",
+          "date_range": "1841-1985",
+          "person_count": 17658,
+          "record_count": 8828,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1389983",
+          "title": "Texas, Naturalization Records, 1906-1989",
+          "date_range": "1906-1989",
+          "person_count": 85638,
+          "record_count": 85937,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1425534",
+          "title": "Texas, Nolan County, Civil Court Minutes and Case Files, 1881-1938",
+          "date_range": "1881-1938",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2141045",
+          "title": "Texas, Passenger and Crew List of Airplanes, 1931-1964",
+          "date_range": "1931-1964",
+          "person_count": 374857,
+          "record_count": 374851,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3348478",
+          "title": "Texas, Passenger and Crew Lists Arriving at Various Ports, 1896-1951",
+          "date_range": "1896-1951",
+          "person_count": 196104,
+          "record_count": 196075,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3160706",
+          "title": "Texas, Passenger and Crew Lists of Vessels Arriving at Corpus Christi, Texas, and Vicinity, June 1948-January 1959",
+          "date_range": "1948-1959",
+          "person_count": 80009,
+          "record_count": 80009,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2016287",
+          "title": "Texas, Probate Records, 1800-1990",
+          "date_range": "1800-1990",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2103490",
+          "title": "Texas, Swisher County Records, 1879-2012",
+          "date_range": "1879-2012",
+          "person_count": 29340,
+          "record_count": 11410,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3163398",
+          "title": "Texas, Voter Records, 1867-1918",
+          "date_range": "1867-1918",
+          "person_count": 163552,
+          "record_count": 158565,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3748251",
+          "title": "Texas, Washington County, Birth Records, 1903-1991",
+          "date_range": "1901-1991",
+          "person_count": 51038,
+          "record_count": 17807,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3158845",
+          "title": "Texas, Wills and Deeds, ca. 1700s-2017",
+          "date_range": "1700-2017",
+          "person_count": 72846,
+          "record_count": 1,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2202707",
+          "title": "Texas, World War I Records, 1917-1920",
+          "date_range": "1917-1920",
+          "person_count": 217025,
+          "record_count": 209675,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1488411",
+          "title": "United States, Census, 1920",
+          "date_range": "1920-1920",
+          "person_count": 107660184,
+          "record_count": 107660184,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1810731",
+          "title": "United States, Census, 1930",
+          "date_range": "1930-1930",
+          "person_count": 125179955,
+          "record_count": 125179955,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2000219",
+          "title": "United States, Census, 1940",
+          "date_range": "1940-1940",
+          "person_count": 134826560,
+          "record_count": 134826560,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4464515",
+          "title": "United States, Census, 1950",
+          "date_range": "1950-1950",
+          "person_count": 157892854,
+          "record_count": 157892854,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000016",
+          "title": "United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007",
+          "date_range": "1936-2007",
+          "person_count": 151308217,
+          "record_count": 63700462,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1968530",
+          "title": "United States, World War I Draft Registration Cards, 1917-1918",
+          "date_range": "1917-1918",
+          "person_count": 44906730,
+          "record_count": 32592786,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1861144",
+          "title": "United States, World War II Draft Registration Cards, 1942",
+          "date_range": "1942-1942",
+          "person_count": 15714786,
+          "record_count": 12217993,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1339071",
+          "title": "United States, World War II Draft Registration Cards, 1942",
+          "date_range": "1942-1942",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        }
+      ],
+      "quirks": [
+        "Statewide death registration: the FamilySearch Wiki Texas Vital Records page says statewide registration began in 1903 with the Texas Department of Public Health; the Texas Research Tips page says statewide registration began in 1908 and was generally complied with by the 1930s. Both are cited; the 1903 date comes from the Vital Records page.",
+        "Local death registration: the Texas Research Tips page says some cities and towns authorized registration of births and deaths as early as 1873. Which city or town registered a given death is not confirmed by this survey.",
+        "The Texas Death Index 1903-2000 and the Texas Death Index 1964-1998 are index-only on FamilySearch; the Texas Deaths 1890-1976 collection is index and images. A death from 1977 to 2000s may appear only in the index, so search the index and then request the certificate from the state.",
+        "The FamilySearch Wiki lists Texas Deaths 1977-1986 (collection 1930157) as index and images, but that collection did not appear in this survey's Catalog or collection results; it is cited from the Wiki only.",
+        "Volume (digitized image) coverage for the Texas level timed out on both survey attempts, so this survey has no volume list. This is a coverage gap, not evidence that no volumes exist.",
+        "The question part of the survey timed out on both attempts, so the Wiki's topic-specific sections for the death question were not read.",
+        "FamilySearch Wiki Texas Vital Records page lists death records at Texas Death Certificates 1890-1976 on Fold3 (index and images, subscription) and 1903-1982 on Ancestry (index and images, subscription). These are external and paid, not FamilySearch holdings.",
+        "Negative online result is not absence: a death not found in the state indexes may be unindexed, indexed under a variant spelling, or held only at the state Bureau of Vital Statistics."
+      ],
+      "registration_start": [
+        {
+          "event": "death",
+          "level": "state",
+          "year": 1903,
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "town",
+          "year": 1873,
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Research_Tips_and_Strategies"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Texas Department of Health, Bureau of Vital Statistics (Austin)",
+          "summary": "Statewide death records: FamilySearch Texas Deaths 1890-1976 (index and images), Texas Deaths and Burials 1903-1973 (index), Texas Death Index 1903-2000 (index) and 1964-1998 (index); the Wiki says certified copies are ordered from the state Bureau of Vital Statistics when not found online. Gap: no online images after 1976 were confirmed by this survey for the 1977-2000s range, apart from the index.",
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1983324",
+            "1949337",
+            "1375599",
+            "1803956",
+            "1949342",
+            "2691683",
+            "1803987",
+            "1803985",
+            "1930157",
+            "2038378",
+            "3023822",
+            "2761118",
+            "3029257",
+            "3518927",
+            "3502088",
+            "3502089",
+            "3502087",
+            "3460988",
+            "1681052",
+            "2031191",
+            "3748251",
+            "1202535"
+          ]
+        },
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm any Texas census record for 1917-2009 (federal censuses 1920 to 1940 are outside the survey's sources).",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1390096",
+            "1488411",
+            "1810731",
+            "2000219",
+            "4464515"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "Ancestry lists Texas, Wills and Probate Records, 1833-1974 (external, subscription). The survey did not confirm county probate holdings for this period.",
+          "source_url": "https://search.ancestry.com/search/db.aspx?dbid=2115",
+          "access": "unknown",
+          "collection_ids": [
+            "2804902",
+            "3661039",
+            "2016287",
+            "3158845"
+          ]
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "Ancestry lists Texas Land Title Abstracts, 1700-2008 (external, subscription). The survey did not confirm county land-office records.",
+          "source_url": "https://www.ancestry.com/search/collections/5112",
+          "access": "unknown",
+          "collection_ids": [
+            "2804974",
+            "4129993",
+            "3502091"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": "Church and denominational archives (not confirmed by this survey)",
+          "summary": "FamilySearch Texas, Church Records, 1852-1994 is index and images but very incomplete per the Wiki Texas Church Records page; the parish register of a specific congregation is not confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1681015",
+            "2534480",
+            "2534484",
+            "2790180"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "FamilySearch Texas, World War II Draft Registration Cards, 1940-1947 (collection 2729394) lists a 1917-born man's registration; the survey did not confirm military death records.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2729394",
+            "1932381",
+            "1932425",
+            "3736261",
+            "3734716",
+            "2202707",
+            "1968530",
+            "1861144",
+            "1339071"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspaper or obituary holdings for Texas; the Wiki Texas Research Tips page points to Texas Newspapers and Texas Obituaries pages, which the survey did not read.",
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Research_Tips_and_Strategies",
+          "access": "unknown",
+          "collection_ids": [
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm a statewide cemetery register; Catalog hits are county-level cemetery surveys only (for example, Catalog entry koha:166689 for Mercedes cemeteries), not statewide.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1681049",
+            "1828544",
+            "3656813"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm tax lists for Texas in this period.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1827575"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "Ancestry lists Texas Arriving and Departing Passenger and Crew Lists, 1893-1963 (external, subscription); not relevant to a death record.",
+          "source_url": "https://www.ancestry.com/search/collections/8722",
+          "access": "unknown",
+          "collection_ids": [
+            "1389983",
+            "2141045",
+            "3348478",
+            "3160706"
+          ]
+        },
+        {
+          "type": "court",
+          "level": null,
+          "held_at": null,
+          "summary": "Ancestry lists Texas Court of Criminal Appeal Indexes, 1892-1947 (external, subscription); the survey did not confirm county court records for 1917-2009.",
+          "source_url": "https://www.ancestry.com/search/collections/2147",
+          "access": "unknown",
+          "collection_ids": [
+            "1425534"
+          ]
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Texas Birth Index 1903-1997 (collection 1949342) is index only and can name a parent or the county of birth, which may lead to a death record; the survey did not confirm other institutional records.",
+          "source_url": "https://www.familysearch.org/en/wiki/Texas_Vital_Records",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Texas Department of Health, Bureau of Vital Statistics",
+          "holds": "Texas death certificates, per the Wiki's instruction to write for copies when not online",
+          "access": "by mail (address: 1100 West 49th Street, Austin, TX 78756-3191)",
+          "url": "http://www.dshs.state.tx.us/vs/default.shtm"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Texas,_United_States_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Texas_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "catalog": [
+        {
+          "id": "koha:1399490",
+          "title": "Hope has a name - Texas : the emigration to America from villages Bordovice and Lichnov during 1860-1914/ Josef \u0160im\u00ed\u010dek",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:166689",
+          "title": "\"In the shade of Los Ebanos\" : a survey of Ebony Grove cemetery and Immanuel Lutheran Cemetery, Mercedes, Texas/ compiled by Frances Richmond Cooper and Colleen Dodson Ferguson",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:568416",
+          "title": "100 Moore years : a history of Moore County, Texas.",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Las Vegas Nevada FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:419073",
+          "title": "100 Women of the Rio Grande Valley of Texas/ The Rio writers",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:2392389",
+          "title": "100 years in Bandera, 1853-1953 : a story of sturdy pioneers, their struggles and hardship, and their heroic achievements",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:204483",
+          "title": "100 years in Montague County, Texas/ edited by Jeff S. Henderson",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:208343",
+          "title": "100 years of progress, panorama of the past, Parker County, Texas, 1856-1956 : presented at Weatherford, Texas, May 10-11-12, 1956",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:187432",
+          "title": "100 years, Alto Methodist Church, 1852-1952",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:2228003",
+          "title": "1001 Texas place names/ by Fred Tarpley ; sketches by Sally Blakemore",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:488288",
+          "title": "1001 Texas place names/ by Fred Tarpley ; sketches by Sally Blakemore",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:760780",
+          "title": "112 Years in Little Elm community/ by Mrs. J. M. Harris",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4579754",
+          "title": "112 years in Little Elm community/ organized by Mrs. J.M. Harris from material given by pioneer residents and their descendants ; business managers: Mrs. R.M. Mitchell, Mrs. Annie Young Hughey, Mrs. H.M. Branch.",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1285193",
+          "title": "125 years in the heart of the city : First United Methodist Church, Grand Prairie, Texas 1880-2005",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1409521",
+          "title": "125 years of God's grace 1873-1998, Holy Cross Lutheran Church, Warda, Texas : 1873-1998 Holy Cross Lutheran Church, Warda, Texas = 125 Jahre mit Gottes Gnade : Evangelical Lutheran Kreuz-Gemeinde U.A.C., Warda, Texas",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:617494",
+          "title": "135 years of history, 1856-1991 : London Baptist Church, New London, Texas/ by Frances H. Jones",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:587461",
+          "title": "150 years of cemetery records in Milam County, Texas/ by Perry C. Holder ; editors, Norinne Holder Holman, Charles V. Powell",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:627960",
+          "title": "1692 population census of El Paso/ compiled by J. Richard Salazar",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1236442",
+          "title": "170 years of cemetery records in Milam County, Texas/ by Norinne Holder Holman",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2713584",
+          "title": "1790 census of the civilians of San Antonio Texas/ translated by John Ogden Leal, modified by Steve Gibson",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:27578",
+          "title": "1830 citizens of Texas/ Gifford White",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:164080",
+          "title": "1835 Sabine District, Texas, census/ Mrs. Helen Gomer Schluter",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:182196",
+          "title": "1835, San Augustine District, Texas : an edited census with 1837-1839-1840-1842-1844-1846-1848 San Augustine County tax rolls and 1826 muster roll, Ayish Bayou District/ by McXie Whitton Martin",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:190198",
+          "title": "The 1840 census of the Republic of Texas/ edited by Gifford White ; foreward by James M. Day",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Oakland California FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Monterey California Family History Center",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2623858",
+          "title": "1840 citizens of Texas/ by Gifford White",
+          "place": "Texas, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:199515",
+          "title": "1840 citizens of Texas/ by Gifford White",
+          "place": "Texas, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Orange County California FamilySearch Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Texas, United States (statewide; death place for Kenneth Werner Quass unknown) (1917-2009)\n\n## Jurisdiction overview\n- **Formed:** Texas is a state, not formed in the survey's period; the survey returned its existence from 1845 (place record \"+1845/\").\n- **County seat / administrative center:** Not applicable at state level; Austin is the state capital, and the Bureau of Vital Statistics is in Austin per the Wiki.\n- **Parent jurisdiction:** United States.\n- **Population during period:** The survey returned U.S. population only (1917: 103,525,414; 1950: 154,202,680; 2000: 281,484,131; 2009: 308,023,454). No Texas-specific population figures were returned.\n- **Economy:** Not confirmed by this survey.\n- **Ethnic composition:** Not confirmed by this survey.\n- **Religious denominations:** Not confirmed by this survey; the Wiki Texas Church Records page was read in part only.\n- **Key historical events:** Not confirmed by this survey.\n- **Coverage of this survey:** The Texas volumes (digitized image) level timed out on both attempts, so no volume count is available. The Catalog returned 10,070 hits for Texas, and the survey listed 10 of them.\n\n## Boundary changes\n- Texas boundaries were not checked against a historical source in this survey; the place record shows the state from 1845.\n- Statewide death registration began in 1903 per the [Texas Vital Records](https://www.familysearch.org/en/wiki/Texas_Vital_Records) page, but the [Texas Research Tips and Strategies](https://www.familysearch.org/en/wiki/Texas_Research_Tips_and_Strategies) page gives 1908. The researcher should check both dates before concluding that no statewide certificate exists for a given year.\n- Local death registration by some cities and towns is recorded from 1873 on the Research Tips page. Which municipality, if any, registered a given death is not confirmed.\n\n## Research tips\n- **Search order:** Start with the FamilySearch index collections that cover the death years, because they are free: [Texas, Death Index, 1903-2000](https://www.familysearch.org/search/collection/1949337) (collection 1949337) and [Texas, Death Index, 1964-1998](https://www.familysearch.org/search/collection/1375599) (collection 1375599). Then check [Texas, Deaths, 1890-1976](https://www.familysearch.org/search/collection/1983324) (collection 1983324), which has images. The index tells you the county and the date of death, which the state certificate needs.\n- **Then order the certificate:** The [Texas Vital Records](https://www.familysearch.org/en/wiki/Texas_Vital_Records) page says the state Bureau of Vital Statistics issues copies by mail when a record is not found online. Address: 1100 West 49th Street, Austin, TX 78756-3191.\n- **Paid and external:** The Wiki lists Texas Death Certificates 1890-1976 on Fold3 and 1903-1982 on Ancestry, both index and images and both by subscription. They are not FamilySearch holdings.\n- **Parents and birth details:** The Texas Research Tips page notes that from 1903 death records recorded the deceased's birth and parent information, with accuracy limited by the informant's memory. The Texas Birth Index 1903-1997 (collection 1949342) can help confirm the birth county.\n- **Obituaries:** The Research Tips page points to [Texas Obituaries](https://www.familysearch.org/en/wiki/Texas_Obituaries) and [Texas Newspapers](https://www.familysearch.org/en/wiki/Texas_Newspapers). These pages were not read in this survey.\n- **Alternative sources if the index has no match:** The survey did not confirm county-level probate, land, or church records for the 1917-2009 period. The Wiki Texas Church Records page warns that the online church collection is very incomplete.\n- **Name variants:** Search the index under variant spellings, and do not conclude absence from one negative result."
+    }
+  ]
+}

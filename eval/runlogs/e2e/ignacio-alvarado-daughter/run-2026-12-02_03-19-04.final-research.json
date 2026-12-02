@@ -1,0 +1,706 @@
+{
+  "project": {
+    "id": "rp_ignacio_alvarado_daughter",
+    "objective": "Did Ignacio Alvarado and Teodosia Dur\u00e1n of San Jos\u00e9, Costa Rica have an infant daughter, Angela, who died and was buried in June 1880?",
+    "subject_person_ids": [
+      "K21K-P1C"
+    ],
+    "status": "active",
+    "created": "2026-09-07",
+    "updated": "2026-09-07"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Who were the children of Ignacio Alvarado and Teodosia Dur\u00e1n of San Jos\u00e9, Costa Rica, born between 1865 and 1896?",
+      "rationale": "The objective asks whether an infant daughter, Angela, belonged to this couple and died in June 1880. Angela is not in the tree, which lists only Maria Rosa (christened 1889) and Bienvenida (born 1896). The enumerative question tests the premise by asking for every child the couple had in that span, so the answer either names Angela with her dates or shows she is absent. The death and burial facts follow once her existence is settled. The researcher's objective named the daughter, so this question is framed around the couple's full set of children, not Angela alone.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "enumerative",
+      "audits_tree": true,
+      "priority": "high",
+      "date_window": "1865-1896",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-02"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-02",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "1865-1896",
+          "repository": "FamilySearch",
+          "rationale": "Primary search for baptisms of the couple's children. Costa Rica, Baptisms, 1700-1915 (collection 1520624) is name-searchable. Search the parents as Ignacio Alvarado and Teodosia Dur\u00e1n with no child surname filter, since Spanish records may write the surname as Dur\u00e1n or Duran and the child may carry a double given name. loc_001 does not confirm which parish registers this collection draws on for San Jos\u00e9, so the result must be checked against the parish named in the entry. Tree facts to confirm: Maria Rosa de Las Piedades Alvarado Duran, christening recorded as 5 Jun 1889 with no place; Bienvenida Alvarado Duran, birth recorded as 1896 in San Jos\u00e9, San Jos\u00e9, Costa Rica. Any child not in the tree is an unknown to be listed.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "vital_record",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "1865-1896",
+          "repository": "FamilySearch",
+          "rationale": "Civil birth registration for the same children. Costa Rica, Civil Registration, 1823-2023 (collection 1925429) is name-searchable and FamilySearch lists it from 1823, but loc_001 did not confirm the start year of civil registration for San Jos\u00e9. A civil birth entry would name each child's father and mother and give the exact birth date, so it can settle the window the baptism only approximates. Search the same parent names, no child surname filter. If the civil entries begin after the 1889 christening, the baptism item carries the earlier children.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "marriage",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "1840-1889",
+          "repository": "FamilySearch",
+          "rationale": "Parents' marriage, to establish when the union began and the window for the first child. Costa Rica, Marriages, 1750-1920 (collection 1520628) is name-searchable. The date range opens well before 1865 because the first child in the question's window may be born soon after a marriage whose date is not known, and it closes at the 1889 christening. A marriage entry names both parents, which fixes the couple as a unit before any child is attributed to them. It does not by itself name the children.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "1880-06-01 to 1880-06-30",
+          "repository": "FamilySearch",
+          "rationale": "The June 1880 burial of the infant daughter Angela, which the researcher's objective names. Costa Rica, Deaths, 1787-1900 (collection 1520629) is name-searchable and loc_001 states it covers the 1880 burial. Search Angela Alvarado with the parents' names and the spelling \u00c1ngela, with no surname filter, since the burial may record only Angela and a parent's name. A burial entry gives an age or a parents' name that would confirm or refute that she is the couple's daughter. The loc_001 entry does not confirm the parish, so the result must be checked against the parish named on the entry.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "vital_record",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "1880-1900",
+          "repository": "FamilySearch",
+          "rationale": "Death entries for each child named in the couple's family: Maria Rosa, Bienvenida, and any child found under item 1 or 2. Costa Rica, Deaths, 1787-1900 (collection 1520629) is name-searchable and the 1900 end date covers the years the tree leaves undated. Search without a surname filter, since a death entry may give a married surname or a parent's name only. Each death entry shows whether the child lived past the window and whether it names the parents, which bears on the enumeration. Angela is covered by the June 1880 item, not repeated here.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "church",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "1865-1896",
+          "repository": "FamilySearch (images)",
+          "rationale": "Fallback for the baptism and burial searches. The Curia index (catalog 747604) indexes manuscripts of the Archdiocese of San Jos\u00e9 archive and is filmed on FamilySearch films 1909905 and 1909906. It is a card index, so the search is by the parents' names as they appear in the card, not by the child's name alone. Use it if items 1, 4 or 5 return nothing for an expected child, to locate the parish register page to browse. Its access is browse-only.",
+          "fallback_for": "pli_001",
+          "status": "planned"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "census",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "1865-1896",
+          "repository": "FamilySearch",
+          "rationale": "Census for the household, which would name the children living at home. loc_001 did not confirm any census for San Jos\u00e9 in 1865-1896, and the locality survey's Wiki pages were unreachable, so this is a skip on coverage that has not been confirmed rather than a proven absence. Re-run locality-guide before relying on this.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "no_coverage",
+          "skip_reason": "loc_001 did not confirm any census for San Jos\u00e9 in 1865-1896. Re-run locality-guide to check the Wiki before relying on this absence."
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "probate",
+          "jurisdiction": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "date_range": "1865-1896",
+          "repository": "FamilySearch",
+          "rationale": "Probate (will or estate) naming the children as heirs. loc_001 did not confirm any probate records for San Jos\u00e9 in 1865-1896. If a father or mother died in the window, an estate would list surviving children, so this item would be planned once a probate series is confirmed.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "no_coverage",
+          "skip_reason": "loc_001 did not confirm any probate records for San Jos\u00e9 in 1865-1896. Re-run locality-guide to check whether a series exists."
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T03:18:04.230Z",
+      "tool": "record_search",
+      "query": {
+        "recordCountry": "Costa Rica",
+        "collectionId": "1925429",
+        "fatherGivenName": "Ignacio",
+        "fatherSurname": "Alvarado",
+        "motherGivenName": "Teodosia",
+        "motherSurname": "Duran",
+        "birthPlace": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+        "birthYearFrom": 1865,
+        "birthYearTo": 1896
+      },
+      "outcome": "positive",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 5,
+      "notes": "Five civil birth registrations name Ignacio Alvarado as father and Teodosia Duran (indexed Teodocia/Dur\u00e1n) as mother: Maria Rosa de las Piedades b. 4 Jun 1889 (Zapote, Zarcero, Alajuela, index place); Maclovia Liduvina and Maclovia Eduvina de las Piedades, both b. 9 Mar 1891 (two entries, same date); Bienvenida Lastenia de las Piedades b. 6 Jun 1895 (index birthplace El Zapote, El Salvador, conflicts with tree); Emilia de las Piedades Alvarado Duran b. 27 Jun 1893 (Distrito Quinto). Cross-check: Maria Rosa civil birth precedes her 5 Jun 1889 christening by one day; the tree's birth and christening places are not San Jose-indexed here. Maclovia and Emilia are not yet in the tree. Parent names are present on all five, so the relative anchors are not merely silent. Subject is the parent, so no subjectId ranking; triaged by hand. Civil entries begin by 1889, so the window is not after the christening.",
+      "staged_ref": "results/.staging/6443a0f2-d1e9-4db8-83e9-220dfd9f52bc.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T03:18:05.561Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "recordCountry": "Costa Rica",
+        "marriagePlace": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+        "marriageYearFrom": 1840,
+        "marriageYearTo": 1889,
+        "collectionId": "1520628",
+        "subjectId": "K21K-P1C"
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 270,
+      "notes": "pli_003 (parents' marriage, San Jos\u00e9, 1840-1889). Broad surname pool: 270 matches, 50 returned, none triaged for identity. Ranking withheld: subject K21K-P1C has no dated or placed fact, so subjectResolvable is false and no candidate was scored. Parent names are not in the tree, so no marriage can be tied to the subject's parents. Pool shows many Alvarado marriages in San Jos\u00e9 and Escaz\u00fa (batches M01991-5 and M69010-5), none linked to the subject. Outcome partial because records exist but none is identified. Two earlier staged searches with no log entry (results/.staging/606edaab-... and 02b9ab7b-...) were not run in this invocation and were left unlogged. Next: narrow by a parent's given name or a dated fact on the subject before extraction.",
+      "staged_ref": "results/.staging/10655fe5-6ba0-43ba-be8d-8355d38c1f3a.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T03:18:13.413Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Angela",
+        "surname": "Alvarado",
+        "collectionId": "1520629",
+        "deathYearFrom": 1880,
+        "deathYearTo": 1880,
+        "fatherGivenName": "Ignacio"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 1,
+      "notes": "Costa Rica Deaths 1787-1900 pinned, surname Alvarado. One hit only: a spouse-role record for Mercedes Vega naming a male Alvarado, not Angela. No Angela Alvarado in this collection under these terms. Not a match.",
+      "staged_ref": "results/.staging/02b9ab7b-e136-45b7-8c15-ae778f81be9a.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T03:18:13.418Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "\u00c1ngela",
+        "recordCountry": "Costa Rica",
+        "collectionId": "1520629",
+        "deathYearFrom": 1880,
+        "deathYearTo": 1880,
+        "fatherGivenName": "Ignacio"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Collection-pinned search with no surname filter, accented \u00c1ngela, Costa Rica anchor, 1880 window, father Ignacio. Zero results. Per the tool's refusal, the unpinned retry below was run; the pinned nil is not evidence of absence."
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T03:18:13.418Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "\u00c1ngela",
+        "recordCountry": "Costa Rica",
+        "deathYearFrom": 1880,
+        "deathYearTo": 1880,
+        "fatherGivenName": "Ignacio"
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 170,
+      "notes": "Unpinned retry, 170 total, first page of 20 triaged. Two hits describe one burial on 20 Jun 1880 at El Carmen, San Jos\u00e9: NQ5N-RXJ (Costa Rica parish registers 1460016, indexed Angela Charado Duran, birth year 1880, father Ygnacio Alvarado present) and ark HSWX-8HMF (same collection family, indexed Angela Alvarado Duran, birth 1879, burial 20 Jun 1880 Nuestra Se\u00f1ora del Carmen, Carmen, San Jos\u00e9). Likely the same burial indexed twice. Surname varies (Charado vs Alvarado). Needs-review: identity rests on a father-name match and date only. Mother not named in the index; no age given beyond birth year 1879/1880; parish matches neither the loc_001 parish nor a confirmed one. Other 150 hits not triaged; most are Angela/\u00c1ngela christenings of other families and out of window.",
+      "staged_ref": "results/.staging/e62c9cbe-85fe-434e-a817-b1530784d719.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T03:18:13.428Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Angela",
+        "surname": "Alvarado",
+        "collectionId": "1520629",
+        "deathYearFrom": 1880,
+        "deathYearTo": 1880,
+        "fatherGivenName": "Ignacio"
+      },
+      "outcome": "error",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Second attempt, accented \u00c1ngela with no surname and no anchor; the tool refused it (no surname, recordCountry or batchNumber). Not executed. Recorded for completeness."
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T03:18:14.002Z",
+      "tool": "record_search",
+      "query": {
+        "recordCountry": "Costa Rica",
+        "fatherGivenName": "Ignacio",
+        "fatherSurname": "Alvarado",
+        "motherGivenName": "Teodosia",
+        "motherSurname": "Duran",
+        "birthYearFrom": 1865,
+        "birthYearTo": 1896
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 47,
+      "notes": "childrenSearch follow-up, no collection or place filter, 47 total, 20 read. Civil births 1889-1895 repeat the five from log_001. Parish christenings (collection 1460016) include Mar\u00eda Rosa, christened 5 Jun 1889 at San Jos\u00e9, matching the tree christening; Jos\u00e9, christened 1883 at Guadalupe (two entries, Mar and Sep 1883); Maclovia, baptized 28 Feb 1876 at San Vicente; a 10 Mar 1891 christening indexed under the surname \"de\" that plausibly matches the Maclovia twins (civil 9 Mar 1891); Angela baptized 27 Mar 1879 with a burial 20 Jun 1880. Civil entries for Jos\u00e9 Alvarado Duran (marriage 1901) and Bienvenida (marriage 1915, bride) also appear; a civil death for Maclovia Alvarado Duran, b. 1893, d. 1959. Earlier-born children are present in the parish set, so the family is larger than the tree's two children. Bienvenida's civil birth index place (El Salvador) conflicts with the tree's San Jos\u00e9; not resolved here. Cross-check not run on each row; no ranking because no subjectId. Not extracted.",
+      "staged_ref": "results/.staging/d09f5c3d-17b3-4981-b570-dffdffe1608f.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T03:18:19.291Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "fatherGivenName": "Ignacio",
+        "motherGivenName": "Teodosia",
+        "birthYearFrom": 1865,
+        "birthYearTo": 1896,
+        "birthPlace": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+        "collectionId": "1520624"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "results_available": 75,
+      "notes": "Collection-pinned search (Costa Rica, Baptisms 1700-1915). 75 total, 50 examined. None of the 50 names Ignacio as father or Teodosia as mother; every relativeTerms field reads absent; hits are unrelated Alvarado baptisms. Pool is not the family. Collection pin and place pin hide the family, which the unpinned search below shows is indexed in the civil and Catholic collections. Subject has no dated or placed fact, so no ranking. Not a finding about the children.",
+      "staged_ref": "results/.staging/606edaab-e888-493c-ab68-75bc5c45088e.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T03:18:26.303Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Alvarado",
+        "recordCountry": "Costa Rica",
+        "fatherGivenName": "Ignacio",
+        "motherGivenName": "Teodosia",
+        "motherSurname": "Duran"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "results_available": 233160,
+      "notes": "Children-enumeration check, no collection or place pin, anchored on Costa Rica (childrenSearch instruction). 233,160 total, 50 examined. Relevant hits name Ignacio/Ygnacio Alvarado and Teodosia/Teodocia Duran as parents, from Catholic Church Records (1460016) and Civil Registration (1925429). Children named in the hits and not in the tree: Maclovia Teofila (bap. 1876 San Vicente), Ysaias Maria (bap. 1874), Jose Lucilo (bap. 1876), Angela Procesa (bap. 1879), Jose de las Piedades (bap. 1881), Oliba Monica (bap. 1885), Maclovia Eluduvina (bap. 1891), Maclovia Liduvina and Maclovia Eduvina (b. 9 Mar 1891, civil), Emilia de las Piedades (b. 1893), Sixto Roberto Daniel (b. 6 Aug 1897, El Zapote, El Salvador), plus burials of Martina 1873, Lucindo 1877, Maclovia 1878, Angela 1880, Jose 1884. In the tree: Maria Rosa (civil b. 4 Jun 1889 Zapote, Zarcero) and Bienvenida (civil b. 6 Jun 1895 El Zapote, El Salvador; a 1896 birth is also indexed under Bienvenida Alvarado Duran). Parent-name matches are name-only; many hits lack a father or mother field and relativeTerms marks them consistent, not confirming. Ranking withheld: subject has no dated or placed fact. Needs-review: place and year conflicts for Bienvenida (tree 1896 San Jose vs index 1895 El Zapote, El Salvador).",
+      "staged_ref": "results/.staging/28423feb-d356-4a63-a7f7-6d2347af3548.json"
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T03:18:26.317Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Duran",
+        "recordCountry": "Costa Rica",
+        "motherGivenName": "Teodosia",
+        "fatherGivenName": "Ignacio"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "results_available": 65255,
+      "notes": "Child-surname variant (Duran/Dur\u00e1n) with the same parent names, Costa Rica. 65,255 total, 50 examined. Many hits are unrelated Duran persons or Alvarado Duran children reversed in order (Jos\u00e9 Duran Alvarado, Jose Duran Alvarado), with parents' names reading Ignacio Duran or Teodosia Alvarado, which is a different family reading. Hits that repeat the earlier children search: Angela Charado Duran (bap/bur 1880 El Carmen), Angela Procesa (1879), Jose de las Piedades (1881), Emilia de las Piedades (1893, christening 1893), Maria (died 1 Sep 1889, civil), Maclovia Alvarado Duran (civil death 1959 Puntarenas), Bienvenida Alvarado Duran (civil death 1978 Paraguay), Fidelina (civil death 1912). Ranking withheld, as above. The record set adds no new family names beyond the earlier search.",
+      "staged_ref": "results/.staging/e5f07e16-863b-4ffa-bd62-4e1ea5ece579.json"
+    }
+  ],
+  "sources": [],
+  "assertions": [],
+  "person_evidence": [],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Costa Rica",
+      "time_period": "1865-1896",
+      "jurisdictions": [
+        {
+          "name": "Costa Rica",
+          "date_range": "from 1838"
+        },
+        {
+          "name": "San Jos\u00e9, Costa Rica (province)",
+          "date_range": "from 1823"
+        },
+        {
+          "name": "San Jos\u00e9, San Jos\u00e9, Costa Rica (canton)",
+          "date_range": "from 1848"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1460016",
+          "title": "Costa Rica, Catholic Church Records, 1595-2022",
+          "date_range": "1595-2022",
+          "person_count": 36070602,
+          "record_count": 2759860,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1925429",
+          "title": "Costa Rica, Civil Registration, 1823-2023",
+          "date_range": "1823-2023",
+          "person_count": 27108791,
+          "record_count": 6164963,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1520624",
+          "title": "Costa Rica, Baptisms, 1700-1915",
+          "date_range": "1700-1915",
+          "person_count": 357829,
+          "record_count": 116037,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1520628",
+          "title": "Costa Rica, Marriages, 1750-1920",
+          "date_range": "1750-1920",
+          "person_count": 164806,
+          "record_count": 35623,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1520629",
+          "title": "Costa Rica, Deaths, 1787-1900",
+          "date_range": "1787-1900",
+          "person_count": 71399,
+          "record_count": 31296,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4122683",
+          "title": "Costa Rica, Cemetery Records, 1958-2014",
+          "date_range": "1958-2014",
+          "person_count": 15627,
+          "record_count": 14395,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "This entry covers the canton of San Jos\u00e9 (FamilySearch standard place 'San Jos\u00e9, San Jos\u00e9, Costa Rica'), though the entry carries no narrower place field because the writer rejected that standard as a for_place.",
+        "FamilySearch Wiki unreachable during this survey (home, getting started, online records, research tips, the place question, vital records, church records, naming customs); these pages may exist, so re-run locality-guide before relying on their absence.",
+        "The volumes part timed out and the population service was unavailable, so no digitized volume list, volume counts or population figures are confirmed for San Jos\u00e9 in this survey.",
+        "The Catholic baptism, marriage and death collections (1700-1915, 1750-1920, 1787-1900) cover the 1865-1896 births and the 1880 burial; the survey did not confirm which parish registers they draw on for San Jos\u00e9.",
+        "The Curia index (catalog 747604) is an index to manuscripts of the Archdiocese of San Jos\u00e9 archive; search its index before the original registers. Its volumes are filmed under FamilySearch film 1909905 and 1909906.",
+        "Third-party Ancestry links list a Costa Rica Civil Registration collection of 1860-1975 and a select baptisms set of 1700-1915; these are external listings, not confirmed by this survey, while FamilySearch's own civil registration collection is listed from 1823."
+      ],
+      "registration_start": [],
+      "record_types": [
+        {
+          "type": "vital_record",
+          "level": null,
+          "held_at": null,
+          "summary": "FamilySearch lists Costa Rica, Civil Registration, 1823-2023 (collection 1925429) for Costa Rica; this survey did not confirm the start year of civil registration for San Jos\u00e9 or the office holding it, because the Wiki was unreachable. Start date not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1925429",
+            "1520628",
+            "1520629"
+          ]
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": "Archivo Metropolitano de la Arquidi\u00f3cesis de San Jos\u00e9 (per catalog note on the Curia index)",
+          "summary": "Catholic church records: baptisms 1700-1915 (collection 1520624), marriages 1750-1920 (collection 1520628), deaths 1787-1900 (collection 1520629) and Catholic Church Records 1595-2022 (collection 1460016), covering the 1865-1896 births and the 1880 burial; Spanish-language. Which parish registers the San Jos\u00e9 collections draw on was not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1460016",
+            "1520624"
+          ]
+        },
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm any census for San Jos\u00e9 in 1865-1896.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm probate records (wills or administrations) for San Jos\u00e9 in 1865-1896.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": "FamilySearch Library and HSB (Headquarters Storage Building), per catalog 1045852",
+          "summary": "Catalog 1045852 is an 1851 plan of the interior of the city of San Jos\u00e9 by Nicol\u00e1s Gallegos, listing owners of properties; it predates the period. No land register series for 1865-1896 was confirmed.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm military records for San Jos\u00e9 in 1865-1896.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspapers for San Jos\u00e9 in 1865-1896.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm cemetery records for San Jos\u00e9. The 1880 burial may appear in the church death collection (1520629), not in a cemetery series.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "4122683"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm tax lists for San Jos\u00e9 in 1865-1896.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm immigration records for San Jos\u00e9 in 1865-1896; only general external listings were returned.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "court",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm court records for San Jos\u00e9 in 1865-1896.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": "FamilySearch Library (film 1162492)",
+          "summary": "Catalog 126981 is a 1948 telephone directory of San Jos\u00e9, outside the period. No other directory for 1865-1896 was confirmed.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Archivo Metropolitano de la Arquidi\u00f3cesis de San Jos\u00e9 (Archivo Eclesi\u00e1stico de la Curia Metropolitana)",
+          "holds": "manuscripts of the Archdiocese of San Jos\u00e9, indexed in catalog 747604",
+          "access": null,
+          "url": null
+        },
+        {
+          "name": "FamilySearch Library",
+          "holds": "microfilm copies of the Curia index (films 1909905 and 1909906)",
+          "access": "free",
+          "url": null
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": null,
+          "found": false,
+          "outcome": "unreachable"
+        },
+        {
+          "section": "getting_started",
+          "url": null,
+          "found": false,
+          "outcome": "unreachable"
+        },
+        {
+          "section": "online_records",
+          "url": null,
+          "found": false,
+          "outcome": "unreachable"
+        },
+        {
+          "section": "research_tips",
+          "url": null,
+          "found": false,
+          "outcome": "unreachable"
+        }
+      ],
+      "catalog": [
+        {
+          "id": "koha:126981",
+          "title": "Directorio telef\u00f3nico, 1948 (San Jos\u00e9, Costa Rica)",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:747604",
+          "title": "Indizaci\u00f3n de documentos del Archivo de la Curia Metropolitana : Fondos antiguos/ Universidad Nacional Aut\u00f3noma de Costa Rica, Centro de Documentaci\u00f3n",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:1045852",
+          "title": "Plano : que representa el interior de la ciudad de San Jos\u00e9, capital de la Rep\u00fablica de Costa Rica",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:751158",
+          "title": "Registros eclesi\u00e1sticos, fondos antiguos; documentaci\u00f3n encuadernada 1519-1965",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 257
+        },
+        {
+          "id": "koha:772324",
+          "title": "Registros eclesi\u00e1sticos, fondos antiguos; documentaci\u00f3n suelta 1539-1967",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 40
+        },
+        {
+          "id": "koha:223324",
+          "title": "Registros parroquiales, 1738-1970",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 80
+        },
+        {
+          "id": "koha:617269",
+          "title": "Registros parroquiales, 1761-1993",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 173
+        },
+        {
+          "id": "koha:178363",
+          "title": "Registros parroquiales, 1882-1944",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 27
+        },
+        {
+          "id": "koha:273480",
+          "title": "Registros parroquiales, 1909-1944",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 12
+        },
+        {
+          "id": "koha:273435",
+          "title": "Registros parroquiales, 1909-1966",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 5
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Costa Rica (1865-1896)\n\n## Jurisdiction overview\n- **Formed:** the canton of San Jos\u00e9 is a FamilySearch standard place dated from 1848, within the province of San Jos\u00e9 (from 1823) in Costa Rica (from 1838); the survey did not confirm the formation details beyond these dates.\n- **County seat / administrative center:** not confirmed by this survey (the Wiki was unreachable). The Wikipedia summary returned by search describes San Jos\u00e9 as the capital and largest city of Costa Rica and the seat of the province.\n- **Parent jurisdiction:** Costa Rica\n- **Population during period:** not confirmed; the population service was unavailable during this survey.\n- **Economy:** not confirmed by this survey.\n- **Ethnic composition:** not confirmed by this survey.\n- **Religious denominations:** Catholic church records are the only church series this survey returned; other denominations not confirmed.\n- **Key historical events:** not confirmed by this survey.\n- **Coverage of this survey:** the volumes part timed out, so no digitized volume list or counts are available; the catalog returned 10 hits for the canton, of which 3 are shown.\n\n## Boundary changes\n- The canton of San Jos\u00e9 is dated from 1848 and the province from 1823 in the FamilySearch place standard; the survey did not confirm any boundary change during 1865-1896.\n- Neighbouring cantons and the parent province were not confirmed by this survey, so cross-border search advice cannot be sourced here.\n\n## Research tips\n- **Search order:** start with the Catholic baptism collection (Costa Rica, Baptisms, 1700-1915, collection 1520624) for the 1865-1896 births, then the Deaths collection (1520629, 1787-1900) for the 1880 burial, then the Marriages collection (1520628) for the parents' marriage. These are indexed and free on FamilySearch, and the survey lists them as covering the period. Then check the civil registration collection (1925429), whose start year for San Jos\u00e9 was not confirmed.\n- The FamilySearch Wiki could not be reached, so no Wiki-sourced guidance on church records, vital records or naming customs is included; these pages may exist, so re-run locality-guide before relying on their absence.\n- The Curia index (catalog 747604) indexes the manuscripts of the Archdiocese of San Jos\u00e9 archive and is filmed on FamilySearch films 1909905 and 1909906; use it to locate parish registers not yet indexed.\n- Third-party Ancestry listings name a Costa Rica civil registration series from 1860 and a baptisms set from 1700; they are not confirmed here.\n- Alternative sources when primary records are missing: the 1851 Gallegos plan of San Jos\u00e9 (catalog 1045852) for property owners before the period, and the 1948 telephone directory (catalog 126981) is outside the period and not relevant to 1865-1896."
+    }
+  ]
+}

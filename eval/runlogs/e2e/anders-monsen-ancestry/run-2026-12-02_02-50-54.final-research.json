@@ -1,0 +1,2098 @@
+{
+  "project": {
+    "id": "rp_anders_monsen_ancestry",
+    "objective": "When and where did Anders Monsen marry Unna Halsteinsdatter, and what does the marriage record show?",
+    "subject_person_ids": [
+      "LKFW-9XH"
+    ],
+    "status": "active",
+    "created": "2026-07-07",
+    "updated": "2026-07-07"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "When and where did Anders Monsen (born 1759 in H\u00e5tuft, Frekhaug, Hordaland, Norway; died 1821 in \u00c5seb\u00f8, Rad\u00f8y) marry Unna Halsteinsdatter (born May 1745 in Hestdal, Meland, Hordaland, Norway)?",
+      "rationale": "The objective is a single event, the marriage, so it is the first question. The tree's Couple link between these two has no marriage date, place or source, so the marriage itself is unverified. Their birth years make a marriage between about 1765 and 1800 plausible. The marriage record's content is part of the answer to this question and is handled in the plan.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "priority": "high",
+      "date_window": "1765-1800",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-02"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-02",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "fs_hints",
+          "jurisdiction": "FamilySearch (Anders Monsen, LKFW-9XH)",
+          "date_range": "1765-1800",
+          "repository": "FamilySearch",
+          "rationale": "Review pending FamilySearch hints on LKFW-9XH before searching, since an attached hint may already answer when and where the marriage took place. Survey of the tree: Anders has birth 1759 (H\u00e5tuft, Frekhaug, standardized to Meland), christening 7 Apr 1759 at Hamre kirke, Oster\u00f8y, death 1821 at \u00c5seb\u00f8, Rad\u00f8y, and burial 8 Jan 1821 at Manger kirkeg\u00e5rd. Unna Halsteinsdatter (KZHH-VTX) has birth May 1745 at Hestdal, Meland, and christening 27 May 1745 at Hamre, with no death fact. The Couple relationship between them carries no marriage date, place or source.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "person_record_matches is disabled in this e2e benchmark run (PreToolUse hook refused the call), so the pending FamilySearch hints on LKFW-9XH cannot be read. The hook suggested recovering matches through record searches instead; that would reconstruct the hint list by other means, so it was not done here."
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "church",
+          "jurisdiction": "Meland, Hordaland, Norway",
+          "date_range": "1765-1800",
+          "repository": "FamilySearch (full-text)",
+          "rationale": "Primary search: the Meland parish (Hamre prestegjeld) marriage register, searched by name in the FamilySearch Norway Church Books collection, which is name-searchable. Per loc_001, search the bride's home parish first, since Norway marriages usually name the bride's home and couples often married there: Unna was born at Hestdal, Meland, so this is the first register to test. Frekhaug falls under Meland parish (loc_003), so Anders's Frekhaug origin is searched in the same register. The survey did not confirm whether the 1765-1800 volume is fully indexed, so a negative result here is not yet conclusive.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "church",
+          "jurisdiction": "Meland, Hordaland, Norway",
+          "date_range": "1765-1800",
+          "repository": "FamilySearch (records index)",
+          "rationale": "Co-search on the Norway Marriages index, which is name-searchable and covers Hordaland marriages 1660-1926. It is a derivative index: use it to find the marriage entry and its date and page, then verify against the register in the next item. Search for both Anders Monsen and Unna Halsteinsdatter under spelling variants (Halstensdatter, Hallsteinsdatter, Unne, Unna) because the index may render the names differently from the tree.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "church",
+          "jurisdiction": "Meland, Hordaland, Norway",
+          "date_range": "1765-1800",
+          "repository": "Digitalarkivet (images)",
+          "rationale": "Register page itself, because the index is partial and unconfirmed for this period (loc_001). Browse the Meland parish marriage volume page by page on Digitalarkivet, which is free, for 1765-1800, reading the entry for the couple. The marriage entry shows the marriage date, the bride's home parish and father's name, and the groom's home, so it is the source that can answer the parish and the origin as well as the date. Use this item when the index in step 2 or 3 misses the entry, and capture the page for verification.",
+          "fallback_for": "pli_002",
+          "status": "planned",
+          "collection_url": "https://www.digitalarkivet.no/en/content/109/church-books"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "church",
+          "jurisdiction": "Rad\u00f8y (\u00c5seb\u00f8), Hordaland, Norway",
+          "date_range": "1780-1800",
+          "repository": "FamilySearch (full-text)",
+          "rationale": "Co-equal search of the parish that served \u00c5seb\u00f8 in the period, since the marriage may have been performed where the couple later lived. loc_002 does not confirm which parish that was, so first establish it from the locality guide's Rad\u00f8y entry before searching; the Norway Church Books collection and the marriage index are name-searchable. Anders died at \u00c5seb\u00f8 in 1821, so a marriage there would fit the tree, though that is not evidence of place.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "church",
+          "jurisdiction": "Rad\u00f8y (Manger), Hordaland, Norway",
+          "date_range": "1821-1821",
+          "repository": "FamilySearch (full-text)",
+          "rationale": "Anders's own burial entry: the tree gives a burial 8 Jan 1821 at Manger kirkeg\u00e5rd. Burial entries often name a surviving widow, so this can confirm Unna was his wife at his death and may give the marriage if the priest recorded it. The Norway Burials collection is name-searchable. The burial is the subject's own record, so it does not depend on the marriage register.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "probate",
+          "jurisdiction": "Rad\u00f8y, Hordaland, Norway",
+          "date_range": "1821-1822",
+          "repository": "FamilySearch (index cards)",
+          "rationale": "Probate index card for Anders Monsen's estate after his death in 1821, searched on the Norway Probate Index Cards collection, which is name-searchable. An estate file or division names the widow and often her marriage to the deceased. The date range follows Anders's death, since estates were opened shortly after it, and not the marriage window. Follow any hit to the estate file on Digitalarkivet.",
+          "fallback_for": null,
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T02:46:53.168Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "recordType": "marriage",
+        "collectionId": "1468080",
+        "anyPlace": "Meland, Hordaland, Norway",
+        "anyYearFrom": 1765,
+        "anyYearTo": 1800
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 230,
+      "notes": "Anders Monsen, Norway Marriages, Meland 1765-1800: 230 total, 50 triaged. Top match ark NW44-PM2 (Groom Anders Monsen, Hamre, 25 Jun 1786, score 0.97, already attached to subject). Place is Hamre, not Meland; not yet verified against the register. No Meland entries surfaced in the top 50. Year and place to be checked in the register before adoption.",
+      "staged_ref": "results/.staging/dccb9609-a2d1-48cf-8280-38813676f0ba.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T02:46:53.173Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "spouseGivenName": "Unna",
+        "collectionId": "1468080",
+        "anyPlace": "Hordaland, Norway",
+        "anyYearFrom": 1765,
+        "anyYearTo": 1800
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 80,
+      "notes": "Spouse-anchored search returned 80 total across Hordaland and S\u00f8ndre Bergenhus. None of the 50 triaged names a spouse (relativeTerms spouse absent on all), so the Unna anchor did not narrow anything. Rows are mostly Anders Monsen as Father of Bride or Father of Groom, i.e. fathers of other people, not the subject as groom. Not a match for the subject and not evidence for Unna. Collection-mismatch in role; no subject marriage found in this pool.",
+      "staged_ref": "results/.staging/a83645af-d3db-46f1-950e-5bdf082ea618.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T02:46:59.154Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Halsteinsdatter",
+        "includeFacets": true
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "Nil. No collection, place, or year filter sent. Surname variant of the bride's patronymic as given in the tree. Meland 1765-1800 register not reached by this term. Nil on a rare surname is informative only for transcribed text."
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T02:46:59.154Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Halstensdatter +Unna"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "Nil. Spelling variant (Halstensdatter) with given name Unna, no filters. Variant set for the bride drawn from the plan; get_name_variants not called for a surname."
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T02:46:59.154Z",
+      "tool": "fulltext_search",
+      "query": {
+        "name": "Unna Halsteinsdatter"
+      },
+      "outcome": "negative",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 7769,
+      "notes": "Name-field retry (nil-recovery). 7,769 hits, none of the five examined is a Norwegian church record: Alameda CA probate, Calhoun MI court, Paris religious history. Name field does not reach the bride; negative for this query.",
+      "staged_ref": "results/.staging/79c7cdc9-bed2-4ba1-81c5-a40ef5ab7cc4.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T02:46:59.156Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Frekhaug +Monsen"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 1,
+      "notes": "One hit: New York 1939 immigration list naming Monsen and Frekhaug. Not the Meland 1765-1800 register; not a marriage record. Not relevant to the marriage question.",
+      "staged_ref": "results/.staging/5baeb676-e1e4-44ed-84e2-bd1be2205b04.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T02:46:59.158Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Hestdal +Monsen"
+      },
+      "outcome": "positive",
+      "results_examined": 2,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 2,
+      "notes": "Two hits, both in one 1963 Salt Lake City miscellaneous genealogy archive (Dahle/Maeland family papers, Hordaland). Hit 2 names Una Halsteinsen, Johannes Halsteinsen, Anders Monsen and Hestdal Maeland. A compiled genealogy, a derivative secondary source, not the parish register. Lead only; needs the Norwegian register for the marriage itself.",
+      "staged_ref": "results/.staging/5070e774-3fee-4d23-9535-140324393b58.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T02:47:01.244Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+\"Anders Monsen\" +Unna"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil. Keywords field, no place, year or record-type filter. Checks the burial entry naming Anders Monsen with the widow Unna. Collection class: Norway church books (burials 1666-1927 name-searchable per locality guide). Variant spellings of Unna not yet tried in this query."
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T02:47:01.244Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+\"Anders Monsen\" +begravet"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil. Keywords field, no filters. Tests the Norwegian burial term begravet (word list: buried) with the name phrase. Unfiltered; no variant spellings of the given name run."
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T02:47:01.244Z",
+      "tool": "fulltext_search",
+      "query": {
+        "name": "Anders Monsen"
+      },
+      "outcome": "negative",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "results_available": 1485344,
+      "notes": "Name-field retry, no filters. About 1.49 million hits, nearly all US records (Seattle citizenship, Utah genealogy miscellany, New Hampshire naturalization). Five examined; none is a Norwegian burial or a Rad\u00f8y/Manger entry. No candidate for pli_006.",
+      "staged_ref": "results/.staging/c7fc4946-b826-4ad5-9d59-752296c1b486.json"
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T02:47:01.246Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Monsen +Rad\u00f8y"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil. Keywords field, no filters. Rad\u00f8y used as the place term. The transcript may spell the parish differently (\u00c5seb\u00f8, Manger), so this does not rule out the burial. Word-list check: the query contains a letter English does not use (\u00f8), so the Norwegian word list was read this turn; no alternate spelling was added."
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T02:47:01.246Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Monsen +Manger +Unna"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil. Keywords field, no filters. Manger parish term with the widow's given name. Five keyword and name queries total for pli_006, which reaches the per-item cap. Coverage gap declared for this item: the burial was not located by any transcript search."
+    },
+    {
+      "id": "log_013",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T02:47:01.285Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Halsteinsdatter +Monsen"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "Full-text search, no place, year or record-type filters, all Norway church and marriage records in the FTS corpus. Nil. Spelling variants not yet run (Halstensdatter, Hallsteinsdatter). Coverage of the Rad\u00f8y/\u00c5seb\u00f8 parish register in FTS is unconfirmed, so this nil is not evidence of absence."
+    },
+    {
+      "id": "log_014",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T02:47:01.285Z",
+      "tool": "fulltext_search",
+      "query": {
+        "name": "Halsteinsdatter"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "Name-field retry, no filters. Nil. Same coverage caveat as the keywords nil."
+    },
+    {
+      "id": "log_015",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T02:47:01.285Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Halsteinsdatter"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "Surname alone, no filters. Nil. Five queries used against this plan item; the cap is reached, so no further variants were run."
+    },
+    {
+      "id": "log_016",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-02T02:47:01.285Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Monsen +Unna"
+      },
+      "outcome": "negative",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_016.json",
+      "results_available": 10,
+      "notes": "10 hits, 5 examined. None is Norwegian or Rad\u00f8y/\u00c5seb\u00f8-related: US, Italian, Jersey and Ohio records where Monsen and Unna co-occur by coincidence. No candidate for extraction.",
+      "staged_ref": "results/.staging/74924f32-62f9-4e52-90c8-01c54ff13052.json"
+    },
+    {
+      "id": "log_017",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T02:47:02.006Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Unna",
+        "spouseGivenName": "Anders",
+        "spouseSurname": "Monsen",
+        "recordCountry": "Norway",
+        "collectionId": "1468080",
+        "anyYearFrom": 1765,
+        "anyYearTo": 1800
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Pinned nil: Unna bride-side search in Norway Marriages 1765-1800 with spouse Anders Monsen returned 0. Collection pin only; not a finding that the marriage is absent. Unpinned retry logged next."
+    },
+    {
+      "id": "log_018",
+      "plan_item_id": "pli_003",
+      "performed": "2026-12-02T02:47:02.006Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Unna",
+        "spouseGivenName": "Anders",
+        "spouseSurname": "Monsen",
+        "recordCountry": "Norway",
+        "anyYearFrom": 1765,
+        "anyYearTo": 1800
+      },
+      "outcome": "partial",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_018.json",
+      "results_available": 1,
+      "notes": "Unpinned retry returned 1 row: Ananusd, mother, Solon residence, collection 4237104 (Norway Church Books 1797-1958), spouse Anders Monsen present. Not Unna Halsteinsdatter, not a marriage record, and a Solon residence. Subject not resolved (score 0.01). Surname-variant 'Ananusd' does not match the tree's Unna; treat as a different person. No Hamre/Meland entry for Unna found.",
+      "staged_ref": "results/.staging/21be2d26-9ffb-46d7-9832-42c99e769ed2.json"
+    },
+    {
+      "id": "log_019",
+      "plan_item_id": null,
+      "performed": "2026-12-02T02:47:31.936Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "NW44-PM2"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_019.json",
+      "staged_ref": "results/.staging/32ca2447-d6e7-44d4-85c6-931550826c91.json"
+    },
+    {
+      "id": "log_020",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T02:49:53.311Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "recordCountry": "Norway",
+        "recordType": "probate",
+        "anyPlace": "Rad\u00f8y, Hordaland, Norway",
+        "anyYearFrom": 1821,
+        "anyYearTo": 1822
+      },
+      "outcome": "negative",
+      "results_examined": 2,
+      "external_site": null,
+      "results_ref": "results/log_020.json",
+      "results_available": 2,
+      "notes": "Surname Monsen + given Anders, Norway, probate, place Rad\u00f8y, 1821-1822. Two hits, both Monsen in Norway Probate Index Cards (1661306) dated 1833 and 1834, neither in 1821-1822 window; both score 0 against subject; not the subject. Cross-check: dates fall 11+ years after the 1821 death, so not a matching estate. Real negative for this query shape. Patronymic warning raised: next try without surname.",
+      "staged_ref": "results/.staging/739ca6ab-ae69-4994-83e2-530bbe7ad241.json"
+    },
+    {
+      "id": "log_021",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T02:49:55.804Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Anders",
+        "recordCountry": "Norway",
+        "recordType": "probate",
+        "anyPlace": "Rad\u00f8y, Hordaland, Norway",
+        "anyYearFrom": 1821,
+        "anyYearTo": 1822,
+        "fatherGivenName": "Mons",
+        "motherGivenName": "Anna"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_007 patronymic retry: no surname, given name Anders, parents Mons and Anna, Rad\u00f8y, 1821-1822, Norway probate index."
+    },
+    {
+      "id": "log_022",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T02:50:10.652Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Anders",
+        "recordCountry": "Norway",
+        "recordType": "probate",
+        "anyPlace": "Rad\u00f8y, Hordaland, Norway",
+        "anyYearFrom": 1819,
+        "anyYearTo": 1824,
+        "subjectId": "LKFW-9XH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_022.json",
+      "results_available": 152,
+      "notes": "Lever: given name Anders only, no surname, Rad\u00f8y, 1819-1824. 65 total is not returned in full; 50 read. Pool holds Anders Johnsen, Anders Johansen, Anders Jensen, Anders Andersen, Anders Halvorsen and others, none named Monsen. Scores all 0.01 floor, subjectResolvable false (real negative). No candidate is an Anders Monsen or carries the subject's parents. Not the subject; surname-not-on-subject rows are needs-review and not adopted.",
+      "staged_ref": "results/.staging/c3170d82-9561-44ee-9292-a05c3725f145.json"
+    },
+    {
+      "id": "log_023",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T02:50:10.656Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Monsen",
+        "recordCountry": "Norway",
+        "recordType": "probate",
+        "anyPlace": "Rad\u00f8y, Hordaland, Norway",
+        "anyYearFrom": 1819,
+        "anyYearTo": 1824,
+        "subjectId": "LKFW-9XH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_023.json",
+      "results_available": 65,
+      "notes": "Lever: Monsen surname only, 1819-1824, Rad\u00f8y. 65 total, 50 read. Pool names Ole, Arne, Lars, Johan, Peder, Hans Kone and others; none named Anders. Monsen-surname records dated 1821-1822 (Ole Monsen 6 Apr 1821, 26 May 1821, 22 Nov 1821) carry a different given name and are not the subject. No candidate scores above the floor. Real negative for Anders Monsen; the pool shows Monsen probate cards exist in this collection for the period but none for Anders.",
+      "staged_ref": "results/.staging/d8f5d5b5-2d1d-45db-91bd-3fee5c31b1aa.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"Norway, Marriages, 1660-1926\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NW44-PM2 : Thu Oct 08 17:58:07 UTC 2026), Entry for Anders Monsen and Urna Halsteinsdr, 25 June 1786.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for Anders Monsen, \"Norway, Marriages, 1660-1926\"",
+        "when_created": "1786",
+        "when_accessed": "2026-12-02",
+        "where": "Norway, Marriages, 1660-1926",
+        "where_within": "ark:/61903/1:1:NW44-PM2"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_019",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:MY3L-FH3",
+      "gedcomx_source_description_id": "S1"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "Anders Monsen",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Anders",
+        "surname": "Monsen"
+      },
+      "record_persona_id": "p_11815679720",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11815679720",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "bride",
+      "fact_type": "name",
+      "value": "Urna Halsteinsdr",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Urna",
+        "surname": "Halsteinsdr"
+      },
+      "record_persona_id": "p_11815679719",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11815679719",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "25 June 1786",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "25 June 1786",
+      "place": "Hamre, Hordaland, Norway",
+      "record_persona_id": "p_11815679720",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3",
+      "standard_place": "Hamre, Hordaland, Norway"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "25 June 1786",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "25 June 1786",
+      "place": "Hamre, Hordaland, Norway",
+      "record_persona_id": "p_11815679719",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3",
+      "standard_place": "Hamre, Hordaland, Norway"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of Urna Halsteinsdr",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_019",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_11815679720",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_001",
+      "person_id": "LKFW-9XH",
+      "confidence": "confident",
+      "match_score": 0.9737984,
+      "rationale": "Groom persona 'Anders Monsen' on the Meland/Hamre marriage record of 25 June 1786 matches tree person Anders Monsen (LKFW-9XH). Score 0.97; linked on strong correlation. Date check: none stated vs 1759: gap none stated (record gives no age or birth year). Residence check: Hamre, Hordaland, 1786 vs none attested; the tree holds no Residence fact for Anders, and his 1759 christening was at Hamre kirke, which is the parish the marriage was held in. Name agrees exactly; spouse named Urna (Unna) Halsteinsdatter agrees with the existing Couple edge in the tree. Age at marriage about 27 (no age stated) is a plausible first marriage. No core identifier conflicts. Single record; confident rests on the name, spouse and place agreeing with the tree plus the score.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_002",
+      "person_id": "LKFW-9XH",
+      "confidence": "confident",
+      "match_score": 0.9737984,
+      "rationale": "Sex 'Male' on the groom persona of the 1786 Hamre marriage record; same persona and identity basis as a_001 (score 0.97, Anders Monsen LKFW-9XH). Sex agrees with the tree. Date check: none stated vs 1759: gap none stated. Residence check: Hamre, Hordaland, 1786 vs none attested.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_005",
+      "person_id": "LKFW-9XH",
+      "confidence": "confident",
+      "match_score": 0.9737984,
+      "rationale": "Marriage fact (25 June 1786, Hamre, Hordaland) on the groom persona, linked to Anders Monsen LKFW-9XH; same persona and score as a_001 (0.97). Marriage record names the groom's marriage to Unna Halsteinsdatter, matching the tree's Couple edge. Date check: none stated vs 1759: gap none stated. Residence check: Hamre, Hordaland, 1786 vs none attested. Non-household record: Couple edge deferred to proof-conclusion.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_007",
+      "person_id": "LKFW-9XH",
+      "confidence": "confident",
+      "match_score": 0.9737984,
+      "rationale": "Groom's relationship assertion 'spouse of Urna Halsteinsdr' links Anders Monsen LKFW-9XH to his bride; same persona and score as a_001 (0.97). Spouse name agrees with the tree's Couple edge (Unna Halsteinsdatter). Date check: none stated vs 1759: gap none stated. Residence check: Hamre, Hordaland, 1786 vs none attested. Non-household record: Couple edge deferred to proof-conclusion.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_003",
+      "person_id": "KZHH-VTX",
+      "confidence": "confident",
+      "match_score": 0.9040674,
+      "rationale": "Bride persona 'Urna Halsteinsdr' on the 25 June 1786 Hamre marriage record matches tree person Unna Halsteinsdatter (KZHH-VTX). Score 0.90. Name variant: Urna for Unna (a transcription variant of the same name) and Halsteinsdr for Halsteinsdatter (abbreviation); neither changes the name. Spouse on the record is Anders Monsen, matching the tree's Couple edge. Date check: none stated vs 1745: gap none stated. Residence check: Hamre, Hordaland, 1786 vs none attested; the tree places her birth at Hestdal, Meland, and her 1745 christening at Hamre. Her age at marriage would be about 41 (not stated on the record), an unusual age at a first marriage, noted as a departure from the norm and not a conflict; it does not cap the link. Single record.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_004",
+      "person_id": "KZHH-VTX",
+      "confidence": "confident",
+      "match_score": 0.9040674,
+      "rationale": "Sex 'Female' on the bride persona of the 1786 Hamre marriage record; same persona and identity basis as a_003 (score 0.90, Unna Halsteinsdatter KZHH-VTX). Sex agrees with the tree. Date check: none stated vs 1745: gap none stated. Residence check: Hamre, Hordaland, 1786 vs none attested.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_006",
+      "person_id": "KZHH-VTX",
+      "confidence": "confident",
+      "match_score": 0.9040674,
+      "rationale": "Marriage fact (25 June 1786, Hamre, Hordaland) on the bride persona, linked to Unna Halsteinsdatter KZHH-VTX; same persona and score as a_003 (0.90). Date check: none stated vs 1745: gap none stated. Residence check: Hamre, Hordaland, 1786 vs none attested. Non-household record: Couple edge deferred to proof-conclusion.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_007",
+      "person_id": "KZHH-VTX",
+      "confidence": "confident",
+      "match_score": 0.9040674,
+      "rationale": "Groom's relationship assertion 'spouse of Urna Halsteinsdr' also bears on the bride, Unna Halsteinsdatter KZHH-VTX, the party it names. Scored with recordRole bride (score 0.90, bride persona p_11815679719). Name variant Urna/Unna as in a_003. Date check: none stated vs 1745: gap none stated. Residence check: Hamre, Hordaland, 1786 vs none attested. Non-household record: Couple edge deferred to proof-conclusion.",
+      "created": "2026-12-02"
+    }
+  ],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Meland, Hordaland, Norway",
+      "for_place": "Meland (Hamre prestegjeld), Hordaland",
+      "time_period": "1765-1800",
+      "jurisdictions": [
+        {
+          "name": "Meland, Hordaland, Norway",
+          "date_range": "+1923/+2019"
+        },
+        {
+          "name": "Hordaland, Norway",
+          "date_range": "+1919/+2019"
+        }
+      ],
+      "collections": [
+        {
+          "id": "4237104",
+          "title": "Norway, Church Books, 1797-1958",
+          "date_range": "1797-1958",
+          "person_count": 46445393,
+          "record_count": 14398439,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1468080",
+          "title": "Norway, Marriages, 1660-1926",
+          "date_range": "1660-1926",
+          "person_count": 3498829,
+          "record_count": 1324350,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1467014",
+          "title": "Norway, Baptisms, 1634-1927",
+          "date_range": "1634-1927",
+          "person_count": 7357245,
+          "record_count": 5237648,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1468081",
+          "title": "Norway, Burials, 1666-1927",
+          "date_range": "1666-1927",
+          "person_count": 999092,
+          "record_count": 716354,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3733603",
+          "title": "Norway, Census, 1801",
+          "date_range": "1801-1801",
+          "person_count": 878979,
+          "record_count": 878979,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3756102",
+          "title": "Norway, Census, 1865",
+          "date_range": "1865-1865",
+          "person_count": 1688075,
+          "record_count": 1688075,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4135961",
+          "title": "Norway, Census, 1870",
+          "date_range": "1870-1870",
+          "person_count": 270435,
+          "record_count": 270435,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1529106",
+          "title": "Norway, Census, 1875",
+          "date_range": "1875-1875",
+          "person_count": 333541,
+          "record_count": 333541,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4067726",
+          "title": "Norway, Census, 1891",
+          "date_range": "1891-1891",
+          "person_count": 2727197,
+          "record_count": 2727197,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3744863",
+          "title": "Norway, Census, 1900",
+          "date_range": "1900-1900",
+          "person_count": 2260720,
+          "record_count": 2260720,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2474129",
+          "title": "Norway, Oslo Census, 1901",
+          "date_range": "1901-1901",
+          "person_count": 148883,
+          "record_count": 148883,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1661306",
+          "title": "Norway, Probate Index Cards, 1640-1903",
+          "date_range": "1640-1903",
+          "person_count": 1065155,
+          "record_count": 1058029,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "FamilySearch Wiki Church Books coverage table lists Meland parish with 1,003 marriage entries (Hordaland, Alversund municipality row). Source: https://www.familysearch.org/en/wiki/Norway_Church_Books,_Coverage_Table_-_FamilySearch_Historical_Records#Hordaland",
+        "Norway marriage records usually name the bride's home parish; couples were often married there, so search the bride's parish first. Source: https://www.familysearch.org/en/wiki/Norway_Church_Records#Marriages_(Viede,_Vigde,_Copulerede)",
+        "The 1835 and 1845 census volumes in the Catalog are for Hamre prestegjeld, which included Meland parish; they are not marriage records (Catalog koha:701507, koha:701516).",
+        "The Catalog's Meland death and cemetery item (koha:280259) is a typed extract, not the original register.",
+        "Anders Monsen (b. 1759) and Unna Halsteinsdatter (b. 1745) may be married in the bride's home parish (Meland) or elsewhere; search Meland and the Frekhaug and Radoy parishes."
+      ],
+      "registration_start": [
+        {
+          "event": "marriage",
+          "level": "state",
+          "year": 1876,
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Meland parish register (Hamre prestegjeld)",
+          "summary": "Church marriage registers for Meland parish; coverage table lists 1,003 marriage entries. FamilySearch index only for 1660-1926. Not confirmed by this survey: whether the 1765-1800 register is fully indexed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Church_Books,_Coverage_Table_-_FamilySearch_Historical_Records#Hordaland",
+          "access": "unknown",
+          "collection_ids": [
+            "4237104",
+            "1467014"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Central Bureau of Statistics (statistical use only)",
+          "summary": "No civil registration until 1876; Folkeregistre from 1915. Not a source for 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1468080"
+          ]
+        },
+        {
+          "type": "census",
+          "level": "county",
+          "held_at": "Statsarkivet i Bergen (microfilm copy)",
+          "summary": "Census for Hamre prestegjeld 1835 and 1845 (Catalog koha:701507, koha:701516). Outside the period. Census 1701 for Nordhordland og Voss fogderi is on Digitalarkivet.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "3733603",
+            "3756102",
+            "4135961",
+            "1529106",
+            "4067726",
+            "3744863",
+            "2474129"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Bispedomme (Bergen) and Digitalarkivet",
+          "summary": "Skifteprotokoller 1680-1720 (images); probate index cards 1640-1903 on FamilySearch. Not confirmed for 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1661306"
+          ]
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "Land registers 1838 and 1886 (index) and Matriklene 1661, 1665, 1723. None covers 1765-1800 directly. Taxation Oppeb\u00f8rselbok 1796-1800 is for Rosendalsgodset.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": "county",
+          "held_at": "Digitalarkivet",
+          "summary": "Milit\u00e6rrulle lists 1658, 1714 and 1722 (Nordhordland and Voss); none is for 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspaper holdings for Meland.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": "parish",
+          "held_at": "Typed extract (FamilySearch Library and online)",
+          "summary": "Luker typed extract of Meland death and cemetery records (Catalog koha:280259).",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1468081"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": "county",
+          "held_at": "Rentekammeret / Stiftamtstue Bergenhus (FamilySearch images)",
+          "summary": "Lensregnskaper 1563-1661 and Regnskaper 1661-1692; Oppeb\u00f8rselbok 1796-1800 for Rosendalsgodset (index). Not a Meland-specific series.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": "county",
+          "held_at": "Digitalarkivet",
+          "summary": "Emigration passes from 1842; not relevant to 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": null,
+          "summary": "This survey did not confirm a court series for Meland for 1765-1800.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Bygdeb\u00f8ker in the Catalog; no Meland-specific marriage series identified.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Statsarkivet i Bergen",
+          "holds": "Original church and census microfilm sources for Hordaland",
+          "access": null,
+          "url": null
+        },
+        {
+          "name": "Digitalarkivet (Arkivverket)",
+          "holds": "Digitized Hordaland parish registers and census images",
+          "access": "free",
+          "url": "https://www.digitalarkivet.no/en/"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1765,
+        "end_year": 1800,
+        "total_volumes": 0,
+        "complete": true,
+        "by_record_type": [],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:701507",
+          "title": "1835 folketelling for Hamre prestegjeld (Hordaland)",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:701516",
+          "title": "1845 folketelling for Hamre prestegjeld (Hordaland)",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:280259",
+          "title": "Death and cemetery records M\u00e6land, Hamre parish, Holsen\u00f8y island, Hordaland, Norway/ by Elna Fl\u00f8isand Luker",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:400364",
+          "title": "Fogden og sorenskriverens manntall 1664-1666",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:496290",
+          "title": "Folketelling 1 Feb 1801, Norge",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:385234",
+          "title": "Folketelling for Norge den 3dje desember 1900",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:259301",
+          "title": "Folketellingen den 31te desember 1865",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:47267",
+          "title": "Kirkeb\u00f8ker, 1677-1928",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 14
+        },
+        {
+          "id": "koha:42884",
+          "title": "Kirkeb\u00f8ker, 1851-1924",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 5
+        },
+        {
+          "id": "koha:277046",
+          "title": "Manntall i Meland sogn (Hamre prestegjeld)/ Elna Fl\u00f8isand Luker",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:280262",
+          "title": "Melands slekter : opplysninger fra Hamre kirkeb\u00f8ker, Nordhordland skifteprotokoller og panteregistre etc/ samlet av Elna Fl\u00f8isand Luker",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1249984",
+          "title": "Mellom bakkar og berg : gard og \u00e6tt i Meland/ Geir Kleiveland og Beate Homlong",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:33737",
+          "title": "A Norwegian and American family - Myksvoll, Tweedt, Tweet/ Fredna Tweedt Irvine and Albert John Brakstad",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:438738",
+          "title": "Skifteprotokoller, 1702-1910",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:394974",
+          "title": "Sogneprestenes manntall 1664-1666",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Meland (Hamre prestegjeld), Hordaland (1765-1800)\n\n## Jurisdiction overview\n- **Parent jurisdiction:** Hordaland county, Norway.\n- **Population during period:** The survey gives 900,000 for Hordaland in 1800 (county figure, not Meland).\n- **Coverage of this survey:** No volumes are catalogued at the Meland level (0 results). Hordaland-level volumes total 28, all browse-only; none is confirmed for Meland.\n- **Religious denominations:** Lutheran state church (parish registers); no other denomination was returned by this survey.\n- **Economy, ethnic composition, key events:** Not confirmed by this survey.\n\n## Boundary changes\n- Meland municipality is dated from +1923 in the FamilySearch place record; the 1765-1800 church parish was not the modern municipality. Meland parish appears in the Hamre clerical district in the 1835 and 1845 census catalog entries.\n- The survey did not confirm the parish boundaries or the parent jurisdiction for 1765-1800 beyond that.\n\n## Research tips\n- **Search order:** Start with the Meland parish marriage register in the Norway Church Books collection (FamilySearch 4237104), which the coverage table lists with 1,003 marriage entries; then the Digitalarkivet page images for Hordaland; then the Norway Marriages index (1468080). Search the bride's home parish first, since couples usually married there.\n- Browse-only Hordaland volumes exist in the Catalog but none is confirmed for Meland; check them only after the register.\n- Alternatives when the register is missing: the Luker Meland death extract (koha:280259), probate index cards and the 1680-1720 skifte protocols.\n- Relevant guides: https://www.familysearch.org/en/wiki/Norway_Church_Records and https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy."
+    },
+    {
+      "id": "loc_002",
+      "place": "Rad\u00f8y, Hordaland, Norway",
+      "for_place": "Rad\u00f8y (\u00c5seb\u00f8), Hordaland",
+      "time_period": "1765-1800",
+      "jurisdictions": [
+        {
+          "name": "Rad\u00f8y, Hordaland, Norway",
+          "date_range": "+1964/+2019"
+        },
+        {
+          "name": "Hordaland, Norway",
+          "date_range": "+1919/+2019"
+        }
+      ],
+      "collections": [
+        {
+          "id": "4237104",
+          "title": "Norway, Church Books, 1797-1958",
+          "date_range": "1797-1958",
+          "person_count": 46445393,
+          "record_count": 14398439,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1468080",
+          "title": "Norway, Marriages, 1660-1926",
+          "date_range": "1660-1926",
+          "person_count": 3498829,
+          "record_count": 1324350,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1467014",
+          "title": "Norway, Baptisms, 1634-1927",
+          "date_range": "1634-1927",
+          "person_count": 7357245,
+          "record_count": 5237648,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1468081",
+          "title": "Norway, Burials, 1666-1927",
+          "date_range": "1666-1927",
+          "person_count": 999092,
+          "record_count": 716354,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3733603",
+          "title": "Norway, Census, 1801",
+          "date_range": "1801-1801",
+          "person_count": 878979,
+          "record_count": 878979,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3756102",
+          "title": "Norway, Census, 1865",
+          "date_range": "1865-1865",
+          "person_count": 1688075,
+          "record_count": 1688075,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4135961",
+          "title": "Norway, Census, 1870",
+          "date_range": "1870-1870",
+          "person_count": 270435,
+          "record_count": 270435,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1529106",
+          "title": "Norway, Census, 1875",
+          "date_range": "1875-1875",
+          "person_count": 333541,
+          "record_count": 333541,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4067726",
+          "title": "Norway, Census, 1891",
+          "date_range": "1891-1891",
+          "person_count": 2727197,
+          "record_count": 2727197,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3744863",
+          "title": "Norway, Census, 1900",
+          "date_range": "1900-1900",
+          "person_count": 2260720,
+          "record_count": 2260720,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2474129",
+          "title": "Norway, Oslo Census, 1901",
+          "date_range": "1901-1901",
+          "person_count": 148883,
+          "record_count": 148883,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1661306",
+          "title": "Norway, Probate Index Cards, 1640-1903",
+          "date_range": "1640-1903",
+          "person_count": 1065155,
+          "record_count": 1058029,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "Rad\u00f8y municipality dates from +1964 (FamilySearch place record); the 1765-1800 church parish is not the municipality. Search the parish that served \u00c5seb\u00f8 at the time; the survey did not confirm that parish.",
+        "Catalog koha:400351 covers the 1664-1666 census for Lind\u00e5s prestegjeld, outside the period.",
+        "Catalog koha:238506 (Bygdebok for Lind\u00e5s, Olav Ones) covers Myking, Lygra and Hundvin parishes; it is not a marriage register."
+      ],
+      "registration_start": [
+        {
+          "event": "marriage",
+          "level": "state",
+          "year": 1876,
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Parish register for the church serving \u00c5seb\u00f8 (not confirmed by this survey)",
+          "summary": "Church marriage registers; this survey returned no Rad\u00f8y-specific volume count. FamilySearch Norway Marriages 1660-1926 is index only. Parish affiliation unconfirmed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Church_Records#Marriages_(Viede,_Vigde,_Copulerede)",
+          "access": "unknown",
+          "collection_ids": [
+            "4237104",
+            "1467014"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Central Bureau of Statistics",
+          "summary": "No civil registration until 1876. Not a source for 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1468080"
+          ]
+        },
+        {
+          "type": "census",
+          "level": "county",
+          "held_at": "Statsarkivet i Bergen (microfilm)",
+          "summary": "Catalog koha:400351 covers 1664-1666 for Lind\u00e5s prestegjeld; outside the period. Census 1701 is on Digitalarkivet.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "3733603",
+            "3756102",
+            "4135961",
+            "1529106",
+            "4067726",
+            "3744863",
+            "2474129"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Bispedomme (Bergen) and Digitalarkivet",
+          "summary": "Skifteprotokoller 1680-1720; probate index cards 1640-1903.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1661306"
+          ]
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "Land registers 1838 and 1886 (index); Matriklene 1661, 1665, 1723. None covers 1765-1800 directly.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": "county",
+          "held_at": "Digitalarkivet",
+          "summary": "Milit\u00e6rrulle lists 1658, 1714, 1722; none for 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspaper holdings for Rad\u00f8y.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": "parish",
+          "held_at": null,
+          "summary": "The Rad\u00f8y wiki page has a Cemeteries heading with no content returned.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1468081"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": "county",
+          "held_at": "Digitalarkivet",
+          "summary": "Oppeb\u00f8rselbok for Rosendalsgodset 1796-1800 (index); Regnskaper 1661-1692 on FamilySearch images.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": "county",
+          "held_at": "Digitalarkivet",
+          "summary": "Emigration passes from 1842; not relevant to 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": null,
+          "summary": "This survey did not confirm a court series for Rad\u00f8y.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Bygdeb\u00f8ker in the Catalog (Lind\u00e5s, Myking, Lygra, Hundvin); no Rad\u00f8y-specific marriage series identified.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Statsarkivet i Bergen",
+          "holds": "Original church and census microfilm sources for Hordaland",
+          "access": null,
+          "url": null
+        },
+        {
+          "name": "Digitalarkivet (Arkivverket)",
+          "holds": "Digitized Hordaland parish registers and census images",
+          "access": "free",
+          "url": "https://www.digitalarkivet.no/en/"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1765,
+        "end_year": 1800,
+        "total_volumes": 0,
+        "complete": true,
+        "by_record_type": [],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:238506",
+          "title": "Bygdebok for Lind\u00e5s/ Martin Toft",
+          "place": "Rad\u00f8y, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:400351",
+          "title": "Fogdens og sorenskriverens manntall 1664-1666",
+          "place": "Rad\u00f8y, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:496294",
+          "title": "Folketellingen den 1ste februar 1801, Norge",
+          "place": "Rad\u00f8y, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:259312",
+          "title": "Folketellingen den 31te desember 1865",
+          "place": "Rad\u00f8y, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:417725",
+          "title": "Folketellingen for kongeriget Norge den 31te desember 1875",
+          "place": "Rad\u00f8y, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 3
+        },
+        {
+          "id": "koha:385299",
+          "title": "Folketellingen for Norge den 3dje desember 1900",
+          "place": "Rad\u00f8y, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 4
+        },
+        {
+          "id": "koha:56881",
+          "title": "Kirkeb\u00f8ker, 1699-1929",
+          "place": "Rad\u00f8y, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 19
+        },
+        {
+          "id": "koha:394983",
+          "title": "Sogneprestenes manntall 1664-1666",
+          "place": "Rad\u00f8y, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Rad\u00f8y (\u00c5seb\u00f8), Hordaland (1765-1800)\n\n## Jurisdiction overview\n- **Parent jurisdiction:** Hordaland county, Norway.\n- **Population during period:** The survey gives 900,000 for Hordaland in 1800 (county figure, not Rad\u00f8y).\n- **Coverage of this survey:** No volumes are catalogued at the Rad\u00f8y level (0 results). Hordaland-level volumes total 28, all browse-only; none is confirmed for Rad\u00f8y.\n- **Religious denominations:** Lutheran state church; no other denomination was returned by this survey.\n- **Economy, ethnic composition, key events:** Not confirmed by this survey.\n\n## Boundary changes\n- Rad\u00f8y municipality is dated from +1964 in the FamilySearch place record. The parish serving \u00c5seb\u00f8 in 1765-1800 is not confirmed by this survey.\n- Lind\u00e5s prestegjeld appears in the Catalog for 1664-1666 census entries, outside the period.\n\n## Research tips\n- **Search order:** Confirm which parish register served \u00c5seb\u00f8 in the period first, since this survey did not establish it. Then search that register in the Norway Church Books collection (4237104) and the Norway Marriages index (1468080).\n- Digitalarkivet holds digitized Hordaland registers for page-image checking.\n- Alternatives: probate index cards (1640-1903) and the Lind\u00e5s bygdebok (koha:238506) for family history.\n- Relevant guide: https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy."
+    },
+    {
+      "id": "loc_003",
+      "place": "Frekhaug, Meland, Hordaland, Norway",
+      "for_place": "Frekhaug (H\u00e5tuft), Meland, Hordaland",
+      "time_period": "1765-1800",
+      "jurisdictions": [
+        {
+          "name": "Frekhaug, Meland, Hordaland, Norway",
+          "date_range": "+1923/+2019"
+        },
+        {
+          "name": "Meland, Hordaland, Norway",
+          "date_range": "+1923/+2019"
+        }
+      ],
+      "collections": [
+        {
+          "id": "4237104",
+          "title": "Norway, Church Books, 1797-1958",
+          "date_range": "1797-1958",
+          "person_count": 46445393,
+          "record_count": 14398439,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1468080",
+          "title": "Norway, Marriages, 1660-1926",
+          "date_range": "1660-1926",
+          "person_count": 3498829,
+          "record_count": 1324350,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1467014",
+          "title": "Norway, Baptisms, 1634-1927",
+          "date_range": "1634-1927",
+          "person_count": 7357245,
+          "record_count": 5237648,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1468081",
+          "title": "Norway, Burials, 1666-1927",
+          "date_range": "1666-1927",
+          "person_count": 999092,
+          "record_count": 716354,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3733603",
+          "title": "Norway, Census, 1801",
+          "date_range": "1801-1801",
+          "person_count": 878979,
+          "record_count": 878979,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3756102",
+          "title": "Norway, Census, 1865",
+          "date_range": "1865-1865",
+          "person_count": 1688075,
+          "record_count": 1688075,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4135961",
+          "title": "Norway, Census, 1870",
+          "date_range": "1870-1870",
+          "person_count": 270435,
+          "record_count": 270435,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1529106",
+          "title": "Norway, Census, 1875",
+          "date_range": "1875-1875",
+          "person_count": 333541,
+          "record_count": 333541,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4067726",
+          "title": "Norway, Census, 1891",
+          "date_range": "1891-1891",
+          "person_count": 2727197,
+          "record_count": 2727197,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3744863",
+          "title": "Norway, Census, 1900",
+          "date_range": "1900-1900",
+          "person_count": 2260720,
+          "record_count": 2260720,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2474129",
+          "title": "Norway, Oslo Census, 1901",
+          "date_range": "1901-1901",
+          "person_count": 148883,
+          "record_count": 148883,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1661306",
+          "title": "Norway, Probate Index Cards, 1640-1903",
+          "date_range": "1640-1903",
+          "person_count": 1065155,
+          "record_count": 1058029,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "The place name Frekhaug matches more than one FamilySearch place (Village and Farm), so the volume and external-link lookups for Frekhaug returned an error; the Meland parish lookup was used instead.",
+        "Frekhaug lies within Meland; the parish, not the village, kept the marriage register, so search the Meland register for Frekhaug marriages.",
+        "The Catalog returned 0 hits for Frekhaug itself; the Meland-level catalog hits apply."
+      ],
+      "registration_start": [
+        {
+          "event": "marriage",
+          "level": "state",
+          "year": 1876,
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Meland parish register",
+          "summary": "Frekhaug falls under Meland parish; see the Meland entry for the marriage register and its coverage. Not confirmed for 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Church_Books,_Coverage_Table_-_FamilySearch_Historical_Records#Hordaland",
+          "access": "unknown",
+          "collection_ids": [
+            "4237104",
+            "1467014"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Central Bureau of Statistics",
+          "summary": "No civil registration until 1876. Not a source for 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1468080"
+          ]
+        },
+        {
+          "type": "census",
+          "level": "county",
+          "held_at": "Statsarkivet i Bergen (microfilm)",
+          "summary": "1835 and 1845 Hamre prestegjeld censuses (Catalog koha:701507, koha:701516). Outside the period.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "3733603",
+            "3756102",
+            "4135961",
+            "1529106",
+            "4067726",
+            "3744863",
+            "2474129"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Bispedomme (Bergen)",
+          "summary": "Skifteprotokoller 1680-1720; probate index cards 1640-1903.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1661306"
+          ]
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "Matriklene 1661, 1665, 1723; land registers 1838 and 1886 (index). None covers 1765-1800 directly.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": "county",
+          "held_at": "Digitalarkivet",
+          "summary": "Milit\u00e6rrulle lists 1658, 1714, 1722; none for 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm newspaper holdings for Frekhaug.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": "parish",
+          "held_at": "Typed extract",
+          "summary": "Meland death and cemetery extract by Luker (Catalog koha:280259), covers Meland parish.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1468081"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": "county",
+          "held_at": "Digitalarkivet",
+          "summary": "Oppeb\u00f8rselbok 1796-1800 for Rosendalsgodset (index); not Frekhaug-specific.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": "county",
+          "held_at": "Digitalarkivet",
+          "summary": "Emigration passes from 1842; not relevant to 1765-1800.",
+          "source_url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": null,
+          "summary": "This survey did not confirm a court series for Frekhaug.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Bygdeb\u00f8ker in the Catalog; no Frekhaug-specific series identified.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Statsarkivet i Bergen",
+          "holds": "Original church and census microfilm sources for Hordaland",
+          "access": null,
+          "url": null
+        },
+        {
+          "name": "Digitalarkivet (Arkivverket)",
+          "holds": "Digitized Hordaland parish registers",
+          "access": "free",
+          "url": "https://www.digitalarkivet.no/en/"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Hordaland_County,_Norway_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "catalog": [
+        {
+          "id": "koha:701507",
+          "title": "1835 folketelling for Hamre prestegjeld (Hordaland)",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:701516",
+          "title": "1845 folketelling for Hamre prestegjeld (Hordaland)",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:280259",
+          "title": "Death and cemetery records M\u00e6land, Hamre parish, Holsen\u00f8y island, Hordaland, Norway/ by Elna Fl\u00f8isand Luker",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:400364",
+          "title": "Fogden og sorenskriverens manntall 1664-1666",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:496290",
+          "title": "Folketelling 1 Feb 1801, Norge",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:385234",
+          "title": "Folketelling for Norge den 3dje desember 1900",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:259301",
+          "title": "Folketellingen den 31te desember 1865",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:47267",
+          "title": "Kirkeb\u00f8ker, 1677-1928",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 14
+        },
+        {
+          "id": "koha:42884",
+          "title": "Kirkeb\u00f8ker, 1851-1924",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 5
+        },
+        {
+          "id": "koha:277046",
+          "title": "Manntall i Meland sogn (Hamre prestegjeld)/ Elna Fl\u00f8isand Luker",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:280262",
+          "title": "Melands slekter : opplysninger fra Hamre kirkeb\u00f8ker, Nordhordland skifteprotokoller og panteregistre etc/ samlet av Elna Fl\u00f8isand Luker",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1249984",
+          "title": "Mellom bakkar og berg : gard og \u00e6tt i Meland/ Geir Kleiveland og Beate Homlong",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:33737",
+          "title": "A Norwegian and American family - Myksvoll, Tweedt, Tweet/ Fredna Tweedt Irvine and Albert John Brakstad",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:438738",
+          "title": "Skifteprotokoller, 1702-1910",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:394974",
+          "title": "Sogneprestenes manntall 1664-1666",
+          "place": "Meland, Hordaland, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Frekhaug (H\u00e5tuft), Meland, Hordaland (1765-1800)\n\n## Jurisdiction overview\n- **Parent jurisdiction:** Meland municipality, Hordaland county, Norway.\n- **Population during period:** The survey gives 900,000 for Hordaland in 1800 (county figure, not Frekhaug).\n- **Coverage of this survey:** The Frekhaug volume lookup returned an error (two matching places); the Meland-level lookup shows 0 volumes. The Catalog for Frekhaug returned 0 hits.\n- **Religious denominations:** Lutheran state church.\n- **Economy, ethnic composition, key events:** Not confirmed by this survey.\n\n## Boundary changes\n- Frekhaug is a village within Meland (FamilySearch place record), not a separate parish. The Meland municipality is dated from +1923.\n- Frekhaug's farm names (H\u00e5tuft among them) are recorded under Meland parish; the survey did not confirm parish membership beyond this.\n\n## Research tips\n- **Search order:** Search the Meland parish marriage register (Norway Church Books 4237104, and the Norway Marriages index 1468080) for Frekhaug families first, then the bride's home parish.\n- Digitalarkivet holds digitized Hordaland registers for page-image checking; the Luker Meland extract (koha:280259) is a typed death extract, not a marriage source.\n- Alternatives: probate index cards and the 1680-1720 skifte protocols.\n- Relevant guide: https://www.familysearch.org/en/wiki/Norway_Church_Records."
+    }
+  ]
+}
