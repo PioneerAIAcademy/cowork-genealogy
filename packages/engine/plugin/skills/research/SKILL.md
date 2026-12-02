@@ -49,7 +49,8 @@ call, plus the tool calls it needs and any repeat of the same step. A bounded
 first message with no project runs init-project first, then its deliverable
 (§"Bounded request or job"). locality-guide followed by research-plan is one
 step. Never send the same delegation twice: an agent's return is that step's
-report, even one that says nothing changed. After it returns:
+report, even one that says nothing changed; after one that wrote nothing, say only
+that nothing was written, and name no record, census, deed or other evidence. After it returns:
 
 1. report what that step found: relay everything after its final `---`
    verbatim, or its whole return when it has none or is from gps-mentor or
