@@ -248,8 +248,7 @@ function coverageHint(
   const side = targetYear < low ? "earlier than" : "later than";
   return (
     ` Every page read so far dates to ${low}-${high}, and ${targetYear} is ` +
-    `${side} that — this may be the wrong sub-volume. Check volume_search for ` +
-    `another Natural Group on this film.`
+    `${side} that — this may be the wrong sub-volume.`
   );
 }
 
@@ -344,7 +343,7 @@ async function volumeBisectToolInner(
       stopped:
         `Position ${a.position} reads ${a.year} but the later position ${b.position} ` +
         `reads ${b.year}. Year headings are not resolving this sub-volume, so a further ` +
-        `probe cannot narrow it — read the bracket by hand or pivot to the indexed route.`,
+        `probe cannot narrow it.`,
     };
   }
 

@@ -195,11 +195,10 @@ function refusal(
 ): Error {
   const link = imageViewerUrl({ imageId });
   const where = link ? ` (${link})` : "";
-  const withLink = link ? " with this link" : "";
   const bisect =
     tool === "volume_bisect"
       ? ` Report the bracket your readings reached so far as the browse's result${bracket ? ` (${bracket})` : ""}.`
-      : " Reads in other films are not affected; to find one year's page in another browse-only volume, run volume_bisect first if you hold it, then read the narrowed range.";
+      : " Reads in other films are not affected.";
   const scopeText =
     scope === "project"
       ? `been read in this project, so ${imageId}${where} was not fetched. The cap is per film, per ` +
@@ -213,10 +212,7 @@ function refusal(
   return new RoutineAnswer(
     `Image cap reached: ${IMAGE_BROWSE_CAP} distinct images from image group ${group} have already ` +
       `${scopeText} Re-reading any of those ` +
-      `${IMAGE_BROWSE_CAP} still works.${bisect} Log this browse as partial with research_log_append ` +
-      `(the group, the pages you read, what you were looking for), move to other routes ` +
-      `(record_search, fulltext_search, other collections), and name the unfinished browse in your ` +
-      `final summary${withLink} so the researcher can continue it by hand.`,
+      `${IMAGE_BROWSE_CAP} still works.${bisect}`,
   );
 }
 

@@ -803,7 +803,7 @@ describe("imageTranscribeTool — input validation", () => {
         LOCAL,
       ),
     ).rejects.toThrow(
-      /image_transcribe requires one of imageId, ark, memoryArtifactUrl, or file \(.*\)\. Received keys: imageUrl, lookingFor\./,
+      /image_transcribe requires one of imageId, ark, memoryArtifactUrl, or file\. Received keys: imageUrl, lookingFor\./,
     );
     await expect(transcribe({ imageArk: "" }, LOCAL)).rejects.toThrow(/Received keys: imageArk \(empty\)\./);
     await expect(transcribe(undefined as unknown as ImageTranscribeInput, LOCAL)).rejects.toThrow(
@@ -927,10 +927,8 @@ describe("imageTranscribeTool — hard image cap (#3010, spec §5.8)", () => {
     expect(msg).toContain(GROUP);
     expect(msg).toContain("20 distinct images");
     expect(msg).toContain(`https://www.familysearch.org/search/film/${GROUP}?i=20`);
-    expect(msg).toContain("partial");
-    expect(msg).toContain("research_log_append");
-    expect(msg).toContain("final summary");
-    expect(msg).toContain("run volume_bisect first if you hold it, then read the narrowed range");
+    expect(msg).toContain("Reads in other films are not affected.");
+    expect(msg).not.toMatch(/research_log_append|final summary|volume_bisect/);
     expect(fetchFsImageBytesMock).not.toHaveBeenCalled();
     expect(mockFetch).not.toHaveBeenCalled();
   });
@@ -1371,7 +1369,7 @@ describe("imageTranscribeTool — `file` input (#2048)", () => {
     mockFetch.mockReset();
     await writeFile(join(dir, "uploads", "notes.txt"), "just some notes");
     await expect(transcribe({ file: "uploads/notes.txt", projectPath: dir }, LOCAL)).rejects.toThrow(
-      /not an image or a PDF \(by its content, not its name\).*sidecar_read/,
+      /not an image or a PDF \(by its content, not its name\)/,
     );
     expect(mockFetch).not.toHaveBeenCalled();
   });

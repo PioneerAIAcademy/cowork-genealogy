@@ -278,7 +278,7 @@ describe("says so when the target is outside the volume's range", () => {
     expect(ocr).not.toHaveBeenCalled();
     expect(result.stopped).toContain("1815-1821");
     expect(result.stopped).toContain("earlier than");
-    expect(result.stopped).toContain("volume_search");
+    expect(result.stopped).not.toContain("volume_search");
   });
 
   it("stays silent when the target is inside the range", async () => {

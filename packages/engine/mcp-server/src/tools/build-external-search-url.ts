@@ -733,9 +733,6 @@ export const BROWSE_SITE_FILM_REMINDER =
   " The same goes for a FamilySearch film of this register that catalog_search kept: its " +
   "`filmForYear.line`, word for word (`FamilySearch has filmed this register: ...`). A film number is " +
   "what the researcher asks a FamilySearch Center for, so it is never left out.";
-// For the agent only: how to skip the route next time.
-const BROWSE_SITE_ROOT_AGENT_TAIL =
-  " — or pass the parish page from the wiki or locality guide as baseUrl to link straight to it";
 
 function isSupportedSite(site: string): site is ExternalSearchSite {
   return (SUPPORTED_SITES as string[]).includes(site);
@@ -905,11 +902,9 @@ const SITE_NOTES: Partial<Record<ExternalSearchSite, string>> = {
     "that never loads is the network being blocked, not evidence the record is missing",
   blm_glo:
     "federal land only: patents for the 30 public-land states — the 13 original states and TX, KY, TN, " +
-    "VT, ME, WV and HI granted their own land, so look for state land-office and county deed records " +
-    "there; this search is limited to land patents — for land-status records, survey plats or " +
+    "VT, ME, WV and HI granted their own land; this search is limited to land patents — for land-status records, survey plats or " +
     "warrant files, change the Document Category filter on the site; the names go in one free-text " +
-    "search, so a patent indexed under initials or a middle name may not match the full given name — " +
-    "re-run with the surname alone before treating no result as absence",
+    "search, so a patent indexed under initials or a middle name may not match the full given name",
   digital_newspaper_archive:
     "this archive's URL carries no date filter — tell the user which date range to set in the site's own UI. " +
     "The access classification is this class's default, NOT checked against this archive: if it turns out to " +
@@ -1460,7 +1455,7 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
         reason: "outside_coverage",
         errors: [
           `searchStartYear/searchEndYear ${window.start}–${window.end} lie entirely outside Chronicling America's ` +
-            `${first}–${last} digitised page corpus — route to the state/regional archive for the place or a paid site`,
+            `${first}–${last} digitised page corpus`,
         ],
       };
     }
@@ -1474,8 +1469,7 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
         reason: "outside_coverage",
         errors: [
           `${US_STATE_NAMES[code].replace(/\b(?!of\b)\w/g, (c) => c.toUpperCase())} is not a public-land state — BLM GLO holds no federal land patents there, ` +
-            "so a search could only return a nil that is not evidence of absence; search that state's own " +
-            "land office and county deed records instead",
+            "so a search could only return a nil that is not evidence of absence",
         ],
       };
     }
@@ -1511,7 +1505,7 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
   if (siteNote) notes.push(siteNote);
   if (BROWSE_SITES.has(site) && (!baseUrl || isBrowseSiteRoot(site, baseUrl))) {
     notes.push(
-      `no parish URL supplied — this is ${site}'s site root; ${BROWSE_SITE_ROOT_STEPS[site]}${BROWSE_SITE_ROOT_AGENT_TAIL}`,
+      `no parish URL supplied — this is ${site}'s site root; ${BROWSE_SITE_ROOT_STEPS[site]}`,
     );
   }
 
@@ -1587,8 +1581,7 @@ export const buildExternalSearchUrlSchema = {
     "`baseUrl` (a FamilySearch-curated collection link) to append parameters " +
     "onto it instead of building a fresh site-wide search — required for " +
     "digital_newspaper_archive, which has no fixed site-wide URL. archion and " +
-    "matricula are browse sites: pass the parish page as `baseUrl` (from the wiki " +
-    "or locality guide) and it comes back unchanged with the browse path in " +
+    "matricula are browse sites: pass the parish page as `baseUrl` and it comes back unchanged with the browse path in " +
     "`notes`. blm_glo (BLM General Land Office) searches federal land patents by " +
     "surname, given name and `usState`, and refuses a state that is not a " +
     "public-land state as `outside_coverage`. Pass `locale: " +
@@ -1596,11 +1589,8 @@ export const buildExternalSearchUrlSchema = {
     "note, for any other site). You decide which record type/event the search " +
     "targets and how to resolve any conflicts[] entry on a disputed field; the " +
     "tool only templates the URL. On success the response's `access` field " +
-    "classifies the site as `free`, `free_bot_protected`, or `subscription` — " +
-    "read it from here, not from memory, when telling the user what access " +
-    "the search needs. `handoffLine` is the finished hand-off line for the " +
-    "researcher, carrying the same URL (and, for a browse site's root, the route to the parish): " +
-    "paste it whole and never retype the URL. " +
+    "classifies the site as `free`, `free_bot_protected`, or `subscription`. `handoffLine` is the finished hand-off line for the " +
+    "researcher, carrying the same URL (and, for a browse site's root, the route to the parish). " +
     "`summaryStart` is a `---` line with `handoffLine` under it. " +
     "It makes no network call and writes nothing.",
   inputSchema: {

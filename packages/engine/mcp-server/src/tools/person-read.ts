@@ -574,8 +574,7 @@ async function transcribeMemories(
       );
       finished.set(m.id, {
         notes: [
-          "Not transcribed: the transcription attempt failed. Retry with " +
-            "image_transcribe (memoryArtifactUrl).",
+          "Not transcribed: the transcription attempt failed.",
         ],
       });
     }

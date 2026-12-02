@@ -400,8 +400,7 @@ export const censusChildrenGapSchema = {
   description:
     "Work out which of a mother's children the tree is missing from the 1900 or 1910 US " +
     "census's children-born and children-living counts, and each missing child's exact " +
-    "birth window. Use it whenever a 1900/1910 census record or the user gives those counts " +
-    "— never do this arithmetic yourself.\n" +
+    "birth window.\n" +
     "\n" +
     "Pass the counts for each census you have, and `knownChildren`: every child of hers " +
     "you know of, by any husband, with birth date (required) and death date if known, as " +
@@ -410,10 +409,10 @@ export const censusChildrenGapSchema = {
     "\n" +
     "Returns `missing` groups (count, birth window, status at each census), `unresolved` " +
     "pairs the counts cannot settle, `conflicts` (the counts and the tree cannot both be " +
-    "right — report them, nothing is computed), `undetermined` (a date too coarse to place " +
+    "right — nothing is computed), `undetermined` (a date too coarse to place " +
     "against a census day) and `assumptions`. Windows are bounded by the census days " +
-    `(${DAY_1900}, ${DAY_1910}), never by siblings' births. Report the windows as given. ` +
-    "If the call errors, surface the error; do not fall back to hand arithmetic. Writes nothing.",
+    `(${DAY_1900}, ${DAY_1910}), never by siblings' births. ` +
+    "Writes nothing.",
   inputSchema: {
     type: "object" as const,
     properties: {

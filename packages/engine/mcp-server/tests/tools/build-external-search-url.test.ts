@@ -1981,7 +1981,7 @@ describe("build_external_search_url", () => {
         expect(r.url).toBe(root);
         const note = r.notes.find((n) => n.startsWith("no parish URL supplied"));
         expect(note, site).toMatch(placeSearch);
-        expect(note, site).toMatch(/as baseUrl/);
+        expect(note, site).not.toMatch(/as baseUrl|locality guide/);
         expect(note, site).not.toMatch(/undefined/);
       }
     });
@@ -2073,7 +2073,7 @@ describe("build_external_search_url", () => {
       expect(lines.slice(0, 2)).toEqual(["Open this search:", root.url]);
       expect(lines[2]).toMatch(/^From there, open the place search \(Suchen → Ortssuche, https:\/\/data\.matricula-online\.eu\/de\/suchen\/\)/);
       expect(root.handoffLine).not.toMatch(/baseUrl/);
-      expect(root.notes.join(" ")).toMatch(/pass the parish page .* as baseUrl/);
+      expect(root.notes.join(" ")).not.toMatch(/as baseUrl/);
       const archionRoot = buildExternalSearchUrl({ site: "archion", attributes: {} });
       expect(archionRoot.ok && archionRoot.handoffLine).toMatch(/From there, type the town into the place search/);
       const parish = "https://data.matricula-online.eu/de/deutschland/muenster/ochtrup/";
@@ -2279,7 +2279,8 @@ describe("build_external_search_url", () => {
       if (!r.ok) return;
       const note = r.notes.find((n) => n.startsWith("federal land only")) ?? "";
       expect(note).toMatch(/limited to land patents/);
-      expect(note).toMatch(/surname alone/);
+      expect(note).toMatch(/may not match the full given name/);
+      expect(note).not.toMatch(/surname alone|deed records/);
     });
 
     it("newspapers still scopes region from a state after the shared helper refactor", () => {

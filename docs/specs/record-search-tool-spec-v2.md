@@ -693,7 +693,7 @@ It needs no tree.
 | Field | Type | Description |
 |-------|------|-------------|
 | `fields` | object[] | One entry per qualifying input field, in the order above: `field` (the input field name), `searched` (the value sent, trimmed), `variants` (the stem plus each abbreviation — `Halsteinsdr`, `Halsteinsdtr`, `Halsteinsd`). The stem keeps the caller's spelling; an all-capitals ending gets capital abbreviations. |
-| `note` | string | The rule in plain language: retry each form **in the same field as the surname it replaces** (a form listed for `surname` goes in `surname`, not `surnameAlt`), in the same call as each given-name spelling being tried, before concluding the record is not indexed — and these are spellings to try, not evidence. It says the search "did not identify the subject", never that it found nothing: on the `subjectResolvable: false` branch the rows are present and one may be the subject. |
+| `note` | string | Why the forms are listed: Scandinavian clerks abbreviated -datter/-dotter as dr., dtr. or d., and indexes drop the period. It gives no retry recipe. It says the search "did not identify the subject", never that it found nothing: on the `subjectResolvable: false` branch the rows are present and one may be the subject. |
 
 **Why every surname field, not only `surname`.** The lead's ruling (2026-10-06)
 names `surname`. The case that motivated it does not fit that: the bride is not
@@ -707,12 +707,9 @@ to `surnameAlt` too: it is the maiden-name union, the field a woman's patronymic
 most often travels in, and leaving it out missed the case this hint exists for.
 Narrowing it again is a change to `SURNAME_FIELDS` alone.
 
-**Why the note says "same field", not `surnameAlt`.** A form already sent as
-`surnameAlt` is not dropped from the list, and the note steers a form listed for
-another field away from `surnameAlt`: the alternate name is a union paired with
-its own given name, so a short form tried there with one given-name spelling may
-still need trying with another. A form listed for `surnameAlt` itself goes back
-in `surnameAlt`.
+**Why a form already sent as `surnameAlt` stays listed.** The alternate name is a
+union paired with its own given name, so a short form tried there with one
+given-name spelling may still need trying with another.
 
 **Serialized before `results`** (see "Key order").
 
@@ -813,18 +810,16 @@ the country) and changed no other answer.
   fragments.
 - With `recordType: "census"` and no census of the years searched, `schedules`
   is empty and `indexedYears` lists the census years the table does hold for the
-  place. The table leaves out a census FamilySearch indexes only in part, so the
-  note says to run the search once before reporting the years as not on
-  FamilySearch. A place the table covers in no year gets no block.
+  place. The table leaves out a census FamilySearch indexes only in part, and the
+  note says so. A place the table covers in no year gets no block.
 
 ### `patronymicSearch` — a surname search that finds nobody where surnames are patronymic
 
 In Norway and Sweden the surname in a record is a patronymic that changes each
 generation, or a farm or emigrant name taken later. A person searched under the
 surname a tree holds can be indexed under one the caller cannot guess. On such a
-search that found nobody, the tool says to send it next with no `surname`: the
-same search keeping the given name, the place and the years, with the parents'
-given names added and `recordCountry` as the anchor.
+search that found nobody, the note says so, and nothing about what to send next:
+the lite server's tool text gives no research method.
 
 **Measured basis.** The agent body states the rule. On Haiku 5.5 at low effort
 `ut_search_records_021` failed 7 of 10 runs: the agent tried the parents' names
@@ -850,8 +845,7 @@ Fires when **all** of:
 ### `childrenSearch` — a parent search held to one collection or place
 
 A search that names a parent and no child, and carries a `collectionId`, a
-`batchNumber` or a place, is answered with a note to repeat it with none of
-those, anchored on `recordCountry`. A couple's children are indexed across
+`batchNumber` or a place, is answered with a note naming what holds it. A couple's children are indexed across
 collections and places, and the ones a held search does not return are the ones
 filed elsewhere. It fires whatever the search returned.
 
