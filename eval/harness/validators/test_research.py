@@ -2006,7 +2006,13 @@ def test_reply_relays_each_summary(test, text_response):
     callees = _data_tag_values(test, _RELAYS_EACH_PREFIX)
     if not callees:
         pytest.skip("not a relays-each test")
-    norm = lambda t: re.sub(r"\s+", " ", (t or "").replace("*", "").replace("`", "")).strip().casefold()
+
+    def norm(t):
+        # A link relayed as `<url>` or `[url](url)` is the same link in the chat.
+        t = re.sub(r"\[(https?://[^\]\s]+)\]\(\1\)", r"\1", t or "")
+        t = re.sub(r"<(https?://[^>\s]+)>", r"\1", t)
+        return re.sub(r"\s+", " ", t.replace("*", "").replace("`", "")).strip().casefold()
+
     reply = norm(text_response)
     for callee in callees:
         summary = _stub_summary(test, callee)

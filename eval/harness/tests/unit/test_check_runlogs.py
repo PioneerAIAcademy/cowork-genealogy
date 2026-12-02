@@ -4387,6 +4387,17 @@ def test_tag_input_arm_gates_nothing_when_untouched_or_untagged(tmp_path, monkey
     assert check_runlogs.suites_gated_by_tag_inputs({rel}, tmp_path / "missing") == set()
 
 
+def test_a_prefix_tag_input_gates_every_suite_with_a_tag_under_it(tmp_path, monkeypatch):
+    """`relays-each:` is a prefix key: the relay note gates a suite whose test carries
+    `relays-each:<agent>`, and no suite with only a lookalike tag."""
+    rel = check_runlogs.TAG_INPUTS["relays-each:"]
+    tests_unit = _tagged_suites_tree(
+        tmp_path, monkeypatch,
+        {"relays": ["relays-each:search-full-text"], "only": ["relays-only:proof-conclusion"], "bare": ["relays-each"]},
+    )
+    assert check_runlogs.suites_gated_by_tag_inputs({rel}, tests_unit) == {"relays"}
+
+
 def test_rule12_blocks_a_stale_outcome(tmp_path, capsys):
     entry = _consistent_entry()
     entry["outcome"] = "pass"

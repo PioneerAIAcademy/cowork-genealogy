@@ -103,6 +103,7 @@ from harness.snapshot import (  # noqa: E402
     hash_file,
     normalize,
     router_suites,
+    tag_input_applies,
     TAG_INPUTS,
 )
 from harness.review_sample import review_dimensions, zero_dimension_test_ids  # noqa: E402
@@ -1072,13 +1073,13 @@ def suites_gated_by_tag_inputs(touched_paths, tests_unit_dir: Path) -> set[str]:
     """Suites whose snapshot embeds a touched `TAG_INPUTS` file: every suite with a
     test carrying that file's tag. Such a file sits outside every skill and test tree,
     so no other arm sees an edit to it."""
-    tags = {tag for tag, rel in TAG_INPUTS.items() if rel in touched_paths}
-    if not tags or not tests_unit_dir.is_dir():
+    keys = [tag for tag, rel in TAG_INPUTS.items() if rel in touched_paths]
+    if not keys or not tests_unit_dir.is_dir():
         return set()
     return {
         d.name
         for d in tests_unit_dir.iterdir()
-        if d.is_dir() and tags & collect_refs(d, None)["tags"]
+        if d.is_dir() and any(tag_input_applies(k, collect_refs(d, None)["tags"]) for k in keys)
     }
 
 

@@ -233,6 +233,9 @@ def test_relays_each_passes_on_a_batch_relayed_in_full():
                     text_response=BATCH_REPLY.replace(f": {SITE_URL}", ""))
     except pytest.skip.Exception:
         pytest.fail("a single relays-each: tag must be graded, not skipped")
+    # A link relayed as an autolink or as a markdown link to itself is the same link.
+    relays_both(test=BATCH, text_response=BATCH_REPLY.replace(SITE_URL, f"<{SITE_URL}>"))
+    relays_both(test=BATCH, text_response=BATCH_REPLY.replace(SITE_URL, f"[{SITE_URL}]({SITE_URL})"))
     # Either order, and no closing line is required without a relay-offers: tag.
     first, second = BATCH_REPLY.split("\n\nNo deed", 1)
     relays_both(test=BATCH, text_response="No deed" + second.split("\n\nContinue")[0] + "\n\n" + first)
@@ -245,6 +248,9 @@ def test_relays_each_fails_on_a_condensed_or_altered_relay():
         relays_both(test=BATCH, text_response=BATCH_REPLY.replace("&qbirth", "&amp;qbirth"))
     with pytest.raises(AssertionError, match="search-external-sites's summary"):
         relays_both(test=BATCH, text_response=BATCH_REPLY.replace(f": {SITE_URL}", " (link above)"))
+    # A markdown link whose text is not the URL hides the URL: not the same relay.
+    with pytest.raises(AssertionError, match="search-external-sites's summary"):
+        relays_both(test=BATCH, text_response=BATCH_REPLY.replace(SITE_URL, f"[the search]({SITE_URL})"))
     with pytest.raises(AssertionError, match="no search-full-text summary"):
         relays_both(test={**BATCH, "execution": {"stub_skills": BATCH["execution"]["stub_skills"][:1]}},
                     text_response=BATCH_REPLY)

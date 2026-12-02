@@ -89,8 +89,9 @@ for _agent in SEARCH_BATCH_AGENTS:
     )
 del _agent
 AGENT_NOTES["search-external-sites"] += (
-    " Copy its lines as they stand and in their order: each \"Open this search:\" line with its link on "
-    "the line under it, then the capture steps word for word, Mac and Windows keys both."
+    " When it hands over search links, copy its lines as they stand and in their order: each \"Open "
+    "this search:\" line with its link on the line under it, then the capture steps word for word, "
+    "Mac and Windows keys both."
 )
 
 

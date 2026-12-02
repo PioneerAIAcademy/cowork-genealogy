@@ -843,7 +843,7 @@ def test_a_stubbed_return_carries_the_relay_note_too(tmp_path, monkeypatch):
     assert post["additionalContext"] == RELAY_NOTE
 
 
-@pytest.mark.parametrize("agent", ["historical-context", "init-project", "locality-guide", "search-records"])
+@pytest.mark.parametrize("agent", ["historical-context", "init-project", "locality-guide", "search-records", "search-external-sites", "search-full-text", "search-images"])
 def test_a_stubbed_return_gets_the_relay_note_of_the_agent_the_model_named(tmp_path, monkeypatch, agent):
     """The stub runs as STUB_RUNNER_AGENT, so the post hook sees that name; the note
     must be the one production gives the agent the model spawned."""
