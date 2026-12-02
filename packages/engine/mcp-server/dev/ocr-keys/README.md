@@ -1,7 +1,7 @@
-# OCR answer keys — human-verified gold
+# OCR answer keys
 
 Answer keys for `dev/try-ocr-compare.ts` / `dev/try-ocr-grade.ts`, used for the
-`typed / human` and `hard / human` cells of the OCR model comparison.
+`typed / human` and `hard / Fable-key` cells of the OCR model comparison.
 
 The `holt-*` files (below) are **human-verified transcriptions**, not a model's
 output. That is the whole reason the `typed / human` cell can be trusted
@@ -13,11 +13,14 @@ sense. Nobody on the team reads German Kurrent script, so — per Dallan Quass's
 2026-12-01 direction — they were transcribed by Claude (model: Fable 5.2),
 each page read in multiple independent passes, with disagreements between
 passes marked `[illegible]` rather than resolved by guessing. mercyokum
-reconciled the passes and owns these three files. Treat the `hard / human`
+reconciled the passes and owns these three files. Treat the `hard / Fable-key`
 cell as "graded against a disagreement-checked model reading," not as
 independent ground truth — it is a step up from the single-pass `hard /
-opus-4-8` cell, not the same guarantee the `typed / human` cell gives. See
-"German-script pages" below for open discrepancies this surfaced.
+opus-4-8` cell, not the same guarantee the `typed / human` cell gives. It is
+also, like the `hard / opus-4-8` cell, a Claude-model reading, so a Claude
+candidate (Opus 5) scoring best against it may be partly same-model
+favoritism, not purely a reading difference. See "German-script pages" below
+for open discrepancies this surfaced.
 
 ## Provenance
 

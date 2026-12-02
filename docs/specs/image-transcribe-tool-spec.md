@@ -18,10 +18,13 @@
 > re-measurement and `dev/ocr-keys/README.md`). Graded against it, Gemini 3.7
 > Flash (the production default) still reads 33 of 62 judged person names
 > confidently wrong with no `[illegible]` marker across the 3 pages; Opus 5
-> reads 18 of 62 wrong-unmarked, at roughly 10x the per-page cost. A language
-> hint in the prompt gave a small accuracy bump but did not reduce the
-> wrong-unmarked-name count (§15 Q3). Default model and prompt are unchanged
-> by this PR — see §4.5 for the full table and the key's provenance caveat.
+> reads 18 of 62 wrong-unmarked. The key is itself a Claude-model (Fable 5.2)
+> reading, so it may favour Opus 5 over Gemini and Qwen for the same reason
+> the Opus-4.8 key did — the size of the Opus 5 lead is not settled by this
+> key. A language hint in the prompt had no measurable effect on either
+> accuracy or the wrong-unmarked-name count on this sample (§15 Q3). Default
+> model and prompt are unchanged by this PR — see §4.5 for the full table and
+> the key's provenance caveat.
 >
 > **Revision (2026-08-30) — the default OCR model is now
 > `google/gemini-3.7-flash`, replacing Qwen3-VL.** A three-way comparison
@@ -317,7 +320,12 @@ mercyokum, with disagreements between passes marked `[illegible]` rather than
 guessed. This is **not** the guarantee the `typed / human` cell (book-to-tree's
 human-verified gold) carries — it is a disagreement-checked model reading,
 one step better than grading against a single Opus-4.8 pass, not independent
-ground truth. `dev/ocr-keys/README.md` carries the full caveat. Two concrete
+ground truth. The key is itself a Claude-model (Fable 5.2) reading, so it may
+favour Opus 5 over Gemini and Qwen for the same reason the Opus-4.8 key
+flatters Opus — repeated passes of one model can agree confidently on the
+same wrong reading, and the hand count below only covers names this key
+could read in the first place, which favours whichever candidate reads like
+Fable. `dev/ocr-keys/README.md` carries the full caveat. Two concrete
 disagreements surfaced between this key and other human-sourced facts. The
 first is resolved; the second was briefly marked resolved and then reverted
 on review, for the reason given below:
@@ -331,8 +339,14 @@ on review, for the reason given below:
   baseline, not a tall ascending loop — Kurrent "l" needs that loop (visible
   for comparison on "Gerlinger" in the entry directly below). No loop, so no
   "l." This resolution had explicit lead authorization to settle this
-  specific page this way, and the diagnostic (loop height) is a plain visual
-  fact, not a reading of the language.
+  specific page this way (loop height, not language fluency, as the
+  diagnostic). **Attribution, stated plainly:** the crop was inspected by the
+  Claude Code session doing this work, not independently re-examined by a
+  human eye. That means a Claude model's visual read overrode the one human
+  Kurrent reader on this page (the feedback tester's "Melder"), on the strength
+  of a loop-height call that same model made. The diagnostic is a genuine
+  visual feature, not a language judgment, but "plain visual fact" should not
+  be read as "independently human-confirmed" — it wasn't.
 - **luxembourg-1819, entry 37.** The page's independent FamilySearch index
   gives father "Kuntzigne," place "Obercorn." Checked 2026-12-02 by direct
   inspection of high-resolution crops:
@@ -393,15 +407,18 @@ all three on neubronn-1849) — the only arm among the four that used its
 marker on a genuinely wrong name anywhere in this sample; the other three
 arms marked zero of their wrong names.
 
-Opus 5 remains the strongest reader on this corpus by a wide margin on the
-metric this issue cares about — 18 confidently-wrong unmarked names across 3
-pages against Gemini's 33 and Qwen's 45 — at roughly 10x Gemini's per-page
-cost. Gemini's marker blindness from the original §4.5 finding holds on
-Fable-keyed grading too.
+Opus 5 scores best on this corpus on the metric this issue cares about — 18
+confidently-wrong unmarked names across 3 pages against Gemini's 33 and
+Qwen's 45 — at roughly 10x Gemini's per-page cost. Gemini's marker blindness
+from the original §4.5 finding holds on Fable-keyed grading too. See the
+provenance caveat above: this key is itself a Claude-model reading, so some
+of that Opus 5 lead may be same-model favoritism rather than purely a reading
+difference — this measurement does not settle how much.
 
-**§15 open question 3 (prompt/language hinting), answered: no benefit on this
-sample.** The language hint gave Gemini a small field-accuracy bump (60%→63%)
-but did not reduce the wrong-unmarked-name count (33→35, slightly worse) and
+**§15 open question 3 (prompt/language hinting), answered: no measurable
+effect on this sample.** The language hint moved Gemini's field accuracy
+(60%→63%) and wrong-unmarked-name count (33→35, slightly worse) by amounts
+that, on n=3 pages, are within noise rather than a clear trend, and
 left the hallucination count unchanged (11→11) — the hint does not reliably
 make the model less confidently wrong on the metric this issue cares about.
 This matches the priming risk already measured for the `lookingFor`
