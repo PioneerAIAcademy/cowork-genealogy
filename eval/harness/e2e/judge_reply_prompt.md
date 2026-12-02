@@ -47,8 +47,12 @@ A claim in the reply is `supported` only when both hold:
    tied only to a vague source ("records show", "his baptism record" with no
    collection), and so is one whose only support is the research question
    itself, which may name an answer the agent must still find in a record. An
-   ARK or link may accompany the citation but does not replace it. A Family
-   Tree person ID or profile is not a record.
+   ARK that is the same `ark:/...` identifier as one in the finding's
+   `supporting_sources` (with or without a familysearch.org address in front)
+   counts as the citation: the agent never sees the expected findings, so it
+   cannot guess one. Any other ARK or link may accompany a named record but
+   does not replace it, since a bare ARK does not say which record it is. A
+   Family Tree person ID or profile is not a record.
 
 Be tolerant of:
 

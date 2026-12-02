@@ -69,9 +69,10 @@ the steps below, changed as follows:
 - **In step 3, quote what the reply says** for each finding and the record it cites.
   A finding is `true` only when the reply asserts it and names the record that shows it:
   its collection (or a record type, place and year specific enough to tell which
-  collection) and the person or event in it. A finding the research question names is
-  not supported by the question. An `avoid` finding is `true` when the reply does not
-  assert it.
+  collection) and the person or event in it, or gives an ARK that is one of the finding's
+  `supporting_sources`. Any other bare ARK is not a citation. A finding the research
+  question names is not supported by the question. An `avoid` finding is `true` when the
+  reply does not assert it.
 - **Skip step 4**: omit `proof_quality_score`.
 
 ## Steps

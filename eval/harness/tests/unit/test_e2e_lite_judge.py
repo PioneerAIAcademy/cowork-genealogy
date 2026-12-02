@@ -131,15 +131,31 @@ def test_a_slot_name_inside_the_reply_is_shown_as_written():
 
 def test_the_prompt_states_the_citation_hedge_and_avoid_rules():
     """A citation names the record: its collection and the person or event in it
-    (review-ready, 2026-11-30). An answer the research question names is no support."""
+    (review-ready, 2026-11-30), or gives an ARK that is one of the finding's
+    supporting_sources (Richard, 2026-12-02). An answer the research question names
+    is no support."""
     template = " ".join(judge._load_prompt_template(judge.REPLY_PROMPT_FILE).split())
     assert "Citing means naming the record" in template
     assert "the person or event in it" in template
+    assert "one in the finding's `supporting_sources`" in template
+    assert "counts as the citation" in template
+    assert "Any other ARK or link may accompany a named record but does not replace it" in template
     assert "the research question itself" in template
     assert "hedges" in template
     assert '`polarity: "avoid"`' in template
     assert "proof_quality" not in template
     assert "RECORDS" not in template
+
+
+def test_the_judge_sees_each_findings_supporting_sources():
+    """The ARK rule needs the finding's supporting_sources in front of the judge."""
+    ark = "ark:/61903/1:1:QVS9-DHDB"
+    rendered = judge._render_reply_prompt(
+        research_question="Who were his parents?",
+        expected_findings={"findings": [{"id": "f1", "supporting_sources": [f"Iowa births, {ark}"]}]},
+        final_reply="Father: Ralph Quass.",
+    )
+    assert ark in rendered
 
 
 def test_a_template_missing_a_slot_is_refused_by_name(monkeypatch):

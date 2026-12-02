@@ -339,7 +339,10 @@ def test_a_run_records_its_calls_its_reply_and_its_time_and_cost(tmp_path, monke
     )
     usage = record["usage"]
     assert usage["duration_ms"] == 4200 and usage["total_cost_usd"] == 1.25
-    assert "whole_run_cost_usd_estimated" in usage and "wall_clock_seconds" in usage
+    assert "wall_clock_seconds" in usage
+    # Cost is the CLI's own total at the run's model (Richard, 2026-12-02); no
+    # Sonnet-priced estimate beside it.
+    assert "whole_run_cost_usd_estimated" not in usage
 
 
 def test_a_budget_stop_is_a_cost_cap_not_an_error(tmp_path, monkeypatch):
@@ -396,7 +399,7 @@ def _record(**over):
         "prompt": "p",
         "tool_calls": [{"tool": "mcp__genealogy__record_read", "args": {"recordId": "ark:/61903/1:1:QVS9-DHDB"}, "is_error": False}],
         "narration": [{"kind": "assistant", "thread": "main", "text": "Father: Ralph.", "tool_calls_before": 1}],
-        "usage": {"duration_ms": 61000, "total_cost_usd": 1.25, "whole_run_cost_usd_estimated": 0.9},
+        "usage": {"duration_ms": 61000, "total_cost_usd": 1.25},
         "aborted_reason": None,
         "error": None,
         "blocked_tree_reads": [],
@@ -432,7 +435,7 @@ def test_a_run_is_graded_from_its_reply_and_written_under_e2e_lite(tmp_path, mon
     assert log["final_reply"] == "Father: Ralph."
     assert log["judge"] == {"verdict": "pass", "per_finding": []}
     assert log["usage"]["duration_ms"] == 61000 and len(log["tool_calls"]) == 1
-    assert "whole_run_cost_usd_estimated" in log["usage"]
+    assert log["usage"]["total_cost_usd"] == 1.25
     assert "engine_commit" in log
     assert calls == {
         "research_question": "Who were Kenneth Werner Quass's parents?",

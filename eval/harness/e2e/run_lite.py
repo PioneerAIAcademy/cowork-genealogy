@@ -85,7 +85,6 @@ from e2e.orchestrator import (
     is_fixture_blocked_tool,
     is_turn_cap_error,
     load_fixture,
-    merge_whole_run_usage,
     message_thread,
     run_with_heartbeat,
     sleep_relabel,
@@ -396,7 +395,7 @@ async def run_lite_turn(
         # No ResultMessage: a cap, the clock or an error cut the stream. Use what
         # the stream itself reported, as the orchestrator does.
         usage.update(_fallback_usage(streamed, int((consume_ended - started) * 1000)))
-    # Which block this is: merge_whole_run_usage prices only a ResultMessage's.
+    # Which block this is: a streamed fallback has tokens but no CLI cost.
     usage["usage_source"] = "result_message" if result_message_seen else "streamed_fallback"
     usage.update({
         k: round(v, 1)
@@ -404,9 +403,9 @@ async def run_lite_turn(
             consume_ended - started, consume_ended_real - started_real, sleep_detector.counted_sleep_seconds,
         ).items()
     })
-    whole, whole_cost = merge_whole_run_usage(usage, [])
-    usage["whole_run_usage"] = whole
-    usage["whole_run_cost_usd_estimated"] = whole_cost
+    # Cost is the CLI's own `total_cost_usd`, at the run's model, as on the old stack's
+    # side of the comparison (Richard, 2026-12-02); a run without it is unpriced. No
+    # `whole_run_cost_usd_estimated`: it prices every token at Sonnet 4.6's rate.
     return {
         "prompt": prompt,
         "tool_calls": tool_calls,

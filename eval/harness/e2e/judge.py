@@ -649,7 +649,9 @@ def run_reply_judge(
 
     A finding's component is supported only when the reply asserts it and
     cites the record that shows it, by naming the record: its collection and
-    the person or event in it. Nothing is matched by ARK (review-ready, 2026-11-30).
+    the person or event in it (review-ready, 2026-11-30), or by giving an ARK that
+    is one of the finding's ``supporting_sources`` (Richard, 2026-12-02); any other
+    ARK needs a named record beside it.
     Recall only: the output has no ``proof_quality``.
     ``apply_component_derivation`` runs exactly as in ``run_judge``;
     ``apply_avoid_guard`` does not, since it reads a tree and a lite run has

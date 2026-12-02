@@ -3046,10 +3046,13 @@ not the same directory. Old-stack runs are made from a worktree at the
   reply and the judge's output, beside the usual `tool_calls`, `narration`, `usage`,
   `aborted_reason`, `blocked_tree_reads` and `blocked_context_calls`. Time is
   `usage.duration_ms` (and `usage.wall_clock_seconds`, with §6's other clock
-  fields), the tool-call count is `len(tool_calls)`, and
-  cost is in `usage`: `total_cost_usd` is the CLI's own figure, at the run's model,
-  while `whole_run_cost_usd_estimated` prices every token at Sonnet 4.6's rate
-  (`pricing.estimate_cost_usd`), so it is not an Opus figure.
+  fields), the tool-call count is `len(tool_calls)`, and cost is
+  `usage.total_cost_usd`, the CLI's own figure at the run's model. A comparison uses
+  `total_cost_usd` on both sides, and a run without it (one a cap or the clock cut off
+  before its final result) is unpriced. On recent old-stack runs `total_cost_usd` is
+  the CLI's per-model total including subagents. A lite log carries no
+  `whole_run_cost_usd_estimated`: that field prices every token at Sonnet 4.6's rate
+  (`pricing.estimate_cost_usd`), and on recent old-stack runs it is often empty or high.
 
 ### 17.3 The hidden-answer rule
 
@@ -3100,9 +3103,11 @@ reply **asserts** it (a hedge is unsupported) and **cites the record that shows 
 it names the record: its collection (or a record type, place and year specific enough
 to tell which collection, e.g. "1920 U.S. census, Fayette County, Iowa") and the person
 or event in it. A claim whose only support is the research question itself, which may
-name an answer the agent must still find in a record, is unsupported. An ARK or link may
-accompany the citation but does not replace it, and a Family Tree person ID is not a
-record. The same `apply_component_derivation` runs on its output; `apply_avoid_guard`
+name an answer the agent must still find in a record, is unsupported. An ARK that is one
+of the finding's `supporting_sources` also counts as the citation: the agent never sees the
+expected findings, so it cannot guess one. Any other ARK or link may accompany a named
+record but does not replace it, since a bare ARK does not say which record it is. A Family
+Tree person ID is not a record. The same `apply_component_derivation` runs on its output; `apply_avoid_guard`
 does not, since it reads a tree.
 
 **What nothing checks:** whether the reply judge's supported and unsupported labels
