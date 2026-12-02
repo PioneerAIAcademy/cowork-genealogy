@@ -9,6 +9,25 @@
           "given": "Stephen Joseph",
           "surname": "Twohig",
           "id": "GQV2-NKK-name-1"
+        },
+        {
+          "id": "N2",
+          "given": "Stephen",
+          "surname": "Twohig",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            },
+            {
+              "ref": "S3",
+              "quality": 3
+            },
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
         }
       ],
       "facts": [
@@ -18,7 +37,21 @@
           "date": "08 Feb 1857",
           "standard_date": "8 Feb 1857",
           "place": "U.S.",
-          "standard_place": "United States"
+          "standard_place": "United States",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            },
+            {
+              "ref": "S3",
+              "quality": 3
+            },
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
         },
         {
           "id": "bca403bd-4cca-4542-98e5-fc2d4cfd40c5",
@@ -159,14 +192,6 @@
       ],
       "facts": [
         {
-          "id": "35f8088a-4581-482e-a96d-84be3ea1e295",
-          "type": "Birth",
-          "date": "1886",
-          "standard_date": "1886",
-          "place": "The Bronx, New York City, New York, United States",
-          "standard_place": "The Bronx, New York City, New York, United States"
-        },
-        {
           "id": "d121b137-4568-47ec-9dfb-164747a89e77",
           "type": "Residence",
           "date": "1910",
@@ -203,8 +228,7 @@
           "type": "Residence",
           "date": "1935",
           "standard_date": "1935",
-          "place": "Same Place",
-          "standard_place": "Same, Manufahi, Timor-Leste"
+          "place": "Same Place"
         },
         {
           "id": "ee767ef6-5e7b-4565-b5bc-d0934580ac3a",
@@ -239,6 +263,17 @@
           "given": "Robert P",
           "surname": "Twohig",
           "id": "GT51-LBD-name-1"
+        },
+        {
+          "id": "N1",
+          "given": "Robert",
+          "surname": "Twohig",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
         }
       ],
       "facts": [
@@ -271,34 +306,171 @@
           "id": "80af888c-e544-42f8-ac6a-028f8ee46eea",
           "type": "Ethnicity",
           "value": "White"
+        },
+        {
+          "id": "F1",
+          "type": "Birth",
+          "date": "01 Mar 1889",
+          "place": "Manhattan, New York, New York, United States",
+          "standard_place": "New York County, New York, United States",
+          "assertion_id": "a_003",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F2",
+          "type": "Race",
+          "value": "White",
+          "assertion_id": "a_004",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
         }
       ]
     },
     {
+      "id": "I1",
       "gender": "Female",
       "names": [
         {
-          "given": "Janette",
+          "id": "N3",
+          "given": "Jane",
           "surname": "Twohig",
-          "preferred": true,
-          "type": "BirthName",
-          "id": "N1"
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
         }
       ],
-      "id": "I1"
+      "facts": [
+        {
+          "id": "F3",
+          "type": "Race",
+          "value": "White",
+          "assertion_id": "a_029",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "type": "Birth",
+          "date": "26 Aug 1884",
+          "place": "Manhattan, New York, New York, United States",
+          "standard_place": "New York County, New York, United States",
+          "assertion_id": "a_030",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        }
+      ]
     },
     {
+      "id": "I2",
       "gender": "Female",
       "names": [
         {
-          "given": "Florence",
+          "id": "N4",
+          "given": "Mary",
           "surname": "Twohig",
-          "preferred": true,
-          "type": "BirthName",
-          "id": "N2"
+          "sources": [
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
         }
       ],
-      "id": "I2"
+      "facts": [
+        {
+          "id": "F5",
+          "type": "Race",
+          "value": "White",
+          "assertion_id": "a_042",
+          "sources": [
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "type": "Birth",
+          "date": "11 Jun 1886",
+          "place": "Manhattan, New York, New York, United States",
+          "standard_place": "New York County, New York, United States",
+          "assertion_id": "a_043",
+          "sources": [
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "I3",
+      "gender": "Female",
+      "names": [
+        {
+          "id": "N5",
+          "given": "Jennie",
+          "surname": "Colhane Twohig",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N6",
+          "given": "Jennie",
+          "surname": "Cullane Twohig",
+          "sources": [
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "F7",
+          "type": "Birth",
+          "place": "N.Y.",
+          "standard_place": "New York, United States",
+          "assertion_id": "a_010",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            },
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ]
     }
   ],
   "relationships": [
@@ -336,13 +508,61 @@
       "type": "ParentChild",
       "parent": "GQV2-NKK",
       "child": "I1",
-      "id": "R1"
+      "id": "R1",
+      "sources": [
+        {
+          "ref": "S3",
+          "quality": 3
+        }
+      ]
     },
     {
       "type": "ParentChild",
       "parent": "GQV2-NKK",
       "child": "I2",
-      "id": "R2"
+      "id": "R2",
+      "sources": [
+        {
+          "ref": "S4",
+          "quality": 3
+        }
+      ]
+    },
+    {
+      "type": "ParentChild",
+      "parent": "I3",
+      "child": "I2",
+      "id": "R3",
+      "sources": [
+        {
+          "ref": "S4",
+          "quality": 3
+        }
+      ]
+    },
+    {
+      "type": "ParentChild",
+      "parent": "I3",
+      "child": "GT51-LBD",
+      "id": "R4",
+      "sources": [
+        {
+          "ref": "S1",
+          "quality": 3
+        }
+      ]
+    },
+    {
+      "type": "Couple",
+      "person1": "GQV2-NKK",
+      "person2": "I3",
+      "id": "R5",
+      "sources": [
+        {
+          "ref": "S1",
+          "quality": 3
+        }
+      ]
     }
   ],
   "sources": [
@@ -371,14 +591,24 @@
       "url": "https://familysearch.org/ark:/61903/1:1:2WGS-CB2"
     },
     {
-      "title": "United States Census, 1900",
-      "url": "https://www.familysearch.org/search/collection/1325221",
-      "id": "S1"
+      "id": "S1",
+      "title": "Entry for Robert Twohig, \"New York, New York City Births, 1846-1909\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:997M-9653"
     },
     {
-      "title": "New York, State Census, 1905",
-      "url": "https://www.familysearch.org/search/collection/1463113",
-      "id": "S2"
+      "id": "S2",
+      "title": "Entry for Edward Twohig, \"New York, New York City Births, 1846-1909\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:99Q1-W93J"
+    },
+    {
+      "id": "S3",
+      "title": "Entry for Jane Twohig, \"New York, New York City Births, 1846-1909\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:99QB-Y3ND"
+    },
+    {
+      "id": "S4",
+      "title": "Entry for Mary Twohig, \"New York, New York City Births, 1846-1909\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:99Q1-M6J1"
     }
   ]
 }
