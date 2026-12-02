@@ -1131,21 +1131,20 @@ describe("screen", () => {
   const screen = (out: string, low = [ark("DONR-111")]) =>
     runScreen({ snapshot: out, principal: LOCAL, screen: { matchPairs: matcher(low) as any, imageTranscribe: noOcr as any } });
 
-  it("builds every copy's project after planting: the donor is linked on the wrong-person copy, the edited value is on the indexing copy", async () => {
+  it("screens every copy from its snapshot after planting, writing no project: the donor is screened on the wrong-person copy", async () => {
     const out = await planted();
     const treeOf = (copy: string) => readFileSync(join(out, "persons", copy, "tree.gedcomx.json"), "utf8");
     const before = treeOf("fx_a");
     writeJson(join(out, "persons", "fx_a", "research.json"), { stale: true });
     await screen(out);
     expect(treeOf("fx_a")).toBe(before);
-    const research = (copy: string) => readJson(join(out, "persons", copy, "research.json"));
-    const donorAssertions = research("fx_a").assertions.filter((a: Json) => a.record_id === ark("DONR-111")).map((a: Json) => a.id);
-    expect(donorAssertions.length).toBeGreaterThan(0);
-    expect(research("fx_a").person_evidence.some((pe: Json) => pe.person_id === "HOST-111" && donorAssertions.includes(pe.assertion_id))).toBe(true);
-    const birth = (copy: string) =>
-      research(copy).assertions.find((a: Json) => a.record_id === ark("HSTP-111") && a.fact_type === "birth");
-    expect(birth("fx_i").value).toBe("1805");
-    expect(birth(unplantedKey("HOST-111")).value).toBe("1850");
+    expect(readJson(join(out, "persons", "fx_a", "research.json"))).toEqual({ stale: true });
+    expect(existsSync(join(out, "persons", "fx_a", "results"))).toBe(false);
+    const answer = readJson(join(out, "screen", "fx_a.json"));
+    expect(answer.ok).toBe(true);
+    const donor = answer.attachments.find((a: Json) => a.recordId === ark("DONR-111"));
+    expect(donor?.personaId).toBeTruthy();
+    expect(readJson(join(out, "screen", "fx_i.json")).attachments.some((a: Json) => a.recordId === ark("HSTP-111"))).toBe(true);
   });
 
   it("g catches a wrong_family_cluster the host's own score passes; without g it is missed", async () => {

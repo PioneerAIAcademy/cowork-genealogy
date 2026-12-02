@@ -43,11 +43,9 @@ import { dirname, isAbsolute, join, relative, resolve, basename, sep } from "pat
 import { fileURLToPath } from "url";
 import { localPrincipal, type Principal } from "../src/auth/principal.js";
 import { getOpenRouterApiKey, installConfigFromEnv } from "../src/auth/config.js";
-import { runExtractionAppend, type ExtractionAppendDeps, type ExtractionBatchResult } from "../src/tools/extraction-append.js";
 import { EMPTY_SECTIONS, HOUSE_RESEARCHER_PROFILE } from "../src/tools/project-create.js";
 import { ALL_CHECKS, sourceScreenTool, type SourceScreenOptions } from "../src/tools/source-screen.js";
 import type { SourceScreenCheck, SourceScreenResponse, SourceScreenVerdict } from "../src/types/source-screen.js";
-import { stageSearchResults } from "../src/utils/results-staging.js";
 import { personReadTool } from "../src/tools/person-read.js";
 import { recordReadTool } from "../src/tools/record-read.js";
 import { sourceAttachmentsTool } from "../src/tools/source-attachments.js";
@@ -1284,52 +1282,23 @@ export function screenRows(copy: string, answer: SourceScreenResponse): FindingR
   return rows;
 }
 
-/** The research.json `project_create` writes, for one subject, before any search. */
-export function researchSkeleton(subjectId: string, today = new Date().toISOString().slice(0, 10)): Json {
-  const research: Json = {
-    project: {
-      id: "rp_001",
-      objective: `Screen the sources attached to ${subjectId}.`,
-      subject_person_ids: [subjectId],
-      status: "active",
-      created: today,
-      updated: today,
-    },
-  };
-  for (const section of EMPTY_SECTIONS) research[section] = [];
-  research.researcher_profile = { ...HOUSE_RESEARCHER_PROFILE };
-  return research;
-}
-
-/** A `record_read` over the snapshot: the copy's `records/` first, then the
- *  shared cache, staged into the copy's project as a live read stages it. */
-export function snapshotReader(snapshot: string, copy: string): ExtractionAppendDeps {
+/** The copy's snapshot as `source_screen`'s two reads: its person read, and
+ *  each record from the snapshot's record cache. Nothing is fetched. */
+export function snapshotReads(snapshot: string, copy: string): Pick<SourceScreenOptions, "readPerson" | "readRecord"> {
+  const dir = personsDir(snapshot, copy);
   return {
-    readRecord: (async ({ recordId, projectPath }: { recordId: string; projectPath?: string }) => {
-      const bare = arkToBareId(recordId);
-      const record = readRecord(snapshot, copy, bare);
+    readPerson: (async () => {
+      const read: PersonReadResult = readJson(join(dir, "person-read.json"));
+      return { result: read, resolvedId: readJson(join(dir, "audit.json")).subject_id, memoryKinds: {}, relativeSourcesSkipped: [] };
+    }) as unknown as SourceScreenOptions["readPerson"],
+    readRecord: async (recordId: string) => {
+      const record = readRecord(snapshot, copy, arkToBareId(recordId));
       if (!record) throw new Error(`Record ${recordId} was not found in FamilySearch historical records.`);
       if (record.is_error) throw new Error(String(record.error));
       const { birthRanges: _b, ...gedcomx } = recordGedcomx(record);
-      const staged = await stageSearchResults({
-        projectPath: projectPath!,
-        tool: "record_read",
-        response: { query: { recordId }, results: [{ recordId: `ark:/61903/1:1:${bare}`, gedcomx }] },
-      });
-      return { ...record, staged };
-    }) as ExtractionAppendDeps["readRecord"],
+      return { gedcomx, ...(typeof record.imageArk === "string" ? { imageArk: record.imageArk } : {}) };
+    },
   };
-}
-
-/** Make the copy's directory a project and run person mode over it. A copied
- *  research.json or results/ (a plant copies its host whole) is replaced. */
-export async function buildCopyProject(snapshot: string, copy: string, principal: Principal): Promise<ExtractionBatchResult> {
-  const dir = personsDir(snapshot, copy);
-  const audit: AuditList = readJson(join(dir, "audit.json"));
-  rmSync(join(dir, "research.json"), { force: true });
-  rmSync(join(dir, "results"), { recursive: true, force: true });
-  writeJson(join(dir, "research.json"), researchSkeleton(audit.subject_id));
-  return runExtractionAppend({ projectPath: dir, personId: audit.subject_id }, snapshotReader(snapshot, copy), principal);
 }
 
 export const screenStem = (without: readonly string[] = []) =>
@@ -1355,7 +1324,7 @@ export interface ScreenLedger {
   screened: number;
   /** Copies with no snapshot to build from: not ready, living, or person_read failed. */
   skipped: number;
-  /** Person mode or the tool answered ok:false or threw; scored as missing. */
+  /** The tool answered ok:false or threw; scored as missing. */
   failed: number;
   counts: Partial<Record<SourceScreenVerdict, number>>;
   rows: number;
@@ -1386,12 +1355,8 @@ export async function runScreen(o: ScreenOpts): Promise<ScreenLedger> {
     }
     let answer: SourceScreenResponse;
     try {
-      const built = await buildCopyProject(o.snapshot, copy, principal);
-      if (!built.ok) answer = { ok: false, errors: [`person mode: ${(built.errors ?? []).join(" ")}`] };
-      else {
-        const subject: string = readJson(join(dir, "audit.json")).subject_id;
-        answer = await sourceScreenTool({ projectPath: dir, personId: subject }, principal, { ...o.screen, checks });
-      }
+      const subject: string = readJson(join(dir, "audit.json")).subject_id;
+      answer = await sourceScreenTool({ personId: subject }, principal, { ...o.screen, ...snapshotReads(o.snapshot, copy), checks });
     } catch (e) {
       answer = { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
     }

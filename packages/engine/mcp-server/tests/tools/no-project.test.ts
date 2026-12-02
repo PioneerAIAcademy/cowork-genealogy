@@ -48,7 +48,6 @@ import { imageTranscribeMcpTool } from "../../src/tools/image-transcribe-mcp.js"
 import { mergeTreePersons } from "../../src/tools/merge-tree-persons.js";
 import { mergeWarnings } from "../../src/tools/merge-warnings.js";
 import { personWarningsTool } from "../../src/tools/person-warnings.js";
-import { sourceScreenTool } from "../../src/tools/source-screen.js";
 import { censusChildrenGapTool } from "../../src/tools/census-children-gap.js";
 import { buildExternalSearchUrlTool } from "../../src/tools/build-external-search-url.js";
 import { validateResearchSchema } from "../../src/tools/validate-research-schema.js";
@@ -178,10 +177,6 @@ const CALLS: Array<{ tool: string; call: (projectPath: any) => Promise<any> }> =
   {
     tool: "person_warnings",
     call: (projectPath) => personWarningsTool({ projectPath, personId: "I1" } as any),
-  },
-  {
-    tool: "source_screen",
-    call: (projectPath) => sourceScreenTool({ projectPath, personId: "I1" } as any, LOCAL),
   },
   {
     tool: "census_children_gap",
@@ -438,6 +433,9 @@ const PROJECT_MODULES = new Set([
  *   imports `isInsideProject`; the page fetch works without a project.
  * - `project_list`: takes no projectPath; it reports which projects exist,
  *   and an empty answer is its no-project case.
+ * - `source_screen`: takes no projectPath; it imports person_read's and
+ *   record_read's code, whose staging reaches the store, but reads everything
+ *   live and is pinned to touch no store by its own test.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "build_external_search_url",
@@ -456,6 +454,7 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "volume_bisect",
   "wiki_place_page",
   "project_list",
+  "source_screen",
 ]);
 
 const SRC_ROOT = resolve(__dirname, "../../src");

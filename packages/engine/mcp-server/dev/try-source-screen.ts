@@ -1,24 +1,28 @@
 /**
- * Smoke-test the source_screen tool against a project person mode has built.
+ * Smoke-test the source_screen tool against one FamilySearch person, live.
  *
  * Usage:
- *   npx tsx dev/try-source-screen.ts <projectPath> <personId> [--checks a,b,c,e,g,h]
+ *   npx tsx dev/try-source-screen.ts <personId> [--checks a,b,c,e,g,h]
  *
  * `--checks` passes the internal `checks` option (not on the MCP schema) to run
- * only those checks. Calls the configured matcher and, for flagged attachments,
+ * only those checks. Reads the person, their family and every attached record
+ * from FamilySearch, calls the configured matcher and, for flagged attachments,
  * OpenRouter (needs `openRouterApiKey` in ~/.familysearch-mcp/config.json).
+ * Prints the answer, then the record-read count, the matchPairs call count and
+ * the matcher's wall time.
  *
  * Example:
- *   npx tsx dev/try-source-screen.ts /home/me/projects/flynn I1 --checks a,b,h
+ *   npx tsx dev/try-source-screen.ts KD96-TV2 --checks a,b,h
  */
 import { LOCAL } from "../src/auth/principal.js";
-import { ALL_CHECKS, sourceScreenTool } from "../src/tools/source-screen.js";
+import { ALL_CHECKS, readRecordLive, sourceScreenTool } from "../src/tools/source-screen.js";
 import type { SourceScreenCheck } from "../src/types/source-screen.js";
+import { matchPairs } from "../src/utils/matcher.js";
 
 const args = process.argv.slice(2);
 
 function usage(): never {
-  console.error("Usage: npx tsx dev/try-source-screen.ts <projectPath> <personId> [--checks a,b,c,e,g,h]");
+  console.error("Usage: npx tsx dev/try-source-screen.ts <personId> [--checks a,b,c,e,g,h]");
   process.exit(1);
 }
 
@@ -35,13 +39,37 @@ if (flag >= 0) {
   args.splice(flag, 2);
 }
 
-const input = { projectPath: args[0] ?? usage(), personId: args[1] ?? usage() };
+const personId = args[0] ?? usage();
+let recordReads = 0;
+let matcherCalls = 0;
+let matcherMs = 0;
+let matcherPending = false;
 
 const started = Date.now();
 try {
-  const result = await sourceScreenTool(input, LOCAL, checks ? { checks } : {});
-  console.error(`(${((Date.now() - started) / 1000).toFixed(1)}s)`);
+  const result = await sourceScreenTool({ personId }, LOCAL, {
+    ...(checks ? { checks } : {}),
+    readRecord: (id, principal) => {
+      recordReads++;
+      return readRecordLive(id, principal);
+    },
+    matchPairs: async (pairs, principal, o) => {
+      matcherCalls++;
+      matcherPending = true;
+      const t = Date.now();
+      try {
+        return await matchPairs(pairs, principal, o);
+      } finally {
+        matcherMs += Date.now() - t;
+        matcherPending = false;
+      }
+    },
+  });
   console.log(JSON.stringify(result, null, 2));
+  console.error(
+    `(${((Date.now() - started) / 1000).toFixed(1)}s; ${recordReads} record reads; ` +
+      `${matcherCalls} matchPairs call${matcherCalls === 1 ? "" : "s"}, ${matcherPending ? "unfinished at its deadline" : `${(matcherMs / 1000).toFixed(1)}s`})`,
+  );
 } catch (err) {
   console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
