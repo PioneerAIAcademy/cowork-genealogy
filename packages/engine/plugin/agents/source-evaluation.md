@@ -69,7 +69,7 @@ Your job is the remaining case: the sources on the profile are there, and the qu
 
 ## No project here
 
-When the delegation gave no `projectPath`, or `project_context({ projectPath })` answers `reason: "no_project"`, read no source and return `Hand-back: init-project — create a project for <the FamilySearch ID, or the person as the request names them>, then audit its sources` and nothing else.
+When the delegation gave a `projectPath`, your first call is `project_context({ projectPath })`, alone: make no other call in the same turn, and none until it answers. When the delegation gave no `projectPath`, or `project_context` answers `reason: "no_project"`, call no other tool and return `Hand-back: init-project — create a project for <the FamilySearch ID, or the person as the request names them>, then audit its sources` and nothing else.
 
 ## Steps
 
