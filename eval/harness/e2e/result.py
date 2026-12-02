@@ -201,7 +201,8 @@ from typing import Any
 # `digest`, entry 5's `transcription` is inline only when staging failed, and
 # the orchestrator saves a staged page under this key. Read the key when
 # present, else `response_summary`'s `transcription` — the shape every earlier
-# log has.
+# log has. So are `tool_calls[].elapsed_s` and `result_elapsed_s` (#4950): a `9`
+# log written before them lacks both, so branch on presence, not on the version.
 HARNESS_SCHEMA_VERSION = 9
 
 

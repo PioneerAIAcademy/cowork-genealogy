@@ -1,0 +1,326 @@
+{
+  "persons": [
+    {
+      "id": "G4Z4-RJ1",
+      "gender": "Female",
+      "living": false,
+      "names": [
+        {
+          "id": "N1",
+          "given": "Matilde Carmela Emanuela",
+          "surname": "Cavagnaro",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            },
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "374f2168-6652-43b9-9f4c-d481809e31db",
+          "type": "Birth",
+          "date": "1866",
+          "standard_date": "1866",
+          "place": "Lima",
+          "standard_place": "Lima, Peru",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 2
+            },
+            {
+              "ref": "S4",
+              "quality": 2
+            }
+          ]
+        },
+        {
+          "id": "87eee9a2-c50c-443d-a25e-550e96f292a2",
+          "type": "Death"
+        },
+        {
+          "id": "F2",
+          "type": "Occupation",
+          "value": "Maestra Elementare",
+          "assertion_id": "a_067",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F3",
+          "type": "Birth",
+          "place": "Lima",
+          "assertion_id": "a_068",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            },
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F4",
+          "type": "Occupation",
+          "value": "Macetra Elementare",
+          "assertion_id": "a_096",
+          "sources": [
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G4Z4-RJM",
+      "gender": "Female",
+      "living": false,
+      "names": [
+        {
+          "id": "N2",
+          "given": "Maddalena",
+          "surname": "Boitano"
+        },
+        {
+          "id": "N6",
+          "given": "Maddalena",
+          "surname": "Baitano",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N7",
+          "given": "Maddalena",
+          "surname": "Bitano",
+          "sources": [
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "5d735dcb-8acd-4238-8cac-0ac8898deb53",
+          "type": "Birth",
+          "date": "1834",
+          "standard_date": "1834",
+          "place": "San Vincenzo Di Favale",
+          "standard_place": "Di, Sourou, Boucle du Mouhoun, Burkina Faso"
+        },
+        {
+          "id": "317ad0a7-f7cc-4775-aa13-791d9f3b8b38",
+          "type": "Death",
+          "date": "4 de marzo de 1914",
+          "standard_date": "4 Mar 1914",
+          "place": "Genova, Genova, Liguria, Italia",
+          "standard_place": "Genoa, Genoa, Italy"
+        }
+      ]
+    },
+    {
+      "id": "G9WF-FJQ",
+      "gender": "Male",
+      "living": false,
+      "names": [
+        {
+          "id": "N5",
+          "given": "Giuseppe",
+          "surname": "Cavagnaro",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            },
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "c817fb71-aa3c-403a-a9ca-499928f9f58b",
+          "type": "Birth",
+          "date": "1832",
+          "standard_date": "1832",
+          "place": "Lorsica, Genova, Liguria, Italy",
+          "standard_place": "Lorsica, Genoa, Liguria, Italy"
+        },
+        {
+          "id": "82b0444b-139e-4649-b84f-6e9dce532640",
+          "type": "Death",
+          "date": "26 octubre 1886",
+          "standard_date": "26 Oct 1886",
+          "place": "Lorsica, Genova, Liguria, Italy",
+          "standard_place": "Lorsica, Genoa, Liguria, Italy"
+        },
+        {
+          "id": "289e9501-4fe5-4b94-9c3e-d31c876e2c56",
+          "type": "Occupation",
+          "value": "Possidente"
+        }
+      ]
+    },
+    {
+      "id": "I1",
+      "gender": "Unknown",
+      "names": [
+        {
+          "id": "N8",
+          "given": "Paolo Andrea",
+          "surname": "Vaglio",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            },
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "F5",
+          "type": "Occupation",
+          "value": "Segretario",
+          "assertion_id": "a_058",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "F6",
+          "type": "Birth",
+          "place": "Bogliasco",
+          "standard_place": "Bogliasco, Genoa, Liguria, Italy",
+          "assertion_id": "a_059",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            },
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ],
+          "date": "Bet 1866 and 1867"
+        },
+        {
+          "id": "F7",
+          "type": "Occupation",
+          "value": "Segretario Comunale",
+          "assertion_id": "a_087",
+          "sources": [
+            {
+              "ref": "S4",
+              "quality": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "R1",
+      "type": "Couple",
+      "person1": "G9WF-FJQ",
+      "person2": "G4Z4-RJM",
+      "facts": [
+        {
+          "id": "F1",
+          "type": "Marriage",
+          "date": "28 Apr 1853",
+          "standard_date": "28 Apr 1853",
+          "place": "Favale di Malvaro, Genova, Liguria, Italia",
+          "standard_place": "Favale di Malvaro, Genoa, Liguria, Italy"
+        }
+      ]
+    },
+    {
+      "id": "R5",
+      "type": "ParentChild",
+      "parent": "G9WF-FJQ",
+      "child": "G4Z4-RJ1"
+    },
+    {
+      "id": "R6",
+      "type": "ParentChild",
+      "parent": "G4Z4-RJM",
+      "child": "G4Z4-RJ1"
+    }
+  ],
+  "sources": [
+    {
+      "id": "7PM9-ZQP",
+      "title": "Matilde Carmela Emanuela Cavagnaro, \u201cItalia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\u201d",
+      "citation": "\"Italia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X3L8-MFLN : Wed Jun 18 14:06:36 UTC 2025), Entry for Paolo Andrea Vaglio and Angelo, 26 Jul 1900.",
+      "url": "https://familysearch.org/ark:/61903/1:1:X3L8-MFLR"
+    },
+    {
+      "id": "SYXS-SC8",
+      "title": "Matilde Carmela Emanuela Cavagnaro, \u201cItalia, Genova, Stato Civile (Archivio di Stato), 1796-1812, 1838-1859, 1866-1899\u201d",
+      "citation": "\"Italia, Genova, Stato Civile (Archivio di Stato), 1796-1812, 1838-1859, 1866-1899\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QVR6-Q9DC : Mon Aug 17 20:37:33 UTC 2026), Entry for Matilde Carmela Emanuela Cavagnaro and Giuseppe Cavagnaro, 20 May 1866.",
+      "url": "https://familysearch.org/ark:/61903/1:1:QVR6-Q9DC"
+    },
+    {
+      "id": "7PM9-W4L",
+      "title": "Matilde Carmela Emanuela Cavagnaro, \u201cItalia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\u201d",
+      "citation": "\"Italia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X3G7-XG52 : Wed Jun 18 19:45:36 UTC 2025), Entry for Paolo Andrea Vaglio and Angelo, 26 Jul 1900.",
+      "url": "https://familysearch.org/ark:/61903/1:1:X3G7-XG5Y"
+    },
+    {
+      "id": "S1",
+      "title": "Documento di Giuseppe Cavagnaro, \u201cItalia, Genova, Stato Civile (Archivio di Stato), 1796-1812, 1838-1859, 1866-1899\u201d",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:H3ST-7YK6"
+    },
+    {
+      "id": "S2",
+      "title": "Atti di nascita, Comune di Genova, September 1883 entries"
+    },
+    {
+      "id": "S3",
+      "title": "Documento di Paolo Andrea Vaglio, \u201cItalia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\u201d",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:HCQJ-1XDX"
+    },
+    {
+      "id": "S4",
+      "title": "Documento di Paolo Andrea Vaglio, \u201cItalia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\u201d",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:HCQQ-37J2"
+    },
+    {
+      "id": "S5",
+      "title": "Documento di Matilde Carmela Emanuela Cavagnaro, \u201cItalia, Genova, Stato Civile (Archivio di Stato), 1796-1812, 1838-1859, 1866-1899\u201d",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:Q244-5PKG"
+    }
+  ]
+}

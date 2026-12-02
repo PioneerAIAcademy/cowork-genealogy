@@ -1,0 +1,14 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "proof_quality_score": null,
+  "notes": {
+    "f1": "Mary b. 11 Jun 1886 Manhattan added as Stephen's child from her own birth registration; the Florence/Feurfile identity is not drawn. Also added I1 Jane b. 26 Aug 1884, a duplicate of Genevieve.",
+    "f2": "Not recovered: Edward's 27 Mar 1891 birth was found (log_003, log_014) but never added to the tree; the run ended on FamilySearch timeouts."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "6af7e2a9206cd98c34cdc50b9e3fe1a32b6ab907aaea62ea8aa69ce425ded983",
+  "blind_bundle_digest": "00fcf1fd49e00b2fbbd9194c4f64acc156802c137005694d1c4859e71f190027"
+}

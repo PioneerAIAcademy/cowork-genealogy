@@ -1119,7 +1119,7 @@ describe("project_context", () => {
     if (badTree.ok) return;
     expect(badTree.errors.join(" ")).toMatch(/tree\.gedcomx\.json is not valid JSON/);
   });
-  it("skips a malformed entry in the attached-births scope rather than failing (#4444)", async () => {
+  it("reads a malformed subject list or fact list without failing", async () => {
     for (const [subjects, facts] of [[["P1"], { type: "Birth" }], ["P1", []]] as const) {
       await writeProject(
         {

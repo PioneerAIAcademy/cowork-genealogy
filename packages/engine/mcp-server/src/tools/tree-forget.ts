@@ -33,7 +33,7 @@ import type {
 } from "../types/gedcomx.js";
 import { validateIntroduced } from "../validation/introduced-errors.js";
 import { sanitizeTree } from "../validation/tree-sanitize.js";
-import { atomicWriteJson, readProjectJson, fileExists, formatIssues, withProjectLock } from "../utils/project-io.js";
+import { atomicWriteJson, readProjectJson, fileExists, formatIssues, withProjectLock, faultIfProjectRead } from "../utils/project-io.js";
 import { coerceJsonArg } from "../utils/coerce-json-arg.js";
 import { getStandardDate } from "../utils/fact-helpers.js";
 import { earliestYear, latestYear, earliestIsUnbounded, latestIsUnbounded } from "../utils/date-helpers.js";
@@ -179,7 +179,7 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new TreeForgetError(e instanceof Error ? e.message : String(e));
+    throw new TreeForgetError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
@@ -1187,7 +1187,7 @@ export async function treeForget(input: TreeForgetInput): Promise<TreeForgetResu
     if (input.cleanSlate === true) result.nextStep = CLEAN_SLATE_NEXT_STEP;
     return result;
   } catch (e) {
-    if (e instanceof TreeForgetError) return { ok: false, errors: [e.message] };
+    if (e instanceof TreeForgetError) return faultIfProjectRead(e.cause, { ok: false, errors: [e.message] });
     throw e;
   }
   });

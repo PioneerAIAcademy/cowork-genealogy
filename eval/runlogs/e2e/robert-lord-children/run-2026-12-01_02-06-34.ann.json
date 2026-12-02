@@ -9,6 +9,6 @@
     "f2": "Question left open; the run stopped after one search timed out twice. Partial negatives sit in log notes only (log_003, log_019)."
   },
   "annotator": "genealogist",
-  "findings_hash": "982578383c50f56a98259edc3d71b9b8a090b640e7e0b785062c45b434baa478",
-  "blind_bundle_digest": "69a1e5f5e3eeb8d516d98cb37d98282720b9addae9d0b33ecf218e67dfa39a0b"
+  "findings_hash": "fb2d28cf230d2e98a79f20d65abd106c22fbcc6cd4d1427ba8854223e719c7fe",
+  "blind_bundle_digest": "80f6074ce7b76b2ac5f4e5b73835976a1d691a64ef3a235e42659bf3738dfa56"
 }

@@ -14,9 +14,11 @@ from e2e.latency_report import (
     analyze_result,
     exclusion_reason,
     format_breakdown,
+    format_call_times,
     format_markdown_table,
     format_skill_phases,
     _skill_phase_breakdown,
+    _slowest_calls,
     _timeline_decomposition,
 )
 
@@ -557,3 +559,79 @@ def test_by_step_lists_steps_in_the_order_the_run_reached_them(tmp_path, capsys)
     # and the revisit folded into the step it belongs to, rather than a 4th row
     assert _step_rows(out)["conclude"][1] == "2"
 
+
+
+# ---------------------------------------------------------------------------
+# Per-call times (#4950): `tool_calls[].elapsed_s` / `result_elapsed_s`. A run
+# committed before them reports no per-call times instead of erroring.
+# ---------------------------------------------------------------------------
+
+_STAMPED_CALLS = [
+    {"tool": "mcp__genealogy__record_search", "elapsed_s": 8.0, "result_elapsed_s": 10.0},
+    {"tool": "Read", "elapsed_s": 13.0, "result_elapsed_s": 13.5},
+    {"tool": "mcp__genealogy__wiki_search", "elapsed_s": 14.0, "result_elapsed_s": 20.0},
+    # No result came: no data.
+    {"tool": "mcp__genealogy__record_read", "elapsed_s": 20.0},
+    # A result before its call cannot be a duration: no data.
+    {"tool": "Edit", "elapsed_s": 5.0, "result_elapsed_s": 4.0},
+    # A background subagent's backfilled call carries neither key.
+    {"tool": "mcp__genealogy__image_transcribe"},
+]
+
+
+def test_slowest_calls_rank_by_duration_and_skip_what_has_no_data():
+    assert _slowest_calls(_STAMPED_CALLS) == [
+        ("wiki_search", 14.0, 6.0),
+        ("record_search", 8.0, 2.0),
+        ("Read", 13.0, 0.5),
+    ]
+
+
+def test_a_run_without_stamps_reports_no_per_call_times():
+    bd = analyze_result(_result())
+    assert bd.call_times_present is False
+    assert bd.slowest_calls == []
+    assert "per-call times:  none (run predates tool-call stamping)" in format_breakdown(bd)
+
+
+def test_a_stamped_run_lists_its_slowest_calls():
+    bd = analyze_result(_result(tool_calls=_STAMPED_CALLS))
+    assert bd.call_times_present is True
+    assert format_call_times(bd) == (
+        "  slowest calls:   wiki_search 6.0s@14s, record_search 2.0s@8s, Read 0.5s@13s"
+    )
+
+
+def test_cli_on_a_run_without_stamps_says_so(tmp_path, capsys):
+    from e2e import latency_report
+
+    legacy = _write(tmp_path, "run-2026-09-25_00-00-00.json", _result())
+    assert latency_report.main([str(legacy)]) == 0
+    assert "per-call times:  none (run predates tool-call stamping)" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("mode", [[], ["--markdown"]])
+def test_an_excluded_run_without_stamps_still_says_so(mode, tmp_path, capsys):
+    from e2e import latency_report
+
+    flagged = _write(tmp_path, "run-2026-09-24_07-23-44.json", _multi_query_result())
+    assert latency_report.main([*mode, str(flagged)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    at = next(i for i, line in enumerate(lines) if "excluded (multi-query)" in line)
+    assert lines[at + 1] == "  per-call times:  none (run predates tool-call stamping)"
+
+
+def test_an_excluded_run_still_lists_its_slowest_calls(tmp_path, capsys):
+    """Multi-query runs are most current runs; their stamps are on the whole-run
+    timeline clock, so the exclusion does not hide them."""
+    from e2e import latency_report
+
+    flagged = _write(
+        tmp_path,
+        "run-2026-09-24_07-23-44.json",
+        _multi_query_result(tool_calls=_STAMPED_CALLS),
+    )
+    assert latency_report.main([str(flagged)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    at = next(i for i, line in enumerate(lines) if "excluded (multi-query)" in line)
+    assert lines[at + 1].startswith("  slowest calls:   wiki_search 6.0s@14s")

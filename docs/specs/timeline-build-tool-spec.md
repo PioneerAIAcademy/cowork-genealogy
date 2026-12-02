@@ -227,7 +227,9 @@ hypothesis or multi-person timeline is never touched. Ownership: the
 ## 6. Errors
 
 - `projectPath` missing or naming no directory, or one project file missing or
-  unparseable: `{ ok: false, errors }` naming it. A folder holding neither file:
+  unparseable: `{ ok: false, errors }` naming it (an unparseable file, or a store
+  that fails reading one, is marked a fault: a connector caller sees it as an error).
+  A folder holding neither file:
   `{ ok: false, errors }` carrying `NO_PROJECT_REFUSAL`.
 - `personId` missing, or naming no tree person: `{ ok: false, errors }`.
 - A write `research_append` refuses: its `{ ok: false, errors }`, and nothing

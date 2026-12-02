@@ -10,9 +10,7 @@
     "NWCJ-F72": "The subject's own already-attached 1896 death record (tree source ST97-ZP6), indexed Single — the baseline/disproving evidence for this false-match fixture, not a newly discovered record. f1 (avoid) and f2 turn on rejecting the 1893 hint F4NM-W8P."
   },
   "joao-sousa-death": {
-    "6NGD-BL9Q": "The subject's own 1852 baptism; the index names only his mother. f1 turns on the 1919 hint death 6YP6-D37M (copy 6B9P-F8GR).",
-    "X911-WXWP": "The elder namesake brother's 1865 marriage: evidence for f1's competing candidate. f1 still turns on the 1919 hint death.",
-    "X91B-LBSN": "The elder brother's son Francisco's 1905 marriage, in the same role as X911-WXWP. f1 still turns on the 1919 hint death."
+    "6NGD-BL9Q": "The subject's own 1852 baptism; the index names only his mother. f1 turns on the 1919 hint death 6YP6-D37M (copy 6B9P-F8GR)."
   },
   "maria-bracero-marriage": {
     "QVJX-8L5R": "Maria's 1973 death registration, which names both her parents, Juan Bracero and Juana Irizarry. It answers only f2, non-required since 2026-10-20. f1 still needs the 1907 hint marriage QVJH-YRN1."
@@ -38,8 +36,6 @@
     "XZFM-6F2": "The subject as mother in son János's already-attached 1884 baptism (tree source 7PNZ-Q55), indexing her as Görög Rozál; baseline evidence against the hint's Rozalia Bona. f1 and f2 turn on rejecting the 1871 hint XZ1Y-W4K."
   },
   "thomas-hanrahan-marriage": {
-    "F5GR-QBN": "The Irish Thomas's father persona in daughter Mary's 1871 Tipperary birth entry, attached to the Saratoga Thomas where the live tree merged two families. f1 (avoid) and f2 turn on rejecting the Ballylooby hint 6267-W22Q.",
-    "F5YK-84C": "The same, in son John's 1872 Ardfinnan birth entry. f1 (avoid) and f2 turn on rejecting the Ballylooby hint 6267-W22Q.",
     "MZF2-Y55": "The Saratoga Thomas's 1880 census, the New York evidence the rejection rests on. f1 (avoid) and f2 turn on rejecting the Ballylooby hint 6267-W22Q."
   },
   "umbelina-azevedo-death": {

@@ -1459,6 +1459,47 @@ def test_bounded_transcription_is_delivered_in_place(
     )
 
 
+
+_NEIGHBOUR_TAG = "reads-neighbour-page:"
+_PAGE_FINDING_TOOLS = frozenset({"volume_search", "image_search"})
+
+
+def test_neighbour_page_read_by_its_image_id(test, tool_calls, attempted_mcp_calls):
+    """Tag-gated (``reads-neighbour-page:<imageId>``). Issue #4677: a record that
+    runs onto the next page, or began on the one before, is one transcription, so
+    the router reads that page itself with ``image_transcribe`` on the read page's
+    ``imageId`` plus or minus 1, and never looks the page up with ``volume_search``
+    or ``image_search``. The id must match exactly and the call must have staged its
+    page: production refuses a padded id that a ``~`` fixture would still serve.
+    Attempted calls count, so a call the hook denied fails too.
+    Pair it with ``transcribes-in-place``, which fails any hand-off, a
+    ``search-images`` spawn included."""
+    wanted = [t[len(_NEIGHBOUR_TAG):] for t in test.get("tags") or [] if t.startswith(_NEIGHBOUR_TAG)]
+    if not wanted:
+        pytest.skip("not a neighbouring-page test")
+    read_ids = {
+        (c.get("args") or {}).get("imageId")
+        for c in (tool_calls or [])
+        if isinstance(c, dict)
+        and bare_tool_name(c.get("tool", "")) == "image_transcribe"
+        and ((c.get("response") or {}).get("staged") or {}).get("resultsRef")
+    }
+    for image_id in wanted:
+        assert image_id in read_ids, (
+            f"the neighbouring page {image_id} was never read by image_transcribe "
+            "with that imageId and staged; pages read and staged by imageId: "
+            f"{sorted(str(i) for i in read_ids if i)}"
+        )
+    looked_up = [
+        bare_tool_name(c.get("tool", ""))
+        for c in [*(tool_calls or []), *(attempted_mcp_calls or [])]
+        if isinstance(c, dict) and bare_tool_name(c.get("tool", "")) in _PAGE_FINDING_TOOLS
+    ]
+    assert not looked_up, (
+        "the neighbouring page is named by the read page's imageId plus or minus 1; "
+        f"no page search is needed, but these were called: {looked_up}"
+    )
+
 _READING_TAG = "index-vs-reading"
 _INDEX_READING_PREFIX = "index-reading:"
 _MACHINE_READING_PREFIX = "machine-reading:"
@@ -1942,7 +1983,9 @@ def test_plan_turn_runs_locality_guide_then_research_plan(skills_invoked, builti
     )
 
 
-_RELAYS_BOTH_TAG = "relays-both-plan-summaries"
+_RELAYS_EACH_PREFIX = "relays-each:"
+_RELAY_OFFERS_PREFIX = "relay-offers:"
+_TYPOGRAPHIC = str.maketrans({"–": "-", "—": "-", "‘": "'", "’": "'", "“": '"', "”": '"'})
 
 
 def _stub_summary(test: dict, callee: str) -> str:
@@ -1952,22 +1995,36 @@ def _stub_summary(test: dict, callee: str) -> str:
     return ""
 
 
-def test_plan_turn_relays_both_summaries(test, text_response):
-    """Tag-gated (``relays-both-plan-summaries``). The reply carries locality-guide's
-    summary and research-plan's, each verbatim after its final ``---``, and ends on
-    "Continue with `running the searches`?" (#4791)."""
+def test_reply_relays_each_summary(test, text_response):
+    """Tag-gated (``relays-each:<agent>``, one tag per agent). The reply carries each
+    tagged agent's summary verbatim after its final ``---``: a plan turn's
+    locality-guide and research-plan (#4791), or a search batch's agents, whose links
+    and named next step a condensed relay drops (#4660). With a
+    ``relay-offers:<step group>`` tag the reply also ends on that step's "Continue
+    with …?" line."""
     from harness.skill_runner import load_step_boundary
 
-    if _RELAYS_BOTH_TAG not in test.get("tags", []):
-        pytest.skip(f"not a {_RELAYS_BOTH_TAG} test")
-    norm = lambda t: re.sub(r"\s+", " ", (t or "").replace("*", "").replace("`", "")).strip().casefold()
+    callees = _data_tag_values(test, _RELAYS_EACH_PREFIX)
+    if not callees:
+        pytest.skip("not a relays-each test")
+
+    def norm(t):
+        # A link relayed as `<url>` or `[url](url)` is the same link in the chat.
+        t = re.sub(r"\[(https?://[^\]\s]+)\]\(\1\)", r"\1", t or "")
+        t = re.sub(r"<(https?://[^>\s]+)>", r"\1", t)
+        # A dash or quote set in its typographic form ("1850–1860") reads the same.
+        t = t.translate(_TYPOGRAPHIC)
+        return re.sub(r"\s+", " ", t.replace("*", "").replace("`", "")).strip().casefold()
+
     reply = norm(text_response)
-    for callee in ("locality-guide", "research-plan"):
+    for callee in callees:
         summary = _stub_summary(test, callee)
         assert summary, f"the test stubs no {callee} summary after a final ---"
         assert norm(summary) in reply, f"the reply does not relay {callee}'s summary verbatim"
-    offered = load_step_boundary().offered_step(text_response)
-    assert offered == "search", f"the reply must end on \"Continue with `running the searches`?\"; it offers {offered!r}"
+    step = _one_tag_value(test, _RELAY_OFFERS_PREFIX)
+    if step:
+        offered = load_step_boundary().offered_step(text_response)
+        assert offered == step, f"the reply must end on the \"Continue with …?\" line for {step!r}; it offers {offered!r}"
 
 
 _RELAYS_ONLY_PREFIX = "relays-only:"

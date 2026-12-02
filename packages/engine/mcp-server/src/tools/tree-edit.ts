@@ -54,7 +54,7 @@ import type { ConflictSurfaced } from "../types/materialize-facts.js";
 import { getPersonName } from "./person-warnings.js";
 import { isCoupleEventFactType } from "../utils/record-persona.js";
 import { sanitizeTree } from "../validation/tree-sanitize.js";
-import { atomicWriteJson, atomicWriteBoth, readProjectJson, formatIssues, withProjectLock } from "../utils/project-io.js";
+import { atomicWriteJson, atomicWriteBoth, readProjectJson, formatIssues, withProjectLock, faultIfProjectRead } from "../utils/project-io.js";
 import { maxIdNum, nextId } from "../utils/gedcomx-ids.js";
 import { resolveStandardPlace } from "../utils/place-resolver.js";
 import { judgeSupplied, placeAnswer, type PlaceAnswer } from "../utils/place-verdict.js";
@@ -238,7 +238,7 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new TreeEditError(e instanceof Error ? e.message : String(e));
+    throw new TreeEditError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
@@ -1541,7 +1541,7 @@ export async function executeTreeOps(input: TreeEditInput, gate: OpGate, toolNam
     if (Object.keys(assignedIds).length > 0) result.assignedIds = assignedIds;
     return result;
   } catch (e) {
-    if (e instanceof TreeEditError) return { ok: false, errors: [e.message] };
+    if (e instanceof TreeEditError) return faultIfProjectRead(e.cause, { ok: false, errors: [e.message] });
     throw e;
   }
   });
