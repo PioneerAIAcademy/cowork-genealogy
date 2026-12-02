@@ -105,9 +105,13 @@ def test_an_ownerless_hand_back_still_makes_no_tool_call():
         check_hand_back([WARNINGS_CALL], "Hand-back: extraction — not extracted.", _ownerless())
 
 
-# --- The project_context guard (init-project, #3384) ------------------------
+# --- The project_exists guard (init-project, #3384, #4848) ------------------
 
-GUARD_CALL = {"tool": "mcp__genealogy__project_context", "args": {"projectPath": "/w"}, "response": {"ok": True}}
+GUARD_CALL = {
+    "tool": "mcp__genealogy__project_exists",
+    "args": {"projectPath": "/w"},
+    "response": {"ok": True, "projectExists": True},
+}
 
 
 def _guarded() -> dict:
@@ -118,10 +122,10 @@ def _guarded() -> dict:
 
 @pytest.mark.parametrize(
     "tool",
-    ["mcp__genealogy__project_context", "mcp__remote-devices__Genealogy_Research__project_context"],
+    ["mcp__genealogy__project_exists", "mcp__remote-devices__Genealogy_Research__project_exists"],
     ids=["harness-spelling", "bridged-spelling"],
 )
-def test_the_guard_tag_admits_one_leading_project_context(tool):
+def test_the_guard_tag_admits_one_leading_project_exists(tool):
     check_hand_back([{**GUARD_CALL, "tool": tool}], AGENT_RETURN, _guarded())
 
 
@@ -132,8 +136,9 @@ def test_the_guard_tag_admits_one_leading_project_context(tool):
         [GUARD_CALL, WARNINGS_CALL],
         [WARNINGS_CALL, GUARD_CALL],
         [WARNINGS_CALL],
+        [{**GUARD_CALL, "tool": "mcp__genealogy__project_context", "response": {"ok": True}}],
     ],
-    ids=["two-guards", "guard-then-work", "work-then-guard", "other-tool"],
+    ids=["two-guards", "guard-then-work", "work-then-guard", "other-tool", "project-context-is-not-the-guard"],
 )
 def test_the_guard_tag_admits_nothing_else(calls):
     with pytest.raises(AssertionError, match="makes no tool call"):
@@ -214,6 +219,7 @@ def test_tree_edit_hand_back_to_record_extraction():
 
 # --- The read-only allowance (tree-edit, #3836) -------------------------------
 
+CONTEXT_CALL = {"tool": "mcp__genealogy__project_context", "args": {"projectPath": "/w"}, "response": {"ok": True}}
 TREE_CALL = {"tool": "mcp__genealogy__tree_query", "args": {"projectPath": "/w"}, "response": {"ok": True}}
 
 
@@ -224,14 +230,14 @@ def _reads() -> dict:
 
 
 def test_the_reads_tag_admits_any_number_of_read_only_project_calls():
-    check_hand_back([GUARD_CALL, TREE_CALL, GUARD_CALL], AGENT_RETURN, _reads())
+    check_hand_back([CONTEXT_CALL, TREE_CALL, CONTEXT_CALL], AGENT_RETURN, _reads())
 
 
 @pytest.mark.parametrize(
     "calls",
     [
         [WARNINGS_CALL],
-        [GUARD_CALL, WARNINGS_CALL],
+        [CONTEXT_CALL, WARNINGS_CALL],
         [{"tool": "mcp__genealogy__research_append", "args": {}}],
         [{"tool": "mcp__genealogy__tree_edit", "args": {}}],
     ],

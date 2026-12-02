@@ -20,7 +20,7 @@ timelines, proof summaries), and **`tree.gedcomx.json`**, the deliverable
 
 ## MCP tools
 
-The MCP server exposes 60 tools. A caller on the remote connector also gets the two
+The MCP server exposes 61 tools. A caller on the remote connector also gets the two
 under [Connector only](#connector-only).
 
 ### FamilySearch records and places
@@ -103,6 +103,7 @@ way project state changes.
 | `validate_research_schema` | Validate research.json and tree.gedcomx.json against published schemas | None |
 | `tree_query` | Read-only filtered read of tree.gedcomx.json (persons with names, facts, ark; Couple and ParentChild edges with facts; source entries with authors only on request, via `includeSources` or `sourceIds`), capped at 40,000 characters with the cut persons named — what agents call instead of opening the tree file | None |
 | `project_context` | Read-only compact projection of research.json + tree.gedcomx.json (open questions, persons with their one-hop family, sources with record ids) — the context call agents make instead of reading project files | None |
+| `project_exists` | Whether a folder already holds a research project, and nothing about it: init-project's guard, so it has no project status to describe when it must stop | None |
 | `project_list` | Which projects this server keeps. On the desktop extension the task's working folder is the project; on a hosted server it lists the caller's newest 100 projects (objective, subjects, status), saying when there are more, and, when one can be started, the `newProjectPath` for it. The research router's first call when a conversation names no project | None |
 | `get_name_variants` | Look up a given name's alternate forms (nicknames, diminutives, formal forms) from a bundled bidirectional table. Given names only, no caller yet | None |
 

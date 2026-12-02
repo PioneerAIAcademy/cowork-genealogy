@@ -10,6 +10,7 @@
 import { awaitingUploadItemIds } from "./awaiting-hand-offs.js";
 import { routesToFamilySearch } from "./plan-item-plausibility.js";
 import { isToolLoggedRead } from "./tool-logged-read.js";
+import { fallbackDue, isSearched } from "./search-due.js";
 
 /** At most this many search agents run in one step (research/SKILL.md). */
 export const MAX_SEARCH_SPAWNS = 4;
@@ -137,22 +138,12 @@ export function attachedSources(tree: any, subjectId: string): string[] {
     .map((s) => s.title as string);
 }
 
-/** A fallback item runs only after its primary has run and found nothing. A page
- *  read the tool logged itself is not a find (`isToolLoggedRead`). */
-function fallbackDue(item: any, items: any[], log: any[]): boolean {
-  const primaryId = str(item?.fallback_for);
-  if (!primaryId) return true;
-  const primary = items.find((i) => i?.id === primaryId);
-  if (primary && (primary.status === "planned" || primary.status === "in_progress")) return false;
-  const entries = log.filter((e) => e?.plan_item_id === primaryId && !isToolLoggedRead(e));
-  return entries.length > 0 && entries.every((e) => e?.outcome === "negative");
-}
-
 /**
  * The delegations for one question's search step: one per open item of its
  * active plan, lowest sequence first, at most `MAX_SEARCH_SPAWNS`. Left out: an
- * item waiting on the researcher's upload, one whose film's image cap is spent
- * (`exhaustedItemIds`), and a fallback whose primary has not come back empty. A
+ * item waiting on the researcher's upload, an `in_progress` item already searched
+ * (`isSearched`), one whose film's image cap is spent (`exhaustedItemIds`),
+ * and a fallback whose primary has not come back empty. A
  * hints item at the head of the plan goes alone: its verdicts can save a search.
  */
 export function searchDelegations(
@@ -174,7 +165,7 @@ export function searchDelegations(
   const waiting = awaitingUploadItemIds(research?.log);
   const open = items
     .filter((i) => i.status === "planned" || i.status === "in_progress")
-    .filter((i) => !waiting.has(i.id) && !exhaustedItemIds.has(i.id) && fallbackDue(i, items, log))
+    .filter((i) => !waiting.has(i.id) && !isSearched(i, log) && !exhaustedItemIds.has(i.id) && fallbackDue(i, items, log))
     .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0));
   if (open.length === 0) return [];
   const batch = open[0].record_type === "fs_hints" ? [open[0]] : open.filter((i) => i.record_type !== "fs_hints");

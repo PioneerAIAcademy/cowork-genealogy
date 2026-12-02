@@ -82,6 +82,8 @@ LIVE_TOOLS: set[str] = {
     # because allowed_tools' callee-fixture check exempts LIVE_TOOLS members.
     "person_quality",
     "project_context",
+    # init-project's guard: whether the workspace holds a project (#4848).
+    "project_exists",
     "tree_query",
     # Read-only projection over the workspace's own research.json — same shape
     # as project_context, and deterministic, so mocking it would only invite
@@ -159,6 +161,7 @@ LIVE_MODULES: dict[str, str] = {
     "person_warnings": "tools/person-warnings.js",
     "person_quality": "tools/person-quality.js",
     "project_context": "tools/project-context.js",
+    "project_exists": "tools/project-exists.js",
     "tree_query": "tools/tree-query.js",
     "research_query": "tools/research-query.js",
     "sidecar_read": "tools/sidecar-read.js",
