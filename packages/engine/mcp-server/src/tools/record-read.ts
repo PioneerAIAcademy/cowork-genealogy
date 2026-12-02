@@ -24,7 +24,6 @@ import type {
   StagedRecordReadElement,
 } from "../types/record-read.js";
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
-import { markRecordReadInProject } from "../utils/in-project.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { RoutineAnswer } from "../tool-result.js";
 
@@ -74,11 +73,7 @@ export const recordReadSchema = {
     "`collectionTitle` when the citation lacks it) describe the source. A " +
     "large household keeps its first 40 personas whole (the one asked for, its " +
     "relatives and the principal first), then names-only stubs, and counts the " +
-    "rest in `personsOmitted`. With `projectPath` the full record is staged " +
-    "(`staged.resultsRef`) for research_log_append and extraction_append; no " +
-    "read returns it uncompacted. Pass the answer as merge_warnings' " +
-    "`candidateGedcomx` as it is. " +
-    "A record with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of extracting it again. " +
+    "rest in `personsOmitted`. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -95,27 +90,6 @@ export const recordReadSchema = {
           "3:1:/3:2: document-image ARK is refused too (use image_read or " +
           "image_transcribe). Required.",
       },
-      resultsRef: {
-        type: "string",
-        description:
-          "Optional. A `staged.resultsRef` handle from record_search (or a " +
-          "finalized results/<log_id>.json ref) — read this record from that " +
-          "sidecar host-side, WITHOUT a live FamilySearch fetch. For the person " +
-          "you searched, the sidecar carries the same facts, the source citation, " +
-          "and standardized places from the search stage (a live read keeps only " +
-          "the record's own normalized places, never resolver-derived ones). It returns OTHER household members " +
-          "(co-residents) with reduced facts — so omit this (live read) when you " +
-          "need a co-resident's full facts, or for a record that was not part of a " +
-          "staged search. Requires `projectPath`.",
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the active project directory. Required when " +
-          "`resultsRef` is given (the sidecar lives under the project's results/ dir). " +
-          "On a live read it also stages the fetched record host-side and returns " +
-          "`staged.resultsRef` — hand it to research_log_append as stagedResultsRef.",
-      },
     },
     required: ["recordId"],
   },
@@ -124,20 +98,20 @@ export const recordReadSchema = {
 // ─── Entry point ──────────────────────────────────────────────────────────
 
 /**
- * The `record_read` tool call: `recordReadTool`, then `compactRecordReadAnswer`
- * (record-read-tool-spec.md §6). extraction_append and same_person call
- * `recordReadTool` directly and keep the full document; the compaction lives
- * here so it cannot reach them. The return type admits the full shape too: the
- * compactor is idempotent, and the eval fixtures carry the full shape, which the
- * harness compacts as it serves them.
+ * The `record_read` tool call: a live read of `recordId` alone, then
+ * `compactRecordReadAnswer` (record-read-tool-spec.md §6). It reads and writes no
+ * project state (#4961): a stale `projectPath` or `resultsRef` is never passed on.
+ * In-process callers of `recordReadTool` keep the full document; the compaction
+ * lives here so it cannot reach them. The return type admits the full shape too:
+ * the compactor is idempotent, and the eval fixtures carry the full shape, which
+ * the harness compacts as it serves them.
  */
 export async function recordReadMcpTool(
   input: RecordReadInput,
   principal: Principal,
 ): Promise<CompactRecordReadAnswer | RecordReadResult> {
-  // Issue #4815: marked after staging, so no sidecar carries it.
-  const marked = await markRecordReadInProject(input.projectPath, await recordReadTool(input, principal), input.recordId);
-  return compactRecordReadAnswer(marked, input.recordId);
+  const read = await recordReadTool({ recordId: input.recordId }, principal);
+  return compactRecordReadAnswer(read, input.recordId);
 }
 
 

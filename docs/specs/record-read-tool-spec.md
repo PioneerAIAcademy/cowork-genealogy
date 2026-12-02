@@ -11,23 +11,27 @@ simplified GedcomX (`simplified-gedcomx-spec.md`). One read returns every
 persona on the record, so reading a second persona of the same record adds
 nothing.
 
+**No project state.** The tool takes `recordId` alone. It reads and writes no
+project file: every call is a live read, nothing is staged, and no `inProject`
+mark is added. The behaviour it had before lives at the `old-server` tag.
+
 ## 1. Input
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `recordId` | string | yes | A record-persona ARK (`ark:/61903/1:1:QVS9-DHDB`, `record_search`'s `recordId`) or its bare id (`QVS9-DHDB`). A scheme-prefixed id (`legacy-nfs:…`, `capture:…`, `ancestry:…`) is refused (§3). |
-| `resultsRef` | string | no | A `record_search` or `record_read` sidecar ref (`results/.staging/<uuid>.json` or `results/<log_id>.json`). Reads the record from that file, with no FamilySearch call. Requires `projectPath`. |
-| `projectPath` | string | no | The project directory. Required with `resultsRef`. On a live read it stages the record. |
 
-## 2. The two read modes
+## 2. The read
 
-- **Live read** (no `resultsRef`). Fetches the persona from FamilySearch's
-  record API, converts it with `recordReadDocument` (standard places named in
-  English for each fact's date), and adds `imageArk`, `viewerUrl`,
-  `imageGroupNumber`, `externalImageUrl` and `birthRanges` (§4).
-- **Sidecar read** (`resultsRef`). Finds the element whose `recordId` reduces,
-  by bare id, to the caller's, and returns its `gedcomx` as staged, with
-  `imageArk` and `viewerUrl` derived from it again. Stages nothing.
+Fetches the persona from FamilySearch's record API, converts it with
+`recordReadDocument` (standard places named in English for each fact's date),
+and adds `imageArk`, `viewerUrl`, `imageGroupNumber`, `externalImageUrl` and
+`birthRanges` (§4).
+
+`recordReadTool` still takes `resultsRef` and `projectPath` for its in-process
+callers (`extraction_append`, and `same_person`'s project mode): with `resultsRef`
+it reads a staged sidecar, and on a live read with `projectPath` it stages the
+record (§5). `recordReadMcpTool` passes neither, so the tool never does either.
 
 ## 3. Errors
 
@@ -81,44 +85,24 @@ not found in staged results, and a missing staged ref, are routine answers
   Database page that William Giles's pioneer overland record `QK9B-CXV4` points
   at. No image tool reads it, so it goes to the researcher to open.
 
-  Both come only on a live read whose record has no `imageArk`. With a page image,
-  the page itself is readable, and a film number beside it invites a browse of the
-  whole film. Neither is staged, so a sidecar read never carries them.
+  Both come only when the record has no `imageArk`. With a page image, the page
+  itself is readable, and a film number beside it invites a browse of the whole
+  film.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
-  level only, never staged.
-- **`staged`** / **`stagingError`** — §5.
-- **`inProject`**: the id of the project source that already covers this record,
-  so the agent reads its assertions (`research_query`, `sourceId`) rather than
-  extracting it again. Decided by `citingSources` (`src/utils/in-project.ts`),
-  the function `extraction_append` calls for `already_extracted`: an assertion's
-  `record_id` reduces (`arkToBareId`) to the bare id of `recordId`, or to another
-  persona ARK that a logged `record_read` sidecar lists in the same record
-  (`personaGroups`), so a read of the son finds the census source extracted
-  under the father's ARK. A record matched only through another persona and
-  owning an uncited pending entry (an accepted hint, an earlier read) is not
-  marked, since `extraction_append` extracts it. It matches `record_id`, never
-  `citation_detail.where_within`, which holds a film or page locator whenever the
-  source has one. The logged sidecars are read within `PERSONA_GROUPS_BUDGET_MS`
-  (3 s); past it, a record matches only on its own id. Both read modes carry it,
-  given `projectPath`; absent on a miss. `recordReadMcpTool` adds it after
-  staging. Best-effort: a missing or unreadable research.json marks nothing and
-  the read still returns.
+  level only.
+## 5. Staging (in-process callers only)
 
-## 5. Staging
-
-A live read given `projectPath` writes the record to `results/.staging/` as a
+A `recordReadTool` live read given `projectPath` writes the record to `results/.staging/` as a
 one-element `record_read` envelope, `{ query: { recordId }, results: [{
 recordId, gedcomx, indexFields? }] }` (`StagedRecordReadElement`), and returns
 `staged: { resultsRef, returnedCount }`. `research_log_append` finalizes it
 (`stagedResultsRef`) and `extraction_append` reads it. Staging is best-effort:
-on failure the read still returns, with `staged: null` and `stagingError`.
+on failure the read still returns, with `staged: null` and `stagingError`. The
+tool call never stages.
 
 **The staged document is full.** It is written inside the handler, before the
 answer is compacted, and keeps every source, id and place.
-
-`inProject` (§4) is never staged. A sidecar records what FamilySearch returned,
-and the mark would go stale at the next extraction.
 
 ## 6. The answer
 
@@ -186,7 +170,7 @@ precede the stubs in each slot class. The eval harness depends on this
 
 Only the MCP answer is compacted. These keep the full document:
 
-- the staged sidecar (§5);
+- the staged sidecar of an in-process read (§5);
 - `extraction_append`, which calls `recordReadTool` in-process
   (`DEFAULT_DEPS.readRecord`);
 - `same_person`, which calls it in-process for a fetched record.
@@ -248,8 +232,3 @@ the compiled `compactRecordReadAnswer` on every served answer, after
 `recordId` (never the fixture's `~`-prefixed predicate). The fixtures stay in
 the full shape; the staged sidecar and the `extraction_append` records map stay
 full, as production's do.
-
-It adds `inProject` through the compiled
-`markRecordReadInProject` (`_mark_in_project`), with the call's own
-`projectPath` and `recordId`, so a unit run is marked from the scenario's
-research.json as production would mark it.

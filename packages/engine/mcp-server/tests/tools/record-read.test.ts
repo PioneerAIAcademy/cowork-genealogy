@@ -37,6 +37,7 @@ import {
   recordReadDocument,
   extractEntityId,
   extractImageArk,
+  recordReadSchema,
 } from "../../src/tools/record-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { repIdToStandardPlace, repIdToStandardPlaceAt } from "../../src/utils/place-resolver.js";
@@ -45,6 +46,7 @@ import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { recordIndexFields } from "../../src/utils/record-index-fields.js";
 import { readStagedResults, stageSearchResults } from "../../src/utils/results-staging.js";
+import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -1880,54 +1882,48 @@ describe("recordReadTool — film number and external image url of a record with
 
 // Issue #4815: a record the project already cites carries `inProject`, in both
 // read modes, and never in a staged sidecar.
-describe("record_read — inProject marks a record the project already cites", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-read-in-project-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  const writeProject = async (recordId: string) => {
-    const { writeFile } = await import("fs/promises");
-    await writeFile(
-      join(dir, "research.json"),
-      JSON.stringify({ log: [], assertions: [{ assertion_id: "a_001", source_id: "src_009", record_id: recordId }] }),
-      "utf-8",
-    );
-  };
-
-  it("marks a live read by ARK, and the staged sidecar carries no inProject", async () => {
-    await writeProject("https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB?lang=en");
-    mockOk(MINIMAL_RECORD);
-    const out = (await recordReadMcpTool({ recordId: "ark:/61903/1:1:QVS9-DHDB", projectPath: dir }, LOCAL)) as Record<string, any>;
-    expect(out.inProject).toBe("src_009");
-    const staged = await readStagedResults(dir, out.staged.resultsRef);
-    expect(staged).toHaveLength(1);
-    for (const row of staged as object[]) expect(row).not.toHaveProperty("inProject");
-    expect(JSON.stringify(staged)).not.toContain("inProject");
-  });
-
-  it("marks a read from a resultsRef sidecar", async () => {
-    await writeProject("ark:/61903/1:1:QVS9-DHDB");
-    const handle = await stageSearchResults({
-      projectPath: dir,
-      tool: "record_search",
-      response: { results: [{ recordId: "ark:/61903/1:1:QVS9-DHDB", gedcomx: { persons: [{ id: "QVS9-DHDB", names: [] }] } }] },
+describe("record_read holds no project state at the MCP boundary (#4961)", () => {
+  function countingStore(): { store: ProjectStore; calls: string[] } {
+    const calls: string[] = [];
+    const inner = unboundProjectStore("record_read must not touch the project store");
+    const store = new Proxy(inner, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          calls.push(String(prop));
+          return (value as (...a: unknown[]) => unknown).apply(target, args);
+        };
+      },
     });
-    const out = (await recordReadMcpTool(
-      { recordId: "QVS9-DHDB", resultsRef: handle!.resultsRef, projectPath: dir },
-      LOCAL,
-    )) as Record<string, any>;
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(out.inProject).toBe("src_009");
+    return { store, calls };
+  }
+
+  it("reads live with stale projectPath and resultsRef, and never calls the store", async () => {
+    mockOk(MINIMAL_RECORD);
+    const { store, calls } = countingStore();
+
+    const out = (await runWithProjectStore(store, () =>
+      recordReadMcpTool(
+        { recordId: "ark:/61903/1:1:QVS9-DHDB", ...({ projectPath: "/tmp/old", resultsRef: "results/.staging/x.json" } as object) },
+        LOCAL,
+      ),
+    )) as Record<string, unknown>;
+
+    expect(calls).toEqual([]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(out).not.toHaveProperty("staged");
+    expect(out).not.toHaveProperty("inProject");
+    expect(out.persons).toBeDefined();
   });
 
-  it("gives an uncited record no key", async () => {
-    await writeProject("ark:/61903/1:1:ZZZZ-999");
-    mockOk(MINIMAL_RECORD);
-    const out = await recordReadMcpTool({ recordId: "QVS9-DHDB", projectPath: dir }, LOCAL);
-    expect(out).not.toHaveProperty("inProject");
+  it("declares no project inputs of its own", () => {
+    const props = recordReadSchema.inputSchema.properties as Record<string, { description?: string }>;
+    expect(Object.keys(props).filter((k) => k !== "projectPath")).toEqual(["recordId"]);
+    // Until #4960, tool-schemas.ts injects a generic projectPath into every tool;
+    // the tool itself must not declare one.
+    if (props.projectPath) {
+      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
+    }
   });
 });
