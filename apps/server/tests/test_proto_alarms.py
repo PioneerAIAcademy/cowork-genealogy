@@ -186,7 +186,12 @@ def test_the_worker_reauth_pattern_is_the_drivers():
 # prints the sign-in instruction itself, research_log_append echoes text it was given.
 # project_context and auth_status ask FamilySearch whether the session has ended only for
 # a connector caller (utils/session-check.ts), never for the worker this hook runs in.
-FS_TOOLS_EXEMPT = {"login", "research_log_append", "project_context", "auth_status"}
+# The tree and warning writers import person-warnings.ts for its checks alone; only
+# person_warnings itself reads FamilySearch (#4961).
+FS_TOOLS_EXEMPT = {
+    "login", "research_log_append", "project_context", "auth_status",
+    "materialize_facts", "merge_tree_persons", "merge_warnings", "timeline_build", "tree_correct", "tree_edit",
+}
 _IMPORT = re.compile(r"""(?:from|import)\s*\(?\s*['"](\.{1,2}/[^'"]+)['"]""")
 _NAME = re.compile(r"""^\s*name:\s*['"]([a-z_]+)['"]""", re.M)
 

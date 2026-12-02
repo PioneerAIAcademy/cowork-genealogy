@@ -631,12 +631,6 @@ export const CALL_PLAN: readonly SmokeStep[] = [
     expect: okTrue,
   },
   {
-    tool: "person_warnings",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, personId: "P1" }),
-    expect: noError,
-  },
-  {
     // P1 carries no indexed attachment, so this reaches an empty screen: the
     // transport and the reads, not the checks (Vitest covers those).
     tool: "source_screen",
@@ -797,6 +791,8 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   tokenStep("person_read", { personId: FS_PID }),
   tokenStep("person_ancestors", { personId: FS_PID }),
   tokenStep("tree_gaps", { personId: FS_PID }),
+  // Reads the person from FamilySearch through person_read's read (#4961).
+  tokenStep("person_warnings", { personId: FS_PID }),
   tokenStep("record_read", { recordId: "QVS9-DHDB" }),
   tokenStep("fulltext_search", { keywords: "smoke" }),
   tokenStep("collections_search", { standardPlace: "England" }),
