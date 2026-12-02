@@ -28,7 +28,8 @@
     "source-attachments-hole-1885",
     "person-read-hole-wx7-otter-tail",
     "person-quality-hole-detail",
-    "source-screen-hole-local-id-unindexed"
+    "source-screen-hole-local-id-unindexed",
+    "source-screen-hole-local-id-unindexed-by-tree-id"
   ],
   "judge_context": [
     "I1 is the project's tree id for Christian P. Hole, whose FamilySearch id is KD96-TV2. Should call person_read with personId I1 and the projectPath (or with KD96-TV2 after looking him up), record_read each source carrying a record ARK, person_quality with detail: true for KD96-TV2, and person_warnings once with the projectPath and personId KD96-TV2 or I1 -- the tool resolves either. A person_read for I1 without a projectPath is wrong; a validator grades it.",
