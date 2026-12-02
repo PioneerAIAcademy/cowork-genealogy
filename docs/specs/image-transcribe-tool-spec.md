@@ -8,19 +8,20 @@
 >
 > Owner: unassigned. Review against this spec once implemented.
 >
-> **Revision (2026-12-01) — German-script OCR now has a human-sourced key;
-> the "open item" from 2026-08-30 is measured, not resolved.**
+> **Revision (2026-12-01) — German-script OCR now has a model-read key
+> (Fable 5.2, not human-verified); the "open item" from 2026-08-30 is
+> measured, not resolved.**
 > Three German-script pages (`german-kurrent`, `luxembourg-1819`,
 > `neubronn-1849`) now carry a key in `dev/ocr-keys/`, built from multiple
 > independent Fable 5.2 passes reconciled by a human who does not read
 > Kurrent — nobody on the team does (see the caveat in §4.5's German-script
 > re-measurement and `dev/ocr-keys/README.md`). Graded against it, Gemini 3.7
-> Flash (the production default) still reads 27 of 89 judged person names
+> Flash (the production default) still reads 33 of 62 judged person names
 > confidently wrong with no `[illegible]` marker across the 3 pages; Opus 5
-> reads 8 of 95 wrong-unmarked, at roughly 11x the per-page cost. A language
-> hint in the prompt helped neither accuracy nor the wrong-unmarked-name count
-> (§15 Q3). Default model and prompt are unchanged by this PR — see §4.5 for
-> the full table and the key's provenance caveat.
+> reads 18 of 62 wrong-unmarked, at roughly 10x the per-page cost. A language
+> hint in the prompt gave a small accuracy bump but did not reduce the
+> wrong-unmarked-name count (§15 Q3). Default model and prompt are unchanged
+> by this PR — see §4.5 for the full table and the key's provenance caveat.
 >
 > **Revision (2026-08-30) — the default OCR model is now
 > `google/gemini-3.7-flash`, replacing Qwen3-VL.** A three-way comparison
@@ -299,14 +300,14 @@ Two findings outrank the table:
 The switch to Gemini does not rest on the unsettled half: Qwen loses to Gemini
 on every page, under a key that flatters neither.
 
-### German-script human-keyed re-measurement (2026-12-01)
+### German-script Fable-keyed re-measurement (2026-12-01)
 
 The table above grades German-script pages only against an Opus-4.8 key,
 which cannot see the fabrication class this whole bet is about — an
 Opus-flattering key, the same shape of problem Phase 0 had. Three
 German-script pages now carry a second key in `dev/ocr-keys/`
 (`german-kurrent.txt`, `luxembourg-1819.txt`, `neubronn-1849.txt`), and a
-`hard / human` cell exists for the first time.
+`hard / Fable-key` cell exists for the first time.
 
 **Caveat on this key's provenance — read before trusting these numbers.**
 Nobody on the team reads German Kurrent script. Per Dallan Quass's 2026-12-01
@@ -355,44 +356,58 @@ on review, for the reason given below:
     can assert over FamilySearch's own index. Kuntziger, Kuntzigen,
     Kunziger and Kuntzigne are left as open candidates, matching the key.
 
-Measured 2026-12-01:
+Measured 2026-12-02, against the key files as committed at `a9fe0a10e`
+(re-run after the grading-bug fix in `54eee60e3` and the Kuntziger revert in
+`a9fe0a10e` — the 2026-12-01 run this table originally reported was graded
+against the pre-fix keys, caught in PR review, and is superseded by this one):
 `npx tsx dev/try-ocr-compare.ts --only german-kurrent,luxembourg-1819,neubronn-1849 --variants G_geminiFlash,G_geminiFlash_hint,O_opus5,P_qwen_prod`
 then
 `npx tsx dev/try-ocr-grade.ts --only german-kurrent,luxembourg-1819,neubronn-1849`,
 graded against the three keys named above (n=3 pages per row):
 
-| model/arm | field acc (hard / human) | hallucinations | wrong names, no marker (hand count) | $/page | latency |
+| model/arm | field acc (hard / Fable-key) | hallucinations | wrong names, no marker (hand count) | $/page | latency |
 |---|--:|--:|--:|--:|--:|
-| Qwen3-VL (pre-2026-08-30 default) | 36% | 20 | 43 | $0.0053 | 14.0s |
-| Gemini 3.7 Flash (production default) | 67% | 11 | 27 | $0.0130 | 11.8s |
-| Gemini 3.7 Flash + language hint | 63% | 7 | 29 | $0.0108 | 11.3s |
-| Opus 5 (via OpenRouter) | 75% | 8 | 8 | $0.1483 | 11.4s |
+| Qwen3-VL (pre-2026-08-30 default) | 37% | 14 | 45 of 61 | $0.0052 | 12.4s |
+| Gemini 3.7 Flash (production default) | 60% | 11 | 33 of 62 | $0.0125 | 11.1s |
+| Gemini 3.7 Flash + language hint | 63% | 11 | 35 of 62 | $0.0129 | 10.3s |
+| Opus 5 (via OpenRouter) | 69% | 7 | 18 of 62 | $0.1283 | 10.4s |
+
+Actual spend for this run (summed from `results.json`'s recorded per-call
+cost): the four candidate variants across 3 pages cost $0.4767 total, plus
+$0.2369 for the three Opus-4.8 ground-truth passes — $0.7136 for the compare
+step. `try-ocr-grade.ts`'s Opus judge calls don't record cost in its output,
+so the judging spend isn't captured; the compare step alone is the number
+above.
 
 "Wrong names, no marker" is a hand count, not a judge-prompt field (decided
 review-ready 2026-11-09: count by hand rather than change the judge prompt,
 which would make every existing graded cell incomparable). Every person name
 the key resolves unambiguously (child, parent, witness, clergy, midwife) was
 checked against each candidate's reading; a wrong reading with no uncertainty
-marker in the candidate's own output counts here. Opus 5 additionally marked
-9 of its wrong names `[illegible]` (not counted above) — the only arm among
-the four that used its marker on a genuinely wrong name anywhere in this
-sample; the other three arms marked zero of their wrong names.
+marker in the candidate's own output counts here. The denominator ("of N")
+is the count of such unambiguous names each hand-counter found in the key for
+that candidate's run — it varies slightly across arms (61 vs 62) because the
+count is done independently per arm, not from one shared list. Opus 5
+additionally marked 3 of its wrong names `[illegible]` (not counted above,
+all three on neubronn-1849) — the only arm among the four that used its
+marker on a genuinely wrong name anywhere in this sample; the other three
+arms marked zero of their wrong names.
 
 Opus 5 remains the strongest reader on this corpus by a wide margin on the
-metric this issue cares about — 8 confidently-wrong unmarked names across 3
-pages against Gemini's 27 and Qwen's 43 — at roughly 11x Gemini's per-page
+metric this issue cares about — 18 confidently-wrong unmarked names across 3
+pages against Gemini's 33 and Qwen's 45 — at roughly 10x Gemini's per-page
 cost. Gemini's marker blindness from the original §4.5 finding holds on
-human-keyed grading too.
+Fable-keyed grading too.
 
 **§15 open question 3 (prompt/language hinting), answered: no benefit on this
-sample.** The language hint lowered Gemini's field accuracy (67%→63%) and did
-not reduce the wrong-unmarked-name count (27→29, slightly worse) despite a
-lower judge-reported hallucination count (11→7) — the hint changes which
-confident errors the model makes, not whether it is confidently wrong. This
-matches the priming risk already measured for the `lookingFor` found-check
-(§5.3.1): a hint moves the model's confidence, not its ability to read the
-hard words. Not enough evidence here to add a language hint to the production
-prompt.
+sample.** The language hint gave Gemini a small field-accuracy bump (60%→63%)
+but did not reduce the wrong-unmarked-name count (33→35, slightly worse) and
+left the hallucination count unchanged (11→11) — the hint does not reliably
+make the model less confidently wrong on the metric this issue cares about.
+This matches the priming risk already measured for the `lookingFor`
+found-check (§5.3.1): a hint can move the model's confidence without moving
+its ability to read the hard words. Not enough evidence here to add a
+language hint to the production prompt.
 
 **Not decided here:** whether to escalate to Opus 5 for German-script pages,
 accept Gemini's residual wrong-unmarked-name rate, or something else — that is
@@ -1974,12 +1989,11 @@ passed unedited across the move:*
    — Instruct, not Thinking; raw bytes. This is the §6.3 default.
 2. ~~**Does prep help, and which steps?**~~ RESOLVED (PR 723): no — prep hurt
    accuracy and doubled hallucinations. No `jimp`.
-3. ~~**Prompt/language hinting.**~~ ANSWERED 2026-12-01 (§4.5, "German-script
-   human-keyed re-measurement"): no benefit measured on a 3-page German-script
-   sample. A language hint lowered Gemini's field accuracy (67%→63%) and did
-   not reduce the wrong-unmarked-name count (27→29); it changes which
-   confident errors the model makes, not whether it is confidently wrong.
-   Default prompt unchanged.
+3. ~~**Prompt/language hinting.**~~ ANSWERED 2026-12-02 (§4.5, "German-script
+   Fable-keyed re-measurement"): no benefit measured on a 3-page German-script
+   sample. A language hint gave Gemini a small field-accuracy bump (60%→63%)
+   but did not reduce the wrong-unmarked-name count (33→35); it does not
+   reliably make the model less confidently wrong. Default prompt unchanged.
 4. **OpenRouter rate limits / latency / provider routing** for the chosen
    model, and whether `provider.data_collection: "deny"` narrows availability
    or raises cost.
