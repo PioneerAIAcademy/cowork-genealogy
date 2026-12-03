@@ -254,7 +254,8 @@ append_by_day() { # dir
 
 save_service_logs() { # service
   local dir=$DATA/logs/$1 id since last
-  id=$(compose ps -a -q "$1") || return 1
+  # Bounded, unlike the compose wrapper: a hung daemon must not hold the tick before its check.
+  id=$(bounded 60 docker compose -p "$STACK" --env-file "$ENV_FILE" -f "$HERE/compose.yml" ps -a -q "$1") || return 1
   id=${id%%$'\n'*}
   [ -n "$id" ] || return 0
   mkdir -p "$dir" || return 1
@@ -294,7 +295,8 @@ cmd_up() {
   check_docker_root
   [ "$FAILED" = 0 ] || die "refusing to build under the floor. make malachi-prune frees space; MIN_DOCKER_FREE_GB= overrides."
   prepare_data_dir
-  compose build web tools
+  # migrate builds from an entry of its own, and a build of named services skips what they need.
+  compose build migrate web tools
   # After the build, which takes minutes, and just before the old containers and their logs go.
   save_logs
   compose up -d web tools
@@ -843,9 +845,13 @@ send_alert() { # failing|passing body
   return 1
 }
 
+# alerted=yes is on disk before curl starts, so a tick killed during the send cannot mail it
+# twice. unsent stays yes until the send is known to have worked.
 failing_alert() { # body; sets alerted and unsent
-  if send_alert failing "$1"; then unsent=no; else unsent=yes; fi
   alerted=yes
+  unsent=yes
+  (umask 077 && write_state "$fails" yes yes yes)
+  if send_alert failing "$1"; then unsent=no; fi
 }
 
 # One tick. It counts itself failing before it runs anything, so a tick killed part-way (the
@@ -866,7 +872,7 @@ cmd_watch() {
   unsent=$(state_get unsent no)
   pending=$(state_get pending no)
   if [ "$pending" = yes ] && [ "$fails" -ge 2 ] && [ "$alerted" != yes ]; then
-    failing_alert "$(alert_body "The check did not finish: the last $fails ticks were stopped before they ended.")"
+    failing_alert "$(alert_body "The last check was stopped before it finished, after $((fails - 1)) failing before it.")"
   fi
   fails=$((fails + 1))
   (umask 077 && write_state "$fails" "$alerted" yes "$unsent")
@@ -879,7 +885,7 @@ cmd_watch() {
     if [ "$alerted" = yes ]; then
       local note="Passing again after $((fails - 1)) failing checks in a row."
       [ "$unsent" != yes ] ||
-        note="$note The failing notice was not sent; it is in $MONITOR/outbox."
+        note="$note The failing notice may not have been mailed; look in $MONITOR/outbox."
       send_alert passing "$(alert_body "$note")" || true
     fi
     (umask 077 && write_state 0 no no no)
@@ -897,13 +903,13 @@ $lines"
   printf 'malachi: watch: check failing (%s in a row)\n' "$fails"
 }
 
-# systemd's own syntax: % and $ are expanded, quotes and backslashes are escapes.
-unit_quote() {
+# systemd's own syntax: % is expanded everywhere and $ only in ExecStart=, so env skips the $.
+unit_quote() { # value [env]
   local s=$1
   s=${s//\\/\\\\}
   s=${s//\"/\\\"}
   s=${s//%/%%}
-  s=${s//\$/\$\$}
+  [ "${2:-}" = env ] || s=${s//\$/\$\$}
   printf '"%s"' "$s"
 }
 
@@ -932,7 +938,7 @@ Description=genealogy-beta: one malachi-check tick; mails on the second failure 
 
 [Service]
 Type=oneshot
-Environment=$(unit_quote "PATH=$PATH")
+Environment=$(unit_quote "PATH=$PATH" env)
 ExecStart=$(unit_quote "$make_bin") -C $(unit_quote "$ROOT") --no-print-directory malachi-watch PUBLIC=1 $(unit_quote "MALACHI_ENV=$ENV_FILE") $(unit_quote "MALACHI_PROJECT=$STACK")
 TimeoutStartSec=15min
 EOF

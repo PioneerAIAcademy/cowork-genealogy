@@ -857,7 +857,7 @@ def test_up_builds_over_the_docker_root_floor(first_run, tmp_path):
                            "MIN_DOCKER_FREE_GB": "0", "EDGE": "off"})
     assert result.returncode == 0, result.stderr
     calls = [row.split("|")[2] for row in result.stdout.splitlines() if row.count("|") >= 2]
-    build = next(i for i, c in enumerate(calls) if c.endswith(" build web tools"))
+    build = next(i for i, c in enumerate(calls) if c.endswith(" build migrate web tools"))
     up = next(i for i, c in enumerate(calls) if c.endswith(" up -d web tools"))
     assert build < up and not any("--build" in c for c in calls)
 
@@ -1704,6 +1704,7 @@ FAKE_MAIL_CURL = """#!/bin/sh
 d=$FAKE_DIR
 status=${FAKE_CURL_STATUS:-0}
 printf '%s\\n' "$*" >>"$d/curl-argv"
+[ -z "${FAKE_CURL_SLEEP-}" ] || sleep "$FAKE_CURL_SLEEP"
 cat >>"$d/curl-stdin"
 prev=
 for arg in "$@"; do
@@ -1763,15 +1764,20 @@ class Watch:
         assert result.returncode == 0, result.stdout + result.stderr
         return result
 
-    def killed_tick(self) -> None:
-        """A tick stopped part-way through its check, as the unit's timeout or a reboot would."""
-        calls = self.fake / "calls"
-        calls.unlink(missing_ok=True)
-        proc = subprocess.Popen([BASH, str(SCRIPT), "watch"], env={**self.base, "FAKE_SLEEP": "60"},
+    def killed_tick(self, during: str = "check") -> None:
+        """A tick stopped part-way, as the unit's timeout or a reboot would: during its check, or
+        during the send of its failing notice."""
+        if during == "check":
+            marker, word, extra = self.fake / "calls", "inspect", {"FAKE_SLEEP": "60"}
+            marker.unlink(missing_ok=True)
+        else:
+            marker, word, extra = self.fake / "curl-argv", "--upload-file", {"FAKE_CURL_SLEEP": "60"}
+            (self.fake / "state-tools").write_text("exited/\n", encoding="utf-8")
+        proc = subprocess.Popen([BASH, str(SCRIPT), "watch"], env={**self.base, **extra},
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         try:
             deadline = time.monotonic() + 30
-            while not (calls.exists() and "inspect" in calls.read_text(encoding="utf-8")):
+            while not (marker.exists() and word in marker.read_text(encoding="utf-8")):
                 assert time.monotonic() < deadline, "the tick never reached its check"
                 time.sleep(0.05)
         finally:
@@ -1838,12 +1844,25 @@ def test_two_killed_ticks_send_one_message_from_the_next_and_no_more(watch):
     assert watch.outbox() == []
     watch.tick(passing=False)
     [message] = watch.outbox("failing")
-    assert "did not finish" in message.read_text(encoding="utf-8")
+    assert "stopped before it finished" in message.read_text(encoding="utf-8")
     watch.tick(passing=False)
     watch.tick(passing=False)
     assert len(watch.outbox()) == 1
     watch.tick(passing=True)
     assert len(watch.outbox("passing")) == 1
+
+
+@needs_bash
+def test_a_tick_killed_during_the_send_does_not_mail_twice(watch):
+    _mail_settings(watch)
+    watch.tick(passing=False)
+    watch.killed_tick(during="send")
+    watch.tick(passing=False)
+    watch.tick(passing=False)
+    assert (watch.fake / "curl-argv").read_text(encoding="utf-8").count("--upload-file") == 1
+    watch.tick(passing=True)
+    [mail] = watch.mail()
+    assert "may not have been mailed" in mail.read_text(encoding="utf-8")
 
 
 @needs_bash
@@ -1901,6 +1920,20 @@ def test_any_blank_mail_setting_writes_the_outbox_and_runs_no_curl(watch, blank)
 
 
 @needs_bash
+def test_an_address_other_than_check_emails_and_a_bearer_token_are_redacted(watch):
+    _set_key(watch.env_file, "CHECK_EMAIL", "rehearsal@example.test")
+    (watch.fake / "signed-in").write_text("  FAIL  x: other.person@sub.example.org sent Bearer abc.def-123\n",
+                                          encoding="utf-8")
+    (watch.fake / "signed-in-status").write_text("1\n", encoding="utf-8")
+    watch.tick()
+    watch.tick()
+    [message] = watch.outbox("failing")
+    text = message.read_text(encoding="utf-8")
+    assert "x: <email> sent Bearer <token>" in text
+    assert "other.person" not in text and "abc.def" not in text
+
+
+@needs_bash
 def test_a_failed_send_goes_to_the_outbox_and_the_recovery_mail_says_so(watch):
     _mail_settings(watch)
     watch.tick(passing=False)
@@ -1912,7 +1945,7 @@ def test_a_failed_send_goes_to_the_outbox_and_the_recovery_mail_says_so(watch):
     watch.tick(passing=True)
     [mail] = watch.mail()
     text = mail.read_text(encoding="utf-8")
-    assert "check passing again" in text and "The failing notice was not sent" in text
+    assert "check passing again" in text and "may not have been mailed" in text
 
 
 @needs_bash
@@ -1978,7 +2011,7 @@ def _order(calls: list[str], *ends: str) -> list[int]:
 def test_up_saves_the_old_logs_after_the_build_and_before_the_recreate(watch):
     result = watch.run("up")
     assert result.returncode == 0, result.stderr
-    build, logs, up = _order(watch.calls(), " build web tools", "logs --timestamps id-web", " up -d web tools")
+    build, logs, up = _order(watch.calls(), " build migrate web tools", "logs --timestamps id-web", " up -d web tools")
     assert build < logs < up
 
 
@@ -2083,7 +2116,7 @@ def _shell_code(text: str) -> str:
     return "".join(out)
 
 
-SUDO_COMMAND = re.compile(r"(^|[;&|(])\s*sudo\b", re.M)
+SUDO_COMMAND = re.compile(r"\bsudo\b")
 
 
 def sudo_violations(text: str) -> list[str]:
@@ -2101,6 +2134,9 @@ def test_malachi_sh_runs_no_sudo():
     "true && sudo loginctl enable-linger lead\n",
     "x=1; sudo true\n",
     "true | sudo tee /etc/x\n",
+    "if sudo true; then :; fi\n",
+    "x=`sudo true`\n",
+    "command sudo true\n",
 ])
 def test_the_sudo_rule_fails_a_planted_command(planted):
     assert sudo_violations(SCRIPT.read_text(encoding="utf-8") + planted), planted
