@@ -1,7 +1,7 @@
 ---
 name: grade-e2e-run
 model: claude-sonnet-4-6
-description: Grades an e2e benchmark run into a calibration annotation (run-<ts>.ann.json). Reads ONLY the fixture and the run's final tree/research — never the judge's own grades — so the genealogist labels each expected finding (true/partial/false) blind, then writes the .ann.json. Use when the user says "grade this e2e run", "annotate this run for calibration", "create the .ann.json for run X", or "label the findings for the latest <fixture> run". Do NOT use to explain why a run passed or failed (use interpret-e2e-result, which reads the judge output — this skill must not), to author or modify a fixture (use author-e2e-fixture), or to run the full judge-calibration sweep (that is the maintainer's calibrate_judge step).
+description: Grades an e2e benchmark run into a calibration annotation (run-<ts>.ann.json). Reads ONLY the fixture and the run's final tree/research (a lite run's final reply) — never the judge's own grades — so the genealogist labels each expected finding (true/partial/false) blind, then writes the .ann.json. Use when the user says "grade this e2e run", "annotate this run for calibration", "create the .ann.json for run X", or "label the findings for the latest <fixture> run". Do NOT use to explain why a run passed or failed (use interpret-e2e-result, which reads the judge output — this skill must not), to author or modify a fixture (use author-e2e-fixture), or to run the full judge-calibration sweep (that is the maintainer's calibrate_judge step).
 ---
 
 # Grade E2E Run
@@ -52,6 +52,28 @@ in calibration the same way.
   `make proto-compare` output, `docs/search-agent-prototype-report.md`,
   `docs/plan/familysearch-handoff.md`, `docs/plan/search-agent-prototype.md`, or
   issue #2904. If you have, someone else grades.
+
+## Lite runs
+
+A lite run lives under `eval/runlogs/e2e-lite/<slug>/` and has no tree. Grade it with
+the steps below, changed as follows:
+
+- **Pass `--lite` to `blind_bundle` (with the slug and stem) and to `stamp_bundle_digest`**;
+  `stamp_findings_hash` takes the lite annotation's path as it is:
+  `uv run python -m e2e.blind_bundle --lite <slug> <stem>`, then
+  `uv run python -m e2e.stamp_findings_hash eval/runlogs/e2e-lite/<slug>/<stem>.ann.json` and
+  `uv run python -m e2e.stamp_bundle_digest --lite eval/runlogs/e2e-lite/<slug>/<stem>.ann.json`.
+  The annotation is `eval/runlogs/e2e-lite/<slug>/<stem>.ann.json`.
+- **The evidence is `<stem>.final-reply.md`**, which the bundle prints beside the
+  fixture's two files. There is no tree; never open `<stem>.json`.
+- **In step 3, quote what the reply says** for each finding and the record it cites.
+  A finding is `true` only when the reply asserts it and names the record that shows it:
+  its collection (or a record type, place and year specific enough to tell which
+  collection) and the person or event in it, or gives an ARK that is one of the finding's
+  `supporting_sources`. Any other bare ARK is not a citation. A finding the research
+  question names is not supported by the question. An `avoid` finding is `true` when the
+  reply does not assert it.
+- **Skip step 4**: omit `proof_quality_score`.
 
 ## Steps
 
