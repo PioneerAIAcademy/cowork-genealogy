@@ -102,8 +102,9 @@ Writes `fixture.json` and `starting-research.json`. On the **PID-less path** omi
 `--pid` and pass `--subject-id I1` instead. `source_pid` then stays the
 placeholder `PID-TODO` — provenance only, since §6.1 blocks every
 person-keyed tool, so neither the run nor the judge reads it — while
-`subject_person_ids` points at a person id the tree schema accepts,
-which `PID-TODO` is not.
+`subject_person_ids` names the subject's tree id, `I1`. `author validate`
+and `make e2e-validate` refuse a subject id containing `TODO` (in any case)
+or naming no person in the tree.
 
 ## Step 3 — Write `expected-findings.json`
 

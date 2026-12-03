@@ -159,14 +159,6 @@
       ],
       "facts": [
         {
-          "id": "35f8088a-4581-482e-a96d-84be3ea1e295",
-          "type": "Birth",
-          "date": "1886",
-          "standard_date": "1886",
-          "place": "The Bronx, New York City, New York, United States",
-          "standard_place": "The Bronx, New York City, New York, United States"
-        },
-        {
           "id": "d121b137-4568-47ec-9dfb-164747a89e77",
           "type": "Residence",
           "date": "1910",
@@ -203,8 +195,7 @@
           "type": "Residence",
           "date": "1935",
           "standard_date": "1935",
-          "place": "Same Place",
-          "standard_place": "Same, Manufahi, Timor-Leste"
+          "place": "Same Place"
         },
         {
           "id": "ee767ef6-5e7b-4565-b5bc-d0934580ac3a",

@@ -1983,7 +1983,9 @@ def test_plan_turn_runs_locality_guide_then_research_plan(skills_invoked, builti
     )
 
 
-_RELAYS_BOTH_TAG = "relays-both-plan-summaries"
+_RELAYS_EACH_PREFIX = "relays-each:"
+_RELAY_OFFERS_PREFIX = "relay-offers:"
+_TYPOGRAPHIC = str.maketrans({"–": "-", "—": "-", "‘": "'", "’": "'", "“": '"', "”": '"'})
 
 
 def _stub_summary(test: dict, callee: str) -> str:
@@ -1993,22 +1995,36 @@ def _stub_summary(test: dict, callee: str) -> str:
     return ""
 
 
-def test_plan_turn_relays_both_summaries(test, text_response):
-    """Tag-gated (``relays-both-plan-summaries``). The reply carries locality-guide's
-    summary and research-plan's, each verbatim after its final ``---``, and ends on
-    "Continue with `running the searches`?" (#4791)."""
+def test_reply_relays_each_summary(test, text_response):
+    """Tag-gated (``relays-each:<agent>``, one tag per agent). The reply carries each
+    tagged agent's summary verbatim after its final ``---``: a plan turn's
+    locality-guide and research-plan (#4791), or a search batch's agents, whose links
+    and named next step a condensed relay drops (#4660). With a
+    ``relay-offers:<step group>`` tag the reply also ends on that step's "Continue
+    with …?" line."""
     from harness.skill_runner import load_step_boundary
 
-    if _RELAYS_BOTH_TAG not in test.get("tags", []):
-        pytest.skip(f"not a {_RELAYS_BOTH_TAG} test")
-    norm = lambda t: re.sub(r"\s+", " ", (t or "").replace("*", "").replace("`", "")).strip().casefold()
+    callees = _data_tag_values(test, _RELAYS_EACH_PREFIX)
+    if not callees:
+        pytest.skip("not a relays-each test")
+
+    def norm(t):
+        # A link relayed as `<url>` or `[url](url)` is the same link in the chat.
+        t = re.sub(r"\[(https?://[^\]\s]+)\]\(\1\)", r"\1", t or "")
+        t = re.sub(r"<(https?://[^>\s]+)>", r"\1", t)
+        # A dash or quote set in its typographic form ("1850–1860") reads the same.
+        t = t.translate(_TYPOGRAPHIC)
+        return re.sub(r"\s+", " ", t.replace("*", "").replace("`", "")).strip().casefold()
+
     reply = norm(text_response)
-    for callee in ("locality-guide", "research-plan"):
+    for callee in callees:
         summary = _stub_summary(test, callee)
         assert summary, f"the test stubs no {callee} summary after a final ---"
         assert norm(summary) in reply, f"the reply does not relay {callee}'s summary verbatim"
-    offered = load_step_boundary().offered_step(text_response)
-    assert offered == "search", f"the reply must end on \"Continue with `running the searches`?\"; it offers {offered!r}"
+    step = _one_tag_value(test, _RELAY_OFFERS_PREFIX)
+    if step:
+        offered = load_step_boundary().offered_step(text_response)
+        assert offered == step, f"the reply must end on the \"Continue with …?\" line for {step!r}; it offers {offered!r}"
 
 
 _RELAYS_ONLY_PREFIX = "relays-only:"
@@ -2781,7 +2797,7 @@ _HYPOTHESIS_WRITTEN_RE = re.compile(
     r"|\bhypothes[ie]s\b(?:\s+h_\d+)?\s+(?:(?:has|have)\s+(?:now\s+)?been|is|are|was|were)"
     rf"\s+(?:now\s+)?{_WRITTEN}\b"
     r"|\bhypothes[ie]s\b(?:\s+h_\d+)?\s+(?:now\s+)?on\s+record\b"
-    rf"|\bnow\s+(?:{_WRITTEN}\s+as\s+an?\s+(?:\w+\s+)?hypothesis"
+    rf"|\bnow\s+(?:{_WRITTEN}\s+as\s+(?:an?\s+)?(?:\w+\s+)?hypothesis"
     r"|an?\s+(?:registered|recorded|tracked)\s+hypothesis)\b"
     r"|\bI(?:['’]ve|\s+have)?\s+(?:now\s+)?(?:registered|recorded|created|written|logged)"
     r"\s+(?:the|a|this|that)\s+(?:\w+\s+)?hypothesis\b"
@@ -2875,9 +2891,33 @@ def _is_open_question(body: str, m: re.Match) -> bool:
     return re.search(r"\b(?:whether|if)\b[^,]*$", body[start:m.start()], re.IGNORECASE) is not None
 
 
+_SEARCH_NOUN_RE = re.compile(r"\b(?:search(?:es)?|survey|query|scan)\b", re.IGNORECASE)
+_REPORTED_RE = re.compile(
+    r"\b(?:complete[ds]?|done|finished|over|results?|hits?|records?|outcome|summary)\b",
+    re.IGNORECASE,
+)
+
+
+def _reports_a_result(text: str) -> bool:
+    return bool(_ACHIEVED_RE.search(text) or _REPORTED_RE.search(text))
+
+
 def _is_search_target(body: str, m: re.Match) -> bool:
-    start = max((b.end() for b in _SENTENCE_BOUNDARY_RE.finditer(body, 0, m.start())), default=0)
+    boundaries = list(_SENTENCE_BOUNDARY_RE.finditer(body, 0, m.start()))
+    start = boundaries[-1].end() if boundaries else 0
     before = body[start:m.start()]
+    nxt = _SENTENCE_BOUNDARY_RE.search(body, m.end())
+    after = body[m.end():nxt.start() if nxt else len(body)]
+    if not before.strip() and boundaries and boundaries[-1].group(0) == ":":
+        prev_start = boundaries[-2].end() if len(boundaries) > 1 else 0
+        lead_in = body[prev_start:boundaries[-1].start()]
+        return (
+            bool(_SEARCH_NOUN_RE.search(lead_in) or _SEARCH_VERB_RE.search(lead_in))
+            and not _reports_a_result(lead_in)
+            and not _reports_a_result(after)
+        )
+    if re.search(rf"{_SEARCH_NOUN_RE.pattern}\s+of\s+$", before, re.IGNORECASE):
+        return not _reports_a_result(before) and not _reports_a_result(after)
     if not re.search(r"\bfor\s+$", before, re.IGNORECASE):
         return False
     verbs = list(_SEARCH_VERB_RE.finditer(before))
