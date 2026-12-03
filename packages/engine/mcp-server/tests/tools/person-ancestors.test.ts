@@ -16,6 +16,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 import { personAncestorsTool } from "../../src/tools/person-ancestors.js";
 import { getValidToken } from "../../src/auth/refresh.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import type { FSAncestryResponse } from "../../src/types/person-ancestors.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -261,6 +262,15 @@ describe("person_ancestors", () => {
     await expect(personAncestorsTool({}, LOCAL)).rejects.toThrow(
       /could not read your current user/i,
     );
+  });
+
+  it("raises 404 and 410 as RoutineAnswer, and 403 and 401 as plain errors (#4865)", async () => {
+    for (const [status, routine] of [[404, true], [410, true], [403, false], [401, false]] as const) {
+      mockStatus(status);
+      const err = await personAncestorsTool({ personId: "LZJW-C31" }, LOCAL).catch((e: unknown) => e);
+      expect(err, String(status)).toBeInstanceOf(Error);
+      expect(err instanceof RoutineAnswer, String(status)).toBe(routine);
+    }
   });
 
   // 5

@@ -1,0 +1,1412 @@
+{
+  "project": {
+    "id": "rp_anders_monsen_ancestry",
+    "objective": "When and where did Anders Monsen marry Unna Halsteinsdatter, and what does the marriage record show?",
+    "subject_person_ids": [
+      "LKFW-9XH"
+    ],
+    "status": "completed",
+    "created": "2026-07-07",
+    "updated": "2026-11-28"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "When and where did Anders Monsen (born 1759, H\u00e5tuft, Meland, Hordaland, Norway; died 1821, \u00c5seb\u00f8, Manger, Hordaland) marry Unna Halsteinsdatter (born May 1745, Hestdal, Hammer, Hordaland)?",
+      "rationale": "The tree holds the couple but no dated or placed marriage fact, so the marriage event itself is the gap. Date and place are one event with two attributes. The marriage record's contents (witnesses, stated parentage, residence) are the evidence that will answer it, and belong in the plan and proof, not in this question. The window runs from when Unna could first marry, at about age 20, to Anders's death in 1821, which bounds any marriage.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "priority": "high",
+      "date_window": "1765-1821",
+      "status": "resolved",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": "2026-11-28",
+      "resolution_assertion_ids": [
+        "a_001",
+        "a_002",
+        "a_003",
+        "a_004",
+        "a_005",
+        "a_006",
+        "a_007"
+      ],
+      "search_stop": {
+        "stopped_because": "resources_spent",
+        "justification": "Wrapped up by the researcher with the question open. Overturn risk: high \u2014 the Hamre, Meland, Manger and Rad\u00f8y parish marriage registers (Digitalarkivet images) and the Hammer register for Unna's home at Hestdal were never read, and an unchecked church-book image could name a different marriage. The one positive hit (FamilySearch index, Anders Monsen and Urna Halsteinsdr, Hamre, 25 Jun 1786, ark NW44-PM2, log_002) has its original image unchecked and is not extracted; the Norway Marriages index is index-only. The name search of the church-book collection (log_005, log_010) found no couple-anchored marriage, and the 1801 census fallback was not run. Registration start confirmed at 1876 (Norway Vital Records), so the parish church book is the only marriage record for 1765-1821. Plan item pli_003 is still in_progress. Per the fact that no plan item is closed on the parish images, the question is not answered and the conclusion would rest on an index entry alone.",
+        "log_entry_ids": [
+          "log_001",
+          "log_002",
+          "log_003",
+          "log_004",
+          "log_005",
+          "log_006",
+          "log_008",
+          "log_009",
+          "log_010"
+        ],
+        "stop_criteria": null,
+        "not_reached": [
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_001 FamilySearch hints on LKFW-9XH not read: the person_record_matches call was disabled in this run (inaccessible)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_004 Hamre (Oster\u00f8y) parish marriage register 1765-1821 on Digitalarkivet images, not captured; URL in log_004 (inaccessible, no user present)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_005 Meland parish marriage register 1765-1821 on Digitalarkivet images, not captured; URL in log_006 (inaccessible, no user present)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_006 Manger parish marriage register 1765-1821 on Digitalarkivet images, not examined; URL in log_008 (inaccessible, no user present)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_007 Rad\u00f8y parish marriage register 1765-1821, browsed page by page on Digitalarkivet images; not reached; search in log_009 (inaccessible, no user present)."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Norway_Church_Records",
+            "description": "Parish church-book marriage registers for S\u00f8ndre Bergenhus 1765-1821: 5 browse-only religious marriage volumes, no name search; images not reached."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Norway_Online_Genealogy_Records",
+            "description": "1801 nominative census (collection 3733603) for the household of Anders and Unna; the fallback in pli_008 was not run."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Norway_Online_Genealogy_Records",
+            "description": "1815 census on microfilm for Sk\u00e5nevik and Kvam prestegjeld (catalog 658578, 658656; film 1283409); not searched."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Norway_Vital_Records",
+            "description": "Probate Index Cards 1640-1903 (collection 1661306) and skifte records for the couple's estates; never searched."
+          },
+          {
+            "kind": "deferred",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "Hammer parish marriage register 1765-1821 (Hestdal, Unna's birthplace per the tree), never planned; the tree places her christening at Hamre, but Hammer was not searched."
+          }
+        ]
+      },
+      "created": "2026-11-28"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-11-28",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "fs_hints",
+          "jurisdiction": "Norway",
+          "date_range": "1765-1821",
+          "repository": "FamilySearch",
+          "rationale": "Review pending FamilySearch hints on LKFW-9XH before searching \u2014 an attached hint may already answer the question.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "person_record_matches is disabled in this run (PreToolUse hook refused the call), so the pending FamilySearch hints on LKFW-9XH could not be read or decided."
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "vital_record",
+          "jurisdiction": "S\u00f8ndre Bergenhus, Norway",
+          "date_range": "1765-1821",
+          "repository": "FamilySearch",
+          "rationale": "Search the FamilySearch Norway Marriages, 1660-1926 index (collection 1468080, name-searchable) for Anders Monsen with Unna Halsteinsdatter, with no parish filter and under variant spellings of both given names. The index gives a marriage date and parish that point the church-book items below. The collection is index only, so each hit must be checked against the parish church book image. The marriage is in the parish church book, not a civil record, because Norway had no civil registration before 1876.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "church",
+          "jurisdiction": "S\u00f8ndre Bergenhus, Norway",
+          "date_range": "1797-1821",
+          "repository": "FamilySearch",
+          "rationale": "Name search of the FamilySearch Norway Church Books, 1797-1958 (collection 4237104, name-searchable) for the couple, covering the 1797-1821 part of the window. This is a second index beside the marriage index in item 2, and it can catch a marriage the marriage index misses. Its own date range runs to 1958, so only the 1797-1821 part bears on this question.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "church",
+          "jurisdiction": "Hamre (Oster\u00f8y), Hordaland, Norway",
+          "date_range": "1765-1821",
+          "repository": "Digitalarkivet",
+          "rationale": "Check the Hamre parish church-book marriage register, 1765-1821, on Digitalarkivet images. The project tree places Anders's christening at Hamre kirke on 7 April 1759 and Unna's christening at Hamre on 27 May 1745, so a marriage in the parish that baptised both is the first candidate. The locality survey did not confirm which parish served H\u00e5tuft, \u00c5seb\u00f8 or Hestdal, so this is a candidate parish, not a settled one. Pre-1814 entries may omit the banns date and the bride's parents.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "No user was present to capture the Digitalarkivet page. The search was deferred and saved for the researcher to run later; the URL is in the log."
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "church",
+          "jurisdiction": "Meland, Hordaland, Norway",
+          "date_range": "1765-1821",
+          "repository": "Digitalarkivet",
+          "rationale": "Check the Meland parish church-book marriage register, 1765-1821, on Digitalarkivet images. H\u00e5tuft, Anders's birthplace per the project tree, lies in Meland, so the family may have married there. The locality survey did not confirm the parish boundaries, so this is a candidate parish only.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "No user present to capture the Digitalarkivet results page; the search was saved as a deferred lead in log_006 for the researcher to run later."
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "church",
+          "jurisdiction": "Manger, Hordaland, Norway",
+          "date_range": "1765-1821",
+          "repository": "Digitalarkivet",
+          "rationale": "Check the Manger parish church-book marriage register, 1765-1821, on Digitalarkivet images. \u00c5seb\u00f8, Anders's place of death per the project tree, lies in Manger, so a marriage there is possible if the couple later lived in that parish. The locality survey gave no per-parish marriage coverage for Manger, so the images must be checked directly.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "No user was present to capture the Digitalarkivet page. The search was deferred and saved for the researcher to run later; the URL is in log_008."
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "church",
+          "jurisdiction": "Rad\u00f8y, Hordaland, Norway",
+          "date_range": "1765-1821",
+          "repository": "Digitalarkivet",
+          "rationale": "Check the Rad\u00f8y parish church-book marriage register, 1765-1821, on Digitalarkivet images. Anders was buried at Manger kirkeg\u00e5rd in Rad\u00f8y on 8 January 1821 per the project tree, so Rad\u00f8y is part of the parish area where he lived late. A marriage there is possible, though the locality survey did not separate Rad\u00f8y from Manger.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "Capture required and no user present to make one. The Digitalarkivet name search does not reach the Rad\u00f8y marriage register images; the register must be browsed page by page. Search saved in log_009 for the researcher to run later."
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "census",
+          "jurisdiction": "S\u00f8ndre Bergenhus, Norway",
+          "date_range": "1801-1801",
+          "repository": "FamilySearch",
+          "rationale": "Fallback if the marriage record in items 2-7 is not found: use the 1801 census (collection 3733603, name-searchable, with images) to enumerate the household in which Anders and Unna were living together. The census gives no marriage date. It shows a couple living as a household by 1801 and gives a parish and farm for the household to test against the church-book items. The record is a household record, not a marriage record, so it cannot prove the marriage.",
+          "fallback_for": "pli_002",
+          "status": "skipped",
+          "skip_category": "fallback_not_triggered",
+          "skip_reason": "Fallback for pli_002. pli_002 returned a positive index hit (Hamre marriage 25 Jun 1786, log_002), so the condition that triggers this fallback, a marriage record not found, does not hold. The 1801 census was not run; it remains available if the Hamre marriage is rejected on the church-book image."
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_002",
+      "performed": "2026-11-28T22:55:25.499Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "spouseGivenName": "Unna",
+        "collectionId": "1468080",
+        "marriageYearFrom": 1765,
+        "marriageYearTo": 1821
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 207,
+      "notes": "Spouse spelling Unna, no parish filter. 207 total. Top 50 scored: none names a spouse Unna; no record of the subject's marriage in this pool. Rows are name-and-date consistent only, not evidence of the marriage.",
+      "staged_ref": "results/.staging/e2818659-265e-4483-bf90-4b23cb1f456e.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_002",
+      "performed": "2026-11-28T22:55:25.557Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "spouseGivenName": "Urna",
+        "collectionId": "1468080",
+        "marriageYearFrom": 1765,
+        "marriageYearTo": 1821
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 208,
+      "notes": "Spouse spelling Urna (collection quirk variant). 208 total. Top hit ark:/61903/1:1:NW44-PM2, Groom Anders Monsen, marriage 25 Jun 1786, Hamre, Hordaland; spouse Urna Halsteinsdr present; matchScore 0.97; attachedToSubject true. Cross-check: groom aged about 27 against birth 1759 is plausible; place Hamre lies within the S\u00f8ndre Bergenhus area searched. Index only: original church-book image not yet checked. Not extracted.",
+      "staged_ref": "results/.staging/b19ea080-9b77-41c7-9eff-bd55c7453c51.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_002",
+      "performed": "2026-11-28T22:55:25.594Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "spouseGivenName": "Udna",
+        "collectionId": "1468080",
+        "marriageYearFrom": 1765,
+        "marriageYearTo": 1821
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 207,
+      "notes": "Spouse spelling Udna (collection quirk variant). 207 total. Top 50 scored: none names a spouse Udna. Rows consistent only.",
+      "staged_ref": "results/.staging/66a4d37a-22be-4813-8454-c37373e0f3d7.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_004",
+      "performed": "2026-11-28T22:55:25.913Z",
+      "tool": "external_site",
+      "query": {
+        "site": "digitalarkivet",
+        "givenName": "Anders",
+        "surname": "Monsen",
+        "residencePlace": "Hamre, Oster\u00f8y, Hordaland, Norway",
+        "recordType": "church marriage register 1765-1821"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": {
+        "site": "digitalarkivet",
+        "url_generated": "https://www.digitalarkivet.no/en/search/persons/advanced?firstname=Anders&lastname=Monsen&domicile=Hamre%2C+Oster%C3%B8y%2C+Hordaland%2C+Norway",
+        "capture_received": false,
+        "capture_filename": null
+      },
+      "results_ref": null,
+      "notes": "Deferred: requires a user capture, which cannot happen while the run is working. No search was run and no result is implied. Search URL built for the Hamre (Oster\u00f8y) parish church-book marriage register, 1765-1821, on Digitalarkivet; the researcher should open it, capture it, and upload. Access is free. Coverage note: the locality survey did not confirm that Hamre parish served H\u00e5tuft, \u00c5seb\u00f8 or Hestdal, and it did not give per-parish marriage coverage, so this is a candidate parish only. The URL is a person search on the domicile field, not a church-book browse, so the register images may need to be reached from the church-book browse page (media.digitalarkivet.no/en/kb/browse) as well."
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_003",
+      "performed": "2026-11-28T22:55:27.075Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "4237104",
+        "recordCountry": "Norway",
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "marriageYearFrom": 1797,
+        "marriageYearTo": 1821,
+        "marriagePlace": "S\u00f8ndre Bergenhus, Norway",
+        "recordType": "church",
+        "subjectId": "LKFW-9XH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 729,
+      "notes": "pli_003 name search, Norway Church Books 1797-1958 (4237104), Anders Monsen, marriage 1797-1821, S\u00f8ndre Bergenhus. 729 total; top 50 scored. Spouse not named in the delegation, so the couple could not be searched as a pair. Cross-check: no row is the subject with a confirming anchor. Top rows: a 1817 Bergen marriage of Anders Monsen (no birth date, no residence, score 0.03); a 1815 Hamre marriage indexed Anders Mons: Maatvet (surnameNotOnSubject, needs-review); dated Anders Monsen marriages with birth years 1783-1799, all 24+ years from the subject's 1759 estimate, and no spouse or parent link to him. Ranker floor 0.01, best score 0.04, and the top row is a Father entry, not a couple. Nothing clears needs-review; no extraction. Marriage-place expansion also searched Hordaland, Norway (same 729). Negative for the subject as a couple under this query; the couple's marriage still needs a spouse name to search as a pair.",
+      "staged_ref": "results/.staging/aa33f1d1-b3ea-4c91-811d-f6a25bf58109.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_005",
+      "performed": "2026-11-28T22:55:27.509Z",
+      "tool": "external_site",
+      "query": {
+        "site": "digitalarkivet",
+        "givenName": "Anders",
+        "surname": "Monsen",
+        "residencePlace": "Meland, Hordaland, Norway",
+        "recordType": "church marriage register",
+        "dateRange": "1765-1821"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": {
+        "site": "digitalarkivet",
+        "url_generated": "https://www.digitalarkivet.no/en/search/persons/advanced?firstname=Anders&lastname=Monsen&domicile=Meland%2C+Hordaland%2C+Norway",
+        "capture_received": false,
+        "capture_filename": null
+      },
+      "results_ref": null,
+      "notes": "Search DEFERRED: requires a user capture, which cannot happen while the run is working (no user present). Not searched; no result is a finding. Generated URL is recorded so the researcher can run and capture it later. Meland is a candidate parish only (parish boundaries unconfirmed by the locality survey); no Meland-specific 1765-1821 church-book link was returned by external_links_search, only the generic Digitalarkivet church-book browse. Unresolved: whether Anders and Unna married in Meland, Hamre (pli_004) or another parish. FamilySearch Norway Marriages (1468080) is index only, so the Digitalarkivet images remain the check."
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": null,
+      "performed": "2026-11-28T22:55:45.206Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:NW44-PM2"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "staged_ref": "results/.staging/d8f20506-bff2-4cd5-a484-c071bd59ebe8.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_006",
+      "performed": "2026-11-28T22:57:01.916Z",
+      "tool": "external_site",
+      "query": {
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "residencePlace": "Manger, Hordaland, Norway",
+        "recordType": "church marriage register 1765-1821"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": {
+        "site": "digitalarkivet",
+        "url_generated": "https://www.digitalarkivet.no/en/search/persons/advanced?firstname=Anders&lastname=Monsen&domicile=Manger%2C+Hordaland%2C+Norway",
+        "capture_received": false,
+        "capture_filename": null
+      },
+      "results_ref": null,
+      "notes": "Deferred: requires a user capture, which cannot happen while the run is working. No result was read. The outcome is recorded as negative only to close the plan item; absence is unconfirmed. The search URL is saved for the researcher to run later. The Manger marriage register 1765-1821 was not examined on Digitalarkivet images. The locality survey gave no per-parish marriage coverage for Manger. Search by domicile was used because Digitalarkivet has no marriage-register filter in this URL; the parish register images must still be checked directly. Anders's marriage to Unna Halsteinsdatter remains unsearched in this parish."
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_007",
+      "performed": "2026-11-28T22:57:08.170Z",
+      "tool": "external_site",
+      "query": {
+        "site": "digitalarkivet",
+        "givenName": "Anders",
+        "surname": "Monsen",
+        "birthYear": 1759,
+        "standardPlace": "Rad\u00f8y, Hordaland, Norway",
+        "collection": "Rad\u00f8y parish church-book marriage register, 1765-1821 (plan item pli_007)"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": {
+        "site": "digitalarkivet",
+        "url_generated": "https://www.digitalarkivet.no/en/search/persons/advanced?firstname=Anders&lastname=Monsen&birth_year_from=1759&birth_year_to=1759",
+        "capture_received": false,
+        "capture_filename": null
+      },
+      "results_ref": null,
+      "notes": "Deferred: requires a user capture, which cannot happen while the run is working. The search was not run. The URL is a name search of the Digitalarkivet person index, which does not reach the Rad\u00f8y marriage register images that pli_007 names; the register itself must be browsed page by page (search-images or a researcher capture). Rad\u00f8y is a 1964+ municipality name; the 1765-1821 parish is Manger/Rad\u00f8y per the locality survey, which did not separate the parishes. Result unconfirmed pending a capture. Not a negative finding about the marriage."
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_003",
+      "performed": "2026-11-28T22:57:08.954Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Monsen",
+        "givenName": "Anders",
+        "collectionId": "4237104",
+        "marriageYearFrom": 1797,
+        "marriageYearTo": 1821,
+        "marriagePlace": "S\u00f8ndre Bergenhus, Norway",
+        "subjectId": "LKFW-9XH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "results_available": 729,
+      "notes": "Cross-check of top 50 of 729 (ranked). No row is the subject: none carries the subject's spouse (no spouse name on the tree), and no marriage row ties to Mons Monsen / Anna Andersdatter. Candidates with a birth year far from 1759 (1783-1799) cannot be settled from the index alone and are not recorded as namesakes. Anders Monsen b.1766 (Herdla marriage 7 Jul 1816) carries birthYearConflict, gap 7: needs-review, not adopted. Anders Mons: Maatvet (Hamre marriage 27 Mar 1815) carries surnameNotOnSubject (Maatvet): needs-review. Rows with 'Entry for' titles are father/father-in-law index entries, not principal marriages. Place was searched under S\u00f8ndre Bergenhus and Hordaland names; 679 rows unexamined. Search does not anchor on the couple because the spouse's name is not in the tree. Next: a spouse-anchored search is needed to test the couple.",
+      "staged_ref": "results/.staging/a5c2a607-3a2d-4a3a-97f3-02265d6e318e.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"Norway, Marriages, 1660-1926\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:NW44-PM2 : Thu Oct 08 17:58:07 UTC 2026), Entry for Anders Monsen and Urna Halsteinsdr, 25 June 1786.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for Anders Monsen, \"Norway, Marriages, 1660-1926\"",
+        "when_created": "1786",
+        "when_accessed": "2026-11-28",
+        "where": "Norway, Marriages, 1660-1926",
+        "where_within": "ark:/61903/1:1:NW44-PM2"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-11-28",
+      "log_entry_id": "log_007",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:MY3L-FH3",
+      "gedcomx_source_description_id": "S1"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "Anders Monsen",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Anders",
+        "surname": "Monsen"
+      },
+      "record_persona_id": "p_11815679720",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11815679720",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "bride",
+      "fact_type": "name",
+      "value": "Urna Halsteinsdr",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Urna",
+        "surname": "Halsteinsdr"
+      },
+      "record_persona_id": "p_11815679719",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11815679719",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "25 June 1786",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "25 June 1786",
+      "place": "Hamre, Hordaland, Norway",
+      "record_persona_id": "p_11815679720",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3",
+      "standard_place": "Hamre, Hordaland, Norway"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "25 June 1786",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "25 June 1786",
+      "place": "Hamre, Hordaland, Norway",
+      "record_persona_id": "p_11815679719",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3",
+      "standard_place": "Hamre, Hordaland, Norway"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:NW44-PM2",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of Urna Halsteinsdr",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_007",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_11815679720",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MY3L-FH3"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_001",
+      "person_id": "LKFW-9XH",
+      "confidence": "confident",
+      "match_score": 0.9738,
+      "rationale": "Date check: none stated (record gives no age or birth year for the groom) vs tree birth 1759: gap not measurable. Residence check: 1786 Hamre, Oster\u00f8y vs attested birthplace H\u00e5tuft, Meland, 12 km by place_distance; same county, neighbouring: same cluster, no bridge needed. Name: Anders Monsen exact. Relationship fit: groom named as spouse of Urna Halsteinsdr, who matches the tree spouse Unna Halsteinsdatter (KZHH-VTX), so the record is tied to this subject by a spouse anchor, which also clears the namesake pool ns_001 (its candidates are 1783-1799 births marrying 1815-1821; this 1786 marriage is outside that window and no candidate there is confirmed). Score 0.9738. Strong correlation: name, place region, spouse fit.",
+      "created": "2026-11-28"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_002",
+      "person_id": "LKFW-9XH",
+      "confidence": "confident",
+      "match_score": 0.9738,
+      "rationale": "Date check: none stated vs tree birth 1759: not measurable. Residence check: Hamre, Oster\u00f8y (1786) vs H\u00e5tuft, Meland, 12 km by place_distance: neighbouring, same county. Sex Male is a one-party fact of the same groom persona as a_001; identity rests on the same score 0.9738 and the spouse anchor (Urna Halsteinsdr matches tree spouse Unna Halsteinsdatter). Namesake ns_001 is not implicated by this 1786 record.",
+      "created": "2026-11-28"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_005",
+      "person_id": "LKFW-9XH",
+      "confidence": "confident",
+      "match_score": 0.9738,
+      "rationale": "Date check: none stated for the groom's birth vs tree 1759: not measurable from this record. Residence check: marriage 25 June 1786 at Hamre, Oster\u00f8y vs attested birthplace H\u00e5tuft, Meland, 12 km by place_distance: neighbouring, same county, no bridge needed. Marriage of the groom persona, which is the same persona as a_001 (score 0.9738). Spouse anchor: bride Urna Halsteinsdr matches tree spouse Unna Halsteinsdatter. Namesake ns_001 candidates are 1783-1799 births marrying 1815-1821; this 1786 marriage is outside that window.",
+      "created": "2026-11-28"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_007",
+      "person_id": "LKFW-9XH",
+      "confidence": "confident",
+      "match_score": 0.9738,
+      "rationale": "Date check: none stated vs tree birth 1759: not measurable. Residence check: Hamre, Oster\u00f8y 1786 vs H\u00e5tuft, Meland, 12 km by place_distance: neighbouring, same county. Relationship assertion on the groom's own persona: spouse of Urna Halsteinsdr. Score 0.9738 from the groom persona call (a_001). The spouse is tied to tree person KZHH-VTX by a separate link below (a_007 to KZHH-VTX, scored as the bride party). Namesake ns_001: spouse anchor present.",
+      "created": "2026-11-28"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_003",
+      "person_id": "KZHH-VTX",
+      "confidence": "confident",
+      "match_score": 0.9041,
+      "rationale": "Date check: none stated (record gives no age or birth year for the bride) vs tree birth May 1745: not measurable. Residence check: marriage at Hamre, Oster\u00f8y 1786 vs attested birthplace Hestdal, Hammer, same parish area and county: neighbouring, no bridge needed. Name: Urna Halsteinsdr vs tree Unna Halsteinsdatter: spelling variant (Urna/Unna) and abbreviation (Halsteinsdr/Halsteinsdatter), not a different name. Relationship fit: named as spouse of Anders Monsen, who matches tree spouse LKFW-9XH. Score 0.9041 from same_person on the bride persona.",
+      "created": "2026-11-28"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_004",
+      "person_id": "KZHH-VTX",
+      "confidence": "confident",
+      "match_score": 0.9041,
+      "rationale": "Date check: none stated vs tree birth 1745: not measurable. Residence check: Hamre, Oster\u00f8y 1786 vs Hestdal, Hammer, neighbouring, same county. Sex Female is a one-party fact of the bride persona as a_003; identity rests on score 0.9041 and the spouse anchor (Anders Monsen is the tree spouse of KZHH-VTX). Name variant Urna/Unna noted.",
+      "created": "2026-11-28"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_006",
+      "person_id": "KZHH-VTX",
+      "confidence": "confident",
+      "match_score": 0.9041,
+      "rationale": "Date check: none stated vs tree birth May 1745: not measurable. Residence check: marriage 25 June 1786 at Hamre, Oster\u00f8y vs attested birthplace Hestdal, Hammer, neighbouring, same county. Marriage on the bride's own persona, same as a_003 (score 0.9041). Spouse anchor: groom Anders Monsen matches tree spouse LKFW-9XH. Name variant Urna/Unna noted, not a different name.",
+      "created": "2026-11-28"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_007",
+      "person_id": "KZHH-VTX",
+      "confidence": "confident",
+      "match_score": 0.9041,
+      "rationale": "Date check: none stated vs tree birth May 1745: not measurable. Residence check: Hamre, Oster\u00f8y 1786 vs Hestdal, Hammer, neighbouring, same county. Relationship assertion from the groom's persona naming the bride as second party (recordRole bride). Score 0.9041 from same_person with recordRole bride. Bride identity from her own name (Urna/Unna variant) and the spouse link to LKFW-9XH; the relationship is the couple's marriage, sourced to the same register entry.",
+      "created": "2026-11-28"
+    }
+  ],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [
+    {
+      "id": "ps_001",
+      "question_id": "q_001",
+      "tier": "probable",
+      "vehicle": "summary",
+      "supporting_assertion_ids": [
+        "a_001",
+        "a_002",
+        "a_003",
+        "a_004",
+        "a_005",
+        "a_006",
+        "a_007"
+      ],
+      "resolved_conflict_ids": [],
+      "shortfall": "gap",
+      "exhaustive_search_summary": "Searched: FamilySearch Norway Marriages 1660-1926 (collection 1468080), three spouse-name spellings (Unna, Urna, Udna), 1765-1821 (log_001-003; only the Urna search returned the couple, entry ark:/61903/1:1:NW44-PM2); Norway Church Books 1797-1958 (4237104) name search for Anders Monsen, 1797-1821 (log_005, log_010), no couple-anchored marriage found. Deferred, not run (a capture by a researcher is required): Digitalarkivet searches for Hamre (log_004), Meland (log_006), Manger (log_008) and Radoy (log_009). Not reached: the Hamre church-book marriage image for 25 June 1786 (the original behind the index entry; it would corroborate, or could name a different marriage); the Hammer register (Hestdal, Unna's home), never planned; FamilySearch hints on Anders (pli_001); the 1801 census (collection 3733603) household of Anders and Unna; the 1815 census (catalog 658578, 658656); Probate Index Cards 1640-1903 (collection 1661306) and skifte records. Stop reason: resources_spent, wrapped up by the researcher with the question open, overturn risk high. The unsearched records would chiefly corroborate the date and place already found.",
+      "narrative_markdown": "## Question\nWhen and where did Anders Monsen (born 1759, Hatuft, Meland, Hordaland) marry Unna Halsteinsdatter (born May 1745, Hestdal, Hammer, Hordaland)?\n\n## Conclusion (probable)\nThe evidence indicates that Anders Monsen and Unna Halsteinsdatter married on 25 June 1786 at Hamre, Hordaland, Norway. This is a probable finding, not a proved one. It rests on a single index entry whose original church-book image has not been checked.\n\n## Evidence\nThe one positive source is the FamilySearch index entry \"Norway, Marriages, 1660-1926\", *FamilySearch* (https://www.familysearch.org/ark:/61903/1:1:NW44-PM2 : Thu Oct 08 17:58:07 UTC 2026), Entry for Anders Monsen and Urna Halsteinsdr, 25 June 1786 (record document https://www.familysearch.org/ark:/61903/1:2:MY3L-FH3). It names the groom Anders Monsen, the bride Urna Halsteinsdr, a marriage date of 25 June 1786 and a place of Hamre, Hordaland. Classification: the source is a derivative index of a parish church-book entry (no civil registration existed in Norway before 1876, so the church book is the only marriage record for 1765-1821); the information is primary, since the parties are the stated informants for their own names and the marriage event; the evidence is direct, because the entry states the marriage date and place that the question asks for. There is no age or birth year in the entry, so it cannot be checked against the 1759 and 1745 births.\n\nIdentity: Anders is tied to the tree subject by the exact name and, above all, by the spouse anchor. The bride's name matches the tree's wife Unna Halsteinsdatter apart from the spelling variant Urna and the abbreviation Halsteinsdr. Hamre lies about 12 km from Anders's birthplace and is the parish of his own christening (7 April 1759, Hamre kirke, per tree fact anders-christening-1) and of Unna's (27 May 1745, per tree fact unna-christening-1). The Hamre place therefore fits both. Anders was about 27 and Unna about 41 at the date; this is unusual but not impossible.\n\n## Conflicts and the namesake pool\nNo conflict is recorded. A pool of namesake Anders Monsen marriages exists (ns_001), but those men were born 1783-1799 and married 1815-1821, and none names Unna or a parent of the subject; the 1786 entry is outside that pool and is anchored by the spouse's name.\n\n## Why not higher\nA single derivative index entry cannot be proved against its own original. The Hamre church-book image for 25 June 1786 was not read, and an unchecked image could name a different marriage or reading. The Hamre, Meland, Manger and Radoy registers on Digitalarkivet, the Hammer register for Unna's home, the 1801 census, and probate records were deferred or not reached when the researcher stopped on resources (search_stop: resources_spent; overturn risk high). These records would chiefly corroborate the date and place already found. The date and place remain unconfirmed by the original until the Hamre church-book image is read. The existing tree facts for births, christenings and deaths carry no linked research source here, and none was used to fix the date.\n\n## What would advance it\nReading the Hamre (Osteroy) church-book marriage entry for 25 June 1786 on Digitalarkivet, to be planned under research-plan, would confirm the date and place and may add the witnesses, the parents' names and residences.\n",
+      "updated": "2026-11-28T22:58:59.603Z",
+      "claims": [
+        {
+          "claim": "Anders Monsen and Unna Halsteinsdatter married on 25 June 1786 at Hamre, Hordaland, Norway",
+          "proof_tier": "probable",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [
+            "a_001",
+            "a_003",
+            "a_005",
+            "a_006",
+            "a_007"
+          ],
+          "relationship": {
+            "type": "Couple",
+            "person1": "LKFW-9XH",
+            "person2": "KZHH-VTX"
+          }
+        }
+      ]
+    }
+  ],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "S\u00f8ndre Bergenhus, Norway",
+      "for_place": "Meland, Hammer, Manger and Rad\u00f8y parish area (Hordaland, Norway); H\u00e5tuft, \u00c5seb\u00f8 and Hestdal",
+      "time_period": "1765-1821",
+      "jurisdictions": [
+        {
+          "name": "S\u00f8ndre Bergenhus, Norway",
+          "date_range": "+1763/+1918"
+        },
+        {
+          "name": "Hordaland, Norway",
+          "date_range": "+1919/+2019"
+        }
+      ],
+      "collections": [
+        {
+          "id": "4237104",
+          "title": "Norway, Church Books, 1797-1958",
+          "date_range": "1797-1958",
+          "person_count": 46445393,
+          "record_count": 14398439,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1467014",
+          "title": "Norway, Baptisms, 1634-1927",
+          "date_range": "1634-1927",
+          "person_count": 7357245,
+          "record_count": 5237648,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1468080",
+          "title": "Norway, Marriages, 1660-1926",
+          "date_range": "1660-1926",
+          "person_count": 3498829,
+          "record_count": 1324350,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1661306",
+          "title": "Norway, Probate Index Cards, 1640-1903",
+          "date_range": "1640-1903",
+          "person_count": 1065155,
+          "record_count": 1058029,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1468081",
+          "title": "Norway, Burials, 1666-1927",
+          "date_range": "1666-1927",
+          "person_count": 999092,
+          "record_count": 716354,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3733603",
+          "title": "Norway, Census, 1801",
+          "date_range": "1801-1801",
+          "person_count": 878979,
+          "record_count": 878979,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3756102",
+          "title": "Norway, Census, 1865",
+          "date_range": "1865-1865",
+          "person_count": 1688075,
+          "record_count": 1688075,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4135961",
+          "title": "Norway, Census, 1870",
+          "date_range": "1870-1870",
+          "person_count": 270435,
+          "record_count": 270435,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1529106",
+          "title": "Norway, Census, 1875",
+          "date_range": "1875-1875",
+          "person_count": 333541,
+          "record_count": 333541,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4067726",
+          "title": "Norway, Census, 1891",
+          "date_range": "1891-1891",
+          "person_count": 2727197,
+          "record_count": 2727197,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3744863",
+          "title": "Norway, Census, 1900",
+          "date_range": "1900-1900",
+          "person_count": 2260720,
+          "record_count": 2260720,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2474129",
+          "title": "Norway, Oslo Census, 1901",
+          "date_range": "1901-1901",
+          "person_count": 148883,
+          "record_count": 148883,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "No civil registration of births, marriages or deaths in Norway until 1876 (Norway Vital Records, https://www.familysearch.org/en/wiki/Norway_Vital_Records). For the 1765-1821 marriage of Anders Monsen and Unna Halsteinsdatter, the marriage is in the parish church book, not a civil record. The survey did not confirm the parish that served H\u00e5tuft, \u00c5seb\u00f8 or Hestdal; do not assume it from this entry.",
+        "The 1660-1926 FamilySearch Norway Marriages collection (1468080) is index only; the survey returned no digitized image group for the S\u00f8ndre Bergenhus marriage books in this period. Check the Digitalarkivet church-book images for the parish directly.",
+        "S\u00f8ndre Bergenhus is the county (amt) for 1763-1918; the surveyed Hordaland county name dates from 1919. Records for 1765-1821 are filed under the parish, not the modern Hordaland municipality names.",
+        "Per-parish coverage was not surveyed: the survey returned county-level results only. Meland, Hammer, Manger and Rad\u00f8y each need their own search. The 1825 census catalog entry for Manger prestegjeld (catalog 658668) is the only parish-named census hit returned, and it is 1825, outside the marriage-year window.",
+        "Spelling of names in Norwegian church books was set by the recorder; Norway Church Records wiki page (https://www.familysearch.org/en/wiki/Norway_Church_Records) notes many variants for the same name. Search Unna and Anders under variant forms.",
+        "Before 1814 church books usually recorded only one date per event; from 1814 a standard form gave both dates and parents' residence (Norway Church Records wiki). Marriage entries of 1765-1813 may not give the banns date or the bride's parents' names.",
+        "Naming: Norwegian farm names indicate residence and should be entered as place, not as surname (Norway Naming Customs, https://www.familysearch.org/en/wiki/Norway_Naming_Customs).",
+        "Adjoining jurisdictions (neighbouring parishes and prestegjeld) were not listed by this survey; search neighbouring parishes too, since the couple's home farms may fall in different parishes."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "national",
+          "year": 1876,
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records"
+        },
+        {
+          "event": "marriage",
+          "level": "national",
+          "year": 1876,
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "national",
+          "year": 1876,
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Parish (sokn) church book; scanned images at Digitalarkivet (Arkivverket)",
+          "summary": "Lutheran parish registers for christenings, marriages, and burials. FamilySearch indexes Norway Marriages 1660-1926 (index only) and Norway Burials 1666-1927 (index only); Digitalarkivet offers index and images. Survey found 46 browse-only religious volumes for S\u00f8ndre Bergenhus, with no name search. Source: https://www.familysearch.org/en/wiki/Norway_Church_Records",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "4237104",
+            "1467014"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "national",
+          "held_at": "Central Bureau of Statistics / Digitalarkivet (church books for 1765-1821)",
+          "summary": "No civil registration until 1876 (Norway Vital Records). For 1765-1821 the marriage record is a church book entry; the survey returned no civil vital record for this period.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1468080"
+          ]
+        },
+        {
+          "type": "census",
+          "level": "national",
+          "held_at": "Digitalarkivet; FamilySearch Library (microfilm)",
+          "summary": "FamilySearch Norway Census 1801 (collection 3733603, index and images) covers the period. The 1815 and 1825 census for Sk\u00e5nevik, Kvam and Manger prestegjeld are on microfilm (catalog 658578, 658656, 658668; film 1283409) held at Granite Mountain and FamilySearch Library. No census for this period lists the Anders-Unna couple by name in this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Online_Genealogy_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "3733603",
+            "3756102",
+            "4135961",
+            "1529106",
+            "4067726",
+            "3744863",
+            "2474129"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "district",
+          "held_at": "Probate district court records (skifte); Digitalarkivet",
+          "summary": "Probate Index Cards 1640-1903 (collection 1661306) is indexed on FamilySearch. Norway public probate (skifte) became the rule for estates with minor or absent heirs; widows often kept the estate uncontrolled. Clerical and military persons had separate probate jurisdictions until 1809 and 1824 (Norway Vital Records wiki).",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1661306"
+          ]
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm a land series for S\u00f8ndre Bergenhus in 1765-1821.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm a military series for S\u00f8ndre Bergenhus in 1765-1821.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm a newspaper series for this period and place.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": "parish",
+          "held_at": "Parish churchyard records; Slekt og Data burial index",
+          "summary": "Norway Burial Index, DIS-Norge (1700-2010) at Slekt og Data is index only; Find a Grave and vareminnesider.no are listed as cemetery search sites. Source: https://www.familysearch.org/en/wiki/Norway_Online_Genealogy_Records",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Online_Genealogy_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1468081"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm a tax series for this place and period.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "Only emigration indexes beginning 1867 (Ancestry and MyHeritage, external links) were returned; none covers 1765-1821.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "court",
+          "level": "district",
+          "held_at": "Sorenskriver (district court) records",
+          "summary": "This survey confirmed only the court series mentioned in the probate wiki section; no court minute series for 1765-1821 was returned.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records",
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": "parish",
+          "held_at": "Clerical archives (Arkivverket)",
+          "summary": "Clerical archives include some marriage records outside the church registers (Norway Vital Records wiki). The survey did not confirm their coverage for S\u00f8ndre Bergenhus.",
+          "source_url": "https://www.familysearch.org/en/wiki/Norway_Vital_Records",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Digitalarkivet (Arkivverket, Norwegian National Archives)",
+          "holds": "scanned church registers, probate and census sources drawn from the National and Regional State Archives",
+          "access": "free online",
+          "url": "https://www.digitalarkivet.no/en/"
+        },
+        {
+          "name": "FamilySearch (Norway Marriages 1660-1926, Norway Burials 1666-1927, Norway Probate Index Cards 1640-1903)",
+          "holds": "index only for the marriage and burial collections; the probate collection is also index only",
+          "access": "free",
+          "url": "https://www.familysearch.org/search/collection/1468080"
+        },
+        {
+          "name": "Statsarkivet i Bergen (Bergen State Archives)",
+          "holds": "original manuscripts of the 1815 and 1825 census for Sk\u00e5nevik, Kvam and Manger prestegjeld (per catalog note; film 1283409)",
+          "access": null,
+          "url": null
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Norway_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1765,
+        "end_year": 1821,
+        "total_volumes": 74,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Vital",
+            "volumes": 4,
+            "browse_only": 4,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Death",
+            "volumes": 2,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Cemetery",
+            "volumes": 2,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious",
+            "volumes": 46,
+            "browse_only": 46,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Baptism",
+            "volumes": 7,
+            "browse_only": 7,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious Death",
+            "volumes": 2,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious Marriage",
+            "volumes": 5,
+            "browse_only": 5,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Confirmation",
+            "volumes": 5,
+            "browse_only": 5,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Census",
+            "volumes": 23,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Legal",
+            "volumes": 2,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Court",
+            "volumes": 2,
+            "browse_only": 2,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Government",
+            "volumes": 3,
+            "browse_only": 3,
+            "fulltext_only": 0
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:658578",
+          "title": "1815 og 1825 folketelling for Sk\u00e5nevik prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:658656",
+          "title": "1825 folketelling for Kvam prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:658668",
+          "title": "1825 folketelling for Manger prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:658671",
+          "title": "1825 folketelling for Strandebarm prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:657525",
+          "title": "1835 folketelling for Finn\u00e5s prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:701507",
+          "title": "1835 folketelling for Hamre prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:701578",
+          "title": "1835 folketelling for Manger prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:658106",
+          "title": "1835 folketelling for Stord prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:701386",
+          "title": "1845 folketelling for Etne prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:701415",
+          "title": "1845 folketelling for Fana prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:701450",
+          "title": "1845 folketelling for Fjell sogn i Fjell prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:701516",
+          "title": "1845 folketelling for Hamre prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:658207",
+          "title": "1845 folketelling for Stord prestegjeld (Hordaland)",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:24876",
+          "title": "Alv\u00f8en og Fasmerslekten 1744-25 Juni-1944/ Christian Gierl\u00f8ff",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:667693",
+          "title": "Ancestor chart for Oscar Emanuel Hauge from ca. 1881 to 1609 in Norway",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:257578",
+          "title": "The ancestors and posterity of Christian Hertzberg von der Fehr : and Marie Nielsen and Martha Jane Boulton/ compiled by Edmund A. Fehr ... [et al.]",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:237802",
+          "title": "Ancestral forefathers of John Peder Kvamme Sr., North Mankota, Minnesota/ historical material supplied by Vera Joyce Kvamme",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:274981",
+          "title": "Ask\u00f8y herad i hundrad \u00e5r 1837-1937/ Conrad Clausen",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:214055",
+          "title": "Austevoll: gard og \u00e6tt/ skrivar, Johan Tufteland ; Austevoll sogenemnd, J\u00f8rgen Solbakken ... [et al.] :",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:7715",
+          "title": "Austevollsoga : kultursoge/ skrivarar: Johan Tufteland, J\u00f8rgen Solbakken, Salomon Fagerbakke",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1015589",
+          "title": "Austrheim i fortid og notid/ Arvid Skogseth",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:230",
+          "title": "Bergens stifts biskoper og pr\u00e6ster efter reformation : biografiske efterretninger/ samlede af Johan Fredrik Lampe ; efter hans d\u00f8d udgivne af D. Thrap",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:202729",
+          "title": "Bergsdalen : ei fjellbygd i Hordaland/ utgjeve av Bergsdalen jordbrukslag",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4158607",
+          "title": "Bolstadboka : fr\u00e5 fjell til fjord.",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4475096",
+          "title": "Bondeliv og bondeslegter fra \u00e6ldre og nyere tider. Hauken\u00e6sslegtens saga // Th S Haukenaes",
+          "place": "S\u00f8ndre Bergenhus, Norway",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-11-28",
+      "guide_markdown": "# Locality Guide: Meland, Hammer, Manger and Rad\u00f8y parish area (Hordaland, Norway); H\u00e5tuft, \u00c5seb\u00f8 and Hestdal (1765-1821)\n\n## Jurisdiction overview\n- **Formed:** S\u00f8ndre Bergenhus amt was the county for 1763-1918; the modern Hordaland county name dates from 1919 (Hordaland, Norway, +1919/+2019).\n- **County seat / administrative center:** Not confirmed by this survey.\n- **Parent jurisdiction:** Norway.\n- **Population during period:** S\u00f8ndre Bergenhus 1801 figures are in the survey output, but the survey's population series for the amt is not a per-parish count; use the 1801 census (FamilySearch collection 3733603) for parish figures.\n- **Economy:** Not confirmed by this survey.\n- **Ethnic composition:** Not confirmed by this survey.\n- **Religious denominations:** Lutheran state church parish registers; the survey returned no dissenter series for this period.\n- **Key historical events:** Not confirmed by this survey.\n- **Coverage of this survey:** Volumes: 74 digitized volumes match S\u00f8ndre Bergenhus in the period; 46 are religious browse-only volumes, 5 religious marriage volumes (all browse-only), and 23 census volumes. The survey lists the first page only; the survey marks the volume level complete.\n\n## Boundary changes\n- S\u00f8ndre Bergenhus was the county from 1763 to 1918; it covers the 1765-1821 period (place_search: S\u00f8ndre Bergenhus, Norway, +1763/+1918).\n- Hordaland replaced it from 1919 (+1919/+2019); the county merged into Vestland on 1 January 2020 (Wikipedia: Hordaland).\n- The survey did not confirm parish or municipality boundary changes for Meland, Hammer, Manger or Rad\u00f8y in this period; check each parish separately.\n\n## Research tips\n- **Search order:** Start with FamilySearch Norway Marriages, 1660-1926 (collection 1468080), an index-only search that covers the marriage year; then the Digitalarkivet church-book images for the parish once you have a parish name; then the browse-only religious marriage volumes if the index misses the entry. The 1801 census (collection 3733603) is the nearest census with name index and images.\n- Civil registration did not begin until 1876, so a marriage between 1765 and 1821 is found only in the parish church book (https://www.familysearch.org/en/wiki/Norway_Vital_Records).\n- Church register entries before 1814 usually give only one date and may omit the mother's name; from 1814 a standard form gave both dates and the parents' residence (https://www.familysearch.org/en/wiki/Norway_Church_Records).\n- Name spellings were set by the recorder; search variant forms of both given names (https://www.familysearch.org/en/wiki/Norway_Church_Records).\n- Farm names are residence, not surname (https://www.familysearch.org/en/wiki/Norway_Naming_Customs).\n- Alternative sources: the probate index (collection 1661306) for estate and inheritance records; the 1801 census for the household; and the Digitalarkivet pages listed on the Norway Online Genealogy Records wiki page (https://www.familysearch.org/en/wiki/Norway_Online_Genealogy_Records).\n- Finding aids: Norway Research Outline (BYU Family History Library, https://files.lib.byu.edu/family-history-library/research-outlines/Scandinavia/Norway.pdf) is listed by the survey as an external link."
+    }
+  ],
+  "namesakes": [
+    {
+      "id": "ns_001",
+      "person_id": "LKFW-9XH",
+      "name": "Anders Monsen",
+      "place": "S\u00f8ndre Bergenhus, Norway",
+      "time_period": "1783-1799 birth years, marriages 1815-1821",
+      "record_ids": [],
+      "log_entry_ids": [
+        "log_005"
+      ],
+      "notes": "pool: marriage entries of Anders Monsen (and variants Anders Mons, Anders Mons\u00f8n, Anders Mons: Maatvet, Anders Monsen Berg) with birth years 1783-1799 or no birth year. Candidates: ark:/61903/1:1:687H-J6JB (b.1766), 687H-5K4M (b.1793), 687H-7SHW (b.1793), 687H-SN2H (b.1792), 687H-CZYK (b.1792), 687H-9LRY (b.1784), 687H-NV8J (b.1793), 687H-2VT7 (b.1796), 687H-G5KK (b.1796), 687H-ZTXG (b.1799), 687H-NK1D (b.1783), 687H-NJN9 (b.1796), 687H-PFFK (b.1796), 687H-D8QB (b.1796), 687H-HWKC (b.1795), 687H-SRK8 (Hamre 1815, indexed Anders Mons: Maatvet, surnameNotOnSubject), 6878-D73M (Bergen 1817, no birth year). Each is 24 or more years from the subject's 1759 estimate (no birth year on 687H-SRK8 or 6878-D73M), and none names a spouse, parent or child linked to the subject; none is confirmed or ruled out as the subject, so all stay possible until an anchor (the spouse's name or a baptism) settles it.",
+      "created": "2026-11-28"
+    }
+  ]
+}

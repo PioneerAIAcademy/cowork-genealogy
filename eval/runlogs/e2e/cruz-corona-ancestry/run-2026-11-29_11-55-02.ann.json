@@ -1,0 +1,19 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "false",
+    "f3": "false",
+    "f4": "false",
+    "f5": "false"
+  },
+  "notes": {
+    "f1": "Mauro's birth (22 Nov 1910, La Union, Montes de Oca, Guerrero) was never recovered. The run searched only Michoacan -- the tree's stated location -- and never searched Guerrero, where the fixture's actual civil registration birth record (ark QGWQ-MCFP) lives. It found a candidate 'Mauro Cruz' in the 1930 Nueva Italia census (ark MP5H-ZCT) with a conflicting 1914 birth year and marked it needs-review, but added no birth fact to the tree.",
+    "f2": "Father (Sostenes Cruz) never identified, searched for, or linked. The run found the fixture's own census household (src_001's image ark, S3HT-66R3-LH4, is the same page the fixture cites as the Erculano Hernandez household -- FamilySearch indexes it under head-of-household Feliciano Anguiano) in Nueva Italia, extracted all 154 assertions from it and a second census record, then ran person-evidence, which correctly refused to link it over an unresolved birthplace conflict (household says Guerrero, tree says Michoacan for Mauro) -- a conflict that was actually pointing toward the right jurisdiction. The agent's own narration said this conflict needed a conflict-resolution pass; that pass was never invoked, and the run ended (natural_end) with the question still open. No father's name was ever surfaced by this run.",
+    "f3": "Mother (Apolinar Corona) WAS extracted by this run -- she is household_member_4 in the same census record as f2 (a_029, age 49, born Guerrero, widowed), alongside Mauro himself and all three of his already-known brothers in the same household. The person-evidence subagent's full report (session.jsonl) explicitly names her as 'the lead for the parentage question... her surname matches the maternal surname in the subject's name,' but states she 'is not in the tree, and I did not mint her because the record is withheld' -- withheld pending the same unresolved birthplace conflict as f2. So the right family and the mother's name were found; nothing was attached to the tree. Graded false because the tree itself holds none of it, not because the lead wasn't found.",
+    "f4": "Paternal grandparents (Jesus Cruz, Donaciana Basurto) absent entirely. The run never identified the father, so there was no path to his parents; neither grandparent name nor the Coahuayutla baptism record the fixture cites appears anywhere in this run.",
+    "f5": "Maternal grandparents (Miguel Corona, Jesus Mercado) absent entirely. The run never identified the mother, so there was no path to her parents; neither name nor the Rufina Cruz birth record the fixture cites appears anywhere in this run."
+  },
+  "annotator": "itacollins333@gmail.com",
+  "findings_hash": "61c97416379af03d0808efd6ffd1148332b4bcff57c7ef1014557045bc1b261a",
+  "blind_bundle_digest": "57ea5fd7e354960bd9e630727683107e7373bd667db0d79d69b2c950fef84b43"
+}

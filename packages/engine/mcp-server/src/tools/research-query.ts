@@ -27,13 +27,14 @@
 // walk of one call per id. Lists of ids, never lists of sections — one section
 // per call is the 2026-10-10 ruling (research-query-tool-spec.md §3).
 
-import { readProjectJson } from "../utils/project-io.js";
+import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
 import { readExternalCollections } from "../utils/external-collections-store.js";
 import { placeSegments } from "../utils/place-resolver.js";
 import { unregisteredDisagreements, type UnregisteredDisagreement } from "../utils/question-state.js";
 import { rankForReview, type ReviewLink } from "../utils/review-ranking.js";
 import { SECTIONS_NEAR_MISS } from "../utils/tool-hint-messages.js";
 import { isLiveAssertion } from "../utils/assertion-liveness.js";
+import { logAssertionCounter, searchHits } from "../utils/log-assertion-count.js";
 import { TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import { settledBirthDisputes } from "../utils/settled-birth-disputes.js";
 import { unlinkedPartyRows, type UnlinkedPartyRow } from "../utils/unlinked-parties.js";
@@ -267,7 +268,7 @@ async function readJson(projectPath: string, filename: string): Promise<any> {
   try {
     return await readProjectJson(projectPath, filename);
   } catch (e) {
-    throw new ResearchQueryError(e instanceof Error ? e.message : String(e));
+    throw new ResearchQueryError(e instanceof Error ? e.message : String(e), { cause: e });
   }
 }
 
@@ -577,11 +578,23 @@ export function flattenAssertionGroups(items: unknown[], questionId?: string): u
 }
 
 /** The page's items as the tool returns them. A log entry's `staged_ref` is
- *  research_log_append's own bookkeeping, read from research.json directly.
+ *  research_log_append's own bookkeeping, read from research.json directly; it
+ *  gains `assertion_count` (issue #1157) where its tool can yield one.
  *  Assertions come back grouped by persona (`groupAssertions`). */
-function projectItems(section: ResearchQuerySection, items: any[], questionId?: string): any[] {
+function projectItems(
+  section: ResearchQuerySection,
+  items: any[],
+  questionId: string | undefined,
+  count: (entry: any) => number | undefined,
+): any[] {
   if (section === "plans") return items.map(withoutInactiveRationale);
-  if (section === "log") return items.map((entry) => without(entry, "staged_ref"));
+  if (section === "log") {
+    return items.map((entry) => {
+      const served = without(entry, "staged_ref");
+      const n = count(entry);
+      return n === undefined || !served || typeof served !== "object" ? served : { ...served, assertion_count: n };
+    });
+  }
   if (section === "assertions") return groupAssertions(items, questionId);
   return items;
 }
@@ -874,7 +887,7 @@ export async function researchQuery(input: ResearchQueryInput): Promise<Research
       try {
         doc = await readExternalCollections(projectPath);
       } catch (e) {
-        throw new ResearchQueryError(e instanceof Error ? e.message : String(e));
+        throw new ResearchQueryError(e instanceof Error ? e.message : String(e), { cause: e });
       }
       // Place-key then row-key order, sorted here rather than read from the file:
       // a jsonb-backed store does not keep the written key order.
@@ -1020,12 +1033,16 @@ export async function researchQuery(input: ResearchQueryInput): Promise<Research
       section === "person_evidence" ? await unlinkedPartiesTree(projectPath, ordered) : null;
 
     const questionId = activeFilters.find((f) => f.key === "questionId")?.values[0];
+    const assertionCount =
+      section === "log"
+        ? logAssertionCounter(research, await searchHits(projectPath, research, ordered))
+        : () => undefined;
     return pageAt(ordered.length, input.offset ?? 0, (start, end) => {
       const page: OkPage = {
         ok: true as const,
         section,
         count: ordered.length,
-        items: projectItems(section, ordered.slice(start, end), questionId),
+        items: projectItems(section, ordered.slice(start, end), questionId, assertionCount),
         truncated: end < ordered.length,
       };
       if (page.truncated) page.nextOffset = end;
@@ -1050,7 +1067,7 @@ export async function researchQuery(input: ResearchQueryInput): Promise<Research
       return page;
     });
   } catch (e) {
-    if (e instanceof ResearchQueryError) return { ok: false, errors: [e.message] };
+    if (e instanceof ResearchQueryError) return faultIfProjectRead(e.cause, { ok: false, errors: [e.message] });
     throw e;
   }
 }
@@ -1108,7 +1125,11 @@ export const researchQuerySchema = {
     "that is not active (superseded or completed) carries no `rationale`, except " +
     "a skipped item with no `skip_category`, whose `rationale` holds its skip " +
     "reason for research-exhaustiveness; every item of the active plan keeps its " +
-    "`rationale`, which research-plan lists. A `log` entry carries no `staged_ref`.\n" +
+    "`rationale`, which research-plan lists. A `log` entry carries no `staged_ref`, " +
+    "and gains `assertion_count`: the live assertions extracted under it or from a " +
+    "record it read or, for a search, found. A `positive` entry at 0 found something " +
+    "nothing was extracted from. Absent for a tool that cannot return a record (wiki, " +
+    "Wikipedia, listings, checks) and for a page `image_transcribe` logged itself.\n" +
     "\n" +
     "`assertions` items are grouped by persona: each run of consecutive assertions " +
     "sharing `record_id`, `record_persona_id`, `record_role`, `source_id` and " +

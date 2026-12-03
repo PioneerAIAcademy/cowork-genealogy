@@ -1,11 +1,26 @@
-# OCR answer keys — human-verified gold
+# OCR answer keys
 
 Answer keys for `dev/try-ocr-compare.ts` / `dev/try-ocr-grade.ts`, used for the
-`typed / human` cell of the OCR model comparison. Every file here is a
-**human-verified transcription**, not a model's output. That is the whole reason
-the cell exists: it is the only place in this benchmark where a model's absolute
-score can be trusted, because everywhere else the key is itself an Opus-4.8
-transcription.
+`typed / human` and `hard / Fable-key` cells of the OCR model comparison.
+
+The `holt-*` files (below) are **human-verified transcriptions**, not a model's
+output. That is the whole reason the `typed / human` cell can be trusted
+absolutely, because everywhere else the key is itself a model transcription.
+
+The three German-script files (`german-kurrent`, `luxembourg-1819`,
+`neubronn-1849`, added for issue #4404) are **not** human-verified in that
+sense. Nobody on the team reads German Kurrent script, so — per Dallan Quass's
+2026-12-01 direction — they were transcribed by Claude (model: Fable 5.2),
+each page read in multiple independent passes, with disagreements between
+passes marked `[illegible]` rather than resolved by guessing. mercyokum
+reconciled the passes and owns these three files. Treat the `hard / Fable-key`
+cell as "graded against a disagreement-checked model reading," not as
+independent ground truth — it is a step up from the single-pass `hard /
+opus-4-8` cell, not the same guarantee the `typed / human` cell gives. It is
+also, like the `hard / opus-4-8` cell, a Claude-model reading, so a Claude
+candidate (Opus 5) scoring best against it may be partly same-model
+favoritism, not purely a reading difference. See "German-script pages" below
+for open discrepancies this surfaced.
 
 ## Provenance
 
@@ -64,3 +79,41 @@ any key under 50 characters, so one rule covers both key sources. Because that
 guard is applied **per key source**, a page dropped under either key is dropped
 under both — otherwise the two typed cells would be averaged over different page
 sets.
+
+## German-script pages (issue #4404)
+
+| slug | ARK / image id | key chars | provenance |
+|---|---|---|---|
+| `german-kurrent` | `3:1:3Q9M-CSQR-S57W` | 3839 | Fable 5.2, multiple passes reconciled by mercyokum (Dallan Quass direction, 2026-12-01) |
+| `luxembourg-1819` | `3:1:3QS7-897J-Q396` | 7448 | Fable 5.2, multiple passes reconciled by mercyokum (Dallan Quass direction, 2026-12-01) |
+| `neubronn-1849` | imageId `101829349_00786` | 5015 | Fable 5.2, multiple passes reconciled by mercyokum (Dallan Quass direction, 2026-12-01) |
+
+Discrepancies these three surfaced against other human-sourced facts. The
+first is resolved; the second was briefly marked resolved and then reverted
+on review:
+
+- ~~**neubronn-1849, entry 1, bride's mother's maiden name.**~~ RESOLVED
+  2026-12-01: "Meeder." The reconciled reading gave "Mee" / "der." (Meeder);
+  the #4337 feedback tester's own correction for this word said "Melder."
+  Settled by direct inspection of a high-resolution crop: the stroke after
+  "Mee" is a low trailing flourish, not a tall ascending loop, which Kurrent
+  "l" requires (compare "Gerlinger" in the entry below it on the same page).
+  Explicitly lead-authorized to settle this one by loop height — a plain
+  visual fact, not a reading of the language.
+- **luxembourg-1819, entry 37.** The independent FamilySearch index for this
+  entry gives father "Kuntzigne" and place "Obercorn." Checked by direct
+  high-resolution inspection: **place** — the residence mention clearly
+  starts "Niederk-," ruling out "Ober-" as the literal text, so the key
+  marks it `Niederk[illegible]` (the film's own catalog metadata separately
+  gives "Obercorn" as the register's broader jurisdiction, which doesn't
+  have to match one declarant's village). The entry's other mention of the
+  same place (the birthplace) previously wrote "Niederkorn" out in full,
+  overclaiming beyond what was independently confirmed — it now also reads
+  `Niederk[illegible]`. **Surname — reverted to `[illegible]` on review
+  (2026-12-02).** One rounded hump after "Kuntzi-" and a final hooked loop
+  that could be the Kurrent word-final "-er" ligature read as "Kuntziger,"
+  briefly committed as RESOLVED, then reverted: unlike the Meeder/Melder
+  loop-height test, nobody authorized overriding an independent index
+  reading here, and recognizing a specific orthographic convention isn't a
+  plain visual fact a non-reader can assert over it. Kuntziger, Kuntzigen,
+  Kunziger and Kuntzigne are left as open candidates, matching the key.

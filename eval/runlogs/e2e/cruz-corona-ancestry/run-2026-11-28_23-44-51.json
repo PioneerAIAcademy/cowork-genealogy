@@ -1,0 +1,428 @@
+{
+  "test_id": "cruz-corona-ancestry",
+  "captured_at": "2026-11-28_23-44-51",
+  "verdict": "fail",
+  "stop_reason": "natural_end",
+  "judge_output": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "partial",
+        "agent_evidence": "Mauro Cruz Corona person record with Birth fact dated 'about 1910' in 'near Nueva Italia, Michoac\u00e1n, Mexico'",
+        "notes": "Agent recovered Mauro's birth year (1910) and approximate location (Nueva Italia, Michoac\u00e1n), but the finding specifies exact date (22 November 1910) and exact place (La Uni\u00f3n, Montes de Oca, Guerrero), which are more precise and in a different state. The agent's approximation is consistent with but less precise than the claim, and the state discrepancy (Michoac\u00e1n vs Guerrero) is a material difference in place that cannot be reconciled as formatting variation.",
+        "components": [
+          {
+            "claim": "Birth date 22 November 1910",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Birth place La Uni\u00f3n, Montes de Oca, Guerrero, Mexico",
+            "kind": "link",
+            "status": "contradicted"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "false",
+        "agent_evidence": "",
+        "notes": "The agent's final tree contains no relationships section and no person records for S\u00f3stenes Cruz or Jos\u00e9 S\u00f3stenes Cruz Basurto. The father-child relationship is completely absent from the tree. Without a relationship link, this finding cannot be satisfied.",
+        "components": [
+          {
+            "claim": "Mauro Cruz Corona's father was S\u00f3stenes Cruz (Jos\u00e9 S\u00f3stenes Cruz Basurto)",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "S\u00f3stenes Cruz born 27 November 1882 in Coahuayutla, Guerrero, Mexico",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f3",
+        "matched": "false",
+        "agent_evidence": "",
+        "notes": "The agent's final tree contains no relationships section and no person records for Apolinar Corona or Maria Apolinar Corona Mercado. The mother-child relationship is completely absent from the tree. Without a relationship link, this finding cannot be satisfied.",
+        "components": [
+          {
+            "claim": "Mauro Cruz Corona's mother was Apolinar Corona (Maria Apolinar Corona Mercado)",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Apolinar Corona born about 1881 in Coahuayutla, Guerrero, Mexico",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f4",
+        "matched": "false",
+        "agent_evidence": "",
+        "notes": "The agent's final tree contains no relationships section and no person records for the paternal grandparents Jes\u00fas Cruz or Donaciana Basurto. The paternal grandparent links are completely absent from the tree.",
+        "components": [
+          {
+            "claim": "Mauro Cruz Corona's paternal grandfather was Jes\u00fas Cruz (Jos\u00e9 Jesus Maria Cruz Arellano)",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Mauro Cruz Corona's paternal grandmother was Donaciana Basurto",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Jes\u00fas Cruz born 17 January 1857 in Car\u00e1cuaro, Michoac\u00e1n, Mexico",
+            "kind": "detail",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Donaciana Basurto born about 1860 in Pochutla, Guerrero, Mexico",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f5",
+        "matched": "false",
+        "agent_evidence": "",
+        "notes": "The agent's final tree contains no relationships section and no person records for the maternal grandparents Miguel Corona or Jes\u00fas Mercado. The maternal grandparent links are completely absent from the tree.",
+        "components": [
+          {
+            "claim": "Mauro Cruz Corona's maternal grandfather was Miguel Corona (Rafael Corona)",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Mauro Cruz Corona's maternal grandmother was Jes\u00fas Mercado (Maria de Jesus Mercado)",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "Maternal grandparents both deceased by 1910",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 0.0,
+    "recall_total": 0.1,
+    "verdict": "fail",
+    "rationale": "The agent failed to recover any of the three required findings (f2, f3 are both required and both scored false). The critical omission is the complete absence of parent-child relationships in the final tree's relationships section. While the agent correctly identified Mauro Cruz Corona as a person born around 1910, it did not establish his parents (S\u00f3stenes Cruz and Apolinar Corona) or link them to him. The agent recovered only Mauro's approximate birth information with partial accuracy\u2014the year matches but the place is different (Michoac\u00e1n vs. Guerrero) and the specific date was not found. Without the parent relationships, the core research question remains unanswered.",
+    "proof_quality": {
+      "score": null,
+      "exhaustiveness": "na",
+      "conflicts_addressed": "na",
+      "corroboration": "na",
+      "tier_appropriate": "na",
+      "rationale": "No proof summary was provided in the agent's research.json output (the proof_summaries array is empty). Therefore, proof quality cannot be evaluated. All sub-fields are marked as not applicable."
+    }
+  },
+  "usage": {
+    "duration_ms": 8881,
+    "duration_api_ms": 8195,
+    "num_turns": 3,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.01315813,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 53393,
+      "cache_read_input_tokens": 187243,
+      "output_tokens": 1213,
+      "output_tokens_details": {
+        "thinking_tokens": 868
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 53393,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1045,
+          "cache_read_input_tokens": 79851,
+          "cache_creation_input_tokens": 1343,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 1343
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 1213,
+        "cacheReadInputTokens": 187243,
+        "cacheCreationInputTokens": 53393,
+        "webSearchRequests": 0,
+        "costUSD": 0.01315813,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 868,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "per_turn": [
+      {
+        "index": 0,
+        "step": null,
+        "mode": "step",
+        "wall_ms": 11500,
+        "sent": "/research --autonomous Who were the parents of Mauro Cruz Corona, born about 1910 in or near Nueva Italia, Michoac\u00e1n, Mexico?",
+        "reply": null,
+        "duration_ms": 8881,
+        "num_turns": 3,
+        "total_cost_usd": 0.01315813,
+        "duration_api_ms": 8195
+      }
+    ],
+    "usage_source": "result_message",
+    "message_usage": [
+      [
+        "main",
+        2,
+        27801,
+        51790
+      ],
+      [
+        "main",
+        2,
+        79591,
+        260
+      ],
+      [
+        "main",
+        2,
+        79851,
+        1343
+      ]
+    ],
+    "thread_windows": {
+      "main": {
+        "peak_window_tokens": 81196,
+        "message_count": 3
+      },
+      "sub": {
+        "message_count": 0
+      }
+    },
+    "counted_sleep_seconds": 0.0,
+    "session_id": "bd4f429f-d44f-4628-bf92-832b00a512a4",
+    "resumes": 0,
+    "resume_on_stall": false,
+    "timeline": [
+      [
+        5.4,
+        "system:init",
+        [],
+        "2026-11-28T23:44:26.504Z",
+        null
+      ],
+      [
+        7.1,
+        "assistant",
+        [],
+        "2026-11-28T23:44:28.223Z",
+        "msg_011ChWDRX3mJL7XzeC1QeimR"
+      ],
+      [
+        7.1,
+        "assistant",
+        [
+          "project_list"
+        ],
+        "2026-11-28T23:44:28.239Z",
+        "msg_011ChWDRX3mJL7XzeC1QeimR"
+      ],
+      [
+        7.3,
+        "tool_result",
+        [
+          "project_list"
+        ],
+        "2026-11-28T23:44:28.379Z",
+        null
+      ],
+      [
+        8.3,
+        "assistant",
+        [
+          "project_context"
+        ],
+        "2026-11-28T23:44:29.457Z",
+        "msg_011ChWDRcc89JWEHwWjSbVbd"
+      ],
+      [
+        8.5,
+        "tool_result",
+        [
+          "project_context"
+        ],
+        "2026-11-28T23:44:29.598Z",
+        null
+      ],
+      [
+        9.4,
+        "system:thinking_tokens",
+        [],
+        "2026-11-28T23:44:30.489Z",
+        null
+      ],
+      [
+        10.7,
+        "system:thinking_tokens",
+        [],
+        "2026-11-28T23:44:31.832Z",
+        null
+      ],
+      [
+        11.8,
+        "system:thinking_tokens",
+        [],
+        "2026-11-28T23:44:32.879Z",
+        null
+      ],
+      [
+        12.8,
+        "system:thinking_tokens",
+        [],
+        "2026-11-28T23:44:33.957Z",
+        null
+      ],
+      [
+        12.9,
+        "system:thinking_tokens",
+        [],
+        "2026-11-28T23:44:34.004Z",
+        null
+      ],
+      [
+        12.9,
+        "assistant",
+        [],
+        "2026-11-28T23:44:34.020Z",
+        "msg_011ChWDRhdz9tbCUwBLoYVQj"
+      ],
+      [
+        14.0,
+        "assistant",
+        [],
+        "2026-11-28T23:44:35.098Z",
+        "msg_011ChWDRhdz9tbCUwBLoYVQj"
+      ],
+      [
+        14.0,
+        "result",
+        [],
+        "2026-11-28T23:44:35.161Z",
+        null
+      ]
+    ],
+    "max_output_tokens": null,
+    "cli_version": "2.1.308",
+    "tool_search_offered": true,
+    "caps": {
+      "wall_clock_seconds": 7200,
+      "inactivity_seconds": 600,
+      "progress_stall_seconds": 600,
+      "tool_calls": 500,
+      "max_turns": 250,
+      "max_cost_usd": 15.0
+    },
+    "wall_clock_seconds": 32.82799999997951,
+    "real_clock_seconds": 32.837703227996826,
+    "slept_seconds": 0.009703228017315269,
+    "judge_seconds": 14.780999999959022,
+    "agent_model": "claude-haiku-5-5",
+    "subagent_model_override": null,
+    "effort_level": "low",
+    "deny_shell": false,
+    "deny_project_reads": false,
+    "betas": [],
+    "tool_search": true,
+    "step_mode": "unattended",
+    "wrap_up_after": null,
+    "whole_run_usage": {
+      "input_tokens": 6,
+      "output_tokens": 1213,
+      "cache_read_input_tokens": 187243,
+      "cache_creation_input_tokens": 53393
+    },
+    "whole_run_cost_usd_estimated": 0.3947439
+  },
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__project_list",
+      "args": {},
+      "response_summary": "[{\"mode\": \"folder\", \"message\": \"The task's working folder is the project: pass its absolute path as projectPath. This answer does not say whether the folder holds a project yet: call project_context with that path before routing, and route on what it returns. Every activity needs a project. For an activity with no person in it (a page read, a record set's names, a surname survey), call project_create with the researcher's request as objective and no personId. For research on a named person, start init-project with the FamilySe [truncated by harness for prompt size; full length 558 chars]\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 626,
+      "agent_id": null,
+      "agent_type": null
+    },
+    {
+      "tool": "mcp__genealogy__project_context",
+      "args": {
+        "projectPath": "C:\\Users\\PC\\AppData\\Local\\Temp\\e2e-cruz-corona-ancestry-1vn9w7u4"
+      },
+      "response_summary": "[{\"ok\": true, \"buildId\": \"0.1.0+2026-11-28.7c03e8fd\", \"projectStatus\": \"active\", \"objective\": \"Who were the parents of Mauro Cruz Corona, born about 1910 in or near Nueva Italia, Michoac\\u00e1n, Mexico?\", \"boundedRequest\": \"For the research router only; an agent it spawned ignores this and does its own task. A researcher message asking for one thing (one record such as a birth, marriage, death or census entry, or when or where one event happened; a person's children or siblings, or whether they are complete; a transcription; a letter; a review of attached sources) is a bounded request. A message that asks to research something else instead of the project's current question is not one: it is a different question (re [truncated by harness for prompt size; full length 1534 chars]\", \"subjectPersonIds\": [\"PID-TODO\"], \"subject\": {\"subjectId\": \"PID-TODO\", \"names\": [{\"given\": \"Mauro\", \"surname\": \"Cruz Corona\"}], \"birth\": {\"date\": \"about 1910\", \"place\": \"near Nueva Italia, Michoac\\u00e1n, Mexico\"}, \"death\": {\"date\": \"21 April 1999\", \"place\": \"Nueva Italia, Michoac\\u00e1n, Mexico\"}}, \"narrationGuidance\": \"concise\", \"nextStep\": \"For the research router only; an agent it spawned ignores this and does its own task. No question yet. Not on a bounded request, which gets only what it asked for, and not in the turn that created the project, which ends on init-project's report. When the researcher's reply says a particular relationship, fact or source of the subject is wrong or doubted, first Skill(\\\"forget-and-rederive\\\") with mode: verify and the reply verbatim; a reply asking to verify none is the broad audit instead. Then, f [truncated by harness for prompt size; full length 648 chars]\", \"persons\": {\"_summary_truncated\": true, \"_full_length\": 4, \"_first_n\": [{\"id\": \"PID-TODO\", \"name\": \"Mauro Cruz Corona\", \"gender\": \"Male\", \"diedByYear\": 1999}, {\"id\": \"p-sibling-miguel\", \"name\": \"Miguel Cruz\", \"gender\": \"Male\"}, {\"id\": \"p-sibling-liborio\", \"name\": \"Liborio Cruz\", \"gender\": \"Male\"}]}, \"claimKinds\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [\"relationship\", \"fact\", \"identity\"]}, \"sectionCounts\": {\"questions\": 0, \"plans\": 0, \"log\": 0, \"sources\": 0, \"assertions\": 0, \"person_evidence\": 0, \"conflicts\": 0, \"hypotheses\": 0, \"timelines\": 0, \"proof_summaries\": 0, \"evaluations\": 0, \"localities\": 0, \"namesakes\": 0, \"rejected_links\": 0, \"hit_verdicts\": 0}, \"unregisteredDisagreementCount\": 0}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3564,
+      "agent_id": null,
+      "agent_type": null
+    }
+  ],
+  "error": null,
+  "tags": {
+    "question_type": "parents",
+    "era": "1910s",
+    "geography": "MX"
+  },
+  "blocked_tree_reads": [],
+  "blocked_context_calls": [],
+  "narration": [
+    {
+      "tool_calls_before": 0,
+      "kind": "harness",
+      "text": "genealogy MCP server at session start: connected \u2014 tools available"
+    },
+    {
+      "tool_calls_before": 2,
+      "kind": "assistant",
+      "text": "I can't start the research yet. The project for Mauro Cruz Corona exists, but its subject is still the placeholder ID `PID-TODO`, not a FamilySearch person ID. Every FamilySearch step (pulling his attached records, searching, linking people) needs the real ID, so I've stopped before running any step.\n\nCould you give me his FamilySearch person ID? It's the ID in the URL of his profile on familysearch.org (it looks like `KWXX-XXX`). Once I have it, I'll set it on the subject and run the autonomous workflow from the start: extract what's already attached, then choose the question and plan the searches.",
+      "thread": "main"
+    }
+  ],
+  "subagents": [],
+  "subagent_capture_status": "matched_no_transcripts",
+  "guardrail_bypass_violations": [],
+  "git_sha": "7c03e8fd247959953b3aaaa35eef04739dd59b42",
+  "skills_hash": "0096ee17a4b2fe7134eb3313aa32f425322c11c53edd0cf56037b1ae27061c50",
+  "external_collection_keys": {},
+  "harness_schema_version": 9,
+  "compliance": "pass",
+  "outcome": "fail",
+  "guardrail_shadow_violations": [],
+  "protected_writes_by_unnamed_delegate": []
+}

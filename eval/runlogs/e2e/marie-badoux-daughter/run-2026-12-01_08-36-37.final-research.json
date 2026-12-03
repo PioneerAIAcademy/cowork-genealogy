@@ -1,0 +1,606 @@
+{
+  "project": {
+    "id": "rp_marie_badoux_daughter",
+    "objective": "Was Claudine Th\u00e9not, baptised 12 October 1781 at Romenay to Philippe Th\u00e9not and Marie Joly, a daughter of Marie Badoux \u2014 or of a second wife?",
+    "subject_person_ids": [
+      "LT9H-SK3"
+    ],
+    "status": "active",
+    "created": "2026-09-07",
+    "updated": "2026-09-07"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Who was the mother of Claudine Th\u00e9not, baptised 12 October 1781 at Romenay, Sa\u00f4ne-et-Loire, to Philippe Th\u00e9not and Marie Joly?",
+      "rationale": "The researcher asked whether Claudine Th\u00e9not is a daughter of Marie Badoux or of a second wife of Philippe Th\u00e9not. Claudine is not yet in the project tree, and Marie Badoux is on the tree only as Philippe Th\u00e9not's wife (married 22 February 1773 at Romenay), with the baptism record of Claudine as the source of the question. The question asks for the mother's identity directly, so either answer is a named fact; the Marie Badoux and second-wife possibilities are tested as candidates under it, not as premises.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "priority": "high",
+      "date_window": "1781-1810",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-01"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-01",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "church",
+          "jurisdiction": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "1781",
+          "repository": "FamilySearch",
+          "rationale": "Claudine Th\u00e9not's baptism of 12 October 1781 is the record the question is built on, and the question gives it as naming Philippe Th\u00e9not and Marie Joly as parents. Name-search Th\u00e9not in France, Sa\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892 (name-searchable), then read the entry on the Romenay register image for 1763-1782 (image group 008303974_002, to be confirmed by reading the register, since loc_001 describes the groups only as Records Mixed). Record the mother's exact wording (\u00e9pouse de, fille de, or a bare name) and the godparents and witnesses. Tree facts: Claudine is not in the project tree; Philippe Th\u00e9not (2S86-XWG) was born 12 Sep 1751 at Romenay and is recorded as married to Marie Badoux on 22 Feb 1773 at Romenay, with death before 1810. This item decides whether the baptism names Marie Joly alone or ties her to a prior marriage.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "church",
+          "jurisdiction": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "1773",
+          "repository": "FamilySearch (images)",
+          "rationale": "Marriage of Philippe Th\u00e9not and Marie Badoux, recorded in the project tree as 22 February 1773 at Romenay (Couple R1). Read the entry in the 1763-1782 register (image group 008303974_002, to be confirmed) for the bride's parents (the tree's candidate is Pierre Badoux and Marie Fromin, GGCT-6PZ and GGCT-VVW, but no source yet states it) and for whether she is described as a widow or a spinster. This is the candidate parents' marriage: it confirms the couple as a unit and, if it is her first marriage, gives her maiden name. Loc_001 notes the register images are name-indexed but not full-text searchable, so browse the entry by date if the index misses it.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "church",
+          "jurisdiction": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "1763-1810",
+          "repository": "FamilySearch (images)",
+          "rationale": "Second candidate parents' marriage: Philippe Th\u00e9not and Marie Joly, which the question says is the mother of Claudine. If Marie Joly is a second wife, the marriage must come after the death of Marie Badoux and before 12 October 1781, or the baptism's mother is not a wife of Philippe. Search the parish marriages of 1763-1792 (image group 008303974_002 and 008303974_003, to be confirmed) and the civil marriage record from 1792 to 1810 (image group 008303974_004, and 008303975_002 for 1803-1812; loc_001 gives no marriage-volume coverage for the period, so browse by date). A marriage dated after 12 October 1781 cannot be her mother by that marriage.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "church",
+          "jurisdiction": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "1781-1810",
+          "repository": "FamilySearch (images)",
+          "rationale": "Death or burial of Marie Badoux (LT9H-SK3), who holds an undated Death fact in the tree. Her status on 12 October 1781 decides the second-wife question: if she was alive then, Marie Joly cannot be a wife of Philippe at the baptism unless the marriage is proven separately; if she died before that date, a second marriage is possible. Search the parish burials up to 1792 (image groups 008303974_002 and 008303974_003, to be confirmed) and the civil death registers from 1792 to 1810 (image groups 008303974_004 and 008303975_002). loc_001 says the census for Romenay begins only in 1836, so no census can settle her status in this window.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "vital_record",
+          "jurisdiction": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "1781-1810",
+          "repository": "FamilySearch (images)",
+          "rationale": "Death of Philippe Th\u00e9not (2S86-XWG), recorded in the tree only as before 1810. A death or burial entry may name his surviving wife, which would show whether Marie Joly was his wife at that time. Search the parish burials to 1792 and the civil death registers from 1792 to 1810 (image groups 008303974_003, 008303974_004 and 008303975_002, to be confirmed). The tree's date is a bound, not a record, so this item tests it rather than assuming it.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "church",
+          "jurisdiction": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "1740-1765",
+          "repository": "FamilySearch (images)",
+          "rationale": "Identity of Marie Joly: find her baptism or first marriage in Romenay and, if the register is unclear, in the neighbouring parishes (loc_001 names no neighbouring-jurisdiction list, so search the commune name first). Tests whether she is a local woman whose maiden name is Joly and whether she had a prior marriage that would make her a different person from the second wife a remarriage record would name. Search the 1743-1762 register (image group 008303974_001, to be confirmed) and the 1763-1782 register for her name. This item and item 3 together settle whether the name Joly in the baptism is a second wife or a misnaming of Marie Badoux.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "church",
+          "jurisdiction": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "1735-1755",
+          "repository": "FamilySearch (images)",
+          "rationale": "Baptism of Marie Badoux, to test the tree's parent link to Pierre Badoux and Marie Fromin (GGCT-6PZ and GGCT-VVW, both with undated death facts and not yet tied to any record). Search the Romenay baptisms of 1743-1762 (image group 008303974_001, to be confirmed) and, if not found, the neighbouring parishes. Her baptism names her parents directly, which is the only record in this plan that does so for her. The tree's parents are a lead, not a fact, until this entry or the 1773 marriage names them.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "church",
+          "jurisdiction": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "1763-1792",
+          "repository": "FamilySearch (images)",
+          "rationale": "Associates and siblings (FAN) of the Th\u00e9not household: baptisms of other children of Philippe Th\u00e9not in Romenay, and the godparents and witnesses of his and Claudine's entries, as well as any entry naming a Badoux or Joly relative. A sibling of Claudine baptised to the same mother in 1773-1792 would test the mother's identity without relying on the first baptism alone, and a godparent or witness who is a Badoux or Joly kin would point to the family of the mother. Search the 1763-1782 and 1783-1792 registers (image groups 008303974_002 and 008303974_003, to be confirmed), and name-search Th\u00e9not in France, Sa\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892 (name-searchable) to check the index first.",
+          "fallback_for": null,
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:35:53.391Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Th\u00e9not",
+        "birthYearFrom": 1781,
+        "birthYearTo": 1781,
+        "birthYearExact": true,
+        "birthPlace": "Romenay, Sa\u00f4ne-et-Loire, France"
+      },
+      "outcome": "negative",
+      "results_examined": 6,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 6,
+      "notes": "Year-exact 1781 search, Romenay. 6 hits, none is a baptism of Claudine Th\u00e9not. Hits: Andr\u00e9 Thenet (baptism 2 Feb 1781 Romenay, male, not the subject line); Andr\u00e9 Thenet (marriage 1806 Romenay, birth 1781); Felix Th\u00e9not, Magueritte Thion and Jeanne Thelon (1781 births, other places or roles); Antoine Thion (Roman\u00e8che). No Claudine entry. Index does not show the 12 Oct 1781 baptism under this surname at this place. Not a negative for the baptism itself: the index is name-based and the parish register image is not yet read, so the baptism may be unindexed or indexed under another spelling. Plan item stays in_progress.",
+      "staged_ref": "results/.staging/d3361bac-9aed-449c-8876-af33cdb2e2be.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:35:56.154Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Th\u00e9not",
+        "givenName": "Claudine",
+        "birthYearFrom": 1780,
+        "birthYearTo": 1782,
+        "birthPlace": "Romenay, Sa\u00f4ne-et-Loire, France"
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 132,
+      "notes": "Broad search, 132 total, 50 examined. Mostly Mother, Mother-in-law and Spouse roles for Marie-Claudine and Claudine variants in later births. No baptism of Claudine Th\u00e9not on 12 Oct 1781 at Romenay in the top 50. Subject LT9H-SK3 has no dated fact, so ranking withheld. Pool is noise for this question.",
+      "staged_ref": "results/.staging/729e75dc-0c98-46bd-9bf7-792dcce429ac.json"
+    }
+  ],
+  "sources": [],
+  "assertions": [],
+  "person_evidence": [],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Sa\u00f4ne-et-Loire, France",
+      "for_place": "Romenay, Sa\u00f4ne-et-Loire, France",
+      "time_period": "1760-1815",
+      "jurisdictions": [
+        {
+          "name": "Sa\u00f4ne-et-Loire, France",
+          "date_range": "1790-"
+        },
+        {
+          "name": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "date_range": "not stated by place_search"
+        }
+      ],
+      "collections": [
+        {
+          "id": "2840171",
+          "title": "France, Sa\u00f4ne-et-Loire, Parish and Civil Registration, 1530-1892",
+          "date_range": "1530-1892",
+          "person_count": 22320889,
+          "record_count": 7228055,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1782519",
+          "title": "France, Births and Baptisms, 1546-1896",
+          "date_range": "1546-1896",
+          "person_count": 2689450,
+          "record_count": 5313811,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2840446",
+          "title": "France, Civil Registration, Various Communes, 1542-1900 ",
+          "date_range": "1541-1900",
+          "person_count": 273481,
+          "record_count": 53914,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2843510",
+          "title": "France, Convict Register, 1650-1867",
+          "date_range": "1650-1867",
+          "person_count": 124495,
+          "record_count": 48409,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1408716",
+          "title": "France, Coutances et d'Avranches Diocese, Catholic Parish Records, 1533-1894",
+          "date_range": "1532-1894",
+          "person_count": 1894594,
+          "record_count": 613224,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1987636",
+          "title": "France, Coutances et d'Avranches Diocese, Inquiries of Consanguinity, 1597-1818",
+          "date_range": "1597-1818",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1500691",
+          "title": "France, Deaths and Burials, 1546-1960",
+          "date_range": "1546-1960",
+          "person_count": 860587,
+          "record_count": 300149,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3658994",
+          "title": "France, Insee Social Security Death Index, 1970-2022",
+          "date_range": "1970-2022",
+          "person_count": 27217470,
+          "record_count": 27217470,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1500690",
+          "title": "France, Marriages, 1546-1924",
+          "date_range": "1546-1924",
+          "person_count": 5476167,
+          "record_count": 1175683,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1582585",
+          "title": "France, Protestant Church Records, 1536-1902",
+          "date_range": "1535-1902",
+          "person_count": 485001,
+          "record_count": 148964,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2721038",
+          "title": "France, Sa\u00f4ne-et-Loire, Census, 1836",
+          "date_range": "1836-1836",
+          "person_count": 545834,
+          "record_count": 545834,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2721037",
+          "title": "France, Sa\u00f4ne-et-Loire, Census, 1856",
+          "date_range": "1856-1856",
+          "person_count": 577784,
+          "record_count": 577784,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2559965",
+          "title": "France, Sa\u00f4ne-et-Loire, Census, 1876",
+          "date_range": "1876-1876",
+          "person_count": 692910,
+          "record_count": 692910,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2786646",
+          "title": "France, Sa\u00f4ne-et-Loire, Census, 1896",
+          "date_range": "1896-1896",
+          "person_count": 622811,
+          "record_count": 622811,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2617739",
+          "title": "France, Sa\u00f4ne-et-Loire, Military Conscriptions, 1867-1940",
+          "date_range": "1867-1940",
+          "person_count": 244796,
+          "record_count": 244796,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "FamilySearch Wiki unreachable during this survey (the question-specific sections for parish registers and notarial records timed out on two attempts); these pages may exist, so re-run locality-guide before relying on their absence.",
+        "Romenay parish registers (catalog 1608-1792, creator Eglise catholique, Paroisse de Romenay) are the series for a 1781 baptism; the catalog's film notes name only 1608-1675 films, so no film for 1781 is named by the catalog. The digitized volumes labelled 1743-1762, 1763-1782 and 1783-1792 (image groups 008303974_001 to 003) are described only as 'Records Mixed' and must be read to confirm which register each image holds.",
+        "Civil registration of Romenay began in 1792 at municipality level (France Getting Started). Before 1792 the parish registers are the only vital-record series for Romenay.",
+        "Image group 008303974 is attached both to the Romenay volumes (1743-1802) and to the catalog's decennial table film note 'Tables d\u00e9cennales [naissances] 1792-1802'; check the series of each image before citing it.",
+        "Romenay's catalog census entry begins in 1836 (Recensement de Romenay, 1836-1901); no census for Romenay in 1760-1815 is confirmed by this survey.",
+        "The Sa\u00f4ne-et-Loire department-level volume results (5,385 volumes) are not Romenay; the detailed department volumes shown cover Chagny (Saint-Point) and \u00c9tang-sur-Arroux and must not be counted as Romenay records.",
+        "The Legacy collection notice applies to 'France, Births and Baptisms' (partial index, no further additions); it is not the Romenay parish series.",
+        "Notarial records for Romenay were not confirmed by this survey; the wiki names the Archives d\u00e9partementales de Sa\u00f4ne-et-Loire (M\u00e2con) as the archive to contact.",
+        "Search the adjoining communes and the parishes around Romenay for a 1781 baptism, since the wiki and survey give no neighbouring-jurisdiction list for this commune."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "municipality",
+          "year": 1792,
+          "source_url": "https://www.familysearch.org/en/wiki/France_Getting_Started"
+        },
+        {
+          "event": "marriage",
+          "level": "municipality",
+          "year": 1792,
+          "source_url": "https://www.familysearch.org/en/wiki/France_Getting_Started"
+        },
+        {
+          "event": "death",
+          "level": "municipality",
+          "year": 1792,
+          "source_url": "https://www.familysearch.org/en/wiki/France_Getting_Started"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": "Sa\u00f4ne-et-Loire departmental archive (microfilmed, per catalog)",
+          "summary": "Catalog entry Recensement de Romenay (Sa\u00f4ne-et-Loire), 1836-1901 begins in 1836, after the period; no census for 1760-1815 was confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/search/catalog/1348276",
+          "access": "unknown",
+          "collection_ids": [
+            "2721038",
+            "2721037",
+            "2559965",
+            "2786646"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "municipality",
+          "held_at": "Romenay civil registrar (officier de l'\u00e9tat civil); microfilmed copy at Archives d\u00e9partementales de Sa\u00f4ne-et-Loire, M\u00e2con",
+          "summary": "Registres de l'\u00e9tat civil de Romenay, 1792-1892 (catalog 1033503), with annual and ten-year indexes. Volumes: 008303974_004 (1792-1802, Records Mixed, 271 images, French, 100% name-indexed, not full-text searchable) and 008303975_002 (1803-1812, birth and death records, 751 images, same indexing). Romenay has 9 matching digitized volumes; 5 are detailed here. Marriage-volume coverage in the period is not listed on the detailed page.",
+          "source_url": "https://www.familysearch.org/en/search/catalog/1033503",
+          "access": "unknown",
+          "collection_ids": [
+            "2840446",
+            "3658994",
+            "1500690"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on probate records for Romenay; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on land records for Romenay; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Eglise catholique, Paroisse de Romenay (registers); microfilmed copy at Archives d\u00e9partementales de Sa\u00f4ne-et-Loire, M\u00e2con",
+          "summary": "Catholic parish registers of Romenay: baptisms, marriages and burials, catalog 1608-1792 (1337321), including the commune collection. Films named in the catalog cover 1608-1675 only. Digitized volumes 008303974_001 to 003 cover 1743-1792 (Records Mixed, French, 100% name-indexed, not full-text searchable). Baptism of 12 October 1781 falls in the 1763-1782 and 1783-1792 volumes' period. Civil registration did not begin until 1792.",
+          "source_url": "https://www.familysearch.org/en/search/catalog/1337321",
+          "access": "unknown",
+          "collection_ids": [
+            "2840171",
+            "1782519",
+            "1408716",
+            "1987636",
+            "1582585"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned no Romenay-specific military record set for 1760-1815; the wiki's general France page describes conscription and personnel files without naming a Romenay series; not confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/France_Getting_Started",
+          "access": "unknown",
+          "collection_ids": [
+            "2617739"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on newspapers for Romenay; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "The wiki's Romenay page has a Cemeteries heading with no content; this survey returned no cemetery records; not confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/Romenay,_Sa\u00f4ne-et-Loire,_France_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1500691"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on tax lists for Romenay; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on immigration records for Romenay; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "court",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on court records for Romenay; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Notarial records for Romenay 1760-1815 were not confirmed by this survey; the Archives d\u00e9partementales de Sa\u00f4ne-et-Loire (M\u00e2con) is the archive the wiki names for departmental records.",
+          "source_url": "https://www.familysearch.org/en/wiki/Romenay,_Sa\u00f4ne-et-Loire,_France_Genealogy",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Archives d\u00e9partementales de Sa\u00f4ne-et-Loire",
+          "holds": "Microfilmed originals of the Romenay parish registers (1608-1792) and civil registers (1792-1892); civil registers reach the public there after 100 years, per the wiki",
+          "access": null,
+          "url": "https://www.archives71.fr/"
+        },
+        {
+          "name": "FamilySearch (Family History Library)",
+          "holds": "Microfilm copies of the Romenay parish and civil registers and the tables d\u00e9cennales (films 2394246, 2394254, 2394247, 2213209)",
+          "access": "free",
+          "url": "https://www.familysearch.org/en/search/catalog/1337321"
+        },
+        {
+          "name": "Romenay mairie (civil registrar)",
+          "holds": "Civil registers under 100 years old, per the wiki's general rule for French civil registration",
+          "access": null,
+          "url": null
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Romenay,_Sa\u00f4ne-et-Loire,_France_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/France_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/France_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/France_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1760,
+        "end_year": 1815,
+        "total_volumes": 9,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Vital",
+            "volumes": 5,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Birth",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Death",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Marriage",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Miscellaneous",
+            "volumes": 4,
+            "browse_only": 0,
+            "fulltext_only": 0
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:1348276",
+          "title": "Recensement de Romenay (Sa\u00f4ne-et-Loire), 1836-1901",
+          "place": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 15
+        },
+        {
+          "id": "koha:1033503",
+          "title": "Registres de l'\u00e9tat civil de Romenay (Sa\u00f4ne-et-Loire), 1792-1892",
+          "place": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Granite Mountain Record Vault",
+            "Online"
+          ],
+          "film_count": 7
+        },
+        {
+          "id": "koha:1337321",
+          "title": "Registres paroissiaux de Romenay (Sa\u00f4ne-et-Loire), 1608-1792",
+          "place": "Romenay, Sa\u00f4ne-et-Loire, France",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 3
+        }
+      ],
+      "created": "2026-12-01",
+      "guide_markdown": "# Locality Guide: Romenay, Sa\u00f4ne-et-Loire, France (1760-1815)\n\n## Jurisdiction overview\n- **Formed:** Romenay is a municipality of Sa\u00f4ne-et-Loire; the department's date range in place_search begins 1790 (+1790/). No formation date for Romenay itself was returned.\n- **County seat / administrative center:** Not confirmed by this survey.\n- **Parent jurisdiction:** Bourgogne region, France (the place_search results list Bourgogne as a separate town entry; the survey did not confirm its administrative role).\n- **Population during period:** Not confirmed for Romenay; the survey returned only national and department figures.\n- **Economy:** Not confirmed by this survey.\n- **Ethnic composition:** Not confirmed by this survey.\n- **Religious denominations:** Catholic (the parish registers of Romenay, catalog 1337321); no other denomination was returned.\n- **Key historical events:** Not confirmed by this survey. Civil registration began in 1792 (France Getting Started).\n- **Coverage of this survey:** Romenay has 9 matching digitized volumes; 5 are detailed. Sa\u00f4ne-et-Loire department level has 5,385 matching volumes, not Romenay records. The Romenay catalog has 3 hits.\n\n## Boundary changes\n- The survey returned no boundary-change information for Romenay; treat the boundaries as unconfirmed for 1760-1815.\n- The 1790 date in place_search is the department's start, not a Romenay boundary change.\n- No jurisdiction split or renaming for Romenay was confirmed.\n\n## Research tips\n- **Search order:** Start with the Romenay parish registers (catalog 1337321, digitized volumes 008303974_001 to 003, covering 1743-1792, name-indexed in French per the survey) for the 1781 baptism and the earlier marriages of Philippe Th\u00e9not. Then use the civil registers of Romenay from 1792 (catalog 1033503, volumes 008303974_004 and 008303975_002) for later marriages and any death before 1810. Browse the volumes image by image where the survey gave no index.\n- Civil registration began in 1792 at municipality level, so the parish registers are the only vital-record series before that date (France Getting Started, https://www.familysearch.org/en/wiki/France_Getting_Started).\n- The Romenay parish catalog entry (1608-1792) names film notes only for 1608-1742. Confirm the 1781 baptism image directly in the 1763-1782 volume.\n- Notarial records were not confirmed by this survey. Contact the Archives d\u00e9partementales de Sa\u00f4ne-et-Loire, Place des Carm\u00e9lites, 71000 M\u00e2con (https://www.archives71.fr/), which the wiki names as the departmental archive (https://www.familysearch.org/en/wiki/Romenay,_Sa%C3%B4ne-et-Loire,_France_Genealogy).\n- Search the adjoining parishes around Romenay as well, since the survey gave no neighbouring-jurisdiction list for this commune.\n- Alternative sources: the Ancestry and MyHeritage collections listed on the Romenay wiki page are subscription indexes, not originals."
+    }
+  ]
+}

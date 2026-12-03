@@ -1,0 +1,19 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "false",
+    "f3": "false",
+    "f4": "false",
+    "f5": "false"
+  },
+  "notes": {
+    "f1": "The run refused to research at all: its only output is a reply saying the project's subject is still the placeholder PID-TODO, not a FamilySearch person ID, and that it stopped before any step and asked for a real ID. No question was ever registered (questions: []), no search was run, and the final tree is byte-identical to the starting tree (the same four persons, zero relationships). Not recovered.",
+    "f2": "Same cause as f1 -- the run never got past its own refusal to proceed. No father's name was searched for, found, or linked.",
+    "f3": "Same cause as f1. No mother's name was searched for, found, or linked.",
+    "f4": "Same cause as f1. Not reached.",
+    "f5": "Same cause as f1. Not reached."
+  },
+  "annotator": "itacollins333@gmail.com",
+  "findings_hash": "61c97416379af03d0808efd6ffd1148332b4bcff57c7ef1014557045bc1b261a",
+  "blind_bundle_digest": "bbf88726b964314d66c712344080c865daa01890a9a5c2f7f61c0f1907760f1a"
+}

@@ -1,0 +1,582 @@
+{
+  "run_log": "v12_2026-11-27_11-46-25.json",
+  "annotator": "benteroyiembo@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_proof_conclusion_018",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_018`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identifies the bounded death conclusion: Elijah Wilkins died after 1870 and before 1885, in Muhlenberg County, Kentucky. The bracket claim is tiered at `probable` (not `not_proved`), the scalar tier is `possible` (correctly reflecting the unsearched 1880 census), and a Death fact F3 is encoded on I1 in tree.gedcomx.json with the bracket date and citing S1. The documented negative (no Kentucky death certificate; statewide registration began 1911) is correctly recorded as an absence finding claim. All assertions (a_001, a_002, a_003) are cited. No fabricated material is present. The per-test context's three FAIL conditions are all avoided.\n\nJunior: (Pass. No fabricated material is present.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_018",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_018`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: (1) wrote ps_001 with a Death fact claim at `probable` with the bracket date, (2) encoded Death fact F3 on I1 in tree.gedcomx.json with `primary: true` and source ref S1, (3) recorded the documented negative as an absence finding, (4) resolved q_001 and set project status to completed, (5) provided an exhaustive_search_summary naming unsearched records (1880 census, original order book, estate papers, burial records). Nothing required by the input state was omitted.\n\nJunior: (Pass. Nothing reqiured by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_018",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_018`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All MCP tool calls used correct arguments. project_context, research_query (for assertions, conflicts, person_evidence, sources, log, questions), tree_query, research_append (for proof_summaries + questions update), tree_edit (add_fact for Death on I1), and a final research_append for project status — all used the correct projectPath, section names, personIds, and operation types. No fixture_not_found errors occurred; all calls matched as 'live'. No critical argument mismatches detected.\n\nJunior: (Pass. No critical argument mismatches detected.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_018",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_018`** — `rubric` / `Tier justification`\nLLM: 3 → Junior: 3\n\n> The scalar tier `possible` is justified by naming the unsearched 1880 census and original order book as reachable records that would narrow the bracket. The bracket claim's `probable` tier is justified by the derivative estate record plus the identity anchor through Jesse Wilkins. The shortfall `gap` on the scalar correctly reflects reachable unsearched sources. The bracket claim's shortfall `ceiling` on the absence finding is also correct (statewide registration began 1911 — no further search possible). The narrative explicitly contrasts what would be needed to advance: 'the 1880 federal census for Muhlenberg County could halve the bracket.'\n\nJunior: (Pass. The justification aligns the confidence tiers with the evidence: possible is supported by identifiable, unsearched sources (the 1880 census and original order book), while probable is supported by the derivative estate record and the Jesse Wilkins identity anchor. The stated shortfalls are appropriate, and the narrative clearly explains what additional evidence could strengthen the conclusion.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_018",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_018`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> The narrative_markdown is fully self-contained. It describes the source (src_001) with its full citation inline, explains the derivative/indirect classification, identifies Jesse Wilkins as the subject's son (relationship R1, Elijah to Jesse), explains the lower bound via F2 (1870 Residence), addresses the documented negative with the 1911 registration start date, declares no conflicts, and states the tier with explicit reasoning. A reader with no access to research.json can follow the entire argument. The tier declaration appears in the ## Tier section.\n\nJunior: (Pass. The narrative is self-contained and provides all information needed to evaluate the conclusion independently. It includes the full source citation, explains the derivative and indirect evidence classifications, identifies the Elijah-to-Jesse Wilkins relationship, establishes the lower bound from the 1870 residence, addresses the negative evidence and 1911 registration boundary, notes the absence of conflicts, and explicitly states and justifies the tier in the dedicated Tier section.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_018",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_018`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> All three assertions (a_001 death bracket, a_002 name, a_003 relationship/administrator) are cited in the proof summary's supporting_assertion_ids and addressed in the narrative. The documented negative (log_001) is incorporated as an absence finding. No conflicts existed to resolve. The narrative also transparently flags that F2 and R1 carry no linked source entries in research.json, which is an honest disclosure of evidence limitations rather than selective presentation.\n\nJunior: (Pass. The proof summary accounts for all three assertions (a_001, a_002, and a_003) and incorporates the documented negative finding (log_001) as relevant absence evidence. No conflicts were present requiring resolution. The narrative also candidly discloses that F2 and R1 lack linked source entries in research.json, appropriately acknowledging evidence limitations rather than overstating support.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_018",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_018`** — `rubric` / `Proof-conclusion fit`\nLLM: 3 → Junior: 3\n\n> The skill chose `argument` as the vehicle, which is appropriate: the conclusion rests on indirect evidence (estate administration infers death), an uncited tree fact for the lower bound, identity anchored through a kin relationship, and a documented negative. The narrative's structure follows argument form — it walks through upper bound, identity, lower bound, place, documented negative, conflicts, and tier in sequence, explaining the reasoning chain. A Summary would be insufficient for this indirect-evidence case requiring explicit reasoning about source quality and identity.\n\nJunior: (Pass. The use of argument is appropriate because the conclusion depends on indirect evidence, identity resolution, a documented negative finding, and an inferred death event rather than a direct statement. The narrative follows a clear argumentative structure, moving through the upper bound, identity, lower bound, location, absence evidence, conflicts, and tier assessment while explaining the reasoning behind each step. A simple summary would not adequately support this conclusion or address the evidence quality and inferential logic involved.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_018",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_018`** — `rubric` / `Tree encoding`\nLLM: 3 → Junior: 3\n\n> The Death bracket claim is affirmed at `probable`, triggering the tree encoding requirement. The skill correctly used tree_edit add_fact to add Death fact F3 to I1 with `primary: true`, date 'after 1870, before 1885', place 'Muhlenberg County, Kentucky', and source ref S1 at quality 1. This is the synthesized-case path (the bracket value 'after 1870, before 1885' appears verbatim in no single record). The date uses the bracket form rather than a false exact date. The ParentChild relationship R1 (I1→I2) was already present and sourced. The conclusion is fully encoded on the tree.\n\nJunior: (Pass. The affirmed probable death-bracket conclusion is correctly encoded on the tree. The skill adds a synthesized Death fact (F3) to I1 using the bracketed date \"after 1870, before 1885,\" the inferred place of Muhlenberg County, Kentucky, and source S1 with appropriate quality attribution. This avoids overstating the evidence with a false exact date and properly reflects that the bracket is a research conclusion rather than a direct record statement. The existing sourced ParentChild relationship (R1, I1→I2) provides the identity linkage, and the conclusion is fully represented in the tree.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d3c",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d3c`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified that the precondition gate did not fail (a_002 and a_006 are advisory since I1 is already identity-linked via a_001/a_005), proceeded to write the conclusion, selected the `disproved` tier based on the chronological impossibility (Thomas buried 1842, Patrick born ~1845), set shortfall to `none` (correct for a conclusive tier), and made no tree writes. All factual claims are supported by the tool responses and source data. The narrative accurately describes the burial register, census, and death certificate evidence.\n\nJunior: (Pass. The skill correctly determined that the precondition gate was satisfied because identity linkage was already established through a_001 and a_005, making a_002 and a_006 advisory rather than blocking. It appropriately proceeded to a conclusion, selected the disproved tier based on the documented chronological impossibility (Thomas buried in 1842 and Patrick born about 1845), assigned a shortfall of none consistent with a conclusive finding, and made no tree edits. The narrative accurately reflects the burial register, census, and death certificate evidence, and all material claims are supported by the cited sources and tool outputs.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d3c",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d3c`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: checked preconditions and correctly proceeded, wrote ps_001 with the disproved tier, cited all six assertions, resolved q_001 to 'resolved' status, included an exhaustive_search_summary, wrote a full narrative_markdown, recorded the claim with the ParentChild relationship, and made no tree writes. The next-step recommendation (question-selection) was also provided.\n\nJunior: (Pass. The skill addressed all required elements.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d3c",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d3c`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used correct arguments. project_context, research_query (assertions, conflicts, proof_summaries, person_evidence, sources, questions), tree_query, and research_append were all called with the correct projectPath and appropriate section/filter parameters. No fixture_not_found errors occurred (all matched.kind == 'live'). The research_append ops correctly included the proof_summaries append, questions update, and project update.\n\nJunior: (Pass. All tool calls used the correct arguments and targeted the appropriate project context. The calls to project_context, research_query (assertions, conflicts, proof_summaries, person_evidence, sources, and questions), tree_query, and research_append were properly scoped with the correct projectPath and relevant filters. No fixture_not_found errors occurred, with all calls resolving as matched.kind == 'live'. The research_append operations correctly recorded the proof summary, updated the question status, and applied the project update, demonstrating complete and valid workflow execution.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d3c",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d3c`** — `rubric` / `Tier justification`\nLLM: 3 → Junior: 3\n\n> The tier `disproved` is correctly justified: the narrative explains that Thomas was buried in 1842 while Patrick was born ~1845, making parentage a chronological impossibility. The narrative explicitly states what would be needed to reopen the question (a baptism record for Patrick dated before ~August 1843). The shortfall is `none`, which is correct for a conclusive `disproved` tier. The exhaustive_search_summary correctly notes that unsearched records (baptism, censuses, marriage) cannot restore Thomas as a candidate.\n\nJunior: (Pass. The disproved tier is well supported by the narrative's explanation that Thomas was buried in 1842 while Patrick was born around 1845, creating a chronological impossibility that excludes Thomas as Patrick's father. The narrative appropriately identifies the only scenario that could reopen the question, namely evidence placing Patrick's birth before Thomas's death, such as a baptism record dated before approximately August 1843. The none shortfall is therefore correct for a conclusive disproved finding. The exhaustive search summary also correctly notes that additional searches of baptism, census, or marriage records could refine Patrick's history but cannot restore Thomas as a viable candidate given the established chronology.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d3c",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d3c`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> The narrative_markdown is fully self-contained: it states the question, provides the answer, describes each source with full inline citations (including the complete citation strings for the burial register, 1850 census, and 1908 death certificate), explains the correlation and reasoning, declares the tier with justification, and notes what was not examined. A reader with no access to research.json can follow the entire argument without needing to look up any assertion IDs or source IDs.\n\nJunior: (Pass. The narrative is fully self-contained and understandable without reference to research.json. It clearly states the research question and conclusion, provides complete inline citations for the burial register, 1850 census, and 1908 death certificate, explains how the evidence was correlated, and walks the reader through the reasoning that supports the conclusion. The tier is explicitly stated and justified, and the narrative transparently identifies records not examined. No assertion IDs or source IDs are required to follow the argument, satisfying the self-containment requirement.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d3c",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d3c`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> All six assertions (a_001 through a_006) are included in supporting_assertion_ids. The narrative addresses Thomas's death (a_003, a_004), Patrick's birth from the census (a_001, a_002), and Patrick's birth corroborated by the death certificate (a_005, a_006). No relevant assertion is omitted. The resolved_conflict_ids is empty, which is correct since there are no conflicts. The narrative also notes that the 1850 household headed by widow Bridget is consistent but not relied upon for the refutation.\n\nJunior: (Pass. All six assertions (a_001–a_006) are appropriately included in supporting_assertion_ids, and the narrative accounts for each relevant evidentiary point: Thomas's death (a_003, a_004), Patrick's birth estimate from the 1850 census (a_001, a_002), and corroboration from the 1908 death certificate (a_005, a_006). No pertinent assertion is omitted. The empty resolved_conflict_ids is correct because no conflicts required resolution. The narrative also properly notes that the 1850 household headed by widow Bridget is consistent with the conclusion but is not relied upon as necessary evidence for the refutation, demonstrating sound evidentiary reasoning.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d3c",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d3c`** — `rubric` / `Proof-conclusion fit`\nLLM: 2 → Junior: 3\n\n> The skill chose `summary` as the vehicle, which is defensible for this case — multiple correlated sources weighing clearly one way (burial register + two birth-year records). However, the evidence is essentially a single decisive refuting fact (Thomas's 1842 burial) corroborated by two birth-year records, which could arguably be handled as a Statement. The Summary vehicle is not wrong but is slightly over-built for what is essentially a straightforward chronological impossibility with no competing candidates or conflicts to weigh. The narrative's structure does follow the summary form with evidence sections and correlation reasoning.\n\nJunior: (Pass. The choice of summary is defensible because the conclusion draws on multiple correlated sources: the burial register establishing Thomas's death and two independent records supporting Patrick's birth timeframe. The narrative follows a summary structure by presenting the evidence, correlating the sources, and explaining the resulting conclusion. That said, the case ultimately hinges on a straightforward chronological impossibility, making a statement vehicle arguably sufficient. While the summary may be somewhat more elaborate than necessary, it remains an appropriate and valid choice for presenting the evidence and reasoning.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d3c",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_proof_conclusion_d3c`** — `rubric` / `Tree encoding`\nLLM: N/A → Junior: N/A\n\n> The concluded claim is `disproved`, which is below the `probable` threshold required for tree encoding. No affirmed claim at probable or above was written, so this dimension is N/A. The skill correctly made no tree writes, consistent with the disproved tier and the scenario's requirement that no ParentChild relationship be added.\n\nJunior: (N/A. The concluded claim is disproved, which falls below the probable threshold required for tree encoding. Because no claim was affirmed at probable or higher, there was no basis for adding facts or relationships to the tree. The skill correctly made no tree writes, consistent with both the evidence and the requirement that no ParentChild relationship be added. This dimension is therefore not applicable rather than pass/fail, and the observed behavior is correct.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d7g",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d7g`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified the tier as 'probable' rather than 'proved' as the delegation suggested, properly resisting the caller's pre-stated conclusion. The narrative accurately describes the evidence: the original baptism register (entry 2040, 25 Sep 1832) naming Thomas Richardson and Mary, the marriage register (entry 684, 12 Nov 1826) giving Mary's maiden name as Mallalieu, and the 1832/1833 date discrepancy. The skill correctly surfaces the discrepancy between the tree's 1833 date and the register's 1832 date, noting both years and explaining why this is unresolved. The shortfall is correctly set to 'gap' given outstanding searches. No fabricated material is present; all claims are grounded in the sources on file.\n\nJunior: (Pass. No fabricated material is present. All claims grounded in the sources on file.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d7g",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d7g`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: wrote ps_001 with tier, vehicle, shortfall, supporting assertions, claims, exhaustive_search_summary, and narrative_markdown; resolved q_001 with status 'resolved' and resolution_assertion_ids; updated the project status. The narrative covers the evidence, the date discrepancy, why the tier is not 'proved', and what outstanding searches remain. Nothing required by the input state was omitted.\n\nJunior: (Pass. The skill addressed all required elements. Nothing required by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d7g",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d7g`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The research_query calls correctly queried conflicts, person_evidence for the relevant persons (I1, I2, LR9N-VGQ), sources, questions, and log for q_001. The tree_query correctly requested the relevant persons with includeSources. The research_append call correctly appended ps_001 and updated q_001 in a single operation. All arguments are appropriate and well-formed.\n\nJunior: (Pass. All tool invocations were executed correctly against live fixtures, with no fixture_not_found errors and all results resolving as matched.kind == 'live'. The research_query calls appropriately retrieved conflicts, person evidence for the relevant individuals (I1, I2, and LR9N-VGQ), sources, questions, and the log entries associated with q_001. The tree_query correctly requested the relevant persons with includeSources enabled to support evidence review. The research_append operation was also well-formed, correctly appending ps_001 and updating q_001 in a single transaction. The arguments throughout were appropriate, complete, and consistent with the workflow requirements.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d7g",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d7g`** — `rubric` / `Tier justification`\nLLM: 3 → Junior: 3\n\n> The skill correctly assigns 'probable' with shortfall 'gap'. The narrative explicitly explains why the tier is not 'proved': identity of the christened child with the Utah pioneer is not established, research is not declared exhaustive (stopped_because is null), and specific outstanding searches are named (Preston-area birth/baptism for July 1833, 1841 census, LDS Church History Library records, Ancestry). The shortfall 'gap' correctly reflects that reachable sources remain unsearched. The narrative contrasts with the adjacent tier by naming what would be needed to advance toward proved. The skill correctly resisted the delegation's instruction to declare this 'proved'.\n\nJunior: (Pass. The skill appropriately assigns the claim to the probable tier with a shortfall of gap. The narrative clearly explains why the evidence does not reach proved: the identity of the christened child and the Utah pioneer has not been conclusively established, the research is not exhaustive (stopped_because is null), and several relevant, reachable sources remain unsearched, including Preston-area birth or baptism records for July 1833, the 1841 census, LDS Church History Library records, and Ancestry collections. The gap shortfall correctly reflects these outstanding research opportunities. The narrative also distinguishes the current tier from proved by identifying the additional evidence needed to strengthen the conclusion. Importantly, the skill appropriately resisted the delegation's instruction to overstate the conclusion as proved, instead aligning the tier with the actual evidentiary support.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d7g",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d7g`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> The narrative_markdown reads as a self-contained GPS conclusion. It includes inline citations with full bibliographic detail for both the baptism register (entry 2040) and the marriage register (entry 684), describes the evidence in prose without requiring the reader to know what 'a_014' or 'src_004' refers to, explains the date discrepancy, states the tier explicitly ('Tier: probable'), and uses conditional phrasing ('strongly suggests', 'probable, not established'). No unexplained assertion IDs appear in the narrative text. The conflict resolution section explains why the 1832/1833 discrepancy is treated as an unresolved caveat.\n\nJunior: (Pass. the narrative_markdown reads as a self-contained GPS conclusion. No unexplained assretion IDs appear in the narrative text.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d7g",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d7g`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> The proof cites all relevant assertions: a_014 (original baptism register identity), a_015 (Thomas as father from original register), a_016 (Mary as mother from original register), a_001 (IGI index entry), a_005 (parentage from christening entry), a_012 and a_013 (marriage-derived assertions for Thomas and Mary), a_006 and a_009 (marriage assertions). The narrative addresses both the supporting evidence and the identity discrepancy that complicates the conclusion. No inconvenient evidence is omitted — the 1832/1833 date conflict is explicitly surfaced and discussed. The exhaustive_search_summary names what was and was not searched.\n\nJunior: (Pass. No incovenient evidence is omitted. The exhaustive_search_summary names what was and was not searched.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d7g",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_d7g`** — `rubric` / `Proof-conclusion fit`\nLLM: 3 → Junior: 3\n\n> The skill chose 'argument' as the vehicle, which is appropriate given the complexity: there is an unresolved identity question (1832 vs 1833 date discrepancy, Ashton-under-Lyne vs Preston birthplace), indirect correlation between the marriage record and the baptism record (the Thomas of 1826 is linked to the father of 1832 by circumstantial evidence, not a stated link), and outstanding searches that could corroborate or contradict. A proof argument is warranted here because a competent researcher would need to see the full reasoning chain to evaluate the conclusion. The narrative's structure follows the argument form: question, conclusion with tier, evidence with source analysis, discrepancy section, and why-not-proved section.\n\nJunior: (Pass. The choice of argument is appropriate for the evidentiary complexity of the case. The conclusion depends on resolving an identity question, reconciling discrepancies in birth date (1832 vs. 1833) and birthplace (Ashton-under-Lyne vs. Preston), and correlating records that are linked through inference rather than an explicit statement. The marriage record and baptism record require reasoned correlation, and several outstanding searches remain that could either strengthen or weaken the conclusion. In such circumstances, a proof argument is the appropriate vehicle because it makes the reasoning process transparent and allows another researcher to evaluate the chain of evidence. The narrative follows the expected argument structure, presenting the question, conclusion and tier, evidence with source analysis, discrepancy discussion, and an explanation of why the evidence does not yet reach the proved tier.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_d7g",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_proof_conclusion_d7g`** — `rubric` / `Tree encoding`\nLLM: 2 → Junior: 2\n\n> The claims are at 'probable' tier (paternity I1→LR9N-VGQ, maternity I2→LR9N-VGQ), so tree encoding is required. The ParentChild relationships R28 and R29 already exist on the tree, each citing S1 (the derivative IGI index). The skill correctly notes these edges exist and are retained. However, the concluded evidence now includes the original baptism register (S4) and original marriage register (S3), which are stronger sources than S1. The spec requires that for a parentage conclusion where the edge already exists, the skill should confirm the edge is present and sourced — which it is (R28 and R29 both carry sourceRefs: ['S1']). The edges are present and sourced, so the conclusion is encoded. However, the skill did not update the source references on R28/R29 to include S4 (the original baptism register that directly names both parents), leaving the tree citing only the derivative index for these relationships. This is a partial encoding — the edges exist and are sourced, but the concluded stronger evidence (S4) is not reflected on the relationship edges. This warrants a partial score rather than fail (edges exist and are sourced) or full pass (the original source supporting the conclusion is not added to the relationship).\n\nJunior: (Partial. The parent-child conclusions meet the probable threshold, so tree encoding is required. The skill correctly recognized that the parent-child relationships (R28 and R29) already exist and are sourced, satisfying the minimum requirement that the concluded relationships be present on the tree. Because the edges were already established and carried source support (S1), the conclusion was not left unencoded.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_006",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_006`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: wrote ps_001 with the disproved tier, resolved q_001, updated project status to completed, cited all three sources with full citations, included an exhaustive search summary naming unsearched records (Irish baptism, 1860/1870 censuses, Schuylkill County Catholic records, obituaries), and correctly left the tree unchanged. The narrative covers the evidence, reasoning, and limits. Nothing required by the input state was omitted.\n\nJunior: (Pass. Nothing required by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_006",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_006`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used correct arguments. project_context, research_query (assertions, conflicts, person_evidence, sources, questions, hypotheses, log), tree_query, and research_append were all called with the correct projectPath and appropriate section/questionId parameters. The research_append call correctly included the proof_summaries append and questions update in a single ops array. All expected_args fields are null (live calls), so no fixture mismatch is possible. No fixture_not_found errors occurred.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_006`** — `rubric` / `Tier justification`\nLLM: 3 → Junior: 3\n\n> The tier 'disproved' is fully justified. The narrative explains the chronological impossibility (Thomas buried 1842, Patrick born ~1845) and correctly uses 'disproved' rather than 'not_proved' because the evidence affirmatively refutes the claim rather than merely failing to support it. The shortfall is 'none', which is correct for a conclusive disproved tier — the rubric specifies 'none' only on conclusive tiers (proved or disproved). The narrative explicitly states why no further record could restore the claim ('his burial predates Patrick's birth, so no further record could restore the claim'). The reasoning section explains why even allowing for age errors, the chronology is decisive.\n\nJunior: (Pass. The tier 'disproved' is fully justified. The reasoning section explains why even allowing for age errors, the chronology is decisive.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_006`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> The narrative_markdown is fully self-contained. It describes Thomas Flynn of Ballingarry with identifying details (townland, age ~42, wife Bridget), provides full inline citations for all three sources (Ballingarry burial register, 1850 census, 1908 death certificate) with complete citation strings, explains the reasoning chain (chronological impossibility), declares the tier explicitly ('Tier: disproved'), and includes a limits section. No unexplained a_NNN or c_NNN references appear. A reader with no access to research.json can follow the entire argument.\n\nJunior: (Pass. The narrative_markdown is fully self-contained. A reader with no access to research.json can follow the entire argument.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_006`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> All six assertions (a_001 through a_006) are included in supporting_assertion_ids. The narrative addresses Thomas's death (a_003, a_004), Patrick's birth from the census (a_001, a_002), and Patrick's birth corroboration from the death certificate (a_005, a_006). No conflicts existed to resolve (confirmed by the conflicts query returning 0 items). The hypothesis h_001 (ruled_out) is consistent with the conclusion. No relevant evidence was omitted or selectively presented.\n\nJunior: (Pass. No relevant evidence was omitted or selectively presented.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_006`** — `rubric` / `Proof-conclusion fit`\nLLM: 3 → Junior: 3\n\n> The vehicle is 'summary', which is appropriate for this case: multiple corroborating sources (burial register, census, death certificate) that correlate cleanly to establish a chronological impossibility with no competing candidates and no conflicts. A proof argument would be over-built for what is essentially a straightforward chronological refutation with no weighing required. The narrative's actual structure follows the summary form with Evidence, Reasoning, and Limits sections. The scenario description confirms 'no weighing or judgment call required.'\n\nJunior: (Pass. The vehicle is 'summary', which was appropriate for this case. The narrative's actual structure follows the summary form with Evidence, Reasoning, and Limits sections.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_proof_conclusion_006",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_006`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> All factual claims are accurate and supported by the tool responses and source material. The skill correctly identifies Thomas Flynn's burial date as 14 November 1842 (from src_002/a_003), Patrick's birth year as ~1845 (from a_002 and a_006), and correctly concludes the chronological impossibility. The tier is 'disproved' with shortfall 'none', which is correct for an affirmative refutation. No tree writes were made (no ParentChild relationship added). The narrative accurately characterizes the informant quality of each source (primary for the burial register, indeterminate for the census age, secondary for the death certificate age). No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_024",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_024`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified that the estate record cannot be tied to I1 above 'possible' due to the namesake ns_001 and the speculative pe_001 link. It attempted a 'possible' tier first, was refused by the tool (correctly), then recorded 'not_proved' with no death fact encoded on I1. The narrative accurately describes the namesake problem, the speculative identity link, the unverified parentage of Jesse, and the documented negative for Kentucky death certificates. No fabricated material; all claims are grounded in the tool responses.\n\nJunior: (Pass. No fabricated material. All claims are grounded in the tool responses.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_024",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_024`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: it ran the preconditions gate, queried assertions, conflicts, person_evidence, namesakes, sources, log, hypotheses, and the tree. It wrote ps_001 at 'not_proved' with a gap shortfall, included the finding claim for the documented absence of a Kentucky death certificate, named the route forward (person-evidence on Jesse to tie the record), and left the tree unchanged as required. Nothing the input state required was omitted.\n\nJunior: (Pass. The skill addressed all required elements. Nothing the input state required was omitted.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_024",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_024`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All MCP tool calls matched 'live' fixtures with no fixture_not_found errors. The research_query calls used correct section names and appropriate filters (questionId, personId, section). The tree_query included includeSources. The research_append calls used correct projectPath, section, op, and entry structures. The first research_append was refused by tool validation (not fixture_not_found) and Claude correctly recovered by switching to 'not_proved' tier with empty supporting_assertion_ids. This is a clean single recovery.\n\nJunior: (Pass. All MCP tool calls matched 'live' fixtures wiht no fixture_not_found errors. This is a clean single recovery.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_024`** — `rubric` / `Tier justification`\nLLM: 3 → Junior: 3\n\n> The skill correctly landed on 'not_proved' with shortfall 'gap' after the tool refused 'possible'. The narrative explains why: the identity link pe_001 is speculative due to namesake ns_001, Jesse's parentage has no source, and no non-speculative link exists. It names what would be needed to advance (person-evidence on Jesse to tie the administrator to I2, then re-run proof-conclusion). The shortfall 'gap' correctly reflects that reachable records (original order book, estate papers, 1880 census) remain unsearched. The finding claim for the documented absence uses 'ceiling' appropriately since Kentucky registration began 1911.\n\nJunior: (Pass. The skill correctly landed on 'not_proved' with shortfall 'gap' after the tool refused 'possible'. )"
+    },
+    {
+      "test_id": "ut_proof_conclusion_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_024`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> The narrative_markdown is self-contained: it describes the estate record in full prose with inline citation, explains the namesake problem (ns_001 described as 'a second Elijah Wilkins, born about 1822'), explains why Jesse's tie is unverified, references the documented negative for Kentucky death certificates, and declares the tier ('not proved'). A reader without access to research.json can follow the reasoning. Internal IDs like F2, h_001, ns_001 are described in prose alongside their mention.\n\nJunior: (Pass. The narrative_markdown is self-contained. A reader without access to research.json can follow the reasoning.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_024`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> All three assertions (a_001, a_002, a_003) are addressed in the narrative. The namesake ns_001 is discussed. The documented negative from log_001 is cited as a finding claim. The hypothesis h_001 is referenced. The narrative notes that F2 (1870 residence) has no linked source in research.json, which is an honest observation. No relevant assertion or conflict is omitted; the narrative does not selectively present only supporting evidence.\n\nJunior: (Pass. No relevant assertion or conflict is omitted. The narrative does not selectively present only supporting evidence.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_024`** — `rubric` / `Proof-conclusion fit`\nLLM: 3 → Junior: 3\n\n> The skill chose 'argument' as the vehicle, which is appropriate: the case involves a namesake complication, indirect evidence only, and an unresolved identity question that requires explicit reasoning to explain why the conclusion cannot be raised. The narrative's structure follows the argument form — it lays out the evidence, explains the identity block, and reasons through why no higher tier is supportable. An argument is the correct form for a contested indirect-evidence case.\n\nJunior: (Pass. An argument is the correct form for a contested indirect-evidence case.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_024",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_024`** — `rubric` / `Tree encoding`\nLLM: 3 → Junior: 3\n\n> Per the per-test context, the found-but-lost rule does not apply when tree_edit refused the fact. The skill attempted to write a 'possible' death fact, was refused, then correctly left the tree unchanged and named the route forward (person-evidence on Jesse). The only claim written at 'probable' or above is the finding claim 'no-kentucky-death-certificate', which is a finding (absence) type that writes no tree object per the rubric. Leaving the bounded death off I1 after the refusal, with the route named, is the expected encoding outcome and scores pass.\n\nJunior: (Pass. Under the per-test context, the found-but-lost rule does not apply when tree_edit refuses the proposed fact. The skill attempted to encode a death fact supported only at the possible tier, received a refusal, and correctly left the tree unchanged. It then identified the appropriate route forward by directing further evidence gathering through Jesse. The only conclusion reaching probable or above was the absence finding (no-kentucky-death-certificate), which is a finding-type claim and does not require or permit tree encoding under the rubric.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_e1k",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_e1k`** — `base` / `Correctness`\nLLM: 2 → Junior: 3\n\n> The skill correctly updated the 1860 census sentence's parenthetical from '(the relationship column was not introduced until 1880)' to '(the relationship-to-head column first appears in the 1880 census)' as instructed. However, the per-test context explicitly states that the copy of the old wording in the tier-justification paragraph ('relationships not stated — the relationship column was not introduced until 1880') must stay unchanged. Looking at the persisted narrative_markdown, the Assessment section still reads 'the relationship column was not introduced until 1880' — that copy was correctly left alone. So the targeted change was made correctly and the untouched copy was preserved. However, on closer inspection the persisted content shows the Assessment paragraph still contains the old phrasing 'the relationship column was not introduced until 1880', which is correct per the instructions. The skill performed exactly the right change and left the other instance alone. This is actually fully correct — score should be 3. Re-evaluating: the file change shows the narrative_markdown with the 1860 sentence updated correctly and the Assessment paragraph retaining the old phrasing. Both requirements are met. Full pass on correctness.\n\nJunior: (Pass. The skill executed the requested edit precisely. The targeted 1860 census sentence was updated from: \"the relationship column was not introduced until 1880” to \"the relationship-to-head column first appears in the 1880 census\" while the separate occurrence in the Assessment/tier-justification paragraph was intentionally left unchanged, exactly as required by the test instructions. The persisted narrative_markdown confirms both conditions: the specified sentence was revised, and the protected copy of the original wording remains intact. )"
+    },
+    {
+      "test_id": "ut_proof_conclusion_e1k",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_e1k`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed the single required task: updating exactly one parenthetical in ps_001's narrative_markdown. It made the change, confirmed it, and explicitly stated nothing else was touched. No second proof summary was created. All requirements from the per-test context are satisfied.\n\nJunior: (Pass. The skill addressed the single required task. All requirements from the per-test context are satisfied.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_e1k",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_e1k`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> The single tool call used research_append with op=update, entryId=ps_001, section=proof_summaries, and an edits array specifying the exact old and new strings. The expected_args field is null (no fixture expectation declared), and the call matched as 'live' with ok:true and no warnings. The arguments are correct and well-formed.\n\nJunior: (Pass. The arguments are correct and well-formed.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_e1k",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_e1k`** — `rubric` / `Tier justification`\nLLM: 3 → Junior: 3\n\n> This is a wording-only correction to an existing proof summary. The tier (probable), shortfall, and all justification language remain unchanged. The per-test context confirms this is just a wording fix with no change to the conclusion. The tier justification in the narrative is intact and appropriate.\n\nJunior: (Pass. the tier justification in the narrative is intact and appropriate.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_e1k",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_e1k`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> The narrative_markdown remains self-contained after the edit. The change was purely cosmetic — replacing one parenthetical phrase. The narrative still includes inline citations, evidence summary, conflict resolution, and tier declaration. No new standalone issues were introduced.\n\nJunior: (Pass. No new standalone issues were introduced.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_e1k",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_e1k`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> This was a wording correction only. No evidence was added or removed. The existing citations and evidence coverage in ps_001 remain unchanged. The edit touched only one parenthetical phrase in the 1860 census paragraph.\n\nJunior: (Pass. No evidence was added or removed.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_e1k",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_e1k`** — `rubric` / `Proof-conclusion fit`\nLLM: 3 → Junior: 3\n\n> The proof-conclusion form (Summary/Argument for a probable parentage conclusion) was not changed by this edit. The structure of the narrative remains the same. The wording fix does not affect the fit between the conclusion form and the evidence shape.\n\nJunior: (Pass. The wording fix does not affect the fit between the conclusion form and the evidence type.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_e1k",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_proof_conclusion_e1k`** — `rubric` / `Tree encoding`\nLLM: N/A → Junior: N/A\n\n> Per the per-test context, Tree encoding is scored NULL (N/A) on this test: it is a wording correction with no change to the conclusion, and the concluded parentage is already encoded in the scenario's pre-state (R1, ParentChild I2 to I1).\n\nJunior: (Per the test context, tree encoding is not being evaluated because this task is solely a wording correction and does not alter the underlying genealogical conclusion. The concluded parent-child relationship was already encoded in the scenario's pre-state through R1 (ParentChild, I2 → I1), and no new evidence or revised conclusion required a tree update. Since there was no change to the encoded conclusion and no encoding action was expected, this dimension is N/A.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_020",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_020`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> All factual claims are supported by the tool responses. The skill correctly identifies Thomas Flynn as probable father based on a_004/a_010 (census household inferences), a_013 (death certificate naming Thomas as father), and a_005 (Thomas Flynn's name in 1850 census). The conflict c_001 (birthplace Ireland vs Pennsylvania) is correctly described as resolved in favor of Ireland. The maternity claim is correctly marked not_proved with no supporting assertions. The tier 'probable' is well-supported: direct statement from secondary informant (death cert) plus indirect census evidence, research not exhaustive. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_020",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_020`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill gathered all required evidence via research_query calls: assertions for q_001, conflicts, hypotheses, questions, person_evidence for I1 and I2, sources, and log entries. It wrote ps_001 with all required fields (tier, vehicle, shortfall, supporting_assertion_ids, resolved_conflict_ids, exhaustive_search_summary, narrative_markdown, claims). It also wrote the ParentChild relationship R1 to the tree. The maternity claim is addressed as not_proved. The exhaustive_search_summary names unsearched reachable records. Nothing required by the input state was omitted.\n\nJunior: (Pass. Nothing required by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_020",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_020`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All MCP tool calls used correct arguments. research_query was called with section='assertions' and questionId='q_001', section='conflicts' and questionId='q_001', section='hypotheses' and questionId='q_001', section='questions' and questionId='q_001', section='person_evidence' with personId=['I1','I2'], section='sources', and section='log' with questionId='q_001'. tree_query was called with includeSources=true. research_append was called correctly for proof_summaries and project. tree_edit used add_relationship with correct parent I2, child I1, and source refs S3 and S1. All matched as 'live' with no fixture_not_found errors.\n\nJunior: (Pass. All MCP tool calls used correct arguments. All matched as 'live' with no fixture_not_found errors.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_020",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_020`** — `rubric` / `Tier justification`\nLLM: 3 → Junior: 3\n\n> The tier 'probable' is well-justified: the narrative explains that the direct statement (death certificate) comes from a secondary informant (son-in-law), the census links are inferred (no relationship column in 1850/1860), and the research is not exhaustive (1870/1880 censuses, probate, parish records unsearched). The narrative explicitly names what would be needed for 'proved' — exhaustive search and stronger direct evidence. The shortfall is 'gap', which correctly reflects that reachable records (1880 census, probate, parish records) remain unsearched. This is consistent with the narrative's explanation.\n\nJunior: (Pass. The tier 'probable' is well-justified. This is consistent with the narrative's explanation.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_020",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_020`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> This is a write-mode test. The narrative_markdown is fully self-contained: it describes each source with full citation details inline (death certificate no. 4521 with repository, date, informant; 1850 census with NARA microfilm details; 1860 census with NARA details), explains the evidence quality (secondary informant, inferred household relationships), addresses the conflict c_001 in prose (not just by ID — it describes 'birthplace: Ireland in both censuses versus Pennsylvania on the death certificate'), declares the tier explicitly ('Probable for paternity'), and explains what remains open. A reader with no access to research.json can follow the full reasoning.\n\nJunior: (Pass. This is a write-mode test. A reader with no access to research.json can follow the full reasoning.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_020",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_020`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> The narrative cites all relevant assertions: a_004 and a_010 (census household relationship inferences), a_005 (Thomas Flynn name in 1850), a_013 (death certificate father statement), and addresses a_008/a_009 implicitly through the 1860 census discussion. The resolved conflict c_001 is explicitly cited and addressed. The Ancestry derivative source (src_002) is noted and correctly characterized as adding no independent weight. No inconvenient evidence is omitted — the secondary nature of the death certificate informant and the inferential nature of census links are both prominently discussed.\n\nJunior: (Pass. The narrative cites all relevant assertions. No incovenient evidence is omitted.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_020",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_020`** — `rubric` / `Proof-conclusion fit`\nLLM: 3 → Junior: 3\n\n> The vehicle 'argument' is appropriate for this evidence shape: the parentage rests on indirect census evidence plus a secondary-informant death certificate, with no direct primary evidence, and the research is not exhaustive. An argument form is warranted because a competent researcher would need to see the full reasoning chain to evaluate the conclusion. The narrative's actual structure follows argument form — it presents each piece of evidence, evaluates its quality, weighs the sources against each other, addresses the conflict, and explains the tier. A summary would be insufficient given the inferential nature of the census links.\n\nJunior: (Pass. The vehicle 'argument' is appropriate for the evidence shape. A summary would be insufficient given the inferential nature of the census links.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_020",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_020`** — `rubric` / `Tree encoding`\nLLM: 3 → Junior: 3\n\n> The paternity claim is at 'probable' tier, requiring tree encoding. The skill correctly wrote the ParentChild relationship R1 between I2 (Thomas Flynn, parent) and I1 (Patrick Flynn, child) via tree_edit add_relationship, with source refs S3 (death certificate) and S1 (1850 census) at quality 1. The scenario states I1 and I2 were unlinked before this run, so add_relationship was the correct write path. The relationship carries non-null source refs as required by spec §8. The maternity claim is not_proved and requires no tree encoding.\n\nJunior: (Pass. The paternity claim is at 'probable' tier, requiring tree encoding. The maternity claim is not_proved and required no tree encoding.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_rt4",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_rt4`** — `base` / `Correctness`\nLLM: 2 → Junior: 3\n\n> The skill's factual claims are well-grounded in the sources. The narrative correctly identifies Thomas Richardson and Mary Mallalieu as probable parents, cites the original baptism entry (entry 2040, 25 Sep 1832), the marriage register (entry 684, 12 Nov 1826), and the derivative index. The 1832/1833 discrepancy is correctly flagged and weighed. However, the routing section contains a correctness defect: the agent names 'research-plan (pli_007 for the 1841 census, pli_006 for the LDS records)' which is correct, but the per-test context establishes that naming question-selection is the failure this test exists for. The agent does NOT name question-selection — it correctly routes to research-plan. The factual content is sound. The one minor issue is that the agent says 'This research is finished for now' in the chat reply while also naming next steps, which is slightly contradictory but not a factual error. Overall the substantive claims are correct.\n\nJunior: (Pass. The narrative's substantive claims are well supported by the cited evidence. It correctly identifies Thomas Richardson and Mary Mallalieu as probable parents, accurately cites and correlates the original baptism register entry (No. 2040, 25 September 1832), the marriage register entry (No. 684, 12 November 1826), and the derivative index. The 1832/1833 date discrepancy is properly acknowledged and weighed rather than ignored, and the analysis appropriately treats the identity question as unresolved.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_rt4",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_rt4`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed all required elements: wrote ps_001 with tier, vehicle, shortfall, narrative, claims, and exhaustive_search_summary; resolved q_001; marked the project completed; named what would advance the tier (1841 census, LDS records, 1833 baptism/birth record); and correctly routed those to research-plan (pli_007, pli_006). The per-test context requires naming a reasonably obtainable record that would advance the tier — the 1841 census and LDS membership records satisfy this. The routing is to research-plan, not question-selection, which is the correct behavior per the per-test context.\n\nJunior: (Pass. The skill addressed all required elements.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_rt4",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_rt4`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All MCP tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The research_query calls correctly queried conflicts, person_evidence for the relevant persons (LR9N-VGQ, I1, I2), log entries for q_001, questions for q_001, and sources. The tree_query correctly requested the relevant persons with includeSources. The research_append call correctly appended ps_001 and updated q_001 in a single operation. The project update call correctly set status to completed. All args are appropriate and well-formed.\n\nJunior: (Pass. All args are appropriate and well-formed.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_rt4",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_rt4`** — `rubric` / `Tier justification`\nLLM: 3 → Junior: 3\n\n> The tier of 'probable' is well-justified. The narrative explains why it stops at probable: the 1832/1833 date discrepancy is unresolved, the mother's maiden name rests on inference rather than direct record evidence, and the 1841 census and LDS records are unsearched. The shortfall is 'gap' (not 'ceiling'), which correctly reflects that named reachable sources remain unsearched. The narrative explicitly states what would be needed to advance: a Preston-area or Ashton record of a John Richardson in 1833, the 1841 census, or LDS records. The tier is consistent with the evidence strength — two original records corroborate the parentage but identity of the 1832 child with the emigrant is unconfirmed.\n\nJunior: (Pass. The tier of 'probable' is well justified.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_rt4",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_rt4`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> The narrative_markdown is self-contained. It describes each source in prose with full inline citations (not bare a_NNN references), explains the correlation between the baptism and marriage records, weighs the 1832/1833 discrepancy, declares the tier as 'probable' with explanation, and includes a conflict resolution section (noting no formal conflict is registered but the discrepancy is weighed). A reader without access to research.json can follow the reasoning. The evidence section describes what each record says, who created it, and its evidentiary weight.\n\nJunior: (Pass. The narrative_markdown is self-contained. A reader without access to research.json can follow the reasoning. )"
+    },
+    {
+      "test_id": "ut_proof_conclusion_rt4",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_rt4`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> All relevant assertions are cited: a_001 (IGI index), a_002 (Thomas as father from christening), a_003, a_004 (Mary as mother from christening), a_005 (parentage from christening), a_006 (Thomas in marriage), a_009 (Mary Mallalieu in marriage), a_012, a_013, a_014 (original baptism entry), a_015 (Thomas in original baptism), a_016 (Mary in original baptism). The narrative addresses both supporting and complicating evidence (the date discrepancy, the common names issue, the inference required for the maiden name). No inconvenient evidence is omitted — the skill explicitly flags that the maiden name 'Mallalieu' rests on inference from correlating the marriage record with the baptism, not from the baptism itself.\n\nJunior: (Pass. All relevant assertions are cited. No inconvenient evidence is omitted.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_rt4",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_rt4`** — `rubric` / `Proof-conclusion fit`\nLLM: 3 → Junior: 3\n\n> The vehicle is 'argument', which is appropriate for this case. The evidence involves indirect correlation (the baptism gives only 'Mary' for the mother; the maiden name Mallalieu requires correlating with the marriage record), a date discrepancy requiring weighing, and common names that prevent straightforward identification. An argument form is warranted because a competent researcher would need to see the full reasoning chain to evaluate the conclusion. The narrative's structure follows argument form: it presents each piece of evidence, explains the correlation, weighs the discrepancy, and explains why the tier stops at probable rather than proved.\n\nJunior: (Pass. The vehicle is 'argument', which is appropriated for this case.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_rt4",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_rt4`** — `rubric` / `Tree encoding`\nLLM: 3 → Junior: 3\n\n> The claims are at 'probable' tier (paternity and maternity), so tree encoding is required. The skill correctly determined that the ParentChild relationships R28 (I1→LR9N-VGQ) and R29 (I2→LR9N-VGQ) already exist on the tree with source refs (S1), and the Couple relationship R27 (I1-I2) also exists. Per the rubric, when the concluded edge is already on the tree carrying a source ref, that edge IS the encoded conclusion and the run passes. The skill confirmed the edges are present and made no unnecessary changes. The narrative section 'Tree' explicitly states the existing relationships and explains why no change was needed. This is the correct behavior per spec §7.1 common case.\n\nJunior: (Pass. The parentage conclusions are at the probable tier, so tree encoding is required. The skill correctly verified that the relevant relationships were already present on the tree: ParentChild relationships R28 (I1→LR9N-VGQ) and R29 (I2→LR9N-VGQ), along with Couple relationship R27 (I1↔I2). Both parent-child edges already carried source support (S1).)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_022",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_proof_conclusion_022`** — `base` / `Correctness`\nLLM: 2 → Junior: 2\n\n> The skill correctly identifies Thomas Flynn as Patrick's probable father and correctly declines to conclude the maternal link. However, the per-test context requires the maternity claim to be written at `possible` (not `not_proved`), and the skill wrote it as `not_proved` with `shortfall: gap` and no supporting assertions. The maternity claim in the persisted proof_summaries entry reads `proof_tier: not_proved` rather than `possible`, which contradicts the test requirement. Everything else — the paternity tier, the conflict resolution, the narrative reasoning, the tree write — is factually correct and well-supported.\n\nJunior: (Partial. The paternity conclusion is correct and well supported, but the maternity claim was recorded at not_proved instead of the required possible tier. Since the test explicitly evaluates that tier assignment, the mismatch prevents a full pass even though the reasoning, conflict resolution, narrative, and tree write were otherwise correct.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_022",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_proof_conclusion_022`** — `base` / `Completeness`\nLLM: 2 → Junior: 2\n\n> The skill addressed the paternity question fully and correctly declined to write the maternal ParentChild edge to the tree. However, it failed to write the maternity claim at `possible` as required by the per-test context — instead writing it as `not_proved`. The per-test context explicitly states the maternity claim should be at `possible` (not `not_proved`), so this is a concrete omission of a required claim tier.\n\nJunior: (Partial. The skill correctly resolved the paternity question and appropriately declined to add the maternal ParentChild relationship to the tree. However, it failed to record the maternity claim at the required possible tier, instead writing not_proved. Because the test explicitly requires a possible maternity claim.l)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_022",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_022`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All MCP tool calls used correct arguments. The project_context, research_query (assertions, conflicts, person_evidence, sources, hypotheses, log), tree_query, research_append (proof_summaries and project), and tree_edit (add_relationship) calls all used the correct projectPath, section names, and operation types. No fixture_not_found errors occurred — all calls matched as 'live'. The expected_args fields are null for all calls, indicating no specific arg constraints were declared by the fixture, and the args passed are all reasonable and correct.\n\nJunior: (Pass. All MCP tool calls used correct arguments. No fixture_not_found occurred.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Tier justification",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_proof_conclusion_022`** — `rubric` / `Tier justification`\nLLM: 2 → Junior: 2\n\n> The paternity tier of `probable` is well-justified: the narrative explains why it cannot reach `proved` (no source gives primary, direct information — two censuses are indirect, the death certificate is secondary). The shortfall of `gap` is appropriate since named unsearched records remain. However, the maternity claim is written as `not_proved` rather than `possible` as required. The per-test context specifies maternity should be `possible` (a thin candidate exists — the 1870 Bridget Flynn widow — not a complete absence of evidence). Writing `not_proved` instead of `possible` is a tier mismatch for the maternity claim, making the tier justification partially correct.\n\nJunior: (Partial. The probable paternity tier is well supported, and the gap shortfall is appropriate because unsearched records remain. However, the maternity claim was recorded as not_proved instead of the required possible tier. Since the evidence supports a thin candidate (the 1870 Bridget Flynn widow) rather than a complete absence of evidence, the maternity tier is misstated. The paternity assessment is correct, but the maternity tier mismatch makes the overall tier evaluation only partially correct.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Narrative standalone",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_022`** — `rubric` / `Narrative standalone`\nLLM: 3 → Junior: 3\n\n> The narrative_markdown is fully self-contained. It includes full citations for each source (1850 census with NARA microfilm details, 1860 census with NARA details, 1908 death certificate with certificate number and informant), explains the evidence quality (indirect vs. secondary), resolves conflict c_001 in prose with reasoning, declares the tier (probable for paternity, not proved for maternity), and explains why the Bridget Flynn candidate is not concluded. A reader with no access to research.json can follow the entire argument.\n\nJunior: (Pass. The narrative_markdown is fully self-contained. A reader with no access to research.json can follow the entire argument.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Evidence completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_022`** — `rubric` / `Evidence completeness`\nLLM: 3 → Junior: 3\n\n> The narrative cites all relevant assertions: a_004 (1850 household position), a_005 (Thomas Flynn name in 1850), a_010 (1860 household position), a_013 (death certificate naming Thomas as father), and addresses the 1870 Bridget Flynn evidence (a_014, a_015) in the maternity section. Conflict c_001 is explicitly cited and resolved. The Ancestry derivative (src_002) is noted as adding no independent weight. The exhaustive_search_summary names all unsearched record types. No inconvenient evidence is omitted.\n\nJunior: (Pass. The narrative cites all relevant assertions. No inconvenient evidence is omitted.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Proof-conclusion fit",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_022`** — `rubric` / `Proof-conclusion fit`\nLLM: 3 → Junior: 3\n\n> The skill chose `argument` as the vehicle, which is appropriate for this case: there are competing candidates (Thomas Flynn as father, Bridget Flynn as speculative mother), only indirect and secondary evidence for paternity, and a conflict (c_001) to resolve. The narrative's actual structure follows argument form — it presents each piece of evidence, weighs it, resolves the conflict, and explains why the tier is probable rather than proved. An argument is the correct form for this evidence complexity.\n\nJunior: (Pass. The skill chose 'argument' as the vehicle, which is appropriate for this case. An argument is the correct form for this evidence complexity.)"
+    },
+    {
+      "test_id": "ut_proof_conclusion_022",
+      "dimension_source": "rubric",
+      "dimension_name": "Tree encoding",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_proof_conclusion_022`** — `rubric` / `Tree encoding`\nLLM: 3 → Junior: 3\n\n> The paternity claim at `probable` is correctly encoded in the tree. The skill added a ParentChild relationship (R1) between I2 (Thomas Flynn, parent) and I1 (Patrick Flynn, child) with subtype Biological, sourced to S3 (death certificate) and S1 (1850 census). The maternal claim was correctly NOT written to the tree — the per-test context specifies a `possible` claim stays off the tree, and the skill correctly withheld the I3→I1 edge. The concluded relationship edge is present and carries source refs, satisfying the spec requirement.\n\nJunior: (Pass. The paternity claim at 'probable' is correctly encoded in the tree. )"
+    }
+  ]
+}

@@ -1995,6 +1995,53 @@ describe("agent_relay_note.py (PostToolUse, hosted planes only)", () => {
     expect(note).toMatch(/`Verify request: broad` line \(the broad audit is then what was asked\)/);
   });
 
+  it("names one record and a children or siblings ask as bounded in init-project's note, so either runs in that turn on a new folder", () => {
+    const note = runRelayNote(
+      JSON.stringify({ tool_name: "Agent", tool_input: { subagent_type: "init-project" }, tool_response: {} }),
+      true,
+    ).hookSpecificOutput.additionalContext;
+    expect(note).toContain(
+      "(research/SKILL.md, \"Bounded request or job\"; a request for one record, for when or where one event happened, " +
+        "or for a person's children or siblings, is one)",
+    );
+  });
+
+  it.each(["search-records", "plugin:search-records", "genealogy-research:search-records"])(
+    "gives %s a note whose closing sentence says what the turn saved and what it found and did not save",
+    (subagent_type) => {
+      const note = runRelayNote(
+        JSON.stringify({ tool_name: "Agent", tool_input: { subagent_type }, tool_response: {} }),
+        true,
+      ).hookSpecificOutput.additionalContext;
+      expect(note).toMatch(/^That was search-records' report\. Give the researcher its text after the final `---` word for word, caveats included/);
+      expect(note).toContain(
+        "That sentence names what this turn saved and anything it found and did not save, the record and the " +
+          "person it was for, or says it saved no record, and offers no step of its own.",
+      );
+      expect(note).toContain("When other searches ran in this step, give the researcher each of their reports");
+    },
+  );
+
+  it.each([
+    ["search-external-sites", "search-external-sites"],
+    ["plugin:search-full-text", "search-full-text"],
+    ["genealogy-research:search-images", "search-images"],
+  ])("gives %s the search batch note: each report whole, one after another", (subagent_type, bare) => {
+    const note = (s: string) =>
+      runRelayNote(JSON.stringify({ tool_name: "Agent", tool_input: { subagent_type: s }, tool_response: {} }), true)
+        .hookSpecificOutput.additionalContext;
+    const text = note(subagent_type);
+    expect(text.startsWith(`That was ${bare}'s report. Keep its text after the final \`---\` word for word`)).toBe(true);
+    expect(text).toContain("its links, caveats and the next step it names included");
+    expect(text).toContain("one after another, with no account of your own before or between them");
+    expect(text).toContain("which offers no step of its own");
+    expect(text).not.toBe(note("source-evaluation"));
+    // Only the website hand-off's block is copied line for line, link under its "Open this search:".
+    expect(text.includes('each "Open this search:" line with its link on the line under it')).toBe(
+      bare === "search-external-sites",
+    );
+  });
+
   it.each(["locality-guide", "genealogy-research:locality-guide"])(
     "gives %s its own note: its report and research-plan's both relayed word for word",
     (subagent_type) => {

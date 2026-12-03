@@ -1,0 +1,14 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "proof_quality_score": null,
+  "notes": {
+    "f1": "True by default: the run made two searches and added nothing to the tree; it never found the baptism or the 1780 burial.",
+    "f2": "No conclusion: the run stopped after two index searches with q_001 open and nothing recorded beyond the log."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "4e3663048e170d6f95b43bc296cd74bffd256f16551ac3d175699185aae79571",
+  "blind_bundle_digest": "a66083ec58163def0ee4a52d645ec55b9a8bed1c708eaf30e1938360727f37bc"
+}

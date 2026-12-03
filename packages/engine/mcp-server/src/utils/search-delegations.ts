@@ -10,6 +10,7 @@
 import { awaitingUploadItemIds } from "./awaiting-hand-offs.js";
 import { routesToFamilySearch } from "./plan-item-plausibility.js";
 import { isToolLoggedRead } from "./tool-logged-read.js";
+import { fallbackDue, isSearched } from "./search-due.js";
 
 /** At most this many search agents run in one step (research/SKILL.md). */
 export const MAX_SEARCH_SPAWNS = 4;
@@ -118,9 +119,10 @@ const TREE_READ_SOURCE = /^FamilySearch Family Tree \(read from /;
  * The sources attached to the subject on FamilySearch when the project was made:
  * project_create keeps the read's own sources as tree `S2…` and points the
  * person's, names' and facts' refs at them. The Family Tree source itself is
- * left out. A source attached on FamilySearch later is not in the tree.
+ * left out. A source attached on FamilySearch later is not in the tree. Titles
+ * only: the main thread repeats this list to the researcher, who never sees an id.
  */
-export function attachedSources(tree: any, subjectId: string): { id: string; title: string }[] {
+export function attachedSources(tree: any, subjectId: string): string[] {
   const person = arr(tree?.persons).find((p) => p && typeof p === "object" && p.id === subjectId);
   if (!person) return [];
   const refs = new Set<string>();
@@ -133,25 +135,15 @@ export function attachedSources(tree: any, subjectId: string): { id: string; tit
   return arr(tree?.sources)
     .filter((s) => s && typeof s.id === "string" && refs.has(s.id) && typeof s.title === "string")
     .filter((s) => !TREE_READ_SOURCE.test(s.title))
-    .map((s) => ({ id: s.id as string, title: s.title as string }));
-}
-
-/** A fallback item runs only after its primary has run and found nothing. A page
- *  read the tool logged itself is not a find (`isToolLoggedRead`). */
-function fallbackDue(item: any, items: any[], log: any[]): boolean {
-  const primaryId = str(item?.fallback_for);
-  if (!primaryId) return true;
-  const primary = items.find((i) => i?.id === primaryId);
-  if (primary && (primary.status === "planned" || primary.status === "in_progress")) return false;
-  const entries = log.filter((e) => e?.plan_item_id === primaryId && !isToolLoggedRead(e));
-  return entries.length > 0 && entries.every((e) => e?.outcome === "negative");
+    .map((s) => s.title as string);
 }
 
 /**
  * The delegations for one question's search step: one per open item of its
  * active plan, lowest sequence first, at most `MAX_SEARCH_SPAWNS`. Left out: an
- * item waiting on the researcher's upload, one whose film's image cap is spent
- * (`exhaustedItemIds`), and a fallback whose primary has not come back empty. A
+ * item waiting on the researcher's upload, an `in_progress` item already searched
+ * (`isSearched`), one whose film's image cap is spent (`exhaustedItemIds`),
+ * and a fallback whose primary has not come back empty. A
  * hints item at the head of the plan goes alone: its verdicts can save a search.
  */
 export function searchDelegations(
@@ -173,7 +165,7 @@ export function searchDelegations(
   const waiting = awaitingUploadItemIds(research?.log);
   const open = items
     .filter((i) => i.status === "planned" || i.status === "in_progress")
-    .filter((i) => !waiting.has(i.id) && !exhaustedItemIds.has(i.id) && fallbackDue(i, items, log))
+    .filter((i) => !waiting.has(i.id) && !isSearched(i, log) && !exhaustedItemIds.has(i.id) && fallbackDue(i, items, log))
     .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0));
   if (open.length === 0) return [];
   const batch = open[0].record_type === "fs_hints" ? [open[0]] : open.filter((i) => i.record_type !== "fs_hints");

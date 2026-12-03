@@ -1,3 +1,4 @@
+import { RoutineAnswer } from "../../src/tool-result.js";
 /**
  * Issue #3996 — a connector call naming no project must not pool its image-cap
  * count with every other connector user's no-project reads. Exercises
@@ -65,9 +66,9 @@ describe("checkImageBrowseCap — per-user scope for a connector call naming no 
     const userB = connector("user-b");
 
     await readImages(userA, Array.from({ length: 20 }, (_, i) => i + 1));
-    await expect(
-      checkImageBrowseCap({ imageId: img(21) }, undefined, "image_transcribe", userA),
-    ).rejects.toThrow(/Image cap reached: 20 distinct images from image group 004884748/);
+    const routine = await checkImageBrowseCap({ imageId: img(21) }, undefined, "image_transcribe", userA).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch(/Image cap reached: 20 distinct images from image group 004884748/);
 
     // user-b has read nothing yet: a NEW image (one userA never touched) must
     // still succeed for user-b — if the cap were shared, userA's 21st-image

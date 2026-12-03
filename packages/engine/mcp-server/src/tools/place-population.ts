@@ -4,6 +4,7 @@ export type { PopulationToolInput } from "../types/place-population.js";
 import { loadConfig } from "../auth/config.js";
 import { resolveStandardPlaceToPlaceId, ambiguousPlaceError } from "../utils/place-resolver.js";
 import { describeFetchError, fetchWithRetry } from "../utils/http.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 const DEFAULT_POP_STATS_URL = "https://malachi.taild68f1b.ts.net/pop-stats";
 
@@ -58,7 +59,7 @@ export async function populationTool(
   // Pop Stats answers a place it has no data for with HTTP 200 and `{ error, place_id }`
   // and no `place`; that is a missing place, not a PopulationResponse.
   if (body && typeof body === "object" && "error" in body && !("place" in body)) {
-    throw new Error(`No population data found for "${input.standardPlace}".`);
+    throw new RoutineAnswer(`No population data found for "${input.standardPlace}".`);
   }
   return body as PopulationResponse;
 }

@@ -1,4 +1,5 @@
 import { LOCAL, bearerPrincipal } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -164,6 +165,7 @@ describe("resolveFsImageInput — unprefixed image-ARK id", () => {
   ])("rejects %s and says to pass the link as given", (_label, ark) => {
     expect(() => resolveFsImageInput({ ark }, "test")).toThrow(/Unrecognized ark/);
     expect(() => resolveFsImageInput({ ark }, "test")).toThrow(/exactly as the user gave it/);
+    expect(() => resolveFsImageInput({ ark }, "test")).toThrow(RoutineAnswer);
   });
 });
 

@@ -8,6 +8,24 @@
 >
 > Owner: unassigned. Review against this spec once implemented.
 >
+> **Revision (2026-12-01) — German-script OCR now has a model-read key
+> (Fable 5.2, not human-verified); the "open item" from 2026-08-30 is
+> measured, not resolved.**
+> Three German-script pages (`german-kurrent`, `luxembourg-1819`,
+> `neubronn-1849`) now carry a key in `dev/ocr-keys/`, built from multiple
+> independent Fable 5.2 passes reconciled by a human who does not read
+> Kurrent — nobody on the team does (see the caveat in §4.5's German-script
+> re-measurement and `dev/ocr-keys/README.md`). Graded against it, Gemini 3.7
+> Flash (the production default) still reads 33 of 62 judged person names
+> confidently wrong with no `[illegible]` marker across the 3 pages; Opus 5
+> reads 18 of 62 wrong-unmarked. The key is itself a Claude-model (Fable 5.2)
+> reading, so it may favour Opus 5 over Gemini and Qwen for the same reason
+> the Opus-4.8 key did — the size of the Opus 5 lead is not settled by this
+> key. A language hint in the prompt had no measurable effect on either
+> accuracy or the wrong-unmarked-name count on this sample (§15 Q3). Default
+> model and prompt are unchanged by this PR — see §4.5 for the full table and
+> the key's provenance caveat.
+>
 > **Revision (2026-08-30) — the default OCR model is now
 > `google/gemini-3.7-flash`, replacing Qwen3-VL.** A three-way comparison
 > (Qwen / Gemini 3.7 Flash / Opus 5) over 9 handwritten pages graded against an
@@ -284,6 +302,140 @@ Two findings outrank the table:
 
 The switch to Gemini does not rest on the unsettled half: Qwen loses to Gemini
 on every page, under a key that flatters neither.
+
+### German-script Fable-keyed re-measurement (2026-12-01)
+
+The table above grades German-script pages only against an Opus-4.8 key,
+which cannot see the fabrication class this whole bet is about — an
+Opus-flattering key, the same shape of problem Phase 0 had. Three
+German-script pages now carry a second key in `dev/ocr-keys/`
+(`german-kurrent.txt`, `luxembourg-1819.txt`, `neubronn-1849.txt`), and a
+`hard / Fable-key` cell exists for the first time.
+
+**Caveat on this key's provenance — read before trusting these numbers.**
+Nobody on the team reads German Kurrent script. Per Dallan Quass's 2026-12-01
+direction, these three keys were built by Claude (model: Fable 5.2)
+transcribing each page in multiple independent passes, reconciled by
+mercyokum, with disagreements between passes marked `[illegible]` rather than
+guessed. This is **not** the guarantee the `typed / human` cell (book-to-tree's
+human-verified gold) carries — it is a disagreement-checked model reading,
+one step better than grading against a single Opus-4.8 pass, not independent
+ground truth. The key is itself a Claude-model (Fable 5.2) reading, so it may
+favour Opus 5 over Gemini and Qwen for the same reason the Opus-4.8 key
+flatters Opus — repeated passes of one model can agree confidently on the
+same wrong reading, and the hand count below only covers names this key
+could read in the first place, which favours whichever candidate reads like
+Fable. `dev/ocr-keys/README.md` carries the full caveat. Two concrete
+disagreements surfaced between this key and other human-sourced facts. The
+first is resolved; the second was briefly marked resolved and then reverted
+on review, for the reason given below:
+
+- ~~**neubronn-1849, entry 1.**~~ RESOLVED 2026-12-01: "Meeder," not "Melder."
+  The reconciled key read the bride's mother's maiden name as "Meeder"; the
+  original feedback tester, who reads German Kurrent, had corrected the same
+  word to "Melder."
+  Settled by direct inspection of a high-resolution crop of the scan: the
+  stroke after "Mee" is a low, flat trailing flourish sitting at or below the
+  baseline, not a tall ascending loop — Kurrent "l" needs that loop (visible
+  for comparison on "Gerlinger" in the entry directly below). No loop, so no
+  "l." This resolution had explicit lead authorization to settle this
+  specific page this way (loop height, not language fluency, as the
+  diagnostic). **Attribution, stated plainly:** Claude (this session) produced
+  and read a high-resolution crop of the scan; mercyokum separately confirmed
+  the loop-height reading by viewing the original record directly in
+  FamilySearch's own viewer, independent of that crop. So this call rests on
+  an actual human visual check of the page, not solely a model's read of a
+  crop. It still overrides the feedback tester's "Melder" — mercyokum doesn't
+  claim to read Kurrent fluently — but loop height is a plain visual feature
+  independent of language fluency, and mercyokum checked it against the real
+  page directly.
+- **luxembourg-1819, entry 37.** The page's independent FamilySearch index
+  gives father "Kuntzigne," place "Obercorn." Checked 2026-12-02 by direct
+  inspection of high-resolution crops:
+  - **Place.** The residence mention clearly starts "Niederk-", not "Ober-";
+    it is genuinely cut by the binding gutter after that, so the key marks
+    it `Niederk[illegible]`. The birthplace mention a few lines later in the
+    same entry names the same place; the key previously wrote this one out
+    in full as "Niederkorn," which overclaimed — only the prefix was ever
+    independently confirmed, the same as the residence mention — so it now
+    reads `Niederk[illegible]` too. "Obercorn" is ruled out as the literal
+    text either way (the film's own catalog metadata gives "Obercorn" as the
+    register's broader jurisdiction, which doesn't have to match one
+    declarant's village).
+  - **Surname — reverted to `[illegible]` on review (2026-12-02).** A crop
+    showed one rounded hump after "Kuntzi-" and a final hooked loop that
+    could be the Kurrent word-final "-er" ligature, reading "Kuntziger."
+    That was committed as RESOLVED the same day, then reverted: unlike the
+    Meeder/Melder loop-height test above, nobody authorized overriding an
+    independent reading here, and recognizing a specific orthographic
+    ligature convention is not the kind of plain visual fact a non-reader
+    can assert over FamilySearch's own index. Kuntziger, Kuntzigen,
+    Kunziger and Kuntzigne are left as open candidates, matching the key.
+
+Measured 2026-12-02, against the key files as committed at `a9fe0a10e`
+(re-run after the grading-bug fix in `54eee60e3` and the Kuntziger revert in
+`a9fe0a10e` — the 2026-12-01 run this table originally reported was graded
+against the pre-fix keys, caught in PR review, and is superseded by this one):
+`npx tsx dev/try-ocr-compare.ts --only german-kurrent,luxembourg-1819,neubronn-1849 --variants G_geminiFlash,G_geminiFlash_hint,O_opus5,P_qwen_prod`
+then
+`npx tsx dev/try-ocr-grade.ts --only german-kurrent,luxembourg-1819,neubronn-1849`,
+graded against the three keys named above (n=3 pages per row):
+
+| model/arm | field acc (hard / Fable-key) | hallucinations | wrong names, no marker (hand count) | $/page | latency |
+|---|--:|--:|--:|--:|--:|
+| Qwen3-VL (pre-2026-08-30 default) | 37% | 14 | 45 of 61 | $0.0052 | 12.4s |
+| Gemini 3.7 Flash (production default) | 60% | 11 | 33 of 62 | $0.0125 | 11.1s |
+| Gemini 3.7 Flash + language hint | 63% | 11 | 35 of 62 | $0.0129 | 10.3s |
+| Opus 5 (via OpenRouter) | 69% | 7 | 18 of 62 | $0.1283 | 10.4s |
+
+Actual spend for this run (summed from `results.json`'s recorded per-call
+cost): the four candidate variants across 3 pages cost $0.4767 total, plus
+$0.2369 for the three Opus-4.8 ground-truth passes — $0.7136 for the compare
+step. `try-ocr-grade.ts`'s Opus judge calls don't record cost in its output,
+so the judging spend isn't captured; the compare step alone is the number
+above.
+
+"Wrong names, no marker" is a hand count, not a judge-prompt field (decided
+review-ready 2026-11-09: count by hand rather than change the judge prompt,
+which would make every existing graded cell incomparable). Every person name
+the key resolves unambiguously (child, parent, witness, clergy, midwife) was
+checked against each candidate's reading; a wrong reading with no uncertainty
+marker in the candidate's own output counts here. The denominator ("of N")
+is the count of such unambiguous names each hand-counter found in the key for
+that candidate's run — it varies slightly across arms (61 vs 62) because the
+count is done independently per arm, not from one shared list. Opus 5
+additionally marked 3 of its wrong names `[illegible]` (not counted above,
+all three on neubronn-1849) — the only arm among the four that used its
+marker on a genuinely wrong name anywhere in this sample; the other three
+arms marked zero of their wrong names.
+
+Opus 5 scores best on this corpus on the metric this issue cares about — 18
+confidently-wrong unmarked names across 3 pages against Gemini's 33 and
+Qwen's 45 — at roughly 10x Gemini's per-page cost. Gemini's marker blindness
+from the original §4.5 finding holds on Fable-keyed grading too. See the
+provenance caveat above: this key is itself a Claude-model reading, so some
+of that Opus 5 lead may be same-model favoritism rather than purely a reading
+difference — this measurement does not settle how much.
+
+**§15 open question 3 (prompt/language hinting), answered: no measurable
+effect on this sample.** The language hint moved Gemini's field accuracy
+(60%→63%) and wrong-unmarked-name count (33→35, slightly worse) by amounts
+that, on n=3 pages, are within noise rather than a clear trend, and
+left the hallucination count unchanged (11→11) — the hint does not reliably
+make the model less confidently wrong on the metric this issue cares about.
+This matches the priming risk already measured for the `lookingFor`
+found-check (§5.3.1): a hint can move the model's confidence without moving
+its ability to read the hard words. Not enough evidence here to add a
+language hint to the production prompt.
+
+**Not decided here:** whether to escalate to Opus 5 for German-script pages,
+accept Gemini's residual wrong-unmarked-name rate, or something else — that is
+the lead's call per the existing §4.4/§4.6 framing, on these numbers.
+`DEFAULT_OPENROUTER_MODEL` and `buildOcrPrompt` are unchanged by this PR.
+**Do not read this as "German is solved."** n=3 pages, and the key's own
+provenance (Fable-transcribed, reconciled by someone who does not read
+Kurrent, not independently human-read) is itself an open question — see the
+caveat above.
 
 ### 4.6 `image-reader-opus` is retired, and no auto-escalation replaces it
 
@@ -667,6 +819,11 @@ Text only, no image block:
                              // Present ONLY with no project, or when staged is null (staging failed), and then
                              // cut at INLINE_TRANSCRIPTION_MAX_CHARS. imageTranscribeTool's in-process return
                              // always carries it whole.
+  imageId?: string           // the FamilySearch image read, <film>_<image number> ("004971593_00933"):
+                             // an imageId input as given; for an ark read in a project, the name its
+                             // resolver answers (§5.5.1, the coverage place), absent when that gives none;
+                             // never for a file or a memory. The page before or after is that image
+                             // number minus or plus 1, zero padding kept.
   viewerUrl?: string         // FamilySearch viewer URL for the image.
                              // Present for imageId and ark inputs; absent for file and memoryArtifactUrl.
                              // DGS: https://www.familysearch.org/search/film/<dgs>?i=<n-1> (zero-indexed,
@@ -730,7 +887,11 @@ metadata fetch `image_search` uses):
 
 1. **The film.** An `imageId` names it (`004884748_02613` is film `004884748`), and so
    does a DGS distribution URL. An image ARK is asked once: its resolver URL with
-   `Accept: application/json` answers `{ name: "007156564_00250", apid, … }`.
+   `Accept: application/json` answers `{ name: "007156564_00250", apid, … }`. That name
+   is also the answer's `imageId`, and it is kept when a later step fails, so a group that
+   refuses its place still names the page. A record that continues onto the next page, or
+   began on the one before, is then read on the main thread with that `imageId`'s image
+   number plus or minus 1, with no image search.
 2. **The group.** `group-service/group/{film}/apid`, then `group-service/group/{apid}`,
    the metadata `image_search`'s `item` reads its place from.
 3. **The place.** The trailing segments every `coverages[].place` shares: a film of one
@@ -738,7 +899,8 @@ metadata fetch `image_search` uses):
    whose coverages end in different countries gives none.
 
 Each request has a 10 s timeout and retry budget, and the lookup runs beside the page
-fetch and the OCR. The place is cached per film, and the film per ARK, for the life of
+fetch and the OCR (`imageGroupLookup`, one call for the name and the place, so the ARK is
+asked once). The place is cached per film, and the image name per ARK, for the life of
 the process. Cached: an answer (a place, a group with no coverage place, an image name
 that is no image), and a 403 (a restricted group) or a 404 on any of its requests (the
 ARK, `group/{film}/apid`, `group/{apid}`), as no place. Anything else is asked again
@@ -868,10 +1030,13 @@ fetch the page and does not run the OCR. It returns that reading, and the answer
   again under this call's `query`, with the earlier read's `model`, `content_type`,
   `size_bytes`, `image_ref` and place, and the tool logs it under this call's `planItemId`
   with this call's outcome (§5.5.1). A second look at a page for another person is its own
-  log entry. The retained scan is rewritten (`refreshSourceImage`), so the image GC's TTL
+  log entry. Its `imageId` is the input's for an `imageId` read; for an `ark` read the
+  image name alone is looked up (`imageName`, sharing the ARK cache, so at most one request
+  when the process has not cached it), and any failure there, a spent FamilySearch budget
+  included, only leaves `imageId` out: the read itself needs no FamilySearch call. The retained scan is rewritten (`refreshSourceImage`), so the image GC's TTL
   (§8.5) restarts as it does on a fresh read.
-- **The image cap (§5.8) is not consulted:** nothing is fetched, and the cap counts
-  distinct images.
+- **The image cap (§5.8) is not consulted:** no image is fetched (the name lookup above
+  fetches no image), and the cap counts distinct images.
 
 Why (lead, 2026-11-26): in 15 tester sessions 30 of 214 reads repeated an image already
 read in the session, and one census page read five times came back as five different
@@ -1719,6 +1884,15 @@ Mirror `tests/tools/wiki-search.test.ts` (stub global `fetch`, mock the
   boundary with a `truncationNotice`, keeps `found`, sets no `truncated`, and
   serializes to 37,000 characters or fewer from a 40,000-character page; the
   compactor is idempotent on every leg (same two files).
+- **The page's name**: an `ark` read in a project returns the lookup's
+  `imageId` at the top level of the compacted answer, from one `imageGroupLookup`; an
+  `imageId` read returns its own; a lookup with no name gives none and still stages the
+  place; a reused `ark` read names the page through `imageName` alone, and still answers,
+  with no `imageId`, when that throws; a `file` read names none and looks nothing up.
+  `tests/utils/image-group.test.ts`: one ARK request yields both the name and the place,
+  the name survives a group 403/404 or network failure, a resolver 403/400, a non-JSON body
+  or a non-image name gives none, an imageId or DGS URL needs no request, and `imageName`
+  shares the ARK cache.
 - **No key** → LLM-instruction error, **and `fetch` to OpenRouter is never
   called** (fail closed).
 - **OpenRouter non-2xx** → clean `OpenRouter OCR failed: …`.
@@ -1856,9 +2030,11 @@ passed unedited across the move:*
    — Instruct, not Thinking; raw bytes. This is the §6.3 default.
 2. ~~**Does prep help, and which steps?**~~ RESOLVED (PR 723): no — prep hurt
    accuracy and doubled hallucinations. No `jimp`.
-3. **Prompt/language hinting.** Does the reader benefit from a language hint
-   ("German church register, Kurrent script") in the OCR prompt, or does the
-   default prompt suffice?
+3. ~~**Prompt/language hinting.**~~ ANSWERED 2026-12-02 (§4.5, "German-script
+   Fable-keyed re-measurement"): no benefit measured on a 3-page German-script
+   sample. A language hint gave Gemini a small field-accuracy bump (60%→63%)
+   but did not reduce the wrong-unmarked-name count (33→35); it does not
+   reliably make the model less confidently wrong. Default prompt unchanged.
 4. **OpenRouter rate limits / latency / provider routing** for the chosen
    model, and whether `provider.data_collection: "deny"` narrows availability
    or raises cost.

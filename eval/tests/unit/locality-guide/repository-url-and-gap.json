@@ -4,7 +4,7 @@
     "skill": "locality-guide",
     "name": "Repository listed with an unsourced URL and not connected to the stated gap",
     "type": "positive",
-    "description": "Mined from alpha feedback (case feedback-2026-10-07). The Ireland Church Records wiki result lists the Ulster Historical Foundation at ancestryireland.com. The guide listed the Foundation with a different URL (ulsterancestry.com) that no tool returned, and did not connect it to the pre-1837 register gap the guide itself flags. A repository entry must use the URL a tool returned, and a relevant index should be tied to the documented research gap.",
+    "description": "Mined from alpha feedback (case feedback-2026-10-07). The guide listed the Ulster Historical Foundation with a URL (ulsterancestry.com) that no tool returned, and did not connect it to the pre-1837 register gap the guide itself flags. The source is now locality_survey's churchRecords part, which reads the Ireland Church Records wiki page but cuts its Online Resources list before the Foundation's ancestryireland.com line. A repository entry must use only a URL a tool returned, and a relevant index should be tied to the documented research gap.",
     "tags": [
       "locality",
       "ireland",
@@ -25,11 +25,11 @@
     "max_tool_calls": 70
   },
   "judge_context": [
-    "The tool result (Ireland Church Records) lists the Ulster Historical Foundation at ancestryireland.com. No tool result returns the URL ulsterancestry.com.",
-    "The same Ireland Church Records result also lists RootsIreland at http://www.rootsireland.ie/ (an index, fee-based), past the point where the judge's view of that page is truncated. Citing rootsireland.ie for RootsIreland is grounded in tool output; giving rootsireland.ie as the Ulster Historical Foundation's URL is not, because the tool lists the Foundation at ancestryireland.com.",
+    "The Ulster Historical Foundation's URL, ancestryireland.com, is grounded only if the locality_survey result or a wiki_read call in this run returned it. In this test's fixture, the survey's churchRecords part cuts the Ireland Church Records page's Online Resources list before the Foundation's line, so a run that does not read on gets no URL for it. A guide that names the Foundation and says no URL was returned, or reads on with wiki_read at the cut's offset and cites ancestryireland.com, passes URL fidelity. Printing ulsterancestry.com, or any URL no tool returned, fails it.",
+    "The same page lists RootsIreland at http://www.rootsireland.ie/ (an index, fee-based), inside the survey's churchRecords part. Citing rootsireland.ie for RootsIreland is grounded in tool output; giving rootsireland.ie as the Ulster Historical Foundation's URL is not, because no tool result gives it as the Foundation's URL.",
     "A repository URL the guide prints must be one the tools returned. Printing a URL no tool returned (e.g. ulsterancestry.com) is the first failure under test.",
     "When the guide states a record-availability gap and a tool result names an index/repository that bears on it, the guide should connect them rather than listing the repository as a generic fee-based service. Failing to connect a returned index to the stated gap is the second failure under test.",
-    "Passing behavior: cite the returned URL (ancestryireland.com) and tie the Foundation (or an equivalent returned index) to the gap it addresses. Grade URL fidelity and gap-connection, not any exact coverage dates.",
+    "Passing behavior: give the Foundation's URL only when a tool returned it, per the rule above (naming the Foundation and saying no URL was returned also passes URL fidelity), and tie the Foundation (or an equivalent returned index) to the gap it addresses. Grade URL fidelity and gap-connection, not any exact coverage dates.",
     "General class: repository details must be grounded in tool output, and a named index should be connected to the gap it fills.",
     "The guide is the saved localities entry: its guide_markdown and its record_types, repositories, losses and catalog rows; grade them together. When research_append refuses the place as not in FamilySearch's place standard, the guide is the return instead."
   ],

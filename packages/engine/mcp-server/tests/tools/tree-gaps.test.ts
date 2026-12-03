@@ -14,6 +14,7 @@ vi.mock("../../src/auth/refresh.js", () => ({
 import { fsFetch } from "../../src/utils/fs-fetch.js";
 import { catalogWaitMs, hintEvents, hintYears, readWindow, treeGapsTool } from "../../src/tools/tree-gaps.js";
 import { clearCollectionsCache } from "../../src/tools/collections-search.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
@@ -84,7 +85,8 @@ describe("treeGapsTool", () => {
       "/service/search/hr/v2/collections": () => json({ entries: [] }),
     });
     const r = await treeGapsTool({ ancestorGenerations: 1 }, LOCAL);
-    expect(r.root).toEqual({ personId: "ROOT-1", name: "Root" });
+    expect(r.root).toEqual({ name: "Root" });
+    expect(r.gaps.every((g) => typeof g.question === "string" && g.question.endsWith("?"))).toBe(true);
     expect(r.gaps.map((g) => g.type)).toContain("no_children");
     expect(r.scanned.descendancyReads).toBe(1);
     const urls = mockFetch.mock.calls.map((c) => String(c[0]));
@@ -107,6 +109,21 @@ describe("treeGapsTool", () => {
   it("surfaces a missing person as a clear error", async () => {
     route({ "/tree/ancestry": () => json({}, 404) });
     await expect(treeGapsTool({ personId: "NOPE-123" }, LOCAL)).rejects.toThrow(/not found/);
+  });
+
+  it("raises a person FamilySearch does not hold as a RoutineAnswer, and a 403 as a plain error (#4865)", async () => {
+    for (const [ancestry, routine] of [
+      [() => json({}, 404), true],
+      [() => json({}, 410), true],
+      [() => json({ persons: [] }), true], // the ancestry read names no root
+      [() => json({}, 403), false],
+      [() => json({}, 401), false],
+    ] as const) {
+      route({ "/tree/ancestry": ancestry });
+      const err = await treeGapsTool({ personId: "NOPE-123" }, LOCAL).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(Error);
+      expect(err instanceof RoutineAnswer).toBe(routine);
+    }
   });
 
   it("still returns holes, with null coverage and a note, when the catalog is unavailable", async () => {

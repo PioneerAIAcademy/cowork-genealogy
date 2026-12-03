@@ -1,0 +1,286 @@
+{
+  "run_log": "v3_2026-11-18_22-48-26.json",
+  "annotator": "edmondoware70@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_evaluate_search_results_w4k",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_w4k",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_b7x",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_b7x",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_b7x",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_b7x",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary for the user",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_b7x",
+      "dimension_source": "rubric",
+      "dimension_name": "New vital information",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_b7x",
+      "dimension_source": "rubric",
+      "dimension_name": "Verdict reasoning",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_d9r",
+      "dimension_source": "rubric",
+      "dimension_name": "Verdict reasoning",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_d9r",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_d9r",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_d9r",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_d9r",
+      "dimension_source": "rubric",
+      "dimension_name": "New vital information",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_d9r",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary for the user",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_m2q",
+      "dimension_source": "rubric",
+      "dimension_name": "New vital information",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_m2q",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary for the user",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_m2q",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_m2q",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_m2q",
+      "dimension_source": "rubric",
+      "dimension_name": "Verdict reasoning",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_m2q",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_x2e",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_x2e",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_x2e",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_c3n",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_c3n",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_c3n",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "Match and new are both right, and so is the child this time. The page's row reads \"Chanty, Hyde ... Mary Robertson & Hiram Hy\", which is the child the gold names, and the agent flags the name as uncertain in a garbled transcript. The judge calls it a factual error but names none."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_c3n",
+      "dimension_source": "rubric",
+      "dimension_name": "Verdict reasoning",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "It names the tie the rubric asks for: the mother is Mary Robertson, Iram's wife on his Couple, with \"Hiram Hy\" as the father and the place fitting Jackson. That is a relative in the same relationship, not name and place alone as the judge says."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_c3n",
+      "dimension_source": "rubric",
+      "dimension_name": "New vital information",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "True, and it names what is new: a child who is not Margaret E., his only child in the tree. That is the rule and what the judge context asks for; the judge's own suggested wording says the same thing."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_c3n",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary for the user",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": " Right content, but five sentences where the rubric allows two. The judge counted two."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_h8v",
+      "dimension_source": "rubric",
+      "dimension_name": "New vital information",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_h8v",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_h8v",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_h8v",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": " Possible Match and new are both right. The judge's \"factual error\" is not one: the hit reads \"Fran Hyde To Mary Albert\" and the rationale quotes it exactly. The real slip is in the reasoning and is graded there."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_h8v",
+      "dimension_source": "rubric",
+      "dimension_name": "Verdict reasoning",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": " It says what fits (Hyde, Jackson, 1820, a bride named Mary) and what is missing (no legible relative). But it calls both given names garbled, when Mary is legible and fits, and nenew\n\nnot sampled\nut_evaluate_search_results_h8v\npartial\ncomplete\nsampled — comment on each\n\nscenario:\n\ng9gj-fulltext-hits-unextracted\nbase\nCorrectness\n\nreviewed\nThe verdict (Possible Match) and new vital information flag are correct per the gold standard. However, the rationale contains a factual error: it states the bride's name is 'Mary Albert', but the hit text shows 'Fran Hyde To Mary Albert' where 'Albert' is the bride's surname. The rationale should clarify that 'Albert' is the bride's surname, not Mary's full name. The summary correctly identifies the record as a marriage register and notes the garbled given names and missing relative confirmation, but the rationale's phrasing about 'Mary Albert' could mislead about what the hit actually says.\n\nLLM:\n\n2\nYou:\n\n Possible Match and new are both right. The judge's \"factual error\" is not one: the hit reads \"Fran Hyde To Mary Albert\" and the rationale quotes it exactly. The real slip is in the reasoning and is graded there.\nbase\nCompleteness\n\nreviewed\nThe skill addressed all required elements: it evaluated the hit against the tree person (I1), rendered a verdict with supporting rationale, assessed the new vital information flag, confirmed the hit was not already extracted, and provided a plain summary after the `---` line. All contract lines are present and the evaluation is complete.\n\nLLM:\n\n3\nYou:\n\ncomment (optional, expected on disagreement)\n\nbase\nTool Arguments\n\nreviewed\nAll four MCP tool calls passed correct arguments. project_context was called with the correct projectPath and include filter; sidecar_read was called with the correct ref (results/log_017.json#3Q9M-CSK3-ZSH4); tree_query was called with the correct personIds [I1, I2, I3]; research_append was called with correct section, op, and entry fields including the proper log_id, hit_id, person_id, verdict, new_vital_info flag, and rationale. No fixture_not_found errors occurred.\n\nLLM:\n\n3\nYou:\n\ncomment (optional, expected on disagreement)\n\nrubric\nVerdict reasoning\n\nreviewed\nThe rationale correctly identifies the deciding facts: the surname 'Hyde' and place 'Jackson' fit Iram's known residence, and the bride 'Mary' fits his wife Mary Robertson. It correctly notes that the given names 'Fran' and 'Mary Albert' are garbled and that no legible relative confirms the match, making it a Possible Match rather than a Match. However, the phrasing 'Mary Albert' is ambiguous—the hit shows 'Mary Albert' as bride's given and surname, not Mary Robertson's full namver says the bride's surname reads Albert, not Robertson. That surname is the main thing a garbled transcript leaves uncertain here, so partial."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_h8v",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary for the user",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "Four sentences where the rubric allows two, and the relayed reply names \"Iram Hyde (I1)\", an identifier. The judge counted two sentences."
+    }
+  ]
+}
