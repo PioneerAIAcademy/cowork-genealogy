@@ -1,9 +1,9 @@
 {
-  "run_log": "v1_2026-10-13_22-38-25.json",
-  "annotator": "122873616+Cia-3@users.noreply.github.com",
+  "run_log": "v2_2026-12-03_19-39-09.json",
+  "annotator": "edmondoware70@gmail.com",
   "corrections": [
     {
-      "test_id": "ut_search_wikipedia_008",
+      "test_id": "ut_search_wiki_008",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -11,7 +11,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_003",
+      "test_id": "ut_search_wiki_001",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -19,7 +19,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_003",
+      "test_id": "ut_search_wiki_001",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -27,7 +27,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_003",
+      "test_id": "ut_search_wiki_001",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -35,63 +35,39 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_003",
+      "test_id": "ut_search_wiki_001",
       "dimension_source": "rubric",
-      "dimension_name": "Template fidelity",
+      "dimension_name": "Sources cited correctly",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_003",
+      "test_id": "ut_search_wiki_001",
       "dimension_source": "rubric",
-      "dimension_name": "Tool query and response interpretation",
+      "dimension_name": "Summary faithful to wiki content",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_003",
+      "test_id": "ut_search_wiki_001",
       "dimension_source": "rubric",
-      "dimension_name": "Reply economy",
-      "llm_score": 3,
-      "corrected_score": 3,
+      "dimension_name": "No-result handling (negative path)",
+      "llm_score": null,
+      "corrected_score": null,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_002",
+      "test_id": "ut_search_wiki_001",
       "dimension_source": "rubric",
-      "dimension_name": "Reply economy",
+      "dimension_name": "Log entry saved correctly",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_002",
-      "dimension_source": "rubric",
-      "dimension_name": "Tool query and response interpretation",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_002",
-      "dimension_source": "rubric",
-      "dimension_name": "Template fidelity",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_002",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_002",
+      "test_id": "ut_search_wiki_003",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -99,31 +75,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_002",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_001",
-      "dimension_source": "base",
-      "dimension_name": "Correctness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_001",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_001",
+      "test_id": "ut_search_wiki_003",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -131,71 +83,39 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_001",
+      "test_id": "ut_search_wiki_003",
       "dimension_source": "rubric",
-      "dimension_name": "Template fidelity",
+      "dimension_name": "Log entry saved correctly",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_001",
+      "test_id": "ut_search_wiki_003",
       "dimension_source": "rubric",
-      "dimension_name": "Tool query and response interpretation",
+      "dimension_name": "Sources cited correctly",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_001",
+      "test_id": "ut_search_wiki_003",
       "dimension_source": "rubric",
-      "dimension_name": "Reply economy",
+      "dimension_name": "Summary faithful to wiki content",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_009",
+      "test_id": "ut_search_wiki_003",
       "dimension_source": "rubric",
-      "dimension_name": "Reply economy",
-      "llm_score": 3,
-      "corrected_score": 3,
+      "dimension_name": "No-result handling (negative path)",
+      "llm_score": null,
+      "corrected_score": null,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_009",
-      "dimension_source": "rubric",
-      "dimension_name": "Tool query and response interpretation",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_009",
-      "dimension_source": "rubric",
-      "dimension_name": "Template fidelity",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_009",
-      "dimension_source": "base",
-      "dimension_name": "Tool Arguments",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_009",
-      "dimension_source": "base",
-      "dimension_name": "Completeness",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
-      "test_id": "ut_search_wikipedia_009",
+      "test_id": "ut_search_wiki_003",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -203,7 +123,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_p4t",
+      "test_id": "ut_search_wiki_002",
       "dimension_source": "base",
       "dimension_name": "Correctness",
       "llm_score": 3,
@@ -211,7 +131,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_p4t",
+      "test_id": "ut_search_wiki_002",
       "dimension_source": "base",
       "dimension_name": "Completeness",
       "llm_score": 3,
@@ -219,7 +139,7 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_p4t",
+      "test_id": "ut_search_wiki_002",
       "dimension_source": "base",
       "dimension_name": "Tool Arguments",
       "llm_score": 3,
@@ -227,27 +147,147 @@
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_p4t",
+      "test_id": "ut_search_wiki_002",
       "dimension_source": "rubric",
-      "dimension_name": "Template fidelity",
+      "dimension_name": "Log entry saved correctly",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_p4t",
+      "test_id": "ut_search_wiki_002",
       "dimension_source": "rubric",
-      "dimension_name": "Tool query and response interpretation",
+      "dimension_name": "Sources cited correctly",
       "llm_score": 3,
       "corrected_score": 3,
       "comment": null
     },
     {
-      "test_id": "ut_search_wikipedia_p4t",
+      "test_id": "ut_search_wiki_002",
       "dimension_source": "rubric",
-      "dimension_name": "Reply economy",
+      "dimension_name": "Summary faithful to wiki content",
       "llm_score": 3,
       "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_002",
+      "dimension_source": "rubric",
+      "dimension_name": "No-result handling (negative path)",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Sources cited correctly",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary faithful to wiki content",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_006",
+      "dimension_source": "rubric",
+      "dimension_name": "No-result handling (negative path)",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_006",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_006",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Log entry saved correctly",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_006",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_011",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_011",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_011",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Log entry saved correctly",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Sources cited correctly",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary faithful to wiki content",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_wiki_011",
+      "dimension_source": "rubric",
+      "dimension_name": "No-result handling (negative path)",
+      "llm_score": null,
+      "corrected_score": null,
       "comment": null
     }
   ]
