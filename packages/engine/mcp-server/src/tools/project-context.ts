@@ -568,6 +568,12 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     );
   }
 
+  // Names for `nextStep` / spawn `reason:` lines must come from EVERY person,
+  // captured before the default narrowing below: it drops the out-of-family ones
+  // (unlinked kin, competing parent sets, two-step disagreements), whose ids stay
+  // correct in those strings but whose names would otherwise read "an unnamed person".
+  const shownNames = new Map(persons.map((p) => [p.id, p.name ?? null]));
+
   // #4422 stage 3: the default answer carries only the subjects and their
   // one-hop family (spouses, parents, children). `include: ["persons"]`, or a
   // project with no subjects, returns every person; `personsOmitted` reports how
@@ -717,7 +723,6 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       .filter((q: any) => q && typeof q === "object" && typeof q.id === "string")
       .map((q: any) => [q.id, q]),
   );
-  const shownNames = new Map(persons.map((p) => [p.id, p.name ?? null]));
   const questionStatuses = questionStates(research, tree, shownNames).map((status) => {
     const { id, ...rest } = status;
     const searches =
@@ -1010,7 +1015,7 @@ export const projectContextSchema = {
         description:
           'Optional closed list naming the larger lists to include. Values: "persons", "sources", "status", ' +
           '"historicalContext". ' +
-          '"persons" and "sources" are returned whether or not you pass include. "status": every tree fact and ' +
+          '"persons" returns every person (the default is the subjects and their one-hop family); "sources" is returned only when named. "status": every tree fact and ' +
           "relationship with its status read from proof-summary claims (well established, likely, tentative, " +
           "ruled out, set aside, from your starting tree, found in a record, …), returned only when named. " +
           '"historicalContext": the historical-context spawn for the first subject, returned only when named.',

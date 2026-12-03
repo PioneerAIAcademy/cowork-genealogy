@@ -56,6 +56,21 @@ describe("project_context", () => {
     expect(r.questionStatuses?.[0]?.nextStep).toContain("competing parent sets: Tarrant (");
   });
 
+  it("names out-of-family people in nextStep on the DEFAULT call — shownNames is built before the stage-3 narrowing (#4422)", async () => {
+    // The unlinked kin are never in the subject's one-hop family, so the default
+    // narrowing drops them from `persons`; their names must still reach nextStep.
+    const scenario = join(dirname(fileURLToPath(import.meta.url)), "../../../../../eval/fixtures/scenarios/unregistered-sibling-premise-scopes-searches");
+    const research = JSON.parse(await readFile(join(scenario, "research.json"), "utf-8"));
+    const tree = JSON.parse(await readFile(join(scenario, "tree.gedcomx.json"), "utf-8"));
+    await writeProject(research, tree);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.questionStatuses?.find((s) => s.id === "q_001")?.nextStep).toBe(
+      "hypothesis-tracking — unlinked kin: Nora Stowers, Lois E. Stowers",
+    );
+  });
+
   it("projects a populated project: open questions, persons, sources with recordIds", async () => {
     await writeProject(
       {
