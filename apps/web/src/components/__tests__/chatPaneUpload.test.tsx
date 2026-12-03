@@ -242,7 +242,7 @@ describe('adding files while the agent works, and by drop or paste', () => {
   it('a file pasted into the box uploads and is sent', async () => {
     const upload = uploadsTo()
     const { conn } = mount()
-    fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [file('p1.jpg')] } })
+    fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [file('p1.jpg')], getData: () => '' } })
     await waitFor(() => expect(conn.sent).toHaveLength(1))
     expect(upload).toHaveBeenCalledTimes(1)
     expect(String(conn.sent[0].text)).toMatch(/`uploads\/pasted-\d+-\d+-p1\.jpg`/)
@@ -252,9 +252,9 @@ describe('adding files while the agent works, and by drop or paste', () => {
     const upload = uploadsTo()
     const { conn } = mount()
     const box = screen.getByRole('textbox')
-    fireEvent.paste(box, { clipboardData: { files: [file('image.png')] } })
+    fireEvent.paste(box, { clipboardData: { files: [file('image.png')], getData: () => '' } })
     await waitFor(() => expect(conn.sent).toHaveLength(1))
-    fireEvent.paste(box, { clipboardData: { files: [file('image.png')] } })
+    fireEvent.paste(box, { clipboardData: { files: [file('image.png')], getData: () => '' } })
     await waitFor(() => expect(conn.sent).toHaveLength(2))
     const names = upload.mock.calls.map((c: unknown[]) => (c[1] as File).name)
     expect(names).toHaveLength(2)
@@ -273,11 +273,23 @@ describe('adding files while the agent works, and by drop or paste', () => {
     expect(conn.sent).toHaveLength(0)
   })
 
+  it('cells copied from Excel paste as text, not as a picture of them', () => {
+    // What Chrome on Windows hands a paste of two Excel rows (checked 2026-12-03).
+    const upload = uploadsTo()
+    const { conn } = mount()
+    const pasted = fireEvent.paste(screen.getByRole('textbox'), {
+      clipboardData: { files: [file('image.png')], getData: () => 'John Smith\t1842\r\n' }
+    })
+    expect(pasted).toBe(true)
+    expect(upload).not.toHaveBeenCalled()
+    expect(conn.sent).toHaveLength(0)
+  })
+
   it('a file pasted before the chat is connected uploads nothing and says why', async () => {
     const upload = uploadsTo()
     const conn = new FakeConn()
     render(<ChatPane conn={conn} sessionId="sess_1" isNew={false} />)
-    fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [file('p1.jpg')] } })
+    fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [file('p1.jpg')], getData: () => '' } })
     expect(await screen.findByText(/can't be added until the chat is connected/)).toBeTruthy()
     expect(upload).not.toHaveBeenCalled()
   })

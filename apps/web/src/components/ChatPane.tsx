@@ -878,7 +878,9 @@ export default function ChatPane({
             rows={2}
             onChange={(e) => setInput(e.target.value)}
             onPaste={(e) => {
-              // A pasted file uploads; a text paste keeps its default.
+              // A pasted file uploads; a text paste keeps its default. Cells copied from
+              // Excel arrive as text plus a picture of them, and paste as text.
+              if (e.clipboardData.getData('text/plain')) return
               const pasted = Array.from(e.clipboardData.files ?? []).map(
                 (f) =>
                   new File([f], `pasted-${Date.now()}-${++pasteSeqRef.current}-${f.name}`, {
