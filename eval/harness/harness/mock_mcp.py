@@ -118,31 +118,16 @@ _MCP_BUILD = _REPO_ROOT / "packages" / "engine" / "mcp-server" / "build"
 # read as an error in production and a SUCCESS in every unit eval run.
 #
 # This is `OK_FALSE_IS_FAILURE` from `src/tool-result.ts` intersected with
-# LIVE_TOOLS — the two that are not live here (`tree_forget`,
-# `external_links_search`) have no handler to mirror. The drift lint in
-# tests/unit/test_mock_mcp.py pins that intersection, so a new tool added
-# on the TypeScript side fails here rather than silently going unmirrored.
+# LIVE_TOOLS — the ones that are not live here have no handler to mirror. The
+# drift lint in tests/unit/test_mock_mcp.py pins that intersection, so a new
+# tool added on the TypeScript side fails here rather than silently going
+# unmirrored. The project writers left the server, and with them this set's
+# other members; their live handlers here are no longer marked.
 #
 # `merge_warnings` is deliberately absent: its `ok: false` is a dry-run verdict
 # about a merge, not the tool failing. Marking it would tell the agent a working
 # preview had crashed.
 OK_FALSE_IS_FAILURE_LIVE: set[str] = {
-    "research_append",
-    "extraction_append",
-    "evaluation_append",
-    "research_log_append",
-    "tree_edit",
-    "tree_correct",
-    "materialize_facts",
-    "merge_tree_persons",
-    "project_context",
-    "tree_query",
-    "research_query",
-    # Every `ok: false` but `no_project` (invalid_ref, not_found, not_text) is
-    # the read not happening — a failure the agent must see as one.
-    "sidecar_read",
-    "project_create",
-    "timeline_build",
     # Its `ok: false` means the requested correction could not be applied (an
     # impossible date, a doubleYear inconsistent with the year, a quakerMonth
     # ordinal out of range, or julianToGregorianDay before 1582-10-15) - a real
@@ -441,17 +426,15 @@ UNLOGGED_SEARCHES_NOTE = (
     "search is deleted 24h after it ran."
 )
 
-#: Verbatim copy of NO_PROJECT_REFUSAL in packages/engine/mcp-server/src/utils/project-io.ts:
-#: what server.ts's gate answers any tool outside PROJECT_EXEMPT_TOOLS called with no
-#: project (issue #4686). tests/unit/test_mock_mcp.py pins the words.
+#: Verbatim copy of START_PROJECT_RULE and NO_PROJECT_REFUSAL in
+#: packages/engine/mcp-server/src/utils/project-io.ts. tests/unit/test_mock_mcp.py pins
+#: the words. The gate below is still the old stack's, which refused a call with no
+#: project at all; the engine's gate now refuses only a projectPath that holds none.
 START_PROJECT_RULE = (
-    "Every activity needs a project. For an activity with no person in it (a page read, a record "
-    "set's names, a surname survey), call project_create with the researcher's request as "
-    "objective and no personId. Anything about one named person (one record or event of theirs, "
-    "their family, or research on them) is research on that person: start init-project with "
-    "their FamilySearch person ID; with no ID, ask for it and create nothing."
+    "This server keeps no research project and cannot start one, so nothing from this call "
+    "was saved. A tool whose projectPath is optional runs without it."
 )
-NO_PROJECT_REFUSAL = f"No project: {START_PROJECT_RULE} Then pass its projectPath."
+NO_PROJECT_REFUSAL = f"No project: {START_PROJECT_RULE}"
 
 #: A harness unit test of one handler's own behaviour turns the gate off; nothing else does.
 PROJECT_GATE_ENABLED = True
@@ -531,7 +514,7 @@ NIL_SEARCH_NEEDS_LOG_NOTE = (
 )
 
 #: Verbatim copy of PLAN_ITEM_WITHOUT_PROJECT_NOTE in
-#: `packages/engine/mcp-server/src/tools/research-log-append.ts`. `record_search`
+#: `packages/engine/mcp-server/src/utils/research-log-write.ts`. `record_search`
 #: returns it when `planItemId` arrives with no `projectPath` — the one key it
 #: adds on a projectless call, so the mock must add it there too or the suite
 #: grades the agent on a response production does not send (the #3054 rule).
@@ -565,7 +548,7 @@ _UPLOAD_READ_PLAN_JS = _MCP_BUILD / "utils" / "upload-read-plan.js"
 # performs that write through the SAME compiled code, as it already does for
 # staging — a Python restatement would grade the agent against a log entry
 # production never wrote.
-_RESEARCH_LOG_APPEND_JS = _MCP_BUILD / "tools" / "research-log-append.js"
+_RESEARCH_LOG_APPEND_JS = _MCP_BUILD / "utils" / "research-log-write.js"
 # record_search and record_read mark a record the project already cites with
 # `inProject: "<src id>"` (issue #4815), after staging, from research.json and
 # the logged record_read sidecars. The mock marks a canned answer through the
@@ -3078,7 +3061,7 @@ def _make_log_append_handler(workspace: Path | None, call_log: list[dict[str, An
     Input is piped via stdin (as JSON) to avoid shell/JS string escaping
     issues with values that may contain quotes, backslashes, or newlines.
     """
-    append_js = _MCP_BUILD / "tools" / "research-log-append.js"
+    append_js = _MCP_BUILD / "utils" / "research-log-write.js"
 
     async def handler(args, _ws=workspace, _ajs=append_js):
         if _ws is None or not _ajs.exists():

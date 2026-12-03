@@ -1,7 +1,5 @@
-import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from "vitest";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { readFile } from "node:fs/promises";
 
 // #4865: a routine answer a tool RAISES reaches a connector caller as an
 // ordinary result under the routine note; every other surface keeps `isError`,
@@ -18,19 +16,7 @@ vi.mock("../../src/utils/http.js", async (importOriginal) => {
 import { LOCAL, connectorPrincipal } from "../../src/auth/principal.js";
 import { CONNECTOR_REFUSAL_NOTE, CONNECTOR_ROUTINE_NOTE } from "../../src/tool-result.js";
 import { connectedClient } from "../helpers/list-tools.js";
-import { getProjectStore } from "../../src/store/project-store.js";
-import { seedProject } from "../helpers/seed-project.js";
-
-let root: string;
-let projectPath: string;
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "routine-answer-"));
-  projectPath = join(root, "proj");
-  await seedProject(getProjectStore(), projectPath, "Routine");
-});
-afterAll(async () => {
-  await rm(root, { recursive: true, force: true });
-});
+import { allToolSchemas } from "../../src/tool-schemas.js";
 
 const connector = connectorPrincipal({ accessToken: "fs-token", userId: "u_routine" });
 
@@ -43,7 +29,7 @@ function noArticle(url: string): Response {
 async function call(principal: typeof LOCAL, query: string) {
   const client = await connectedClient("routine-answer-test", principal);
   try {
-    const result = await client.callTool({ name: "wikipedia_search", arguments: { query, projectPath } });
+    const result = await client.callTool({ name: "wikipedia_search", arguments: { query } });
     const text = (result.content as Array<{ text: string }>)[0].text;
     return { isError: result.isError ?? false, body: JSON.parse(text) };
   } finally {
@@ -90,17 +76,17 @@ describe("a raised routine answer (#4865)", () => {
     expect(body.answer).toBeUndefined();
   });
 
-  it("every dispatcher catch arm but the view arm returns thrownToolResult(error)", async () => {
+  it("every dispatcher catch arm returns thrownToolResult(error)", async () => {
     const source = await readFile(new URL("../../src/server.ts", import.meta.url), "utf-8");
     // A binding is optional (`catch {`) and may carry a type (`catch (error: unknown)`).
     const arms = [...source.matchAll(/\}\s*catch\s*(?:\(\s*(\w+)\s*(?::[^)]*)?\))?\s*\{\s*(?:\/\/[^\n]*\n\s*)*([^\n]*)/g)];
-    expect(arms.length).toBeGreaterThan(50);
+    expect(arms.length).toBeGreaterThanOrEqual(allToolSchemas.length);
     const off = arms
       .map(([, name, first]) => ({ name, first: first.trim() }))
       .filter(
         ({ name, first }) =>
           name === undefined ||
-          (first !== `return thrownToolResult(${name});` && first !== `return connectorViewFailure(${name});`),
+          first !== `return thrownToolResult(${name});`,
       );
     expect(off).toEqual([]);
   });

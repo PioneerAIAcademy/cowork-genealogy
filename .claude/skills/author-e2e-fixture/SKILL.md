@@ -222,17 +222,12 @@ Then report the files written and stop. Do not run, commit, or push.
 > 1. **Seed an editable project** — `SeedProject.bat` (enter `<slug>`) or
 >    `make e2e-project TEST=<slug>`. It copies the fixture's starting state
 >    into `eval/e2e-project/<slug>/` (throwaway, never committed).
-> 2. **Watch it run** — in Claude Desktop, start a **Cowork** task on
->    `eval/e2e-project/<slug>/` (**New** → **Cowork** → **Project or folder** →
->    **Add folder**) and run `/research`. Open the same folder in the Research
->    Viewer (`Viewer.bat` / `make electron`) to follow along.
-> 3. Commit the fixture directory and open a PR.
+> 2. Commit the fixture directory and open a PR.
 
 Do **not** tell the user to run the scored headless test — that is the internal
-team's step, and they run it after the fixture lands. A live `/research` run
-does not block the tree-reading tools, so the agent can read the answer off the
-live tree: the live run tells you the fixture is *sensible and answerable*, it
-is **not** a pass/fail verdict. Say so when you hand off step 2.
+team's step, and they run it after the fixture lands. The interactive Cowork run
+left main with the plugin; it is at the `old-server` tag
+(`docs/old-server.md`).
 
 ## Record-hint fixtures (`genre: "record-hint"`)
 

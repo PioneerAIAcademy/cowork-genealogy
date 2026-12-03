@@ -1,12 +1,10 @@
 /**
- * A record's own page disputing its index (#4286): the dispute groups, the
- * literal both-readings check ruling 10's proof rule uses, and the disagreement
- * check that opens no conflict for a pair inside one group.
+ * A record's own page disputing its index (#4286): the dispute groups, and the
+ * disagreement check that opens no conflict for a pair inside one group.
  */
 
 import { describe, it, expect } from "vitest";
 import { disputeGroups, liveSuccessorId } from "../../src/utils/page-disputes.js";
-import { namesEveryReading } from "../../src/tools/research-append.js";
 import { unregisteredDisagreements } from "../../src/utils/question-state.js";
 
 const a = (id: string, more: Record<string, unknown> = {}) => ({
@@ -36,40 +34,6 @@ describe("disputeGroups", () => {
   it("does not loop on a superseded_by cycle", () => {
     const byId = new Map<string, any>([["a_001", { superseded_by: "a_002" }], ["a_002", { superseded_by: "a_001" }]]);
     expect(["a_001", "a_002"]).toContain(liveSuccessorId("a_001", byId));
-  });
-});
-
-describe("namesEveryReading", () => {
-  it("is true when both readings appear as words", () => {
-    expect(namesEveryReading("The index gives Harriet; the page reads Hattie.", ["Harriet", "Hattie [?]"])).toBe(true);
-  });
-
-  it("is false when only one appears", () => {
-    expect(namesEveryReading("Harriet Curtis, aged 14.", ["Harriet", "Hattie [?]"])).toBe(false);
-  });
-
-  it("does not count a reading inside another word: Ann is not named by Anna", () => {
-    expect(namesEveryReading("The page reads Anna.", ["Ann", "Anna [?]"])).toBe(false);
-    expect(namesEveryReading("The index reads Ann, the page Anna.", ["Ann", "Anna [?]"])).toBe(true);
-  });
-
-  it("does not count a shorter reading inside the longer one that holds it", () => {
-    expect(namesEveryReading("The page reads Harriet Ann.", ["Harriet", "Harriet Ann [?]"])).toBe(false);
-    expect(namesEveryReading("The index reads Harriet; the page reads Harriet Ann.", ["Harriet", "Harriet Ann [?]"])).toBe(true);
-  });
-
-  it("reads letters beyond ASCII as part of a word", () => {
-    expect(namesEveryReading("Index: José. Page: Jose.", ["José", "Jose [?]"])).toBe(true);
-    expect(namesEveryReading("Index: Jönsson; page: Jonsson.", ["Jönsson", "Jonsson [?]"])).toBe(true);
-    expect(namesEveryReading("Index: Josés only.", ["José", "Jose [?]"])).toBe(false);
-  });
-
-  it("ignores case and spacing", () => {
-    expect(namesEveryReading("index  HARRIET, page hattie", ["Harriet", "Hattie [?]"])).toBe(true);
-  });
-
-  it("is not satisfied by a paraphrase", () => {
-    expect(namesEveryReading("The page gives a different name.", ["Harriet", "Hattie [?]"])).toBe(false);
   });
 });
 

@@ -6,15 +6,15 @@ answer, and a call with no sign-in is refused. None of them shows that a signed-
 tool call works on this build and this configuration.
 
 It writes one connector token for the user, good for two minutes and stored only as its
-sha256, calls three read-only tools on the tool server with it, and deletes it. The token is
+sha256, calls two tools on the tool server with it, and deletes it. The token is
 never printed. It stays out of ``web/`` so it does not ship in the web bundle.
 
     python signed_in_check.py --email a@example.com --url http://tools:8787/mcp [--sha <commit>]
 
 With ``--sha`` it also fails unless the build id the tools report names that commit.
 
-What it does not show: a search, a ranking or a page read. Each needs a FamilySearch session,
-which ends within a day and which only the user can renew, and each writes to a project.
+What it does not show: a search or a page read. Each needs a FamilySearch session, which
+ends within a day and which only the user can renew.
 """
 
 from __future__ import annotations
@@ -115,18 +115,14 @@ async def calls(url: str, token: str, sha: str | None = None) -> list[tuple[bool
             async with streamable_http_client(url, http_client=http) as (read, write, _):
                 async with ClientSession(read, write) as client:
                     await client.initialize()
-                    listed = await client.call_tool("project_list", {})
-                    projects = _parsed(listed).get("projects") or []
-                    note("project_list", listed, f"({len(projects)} projects)")
                     status = await client.call_tool("auth_status", {})
                     session = "live" if _parsed(status).get("loggedIn") else "ended, so the user must sign in again"
                     note("auth_status", status, f"(FamilySearch session {session})")
+                    converted = await client.call_tool(
+                        "convert_calendar", {"date": {"year": 1750, "month": 2, "day": 10}, "corrections": {"osNsYear": True}})
+                    note("convert_calendar", converted, "(a tool runs with no FamilySearch call)")
                     if sha and not status.isError:
                         out.append(build_line(_parsed(status).get("buildId"), sha))
-                    if not listed.isError and projects:
-                        path = str(projects[0].get("projectPath") or "")
-                        context = await client.call_tool("project_context", {"projectPath": path})
-                        note("project_context", context, "(the first project opens)")
     except BaseException as exc:  # noqa: BLE001 -- the MCP client raises refusals inside an ExceptionGroup
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
             raise

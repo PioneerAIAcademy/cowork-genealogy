@@ -32,7 +32,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { localPrincipal } from "../src/auth/principal.js";
-import { rankSearchMatches } from "../src/tools/rank-search-matches.js";
+import { rankSearchMatches } from "../src/utils/search-ranking.js";
 import { samePerson } from "../src/tools/same-person.js";
 import { readMatchScores } from "../src/utils/match-scores.js";
 import { stageSearchResults } from "../src/utils/results-staging.js";

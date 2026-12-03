@@ -268,7 +268,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help=(
             "Override the main thread's reasoning effort (the session's --effort). "
-            "Default: packages/engine/plugin/main-thread.json's, which every platform "
+            "Default: packages/engine/old-stack-runtime/main-thread.json's, which every platform "
             "runs. Agents keep their own `effort:`, which outranks the session's."
         ),
     )

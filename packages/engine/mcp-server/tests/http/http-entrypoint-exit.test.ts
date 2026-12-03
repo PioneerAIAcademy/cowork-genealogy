@@ -352,22 +352,6 @@ describe("build/http.js store environment", () => {
   }, TEST_TIMEOUT_MS);
 });
 
-describe("build/http.js debug holds", () => {
-  it("prints no debug-hold line when neither hold is set", async () => {
-    const r = await runHttp(BASE, /listening on .*\n/);
-    expect(r.stderr).toMatch(/listening on/);
-    expect(r.stderr).not.toMatch(/debug hold|GENEALOGY_DEBUG_/i);
-  }, TEST_TIMEOUT_MS);
-
-  it("names a set hold and its value before listening", async () => {
-    const r = await runHttp({ ...BASE, GENEALOGY_DEBUG_HOLD_AFTER_COMMIT_MS: "45000" }, /listening on .*\n/);
-    expect(r.stderr).toMatch(
-      /debug holds set \(never in production\): GENEALOGY_DEBUG_HOLD_AFTER_COMMIT_MS="45000"\n(.|\n)*listening on/,
-    );
-    expect(r.stderr).not.toMatch(/GENEALOGY_DEBUG_HOLD_BEFORE_COMMIT_MS/);
-  }, TEST_TIMEOUT_MS);
-});
-
 // U29: GENEALOGY_PG_SAS_OBJECT. The fake @fs/sas-client (tests/fixtures/fake-sas)
 // is reached through NODE_PATH, as the bundle's node_modules would be.
 describe("build/http.js with GENEALOGY_PG_SAS_OBJECT", () => {

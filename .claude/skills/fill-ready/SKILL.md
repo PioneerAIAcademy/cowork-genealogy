@@ -646,7 +646,7 @@ change there moves both passes, so re-run each after editing it.
 
 **Do not swap the unit/container test back for a size threshold.** Size is a
 proxy that misses in both directions: `apps/server/app/sandbox` is 5 files and a
-container, `eval/runlogs/unit/<skill>` is 11 and a unit.
+container, `old-server:eval/runlogs/unit/<skill>` is 11 and a unit.
 
 **A parenthetical that narrows a directory is not read.** `apps/server/app/sandbox/
 (LocalProvider WS path)` names one file, and the extractor drops the parenthetical
@@ -709,11 +709,14 @@ snapshot.** A closed issue shares nothing, whatever column its card still reads 
 `.github/workflows/project-status-sync.yml` moves the card after the close, not
 atomically with it. Check `state` before you write a note naming one.
 
+**Retired on main:** the plugin, the unit eval and its run logs left main;
+this applies only to work restored from the `old-server` tag.
+
 **The snapshot set — an item shares a skill's snapshot only if it changes one of these:**
 
-- `packages/engine/plugin/skills/<skill>/**` — including `references/` and comments
-- `eval/tests/unit/<skill>/**` — `rubric.md` and the test JSON
-- `packages/engine/plugin/agents/<agent>.md` for an agent the skill references via
+- `old-server:packages/engine/plugin/skills/<skill>/**` — including `references/` and comments
+- `old-server:eval/tests/unit/<skill>/**` — `rubric.md` and the test JSON
+- `old-server:packages/engine/plugin/agents/<agent>.md` for an agent the skill references via
   `@plugin:` or one of its tests runs via `execution.run_agents`, and for **every**
   agent on `research`, which fingerprints each agent's frontmatter (a body-only
   edit leaves `research` active). That is **every** skill naming it, so check the

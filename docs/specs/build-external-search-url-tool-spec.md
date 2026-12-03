@@ -72,11 +72,11 @@ Facts still verifiable in the current tree, cited at their current location:
 | Fact | Source |
 |------|--------|
 | `conflicts[]` c_001 rejects Pennsylvania in favor of Ireland | `eval/fixtures/scenarios/mid-research-flynn/research.json` |
-| The "check `conflicts[]` before encoding" rule | `packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" |
-| The two worked examples now encoding Ireland | `packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" (Case A and Case B) |
+| The "check `conflicts[]` before encoding" rule | `old-server:packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" |
+| The two worked examples now encoding Ireland | `old-server:packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" (Case A and Case B) |
 | `digital_newspaper_archive` is an open bucket identified by `url_generated`, not a fixed per-state URL | `docs/specs/schemas/enums.schema.json` (`$defs.external_site`), [`research-schema-spec.md` §5.4 `log`](research-schema-spec.md#54-log) |
 | `convert_calendar` — the architectural precedent for a pure, no-network, no-project-files tool | `packages/engine/mcp-server/src/tools/convert-calendar.ts` |
-| `research-log-append.ts` derives its MCP schema enum from `VALIDATOR_ENUMS`; this tool deliberately does **not** (§8) — `SUPPORTED_SITES` is the keys of its own `SITE_BASE_URL`, since the shared enum also names `familysearch_web`, which the tool has no template for | `packages/engine/mcp-server/src/tools/research-log-append.ts`, `EXTERNAL_SITE_VALUES` |
+| `research-log-append.ts` derives its MCP schema enum from `VALIDATOR_ENUMS`; this tool deliberately does **not** (§8) — `SUPPORTED_SITES` is the keys of its own `SITE_BASE_URL`, since the shared enum also names `familysearch_web`, which the tool has no template for | `old-server:packages/engine/mcp-server/src/tools/research-log-append.ts`, `EXTERNAL_SITE_VALUES` |
 
 Facts about SKILL.md prose that **this same PR deletes** — cited without a
 line number, since one would be wrong the moment the PR merges and the file
@@ -1075,11 +1075,11 @@ entry that opens no new hand-off, so a hand-off stays closable. The ruling repla
 traceable from the project files, so the check is an exact lookup.
 
 The eval check `report_collection_scoped_url_with_no_backed_collection_id`
-(`eval/harness/validators/test_search_external_sites.py`) stays **tier 2,
+(`old-server:eval/harness/validators/test_search_external_sites.py`) stays **tier 2,
 reporting-only**. It reads
 the run's `external-collections.json` from the after-state, judges only the
 entries the run appended, and gates nothing. Its both-direction cases live in
-`eval/harness/tests/unit/test_search_external_sites_validator.py`.
+`old-server:eval/harness/tests/unit/test_search_external_sites_validator.py`.
 
 An e2e run records its stored keys on the result (`external_collection_keys`,
 place to sorted `ancestry:<id>` keys), because the file itself is not

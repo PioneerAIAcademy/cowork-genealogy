@@ -3,8 +3,7 @@
  * transport and run the OFFLINE subset of the shared call plan in
  * dev/smoke-calls.ts, so the dispatch chain in src/server.ts — which no
  * vitest file imports — is exercised end to end: the principal binding, the
- * ProjectStore-backed writers, and the two tools the e2e corpus never calls
- * (`project_create`, `tree_forget`). Every call passes a fresh temp dir as its
+ * ProjectStore-backed readers. Every project call passes a fresh temp dir as its
  * projectPath, removed afterwards.
  *
  *   npm run build && npx tsx dev/smoke-stdio.ts            # or: make engine-smoke-stdio
@@ -52,7 +51,7 @@ try {
   await client.connect(transport);
 
   const { tools } = await client.listTools();
-  const problems = assertCoverage(tools.map((t) => t.name), { connector: false });
+  const problems = assertCoverage(tools.map((t) => t.name));
   report("tools/list coverage", problems.length === 0, problems.length === 0 ? `${tools.length} tools advertised, all planned or excluded` : problems.join("; "));
   if (problems.length > 0) failures.push("tools/list coverage");
 

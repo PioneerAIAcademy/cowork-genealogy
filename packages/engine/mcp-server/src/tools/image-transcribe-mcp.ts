@@ -7,7 +7,7 @@
 import type { Principal } from "../auth/principal.js";
 import { attachIndexReadings } from "../utils/index-readings.js";
 import { compactImageTranscribeAnswer } from "../utils/staged-compaction.js";
-import { researchLogAppend } from "./research-log-append.js";
+import { researchLogAppend } from "../utils/research-log-write.js";
 import { imageTranscribeTool } from "./image-transcribe.js";
 import type {
   ImageTranscribeInput,

@@ -90,11 +90,8 @@ falsely blocking installs.
 ### Tool list (`tools`)
 
 Every tool in `allToolSchemas` (`src/tool-schemas.ts`) MUST appear in
-`manifest.tools`, and no extras. This binds `allToolSchemas`, not the `ListTools`
-handler in `src/server.ts`, which also lists the connector-only tools to a
-connector caller. A connector-only tool is never listed or callable on the `.mcpb`,
-though its code ships in `build/`
-(`docs/specs/project-view-tools-spec.md`).
+`manifest.tools`, and no extras. Every surface lists the same tools: there are no
+connector-only tools.
 
 **This spec deliberately does not enumerate the set.** It used to, and the
 enumeration went stale twice over — the prose said 19 in one place and 21 in
@@ -186,12 +183,10 @@ end-user install (the GUI "Install extension" step is a manual layer in
 
 ## Publishing
 
-`.github/workflows/cowork-release.yml` runs on every push to `main`: it builds
-and verifies both artifacts the same way the `vitest` check does (`make mcpb`,
-`scripts/verify-mcpb.sh`, `make plugin`), moves the `cowork-latest` tag to the
-built commit, and replaces the two files on that tag's GitHub Release. The
-README's download links name the tag, so they never change and always serve
-the latest `main`.
+No workflow publishes the `.mcpb`. The `vitest` check builds and verifies it on
+every PR (`make mcpb`, `scripts/verify-mcpb.sh`); a user builds it from source, as
+the README says. The release workflow that published it with the Cowork plugin was
+removed with the plugin.
 
 ---
 
@@ -212,21 +207,10 @@ Two layers, deliberately separate:
   `build/build-info.json` (`scripts/write-build-info.mjs`), the running server reads it back
   (`src/utils/build-info.ts`, `dev` fallback when absent), advertises it as `serverInfo.version`
   (`createServer` in `src/server.ts` — there is no version literal left to keep in sync)
-  and as `buildId` on every return branch of `project_context` and `auth_status`, and
+  and as `buildId` on every return branch of `auth_status`, and
   `scripts/build-mcpb.mjs` rewrites the **staged** `manifest.json` and `package.json` to the same
   string before `mcpb validate` (which accepts build metadata) and `mcpb pack`. So inside a packed
   bundle the three agree by construction; `scripts/verify-mcpb.sh` asserts it on every PR.
-  `scripts/package-plugin.mjs` stamps the zipped `.claude-plugin/plugin.json` the same way (base
-  `0.0.1`), in memory.
-
-**Plugin/engine mismatch is not detected at runtime, on purpose.** The engine runs on the host and
-the plugin ships into the Cowork VM, so the running server cannot read `plugin.json` and has
-nothing to compare its own stamp against; an agent-side comparison would cost a `SKILL.md` edit and
-a paid eval re-run for a state that is normal whenever a user updates one artifact and not the
-other. The two stamps are for humans and the agent to *quote* — a feedback bundle or a chat that
-names both is what separates "stale install" from "stale advertised schemas over a current
-server". Runtime detection stays with the open Cowork tool-binding card
-(`gh issue list --state open --search "Cowork tool binding register gap"`).
 
 ---
 

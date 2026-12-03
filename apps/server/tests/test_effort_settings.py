@@ -15,7 +15,7 @@ from app.agent.continue_policy import foreground_rewrite
 from app.agent.main_thread import EFFORT_LEVELS, load_main_thread
 
 REPO = Path(__file__).resolve().parents[3]
-PLUGIN = REPO / "packages" / "engine" / "plugin"
+PLUGIN = REPO / "packages" / "engine" / "old-stack-runtime"
 
 
 @pytest.fixture(autouse=True)
@@ -80,7 +80,7 @@ def test_a_missing_file_raises(tmp_path):
 
 def test_build_options_runs_the_main_thread_from_the_file(monkeypatch, tmp_path, capsys):
     plugin = _plugin_with(tmp_path, {"model": "claude-haiku-5-5", "effort": "low"})
-    monkeypatch.setattr(real_agent, "_PLUGIN_DIR", str(plugin))
+    monkeypatch.setattr(real_agent, "_RUNTIME_DIR", str(plugin))
     project = tmp_path / "project"
     project.mkdir()
     opts = real_agent.build_options(project)
@@ -106,7 +106,7 @@ def test_the_alpha_has_no_other_main_thread_setting(monkeypatch, tmp_path):
 def test_the_control_plane_image_carries_the_file():
     """The control plane records each project's model from the file (`sessions.create_project`)."""
     dockerfile = (REPO / "deploy" / "Dockerfile").read_text(encoding="utf-8")
-    assert "COPY packages/engine/plugin/main-thread.json /packages/engine/plugin/main-thread.json" in dockerfile
+    assert "COPY packages/engine/old-stack-runtime/main-thread.json /packages/engine/old-stack-runtime/main-thread.json" in dockerfile
 
 
 def test_the_cli_env_override_is_warned_about(monkeypatch, tmp_path, capsys):
@@ -144,15 +144,6 @@ def test_local_never_passes_the_hosts_effort_override(monkeypatch, tmp_path):
     local.LocalProvider(tmp_path / "sb").ensure_server("s1", tmp_path, str(tmp_path / "h"), "m")
     assert "CLAUDE_CODE_EFFORT_LEVEL" not in seen
     assert "MODEL" not in seen
-
-
-def test_staged_agents_stay_byte_identical(tmp_path):
-    """Each agent's level is its file's: staging copies the files unchanged."""
-    real_agent.build_options(tmp_path)
-    src = sorted((PLUGIN / "agents").glob("*.md"))
-    assert src
-    for f in src:
-        assert (tmp_path / ".claude" / "agents" / f.name).read_bytes() == f.read_bytes(), f.name
 
 
 def test_the_hook_never_writes_an_effort():
