@@ -265,9 +265,19 @@ def hash_file(repo_relative_path: str, abs_path: Path) -> str:
 # validator grades. The harnesses add `no_project_route.SOURCES_NOTE` to every
 # message (issue #4011); fingerprinting it in every suite would stale every
 # committed log on a rewording, so it is tracked where it is graded.
+# A key ending in `:` matches every tag with that prefix: the relay note's text is what
+# `relays-each:<agent>` grades (issue #4660).
 TAG_INPUTS = {
     "names-collections-only-from-search": "packages/engine/plugin/hooks/no_project_route.py",
+    "relays-each:": "packages/engine/plugin/hooks/agent_relay_note.py",
 }
+
+
+def tag_input_applies(key: str, tags) -> bool:
+    """Whether a `TAG_INPUTS` key names one of `tags`: exactly, or as a `:` prefix."""
+    if key.endswith(":"):
+        return any(isinstance(t, str) and t.startswith(key) for t in tags)
+    return key in tags
 
 
 def build_snapshot(
@@ -355,7 +365,7 @@ def build_snapshot(
             snapshot[rel] = normalize(rel, fixture_path.read_bytes())
 
     for tag, rel in sorted(TAG_INPUTS.items()):
-        if tag in refs["tags"]:
+        if tag_input_applies(tag, refs["tags"]):
             snapshot[rel] = normalize(rel, (repo_root / rel).read_bytes())
 
     return hash_snapshot(snapshot)
