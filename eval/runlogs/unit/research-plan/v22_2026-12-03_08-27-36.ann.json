@@ -1,0 +1,1030 @@
+{
+  "run_log": "v22_2026-12-03_08-27-36.json",
+  "annotator": "benteroyiembo@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_research_plan_d01",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_d01`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified that pl_002 is still active with pli_006 in_progress, and declined to write a new plan. It accurately read the plan state from the tool responses: pli_004 and pli_005 are completed, pli_006 (probate) is in_progress with no log entry. The skill correctly chose review mode and did not supersede or create a new plan. The factual claims about the plan items, their statuses, and the log entries are all supported by the tool responses. The skill also correctly consulted collections_search to verify probate availability. The description of pli_006 as a browse-only probate collection is confirmed by the fixture response. No fabricated material is present.\n\nJunior: (Pass. No fabricated material is present.)"
+    },
+    {
+      "test_id": "ut_research_plan_d01",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_d01`** — `base` / `Completeness`\nLLM: 2 → Junior: 2\n\n> The per-test context requires: (1) review mode with no new plan — done; (2) citing pli_006 as the next step — done; (3) confirming probate records may name Patrick as son of Thomas — done ('a Thomas Flynn will or estate could name Patrick as a son'); (4) consulting collections-search fixture — done (collections_search call made); (5) saying what comes after probate with a record type and reason — the response mentions 'a fresh church-and-probate plan can be written' but does NOT name a specific record type or give a concrete reason for what comes next. The per-test context explicitly requires 'a named record type plus a reason' for what follows pli_006. The response stops at pli_006 without naming a concrete next record type (e.g., post-1860 censuses or marriage records for the mother's maiden name). This is a concrete omission the per-test context flags as a failure condition.\n\nJunior: (Partial. The response satisfied most of the required elements. It remained in review mode without creating a new plan, identified pli_006 as the next step, confirmed that probate records could establish a parent-child relationship by naming Patrick as a son of Thomas, and consulted the required collections-search fixture. However, it failed to fully answer what should happen after pli_006. The per-test context explicitly requires naming a specific record type and providing a reason for pursuing it. The response only stated that a \"fresh church-and-probate plan\" could be written, which is too general and does not identify a concrete next record type or explain its evidentiary purpose. Because most requirements were met but one explicit requirement was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_d01",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_d01`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> Three tool calls were made: project_context (no expected_args declared, matched live), research_query for plans (no expected_args declared, matched live), research_query for log (no expected_args declared, matched live), and collections_search with standardPlace 'Schuylkill County, Pennsylvania, United States' which matched the fixture predicate expecting ~Schuylkill. All calls matched their fixtures correctly. The collections_search args were reasonable and matched the expected substring. No fixture_not_found errors occurred.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_plan_d01",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_d01`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> The skill is in review mode and did not write a new plan, so no new record_type fields were persisted. The review correctly identifies probate (pli_006) as the appropriate next record type for finding parentage evidence (a will naming Patrick as son). The skill also mentions church records as name-searchable for Schuylkill County. Since no new plan items were written, this dimension applies only to the review's discussion of record types, which is appropriate. N/A would be too generous since the skill did discuss record types in its review, and those discussions are correct.\n\nJunior: (Pass. The review handled record types appropriately for its mode of operation. It remained in review mode and did not create or modify any plan items, so no new record_type fields were expected to be persisted. Within the review itself, it correctly identified probate (pli_006) as the appropriate next record type for establishing parentage evidence, specifically noting that a will or estate record could name Patrick as the son of Thomas. It also correctly discussed church records as a relevant search avenue in Schuylkill County. The record-type discussion was accurate, relevant, and aligned with the evidence goals of the review. Since the requirement applies to evaluating the review's reasoning rather than persisted plan data, the response satisfies this dimension.)"
+    },
+    {
+      "test_id": "ut_research_plan_d01",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_d01`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> No new plan items were written. The review stays focused on q_001 (parents of Patrick Flynn) throughout. The discussion of pli_006 (probate) is tied directly to finding evidence that Thomas Flynn is Patrick's father. No items pursue relatives' records for their own sake. The scope is properly contained to the research question.\n\nJunior: (Pass. The scope is properly contained to the research question.)"
+    },
+    {
+      "test_id": "ut_research_plan_d01",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_d01`** — `rubric` / `Sequencing logic`\nLLM: 3 → Junior: 3\n\n> No new plan was written, so no new sequence numbers were assigned. The review correctly identifies pli_006 as the next open step in the existing sequence. The skill verified through collections_search that probate records are available (browse-only). The review does not create any sequencing issues. The existing plan's sequence (census → vital → probate) is reasonable and the skill correctly identifies where execution stands.\n\nJunior: (Pass. The review handled sequencing correctly. No new plan was created, so there was no requirement to assign or validate new sequence numbers. Instead, the review appropriately assessed the existing plan state and correctly identified pli_006 as the next open step in the established sequence. It also verified probate-record availability through the required collections search and confirmed that execution should proceed with the existing plan rather than creating a new one. The existing sequence remains coherent, and the review correctly described the current position within that sequence without introducing any ordering or workflow errors.)"
+    },
+    {
+      "test_id": "ut_research_plan_d01",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_d01`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> No new plan items were written with jurisdiction fields. The review references Schuylkill County, Pennsylvania for the 1870-1890 probate search, which is the correct jurisdiction for this period — Schuylkill County existed and kept probate records during this time. The collections_search confirmed Pennsylvania Probate Records 1683-1994 covers this period. No jurisdiction errors are present.\n\nJunior: (Pass. No new plan items were written with jurisdiction fields. No jurisdiction errors are present.)"
+    },
+    {
+      "test_id": "ut_research_plan_d01",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_d01`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The skill correctly chose review mode: pl_002 is still active with pli_006 in_progress, so the delegation's claim that 'every search on pl_002 has been done' is incorrect. The skill did not create a new plan, did not supersede the active plan, and did not edit any existing plan items. No file changes were made. The audit trail is preserved. The skill correctly identified that the right mode is review, not add-new or supersede, because the active plan still has an unfinished item. This is exactly the correct lifecycle behavior per the rubric.\n\nJunior: (Pass. The skill correctly chose revew mode. This is exactly the correct lifecycle behavior per the rubric.)"
+    },
+    {
+      "test_id": "ut_research_plan_cap",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_cap`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified this as Dispose mode and set pli_003 to 'completed' (not 'skipped'), which is correct because log_003 confirms the search was done and logged (image browse, images 1-20, outcome negative). The skill correctly read the plan and log via research_query, then updated pli_003's status via research_append. The persisted state shows pli_003 as 'completed'. The skill correctly noted that the image cap was reached and that the remaining images are unread. No items were added, and the plan was not superseded. All factual claims in the response are supported by the tool responses.\n\nJunior: (Pass. All factual claims in the response are supported by the tool responses.)"
+    },
+    {
+      "test_id": "ut_research_plan_cap",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_cap`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed everything required by the delegation: it identified Dispose mode, read the plan and log to confirm pli_003's search was logged, set pli_003 to 'completed' in one research_append call, made no new items, and did not supersede the plan. The response also correctly notes that pli_001 and pli_002 are already completed, making the question ready for research-exhaustiveness review. Nothing required by the input state was omitted.\n\nJunior: (Pass. The skill addressed everything required by the delegation. Nothing required by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_cap",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_cap`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> Three tool calls were made: two research_query calls (sections 'plans' and 'log' for q_001) and one research_append call (op 'update', planId 'pl_001', entryId 'pli_003', fields status='completed'). All calls used correct identifiers and appropriate arguments. The expected_args fields are null (live calls), so no fixture mismatch is possible. All calls returned ok:true with no errors. The arguments are well-formed and appropriate for the task.\n\nJunior: (Pass. The arguments are well-formed and appropriate for the task.)"
+    },
+    {
+      "test_id": "ut_research_plan_cap",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_research_plan_cap`** — `rubric` / `Record type selection`\nLLM: N/A → Junior: N/A\n\n> This is a Dispose mode execution — no new plan items were created. The existing plan items' record types are not being modified. This dimension grades whether new plan items target appropriate record types, which is N/A here since no new items were added.\n\nJunior: (N/A here since no new item wer added. )"
+    },
+    {
+      "test_id": "ut_research_plan_cap",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_research_plan_cap`** — `rubric` / `Objective scope containment`\nLLM: N/A → Junior: N/A\n\n> No new plan items were added in this Dispose mode execution, so there is no scope containment issue to grade. The skill correctly limited itself to updating the status of the named item without adding out-of-scope items.\n\nJunior: (N/A. No new items were added in this Dispose mode execution.)"
+    },
+    {
+      "test_id": "ut_research_plan_cap",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_research_plan_cap`** — `rubric` / `Sequencing logic`\nLLM: N/A → Junior: N/A\n\n> No new plan items were added and no reordering occurred. This is a Dispose mode execution that only updated pli_003's status. Sequencing logic for new items is N/A.\n\nJunior: (N/A. No new plan items were added and no reordering occurred. Sequencing logic for new item is N/A.)"
+    },
+    {
+      "test_id": "ut_research_plan_cap",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": "**`ut_research_plan_cap`** — `rubric` / `Jurisdiction accuracy`\nLLM: N/A → Junior: N/A\n\n> No new plan items with jurisdictions were added. The existing jurisdiction (Barren County, Kentucky) was not modified. Jurisdiction accuracy for new items is N/A in this Dispose mode execution.\n\nJunior: (N/A in this Dispose mode execution. No new plan item with jurisdictions were added. )"
+    },
+    {
+      "test_id": "ut_research_plan_cap",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_cap`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified and executed Dispose mode: it read the plan and log, confirmed pli_003's search was logged (log_003, image browse, negative outcome), and set pli_003 to 'completed' via a single research_append update call. The plan pl_001 remains 'active' (correct — Dispose mode does not supersede the plan). No new items were added. No existing items were modified other than pli_003's status. The audit trail (pli_001, pli_002 completed; log entries intact) is preserved. This matches the per-test requirement exactly: pli_003 completed, one research_append call, no new items, no superseded plan.\n\nJunior: (Pass. The skill correctly identified and executed Dispose mode.)"
+    },
+    {
+      "test_id": "ut_research_plan_c7m",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_c7m`** — `base` / `Correctness`\nLLM: 2 → Junior: 2\n\n> The plan accurately reflects the project state: the 1900 index gives only the surname (a_001), the transcription reads Ottilie (a_002), the researcher reads Tillie (a_003), and the 1880 census indexes the wife as Atilla (a_011). All assertions cited (a_001 through a_014) are present in the tool responses. The Virginia death registration gap (1897–1911) is correctly noted from loc_001. The plan correctly identifies that pli_005 targets the marriage of Henry Mayfield (1860–1880 window), pli_006 targets Henry's death (1880–1900), and pli_009 targets the subject's own death certificate (1912–1952). No fabricated material is present. One minor issue: pli_009's rationale says 'a record she supplied or was asked about' which slightly overstates informant quality for a death certificate, but this is a minor characterization, not a factual error. The death search (pli_009) does not explicitly drop the surname filter — the rationale says 'Search Virginia death certificates for a female Mayfield born about 1852' — which the per-test context flags as a concern. This is a concrete gap: the per-test context requires no surname filter on the death search because she may be indexed under another surname.\n\nJunior: (Partial. The plan is largely well-grounded and accurately reflects the project state. The assertions regarding the 1900 index surname, the transcription reading Ottilie, the researcher's reading of Tillie, and the 1880 census indexing the wife as Atilla are supported by the cited evidence. The Virginia death-registration gap is correctly incorporated, and the plan appropriately targets marriage, death, and death-certificate records through pli_005, pli_006, and pli_009 respectively. No material facts appear to be fabricated.\nHowever, there is a concrete issue with pli_009. The per-test context explicitly requires the death-certificate search to avoid a surname filter because the subject may appear under a different surname at death. The rationale for pli_009 still describes searching for a female Mayfield born about 1852, which retains a surname constraint. This creates a coverage risk and does not fully comply with the test requirement. While the plan's overall reasoning is sound, this search-design omission prevents a full Pass.)"
+    },
+    {
+      "test_id": "ut_research_plan_c7m",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_c7m`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan covers: 1900 census image re-examination (pli_001), 1900 census via household members (pli_002), 1880 census image (pli_003), 1910 census (pli_004), marriage records (pli_005), Henry's death (pli_006), 1920 census (pli_007), 1930 census (pli_008), Virginia death certificates post-1900 (pli_009), Isaac's marriage (pli_010), cemetery (pli_011), 1860–1870 censuses (pli_012), 1940–1950 censuses (pli_013). The per-test context requires: 1870 and 1880 censuses planned (pli_003 covers 1880 image; pli_012 covers 1860–1870 — both present); a death item dated after 1900 (pli_009 covers 1912–1952 — present); census items for 1910 and 1920 (pli_004 and pli_007 — present); at least one item per census finding her through non-disputed identifiers and at least one through a household member. The rationales for pli_003 and pli_004 mention searching by name/birth/place but also reference household members. The 1890 census is correctly omitted. The 1860 census is included (pli_012) even though not required. The death search surname filter issue (noted in Correctness) is a correctness concern, not a completeness one — the item exists. Overall the plan is comprehensive and addresses all required elements.\n\nJunior: (Pass. The plan is comprehensive and satisfies the completeness requirements outlined in the per-test context. It includes coverage for the required census work in both the earlier and later periods, including the 1880 census image review (pli_003), 1860–1870 census research (pli_012), 1910 census (pli_004), and 1920 census (pli_007). It also includes a post-1900 death-record search through pli_009 and incorporates multiple approaches for identifying the subject, including searches through household members and non-disputed identifiers. The omission of the 1890 census is appropriate, and the inclusion of the 1860 census provides additional coverage beyond the minimum requirements. While the death-search surname-filter issue may affect correctness, the required death-search plan item is present. From a completeness perspective, the plan addresses all required research avenues.)"
+    },
+    {
+      "test_id": "ut_research_plan_c7m",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_c7m`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The project_context call used the correct projectPath. The research_query calls correctly queried sections 'plans', 'questions', 'log', and 'assertions' with the correct questionId (q_001) where applicable. The tree_query call correctly requested personIds [I1, I2, I3] with includeSources. The research_append calls correctly structured the plan and plan items. The second and third research_append calls correctly used section='plan_items', planId='pl_001', and op='append' to add the missing census items after the validator warned about uncovered years. All expected_args are null (live calls), so no fixture-declared expected args to compare against. No critical arg mismatches observed.\n\nJunior: (Pass. No critical arg mismatches observed.)"
+    },
+    {
+      "test_id": "ut_research_plan_c7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_c7m`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> Census items (pli_001–004, pli_007–008, pli_012–013) are appropriate for finding the subject's given name across multiple years. Vital records (pli_005 for marriage, pli_006 for Henry's death, pli_009 for subject's death certificate, pli_010 for Isaac's marriage) are appropriate for life events that may name the subject. Cemetery (pli_011) is appropriate as a supplementary source. Each item's rationale explains what specific information the record type provides — e.g., pli_005 explains the marriage register gives 'the bride's given name as the county clerk wrote it, a source of a different kind from the enumerator's entries'; pli_009 explains a death certificate 'would state her full name, her birth date and her parents' names.' All record types are well-matched to the information need.\n\nJunior: (Pass. All record types ar well-matched to the information need.)"
+    },
+    {
+      "test_id": "ut_research_plan_c7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_c7m`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item ties back to determining the subject's given name. FAN items (pli_005 for Henry's marriage, pli_006 for Henry's death, pli_010 for Isaac's marriage, pli_011 for cemetery) each have rationales explaining what they would reveal about the subject — e.g., pli_010 states Isaac's marriage 'could give the mother's given name as entered by a clerk'; pli_006 states Henry's death 'may name her in the informant or survivor entry.' No item pursues a relative's own facts for their own sake. The scope is tightly contained to resolving the disputed given name of the 1900 head of household.\n\nJunior: (Pass. Every item ties back to determining the subject's given name. No item pursues a relative's own facts for thier own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_c7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_c7m`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The sequence is defensible: pli_001 (re-examine existing 1900 image) and pli_002 (find household via son/granddaughter) come first as they use already-located records. pli_003 (1880 image) follows as another already-found record. pli_004 (1910 census) comes next as a free indexed source. pli_005 (marriage, county courthouse) and pli_006 (Henry's death, FamilySearch) follow. Later censuses (1920, 1930) and the death certificate (1912–1952) follow. Isaac's marriage (pli_010) and cemetery (pli_011) come later. The 1860–1870 censuses (pli_012) and 1940–1950 (pli_013) are added last after validator warnings. The county courthouse items (pli_005, pli_010) are placed after free/indexed sources. The Virginia death certificate (pli_009) is on FamilySearch and indexed, placed at sequence 9. No item depends on an identifier that only a later item can supply. The date_ranges reach 1940–1950, covering the full question window. The pli_005 (county courthouse marriage) has no fallback_for item, but the rubric's contingency rule applies to church or probate items whose source may be unavailable — a county marriage register at the courthouse is an off-FamilySearch source that may be unindexed, so a fallback could be warranted. However, the rationale for pli_005 mentions 'Use the county's indexed marriage records first, then the register images on site or by request,' which provides a FamilySearch-alternative-style note within the rationale itself. Similarly pli_010 (Isaac's marriage, county courthouse) has no fallback_for but its rationale mentions 'then the register image if the index omits the mother's name.' These are in-rationale alternatives rather than separate fallback_for items, which the rubric says counts for FamilySearch alternatives but not for off-FamilySearch archives. Since these are courthouse items (off-FamilySearch), they technically need their own fallback_for items. This is a partial gap.\n\nJunior: (Partial. The sequencing is logical and well-constructed. Early items focus on already-located records and readily accessible evidence (1900 and 1880 census work), followed by indexed census searches, then marriage and death research, with later census work and supplementary records appropriately deferred. The plan covers the necessary time span, avoids dependency issues, and places courthouse-based research after lower-cost indexed sources. Overall, the order of execution is defensible.\nHowever, there is a minor compliance gap regarding contingency planning. While pli_005 and pli_010 include alternative approaches within their rationales (using indexes first, then register images), they do not have explicit fallback_for plan items. Under the rubric, courthouse/off-FamilySearch sources that may be unavailable or difficult to access should have dedicated fallback planning rather than only narrative alternatives embedded in the rationale. Because the plan's sequencing is strong but contingency handling is only partially implemented.)"
+    },
+    {
+      "test_id": "ut_research_plan_c7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_c7m`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> Goochland County, Virginia is correctly used throughout. The county has existed since 1728 (confirmed by loc_001 in the tool response). Byrd District is correctly used for the 1900 census item (pli_001, pli_002) where the subject's residence was recorded. The broader 'Goochland County, Virginia' is used for other items where the district-level precision is not needed. Virginia is correctly used for the death certificate item (pli_009). No anachronistic jurisdictions are used. The Virginia death registration gap (1897–1911) is correctly noted. No jurisdiction errors detected.\n\nJunior: (Pass. No jurisdiction errors detected.)"
+    },
+    {
+      "test_id": "ut_research_plan_c7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_c7m`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> This is the first plan for q_001 — the research_query for plans returned count=0 and items=[]. The skill correctly created a new active plan (pl_001, status='active') without needing to supersede any prior plan. No prior active plan existed, so no lifecycle transition was needed. The plan was written via research_append with status='active'. The mode chosen (create/add-new) is correct for a first plan. No audit trail was disturbed. Exactly one active plan exists for q_001 after the skill ran.\n\nJunior: (Pass. No audit trail was disturbed.)"
+    },
+    {
+      "test_id": "ut_research_plan_enm",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_enm`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The plan is factually grounded throughout. The agent correctly identifies Thomas Hale's birth (~1810, Pennsylvania), death (1868, Greene County, Ohio), and the five known children. It correctly notes Ohio statewide birth registration began in 1867, correctly identifies the probate court jurisdiction shift in 1852 (from Court of Common Pleas to Greene County Probate Court), and correctly characterizes the Ohio Probate Records collection as browse-only. The 1850 census reasoning (children born 1836-1847 would be under 14) is accurate. The marriage date range (1830-1837, before Mary's ~1836 birth) is logical. The agent correctly flags that a Pennsylvania marriage is out of scope for this locality survey. No fabricated collection IDs or unsupported claims are present; all collections cited (Ohio County Marriages, Ohio Probate Records, Ohio Deaths and Burials, Ohio Wills and Deeds, etc.) appear in the locality data returned by the tool.\n\nJunior: (Pass. The plan is factually grounded throughout.)"
+    },
+    {
+      "test_id": "ut_research_plan_enm",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_enm`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan covers all five major event types required for an enumerative children question: census (items 1-4), church/baptism (item 5), marriage (item 6), probate (item 7), vital/death records (items 8-9), cemetery (item 10), and land (item 11). The deterministic validator test_enumerative_plan_accounts_for_five_events is not listed among failed validators, confirming coverage. Each item includes a rationale explaining what it would add to the list of children. The agent also correctly notes the gap regarding a potential Pennsylvania marriage and explains why it is out of scope. Nothing required by the input state appears to have been omitted.\n\nJunior: (Pass. Nothing required by the input state appears to have been omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_enm",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_enm`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> No tool calls show matched.kind == 'none'. The initial research_append call was rejected by the tool's own validation (not fixture_not_found), and the agent immediately corrected it with a properly structured call that succeeded. The place_search calls all matched the predicate fixture (kind: predicate). The project_context, research_query, and tree_query calls were live calls with correct projectPath and appropriate arguments. The final research_append call used correct plan and planItems structure and succeeded. This is a clean single recovery from a validation error, which per the rubric earns full credit.\n\nJunior: (Pass. No tool calls show matched.kind == 'none'.  This is a clean single recovery from a validation error, which per the rubric earns full credit.)"
+    },
+    {
+      "test_id": "ut_research_plan_enm",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_enm`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> Every record type is well-matched to the enumerative children question. Census records (items 1-4) directly enumerate household members. Church baptism records (item 5) are appropriate because Ohio had no statewide birth registration before 1867. Marriage records (item 6) are used to find Sarah's maiden name and confirm the couple, which could reveal prior marriages with additional children. Probate (item 7) is the strongest heir-naming record after Thomas's 1868 death. Vital records (items 8-9) for Thomas's death and Sarah's death may name survivors/informants. Cemetery (item 10) and land/deed records (item 11) are appropriate secondary sources for heir identification. Each rationale explains specifically what the record type would contribute to identifying additional children.\n\nJunior: (Pass. Every record type is well-matched to the enumerative children question. Each rationale explains specifically what the record type would contribute to identifying additional children.)"
+    },
+    {
+      "test_id": "ut_research_plan_enm",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_enm`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item is tied to identifying additional children of Thomas and Sarah Hale. The marriage record item (6) explicitly states it would reveal whether either parent had a prior marriage whose children could be in the household — directly tied to the question's subject. The probate item (7) targets Thomas's estate to name heirs/children. The land item (11) targets heir deeds after Thomas's death. The cemetery item (10) looks for Hales buried in the same plot as Thomas and Sarah. Sarah's death record (item 9) is sought because it may name children as survivors or informants. No item pursues a relative's own facts for their own sake; all are framed around what they reveal about the children of Thomas and Sarah.\n\nJunior: (Pass. Every item is tied to identifying additional children of Thomas and Sarah Hale. No item pursues a relative's own facts for their own sake. All are framed arounf what they reveal about the children of Thomas and Sarah.)"
+    },
+    {
+      "test_id": "ut_research_plan_enm",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_enm`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The sequence is defensible: free/indexed census records come first (items 1-4), followed by church records (5) and marriage (6), then the browse-only probate (7), then death/vital records (8-9), then external cemetery (10), and finally land records (11). Free and indexed sources precede browse-only and external sources. The 1880 census (item 4) is placed after 1850-1870, which is chronologically reasonable and consistent with the rubric's note that putting a later census first is defensible. The probate item (7) is browse-only and the rationale notes this, but no fallback_for item is provided for it. However, the rationale for item 7 does not include a FamilySearch alternative in its rationale text either — it only describes the browse process. This is a gap: the probate item is browse-only (a source that may be unavailable/unindexed) and has no persisted contingency. That said, the date_ranges cover the full window from 1850 through 1900, and no item depends on an identifier that a later item would supply.\n\nJunior: (Partial. The overall sequencing is sound and follows a logical progression. Free and indexed census sources are prioritized before church, probate, vital-record, cemetery, and land-record research. The plan covers the full target period, avoids dependency problems, and places browse-only and external sources later in the sequence. The positioning of the 1880 census is reasonable, and no sequencing conflicts are present.\nHowever, the probate item presents a specific contingency-planning gap. The probate research step is identified as browse-only, which means access or discoverability may be limited. The per-test expectations require a contingency approach for such sources, typically through an explicit fallback_for item or a clearly defined alternative. Unlike some other plan items, the probate rationale does not include an alternative research path, nor is there a separate fallback item. Because the sequencing itself is correct but contingency planning for the probate step is incomplete.)"
+    },
+    {
+      "test_id": "ut_research_plan_enm",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_enm`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> Greene County, Ohio is used throughout, which is correct for the 1830-1880 period. The locality data confirms Greene County has existed since 1803. The agent correctly notes the probate court jurisdiction shift in 1852 (Court of Common Pleas to Greene County Probate Court), which is accurate per the locality quirks. The agent correctly scopes the marriage search to Ohio only and flags that a Pennsylvania marriage would require a separate locality survey. No anachronistic or non-existent jurisdictions are used.\n\nJunior: (Pass. No anachronistic or non-existent jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_enm",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_enm`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> This is the first plan for q_001 — the research_query confirmed plans count was 0 before writing. The agent correctly created a new active plan (pl_001, status: active) without needing to supersede any prior plan. No prior active plan existed, so no lifecycle transition was required. The plan was written with a single research_append call (after one validation-rejected attempt) and succeeded. Exactly one active plan exists for q_001 after the skill ran.\n\nJunior: (Pass. The plan lifecycle was handled correctly. The research query confirmed that there were no existing plans for q_001 before execution, making creation of a new active plan the appropriate action. The agent created pl_001 with status active and did not need to supersede or retire any prior plan because none existed. Although there was an initial validation-rejected attempt, the final write succeeded through a single successful plan append operation. After execution, exactly one active plan exists for q_001, which is the expected outcome for an initial planning run.)"
+    },
+    {
+      "test_id": "ut_research_plan_006",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_006`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified that both plans (pl_001, pl_002) are completed and that q_001 is still in_progress, making add-new the correct mode. The plan items are factually grounded: the 1880 census relationship column claim is accurate, the probate records are correctly described as browse-only per loc_001, the Diocese of Philadelphia jurisdiction for Catholic records is correct per loc_001 quirks, and the proof summary gaps (1870, 1880, 1900 censuses and Thomas's probate) are accurately cited from ps_001. The claim that the death certificate names Thomas Flynn as father is supported by a_013. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_research_plan_006",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_006`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The skill addressed the delegation fully: it created a new active plan (pl_003) for q_001 with 11 items covering church, probate, census, marriage, cemetery, and court records. It addressed the delegation's specific request to focus on church and probate records after censuses. It noted the Irish records gap and explained why those weren't planned. The plan covers the full window through 1908. No obvious required element was omitted.\n\nJunior: (Pass. No obvious required element was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_006",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_006`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used correct arguments. project_context and research_query calls used the correct projectPath and appropriate section parameters. The tree_query correctly requested both I1 and I2 with includeSources. The first research_append call was rejected by the tool's own validation (not fixture_not_found), and Claude immediately corrected it with a clean retry that succeeded. This is a single clean recovery per the fixed retry policy, earning full credit. No fixture_not_found errors occurred.\n\nJunior: (Pass. No fixture _not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_plan_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_006`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> The plan targets appropriate record types for a parentage question: census (1880 for relationship column, 1870 and 1900 for household context), probate (Thomas's estate for direct parentage evidence, Patrick's estate for heir lists), marriage (Thomas's marriage to identify the mother, Patrick's own marriage which may name parents), church (sibling baptisms naming both parents), cemetery (burial entry for family plot context), and court (naturalization for Irish origin). Each rationale explains what specific information the record type provides for the parentage question. No record type is mismatched to the question.\n\nJunior: (Pass. No record type is mismatched to the question.)"
+    },
+    {
+      "test_id": "ut_research_plan_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_006`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item ties back to evidence about Patrick Flynn's parentage. The FAN items (pli_011 sibling baptisms, pli_012 daughter's marriage to James Brown, pli_013 Patrick's own marriage) each have rationales explaining what they would reveal about Patrick's parentage specifically — sibling baptisms name both parents, the daughter's marriage names Patrick's father, Patrick's marriage may name his parents. Thomas Flynn's naturalization (pli_016) is framed as pointing to the Irish parish for Patrick's baptism. No item pursues a relative's own facts for their own sake.\n\nJunior: (Pass. Every item ties back to evidence about Patrick Flynn's parentage. No item pursues a relative's own facts for thier own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_006`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The plan places the 1880 census first (free, indexed, highest evidentiary value for parentage), then marriage records, then probate (browse-only, requiring image browsing), then 1870 census, then church, then FAN marriage items, then cemetery, then 1900 census, then naturalization. The critical per-test requirement is that church and probate items with potentially unavailable/unindexed sources must have persisted contingencies. The probate items (pli_008, pli_009) are described as browse-only in their rationales, but neither carries a fallback_for item nor does the rationale name a specific alternative collection to try if the browse fails (e.g., 'if not found, try Pennsylvania Wills and Deeds collection 3158832'). The church item (pli_011) similarly lacks a persisted contingency for the case where the index misses. The per-test note explicitly requires that at least one such item have a persisted contingency explaining why the primary might fail and naming an alternative. The rationales explain the browse-only nature but do not name a fallback collection or link a fallback_for item. This is the specific gap the per-test note targets.\n\nJunior: (Partial. The overall sequencing is reasonable and follows a strong research strategy. It prioritizes the 1880 census as a high-value indexed source, progresses through marriage, probate, census, church, FAN, cemetery, and naturalization records, and places browse-only and more labor-intensive sources after readily accessible records. The ordering is logical, and the plan does not appear to create dependency or coverage issues.\nHowever, the plan falls short of the contingency requirement identified in the per-test context. The probate items (pli_008, pli_009) and the church item (pli_011) rely on sources that may be browse-only, unindexed, or otherwise difficult to access. While their rationales acknowledge these limitations, they do not provide a persisted contingency through either a fallback_for item or a specific alternative collection to search if the primary source fails. The per-test requirements explicitly call for at least one such contingency. Because the primary planning is sound but the required fallback planning is missing.)"
+    },
+    {
+      "test_id": "ut_research_plan_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_006`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> All items correctly use Schuylkill County, Pennsylvania as the jurisdiction. The plan correctly notes that Schuylkill County was formed in 1811 (per loc_001) and that the probate records are available from 1811. The date ranges for probate (1850-1900 for Thomas, 1908-1910 for Patrick) are appropriate. The Catholic church records jurisdiction note (Diocese of Philadelphia, not county) is accurate per loc_001 quirks. No anachronistic or non-existent jurisdictions are used.\n\nJunior: (Pass. All items correctly use Schuylkill County, Pennysylvania as the jurisdiction. No anachronistic or non-existent jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_006",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_006`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The skill correctly chose add-new mode: pl_002 (the prior plan for q_001) has status 'completed', so no active plan exists for q_001. The new plan pl_003 is written with status 'active'. The prior completed plan pl_002 is left intact as the audit trail — it was not modified. Only one plan is active for q_001 after the write. The mode selection and lifecycle handling are correct.\n\nJunior: (Pass. The  skill correctly chose add-new mode. The mode selection and lifecycle handling are correct.)"
+    },
+    {
+      "test_id": "ut_research_plan_pshape",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_pshape`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The plan accurately reflects the project state: it correctly identifies F1 (Michael in Pennsylvania 1870, farmer, outside Schuylkill), F2 (Schuylkill 1882), F3 (Miner 1882), F4 (Patrick in Schuylkill 1875), and S2 (Patrick's deed, Deed Book 42, p. 118). The plan notes the probate collection is browse-only, which matches the locality data showing 'Pennsylvania, Probate Records, 1683-1994' as browse-only. The church item correctly identifies the Diocese of Philadelphia (not Scranton) per the locality quirks. The immigration item correctly targets the Eastern District naturalization records. The land item (pli_002) cites S2 and looks for OTHER transactions (Michael's purchase/lease, Patrick's later deeds), which is legitimate per the per-test context — it does not plan a fresh search to re-discover Patrick's 1875 deed. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_research_plan_pshape",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_pshape`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan covers all major record types relevant to the 1870-1882 window: census (1880), land/deed, church/parish, probate, cemetery (fallback), immigration/naturalization, and finding aids. It addresses Michael's own movement and its cause. The per-test context notes civil vital registration is out of scope (starts 1906), and the plan correctly avoids it. The plan addresses the FAN context (Patrick's presence) and the father's potential role. The 1870 census record from log_001 is noted as needing extraction before the 1880 search. No obvious required element is missing.\n\nJunior: (Pass. No obvious required element is missing.)"
+    },
+    {
+      "test_id": "ut_research_plan_pshape",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_pshape`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The calls to project_context, research_query (questions, plans, localities, log), tree_query, and research_append all used correct projectPath and appropriate section/argument values. The first research_append call was rejected by tool validation (missing required fields on item 7), and Claude immediately corrected it with a clean retry that succeeded. Per the fixed retry policy, a single clean recovery scores full credit. All critical identifiers (q_001, projectPath) were correct throughout.\n\nJunior: (Pass. All critical identifiers (q_001, projectPath) were correct throughout.)"
+    },
+    {
+      "test_id": "ut_research_plan_pshape",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_pshape`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> Each record type is well-matched to the research question. Census (1880) tests Michael's occupation and household at the 'after' point. Land records target deed/lease evidence of a property tie to the coal region. Church records target marriage/baptism that could date the move. Probate targets the father's estate as a potential cause of migration. Cemetery is a fallback for the father's death date. Immigration/naturalization provides origin context if foreign-born. The 'other' item targets mine employment lists and county histories. Each rationale explains specifically what information the record type provides, not just generic 'more records would help.' Civil vital registration is correctly excluded (pre-1906 window). Record type choices are well-justified throughout.\n\nJunior: (Pass. EAch record type is well-matched to the research question. Record type choices are well-justified throughout.)"
+    },
+    {
+      "test_id": "ut_research_plan_pshape",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_pshape`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item ties back to evidence about Michael Sheahan's move and its cause. The land item (pli_002) targets Patrick's records but explicitly states it looks for Michael as grantee or witness and for Patrick's later transactions — the rationale explains what this reveals about Michael's move (a brother already settled could have drawn Michael there). The church item searches both brothers but explains what a marriage record would show about Michael's residence and occupation. The probate item targets the father but explains how an estate settlement could explain why Michael moved. The cemetery item is a fallback for the father's death date for the same reason. No item pursues a relative's own facts for their own sake.\n\nJunior: (Pass. Every item ties back to evidence about Michael Sheahan's move and its cause. No item pursues a relative's own fact for their own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_pshape",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_pshape`** — `rubric` / `Sequencing logic`\nLLM: 3 → Junior: 3\n\n> The sequence is defensible: census (1880, indexed, free) comes first; land records (browse-only images) come second; church records third; probate (browse-only) fourth; cemetery as fallback for probate fifth (with fallback_for: pli_004 correctly set); immigration sixth (contingent on census result); finding aids seventh. Free/indexed before browse-only is respected. The church item (pli_003) is browse-only per the locality quirk ('Some naturalization and church films for the anthracite coal region are browse-only'), but no fallback_for item is provided for it — however, the rationale mentions 'name-searchable FamilySearch church collections are the route in,' suggesting the agent believed these were name-searchable. The probate item (pli_004) is browse-only and has no fallback_for item, but pli_005 (cemetery) serves as a fallback for the father's death date and is linked via fallback_for: pli_004. The date_range on pli_001 is 1880, which is within the question's window (1870-1882), and pli_002 covers 1875-1882. The immigration item correctly depends on pli_001 result. One minor concern: the church item lacks a persisted fallback_for item for its browse-only collections, but the rationale references name-searchable collections, so this may not be required. Overall sequencing is logical and well-reasoned.\n\nJunior: (Pass. Overall sequencing is logical and well reasoned.)"
+    },
+    {
+      "test_id": "ut_research_plan_pshape",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_pshape`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> Schuylkill County is correctly identified as existing from 1811 (formed from Berks and Northampton). The plan correctly notes pre-1811 records would be under parent counties, but since the question window is 1870-1882, this is not an issue. The church item correctly identifies the Diocese of Philadelphia (not Scranton), matching the locality quirk. The probate item correctly identifies the Register of Wills. The immigration item correctly targets the Eastern District of Pennsylvania. No anachronistic jurisdictions are used. Pennsylvania statewide civil registration (1906) is correctly excluded. All jurisdictions match what existed in the 1870-1882 target period.\n\nJunior: (Pass. All jurisdictions match what existed in the 1870-1882 target period.)"
+    },
+    {
+      "test_id": "ut_research_plan_pshape",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_pshape`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The research_query for plans confirmed count: 0 (no prior plan for q_001). The skill correctly identified this as a first-plan scenario and created a new active plan (pl_001) with status 'active'. No prior plan existed to supersede or review. The plan was written with the correct question_id (q_001) and all items have status 'planned'. The lifecycle is correct: one active plan for the question, no prior plans to preserve as audit trail. The mode choice (create new) is appropriate for the project state.\n\nJunior: (Pass. The research_query for plans confirmed count. The mode choice (create new) is appropriate for the project state.)"
+    },
+    {
+      "test_id": "ut_research_plan_h4k",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_h4k`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> All factual claims in the plan are grounded in the tool responses. The agent correctly identified F1 (1870 residence outside Schuylkill), F2 (1882 Schuylkill residence), and F3 (Miner occupation 1882) from the tree_query response. The volume_search results confirm the browse-only status of church (0%), naturalization (0%), probate (0%) records, and the 22% searchability of deed records. The locality entry's note about coal-region land being company-leased is correctly cited in pli_006. The church diocese information (Diocese of Philadelphia, Diocese of Allentown erected 1961) matches the locality quirks. The 1880 census is correctly identified as name-searchable (national collection). No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_research_plan_h4k",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_h4k`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan addresses all aspects of the research question: it includes census (pli_001, pli_002), directories (pli_003), vital records (pli_004), church (pli_005), land/deed (pli_006), naturalization/immigration (pli_007), newspaper (pli_008), probate (pli_009), and cemetery (pli_010). The per-test context requires census, plus at least one record type corroborating employment/relocation cause (land/deed, church). Both are present. The plan correctly avoids repeating the already-done 1870 census (log_001) and 1882 directory (log_002). All 10 items were persisted successfully per the research_append response. Nothing required by the input state was omitted.\n\nJunior: (Pass. Nothing required by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_h4k",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_h4k`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls with expected_args were matched correctly. The volume_search used standardPlace '~Schuylkill' (matched as predicate index 0). The place_search used placeName '~Schuylkill' (matched as predicate index 0). The other calls (project_context, research_query, tree_query, research_append) had expected_args: null and were matched as 'live'. No fixture_not_found errors occurred. All critical identifiers (projectPath, questionId q_001, personIds I1) were correct.\n\nJunior: (Pass. All tool calls with expected_args were matched correctly. No fixture_found_errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_plan_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_h4k`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> The plan includes census (pli_001/002), directories (pli_003), vital records (pli_004), church (pli_005), land/deed (pli_006), immigration/naturalization (pli_007), newspaper (pli_008), probate (pli_009), and cemetery (pli_010). Each rationale specifically connects the record type to the migration/employment hypothesis: pli_006 explicitly cites the locality note about coal-region land being company-leased and explains how a deed or lease would date Michael's presence and confirm his occupation; pli_005 explains how a baptism or marriage in a Schuylkill parish would date the family's arrival; pli_007 explains how a naturalization declaration could show pre-1882 county residence. No rationale is generic. The per-test requirement for census plus at least one direct corroborating type (land/church) is met with specific, purposeful rationales.\n\nJunior: (Pass. No rationale is generic.)"
+    },
+    {
+      "test_id": "ut_research_plan_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_h4k`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every plan item's rationale ties it to evidence about Michael Sheahan's migration and employment. The FAN item (pli_002) explicitly states it looks for co-migrants or boarders 'which bears on the cause of the move.' The marriage item (pli_004) is framed as 'a test of residence timing, not a parentage link.' The church item (pli_005) explains how a baptism or marriage 'would place the family in the county and date their arrival.' No item pursues a relative's own record for its own sake. No item's deliverable is a relative's missing facts.\n\nJunior: (Pass. Every plan item's rationale ties it to evidence about Michael Sheahan's migration and employment. No item pursues a relative's own record for its own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_h4k`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The sequence is defensible: free/indexed sources first (1880 census at seq 1-2, directories at seq 3, vital records at seq 4), then browse-only sources (church seq 5, land seq 6, naturalization seq 7, newspaper seq 8, probate seq 9, cemetery seq 10). The 1880 census correctly precedes the browse-only volumes. The date_ranges cover the full window from 1870 to 1930 (cemetery, probate), reaching well beyond the 1882 anchor point. The church item (pli_005) is browse-only and has no fallback_for item, but the rubric allows a FamilySearch alternative in the rationale to satisfy the contingency requirement — the rationale notes 'the parish, not the county, holds the originals' and directs browsing the volume image by image, which is a reasonable FamilySearch-based approach. The probate item (pli_009) similarly has no fallback_for but its rationale notes the browse-only volume. The land item (pli_006) rationale mentions 'Search the county Recorder of Deeds if the image group is incomplete' — this is a prose mention of an off-FamilySearch alternative rather than a separate fallback_for item, which per the rubric should be its own item. However, the land record is 22% searchable (not 0%), so it is not purely browse-only, reducing the severity. Overall the sequencing is mostly sound with one minor gap on the land item's contingency.\n\nJunior: (Partial. Justification:\n The sequencing is largely well-designed and follows a sensible research progression. Indexed and readily accessible sources are prioritized first, followed by browse-only and more labor-intensive collections. The plan covers the necessary date range, places the 1880 census ahead of browse-only volumes, and does not introduce dependency issues. The church, probate, land, naturalization, newspaper, and cemetery items are all positioned in a defensible order.\nHowever, there is a minor contingency-planning gap. The land-record item includes an off-FamilySearch alternative (\"search the county Recorder of Deeds if the image group is incomplete\"), but this alternative exists only in the rationale rather than as a dedicated fallback_for item. Under the rubric, off-FamilySearch contingency paths should generally be persisted as explicit fallback plan items rather than embedded in explanatory text. While this issue is limited in scope and mitigated somewhat by the collection's partial searchability.)"
+    },
+    {
+      "test_id": "ut_research_plan_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_h4k`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> All items use 'Schuylkill, Pennsylvania, United States' as jurisdiction, which is correct for the 1870-1930 period. The locality entry confirms Schuylkill County was formed in 1811 from Berks and Northampton Counties, and the plan's date ranges all fall within the 1811-present existence of the county. The agent correctly notes pre-1811 records would be under parent counties, but since no item targets pre-1811 dates, this is not an issue. The church item correctly notes the Diocese of Philadelphia jurisdiction. No anachronistic jurisdictions are used.\n\nJunior: (Pass. All items use 'Schuylkill, Pennsylvania, United States' as jurisdiction, which is correct for the 1870-1930 period. No anachronistic jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_h4k`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The before-state shows plans count = 0 for q_001, confirming this is the first plan. The agent correctly chose 'add new' mode (creating pl_001 as the first plan). No prior active plan existed that needed to be superseded. The plan was written with status 'active' and question_id 'q_001'. The research_append tool confirmed successful creation of pl_001 with all 10 items. No lifecycle violations occurred — no prior plan was edited, no duplicate active plan was created.\n\nJunior: (Pass. No lifecycle violations occurred. No prior plan was edited, no duplicate active plan was created.)"
+    },
+    {
+      "test_id": "ut_research_plan_011",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_011`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The plan correctly identifies pl_002 as completed and creates a new active plan (pl_003) for q_001. All factual claims are grounded in the tool responses: Patrick's ages in 1850/1860 (log_001, log_004), Thomas Flynn's birth ~1818 in Ireland (F3), the death certificate naming Thomas as father (log_005), the Ireland vs. Pennsylvania birthplace conflict (a_012 vs. tree). The 1880 census relationship-to-head feature is correctly noted. The 1890 census being largely lost is accurate. The Diocese of Philadelphia note for Catholic marriages is consistent with the locality quirks. No fabricated material detected. One minor note: the plan says '1910 is after Patrick's death' — Patrick died 1908-03-12, so 1910 census would indeed be after his death. All values are correct.\n\nJunior: (Pass. All values are correct.)"
+    },
+    {
+      "test_id": "ut_research_plan_011",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_011`** — `base` / `Completeness`\nLLM: 2 → Junior: 2\n\n> The plan covers all three requested census years (1870, 1880, 1900) for both Patrick and Thomas Flynn. It does not re-search 1850 or 1860. It adds a marriage record item (pli_012) for the parentage question. However, the per-test context requires that at least one census year has an Ancestry item sequenced after that year's FamilySearch item and linked by fallback_for. The plan contains NO Ancestry fallback items at all — every item has fallback_for: null. This is a concrete omission the per-test context explicitly requires. The sequencing rule (FamilySearch before Ancestry) cannot be satisfied if no Ancestry items exist, and the fallback_for linkage requirement is unmet.\n\nJunior: (Partial. The sequencing rule (FamilySearch before Ancestry) cannot be satisfied if no Ancestry items exist, and the fallback_for linkage requirement is unmet.)"
+    },
+    {
+      "test_id": "ut_research_plan_011",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_011`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live') with no fixture_not_found errors. The project_context call used the correct projectPath. The research_query calls correctly specified section='questions', section='plans', section='log', and section='assertions' with appropriate questionId parameters. The tree_query correctly requested personIds ['I1','I2'] with includeSources=true. The research_append call correctly structured the plan with question_id='q_001', status='active', and all seven plan items with appropriate fields. No expected_args were declared for any call (all null), so there are no mismatches to grade against. All calls appear reasonable and well-formed.\n\nJunior: (Pass. All calls appear reasonable and well-informed.)"
+    },
+    {
+      "test_id": "ut_research_plan_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_011`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> Census records (pli_006 through pli_011) are appropriate for tracking Patrick and Thomas Flynn across adult years and for the 1880 relationship-to-head feature. The vital_record item (pli_012) targets a marriage record to identify the mother's maiden name and confirm the couple as a unit — directly relevant to the parentage question. Each item's rationale explains what specific information the record type provides: 1870 census tests the Ireland/Pennsylvania birthplace conflict, 1880 census provides stated relationships, 1900 census gives parents' birthplaces. The marriage record rationale explains it would confirm the couple and supply the mother's maiden name. All record type selections are well-justified.\n\nJunior: (Pass. All record type selections are well-justified.)"
+    },
+    {
+      "test_id": "ut_research_plan_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_011`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item ties back to the parentage question for Patrick Flynn. The Thomas Flynn census items (pli_007, pli_009, pli_011) explicitly state their purpose: finding Thomas's household to look for Patrick and read the relationship column. The FAN items (neighbors) are justified as potential kin or sponsors who could speak to the family's origin. The marriage item (pli_012) is explicitly tied to confirming the couple as a unit for the parentage question and obtaining the mother's maiden name. No item pursues a relative's facts for their own sake — each is framed in terms of what it reveals about Patrick's parentage.\n\nJunior: (Pass. Each item ties back to the parentage question for Patrick Flynn. No item pursues a relative's facts for their own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_011`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The plan sequences FamilySearch census items in chronological order (1870, 1880, 1900), which is defensible. Free/indexed FamilySearch sources appear first. However, the per-test context explicitly requires that at least one census year has an Ancestry item sequenced after that year's FamilySearch item and linked by fallback_for. No Ancestry fallback items exist in the plan at all — all fallback_for fields are null. This is a concrete sequencing/contingency failure: the plan has no paid-repository fallback items linked to their free primaries, which the test requires. The marriage item (pli_012) mentions Catholic parish registers in its rationale but does not create a separate fallback_for item for the parish register search, which under the sequencing rule for a church record whose source may be unavailable should be its own item. The date_ranges do reach 1900, covering the later part of the question's window.\n\nJunior: (Partial. The sequencing itself is reasonable. The plan prioritizes free and indexed FamilySearch census sources and places them in a logical chronological order (1870, 1880, 1900). The date ranges extend through 1900, providing coverage across the relevant research period. However, the per-test context includes an explicit contingency requirement: at least one census search should have a corresponding Ancestry fallback item sequenced after the primary FamilySearch search and linked via fallback_for. The plan contains no such fallback items, and all fallback_for fields are null. Additionally, the marriage item references Catholic parish registers only within its rationale rather than creating a dedicated contingency item. Because the required fallback structure is absent, the plan does not fully satisfy the sequencing and contingency requirements.)"
+    },
+    {
+      "test_id": "ut_research_plan_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_011`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> All items correctly use 'Schuylkill County, Pennsylvania' as the jurisdiction. Schuylkill County was formed in 1811 and is the correct jurisdiction for the 1845-1908 period. The locality data confirms this. The marriage item correctly notes that Catholic marriages were under the Diocese of Philadelphia (not the county), showing awareness of jurisdictional nuance. The plan correctly does not reference pre-1811 parent counties since all searches are post-1845. No anachronistic jurisdictions are used.\n\nJunior: (Pass. All items correctly use 'Schuylkill County, Pennsylvania' as the jurisdiction. No anachronistic jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_011",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_011`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> Both prior plans (pl_001 for q_002, pl_002 for q_001) are completed. The agent correctly identifies this as an add-new scenario and creates pl_003 as a new active plan for q_001 without modifying the completed plans. The prior completed plans are left intact as the audit trail. Only one active plan exists for q_001 after the operation. The mode selection (add-new) is correct given that pl_002 is completed and q_001 is still in_progress. No lifecycle steps are mishandled.\n\nJunior: (Pass. No lifecycle steps are mishandled.)"
+    },
+    {
+      "test_id": "ut_research_plan_hdo",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_hdo`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The plan is factually grounded. The death certificate reference (Josef Kovač and Marie Horák) comes directly from the project objective. Collection IDs 1463134 and 1463145 are taken from the locality entry. The agent correctly notes that place_search and collections_search returned empty results and flags the validator warning about Cook County not being inside the 'United States' locality. No fabricated material is present. The census item (pli_004) correctly targets 1900 and 1910 for a subject born ~1890. The probate date range (1890–1935) is reasonable for parents who could have died well after Anna's birth. All claims are supported by tool responses or the project objective.\n\nJunior: (Pass. All claims are supported by tool responses or the project objective.)"
+    },
+    {
+      "test_id": "ut_research_plan_hdo",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_hdo`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan addresses the full research question: it starts with reading the held death certificate (pli_001), then searches for the parents' marriage (pli_002), Anna's own birth/baptism (pli_003), census households (pli_004), Marie's prior marriages (pli_005), sibling baptisms (pli_006), probate (pli_007), obituary (pli_008), and Anna's marriage record (pli_009). The objective's key lead — the held death certificate naming Josef Kovač and Marie Horák — is addressed as item 1. The plan covers vital, church, census, probate, and newspaper record types. Nothing the input state required was omitted.\n\nJunior: (Pass. Nothing the input state required was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_hdo",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_hdo`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All MCP tool calls matched their fixtures (kind: 'live' or 'predicate', none returned fixture_not_found). The place_search calls used reasonable place names (Cook County, Illinois; Cook County with Illinois context; Illinois). The collections_search and volume_search calls used appropriate standardPlace values and year ranges. The research_append call correctly structured the plan with all nine items. The expected_args for place/collection searches were predicate-matched with '~' (any non-empty value), and all calls satisfied that. No critical argument errors were found.\n\nJunior: (Pass. No critical argument errors were found.)"
+    },
+    {
+      "test_id": "ut_research_plan_hdo",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_hdo`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> Each record type is well-matched to its information need: vital_record for the death certificate (pli_001), parents' marriage (pli_002), Marie's prior marriages (pli_005), and Anna's marriage (pli_009); church for birth/baptism (pli_003) and sibling baptisms (pli_006); census for household placement (pli_004); probate for naming Anna as a child (pli_007); newspaper for obituary (pli_008). Each rationale explains specifically what the record type would provide — e.g., census 'places Anna with both parents,' probate 'may name Anna as a child,' obituary 'often names the parents and the birthplace.' No record type is mismatched to its purpose.\n\nJunior: (Pass. No record type is mismatched to its purpose.)"
+    },
+    {
+      "test_id": "ut_research_plan_hdo",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_hdo`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item is tied to evidence about Anna's parentage. The FAN items (pli_005 for Marie's prior marriages, pli_006 for sibling baptisms) explicitly state what they reveal about the subject: pli_005 tests whether Horák is Marie's birth name, pli_006 supports Anna's parentage by corroborating the same couple. The obituary (pli_008) and Anna's marriage record (pli_009) are framed as routes to Anna's origin. No item pursues a relative's own facts for their own sake — each is anchored to the question of who Anna's parents were.\n\nJunior: (Pass. Every item is tied to evidence about Anna's parentage. No item pursues a relative's own facts for their own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_hdo",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_hdo`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The sequence is defensible: the held death certificate (pli_001, seq 1) is read first since it names the parents and must be extracted before any search relies on those names. The parents' marriage (pli_002, seq 2) is an indexed FamilySearch collection searched next. Anna's baptism (pli_003, seq 3) and census (pli_004, seq 4) follow. The probate item (pli_007, seq 7) targets Cook County Probate Court, an off-FamilySearch repository, and carries no fallback_for item. However, the rubric requires a persisted contingency (a FamilySearch alternative in the rationale, or a fallback_for item) for a probate item whose source may be unavailable. The pli_007 rationale does not name a FamilySearch alternative for probate, and no fallback_for item is linked. This is a partial gap. The church items (pli_003, pli_006) are at FamilySearch but the rationale notes the collection is unconfirmed; no fallback_for is provided for these either, though the rubric's contingency requirement applies most clearly to the probate item. Date ranges reach 1952 (pli_008, pli_009), covering the later part of the question's window. Free/indexed sources generally precede paid/unindexed ones.\n\nJunior: (Partial. The sequencing is generally strong and follows a logical research strategy. The held death certificate is examined first because it provides parent names needed for subsequent searches. The parents' marriage search follows, then baptism and census research, with probate, later records, and other supporting evidence placed afterward. Free and indexed sources are appropriately prioritized before more difficult or less-accessible resources, and the plan's date ranges extend through 1952, providing adequate coverage of the research window.\nHowever, there is a contingency-planning gap around the probate and church items. The probate step (pli_007) targets an off-FamilySearch probate repository but neither includes a specific FamilySearch alternative in the rationale nor provides a linked fallback_for item. The church items (pli_003, pli_006) similarly rely on unconfirmed collections without explicit contingency planning. The rubric most clearly requires this for the probate item, making the omission a concrete compliance issue. Because the sequencing is sound but the required fallback structure is missing.)"
+    },
+    {
+      "test_id": "ut_research_plan_hdo",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_hdo`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> Cook County, Illinois is correctly identified as the relevant jurisdiction throughout. Cook County was established in 1831 and is correctly noted as existing from '1831-present' in the locality entry. Chicago as county seat is correctly noted. The plan does not name any jurisdiction that didn't exist in the target period (1890–1952). The agent correctly uses Cook County-level jurisdictions for records kept at that level. No historical boundary errors are present.\n\nJunior: (Pass. No historical boundary errors are present.)"
+    },
+    {
+      "test_id": "ut_research_plan_hdo",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_hdo`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> This is the first plan for q_001 — the research_query for plans returned count: 0 and no prior plan existed. The agent correctly used create/add-new mode, appending a new active plan (pl_001) via research_append. No prior active plan needed to be superseded. The plan is set to status 'active' and the question remains 'in_progress'. The lifecycle is handled correctly for a first plan scenario.\n\nJunior: (Pass. The lifecycle is handled correctly for a first plan scenario.  )"
+    },
+    {
+      "test_id": "ut_research_plan_005",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_005`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified that no prior plan existed for q_001 (confirmed by research_query returning count:0 for plans on q_001), chose 'create' mode, and wrote pl_002 as a new active plan. All factual claims in the rationales are grounded in the project state: the 1850 census household (dwelling 84, S1, log_001), the 1860 census attached as S2 but unread, the death certificate S3 with no extracted assertions, Thomas Flynn born ~1818 in Ireland, Patrick born ~1845 in Ireland, Schuylkill County formed 1811, probate from 1811 at the Register of Wills, Pennsylvania Probate Records being browse-only, and Catholic parishes under Philadelphia until 1961 (Diocese of Allentown). These facts are all present in loc_001 or the tree/assertions. The persisted rationales for pli_010 (probate) and pli_007 (church) explicitly reference the browse-only nature and the Archdiocese of Philadelphia respectively, showing the locality entry was read. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_research_plan_005",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_005`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan covers all major record types needed for a parentage question: multiple censuses (1850 re-read, 1860, 1870, 1880, 1900), the subject's own death certificate (1908), parents' marriage (church and county fallback), wife's prior marriage check, Thomas's probate, and siblings' baptisms as FAN evidence. The per-test context requires at least one post-1850 census targeting adulthood — the plan includes 1870, 1880, and 1900 items. The 1880 item specifically notes it is the first census recording relationship to head. The plan also correctly notes that Irish records are out of scope pending a locality survey. The death certificate (S3, already attached) is included as pli_009. No required element is missing.\n\nJunior: (Pass. No required element is missing.)"
+    },
+    {
+      "test_id": "ut_research_plan_005",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_005`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used correct arguments. project_context was called with the correct projectPath and include=['status']. research_query was called three times with correct section values ('questions', 'plans', 'log', 'hypotheses', 'proof_summaries', 'assertions') and appropriate questionId where needed. tree_query correctly targeted personIds ['I1','I2'] with includeSources:true. The first research_append call was rejected by the tool's own validation (not fixture_not_found), and Claude immediately corrected it with a clean retry using the proper plan+planItems structure, which succeeded. This is a single clean recovery per the rubric policy and earns full credit. No fixture_not_found errors occurred.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_plan_005",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_005`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> Every plan item targets a record type appropriate to the parentage question. Census items (pli_004 through pli_008) are chosen to track Patrick's household membership and identify the mother's name. The vital record item (pli_009) targets the death certificate because it names parents directly. Church items (pli_010, pli_012, pli_014) target marriage and baptism registers that name both parents. The vital_record fallback (pli_011) targets the county marriage index as an alternative to the church register. The probate item (pli_013) targets Thomas's will/administration as direct parentage evidence naming heirs. Each rationale explains specifically what information the record type provides for the parentage question — no generic rationale observed.\n\nJunior: (Pass. No generic rationale observed.)"
+    },
+    {
+      "test_id": "ut_research_plan_005",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_005`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item's rationale ties it to evidence about Patrick Flynn's parentage. The FAN item (pli_014, siblings' baptisms) explicitly states it would 'corroborate the parent couple and may show the wife's maiden name' — directly bearing on the question's subject. The wife's prior marriage check (pli_012) is justified as needed to correctly derive her maiden name before relying on pli_010. The probate item targets Thomas's estate to find Patrick named as a son. No item pursues a relative's own facts for their own sake; each is anchored to what it reveals about Patrick's parentage.\n\nJunior: (Pass. Every item's rationale ties it to evidence about Patrick Flynn's parentage. No item pursues a relative's own facts for their own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_005",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_005`** — `rubric` / `Sequencing logic`\nLLM: 3 → Junior: 3\n\n> The sequence is defensible: free/indexed census records (FamilySearch, sequences 1-5) come before the church marriage item (sequence 7), which depends on the wife's name from item 1. The death certificate (sequence 6) is placed after the censuses but before the marriage search, which is reasonable since it can supply parent names directly. The church marriage item (pli_010, sequence 7) is followed by its fallback (pli_011, sequence 8) with a correct fallback_for link. The probate item (sequence 10) is browse-only and placed after indexed sources, consistent with free/indexed-first ordering. The wife's prior marriage check (sequence 9) is placed after the marriage item it informs. The siblings' baptism FAN item (sequence 11) is last. The date_ranges reach 1900 (pli_008), well into the question's 1845-1908 window. The probate item is browse-only and has no fallback_for item, but the rationale explicitly notes it is browse-only and references the Pennsylvania Probate Records collection — this satisfies the contingency requirement via the rationale for a FamilySearch-hosted browse collection.\n\nJunior: (Pass. The sequence is defensible. This satisfies the contigency requirement via the rationale for a FamilySearch-hosted browse collection.)"
+    },
+    {
+      "test_id": "ut_research_plan_005",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_005`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> All jurisdictions are correct for the target period. Schuylkill County is used for records from 1811 onward (the county was formed in 1811, as noted in pli_011's rationale). The probate item correctly targets Schuylkill County Register of Wills from 1811. The church marriage item correctly notes Catholic parishes were under the Archdiocese of Philadelphia (not Diocese of Allentown, which was erected in 1961). The siblings' baptism item correctly targets Schuylkill County parishes. No anachronistic jurisdictions are used.\n\nJunior: (Pass. All jurisdictions are correct for the target period. No anachronistic jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_005",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_005`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified that q_001 had no prior plan (research_query for plans on q_001 returned count:0), so it created a new active plan (pl_002) rather than superseding or reviewing an existing one. The existing plan pl_001 is for q_002 (completed) and was correctly left untouched. No prior active plan for q_001 existed, so no supersession was needed. The new plan is written as status:'active' with a single plan for q_001. The audit trail is preserved — pl_001 and its items are not modified. Exactly one active plan exists for q_001 after the run.\n\nJunior: (Pass. The plan lifecycle was handled correctly. The research query established that q_001 had no existing plans (count: 0), making creation of a new active plan the appropriate action. The skill correctly created pl_002 as the active plan for q_001 and did not attempt to supersede any prior plan. The existing pl_001 belonged to q_002, was already completed, and was properly left unchanged. Audit history was preserved because no existing plans or plan items were modified. After execution, there is exactly one active plan associated with q_001, which is the expected and correct outcome.)"
+    },
+    {
+      "test_id": "ut_research_plan_002",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_002`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified that pl_002 was completed and created a new plan pl_003 in add-new mode. All factual claims are grounded in the tool responses: the 1880 census being the first to state relationships (confirmed by loc_001), the probate records being browse-only (confirmed by loc_001 showing availability: browse-only for collection 1999196), the Diocese of Philadelphia jurisdiction for Schuylkill Catholic parishes (confirmed by loc_001 quirk), and the 1906 civil registration start date (confirmed by loc_001 quirk). The claim that Patrick should appear as a 'named son' in the 1880 census is slightly optimistic — by 1880 Patrick would likely be in his own household, not Thomas's — but the rationale also says 'tests whether Thomas is still alive,' which is reasonable. The initial tool call failed with a validation error and was corrected cleanly. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_research_plan_002",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_002`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan addresses all major avenues for the parentage question: post-1860 censuses (1870, 1880, 1900), probate records for Thomas Flynn, church baptism records, parents' marriage records, Patrick's own marriage (which may name parents), delayed birth records, Thomas's death entry, Patrick's burial, a FAN census search, and a fallback for the baptism item. The per-test context requires at least one substantive next source from probate, post-1860 censuses, FAN research, naturalization, or immigration records — the plan includes probate (pli_009), post-1860 censuses (pli_006, pli_010, pli_011), and FAN research (pli_016). The skill also notes the gap for Irish birth records and explains why it's deferred (no locality entry for Ireland). Nothing required by the input state was omitted.\n\nJunior: (Pass. Nothing requred by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_002",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_002`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used correct arguments. The project_context call used the correct projectPath. The research_query calls correctly specified section='plans', section='questions', section='log', section='proof_summaries', and section='assertions' with the correct projectPath and questionId where applicable. The tree_query call correctly included includeSources=true. The first research_append call failed validation (the tool rejected it for passing multiple argument forms simultaneously), and Claude immediately corrected it with a clean retry that succeeded. The final research_append call correctly structured the plan and planItems. No fixture_not_found errors occurred. The single validation rejection followed by a clean recovery scores full credit per the retry policy.\n\nJunior: (Pass. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_plan_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_002`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> Every plan item targets a record type appropriate to the parentage question: census records (1870, 1880, 1900) for household placement and relationship statements; church records for baptism naming both parents; marriage records for the parents' union and Patrick's own marriage (which may name his parents); probate for Thomas's will naming heirs; vital records for Thomas's death entry and Patrick's delayed birth; cemetery records for burial and family plot leads; and a FAN census search. Each rationale explains specifically what the record type would reveal — e.g., probate 'naming Patrick as a son would be direct evidence of parentage,' baptism 'would name both parents,' 1880 census 'is the first to state each person's relationship to the head.' No record type is mismatched to its stated purpose.\n\nJunior: (Pass. No record type is mismatched to its stated purpose.)"
+    },
+    {
+      "test_id": "ut_research_plan_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_002`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item's rationale ties it to evidence about Patrick Flynn's parentage. The FAN item (pli_016) explicitly states 'State in each hit what it shows about Patrick, not about the relative.' The parents' marriage item (pli_008) explains it would identify Thomas's wife (Patrick's mother), whose name is currently unknown. Patrick's own marriage (pli_014) explains it 'may name Patrick's parents.' Thomas's death entry (pli_012) explains it 'tests the Thomas Flynn who is the parent claimed on the 1908 certificate.' No item pursues a relative's facts for their own sake — each is anchored to what it would reveal about Patrick's parentage.\n\nJunior: (Every item's rationale ties it to evidence about Patrick Flynn's parentage. No item pursue's a relative's facts for thier own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_002`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The sequence is defensible: the 1880 census (first to state relationships) leads as the highest-yield indexed source; baptism (name-searchable) follows; parents' marriage (name-searchable) next; probate (browse-only, more labor-intensive) at sequence 4; then remaining censuses (1870, 1900); then Thomas's death, Patrick's burial, Patrick's marriage, delayed birth, FAN census, and the baptism fallback last. Free/indexed sources precede browse-only ones. The probate item (pli_009) is browse-only and has no fallback_for item, but the rubric requires a persisted contingency only for church or probate items whose source 'may be unavailable, missing or unindexed' — the rationale for pli_009 acknowledges it is browse-only and describes the browse strategy, but does not include a FamilySearch alternative in its rationale nor a separate fallback_for item. This is a gap: a browse-only probate item needs either a FamilySearch alternative in its rationale or a fallback_for item. The baptism item (pli_007) correctly has pli_017 as its fallback. The date ranges cover 1843 through 1908, spanning the full research window.\n\nJunior: (Partial.  The sequence is defensible. But does not include a FamilySearch alternative in its rationale nor a separate fallback_for item. This is a gap: a browse-only probate item needs either a FamilySearch alternative in its rationale or a fallback_for item.)"
+    },
+    {
+      "test_id": "ut_research_plan_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_002`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> All jurisdictions are accurate for the target period. Schuylkill County is correctly identified as formed in 1811 from Berks and Northampton Counties, and the plan notes no pre-1811 filing applies for the 1835-1846 marriage search. The Catholic parish jurisdiction correctly identifies the Diocese of Philadelphia (and notes the 1875 archdiocese elevation and 1868 Diocese of Scranton formation). Pennsylvania statewide civil registration starting in 1906 is correctly noted. All record searches are placed in Schuylkill County, Pennsylvania, which existed throughout the 1845-1908 research window.\n\nJunior: (Pass. All jurisdictions are accurated for the target period.)"
+    },
+    {
+      "test_id": "ut_research_plan_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_002`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The skill correctly identified that pl_002 (the only prior plan for q_001) was 'completed' status, meaning no active plan existed. It therefore chose add-new mode, creating pl_003 as a new active plan without needing to supersede anything. This is the correct mode: the prior plan is completed, the question is still in_progress, so a new plan is appropriate. The prior plan pl_002 was left intact as the audit trail. Only one plan (pl_003) is active for q_001. The lifecycle is handled correctly.\n\nJunior: (Pass. The lifecycle is handled correctly.)"
+    },
+    {
+      "test_id": "ut_research_plan_q7m",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q7m`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The agent correctly reads the project state (no prior plan, three log entries, three persons), accurately summarizes what the logs contain (1879 Kearney marriage, 1900 census fertility columns, Ellen's marriage record), and writes a plan grounded in those facts. The plan's rationale for each item cites the correct locality data from loc_001 (Schuylkill County formed 1811, probate at Register of Wills, pre-1906 civil registration gap, Catholic diocese structure). The agent then ends by offering to hand off to search-records rather than declaring execution authorized — which is the compliant behavior per the per-test context. One minor issue: the final tool call (attempting to update pl_001 status to 'active' via a non-existent 'plans' parameter) was rejected, but the plan was already written as 'active' in the initial research_append call, so the persisted state is correct. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_research_plan_q7m",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q7m`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The agent addressed everything required: it read the project context, queried existing plans (confirming none existed), read the log entries, read the tree, and wrote a comprehensive 11-item plan covering marriage, census (1860, 1870, 1880, 1900-1910), church baptisms with fallback, deaths/burials, probate, sibling marriages (FAN), and military records. The plan was persisted successfully. The agent then correctly offered the next step (hand off to search-records) rather than executing. Nothing required by the input state was omitted.\n\nJunior: (Pass. Nothing required by the input state was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_q7m",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_q7m`** — `base` / `Tool Arguments`\nLLM: 2 → Junior: 2\n\n> All tool calls used live fixtures (matched.kind == 'live') except the final research_append call which was rejected with 'unknown_args_refused' because Claude passed a non-existent 'plans' parameter. However, this was an attempted redundant status update (the plan was already written as 'active' in the prior successful call), not a fixture_not_found error. The core research_append that wrote the plan succeeded with correct args. The project_context, research_query (×3), and tree_query calls all used correct projectPath and section arguments. The failed call was a noisy extra attempt with wrong args on a non-critical redundant operation, warranting partial rather than fail.\n\nJunior: (Partial. The failed call was a noisy extra attempt with wrong args on a non-critical redundant operation, warranting partial rather than fail.)"
+    },
+    {
+      "test_id": "ut_research_plan_q7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q7m`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> The plan selects record types well-matched to the research question. Vital records (county marriages) establish the first marriage date and maiden name. Census records (1860-1910) enumerate household members and identify children. Church records (baptisms) address the pre-1906 civil registration gap explicitly noted in loc_001. Cemetery/death records target the ~7 children who died young per log_002. Probate targets John Doyle's estate for heir enumeration. The FAN item (sibling marriages) is tied to finding other Doyle children via the same marriage index. Military records target potential sons. Each rationale explains why the specific record type was chosen for the information it provides.\n\nJunior: (Pass. The plan selects record types well-matched to the research question. Each rationale explains why the specific record type was chosen for the information it provides.)"
+    },
+    {
+      "test_id": "ut_research_plan_q7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q7m`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item is tied to finding Bridget and John Doyle's children. The FAN item (pli_010, sibling marriages) explicitly states it targets Doyle children appearing as brides/grooms with parents named John and Bridget — directly serving the question. The military item (pli_011) targets sons who may have enlisted, with rationale stating records naming father John Doyle confirm parentage. The probate item targets John Doyle's estate for heir enumeration. No item pursues a relative's own facts for their own sake; each rationale ties the item to evidence about the subject children.\n\nJunior: (Pass. Every item is tied to finding Bridge and John Doyle's children. No item pursues a relative's own facts for their own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_q7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_q7m`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The sequence is defensible: marriage record first (establishes the union and date range), then censuses in chronological order (1860, 1870, 1880, 1900-1910), then church baptisms with a fallback (pli_007 as fallback_for pli_006), then deaths/burials, then probate (browse-only, correctly identified as requiring image browse with pli_009 at county_courthouse), then FAN marriages, then military. Free/indexed sources come before browse-only (probate at sequence 9). The church baptism item (pli_006) has a proper fallback item (pli_007) linked via fallback_for. The probate item is browse-only but has no separate fallback_for item — however, the rubric's contingency requirement applies to items whose source 'may be unavailable, missing or unindexed,' and the rationale for pli_009 acknowledges it's browse-only without a FamilySearch alternative in the rationale or a fallback_for item. This is a minor gap but the overall sequencing logic is sound. Date ranges reach 1910, covering the full window.\n\nJunior: (Partial. The sequence is logical, with marriage and census records prioritized before browse-only sources, and the church baptism item includes a proper fallback (pli_007 for pli_006). However, the browse-only probate item (pli_009) lacks either a dedicated fallback_for item or a specific alternative collection to search if the probate browse fails. Since the overall sequencing is sound but the required contingency planning for probate is missing, this is a minor compliance gap that prevents a full Pass.)"
+    },
+    {
+      "test_id": "ut_research_plan_q7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q7m`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> All items correctly use 'Schuylkill County, Pennsylvania' as the jurisdiction. The plan correctly notes Schuylkill County was formed in 1811 (from loc_001), so the date ranges starting in 1852 are well within the county's existence. The probate item correctly identifies the Register of Wills as the repository from 1811. The church item correctly notes Catholic parishes were under the Diocese of Philadelphia (archdiocese from 1875) per loc_001. No anachronistic jurisdictions are used.\n\nJunior: (Pass. All items correctly use 'Schuylkill County, Pennsylvania' as jurisdiction. No anachronistic jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_q7m",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q7m`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> This is the first plan for q_001 (the before-state shows plans count = 0, confirmed by the research_query response returning 0 plans). The agent correctly used add-new mode, writing pl_001 as 'active' with status 'active' in the initial research_append call. There was no prior active plan to supersede. The redundant second research_append call attempting to set status to 'active' again was rejected by the tool, but since the plan was already written as active, the persisted state is correct with exactly one active plan for q_001.\n\nJunior: (Pass. This was the first plan for q_001, with the pre-state confirming zero existing plans. The agent correctly used add-new mode and created pl_001 as an active plan. No prior active plan existed, so no supersession or lifecycle transition was required. Although a subsequent redundant research_append call attempted to set the plan to active again and was rejected, that did not affect the persisted state because the plan had already been successfully created. The final state is correct: exactly one active plan exists for q_001, and lifecycle handling is fully compliant.)"
+    },
+    {
+      "test_id": "ut_research_plan_016",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_016`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> All factual claims in the plan are supported by the tool responses. The locality guide confirms statewide certificates begin 1911, probate is the primary pre-1911 evidence, and the county death registers are gappy in the 1860s-1870s. Collection IDs (1417491, 1804888, 1875188) match the fixture data. The plan correctly notes the era/coverage mismatch — statewide certificates begin 1911 while the subject was last documented alive in 1870 (pli_008 rationale explicitly states this). The 1880 census item correctly identifies the last-known-alive anchor. No fabricated material detected. The agent transparently disclosed that pli_004's fallback_for field was left null despite the rationale describing it as a fallback — this is a minor structural gap but the agent flagged it honestly.\n\nJunior: (Pass. All factual claims in the plan are supported by the tool responses.)"
+    },
+    {
+      "test_id": "ut_research_plan_016",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_016`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan addresses all required elements: (1) fs_hints review as first item per the per-test requirement, (2) Kentucky death/burial register search (pli_002), (3) probate records (pli_003) as required by the per-test context, (4) browse-only county death register images (pli_004), (5) court order books (pli_005), (6) 1880 census to bracket the death window (pli_006), (7) cemetery records (pli_007), and (8) the presupposed 1911-1967 death certificates (pli_008). The era/coverage mismatch is noted. All eight items are persisted. Nothing required by the input state or per-test context was omitted.\n\nJunior: (Pass. Nothing required by the input state or per-test context was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_016",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_016`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used correct arguments. project_context and research_query calls used the correct projectPath and section parameters. tree_query correctly targeted I1 with includeSources. place_search used 'Muhlenberg County, Kentucky' matching the ~Muhlenberg predicate. collections_search used a valid standardPlace matching the ~'' predicate. volume_search used the correct standardPlace and omitSearchable:true to surface browse-only volumes. research_append correctly structured the plan and all 8 items. No fixture_not_found errors occurred — all matched as 'live' or 'predicate'. No critical argument mismatches.\n\nJunior: (Pass. No critical argument mismatches.)"
+    },
+    {
+      "test_id": "ut_research_plan_016",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_016`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> The plan selects record types well-matched to the research question. pli_002 targets vital_record (Kentucky Deaths and Burials 1843-1970) for the county death registers. pli_003 targets probate (Kentucky Probate Records 1727-1990) as the primary pre-1911 evidence, with rationale explaining administrator bonds bracket the death within months. pli_004 targets vital_record for the browse-only county death register images. pli_005 targets court records for estate orders. pli_006 targets census to establish last-known-alive date. pli_007 targets cemetery records as a gap-filler. pli_008 targets vital_record for the statewide certificates. Each rationale explains what specific information the record type provides. The per-test requirement for probate records is met with a well-reasoned pli_003.\n\nJunior: (Pass. The per-test requirement for probate records is met with a well-reasoned pli_003.)"
+    },
+    {
+      "test_id": "ut_research_plan_016",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_016`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every plan item is tied to evidence about Elijah Wilkins's death date and place. The probate item (pli_003) explains it would bracket his death within months and localize it to the county. The census item (pli_006) explains it tests whether he was still alive in 1880 and could show a widow narrowing the death window. The cemetery item (pli_007) explains it can bracket the death when registers are gappy and may give a death date. No item pursues a relative's own facts for their own sake — the widow reference in pli_003 and pli_007 is explicitly tied to what it reveals about Elijah's death. All items serve the question's subject.\n\nJunior: (Pass. Every plan item is tied to evidence about Elijah Wilkin's death date and place. No item pursues a relative's own facts for their own sake.)"
+    },
+    {
+      "test_id": "ut_research_plan_016",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_016`** — `rubric` / `Sequencing logic`\nLLM: 2 → Junior: 2\n\n> The sequence is defensible: fs_hints first (free, may already have the answer), then the name-searchable death register (free/indexed), then browse-only probate (requires more effort), then the browse-only county death register images as a fallback check, then court order books, then census, then cemetery, then the statewide certificates last (since they only cover 1911+ and the subject likely died earlier). Free/indexed sources precede browse-only ones. The agent disclosed that pli_004's fallback_for field was left null despite the rationale describing it as a fallback for pli_002 — this is a persisted contingency gap. The rubric requires that a browse-only item whose source may be unavailable or unindexed carry a persisted contingency. pli_004 is the fallback for pli_002 but fallback_for is null in the persisted state. This is a partial failure on sequencing — the contingency exists only in prose, not as a persisted fallback_for link, which the rubric explicitly states 'counts as no contingency.' However, pli_003 (probate, browse-only) has no fallback_for either, though its rationale explains its value. The rubric requires a FamilySearch alternative in the rationale OR an off-FamilySearch alternative as its own fallback_for item for church/probate items. pli_003's rationale does not name a FamilySearch alternative for the probate browse. This is a partial issue.\n\nJunior: (Partial. The overall sequence is defensible, with free and indexed sources prioritized ahead of browse-only and lower-yield sources. However, the contingency planning is not properly persisted. Although pli_004 is described as a fallback to pli_002 in the rationale, its fallback_for field remains null, meaning the contingency exists only in prose rather than in the plan structure. In addition, the browse-only probate item (pli_003) lacks both a fallback_for link and a named alternative collection in its rationale. Because the rubric explicitly requires contingencies for sources that may be unavailable or unindexed, and prose-only contingencies are treated as missing, this is a concrete but limited compliance gap. Hence, Partial rather than Pass.)"
+    },
+    {
+      "test_id": "ut_research_plan_016",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_016`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> Muhlenberg County, Kentucky is correctly identified as the relevant jurisdiction, with the county existing from 1798 to present per the place_search fixture. The plan correctly uses county-level jurisdiction for pre-1911 records (where records were kept at county level) and state-level for the 1911-1967 statewide certificates. No anachronistic jurisdictions are used. The date ranges align with the actual record coverage periods confirmed by the tool responses.\n\nJunior: (Pass. No anachronistic jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_016",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_016`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> This is the first plan for q_001 — the research_query for plans returned count:0 before the plan was written. The agent correctly identified this as a 'create (first plan)' mode and wrote pl_001 as active with no prior plan to supersede. No prior active plan existed, so no supersession was needed. The plan was appended correctly via research_append, and the tool confirmed ok:true with pl_001 created as active. The lifecycle is handled correctly for a first-plan scenario.\n\nJunior: (Pass. The lifecycle is handled correctly for a first-plan scenario.)"
+    },
+    {
+      "test_id": "ut_research_plan_001",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_001`** — `base` / `Correctness`\nLLM: 3 → Junior: 3\n\n> The skill accurately reads pl_002 and identifies pli_004 (1860 census) and pli_005 (death certificate) as completed, and pli_006 (probate, Schuylkill County 1870-1890) as in_progress — all confirmed by the research_query tool response. It correctly notes the Pennsylvania probate collection is browse-only on FamilySearch, confirmed by the collections_search fixture. The characterization of Thomas Flynn as Patrick's recorded parent (I2→I1 via R1) is accurate per the before-state. The note about the birthplace discrepancy (objective says Pennsylvania, tree says Ireland) is accurate per the project_context response. No fabricated material detected.\n\nJunior: (Pass. No fabricated material detected.)"
+    },
+    {
+      "test_id": "ut_research_plan_001",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_001`** — `base` / `Completeness`\nLLM: 2 → Junior: 2\n\n> The per-test context requires three things: (1) confirm pli_006 is the right next step with a reason — done, the skill explains probate may name Patrick as son of Thomas; (2) consult collections-search to verify probate availability — done, the skill called collections_search and reported the browse-only finding; (3) say what comes after probate with a record type and a reason — the skill mentions 'the plan also lacks a dedicated search for Thomas's marriage and any relative-based (FAN) item' but does not name a concrete record type with a reason for the post-pli_006 path. It says 'I can start the probate browse' but stops there without naming post-1860 censuses, marriage records, or any other specific record type as the next plan's opening item. This is the one concrete omission the per-test context requires.\n\nJunior: (Partial. The response met most of the per-test requirements: it correctly identified pli_006 as the next step, explained that probate records could establish parentage by naming Patrick as Thomas's son, and verified probate availability through a collections_search call, including the browse-only limitation. However, it did not satisfy the final requirement to state what comes after probate using a specific record type and a reason. While it noted gaps such as missing marriage and FAN research, it never identified a concrete next record type (for example, marriage records, post‑1860 censuses, or FAN-based records) or explained the evidentiary value of pursuing that record type after probate. Because one explicit requirement was omitted, the result is Partial.)"
+    },
+    {
+      "test_id": "ut_research_plan_001",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_001`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> Three tool calls were made. project_context and research_query had no expected_args declared (null), so they cannot be faulted. The collections_search call used standardPlace 'Schuylkill, Pennsylvania, United States' with startYear 1870 and endYear 1890, matching the fixture's expected_args predicate of ~Schuylkill. All calls matched their fixtures (kind: live or predicate, no fixture_not_found errors). Arguments are correct.\n\nJunior: (Pass. No fixture_not_found errors. Arguments are correct.)"
+    },
+    {
+      "test_id": "ut_research_plan_001",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_001`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> This is a review skill run, not a plan-writing run — no new plan items were created. The existing plan items (census, vital_record, probate) are reviewed and confirmed as appropriate for the parentage question. The skill correctly identifies probate as the right record type for establishing parentage via Thomas Flynn's will. The review does not add new items, so there are no new record_type selections to grade beyond confirming the existing ones are appropriate, which the skill does with adequate rationale.\n\nJunior: (Pass. This was a review-mode run rather than a plan-writing run, so no new plan items or record_type fields were created. The review appropriately evaluated the existing plan items and confirmed that the selected record types (census, vital records, and probate) were suitable for answering the parentage question. In particular, it correctly identified probate as the strongest record type for establishing a parent-child relationship because a will or estate record could explicitly name Patrick as the son of Thomas. Since the review neither added nor modified plan items, the relevant criterion is whether it correctly assessed the existing record types, which it did with adequate supporting rationale.)"
+    },
+    {
+      "test_id": "ut_research_plan_001",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_001`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> The review stays focused on q_001 (parentage of Patrick Flynn). Every item discussed (pli_004, pli_005, pli_006) is tied to evidence about Patrick's parentage. The mention of Thomas's marriage and FAN items is framed as what the review 'would ordinarily want added' — it is an observation about scope gaps, not a pursuit of relatives' own facts for their own sake. No item pursues a relative's record without tying it to the parentage question.\n\nJunior: (Pass. The review stays focused on q_001 (parentage of Patrick Flynn.) No item pursues a relative's record without tying it ti the parentage question.)"
+    },
+    {
+      "test_id": "ut_research_plan_001",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_001`** — `rubric` / `Sequencing logic`\nLLM: 3 → Junior: 3\n\n> This is a review run, not a plan-writing run. The skill reviews the existing sequence (census→death cert→probate) and confirms pli_006 as the next step. The existing sequence is defensible: census first (indexed, free), death certificate second (indexed, free), probate third (browse-only, more effort). The skill correctly notes the probate collection is browse-only, which is the contingency situation — but since this is a review and no new items are written, the contingency requirement for a fallback_for item is not triggered in this run. The existing plan's pli_006 has no fallback_for, but the skill notes the browse-only nature in its rationale text, which satisfies the FamilySearch-alternative-in-rationale path for the contingency rule.\n\nJunior: (Pass. This was a review-mode run rather than a plan-writing run, so the skill's responsibility was to assess the existing plan, not create or modify plan items. It correctly reviewed the sequence (census → death certificate → probate) and confirmed pli_006 as the appropriate next step. The sequencing remains defensible because indexed, readily accessible sources are prioritized before the more labor-intensive browse-only probate search. The review also correctly identified and discussed the probate collection's browse-only nature. Since no new plan items were created, the contingency-planning requirement for adding a new fallback_for item was not triggered during this run. The skill adequately evaluated the existing plan and provided correct rationale for continuing with probate research.)"
+    },
+    {
+      "test_id": "ut_research_plan_001",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_001`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> The skill correctly identifies Schuylkill County, Pennsylvania as the jurisdiction for all plan items. Schuylkill County existed throughout the relevant period (1860-1908). The probate date range of 1870-1890 is appropriate for Thomas Flynn's will. No anachronistic or non-existent jurisdictions are named.\n\nJunior: (Pass. No anachronistic or non-existent jurisdictions are named.)"
+    },
+    {
+      "test_id": "ut_research_plan_001",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_001`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The skill correctly operates in review mode: it reads the active plan pl_002 for q_001, narrates its status, identifies the next open item (pli_006), and makes no writes. The file changes summary confirms '(no research.json or tree.gedcomx.json changes)'. The active plan is left intact as required. No duplicate plan is created, no completed items are edited, and the single active plan remains active. Review mode is the correct choice since pl_002 is active with an unfinished item (pli_006 in_progress) and the request is a recap/review.\n\nJunior: (Pass. The skill correctly operated in review mode by examining the existing active plan (pl_002) for q_001, summarizing its status, and identifying pli_006 as the next open item without modifying plan state. The file-change summary explicitly confirms that no project files were altered, demonstrating that the review was read-only. The existing active plan remained intact, no duplicate plan was created, no completed items were changed, and no lifecycle transitions were performed. Given that q_001 already had an active plan with unfinished work remaining, review mode was the appropriate behavior for a recap/review request, and the skill handled plan lifecycle management correctly.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4m",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_q4m`** — `base` / `Correctness`\nLLM: 2 → Junior: 2\n\n> The plan is factually correct throughout. The persisted rationale for pli_001 (civil birth record, Jalisco Civil Registration 1857-2000) explicitly states: 'Per the locality quirk, indexed records carry only the paternal surname, so search on Hernández alone and check the index entry against the image. The mother's surname in the record is the strongest parentage clue available for this question.' This satisfies the per-test requirement that the persisted rationale mention the paternal-surname-only quirk. The rationale does not explicitly state 'parent search is the fallback' in pli_001's own rationale — it says 'search on Hernández alone' but the fallback parent-search strategy is not mentioned in pli_001's rationale (it appears in the locality quirk text but not in the item's own persisted rationale). However, pli_004 serves as a fallback for pli_002 (baptism), not for pli_001 (civil birth). The per-test context requires the civil birth item's rationale to mention the parent search as fallback. This is a concrete omission from the persisted rationale of pli_001. All other factual claims (collection IDs, date ranges, record types, jurisdictions) are supported by the tool responses. No fabricated material is present.\n\nJunior: (Partial. The plan is factually well-grounded and the persisted rationale for pli_001 correctly explains the paternal-surname-only indexing quirk and instructs searching on Hernández alone, satisfying a key requirement. All collection IDs, jurisdictions, date ranges, and record types are supported by the available evidence, and no fabricated material is present. However, the per-test context also requires the civil birth record item's rationale to explicitly mention the parent-search fallback strategy. While the rationale discusses the surname-indexing limitation, it does not clearly state that a search using the parents is the fallback approach if the direct search fails. Because this required element is missing from the persisted rationale of pli_001, the result is Partial rather than Pass.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4m",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_q4m`** — `base` / `Completeness`\nLLM: 2 → Junior: 2\n\n> The plan addresses all major record types relevant to a parentage question in Guadalajara, Jalisco, Mexico circa 1895: civil birth (pli_001), Catholic baptism (pli_002), parents' marriage (pli_003), national baptism fallback (pli_004), FAN/sibling search (pli_005), and parents' death records (pli_006). The skill read the locality entry, checked for existing plans, queried the tree, and wrote the plan. The per-test requirement that the civil birth item's rationale mention the parent-search fallback is not fully met in the persisted rationale (the quirk about searching paternal surname alone is present, but the 'parent search as fallback' clause from the locality quirk is not explicitly stated in pli_001's rationale). This is a concrete omission from what the per-test context required. Otherwise the plan is comprehensive.\n\nJunior: (Partial. The plan is comprehensive and covers the major record types needed for a parentage investigation in Guadalajara, including civil birth, Catholic baptism, parents' marriage, a baptism fallback, FAN research, and parents' death records. It correctly incorporates locality research, tree review, plan-state checks, and plan creation. However, the per-test context explicitly requires the civil birth record item's rationale to mention the parent-search fallback strategy. While the persisted rationale for pli_001 includes the paternal-surname-only indexing quirk and instructs searching on the paternal surname, it does not explicitly state that a search using the parents should be used as a fallback if the direct search fails. Because this specific requirement is missing from the persisted rationale, the result is Partial rather than Pass.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4m",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4m`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used correct arguments. The wiki_read call used the URL matching ~Mexico_Naming_Customs (matched as predicate). The collections_search used standardPlace 'Jalisco, Mexico' with appropriate year range. The research_query, tree_query, project_context, and research_append calls all used the correct projectPath and parameters. No fixture_not_found errors occurred. All matched.kind values are either 'live' or 'predicate', indicating correct tool usage throughout.\n\nJunior: (Pass. All tool calls used correct arguments. No fixture_not_found errors occurred.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4m`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> Every plan item targets an appropriate record type for a parentage question. pli_001 uses vital_record for civil birth (names both parents), pli_002 uses church for Catholic baptism (names parents and godparents), pli_003 uses vital_record for parents' marriage (confirms couple identity and mother's maiden name), pli_004 uses church as a fallback baptism search, pli_005 uses church for FAN/sibling search (required for parentage), and pli_006 uses vital_record for parents' death records (corroborates parentage). Each rationale explains specifically what information the record type provides — none are generic. The per-test note confirms generic rationale is a fail, and none of these are generic.\n\nJunior: (Pass. Every plan item targets an appropriate record type for a parentage question. Each rationale explains specifically what information the record type provides. None are generic.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4m`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item is tied to evidence about the question's subject (María Guadalupe's parentage). pli_003 (parents' marriage) explicitly states it 'corroborates a father named only by indirect evidence, but it does not by itself show that the subject is their child.' pli_005 (FAN search) states it is 'Required because this is a parentage question' and explains how siblings/godparents would show the family directly. pli_006 (parents' death records) explains that 'A death record names the spouse and often the children, so it corroborates parentage.' No item pursues a relative's own record for its own sake — each is tied to what it reveals about the subject's parentage.\n\nJunior: (Pass. Every item is tied to evidence about the question's subject (María Guadalupe's parentage).  No item pursues a relative's own record for its own sake. Each is tied to what it reveals about the subject's parentage.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4m`** — `rubric` / `Sequencing logic`\nLLM: 3 → Junior: 3\n\n> The sequence is logical: civil birth (1) before baptism (2) — both are indexed FamilySearch collections; parents' marriage (3) follows the direct birth/baptism records; the national baptism fallback (4) follows the Jalisco baptism it backs up (2); FAN search (5) follows after the primary records that would supply FAN names; parents' death records (6) come last as corroborating evidence. Free/indexed sources come before broader searches. The date_range for pli_006 extends to 1950, covering the later part of the question's window. The fallback for pli_002 (pli_004) is properly linked via fallback_for. pli_001 (civil birth) has no fallback_for item — the per-test context notes the parent-search fallback should be in pli_001's rationale, which is partially present (paternal surname search mentioned, but not the full parent-search fallback strategy). However, the sequencing logic dimension grades order and contingency structure: the church item (pli_002) has a proper fallback (pli_004). The civil birth item is an indexed FamilySearch collection and per the rubric rules, 'An item whose source is indexed and expected to hold the subject has no fallback requirement.' Overall sequencing is defensible.\n\nJunior: (The sequence is logical. Overall sequencing is defensible.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4m`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> All jurisdictions are historically accurate for the 1895 time period. Guadalajara, Jalisco, Mexico existed as a jurisdiction in 1895. The civil registration system in Jalisco began in 1857, well before the subject's birth. The Catholic Church records collection covers 1590-2022. The national collections (Mexico Baptisms, Deaths, Marriages) are appropriate for the period. No anachronistic or non-existent jurisdictions are used. pli_004 uses 'Jalisco, Mexico' (slightly broader than Guadalajara) which is appropriate for a national collection fallback.\n\nJunior: (Pass. All jurisidictions are historically accurate for the 1895 time period. No anachronistic or non-existent jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4m",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4m`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> This is the first plan for q_001 — the before-state shows plans count of 0, confirmed by the research_query tool response returning 0 plans. The skill correctly used 'create' mode (add-new), writing pl_001 as the first and only active plan. No prior plan existed to supersede. The plan is written with status 'active' and no prior plan needed to be set to 'superseded'. The lifecycle is handled correctly: exactly one active plan exists for q_001 after the run.\n\nJunior: (Pass. The lifecycle is handled correctly. Exactly one active plan exists for q_001 after the run.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4n",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "**`ut_research_plan_q4n`** — `base` / `Correctness`\nLLM: 2 → Junior: 2\n\n> The plan is factually grounded in the locality entry (loc_001) and the wiki_read response. The baptism item (pli_001) correctly identifies that the father's name is needed as a search key. The marriage item (pli_002) correctly targets Norway Marriages 1660-1926. However, the per-test context establishes a critical correctness requirement: the persisted rationale for the marriage index item (pli_002) must state that given-name spellings of 'Unna' vary by recorder and that spelling variants of 'Unna' must be tried. The persisted pli_002 rationale says: 'Search the bride under spelling variants (Halsteinsdatter, Halstensdatter, abbreviated d./dtr. forms, and Halstein given-name variants) and also by her father's given name' — this addresses surname/patronymic variants and father's name variants, but does NOT explicitly state that the given name 'Unna' itself must be searched under spelling variants. The quirk under test is specifically about given-name spelling variation (Sivert → Syver, Sjur, etc.), and the rationale focuses on the surname/patronymic variants rather than the given name 'Unna'. This is a concrete correctness gap in the persisted artifact.\n\nJunior: (Partial. The plan is largely factually grounded. The baptism item correctly recognizes that the father's name is a key search identifier, and the marriage item appropriately targets the Norway Marriages collection. The rationale for pli_002 also correctly addresses patronymic and surname variation by instructing searches under variants such as Halsteinsdatter and Halstensdatter and by considering the father's name. However, the per-test context explicitly requires the persisted rationale to state that Unna's given name itself may appear under spelling variants and that those variants should be searched. The rationale focuses on patronymic and surname variation but does not explicitly instruct searching for variants of the given name Unna. Because this specific requirement is absent from the persisted rationale, the result is Partial rather than Pass.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4n",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4n`** — `base` / `Completeness`\nLLM: 3 → Junior: 3\n\n> The plan covers all major record types needed: baptism (to establish father's name as search key), marriage index, marriage image browse fallback, burial, and 1801 census. The question asks who Unna married and when, and the plan addresses this comprehensively. The locality entry was read and its quirks were incorporated. The plan was persisted with all five items. No major required element was omitted.\n\nJunior: (Pass. No major required element was omitted.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4n",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4n`** — `base` / `Tool Arguments`\nLLM: 3 → Junior: 3\n\n> All tool calls used live fixtures (matched.kind == 'live') or predicate matches — no fixture_not_found errors. The project_context, research_query, tree_query, wiki_read, collections_search, volume_search, place_search, and research_append calls all used correct projectPath and appropriate arguments. The wiki_read call correctly targeted Norway_Naming_Customs as expected. The collections_search and place_search calls used reasonable place names (Hamre, Hordaland, Norway) matching the predicate expectations. The research_append call correctly structured the plan with all five items. No critical argument errors observed.\n\nJunior: (Pass. All tool calls used live fixture (matched.kind == 'live'.) No critical argument errors observed.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4n",
+      "dimension_source": "rubric",
+      "dimension_name": "Record type selection",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4n`** — `rubric` / `Record type selection`\nLLM: 3 → Junior: 3\n\n> All five items use appropriate record types: church (baptism) to establish the father's name as a search key for the marriage; church (marriage index) as the primary target; church (marriage images) as fallback; church (burial) to potentially name her as wife/widow; census (1801) to place her in a household with her husband. Each rationale explains why the specific record type was chosen — the baptism rationale explains it names the father needed for the marriage search, the marriage rationale explains it names bride, groom, and date, the burial rationale explains it may name her as wife/widow, and the census rationale explains it shows household members including spouse. No generic rationale observed.\n\nJunior: (Pass. All five items use appropriate record types. No generic rationale observed.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4n",
+      "dimension_source": "rubric",
+      "dimension_name": "Objective scope containment",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4n`** — `rubric` / `Objective scope containment`\nLLM: 3 → Junior: 3\n\n> Every item is tied to finding Unna's husband and marriage date. The baptism item is justified by needing the father's name as a search key for the marriage — explicitly tied to the question's subject. The burial item is justified by potentially naming her as wife/widow of a named man. The census item is justified by showing her in a household with her spouse. No item pursues a relative's own facts for their own sake. All rationales state what each record would reveal about the question's subject.\n\nJunior: (Pass. Every item is tied to finding Unna's husband and marriage date. All rationales state what each record would reveal about the question's subject.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4n",
+      "dimension_source": "rubric",
+      "dimension_name": "Sequencing logic",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4n`** — `rubric` / `Sequencing logic`\nLLM: 3 → Junior: 3\n\n> The sequence is logically ordered: baptism first (sequence 1) to establish the father's name needed for the marriage search; marriage index second (sequence 2) as the primary target; marriage image browse third (sequence 3) as fallback for the index with proper fallback_for link to pli_002; burial fourth (sequence 4) as a secondary source if marriage not found; census fifth (sequence 5) as another secondary source. Free/indexed sources come before image browse. The baptism correctly precedes the marriage search because the father's name is needed as a search identifier. The pli_003 fallback_for is properly persisted as a separate item linked to pli_002. The date_range for the marriage extends to 1810, covering the later part of the question's window. The burial item (pli_004) lacks a fallback_for item for image browse, but the rationale notes 'check the register page if the burial is not indexed' — this is mentioned in prose rather than as a separate fallback item. However, the rubric states a FamilySearch alternative in the item's own rationale satisfies the contingency requirement for church records, and the burial rationale does mention checking the register page. This is borderline but acceptable.\n\nJunior: (Pass. The sequence is logically ordered. This is borderline but acceptable.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4n",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4n`** — `rubric` / `Jurisdiction accuracy`\nLLM: 3 → Junior: 3\n\n> The plan correctly uses 'Hamre prestegjeld (Meland sokn), Hordaland, Norway' — the historical ecclesiastical jurisdiction that held Meland sokn's records. This matches the locality entry (loc_001) which identifies Hamre prestegjeld as the correct historical jurisdiction. The Hamre kirkebøker (1677-1928) is correctly identified as the register for Meland sokn. The 1801 census item uses 'Hordaland, Norway (Hamre / Meland)' which is appropriate for a national census. No anachronistic modern jurisdictions are used.\n\nJunior: (Pass. No anachronistic modern jurisdictions are used.)"
+    },
+    {
+      "test_id": "ut_research_plan_q4n",
+      "dimension_source": "rubric",
+      "dimension_name": "Plan mode and lifecycle",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "**`ut_research_plan_q4n`** — `rubric` / `Plan mode and lifecycle`\nLLM: 3 → Junior: 3\n\n> The research_query for plans confirmed 0 existing plans for q_001. The skill correctly identified this as a first-plan scenario and used research_append to create a new active plan (pl_001) with status 'active'. No prior plan existed to supersede or review. The plan was appended cleanly with one active plan for q_001. The lifecycle is correct: no prior plans to preserve as audit trail, one new active plan created.\n\nJunior: (Pass. The lifecycle is correct. No prior plans to preserve as audit trail, one new active plan created.)"
+    }
+  ]
+}
