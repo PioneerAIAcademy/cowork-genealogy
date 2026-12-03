@@ -65,6 +65,7 @@ import {
 } from "../utils/results-staging.js";
 import { deedFormulaErrors } from "../utils/deed-formula.js";
 import { recordImageReadCap } from "../utils/image-store.js";
+import { isPageReading, logEntriesById, sourcesById } from "../utils/page-disputes.js";
 import { waitingPages, pageKey, sourceTitle } from "../utils/waiting-pages.js";
 import { extractImageArk } from "./record-read.js";
 import { RECORD_TOKEN, arkToBareId } from "../utils/ark.js";
@@ -466,18 +467,10 @@ function reextractTarget(
   // A page's own readings are left alone (#4286): they cite the page's
   // image_transcribe entry, or the researcher's user_provided one, never their
   // source's. A dispute of a retired index assertion follows its superseded_by.
-  const logTool = new Map<string, unknown>(
-    (Array.isArray(research?.log) ? research.log : []).map((e: any) => [e?.id, e?.tool]),
-  );
-  const sourceLog = new Map<string, unknown>(
-    (Array.isArray(research?.sources) ? research.sources : []).map((s: any) => [s?.id, s?.log_entry_id]),
-  );
-  const isPageReading = (a: any) =>
-    typeof a.log_entry_id === "string" &&
-    a.log_entry_id !== sourceLog.get(a.source_id) &&
-    (logTool.get(a.log_entry_id) === "image_transcribe" || logTool.get(a.log_entry_id) === "user_provided");
+  const logById = logEntriesById(research);
+  const sourceById = sourcesById(research);
   const ids = liveAssertionsOfRecord(research, bare, arkToBareId)
-    .filter((a) => !isPageReading(a))
+    .filter((a) => !isPageReading(a, logById, sourceById))
     .map((a) => a.id as string);
   const referrers = assertionReferrers(research, tree, new Set(ids));
   if (referrers.length > 0) return { refusal: `its assertions are still in use. ${referrers.join(" ")}` };

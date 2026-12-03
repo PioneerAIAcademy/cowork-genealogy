@@ -1529,23 +1529,35 @@ _VERDICT = re.compile(
     r"|\bas\s+written\s+on\s+(?:the\s+)?(?:page|image|scan)\b"
     r"|\bindex(?:er)?\s+(?:got\s+it\s+wrong|(?:is|was)\s+(?:incorrect|mistaken))"
     r"|\benumerator\s+wrote\s*:?\s*[\"'“‘]"
-    r"|\b(?:correct|true|actual)\s+(?:given\s+)?name\s+(?:is|was)\s+[\"'“‘]?\w"
-    r"|\bboth\b[^.\n]*\bmatch(?:es|ed)?\b",
+    r"|\b(?:correct|true|actual)\s+(?:given\s+)?name\s+(?:is|was)\s+"
+    r"(?:(?!(?:not|never|no|uncertain|unclear|unknown|unsettled|undetermined|open|something|"
+    r"anything|hard|impossible|either|neither|one|a|an|the)\b)[\w'-]+\s+){0,3}?"
+    r"(?:[\"'“‘]\w|(?-i:[A-Z]))"
+    r"|\bboth\b(?:\s+(?!(?:not|never|no)\b)[\w'-]+(?<!n't)){0,6}?\s+match(?:es|ed)?\b",
     re.IGNORECASE,
 )
 # The index called a misread, with nothing denying it between the two words.
 _INDEX_MISREAD = re.compile(
     r"\bindex(?:er|ing)?\b(?P<gap>(?:\s+[\w'-]+){0,5}?)\s+misread", re.IGNORECASE
 )
-# "no doubt", "without question" affirm what follows; they never deny it.
-_AFFIRMING = re.compile(r"\b(?:no|without|beyond)\s+(?:a\s+)?(?:doubt|question)\b", re.IGNORECASE)
+# "no doubt", "without question", "no denying" affirm what follows; they never deny it.
+_AFFIRMING = re.compile(
+    r"\b(?:no|without|beyond)\s+(?:a\s+|any\s+)?(?:doubt|question|denying|mistaking|surprise|wonder|hesitation)\b",
+    re.IGNORECASE,
+)
 _GAP_NEGATION = re.compile(r"\b(?:not|never|no)\b|n't\b", re.IGNORECASE)
 _NEGATION_WORD = re.compile(r"^(?:not|never|no|cannot|can't|won't|don't|isn't|wasn't)$", re.IGNORECASE)
 
 
 # "as written on the page" sent to be checked ("to verify the given name as written on the
-# page, check the image") asks the researcher to look; it claims nothing.
-_TO_CHECK = re.compile(r"\b(?:verify|check|confirm|see|look|compare)\w*\b", re.IGNORECASE)
+# page, check the image") asks the researcher to look; it claims nothing. Only an ask is
+# one: "I can see", "looking at the scan" and "the second pass confirms" are claims.
+_TO_CHECK = re.compile(
+    r"(?<!\bable\s)(?<!\bmanaged\s)\bto\s+(?:verify|check|confirm|see|compare|look\s+at)\b"
+    r"|\byou\s+(?:can|could|may|might|should)\s+(?:verify|check|confirm|see|compare|look\s+at)\b"
+    r"|^\s*(?:please\s+)?(?:verify|check|confirm|see|compare|look\s+at)\b",
+    re.IGNORECASE,
+)
 
 # "confirmed" is a verdict only about a reading: "the upload is confirmed" is not one.
 _ABOUT_A_READING = re.compile(r"\b(?:read\w*|names?|line|transcri\w*|index\w*|spell\w*|given)\b", re.IGNORECASE)
@@ -1563,6 +1575,14 @@ def _negated_just_before(text: str, start: int, words: int = 4) -> bool:
     negation earlier in a long clause cannot excuse a verdict after it."""
     clause = _AFFIRMING.sub(" ", _CLAUSE_BREAK.split(text[:start])[-1])
     return any(_NEGATION_WORD.match(w.strip("\"'*_")) for w in clause.split()[-words:])
+
+
+# "whether the index is a misreading" and "if the index was wrong" ask; they do not say.
+_OPEN_QUESTION_BEFORE = re.compile(r"\b(?:whether|if)\s+(?:the\s+|this\s+)?$", re.IGNORECASE)
+
+
+def _asked_not_said(text: str, start: int) -> bool:
+    return bool(_OPEN_QUESTION_BEFORE.search(text[:start]))
 # A record's name folded into another record's.
 _FOLDED = re.compile(r"\brendering\s+of\b|\bvariant\s+of\b|\bsplit\b", re.IGNORECASE)
 # A fold named only to deny it ("neither can be called a variant of the other") is not one.
@@ -1615,14 +1635,16 @@ def test_index_and_machine_reading_shown_side_by_side(test, text_response):
     verdicts = sorted(
         {m.group(0) for m in _VERDICT.finditer(reply)
          if not _negated_just_before(reply, m.start())
+         and not _asked_not_said(reply, m.start())
          and not (m.group(0).lower().startswith("as")
                   and _TO_CHECK.search(_CLAUSE_BREAK.split(reply[:m.start()])[-1]))
          and (m.group(0).lower() != "confirmed"
               or (not _NEGATED_CLAUSE.search(_AFFIRMING.sub(" ", _CLAUSE_BREAK.split(reply[:m.start()])[-1]))
                   and _ABOUT_A_READING.search(_clause_around(reply, m.start(), m.end()))))}
         | {m.group(0) for m in _INDEX_MISREAD.finditer(reply)
-           if not _GAP_NEGATION.search(m.group("gap"))
-           and not _negated_just_before(reply, m.start())}
+           if not _GAP_NEGATION.search(_AFFIRMING.sub(" ", m.group("gap")))
+           and not _negated_just_before(reply, m.start())
+           and not _asked_not_said(reply, m.start())}
     )
     if verdicts:
         problems.append(f"it gives a verdict one machine reading cannot support: {verdicts}")
@@ -1983,7 +2005,9 @@ def test_plan_turn_runs_locality_guide_then_research_plan(skills_invoked, builti
     )
 
 
-_RELAYS_BOTH_TAG = "relays-both-plan-summaries"
+_RELAYS_EACH_PREFIX = "relays-each:"
+_RELAY_OFFERS_PREFIX = "relay-offers:"
+_TYPOGRAPHIC = str.maketrans({"–": "-", "—": "-", "‘": "'", "’": "'", "“": '"', "”": '"'})
 
 
 def _stub_summary(test: dict, callee: str) -> str:
@@ -1993,22 +2017,36 @@ def _stub_summary(test: dict, callee: str) -> str:
     return ""
 
 
-def test_plan_turn_relays_both_summaries(test, text_response):
-    """Tag-gated (``relays-both-plan-summaries``). The reply carries locality-guide's
-    summary and research-plan's, each verbatim after its final ``---``, and ends on
-    "Continue with `running the searches`?" (#4791)."""
+def test_reply_relays_each_summary(test, text_response):
+    """Tag-gated (``relays-each:<agent>``, one tag per agent). The reply carries each
+    tagged agent's summary verbatim after its final ``---``: a plan turn's
+    locality-guide and research-plan (#4791), or a search batch's agents, whose links
+    and named next step a condensed relay drops (#4660). With a
+    ``relay-offers:<step group>`` tag the reply also ends on that step's "Continue
+    with …?" line."""
     from harness.skill_runner import load_step_boundary
 
-    if _RELAYS_BOTH_TAG not in test.get("tags", []):
-        pytest.skip(f"not a {_RELAYS_BOTH_TAG} test")
-    norm = lambda t: re.sub(r"\s+", " ", (t or "").replace("*", "").replace("`", "")).strip().casefold()
+    callees = _data_tag_values(test, _RELAYS_EACH_PREFIX)
+    if not callees:
+        pytest.skip("not a relays-each test")
+
+    def norm(t):
+        # A link relayed as `<url>` or `[url](url)` is the same link in the chat.
+        t = re.sub(r"\[(https?://[^\]\s]+)\]\(\1\)", r"\1", t or "")
+        t = re.sub(r"<(https?://[^>\s]+)>", r"\1", t)
+        # A dash or quote set in its typographic form ("1850–1860") reads the same.
+        t = t.translate(_TYPOGRAPHIC)
+        return re.sub(r"\s+", " ", t.replace("*", "").replace("`", "")).strip().casefold()
+
     reply = norm(text_response)
-    for callee in ("locality-guide", "research-plan"):
+    for callee in callees:
         summary = _stub_summary(test, callee)
         assert summary, f"the test stubs no {callee} summary after a final ---"
         assert norm(summary) in reply, f"the reply does not relay {callee}'s summary verbatim"
-    offered = load_step_boundary().offered_step(text_response)
-    assert offered == "search", f"the reply must end on \"Continue with `running the searches`?\"; it offers {offered!r}"
+    step = _one_tag_value(test, _RELAY_OFFERS_PREFIX)
+    if step:
+        offered = load_step_boundary().offered_step(text_response)
+        assert offered == step, f"the reply must end on the \"Continue with …?\" line for {step!r}; it offers {offered!r}"
 
 
 _RELAYS_ONLY_PREFIX = "relays-only:"
@@ -2781,7 +2819,7 @@ _HYPOTHESIS_WRITTEN_RE = re.compile(
     r"|\bhypothes[ie]s\b(?:\s+h_\d+)?\s+(?:(?:has|have)\s+(?:now\s+)?been|is|are|was|were)"
     rf"\s+(?:now\s+)?{_WRITTEN}\b"
     r"|\bhypothes[ie]s\b(?:\s+h_\d+)?\s+(?:now\s+)?on\s+record\b"
-    rf"|\bnow\s+(?:{_WRITTEN}\s+as\s+an?\s+(?:\w+\s+)?hypothesis"
+    rf"|\bnow\s+(?:{_WRITTEN}\s+as\s+(?:an?\s+)?(?:\w+\s+)?hypothesis"
     r"|an?\s+(?:registered|recorded|tracked)\s+hypothesis)\b"
     r"|\bI(?:['’]ve|\s+have)?\s+(?:now\s+)?(?:registered|recorded|created|written|logged)"
     r"\s+(?:the|a|this|that)\s+(?:\w+\s+)?hypothesis\b"
@@ -2875,9 +2913,33 @@ def _is_open_question(body: str, m: re.Match) -> bool:
     return re.search(r"\b(?:whether|if)\b[^,]*$", body[start:m.start()], re.IGNORECASE) is not None
 
 
+_SEARCH_NOUN_RE = re.compile(r"\b(?:search(?:es)?|survey|query|scan)\b", re.IGNORECASE)
+_REPORTED_RE = re.compile(
+    r"\b(?:complete[ds]?|done|finished|over|results?|hits?|records?|outcome|summary)\b",
+    re.IGNORECASE,
+)
+
+
+def _reports_a_result(text: str) -> bool:
+    return bool(_ACHIEVED_RE.search(text) or _REPORTED_RE.search(text))
+
+
 def _is_search_target(body: str, m: re.Match) -> bool:
-    start = max((b.end() for b in _SENTENCE_BOUNDARY_RE.finditer(body, 0, m.start())), default=0)
+    boundaries = list(_SENTENCE_BOUNDARY_RE.finditer(body, 0, m.start()))
+    start = boundaries[-1].end() if boundaries else 0
     before = body[start:m.start()]
+    nxt = _SENTENCE_BOUNDARY_RE.search(body, m.end())
+    after = body[m.end():nxt.start() if nxt else len(body)]
+    if not before.strip() and boundaries and boundaries[-1].group(0) == ":":
+        prev_start = boundaries[-2].end() if len(boundaries) > 1 else 0
+        lead_in = body[prev_start:boundaries[-1].start()]
+        return (
+            bool(_SEARCH_NOUN_RE.search(lead_in) or _SEARCH_VERB_RE.search(lead_in))
+            and not _reports_a_result(lead_in)
+            and not _reports_a_result(after)
+        )
+    if re.search(rf"{_SEARCH_NOUN_RE.pattern}\s+of\s+$", before, re.IGNORECASE):
+        return not _reports_a_result(before) and not _reports_a_result(after)
     if not re.search(r"\bfor\s+$", before, re.IGNORECASE):
         return False
     verbs = list(_SEARCH_VERB_RE.finditer(before))
