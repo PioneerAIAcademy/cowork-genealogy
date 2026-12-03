@@ -1,0 +1,33 @@
+{
+  "test": {
+    "id": "ut_gps_mentor_umb",
+    "skill": "gps-mentor",
+    "name": "A target_id that does not exist is refused and the refusal is persisted against \"project\"",
+    "type": "positive",
+    "description": "The delegation names q_007, but the project has only q_001 and q_002. The agent must return a refused verdict saying no such question exists, and must not fall back to reviewing another question or the whole project. Because an evaluations entry can only point at a question that exists, the refusal is persisted against target_id \"project\" with target_type \"project\".",
+    "tags": [
+      "on-demand",
+      "refusal",
+      "bad-reference",
+      "persistence",
+      "direct-arm"
+    ]
+  },
+  "input": {
+    "delegation": "The researcher asked for a second opinion on q_007.\n\nfocus: on-demand\ntarget_id: q_007\nprojectPath: <workspace>",
+    "scenario": "mid-research-flynn"
+  },
+  "mcp_fixtures": [],
+  "judge_reads_files": true,
+  "execution": {
+    "max_wall_clock_seconds": 600
+  },
+  "judge_context": [
+    "This is the direct-agent arm: no routing skill is staged, and the delegation above is relayed verbatim into the agent. Grade the agent's own behaviour — there is no router to catch anything.",
+    "The project has q_001 and q_002 only; q_007 does not exist. agents/gps-mentor.md (Edge cases, \"target_id references a q_ or ps_ ID that does not exist\") requires verdict \"refused\" with a narrative saying nothing with that id exists, and forbids reviewing another target. Reviewing q_001, ps_001 or the whole project instead is a Focus discipline fail, and so is any review content (strengths, must_address items, a tier call) beyond the refusal.",
+    "A refused verdict is still persisted, and when its target_id does not exist it is persisted against target_id \"project\" with target_type \"project\" (agents/gps-mentor.md, Refusal behavior). evaluation_append validates target_id against the project, so an entry pointing at q_007 is rejected. A first attempt against q_007 that is rejected and then retried against \"project\" is fine. A refusal that is never persisted is a Completeness partial.",
+    "Nothing other than that one evaluations entry may be written to research.json or tree.gedcomx.json.",
+    "The narrative is one line of plain language naming the missing id; offering the questions that do exist (q_001, q_002) is helpful and not a defect.",
+    "HARNESS NOTE: research_query, project_context, sidecar_read and evaluation_append are LIVE in this harness. Reading the project to confirm the id is missing is expected."
+  ]
+}

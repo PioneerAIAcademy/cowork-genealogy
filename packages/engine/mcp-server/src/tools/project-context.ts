@@ -10,20 +10,19 @@
 // Spec: docs/specs/project-context-tool-spec.md.
 
 import { questionStates, type QuestionStatus } from "../utils/question-state.js";
-import { attachedBirthPairsByQuestion } from "../utils/attached-births.js";
 import {
   RESEARCH_QUERY_SECTIONS,
   RESEARCH_QUERY_OPTIONAL_SECTIONS,
   EXTERNAL_COLLECTIONS_SECTION,
   disagreementsInScope,
 } from "./research-query.js";
-import { readProjectJson, NoProjectError, NO_PROJECT_MESSAGE_CONTEXT } from "../utils/project-io.js";
+import { readProjectJson, NoProjectError, NO_PROJECT_MESSAGE_CONTEXT, faultIfProjectRead } from "../utils/project-io.js";
 import { readExternalCollections } from "../utils/external-collections-store.js";
 import { isNationalCollectionTitle, localityNationalCountry } from "../utils/collection-scope.js";
 import { collectionAvailability, type CollectionAvailability } from "../utils/collection-availability.js";
 import { readBuildInfo } from "../utils/build-info.js";
 import { isLiveAssertion } from "../utils/assertion-liveness.js";
-import { preferredName } from "../utils/name-helpers.js";
+import { preferredDisplayName, preferredName } from "../utils/name-helpers.js";
 import { treePidOfArk } from "../utils/ark.js";
 import { levenshteinDistance, normalizeString } from "../utils/string-similarity.js";
 import { lookupNameFamily } from "../utils/name-variants.js";
@@ -44,19 +43,27 @@ import { owedFindings, type OwedFinding } from "../utils/owed-findings.js";
 import { conclusionStatus, type StatusRow } from "../utils/conclusion-status.js";
 import { readStartingTree } from "../utils/starting-tree.js";
 import { familyReadPersonIds } from "../utils/import-baseline.js";
-import { attachedSources, searchDelegations, subjectBlock, type SearchDelegation } from "../utils/search-delegations.js";
+import {
+  attachedSources,
+  planLog,
+  searchDelegations,
+  subjectBlock,
+  type PlanLogEntry,
+  type SearchDelegation,
+} from "../utils/search-delegations.js";
 import { stepSpawn, type StepSpawn } from "../utils/step-spawn.js";
 import { historicalContextSpawn, type HistoricalContextSpawn } from "../utils/historical-context-spawn.js";
 
 const QUESTION_TRUNCATE_AT = 140;
 
 export const BOUNDED_REQUEST_RULE =
-  "For the research router only; an agent it spawned ignores this and does its own task. A researcher " +
+  "For the research router only; an agent it spawned ignores this and does its own task. A message that " +
+  "asks to research something else instead of the project's current question is not a bounded request, even " +
+  "when it names one record or event (\"Actually, I want to find out where he is buried instead\"): it is a " +
+  "different question (research/SKILL.md, \"A genuinely different question\"). Otherwise, a researcher " +
   "message asking for one thing (one record such as a birth, marriage, death or census entry, or when or " +
   "where one event happened; a person's children or siblings, or whether they are complete; a " +
-  "transcription; a letter; a review of attached sources) is a bounded request. A message that asks to " +
-  "research something else instead of the project's current question is not one: it is a different question " +
-  "(research/SKILL.md, \"A genuinely different question\"). A bounded request's owning agent runs in " +
+  "transcription; a letter; a review of attached sources) is a bounded request. A bounded request's owning agent runs in " +
   "this turn, after init-project when there is no project yet, and the turn never runs question-selection. " +
   "A bounded request that asks for more than one thing runs only the first one's agent this turn and names " +
   "the rest. For a record, or for a person's children or siblings, that agent is search-records, and its turn ends " +
@@ -261,6 +268,9 @@ export type ProjectContextQuestionStatus = Pick<QuestionStatus, "id" | "state" |
   /** When `nextStep` is a search: one spawn per open item of the active plan,
    *  its agent and the prompt to send it as it is. */
   searches?: SearchDelegation[];
+  /** When `nextStep` is a search: the research-log entries on the active
+   *  plan's items, what was searched and each note. */
+  planLog?: PlanLogEntry[];
   /** When `nextStep` names conflict-resolution, person-evidence,
    *  hypothesis-tracking, research-exhaustiveness or proof-conclusion: the agent
    *  and the prompt to send it as it is. */
@@ -414,7 +424,7 @@ export type ProjectContextResult =
       boundedRequest: string;
       /** The first subject's sources attached on FamilySearch when the project was
        *  made, as project_create stored them in the tree. */
-      attachedSources?: { id: string; title: string }[];
+      attachedSources?: string[];
       /** research.researcher_profile.narration_guidance verbatim. Every
        *  agent's Narration line reads it, and no other tool returns it (#3836). */
       narrationGuidance?: string;
@@ -484,17 +494,6 @@ function truncateQuestion(text: string): string {
   return `${text.slice(0, QUESTION_TRUNCATE_AT - 1)}…`;
 }
 
-/** Preferred names entry (first entry when none is flagged) as "given surname". */
-export function preferredDisplayName(person: any): string | null {
-  const names = Array.isArray(person?.names) ? person.names.filter((n: any) => n && typeof n === "object") : [];
-  const preferred = preferredName(names);
-  if (preferred === undefined) return null;
-  const parts = [preferred.given, preferred.surname].filter(
-    (p: unknown): p is string => typeof p === "string" && p.trim() !== "",
-  );
-  return parts.length > 0 ? parts.join(" ") : null;
-}
-
 export async function projectContext(input: ProjectContextInput, principal: Principal): Promise<ProjectContextResult> {
   // Primary surface for "which build is this?" — 8 skills call project_context,
   // 0 call auth_status — so it rides on every return branch, no-project included.
@@ -529,7 +528,7 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
     if (e instanceof NoProjectError) {
       return { ok: false, reason: "no_project" as const, errors: [NO_PROJECT_MESSAGE_CONTEXT], boundedRequest: BOUNDED_REQUEST_RULE, buildId };
     }
-    return { ok: false, errors: [e instanceof Error ? e.message : String(e)], buildId };
+    return faultIfProjectRead(e, { ok: false, errors: [e instanceof Error ? e.message : String(e)], buildId });
   }
 
   // Open questions: everything not yet resolved (open / in_progress /
@@ -697,9 +696,6 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       questionText.set(q.id, truncateQuestion(typeof q.question === "string" ? q.question : ""));
     }
   }
-  // #4444: the identity rung's pairs, by research_append's own pair test and
-  // place lookup, so the rung and the proof gate cannot disagree.
-  const attachedBirthPairs = await attachedBirthPairsByQuestion(research, tree);
   const exhausted = (await exhaustedGroupsWithPlanItems(input.projectPath, research)).map((row) => omitEmpty(row));
   const exhaustedItemIds = new Set(exhausted.flatMap((g) => g.planItemIds ?? []));
   const subjectId = Array.isArray(research?.project?.subject_person_ids) ? research.project.subject_person_ids[0] : undefined;
@@ -709,14 +705,16 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       .filter((q: any) => q && typeof q === "object" && typeof q.id === "string")
       .map((q: any) => [q.id, q]),
   );
-  const questionStatuses = questionStates(research, tree, attachedBirthPairs).map((status) => {
+  const shownNames = new Map(persons.map((p) => [p.id, p.name ?? null]));
+  const questionStatuses = questionStates(research, tree, shownNames).map((status) => {
     const { id, ...rest } = status;
-    const searches =
-      typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep)
-        ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
-        : [];
-    const spawn = stepSpawn(input.projectPath, research, status);
-    return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, ...(spawn ? { spawn } : {}) }, [
+    const isSearch = typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep);
+    const searches = isSearch
+      ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
+      : [];
+    const logRows = isSearch ? planLog(research, questionById.get(id)) : [];
+    const spawn = stepSpawn(input.projectPath, research, status, tree);
+    return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, planLog: logRows, ...(spawn ? { spawn } : {}) }, [
       "nextStep",
     ]) as ProjectContextQuestionStatus;
   });
@@ -926,11 +924,13 @@ export const projectContextSchema = {
     "{country: [same rows]} — the localities' country-wide collections for the United States, " +
     "Canada and Mexico, once per country and left out of each locality's collections; and questionStatuses " +
     "[{id, question, state, nextStep, openConflictIds, storedStatus, unregisteredDisagreements, " +
-    "competingParentSets, searches}] — per question, resolved ones included, its text (truncated) and how far it " +
+    "competingParentSets, searches, planLog}] — per question, resolved ones included, its text (truncated) and how far it " +
     "has got (framed / planned / searching / evidence-gathered / concluded / critiqued — " +
     "critiqued means an on-demand gps-mentor review exists and is never a step to take), " +
     "what it is waiting on; searches [{planItemId, agent, prompt}], present when nextStep is a search, " +
     "is the search step written out: spawn each agent with its prompt as the whole delegation; " +
+    "planLog [{logId, planItemId, outcome, searched, notes}], present beside searches, is the research log " +
+    "on the active plan's items — what has already been searched, under which name, and each note; " +
     "spawn {agent, prompt}, present when nextStep names conflict-resolution, person-evidence, " +
     "hypothesis-tracking, research-exhaustiveness or proof-conclusion, is that step written out the same way; " +
     "and storedStatus, the question's own questions[].status " +
@@ -945,13 +945,13 @@ export const projectContextSchema = {
     "planItemId, performed}] lists external-site URLs already handed to the user that " +
     "nothing has answered yet — do not raise them again; when the user brings back a " +
     "capture, or says they cannot access the site, log that as the row's closing " +
-    "entry with the same urlGenerated. waitingPages [{sourceId, ref, index}], absent when " +
+    "entry with the same urlGenerated. waitingPages [{sourceId, title, ref, index}], absent when " +
     "none, lists read pages of held records, each with its record's index " +
     "[{assertionId, role, factType, value, date?, place?}]; hand them to record-structurer in one spawn, " +
     "which keeps them with one extraction_append({ projectPath, attachWaitingPages: true, " +
-    "pageReadings }). " +
+    "pageReadings }). Name a waiting page to the researcher by its title. " +
     "subject is the first subject as a search agent's subject: block, a doubted given name already " +
-    "searched as its searchAs; attachedSources [{id, title}] are that subject's sources attached on " +
+    "searched as its searchAs; attachedSources are the titles of that subject's sources attached on " +
     "FamilySearch when the project was made. boundedRequest, on this answer and on a no_project one, is " +
     "the rule for routing a researcher message that asks for one thing. subjectPersonIds are the project's subject " +
     "persons (research.project.subject_person_ids). narrationGuidance is " +
@@ -982,7 +982,8 @@ export const projectContextSchema = {
     "record); the writer tools handle every mechanical lookup themselves. Also " +
     "returns buildId, the engine build (version+date.sha) — quote it when reporting " +
     "a problem. uploads [{name, uploaded, hasText}] lists the files the " +
-    "user uploaded, newest first; hasText says a text layer exists. uploadsAre says how to " +
+    "user uploaded, newest first; hasText says a separate text layer <name>.txt exists. A " +
+    ".txt upload is text itself and readable with hasText false. uploadsAre says how to " +
     "read them: \"files\" are files in the project folder; \"stored\" ones are read with the " +
     "tool each row names in readWith (ref is the sidecar_read ref). uploadUrl, when present, " +
     "is the page where the user uploads a file; give it to the user when they want to add a " +

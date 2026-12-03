@@ -131,25 +131,43 @@ export function writerToolResult(result: OkFalseResult): McpToolResult {
   };
   if (result?.ok === false && result?.reason !== "no_project") {
     envelope.isError = true;
-    markRefusal(envelope);
+    if (!faults.has(result)) markRefusal(envelope);
   }
   return envelope;
 }
 
 /**
+ * `ok: false` results a tool RETURNS for a fault — it could not answer (a
+ * FamilySearch 5xx, a store outage, a corrupt project file) — rather than for a
+ * rule the call broke. The body is the tool's usual `{ ok: false, errors }`; the
+ * tag only stops `writerToolResult` marking it a refusal, so a connector caller
+ * keeps `isError` on it. Every other surface already keeps `isError` on both.
+ * A copy or spread of the result drops the tag and falls back to a refusal.
+ */
+const faults = new WeakSet<object>();
+
+export function markFault<T extends object>(result: T): T {
+  faults.add(result);
+  return result;
+}
+
+/** `to`, tagged a fault when `from` is: for a caller that rebuilds a result it got back. */
+export function carryFault<T extends object>(from: object, to: T): T {
+  return faults.has(from) ? markFault(to) : to;
+}
+
+/**
  * The envelopes a connector caller gets as REFUSALS: the tool did nothing and
  * said why. Three makers tag one: `writerToolResult`, for any `ok: false` a
- * listed tool RETURNS, and the dispatcher's unknown-argument and no-project
- * guards. The tag rides on the envelope and is never read back out of its text,
- * so a thrown error's `{ error }` and an `ok: false` that is a tool's answer
- * (`merge_warnings`) are never taken for one.
+ * listed tool RETURNS that is not tagged a fault (`markFault`), and the
+ * dispatcher's unknown-argument and no-project guards. The tag rides on the
+ * envelope and is never read back out of its text, so a thrown error's
+ * `{ error }` and an `ok: false` that is a tool's answer (`merge_warnings`) are
+ * never taken for one.
  *
- * A returned `ok: false` is usually a rule the call broke (reword the note,
- * check the id, sign in again), but a tool may return a fault the same way.
- * `project_create` returns every failed FamilySearch read as its refusal, a 5xx
- * as much as a mistyped id (`project-create-tool-spec.md`, "Refusals"), and
- * several tools return a failed project read so. Nothing here can tell the two
- * apart, so the note below claims only what holds for both: nothing was written.
+ * A returned fault the tool did not tag (a copy of a tagged result, or a fault no
+ * catch recognizes, such as a per-item status in a batch) still reads as a
+ * refusal, so the note below claims only what holds for both: nothing was written.
  */
 const refusals = new WeakSet<object>();
 
@@ -157,6 +175,57 @@ export function markRefusal<T extends object>(envelope: T): T {
   refusals.add(envelope);
   return envelope;
 }
+
+/**
+ * A routine answer a tool RAISES: the tool answered about its input or its
+ * subject — no wiki page for that place, a persona the link does not name, a
+ * search with no anchor, a cap it enforces. Nothing broke and nothing was
+ * written.
+ *
+ * A fault is the opposite: the tool could not answer — a timeout, an
+ * unreachable service, an ended FamilySearch session, a corrupt project file.
+ * A fault stays a plain `Error`. When one code path can end either way (a
+ * resolver that swallows a 5xx and reports "not found"), the fault must not
+ * reach this class.
+ *
+ * Only a connector caller sees the difference (`connectorToolResult`): the
+ * worker, the desktop and both harnesses keep `isError` on both.
+ */
+export class RoutineAnswer extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "RoutineAnswer";
+  }
+}
+
+/** Envelopes built from a thrown `RoutineAnswer`. Kept apart from `refusals`
+ *  so each gets its own note. */
+const routines = new WeakSet<object>();
+
+export function markRoutine<T extends object>(envelope: T): T {
+  routines.add(envelope);
+  return envelope;
+}
+
+/**
+ * The envelope every dispatcher catch arm returns for a thrown error:
+ * `{ error: message }` with `isError: true`, byte-identical to the literal the
+ * arms built before. A `RoutineAnswer` is also tagged routine.
+ */
+export function thrownToolResult(error: unknown): McpToolResult {
+  const message = error instanceof Error ? error.message : "Unknown error";
+  const envelope: McpToolResult = {
+    content: [{ type: "text", text: JSON.stringify({ error: message }) }],
+    isError: true,
+  };
+  return error instanceof RoutineAnswer ? markRoutine(envelope) : envelope;
+}
+
+/** The first key of a connector caller's routine answer. It must not invite a
+ *  retry: the same call gets the same answer. */
+export const CONNECTOR_ROUTINE_NOTE =
+  "The tool answered, nothing went wrong, and nothing was written or changed. " +
+  "Read the message below and carry on.";
 
 /** The first key of a connector caller's refusal, so the model reads it before the errors. */
 export const CONNECTOR_REFUSAL_NOTE =
@@ -174,10 +243,13 @@ export const CONNECTOR_REFUSAL_NOTE =
  * (lead, 2026-11-26). The mark exists so the model and the harness's detectors
  * cannot read a refused write as a success (issue #1282); on this surface the
  * note does that job for the model, and the worker, the desktop and the harness
- * keep the mark. Anything not tagged a refusal is returned as it is.
+ * keep the mark. A routine answer (`RoutineAnswer`) gets the same treatment
+ * under an `answer` note instead. Anything else is returned as it is.
  */
 export function connectorToolResult<T extends object>(envelope: T): T | McpToolResult {
-  if (!refusals.has(envelope)) return envelope;
+  const key = refusals.has(envelope) ? "refused" : routines.has(envelope) ? "answer" : null;
+  if (key === null) return envelope;
+  const note = key === "refused" ? CONNECTOR_REFUSAL_NOTE : CONNECTOR_ROUTINE_NOTE;
   const text = (envelope as Partial<McpToolResult>).content?.[0]?.text;
   let body: unknown;
   try {
@@ -186,5 +258,5 @@ export function connectorToolResult<T extends object>(envelope: T): T | McpToolR
     return envelope;
   }
   if (body === null || typeof body !== "object" || Array.isArray(body)) return envelope;
-  return { content: [{ type: "text", text: JSON.stringify({ refused: CONNECTOR_REFUSAL_NOTE, ...body }) }] };
+  return { content: [{ type: "text", text: JSON.stringify({ [key]: note, ...body }) }] };
 }

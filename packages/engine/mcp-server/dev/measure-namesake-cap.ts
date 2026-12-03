@@ -389,19 +389,21 @@ function section1(states: FinalState[]): void {
 // ─── §2 ─────────────────────────────────────────────────────────────────────
 
 /** The must-fire records: the hint records of two must-fire fixtures, every
- *  probable or confident link from which to the subject is the namesake's. */
+ *  probable or confident link from which to the subject is the namesake's.
+ *  robert-lord-children's runs that linked these records were deleted with its
+ *  corrected starting tree (issue #4899), so its entries match no committed run
+ *  until a new one links them. */
 const MUST_FIRE_RECORDS = new Set([
   ...["005387300_00034", "005387300_00044", "005387302_00008"].map((r) => `georg-gajdosch-spouse|${r}`),
   ...["2XS7-L43", "Q27P-BDLN", "QB58-WW2", "X9G3-FRG", "NKKY-C2T"].map((r) => `robert-lord-children|${r}`),
 ]);
 const bareRecord = (id: unknown) => arkToBareId(String(id ?? "")).replace(/^capture:/, "");
 
-/** The 47 must-fire links: every probable or confident link from a must-fire
+/** The 13 must-fire links: every probable or confident link from a must-fire
  *  record to the subject in the runs the replay rebuilds, so a judged count
- *  short of 47 names what it lost. */
+ *  short of 13 names what it lost. */
 const MUST_FIRE_LINKS = new Set([
   ...["pe_005", "pe_006", "pe_007", "pe_008", "pe_049", "pe_050", "pe_051", "pe_052", "pe_066", "pe_067", "pe_068", "pe_069", "pe_070"].map((pe) => `georg-gajdosch-spouse/run-2026-09-16_18-43-30.json|${pe}`),
-  ...["pe_045", "pe_046", "pe_047", "pe_048", "pe_049", "pe_050", "pe_051", "pe_053", "pe_055", "pe_062", "pe_072", "pe_080", "pe_096", "pe_097", "pe_098", "pe_099", "pe_100", "pe_101", "pe_102", "pe_119", "pe_120", "pe_121", "pe_122", "pe_123", "pe_124", "pe_125", "pe_136", "pe_137", "pe_138", "pe_139", "pe_146", "pe_147", "pe_148", "pe_149"].map((pe) => `robert-lord-children/run-2026-09-16_14-15-30.json|${pe}`),
 ]);
 
 /** The call-time states the Python dumper rebuilds, one object per line. */
@@ -1154,9 +1156,6 @@ const TRACED_PRIOR_REFS: ReadonlyMap<string, string[]> = new Map([
   ["antonio-lucas-spouse/run-2026-08-04_22-45-15.json#309 F12", ["S5"]],
   // materialize_facts made F1 from S1's record at call 62 and enriched it from S3's at call 125.
   ["ciriaco-bardales-spouse/run-2026-09-18_12-52-26.json#187 F1", ["S1", "S3"]],
-  // materialize_facts made F1 from S1's record at call 72 and enriched it from S3's, the
-  // other index entry for the burial, at call 73; S4 was registered at call 94.
-  ["ignacio-alvarado-daughter/run-2026-09-10_14-16-30.json#145 F1", ["S1", "S3"]],
   // add_fact at call 171 made F3 citing S3; the dump matches it by a date call 219 changed.
   ["john-perry-witbeck-vitals/run-2026-07-24_23-52-08.json#219 F3", ["S3"]],
   // add_person at call 164 made F2 citing S3; call 163 was refused.

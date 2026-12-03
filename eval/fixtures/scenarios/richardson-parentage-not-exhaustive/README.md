@@ -41,3 +41,10 @@ incidental PII.
   tier/narrative-consistency judgment does not depend on it.
 - This scenario is a faithful superset, not a hand-minimized state — trim
   unrelated entities in the CRUD UI if desired.
+
+`c_001` records the 1832/1833 date discrepancy as resolved: the original
+register's 25 September 1832 stands, the tree's christening year is corrected
+to match, and the tree's unsourced birth date of 24 July 1833 stays unverified.
+Without it a run stopped to send the discrepancy to conflict-resolution, which
+a parentage conclusion at `probable` does not wait on once the identity is
+settled.

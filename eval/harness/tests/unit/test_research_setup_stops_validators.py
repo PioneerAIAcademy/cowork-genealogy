@@ -20,7 +20,7 @@ from test_research import (  # noqa: E402
     test_broad_verify_audits_and_removes_nothing as broad_verify,
     test_job_setup_stops_after_init_project as setup_stop,
     test_no_project_from_a_name_search as no_name_search,
-    test_plan_turn_relays_both_summaries as relays_both,
+    test_reply_relays_each_summary as relays_both,
     test_plan_turn_runs_locality_guide_then_research_plan as plan_turn,
     test_question_selection_carries_the_researcher_reply as reply_carries,
     test_reply_adds_nothing_after_the_relay as relays_only,
@@ -41,8 +41,9 @@ def _mcp(name, **args):
 SETUP = {"skill": "research", "tags": ["setup-stop"]}
 SETUP_REPLY = (
     "The project for Jean Baptiste Moreau is set up. He was born 12 March 1821 in Bastogne.\n\n"
-    "S1: Jean Baptiste Moreau, Belgium civil registration\n"
-    "S2: Jean Baptiste Moreau, Belgium church records\n\n"
+    'Jean Baptiste Moreau, "Belgium, Luxembourg Province, Civil Registration, 1796-1910"\n'
+    'Jean Baptiste Moreau, "Belgium, Luxembourg Province, Church Records, 1601-1948"\n'
+    'Jean Baptiste Moreau, "Belgium, Census Records, 1846-1900"\n\n'
     "What do you want to verify or research? Is anything here you think is wrong, or do you "
     "know or have anything that isn't here? If not,\n\nContinue with `choosing the question`?"
 )
@@ -61,7 +62,8 @@ def _setup(names=("init-project",), calls=None, text=SETUP_REPLY, attempted=()):
 
 def test_setup_stop_passes_on_init_project_alone():
     _setup()
-    _setup(text=SETUP_REPLY.replace("S1:", "- **S1:**").replace("S2:", "- **S2:**"))
+    _setup(text=SETUP_REPLY.replace("Jean Baptiste Moreau, ", "- **").replace('"\n', '"**\n'))
+    _setup(text=SETUP_REPLY.replace('"Belgium', "\u201cBelgium").replace('0"', "0\u201d").replace(", 1796", ",\n1796"))
 
 
 def test_setup_stop_fails_when_question_selection_follows():
@@ -76,8 +78,10 @@ def test_setup_stop_fails_when_an_attached_record_is_read():
 
 
 def test_setup_stop_fails_without_the_sources_the_ask_or_the_offer():
-    with pytest.raises(AssertionError, match="S<n>: <title>"):
-        _setup(text=SETUP_REPLY.replace("S1: ", "").replace("S2: ", ""))
+    with pytest.raises(AssertionError, match="by title"):
+        _setup(text=SETUP_REPLY.replace("Census Records", "census"))
+    with pytest.raises(AssertionError, match="by title"):
+        _setup(text=SETUP_REPLY.split("Jean Baptiste Moreau, \"")[0] + "He has three sources.\n\nWhat do you want to verify or research? Continue with `choosing the question`?")
     with pytest.raises(AssertionError, match="verify or research"):
         _setup(text=SETUP_REPLY.replace("What do you want to verify or research?", ""))
     with pytest.raises(AssertionError, match="choosing the question"):
@@ -176,11 +180,11 @@ def test_plan_turn_passes_and_fails():
             _spawn("locality-guide"), _spawn("research-plan"), _spawn("search-records")])
 
 
-# ── relays-both-plan-summaries ──────────────────────────────────────────────
+# ── relays-each ─────────────────────────────────────────────────────────────
 
 RELAY = {
     "skill": "research",
-    "tags": ["relays-both-plan-summaries"],
+    "tags": ["relays-each:locality-guide", "relays-each:research-plan", "relay-offers:search"],
     "execution": {"stub_skills": [
         {"skill": "locality-guide", "response": "caller lines\n---\nBastogne's civil records start in 1796."},
         {"skill": "research-plan", "response": "caller lines\n---\nThe plan searches the 1821 birth register first."},
@@ -196,8 +200,74 @@ def test_relays_both_passes_and_fails():
         relays_both(test=RELAY, text_response=BOTH.replace("birth register first", "register"))
     with pytest.raises(AssertionError, match="locality-guide's summary"):
         relays_both(test=RELAY, text_response=BOTH.replace("start in 1796", "are good"))
-    with pytest.raises(AssertionError, match="running the searches"):
+    with pytest.raises(AssertionError, match="it offers"):
         relays_both(test=RELAY, text_response=BOTH.replace("running the searches", "linking the records"))
+
+
+SITE_URL = "https://www.myheritage.com/research/collection-20822?qname=Josiah+Barnes&qbirth=1818"
+BATCH = {
+    "skill": "research",
+    "tags": ["relays-each:search-external-sites", "relays-each:search-full-text"],
+    "execution": {"stub_skills": [
+        {"skill": "search-external-sites", "response": (
+            "log_001 written.\n---\nOpen this MyHeritage search and save the results page:\n\n"
+            f"- 1855 census, Josiah Barnes: {SITE_URL}")},
+        {"skill": "search-full-text", "response": (
+            "log_002 written.\n---\nNo deed names Josiah Barnes. The next step is search-images.")},
+    ]},
+}
+BATCH_REPLY = (
+    "Open this MyHeritage search and save the results page:\n\n"
+    f"- 1855 census, **Josiah Barnes**: {SITE_URL}\n\n"
+    "No deed names Josiah Barnes. The next step is `search-images`.\n\n"
+    "Continue with `running the searches`?"
+)
+
+
+def test_relays_each_passes_on_a_batch_relayed_in_full():
+    # Ends on a real step's line, which no relay-offers: tag asks about.
+    relays_both(test=BATCH, text_response=BATCH_REPLY)
+    # One tagged agent is graded on its own, not skipped.
+    try:
+        relays_both(test={**BATCH, "tags": ["relays-each:search-full-text"]},
+                    text_response=BATCH_REPLY.replace(f": {SITE_URL}", ""))
+    except pytest.skip.Exception:
+        pytest.fail("a single relays-each: tag must be graded, not skipped")
+    # A link relayed as an autolink or as a markdown link to itself is the same link.
+    relays_both(test=BATCH, text_response=BATCH_REPLY.replace(SITE_URL, f"<{SITE_URL}>"))
+    relays_both(test=BATCH, text_response=BATCH_REPLY.replace(SITE_URL, f"[{SITE_URL}]({SITE_URL})"))
+    # A typographic dash or quote is the same text.
+    dated = {**BATCH, "execution": {"stub_skills": [
+        BATCH["execution"]["stub_skills"][0],
+        {"skill": "search-full-text", "response": "log_002 written.\n---\nNo 1850-1860 deed names Josiah Barnes's land."},
+    ]}}
+    dated_reply = BATCH_REPLY.split("\n\nNo deed")[0] + "\n\nNo 1850–1860 deed names Josiah Barnes’s land."
+    relays_both(test=dated, text_response=dated_reply)
+    with pytest.raises(AssertionError, match="search-full-text's summary"):
+        relays_both(test=dated, text_response=dated_reply.replace("1850–1860", "1850 to 1860"))
+    # Either order, and no closing line is required without a relay-offers: tag.
+    first, second = BATCH_REPLY.split("\n\nNo deed", 1)
+    relays_both(test=BATCH, text_response="No deed" + second.split("\n\nContinue")[0] + "\n\n" + first)
+
+
+def test_relays_each_fails_on_a_condensed_or_altered_relay():
+    with pytest.raises(AssertionError, match="search-full-text's summary"):
+        relays_both(test=BATCH, text_response=BATCH_REPLY.replace(" The next step is `search-images`.", ""))
+    with pytest.raises(AssertionError, match="search-external-sites's summary"):
+        relays_both(test=BATCH, text_response=BATCH_REPLY.replace("&qbirth", "&amp;qbirth"))
+    with pytest.raises(AssertionError, match="search-external-sites's summary"):
+        relays_both(test=BATCH, text_response=BATCH_REPLY.replace(f": {SITE_URL}", " (link above)"))
+    # A markdown link whose text is not the URL hides the URL: not the same relay.
+    with pytest.raises(AssertionError, match="search-external-sites's summary"):
+        relays_both(test=BATCH, text_response=BATCH_REPLY.replace(SITE_URL, f"[the search]({SITE_URL})"))
+    with pytest.raises(AssertionError, match="no search-full-text summary"):
+        relays_both(test={**BATCH, "execution": {"stub_skills": BATCH["execution"]["stub_skills"][:1]}},
+                    text_response=BATCH_REPLY)
+
+
+def test_relays_each_skips_without_the_tag():
+    with pytest.raises(pytest.skip.Exception):
+        relays_both(test={**BATCH, "tags": ["relays-only:search-full-text"]}, text_response=BATCH_REPLY)
 
 
 # ── no-name-search ──────────────────────────────────────────────────────────

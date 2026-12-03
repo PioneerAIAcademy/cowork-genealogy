@@ -263,7 +263,7 @@ does. Implementation plans for unbuilt work are in `docs/plan/`.
 Skills live in `packages/engine/plugin/skills/<skill>/SKILL.md`. Every activity starts a
 project, including one with no person in it (lead, 2026-11-19, narrowing the 2026-10-15
 rule): `server.ts` refuses a call to any tool but `project_create`, `project_list`,
-`project_context`, `login`, `logout`, `auth_status` and `tree_gaps` (the tree survey, which
+`project_context`, `project_exists`, `login`, `logout`, `auth_status` and `tree_gaps` (the tree survey, which
 writes nothing and runs with no project in folder mode; lead, 2026-11-23) that names no project, and a
 person-less project comes from `project_create` with no `personId`, not through
 `init-project`. Research on a named person still needs a FamilySearch person ID:
@@ -386,7 +386,7 @@ to the research skill; a no-PID ask for the names in a record set starts a proje
 `project_create` and goes to search-images) and one naming a source, collection, book or citation only from a
 tool result, and that nothing here changes FamilySearch's Family Tree. It holds a third,
 `ROUTING_NOTE` (every genealogy request goes to the research skill or the agent whose work
-it is), which it does not add: only the hosted planes, which run the Haiku main thread,
+it is), which it does not add: only the hosted planes, which run `main-thread.json`'s main thread,
 carry it. It is silent under `GENEALOGY_HOSTED_PLANE`, which both hosted planes set in
 the SDK env, so the hosted planes keep their own text-only fix (`project_note`, with
 `continue_policy.SOURCES_GUIDANCE`, `continue_policy.ROUTING_GUIDANCE` and

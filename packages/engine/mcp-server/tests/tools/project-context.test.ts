@@ -1,7 +1,8 @@
 import { CLAIM_KINDS } from "../../src/validation/validator.js";
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll, vi } from "vitest";
-import { mkdtemp, mkdir, writeFile, rm, utimes } from "fs/promises";
-import { join } from "path";
+import { mkdtemp, mkdir, writeFile, rm, utimes, readFile } from "fs/promises";
+import { dirname, join } from "path";
+import { fileURLToPath } from "url";
 import { tmpdir } from "os";
 
 import {
@@ -41,6 +42,19 @@ describe("project_context", () => {
     await writeFile(join(dir, "research.json"), JSON.stringify(research, null, 2));
     await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(tree, null, 2));
   }
+
+  it("names a person in a step as the persons row does, surname alone for a doubted given name", async () => {
+    const scenario = join(dirname(fileURLToPath(import.meta.url)), "../../../../../eval/fixtures/scenarios/research-competing-parent-sets-no-hypotheses");
+    const research = JSON.parse(await readFile(join(scenario, "research.json"), "utf-8"));
+    const tree = JSON.parse(await readFile(join(scenario, "tree.gedcomx.json"), "utf-8"));
+    research.assertions.find((a: any) => a.id === "a_013").value = "Robert Tarrent";
+    await writeProject(research, tree);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.persons?.find((p) => p.id === "I1")?.name).toBe("Tarrant");
+    expect(r.questionStatuses?.[0]?.nextStep).toContain("competing parent sets: Tarrant (");
+  });
 
   it("projects a populated project: open questions, persons, sources with recordIds", async () => {
     await writeProject(
@@ -1105,7 +1119,7 @@ describe("project_context", () => {
     if (badTree.ok) return;
     expect(badTree.errors.join(" ")).toMatch(/tree\.gedcomx\.json is not valid JSON/);
   });
-  it("skips a malformed entry in the attached-births scope rather than failing (#4444)", async () => {
+  it("reads a malformed subject list or fact list without failing", async () => {
     for (const [subjects, facts] of [[["P1"], { type: "Birth" }], ["P1", []]] as const) {
       await writeProject(
         {
@@ -1175,8 +1189,9 @@ describe("project_context", () => {
       expect(BOUNDED_REQUEST_RULE).toContain("For a record, or for a person's children or siblings, that agent is search-records");
       expect(BOUNDED_REQUEST_RULE).toContain('its turn ends on search-records\' "Continue with …?" offer');
       expect(BOUNDED_REQUEST_RULE).toContain(
-        "A message that asks to research something else instead of the project's current question is not one: it is " +
-          "a different question (research/SKILL.md, \"A genuinely different question\").",
+        "A message that asks to research something else instead of the project's current question is not a bounded " +
+          "request, even when it names one record or event (\"Actually, I want to find out where he is buried " +
+          "instead\"): it is a different question (research/SKILL.md, \"A genuinely different question\").",
       );
       expect(BOUNDED_REQUEST_RULE).toContain(
         "A bounded request that asks for more than one thing runs only the first one's agent this turn and names the rest.",
@@ -1193,6 +1208,13 @@ describe("project_context", () => {
           "attached to the person with record_read before any search (tree_query gives each source's url, which " +
           "record_read takes as recordId)",
       );
+    });
+
+    it("puts the different-question exclusion before the examples, so a when-or-where ask with 'instead' is not read as one", () => {
+      const exclusion = BOUNDED_REQUEST_RULE.indexOf("instead of the project's current question");
+      const examples = BOUNDED_REQUEST_RULE.indexOf("where one event happened");
+      expect(exclusion).toBeGreaterThan(-1);
+      expect(examples).toBeGreaterThan(exclusion);
     });
 
     it("leaves a research plan out of the list, since a plan on a new folder stops after init-project", () => {

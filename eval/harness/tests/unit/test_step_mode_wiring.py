@@ -80,9 +80,12 @@ def test_the_mode_is_read_off_the_test(execution, expected):
 
 
 # The tests that declare a mode, each a deliberate choice. ut_research_b4w measures
-# the prototype's gate on a turn init-project opens (issue #2813).
+# the prototype's gate on a turn init-project opens (issue #2813). ut_research_rb1
+# ends its turn at the search step, as production does, so its reply is the one a
+# search batch's relay is read from (issue #4660).
 DECLARING_TESTS = [
     "eval/tests/unit/research/bounded-first-message-runs-in-the-setup-turn-step-gate.json",
+    "eval/tests/unit/research/relays-search-batch-summaries.json",
 ]
 
 

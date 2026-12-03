@@ -957,9 +957,11 @@ unit-relay-fidelity: ## How much of an agent's return survives the main thread's
 	cd eval/harness && uv run python scripts/relay_fidelity_report.py
 
 .PHONY: e2e-relay-fidelity
-e2e-relay-fidelity: ## How much of a subagent's return survives the relay on a REAL route — offline report over committed e2e run logs: make e2e-relay-fidelity [TEST=<slug>] [SINCE=14|all|YYYY-MM-DD]
+e2e-relay-fidelity: ## How much of a subagent's return survives the relay on a REAL route, scored to the end of its turn, plus search-external-sites link survival — offline report over committed e2e run logs: make e2e-relay-fidelity [TEST=<slug>] [SINCE=14|all|YYYY-MM-DD]
 	# The production counterpart of unit-relay-fidelity above, which measures
-	# the harness dispatcher. Windowed to 14 days like every aggregating e2e
+	# the harness dispatcher. A return is scored against the main thread's words
+	# up to the end of its turn, and search-external-sites links are counted
+	# whole. Windowed to 14 days like every aggregating e2e
 	# reader; SINCE=all opts out. Reports its denominators: a log below
 	# harness_schema_version 8 records an Agent return cut at 500 chars and a
 	# narration with no `thread` tag, so it is unscorable rather than clean.
@@ -1272,6 +1274,26 @@ e2e-single-ask: $(ENGINE_BUILD) ## Run the single-ask e2e panel — one ordinary
 	# Override: EFFORT_LEVEL (main thread; default = main-thread.json), AGENT_MODEL (parent + all subagents).
 	cd eval/harness && uv run python -m e2e.run_single_ask $(if $(TEST),--test $(TEST),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),)
 
+.PHONY: e2e-lite-run
+e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealogy server, no plugin, graded from its reply (live, billed; DRY_RUN=1 sends nothing): make e2e-lite-run TEST=<slug> [DENY=<tool>,<tool>] [DRY_RUN=1]
+	# Fixtures: the autonomous ones, eval/tests/e2e/<slug>/, read only. Run logs:
+	# eval/runlogs/e2e-lite/<slug>/ (docs/specs/e2e-test-spec.md §17).
+	# DENY: bare tool names refused on top of the answer-hiding set; the run log records the list.
+	# Override: AGENT_MODEL (default claude-opus-5-5), EFFORT_LEVEL (default: the CLI's own),
+	# MAX_BUDGET_USD (a hard stop; default none: the fixture's max_cost_usd only labels the
+	# run cost_cap, as e2e-test-spec.md §6). The judge is the fixture's own. Live runs are
+	# refused while the server is still the old stack (issue #4960); DRY_RUN=1 runs then too,
+	# needing only a Claude sign-in.
+	@test -n "$(TEST)" || (echo "TEST=<slug> is required" >&2; exit 2)
+	cd eval/harness && uv run python -m e2e.run_lite --test $(TEST) $(if $(DENY),--deny $(DENY),) $(if $(DRY_RUN),--dry-run,) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(MAX_BUDGET_USD),--max-budget-usd $(MAX_BUDGET_USD),)
+
+.PHONY: e2e-lite-grade
+e2e-lite-grade: ## Grade an old-stack run from its final reply (one judge call, billed): make e2e-lite-grade RUN=<run-<ts>.json>
+	# Writes eval/runlogs/e2e-lite/<slug>/old-stack-run-<ts>.reply-grade.json; never touches
+	# the old run's files or its tree-based .ann.json (docs/specs/e2e-test-spec.md §17).
+	@test -n "$(RUN)" || (echo "RUN=<old-stack run-<ts>.json> is required" >&2; exit 2)
+	cd eval/harness && uv run python -m e2e.run_lite --grade-run $(abspath $(RUN))
+
 .PHONY: e2e-view
 e2e-view: ## Load the latest e2e run into the Research Viewer (eval/e2e-view): make e2e-view TEST=kenneth-quass-death
 	# Copies the newest run's final tree + research.json into eval/e2e-view/
@@ -1358,7 +1380,8 @@ e2e-corpus: ## Three axes + violation detail over recent committed e2e runs: mak
 	# (the stored field is a floor; pre-detector runs record none) and prints a
 	# spend line (recorded / estimated / unrecoverable, never blended). CALIBRATE=1
 	# reports the estimate's measured accuracy over runs carrying both, less the
-	# multi-query runs, whose tokens cover their last query only (#1484, #3128).
+	# multi-query runs, whose tokens cover their last query only, or on a step-mode run the
+	# sum of its turns (#1484, #3128).
 	cd eval/harness && uv run python -m e2e.corpus_report $(if $(TEST),--test $(TEST),) $(if $(SINCE),--since $(SINCE),) $(if $(RECOMPUTE),--recompute,) $(if $(CALIBRATE),--calibrate-cost,)
 
 .PHONY: e2e-panel

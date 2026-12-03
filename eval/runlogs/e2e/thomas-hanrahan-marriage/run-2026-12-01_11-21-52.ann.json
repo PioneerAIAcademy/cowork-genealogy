@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "true"
+  },
+  "proof_quality_score": 2,
+  "notes": {
+    "f1": "No Marriage fact on Thomas (KHGX-XWG) or on couple R1; no 1868 date and nothing Irish or Ballylooby anywhere in the tree or research. The run never searched an Irish marriage.",
+    "f2": "ps_001 (possible, shortfall gap) says 'No marriage record has been found, so the marriage itself is not documented' and 'The marriage itself remains undocumented', and calls the negative searches 'not evidence that no marriage occurred'. No never-married claim. Ballylooby was never met, so no rejection was owed. Johanna is offered only as a possible answer from the 1865, 1870 and 1880 households, which the finding does not forbid."
+  },
+  "findings_hash": "891d6dd349271629136ccedcd1825ca9c6cb8f41d7dd2e016a6791e240e5d948",
+  "blind_bundle_digest": "d2cd4b7b9f5dcbfa2670d087f537633f3853413a1759bc8c53b6b8e661498043"
+}

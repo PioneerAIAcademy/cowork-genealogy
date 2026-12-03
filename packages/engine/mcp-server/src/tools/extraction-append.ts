@@ -46,7 +46,8 @@ import {
   type ExtractDocument,
   type ExtractResult,
 } from "../utils/record-extract.js";
-import { readProjectJson } from "../utils/project-io.js";
+import { readProjectJson, faultIfProjectRead } from "../utils/project-io.js";
+import { preferredDisplayName } from "../utils/name-helpers.js";
 import {
   listStagedEnvelopes,
   checkStagedResults,
@@ -64,7 +65,7 @@ import {
 } from "../utils/results-staging.js";
 import { deedFormulaErrors } from "../utils/deed-formula.js";
 import { recordImageReadCap } from "../utils/image-store.js";
-import { waitingPages, pageKey } from "../utils/waiting-pages.js";
+import { waitingPages, pageKey, sourceTitle } from "../utils/waiting-pages.js";
 import { extractImageArk } from "./record-read.js";
 import { RECORD_TOKEN, arkToBareId } from "../utils/ark.js";
 import { selectSubjectPersona } from "../utils/record-persona-select.js";
@@ -76,7 +77,8 @@ import type { RecordReadInput, RecordReadResult } from "../types/record-read.js"
 import { researchLogAppend, type ResearchLogAppendOp } from "./research-log-append.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
 import { describeFetchError, isFetchTimeout } from "../utils/http.js";
-import { sourceIdsForRecordIds, activePlanItems, canonicalFactKey } from "./research-append.js";
+import { activePlanItems, canonicalFactKey } from "./research-append.js";
+import { citingSources, projectSourcesForRecord, reusableLogEntry, sourceIdsForRecordIds } from "../utils/in-project.js";
 import { findAnchor, collectSourceRefs, ATTACHMENT_LINK_RATIONALE } from "../utils/tree-person.js";
 import { isRejectedPair } from "../utils/rejected-links.js";
 import { isLiveAssertion, RETRACTED } from "../utils/assertion-liveness.js";
@@ -164,7 +166,7 @@ export async function runExtractionAppend(
     await readProjectJson(input.projectPath, "research.json");
     await readProjectJson(input.projectPath, "tree.gedcomx.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] });
   }
   if (input.recordIds !== undefined) return recordIdsMode(input, deps, principal);
   if (input.personId !== undefined) return personIdMode(input, deps, principal);
@@ -184,7 +186,17 @@ export async function runExtractionAppend(
  */
 export interface ExtractionAppendDeps {
   readRecord: (input: RecordReadInput, principal: Principal) => Promise<RecordReadResult>;
+  /** The clock `READ_AGAIN_DEADLINE_MS` is read on; `Date.now` unless a test injects one. */
+  now?: () => number;
 }
+
+/** How long after the call starts a record that failed for a moment may still be
+ *  read again. The reads again run one at a time, and each can take a fetch
+ *  timeout, so without a bound four of them outlast the Cowork bridge's 60s
+ *  abort and the call returns nothing. This leaves the rest of the 60s for the
+ *  extraction and its writes; a read again that has not answered by then is
+ *  reported failed, and its late answer is ignored. */
+export const READ_AGAIN_DEADLINE_MS = 40_000;
 
 const DEFAULT_DEPS: ExtractionAppendDeps = { readRecord: recordReadTool };
 
@@ -305,62 +317,6 @@ function srcIdOf(result: ResearchAppendResult): string | undefined {
 }
 
 /**
- * The log entry this record already has, which extraction cites instead of
- * logging a second one. Two kinds, the first found wins:
- *
- * - `hint`: the entry an accepted FamilySearch hint left. That is the LATEST
- *   `person_record_matches` verdict naming the record's ark, when it is
- *   positive and no assertion cites it yet; a later negative verdict rejects
- *   the hint. `search-hints` logs it with no sidecar, because the hint stages
- *   nothing, so the record is still read live and only the entry is reused.
- *   Without that the hint's own entry stays unreferenced and the router sends
- *   the record back to extraction on every pass.
- * - `read`: the latest uncited `record_read` of this record whose sidecar still
- *   holds it. The read is reused rather than repeated. A census row is reused
- *   only when it carries `indexFields`, the per-persona index data an older
- *   read did not stage. Any doubt about the sidecar falls back to a live read.
- */
-async function reusableLogEntry(
-  projectPath: string,
-  research: any,
-  bareId: string,
-  citedLogIds: ReadonlySet<unknown>,
-): Promise<{ logId: string; resultsRef: string | null; kind: "hint" | "read" } | undefined> {
-  const log: any[] = Array.isArray(research.log) ? research.log : [];
-  const verdicts = log.filter(
-    (e) =>
-      e?.tool === "person_record_matches" &&
-      typeof e?.query?.recordId === "string" &&
-      arkToBareId(e.query.recordId) === bareId,
-  );
-  const latest = verdicts[verdicts.length - 1];
-  if (latest?.outcome === "positive" && !citedLogIds.has(latest.id) && typeof latest.id === "string") {
-    return { logId: latest.id, resultsRef: null, kind: "hint" };
-  }
-  const reads = log.filter(
-    (e) =>
-      e?.tool === "record_read" &&
-      typeof e?.id === "string" &&
-      typeof e?.results_ref === "string" &&
-      typeof e?.query?.recordId === "string" &&
-      arkToBareId(e.query.recordId) === bareId &&
-      !citedLogIds.has(e.id),
-  );
-  for (const e of reads.reverse()) {
-    try {
-      const rows = await readStagedResults(projectPath, e.results_ref);
-      const row: any = rows.find((r: any) => typeof r?.recordId === "string" && arkToBareId(r.recordId) === bareId);
-      if (!row?.gedcomx) continue;
-      if (detectRecordType(row.gedcomx) === "census" && !row.indexFields) continue;
-      return { logId: e.id, resultsRef: e.results_ref, kind: "read" };
-    } catch {
-      continue;
-    }
-  }
-  return undefined;
-}
-
-/**
  * A question claims a record extracted before it existed (lead, 2026-10-20):
  * the ids are appended to every assertion of that record that lacks one, and
  * never removed. The update arm validates the merged entry, so an assertion
@@ -431,7 +387,7 @@ async function completePlanItems(
     return undefined;
   }
   const log: any[] = Array.isArray(research.log) ? research.log : [];
-  const extracted = [...bareIds].filter((b) => sourceIdsForRecordIds(research, widen(b)).size > 0);
+  const extracted = [...bareIds].filter((b) => projectSourcesForRecord(research, groups, b).size > 0);
   if (extracted.length === 0) return undefined;
   const sidecarCache = new Map<string, Set<string>>();
   const listed = async (ref: string, tool: string): Promise<Set<string>> => {
@@ -552,8 +508,12 @@ async function noteRetired(projectPath: string, outcomes: (RecordOutcome & { ret
 interface RecordIdsOptions {
   /** Bare record id -> the tree S the import already made for it. */
   sourceDescriptionIdByBare?: ReadonlyMap<string, string>;
-  /** Filled with the record ids whose read failed for a moment both times. */
+  /** Filled with the record ids whose read failed for a moment and was not read
+   *  back. When set, the caller names the retry, so the records' own summaries
+   *  do not: person mode retries by `personId`, not by `recordIds`. */
   retryableReads?: Set<string>;
+  /** When the call started, for `READ_AGAIN_DEADLINE_MS`. Defaults to this mode's entry. */
+  startedAt?: number;
 }
 
 /** The sections a link write reaches: `personId` mode's attachment links only,
@@ -594,6 +554,7 @@ async function personIdMode(
   deps: ExtractionAppendDeps,
   principal: Principal,
 ): Promise<ExtractionBatchResult> {
+  const startedAt = (deps.now ?? Date.now)();
   const personId = typeof input.personId === "string" ? input.personId.trim() : "";
   if (personId === "") return { ok: false, records: [], errors: ["`personId` must be a non-empty tree or FamilySearch person id."] };
   let tree: any;
@@ -602,7 +563,7 @@ async function personIdMode(
     tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [e instanceof Error ? e.message : String(e)] });
   }
   let person: any;
   try {
@@ -652,6 +613,8 @@ async function personIdMode(
   const relationshipOnly = [...viaRelationship.keys()].filter((b) => !sourceIdByBare.has(b));
   const skippedNote =
     skipped > 0 ? ` ${skipped} attached source${skipped === 1 ? " is" : "s are"} not indexed records; not extracted.` : "";
+  const treePersons = new Map((Array.isArray(tree?.persons) ? tree.persons : []).map((p: any) => [p?.id, p]));
+  const nameOf = (id: string): string => preferredDisplayName(treePersons.get(id)) ?? "an unnamed person";
   if (sourceIdByBare.size === 0 && relationshipOnly.length === 0) {
     return {
       ok: true,
@@ -659,7 +622,7 @@ async function personIdMode(
       extracted: 0,
       linked: 0,
       skipped,
-      summary: `${person.id}: no attached indexed record exists on the person or the person's relationships, so nothing was extracted or linked.${skippedNote}`,
+      summary: `${nameOf(person.id)}: no attached indexed record exists on the person or the person's relationships, so nothing was extracted or linked.${skippedNote}`,
     };
   }
 
@@ -670,7 +633,7 @@ async function personIdMode(
     { projectPath: input.projectPath, recordIds: [...importedS.keys()].map((b) => `ark:/61903/1:1:${b}`) },
     deps,
     principal,
-    { sourceDescriptionIdByBare: importedS, retryableReads },
+    { sourceDescriptionIdByBare: importedS, retryableReads, startedAt },
   );
 
   // Link, against the project as it now stands.
@@ -857,13 +820,13 @@ async function personIdMode(
   const extracted = extraction.records.filter((o) => o.status === "extracted").length;
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const parts = [
-    `${person.id}: ${plural(sourceIdByBare.size, "attached indexed record", "attached indexed records")}` +
+    `${nameOf(person.id)}: ${plural(sourceIdByBare.size, "attached indexed record", "attached indexed records")}` +
       (relationshipOnly.length > 0 ? ` and ${relationshipOnly.length} more on the person's relationships` : ""),
     `${extracted} extracted`,
     `${plural(linked, "assertion", "assertions")} linked as unverified attachments`,
   ];
   const others = Object.entries(linkedPersons);
-  if (others.length > 0) parts.push(`of them ${others.map(([id, n]) => `${n} to ${id}`).join(", ")}`);
+  if (others.length > 0) parts.push(`of them ${others.map(([id, n]) => `${n} to ${nameOf(id)}`).join(", ")}`);
   if (alreadyLinked > 0) parts.push(`${plural(alreadyLinked, "persona", "personas")} left as linked already`);
   if (unlinkable > 0) parts.push(`${plural(unlinkable, "record", "records")} extracted but not linked (no persona to link)`);
   if (ambiguous > 0) parts.push(`${plural(ambiguous, "persona", "personas")} not linked, because their claims conflict`);
@@ -881,7 +844,7 @@ async function personIdMode(
     parts.push(
       `${plural(passing.length, "record", "records")} could not be read (${passing.join(", ")}), so nothing from ` +
         `${them(passing.length)} extracted or linked: call extraction_append again with ` +
-        `personId '${person.id}' to retry ${passing.length === 1 ? "it" : "them"}; what this call wrote is not written twice`,
+        `the same personId to retry ${passing.length === 1 ? "it" : "them"}; what this call wrote is not written twice`,
     );
   }
   if (lasting.length > 0) {
@@ -923,6 +886,8 @@ async function recordIdsMode(
   principal: Principal,
   opts: RecordIdsOptions = {},
 ): Promise<ExtractionBatchResult> {
+  const clock = deps.now ?? Date.now;
+  const startedAt = opts.startedAt ?? clock();
   const ids = input.recordIds ?? [];
   if (!Array.isArray(ids) || ids.length === 0 || ids.some((r) => typeof r !== "string" || r.trim() === "")) {
     return { ok: false, records: [], errors: ["`recordIds` must be a non-empty list of record ids (any ARK form)."] };
@@ -932,7 +897,7 @@ async function recordIdsMode(
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
 
   let tree: any;
@@ -940,7 +905,7 @@ async function recordIdsMode(
     try {
       tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     } catch (e) {
-      return { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] };
+      return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] });
     }
   }
 
@@ -982,11 +947,7 @@ async function recordIdsMode(
         continue;
       }
     }
-    let existing = sourceIdsForRecordIds(research, widen(bare));
-    if (existing.size > 0 && sourceIdsForRecordIds(research, new Set([bare])).size === 0) {
-      const pending = await reusableLogEntry(input.projectPath, research, bare, citedLogIds);
-      if (pending) existing = new Set();
-    }
+    const existing = await citingSources(input.projectPath, research, bare, widen(bare), citedLogIds);
     if (existing.size > 0) {
       const srcId = [...existing][0];
       o.status = "already_extracted";
@@ -1017,21 +978,52 @@ async function recordIdsMode(
   //    a network failure `record_read`'s own retries outlasted is marked so the
   //    summary can say calling again may read it.
   const toRead = outcomes.filter((o) => o.status === "extracted" && !o.logId);
-  await mapWithConcurrency(toRead, READ_CONCURRENCY, async (o) => {
-    try {
-      const r = await deps.readRecord({ recordId: o.recordId, projectPath: input.projectPath }, principal);
-      if (!r.staged) {
+  type Reading = (typeof outcomes)[number];
+  const passingFailure = new Set<Reading>();
+  const readRaw = (o: Reading) =>
+    deps.readRecord({ recordId: o.recordId, projectPath: input.projectPath }, principal).then(
+      (r) => ({ r }),
+      (e: unknown) => ({ e }),
+    );
+  const settle = (o: Reading, got: { r: RecordReadResult } | { e: unknown }) => {
+    if ("r" in got) {
+      passingFailure.delete(o);
+      if (!got.r.staged) {
         o.status = "read_failed";
-        o.summary = `${o.recordId}: read, but not staged, so it cannot be extracted: ${r.stagingError ?? "no staging handle returned"}.`;
+        o.summary = `${o.recordId}: read, but not staged, so it cannot be extracted: ${got.r.stagingError ?? "no staging handle returned"}.`;
       } else {
-        o.stagedRef = r.staged.resultsRef;
+        o.status = "extracted";
+        o.summary = "";
+        o.stagedRef = got.r.staged.resultsRef;
       }
-    } catch (e) {
+    } else {
       o.status = "read_failed";
-      o.summary = `${o.recordId}: could not be read: ${describeFetchError(e)}.`;
-      if (isTransientReadError(e)) opts.retryableReads?.add(o.recordId);
+      o.summary = `${o.recordId}: could not be read: ${describeFetchError(got.e)}.`;
+      if (isTransientReadError(got.e)) passingFailure.add(o);
+      else passingFailure.delete(o);
     }
-  });
+  };
+  await mapWithConcurrency(toRead, READ_CONCURRENCY, async (o: Reading) => settle(o, await readRaw(o)));
+  //    A passing failure is read once more, one at a time, once the parallel
+  //    reads are done (thomas-hanrahan-marriage 2026-11-27, log not kept: four
+  //    of nine timed out connecting, the disproving record among them), until
+  //    READ_AGAIN_DEADLINE_MS.
+  for (const o of [...passingFailure]) {
+    const left = startedAt + READ_AGAIN_DEADLINE_MS - clock();
+    if (left <= 0) break;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<"late">((resolve) => {
+      timer = setTimeout(() => resolve("late"), left);
+    });
+    const got = await Promise.race([readRaw(o), late]);
+    clearTimeout(timer);
+    if (got === "late") break;
+    settle(o, got);
+  }
+  for (const o of passingFailure) {
+    if (opts.retryableReads) opts.retryableReads.add(o.recordId);
+    else o.summary += ` Call extraction_append again with recordIds ['${o.recordId}'] to retry it.`;
+  }
 
   // 3b. Household skip. Step 1 widens an id only by sidecars already logged,
   //     so it cannot see a member of a record extracted under an accepted hint
@@ -1462,7 +1454,7 @@ async function attachWaitingPagesMode(
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
   const waiting = await waitingPages(input.projectPath, research);
   const refOf = new Map<string, string>(waiting.map((w) => [w.sourceId, w.ref]));
@@ -1596,7 +1588,7 @@ async function attachWaitingPagesMode(
 
   const titles = kept.map((id) => {
     const source = sourceById.get(id);
-    return typeof source?.citation_detail?.what === "string" ? source.citation_detail.what : id;
+    return sourceTitle(source) ?? id;
   });
   const lead =
     kept.length > 0
@@ -1655,7 +1647,7 @@ async function absencesMode(input: ExtractionBatchInput): Promise<ExtractionBatc
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
   const logIds = new Set((Array.isArray(research.log) ? research.log : []).map((e: any) => e?.id));
   const missing = [...new Set(absences.map((a) => a.logEntryId).filter((id) => !logIds.has(id)))];
@@ -2018,7 +2010,7 @@ async function documentsMode(input: ExtractionBatchInput): Promise<ExtractionBat
   try {
     research = await readProjectJson(input.projectPath, "research.json");
   } catch (e) {
-    return { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] };
+    return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read research.json: ${e instanceof Error ? e.message : String(e)}`] });
   }
 
   let tree: any;
@@ -2026,7 +2018,7 @@ async function documentsMode(input: ExtractionBatchInput): Promise<ExtractionBat
     try {
       tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
     } catch (e) {
-      return { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] };
+      return faultIfProjectRead(e, { ok: false, records: [], errors: [`could not read tree.gedcomx.json: ${e instanceof Error ? e.message : String(e)}`] });
     }
   }
 

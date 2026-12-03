@@ -770,6 +770,23 @@ def test_the_pr_side_routes_agent_bodies_through_the_rule_2_helper(monkeypatch):
     assert seen == {"agents": {"proof-conclusion"}, "added": {"routerx": ["v1.json"]}}
 
 
+def test_the_pr_side_routes_a_tag_input_hook_through_the_rule_2_helper(monkeypatch):
+    """A hook in snapshot.TAG_INPUTS reaches no skill or test tree, so only the
+    tag-input arm rule 2 uses can say which suites it gates."""
+    seen = {}
+
+    def fake(paths, tests_dir):
+        seen["paths"] = set(paths)
+        return {"tagged-suite"}
+
+    monkeypatch.setattr(check_slot_queue.check_runlogs, "suites_gated_by_tag_inputs", fake)
+    got = check_slot_queue.pr_affected_skills(
+        ["packages/engine/plugin/hooks/agent_relay_note.py"], AGENT_MAP, {}
+    )
+    assert got == {"tagged-suite"}
+    assert seen == {"paths": {"packages/engine/plugin/hooks/agent_relay_note.py"}}
+
+
 def test_main_does_not_queue_a_body_only_agent_edit_rule_2_would_not_gate(monkeypatch, capsys):
     """End to end through _run: with rule 2's helper saying the edit gates nothing,
     the PR buys no run and the issue list is never fetched. Before #3568 the same PR

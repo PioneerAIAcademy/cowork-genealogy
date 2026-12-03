@@ -224,6 +224,17 @@ describe("external_links_search stores the full list in external-collections.jso
     expect((await stored()).places[PA].rows).toHaveLength(3);
   });
 
+  it("stores the same list whether or not recordType ranks the inline copy", async () => {
+    const military = { url: "https://example.org/pa-muster", linkText: "PA Muster Rolls", place: PA, record_type: "Military", cost: "free", content_type: "index", startYear: "1860", endYear: "1869" };
+    mockFetch.mockResolvedValueOnce(response([...paRows, military]));
+    await externalLinksSearchTool({ standardPlace: PA, startYear: 1861, endYear: 1865, projectPath: project });
+    const plain = await stored();
+    mockFetch.mockResolvedValueOnce(response([...paRows, military]));
+    const r = await externalLinksSearchTool({ standardPlace: PA, startYear: 1861, endYear: 1865, recordType: "military", projectPath: project });
+    expect(r.results[0].url).toBe("https://example.org/pa-muster");
+    expect((await stored()).places).toEqual(plain.places);
+  });
+
   it("writes nothing when the list is refused as partial", async () => {
     mockFetch.mockResolvedValueOnce(response(paRows, 510));
     await expect(externalLinksSearchTool({ standardPlace: PA, projectPath: project })).rejects.toThrow(/partial/);

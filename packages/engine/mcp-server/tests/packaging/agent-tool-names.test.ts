@@ -445,14 +445,10 @@ const AGENT_PERMISSIONS: Record<string, { tools: string[]; denies: string[] }> =
   // list it fetches, so the mentor reads the stored list instead (#2995).
   "gps-mentor.md": {
     tools: [
-      "collections_search",
       "evaluation_append",
-      "place_distance",
-      "place_search",
       "project_context",
       "research_query",
       "sidecar_read",
-      "validate_research_schema",
       "wiki_place_page",
       "wiki_search",
     ],
@@ -1015,11 +1011,14 @@ const AGENT_PERMISSIONS: Record<string, { tools: string[]; denies: string[] }> =
   // persisted to a file the agent pages through. Its `research_append` is laned
   // to `project` (which it owns), `researcher_profile` and `sources`
   // (guard_project_files.py). It reviews nothing and spawns nothing,
-  // so no spawn tool.
+  // so no spawn tool. Its guard is `project_exists` (#4848), a yes or no that
+  // gives a Haiku agent no project status to describe instead of handing back;
+  // it holds no `project_context`, whose status it fetched anyway, and reads a
+  // relative's parent and spouse slots off project_create's summary instead.
   "init-project.md": {
     tools: [
-      "project_context",
       "project_create",
+      "project_exists",
       "research_append",
       "tree_edit",
     ],
