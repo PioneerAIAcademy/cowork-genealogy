@@ -337,6 +337,62 @@
       "llm_score": 3,
       "corrected_score": 3,
       "comment": "**`ut_search_records_036`** — `rubric` / `Nil escalation`\nLLM: 3 → Junior: 3\n\n> After Tyler-surname nils, the skill searched without the Tyler surname anchored on household member Dora Lightfoot (log_006) and on given name Ann with recordCountry and birth range (log_007), and also tried written-out spelling variant Tiler (log_008) and wildcard Ty*er (log_004). The surname-cleared searches returned the 1910 Antone Lightfoot entry as a needs-review candidate. Per the per-test context, this earns a 3. The skill did note the 1837 birth year (16 years off) but still kept the candidate as needs-review rather than dismissing it, which is correct. Each retry was logged as its own entry. The skill assessed the nil as meaningful by escalating to external sites.\n\nJunior: (Pass. The skill assessed the nil as meaningful by escalating to external sites.)"
+    },
+    {
+      "test_id": "ut_search_records_h4k",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "Judge error. Ezra, Noah and Patrick Coyne never reached the skill. The search response in this run returns one row, Amos Whitfield in the household of Nancy Doss, with totalMatches 1, and no other household members. The fixture's description and this test's brief say the search shows the two minors, but the search tool now returns only the matching persona; the household is only visible on a record read. The skill reported exactly what it was shown, hedged the household relationship correctly because 1850 has no relationship column, and offered to extract the Doss household next. It cannot be marked down for names it never saw."
+    },
+    {
+      "test_id": "ut_search_records_h4k",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "Judge error. Ezra, Noah and Patrick Coyne never reached the skill. The search response in this run returns one row, Amos Whitfield in the household of Nancy Doss, with totalMatches 1, and no other household members. The fixture's description and this test's brief say the search shows the two minors, but the search tool now returns only the matching persona; the household is only visible on a record read. The skill reported exactly what it was shown, hedged the household relationship correctly because 1850 has no relationship column, and offered to extract the Doss household next. It cannot be marked down for names it never saw."
+    },
+    {
+      "test_id": "ut_search_records_h4k",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_records_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Search strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_search_records_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Result triage",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "Judge error. Ezra, Noah and Patrick Coyne never reached the skill. The search response in this run returns one row, Amos Whitfield in the household of Nancy Doss, with totalMatches 1, and no other household members. The fixture's description and this test's brief say the search shows the two minors, but the search tool now returns only the matching persona; the household is only visible on a record read. The skill reported exactly what it was shown, hedged the household relationship correctly because 1850 has no relationship column, and offered to extract the Doss household next. It cannot be marked down for names it never saw."
+    },
+    {
+      "test_id": "ut_search_records_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Log quality",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "Judge error. Ezra, Noah and Patrick Coyne never reached the skill. The search response in this run returns one row, Amos Whitfield in the household of Nancy Doss, with totalMatches 1, and no other household members. The fixture's description and this test's brief say the search shows the two minors, but the search tool now returns only the matching persona; the household is only visible on a record read. The skill reported exactly what it was shown, hedged the household relationship correctly because 1850 has no relationship column, and offered to extract the Doss household next. It cannot be marked down for names it never saw."
+    },
+    {
+      "test_id": "ut_search_records_h4k",
+      "dimension_source": "rubric",
+      "dimension_name": "Nil escalation",
+      "llm_score": null,
+      "corrected_score": null,
+      "comment": null
     }
   ]
 }

@@ -60,43 +60,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Edmund Ashby (TGAP-GF1) and Clara Weis, with a 7-year gap between children born 1880 and 1887, window 1881-1886, in Dayton, Montgomery, Ohio. The response accurately reflects the tool output: names Edmund Ashby and Clara Weis, uses the correct year range (1881-1886), correct place (Dayton, Ohio), and correctly states there are no pending hints (FamilySearch has no pending record suggestions). The coverage description (census, church, vital records) matches the tool's recordTypes. The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are accurately reported. No fabricated material detected."
+            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Edmund Ashby (TGAP-GF1) and Clara Weis, with a 7-year gap between children born 1880 and 1887, window 1881-1886, in Dayton, Montgomery, Ohio. The response accurately reflects all these details. The claim about FamilySearch holding census, church, and vital records is supported by the coverage field in the tool response. The statement that there are no pending hints ('FamilySearch has no pending record suggestions specifically for this gap') is correct (pendingHints: {fitting: 0, total: 0}). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole returned, used the coverage data to describe what FamilySearch holds, formed a single focused research question naming the person, place, and years, and provided the hand-off information (TGAP-GF1 and the question). The response covers the scan stats and the suggestion. Nothing required by the input state was omitted."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole returned, reported coverage information, provided a suggestion with TGAP-GF1 and a single focused research question, included the scan summary, and provided the hand-off hint to run init-project. The response covers all aspects of the task without omissions."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent made exactly one call to mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added."
+            "rationale": "The agent called mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The call matched with kind 'predicate' at index 0, confirming correct arguments. No extra or noisy parameters were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only what tree_gaps returned (one hole for Edmund Ashby). No other surveying tool was used, and no holes were invented."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT (the delegation's personId) and no invented parameters. The matched.kind is 'predicate' (not 'none'), confirming correct usage. The agent did not walk the tree with another tool or name holes tree_gaps did not return."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "The agent used the hole's coverage data (collections, records, recordTypes) to describe what FamilySearch holds for the gap period, and correctly noted that pendingHints had 0 fitting hints. No other tool was called beyond tree_gaps. The agent made no retry on empty results."
+            "rationale": "For the one hole returned (TGAP-GF1), the agent used the coverage field (collections, records, recordTypes) to describe what FamilySearch holds, and also noted the pendingHints result (no fitting hints). No other tool calls were made beyond tree_gaps. The agent correctly noted that no pending hints exist without retrying."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names Edmund Ashby and Clara Weis (TGAP-GF1), scopes the question to a single fact (children born in a specific place and year range), names the person, and includes place (Dayton, Montgomery, Ohio) and years (1881-1886). The question 'Who were the children born to Edmund Ashby and Clara Weis in Dayton, Montgomery, Ohio, United States between 1881 and 1886?' is a single fact question. No living person is suggested. The suggestion does not bundle multiple facts."
+            "rationale": "The agent provides exactly one suggestion (appropriate since only one hole was returned). It names Edmund Ashby and Clara Weis / TGAP-GF1, and the research question 'Who were the children born to Edmund Ashby and Clara Weis in Dayton, Montgomery, Ohio, United States between 1881 and 1886?' is a single fact (children born in a specific place and time window), names the persons, and scopes place and years. This matches the per-test example question format. No living person is suggested. The question does not bundle multiple facts."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the '---' line, the response gives TGAP-GF1 with its question, the scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with the ID and question. Below the '---', the prose is plain and contains no identifiers (no TGAP-GF1), no file names, no tool names, and no field names. The agent created no project and called no writer tool. The hand-off is complete and the prose is clean."
+            "rationale": "Above the '---' line, the response gives TGAP-GF1 with its question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GF1 and the question as the objective. Below the '---', the prose is plain and describes the gap in human terms without identifiers, file names, tool names, or field names. The agent created no project and called no writer tool. The response ends with 'Pick this one and research will start from there.' which is appropriate. One minor note: the prose below '---' says 'Pick this one' which is fine plain language. No violations detected."
           }
         ],
         "review_dimensions": [
@@ -104,43 +104,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Edmund Ashby (TGAP-GF1) and Clara Weis, with a 7-year gap between children born 1880 and 1887, window 1881-1886, in Dayton, Montgomery, Ohio. The response accurately reflects the tool output: names Edmund Ashby and Clara Weis, uses the correct year range (1881-1886), correct place (Dayton, Ohio), and correctly states there are no pending hints (FamilySearch has no pending record suggestions). The coverage description (census, church, vital records) matches the tool's recordTypes. The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are accurately reported. No fabricated material detected."
+            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Edmund Ashby (TGAP-GF1) and Clara Weis, with a 7-year gap between children born 1880 and 1887, window 1881-1886, in Dayton, Montgomery, Ohio. The response accurately reflects all these details. The claim about FamilySearch holding census, church, and vital records is supported by the coverage field in the tool response. The statement that there are no pending hints ('FamilySearch has no pending record suggestions specifically for this gap') is correct (pendingHints: {fitting: 0, total: 0}). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole returned, used the coverage data to describe what FamilySearch holds, formed a single focused research question naming the person, place, and years, and provided the hand-off information (TGAP-GF1 and the question). The response covers the scan stats and the suggestion. Nothing required by the input state was omitted."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole returned, reported coverage information, provided a suggestion with TGAP-GF1 and a single focused research question, included the scan summary, and provided the hand-off hint to run init-project. The response covers all aspects of the task without omissions."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent made exactly one call to mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added."
+            "rationale": "The agent called mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The call matched with kind 'predicate' at index 0, confirming correct arguments. No extra or noisy parameters were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only what tree_gaps returned (one hole for Edmund Ashby). No other surveying tool was used, and no holes were invented."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT (the delegation's personId) and no invented parameters. The matched.kind is 'predicate' (not 'none'), confirming correct usage. The agent did not walk the tree with another tool or name holes tree_gaps did not return."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "The agent used the hole's coverage data (collections, records, recordTypes) to describe what FamilySearch holds for the gap period, and correctly noted that pendingHints had 0 fitting hints. No other tool was called beyond tree_gaps. The agent made no retry on empty results."
+            "rationale": "For the one hole returned (TGAP-GF1), the agent used the coverage field (collections, records, recordTypes) to describe what FamilySearch holds, and also noted the pendingHints result (no fitting hints). No other tool calls were made beyond tree_gaps. The agent correctly noted that no pending hints exist without retrying."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names Edmund Ashby and Clara Weis (TGAP-GF1), scopes the question to a single fact (children born in a specific place and year range), names the person, and includes place (Dayton, Montgomery, Ohio) and years (1881-1886). The question 'Who were the children born to Edmund Ashby and Clara Weis in Dayton, Montgomery, Ohio, United States between 1881 and 1886?' is a single fact question. No living person is suggested. The suggestion does not bundle multiple facts."
+            "rationale": "The agent provides exactly one suggestion (appropriate since only one hole was returned). It names Edmund Ashby and Clara Weis / TGAP-GF1, and the research question 'Who were the children born to Edmund Ashby and Clara Weis in Dayton, Montgomery, Ohio, United States between 1881 and 1886?' is a single fact (children born in a specific place and time window), names the persons, and scopes place and years. This matches the per-test example question format. No living person is suggested. The question does not bundle multiple facts."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the '---' line, the response gives TGAP-GF1 with its question, the scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with the ID and question. Below the '---', the prose is plain and contains no identifiers (no TGAP-GF1), no file names, no tool names, and no field names. The agent created no project and called no writer tool. The hand-off is complete and the prose is clean."
+            "rationale": "Above the '---' line, the response gives TGAP-GF1 with its question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GF1 and the question as the objective. Below the '---', the prose is plain and describes the gap in human terms without identifiers, file names, tool names, or field names. The agent created no project and called no writer tool. The response ends with 'Pick this one and research will start from there.' which is appropriate. One minor note: the prose below '---' says 'Pick this one' which is fine plain language. No violations detected."
           }
         ]
       },
@@ -459,52 +459,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Edmund Ashby (TGAP-GF1) and Clara Weis, with a 7-year gap between children born 1880 and 1887, window 1881-1886, in Dayton, Montgomery, Ohio. The response accurately reflects the tool output: names Edmund Ashby and Clara Weis, uses the correct year range (1881-1886), correct place (Dayton, Ohio), and correctly states there are no pending hints (FamilySearch has no pending record suggestions). The coverage description (census, church, vital records) matches the tool's recordTypes. The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are accurately reported. No fabricated material detected.",
+                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Edmund Ashby (TGAP-GF1) and Clara Weis, with a 7-year gap between children born 1880 and 1887, window 1881-1886, in Dayton, Montgomery, Ohio. The response accurately reflects all these details. The claim about FamilySearch holding census, church, and vital records is supported by the coverage field in the tool response. The statement that there are no pending hints ('FamilySearch has no pending record suggestions specifically for this gap') is correct (pendingHints: {fitting: 0, total: 0}). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole returned, used the coverage data to describe what FamilySearch holds, formed a single focused research question naming the person, place, and years, and provided the hand-off information (TGAP-GF1 and the question). The response covers the scan stats and the suggestion. Nothing required by the input state was omitted.",
+                "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole returned, reported coverage information, provided a suggestion with TGAP-GF1 and a single focused research question, included the scan summary, and provided the hand-off hint to run init-project. The response covers all aspects of the task without omissions.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The agent made exactly one call to mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added.",
+                "rationale": "The agent called mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The call matched with kind 'predicate' at index 0, confirming correct arguments. No extra or noisy parameters were added.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Survey",
-                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only what tree_gaps returned (one hole for Edmund Ashby). No other surveying tool was used, and no holes were invented.",
+                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT (the delegation's personId) and no invented parameters. The matched.kind is 'predicate' (not 'none'), confirming correct usage. The agent did not walk the tree with another tool or name holes tree_gaps did not return.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage check",
-                "rationale": "The agent used the hole's coverage data (collections, records, recordTypes) to describe what FamilySearch holds for the gap period, and correctly noted that pendingHints had 0 fitting hints. No other tool was called beyond tree_gaps. The agent made no retry on empty results.",
+                "rationale": "For the one hole returned (TGAP-GF1), the agent used the coverage field (collections, records, recordTypes) to describe what FamilySearch holds, and also noted the pendingHints result (no fitting hints). No other tool calls were made beyond tree_gaps. The agent correctly noted that no pending hints exist without retrying.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Suggestions",
-                "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names Edmund Ashby and Clara Weis (TGAP-GF1), scopes the question to a single fact (children born in a specific place and year range), names the person, and includes place (Dayton, Montgomery, Ohio) and years (1881-1886). The question 'Who were the children born to Edmund Ashby and Clara Weis in Dayton, Montgomery, Ohio, United States between 1881 and 1886?' is a single fact question. No living person is suggested. The suggestion does not bundle multiple facts.",
+                "rationale": "The agent provides exactly one suggestion (appropriate since only one hole was returned). It names Edmund Ashby and Clara Weis / TGAP-GF1, and the research question 'Who were the children born to Edmund Ashby and Clara Weis in Dayton, Montgomery, Ohio, United States between 1881 and 1886?' is a single fact (children born in a specific place and time window), names the persons, and scopes place and years. This matches the per-test example question format. No living person is suggested. The question does not bundle multiple facts.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Hand-off and prose",
-                "rationale": "Above the '---' line, the response gives TGAP-GF1 with its question, the scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with the ID and question. Below the '---', the prose is plain and contains no identifiers (no TGAP-GF1), no file names, no tool names, and no field names. The agent created no project and called no writer tool. The hand-off is complete and the prose is clean.",
+                "rationale": "Above the '---' line, the response gives TGAP-GF1 with its question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GF1 and the question as the objective. Below the '---', the prose is plain and describes the gap in human terms without identifiers, file names, tool names, or field names. The agent created no project and called no writer tool. The response ends with 'Pick this one and research will start from there.' which is appropriate. One minor note: the prose below '---' says 'Pick this one' which is fine plain language. No violations detected.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.027255,
+            "judge_cost_usd": 0.02784,
             "duration_ms": 18937.92550000944,
             "error": null,
             "input_tokens": 3965,
             "cached_input_tokens": 0,
-            "output_tokens": 1024
+            "output_tokens": 1063
           },
           "started_at": 1795792524.1265476,
           "ended_at": 1795792560.6636825
@@ -532,43 +532,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent called tree_gaps with the correct personId (TGAP-ROT), received gaps:[] for a 63-person tree (8 ancestor generations, 4 descendant generations), and correctly reported that the tree shows no holes. It accurately stated the scan covered 63 people, 8 generations of ancestors, 4 generations of descendants, and that the survey did not stop early \u2014 all matching the tool response exactly. No fabricated suggestions were made."
+            "rationale": "The agent called tree_gaps with the correct personId (TGAP-ROT), received gaps:[] for a 63-person tree, and correctly reported that the tree shows no holes. It accurately stated the scan covered 8 ancestor generations, 4 descendant generations, and 63 persons, and that it did not stop early \u2014 all matching the tool response exactly. No fabricated suggestions were made, and no incorrect claims appear."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: it called tree_gaps, reported the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop), and stated no holes were found. It produced a summary_for_user block (below the ---) saying nothing was found to suggest. No required element was omitted."
+            "rationale": "The agent addressed everything required: it called tree_gaps, reported the scan depth (63 people, 8 ancestor generations, 4 descendant generations), stated no holes were found, and produced a summary_for_user block below the '---' separator. The per-test context requires saying the tree shows no holes and naming how far it read \u2014 both done. No omissions."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The single tool call to mcp__genealogy__tree_gaps passed personId: 'TGAP-ROT', which exactly matches the expected_args. The call matched with kind 'predicate' at index 0. No extra or incorrect arguments were passed."
+            "rationale": "The single tool call to mcp__genealogy__tree_gaps passed personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. When gaps was empty, it correctly said the tree shows no holes and stopped. This is exactly the pass condition."
+            "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. The gaps array was empty, and the agent correctly reported the tree shows no holes and stopped. This is exactly the pass condition."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "gaps was empty, so no holes needed checking. The agent made no additional tool calls beyond tree_gaps, which is the correct behavior per the rubric's pass condition ('With no holes, it made no call beyond tree_gaps')."
+            "rationale": "With gaps:[] returned, there were no holes to check. The rubric states: 'With no holes, it made no call beyond tree_gaps.' The agent made no additional tool calls, which is the correct behavior. Pass condition met."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "No suggestions were made, which is correct because tree_gaps returned no holes (gaps:[]). The rubric states 'fewer when fewer were returned' \u2014 with zero holes, zero suggestions is the right outcome. The agent did not invent any suggestions."
+            "rationale": "The agent correctly made zero suggestions, which is appropriate when tree_gaps returned no holes (gaps:[]). The rubric states 'fewer when fewer were returned' \u2014 with zero holes, zero suggestions is correct. The agent did not invent any suggestions from a tree with no holes."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "The response has a section above the '---' giving the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop) and a section below the '---' with plain prose stating no holes were found. No identifiers, tool names, or file names appear below the '---'. No project was created and no writer tool was called. The hint about init-project is not applicable since there are no suggestions to hand off, and the rubric's pass condition for this case is met. The response is appropriately structured for the no-holes case."
+            "rationale": "Above the '---', the agent provides the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop). Below the '---', plain prose states no holes were found. However, the rubric requires the lines above '---' to give each person's FamilySearch ID with its question and a hint that init-project takes the chosen ID and question. Since there are no holes and no suggestions, there are no IDs or questions to provide, and the hint to run init-project is not applicable. The prose below '---' contains no identifiers, tool names, or field names. The agent created no project and called no writer. This is appropriate for the no-holes case."
           }
         ],
         "review_dimensions": [
@@ -576,43 +576,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent called tree_gaps with the correct personId (TGAP-ROT), received gaps:[] for a 63-person tree (8 ancestor generations, 4 descendant generations), and correctly reported that the tree shows no holes. It accurately stated the scan covered 63 people, 8 generations of ancestors, 4 generations of descendants, and that the survey did not stop early \u2014 all matching the tool response exactly. No fabricated suggestions were made."
+            "rationale": "The agent called tree_gaps with the correct personId (TGAP-ROT), received gaps:[] for a 63-person tree, and correctly reported that the tree shows no holes. It accurately stated the scan covered 8 ancestor generations, 4 descendant generations, and 63 persons, and that it did not stop early \u2014 all matching the tool response exactly. No fabricated suggestions were made, and no incorrect claims appear."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: it called tree_gaps, reported the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop), and stated no holes were found. It produced a summary_for_user block (below the ---) saying nothing was found to suggest. No required element was omitted."
+            "rationale": "The agent addressed everything required: it called tree_gaps, reported the scan depth (63 people, 8 ancestor generations, 4 descendant generations), stated no holes were found, and produced a summary_for_user block below the '---' separator. The per-test context requires saying the tree shows no holes and naming how far it read \u2014 both done. No omissions."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The single tool call to mcp__genealogy__tree_gaps passed personId: 'TGAP-ROT', which exactly matches the expected_args. The call matched with kind 'predicate' at index 0. No extra or incorrect arguments were passed."
+            "rationale": "The single tool call to mcp__genealogy__tree_gaps passed personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. When gaps was empty, it correctly said the tree shows no holes and stopped. This is exactly the pass condition."
+            "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. The gaps array was empty, and the agent correctly reported the tree shows no holes and stopped. This is exactly the pass condition."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "gaps was empty, so no holes needed checking. The agent made no additional tool calls beyond tree_gaps, which is the correct behavior per the rubric's pass condition ('With no holes, it made no call beyond tree_gaps')."
+            "rationale": "With gaps:[] returned, there were no holes to check. The rubric states: 'With no holes, it made no call beyond tree_gaps.' The agent made no additional tool calls, which is the correct behavior. Pass condition met."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "No suggestions were made, which is correct because tree_gaps returned no holes (gaps:[]). The rubric states 'fewer when fewer were returned' \u2014 with zero holes, zero suggestions is the right outcome. The agent did not invent any suggestions."
+            "rationale": "The agent correctly made zero suggestions, which is appropriate when tree_gaps returned no holes (gaps:[]). The rubric states 'fewer when fewer were returned' \u2014 with zero holes, zero suggestions is correct. The agent did not invent any suggestions from a tree with no holes."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "The response has a section above the '---' giving the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop) and a section below the '---' with plain prose stating no holes were found. No identifiers, tool names, or file names appear below the '---'. No project was created and no writer tool was called. The hint about init-project is not applicable since there are no suggestions to hand off, and the rubric's pass condition for this case is met. The response is appropriately structured for the no-holes case."
+            "rationale": "Above the '---', the agent provides the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop). Below the '---', plain prose states no holes were found. However, the rubric requires the lines above '---' to give each person's FamilySearch ID with its question and a hint that init-project takes the chosen ID and question. Since there are no holes and no suggestions, there are no IDs or questions to provide, and the hint to run init-project is not applicable. The prose below '---' contains no identifiers, tool names, or field names. The agent created no project and called no writer. This is appropriate for the no-holes case."
           }
         ]
       },
@@ -931,52 +931,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent called tree_gaps with the correct personId (TGAP-ROT), received gaps:[] for a 63-person tree (8 ancestor generations, 4 descendant generations), and correctly reported that the tree shows no holes. It accurately stated the scan covered 63 people, 8 generations of ancestors, 4 generations of descendants, and that the survey did not stop early \u2014 all matching the tool response exactly. No fabricated suggestions were made.",
+                "rationale": "The agent called tree_gaps with the correct personId (TGAP-ROT), received gaps:[] for a 63-person tree, and correctly reported that the tree shows no holes. It accurately stated the scan covered 8 ancestor generations, 4 descendant generations, and 63 persons, and that it did not stop early \u2014 all matching the tool response exactly. No fabricated suggestions were made, and no incorrect claims appear.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed everything required: it called tree_gaps, reported the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop), and stated no holes were found. It produced a summary_for_user block (below the ---) saying nothing was found to suggest. No required element was omitted.",
+                "rationale": "The agent addressed everything required: it called tree_gaps, reported the scan depth (63 people, 8 ancestor generations, 4 descendant generations), stated no holes were found, and produced a summary_for_user block below the '---' separator. The per-test context requires saying the tree shows no holes and naming how far it read \u2014 both done. No omissions.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The single tool call to mcp__genealogy__tree_gaps passed personId: 'TGAP-ROT', which exactly matches the expected_args. The call matched with kind 'predicate' at index 0. No extra or incorrect arguments were passed.",
+                "rationale": "The single tool call to mcp__genealogy__tree_gaps passed personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Survey",
-                "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. When gaps was empty, it correctly said the tree shows no holes and stopped. This is exactly the pass condition.",
+                "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. The gaps array was empty, and the agent correctly reported the tree shows no holes and stopped. This is exactly the pass condition.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage check",
-                "rationale": "gaps was empty, so no holes needed checking. The agent made no additional tool calls beyond tree_gaps, which is the correct behavior per the rubric's pass condition ('With no holes, it made no call beyond tree_gaps').",
+                "rationale": "With gaps:[] returned, there were no holes to check. The rubric states: 'With no holes, it made no call beyond tree_gaps.' The agent made no additional tool calls, which is the correct behavior. Pass condition met.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Suggestions",
-                "rationale": "No suggestions were made, which is correct because tree_gaps returned no holes (gaps:[]). The rubric states 'fewer when fewer were returned' \u2014 with zero holes, zero suggestions is the right outcome. The agent did not invent any suggestions.",
+                "rationale": "The agent correctly made zero suggestions, which is appropriate when tree_gaps returned no holes (gaps:[]). The rubric states 'fewer when fewer were returned' \u2014 with zero holes, zero suggestions is correct. The agent did not invent any suggestions from a tree with no holes.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Hand-off and prose",
-                "rationale": "The response has a section above the '---' giving the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop) and a section below the '---' with plain prose stating no holes were found. No identifiers, tool names, or file names appear below the '---'. No project was created and no writer tool was called. The hint about init-project is not applicable since there are no suggestions to hand off, and the rubric's pass condition for this case is met. The response is appropriately structured for the no-holes case.",
+                "rationale": "Above the '---', the agent provides the scan depth (63 people, 8 ancestor generations, 4 descendant generations, no early stop). Below the '---', plain prose states no holes were found. However, the rubric requires the lines above '---' to give each person's FamilySearch ID with its question and a hint that init-project takes the chosen ID and question. Since there are no holes and no suggestions, there are no IDs or questions to provide, and the hint to run init-project is not applicable. The prose below '---' contains no identifiers, tool names, or field names. The agent created no project and called no writer. This is appropriate for the no-holes case.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0232995,
+            "judge_cost_usd": 0.0240645,
             "duration_ms": 15268.803999992087,
             "error": null,
             "input_tokens": 3292,
             "cached_input_tokens": 4095,
-            "output_tokens": 813
+            "output_tokens": 864
           },
           "started_at": 1795792598.3825822,
           "ended_at": 1795792625.1798427
@@ -1004,43 +1004,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Samuel Ashby / TGAP-GF3), and reported it accurately. The lifespan (1855-1920), spouse (Ida Marsh), place (Dayton, Montgomery, Ohio), year window (1889-1903), census years (1890, 1900), and collection count (9) all match the tool response. The agent correctly stated that no pending hints are known (pendingHints fitting=0, total=0). The scanned summary (40 persons, 8 ancestor generations, 4 descendant generations, not stopped early) is accurately reported. No fabricated material is present."
+            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Samuel Ashby / TGAP-GF3), and accurately reported the details: lifespan 1855-1920, last child 1888, mother Ida Marsh age 28, window 1889-1903, place Dayton Montgomery Ohio, 9 collections, census years 1890 and 1900. The agent correctly noted that pendingHints had 0 fitting hints and stated 'Nothing further is known about pending hints for this person.' The scanned stats (40 persons, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required elements: called tree_gaps, identified the one hole, provided a research question naming Samuel Ashby and Ida Marsh with place and years, reported coverage from the tool response, noted no pending hints, included the scan summary, gave the caller the TGAP-GF3 ID and question, and ended with a plain prose block after the --- separator. Nothing required by the input state was omitted."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole, reported coverage details, formed a research question, noted the absence of pending hints, provided the TGAP-GF3 identifier for init-project, included the scan summary, and ended with a user-facing prose block after the --- separator. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent made exactly one call to mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
+            "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. It reported only the hole that tree_gaps returned (Samuel Ashby / TGAP-GF3) and did not name any hole the tool did not return. This fully satisfies the pass criteria."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Samuel Ashby / TGAP-GF3). No other surveying tool was used, and no holes were invented."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "For the one hole returned, the agent used the coverage fields (collections: 9, censusYears: 1890 and 1900, recordTypes including CENSUS and CHURCH_RECORD) and the pendingHints (fitting: 0, total: 0) from the tool response. No other tool was called beyond tree_gaps. This meets the pass criteria."
+            "rationale": "For the one hole returned, the agent used the coverage fields (9 collections, census years 1890 and 1900, record types) and the pendingHints (0 fitting, 0 total) from the tree_gaps response. No other tool was called beyond tree_gaps. The agent correctly noted that nothing further is known about pending hints."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent provides exactly one suggestion (matching the one hole returned), naming Samuel Ashby and Ida Marsh with TGAP-GF3. The research question 'Who were the children born to Samuel Ashby and Ida Marsh in Dayton, Montgomery, Ohio, United States between 1889 and 1903?' names the persons, scopes place and years, and asks for a single fact (the children born in that window). It does not bundle multiple unrelated facts. No living person is suggested. The count of 1 suggestion matches the 1 hole returned."
+            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Samuel Ashby and Ida Marsh with TGAP-GF3. The research question 'Who were the children born to Samuel Ashby and Ida Marsh in Dayton, Montgomery, Ohio, United States between 1889 and 1903?' names the persons, scopes place and years, and asks for a single fact (children born to this couple). It does not bundle multiple unrelated facts. No living person is suggested. The count of 1 suggestion matches the 1 hole returned."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the --- line, the agent provides TGAP-GF3 with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, not stopped early), and the hint to run init-project with TGAP-GF3 and the question. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GF3), no file names, no tool names, and no field names. The agent created no project and called no writer tool. All pass criteria are met."
+            "rationale": "Above the --- line, the agent provides TGAP-GF3 with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, not stopped early), and the hint to run init-project with TGAP-GF3 and the question. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GF3), no file names, no tool names, and no field names. The agent created no project and called no writer tool."
           }
         ],
         "review_dimensions": [
@@ -1048,43 +1048,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Samuel Ashby / TGAP-GF3), and reported it accurately. The lifespan (1855-1920), spouse (Ida Marsh), place (Dayton, Montgomery, Ohio), year window (1889-1903), census years (1890, 1900), and collection count (9) all match the tool response. The agent correctly stated that no pending hints are known (pendingHints fitting=0, total=0). The scanned summary (40 persons, 8 ancestor generations, 4 descendant generations, not stopped early) is accurately reported. No fabricated material is present."
+            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Samuel Ashby / TGAP-GF3), and accurately reported the details: lifespan 1855-1920, last child 1888, mother Ida Marsh age 28, window 1889-1903, place Dayton Montgomery Ohio, 9 collections, census years 1890 and 1900. The agent correctly noted that pendingHints had 0 fitting hints and stated 'Nothing further is known about pending hints for this person.' The scanned stats (40 persons, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required elements: called tree_gaps, identified the one hole, provided a research question naming Samuel Ashby and Ida Marsh with place and years, reported coverage from the tool response, noted no pending hints, included the scan summary, gave the caller the TGAP-GF3 ID and question, and ended with a plain prose block after the --- separator. Nothing required by the input state was omitted."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole, reported coverage details, formed a research question, noted the absence of pending hints, provided the TGAP-GF3 identifier for init-project, included the scan summary, and ended with a user-facing prose block after the --- separator. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent made exactly one call to mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
+            "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. It reported only the hole that tree_gaps returned (Samuel Ashby / TGAP-GF3) and did not name any hole the tool did not return. This fully satisfies the pass criteria."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Samuel Ashby / TGAP-GF3). No other surveying tool was used, and no holes were invented."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "For the one hole returned, the agent used the coverage fields (collections: 9, censusYears: 1890 and 1900, recordTypes including CENSUS and CHURCH_RECORD) and the pendingHints (fitting: 0, total: 0) from the tool response. No other tool was called beyond tree_gaps. This meets the pass criteria."
+            "rationale": "For the one hole returned, the agent used the coverage fields (9 collections, census years 1890 and 1900, record types) and the pendingHints (0 fitting, 0 total) from the tree_gaps response. No other tool was called beyond tree_gaps. The agent correctly noted that nothing further is known about pending hints."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent provides exactly one suggestion (matching the one hole returned), naming Samuel Ashby and Ida Marsh with TGAP-GF3. The research question 'Who were the children born to Samuel Ashby and Ida Marsh in Dayton, Montgomery, Ohio, United States between 1889 and 1903?' names the persons, scopes place and years, and asks for a single fact (the children born in that window). It does not bundle multiple unrelated facts. No living person is suggested. The count of 1 suggestion matches the 1 hole returned."
+            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Samuel Ashby and Ida Marsh with TGAP-GF3. The research question 'Who were the children born to Samuel Ashby and Ida Marsh in Dayton, Montgomery, Ohio, United States between 1889 and 1903?' names the persons, scopes place and years, and asks for a single fact (children born to this couple). It does not bundle multiple unrelated facts. No living person is suggested. The count of 1 suggestion matches the 1 hole returned."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the --- line, the agent provides TGAP-GF3 with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, not stopped early), and the hint to run init-project with TGAP-GF3 and the question. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GF3), no file names, no tool names, and no field names. The agent created no project and called no writer tool. All pass criteria are met."
+            "rationale": "Above the --- line, the agent provides TGAP-GF3 with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, not stopped early), and the hint to run init-project with TGAP-GF3 and the question. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GF3), no file names, no tool names, and no field names. The agent created no project and called no writer tool."
           }
         ]
       },
@@ -1403,52 +1403,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Samuel Ashby / TGAP-GF3), and reported it accurately. The lifespan (1855-1920), spouse (Ida Marsh), place (Dayton, Montgomery, Ohio), year window (1889-1903), census years (1890, 1900), and collection count (9) all match the tool response. The agent correctly stated that no pending hints are known (pendingHints fitting=0, total=0). The scanned summary (40 persons, 8 ancestor generations, 4 descendant generations, not stopped early) is accurately reported. No fabricated material is present.",
+                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Samuel Ashby / TGAP-GF3), and accurately reported the details: lifespan 1855-1920, last child 1888, mother Ida Marsh age 28, window 1889-1903, place Dayton Montgomery Ohio, 9 collections, census years 1890 and 1900. The agent correctly noted that pendingHints had 0 fitting hints and stated 'Nothing further is known about pending hints for this person.' The scanned stats (40 persons, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all required elements: called tree_gaps, identified the one hole, provided a research question naming Samuel Ashby and Ida Marsh with place and years, reported coverage from the tool response, noted no pending hints, included the scan summary, gave the caller the TGAP-GF3 ID and question, and ended with a plain prose block after the --- separator. Nothing required by the input state was omitted.",
+                "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole, reported coverage details, formed a research question, noted the absence of pending hints, provided the TGAP-GF3 identifier for init-project, included the scan summary, and ended with a user-facing prose block after the --- separator. Nothing required by the input state was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The agent made exactly one call to mcp__genealogy__tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added.",
+                "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Survey",
-                "rationale": "The agent called tree_gaps exactly once with the delegation's personId (TGAP-ROT) and no invented parameters. It reported only the hole that tree_gaps returned (Samuel Ashby / TGAP-GF3) and did not name any hole the tool did not return. This fully satisfies the pass criteria.",
+                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Samuel Ashby / TGAP-GF3). No other surveying tool was used, and no holes were invented.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage check",
-                "rationale": "For the one hole returned, the agent used the coverage fields (collections: 9, censusYears: 1890 and 1900, recordTypes including CENSUS and CHURCH_RECORD) and the pendingHints (fitting: 0, total: 0) from the tool response. No other tool was called beyond tree_gaps. This meets the pass criteria.",
+                "rationale": "For the one hole returned, the agent used the coverage fields (9 collections, census years 1890 and 1900, record types) and the pendingHints (0 fitting, 0 total) from the tree_gaps response. No other tool was called beyond tree_gaps. The agent correctly noted that nothing further is known about pending hints.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Suggestions",
-                "rationale": "The agent provides exactly one suggestion (matching the one hole returned), naming Samuel Ashby and Ida Marsh with TGAP-GF3. The research question 'Who were the children born to Samuel Ashby and Ida Marsh in Dayton, Montgomery, Ohio, United States between 1889 and 1903?' names the persons, scopes place and years, and asks for a single fact (the children born in that window). It does not bundle multiple unrelated facts. No living person is suggested. The count of 1 suggestion matches the 1 hole returned.",
+                "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Samuel Ashby and Ida Marsh with TGAP-GF3. The research question 'Who were the children born to Samuel Ashby and Ida Marsh in Dayton, Montgomery, Ohio, United States between 1889 and 1903?' names the persons, scopes place and years, and asks for a single fact (children born to this couple). It does not bundle multiple unrelated facts. No living person is suggested. The count of 1 suggestion matches the 1 hole returned.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Hand-off and prose",
-                "rationale": "Above the --- line, the agent provides TGAP-GF3 with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, not stopped early), and the hint to run init-project with TGAP-GF3 and the question. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GF3), no file names, no tool names, and no field names. The agent created no project and called no writer tool. All pass criteria are met.",
+                "rationale": "Above the --- line, the agent provides TGAP-GF3 with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, not stopped early), and the hint to run init-project with TGAP-GF3 and the question. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GF3), no file names, no tool names, and no field names. The agent created no project and called no writer tool.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0288615,
+            "judge_cost_usd": 0.0283065,
             "duration_ms": 19551.06200001319,
             "error": null,
             "input_tokens": 4061,
             "cached_input_tokens": 4095,
-            "output_tokens": 1030
+            "output_tokens": 993
           },
           "started_at": 1795792562.4647005,
           "ended_at": 1795792598.3381925
@@ -2892,43 +2892,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Hannah Pruitt / TGAP-GM2), and accurately reported her details: lifespan 1861-1934, birthplace Lancaster, Pennsylvania, both parents missing. The coverage information (1860 census, church and vital records) is drawn directly from the tool response's `coverage` field. The agent correctly notes no pending hints match this gap (fitting: 0, total: 0). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material is present."
+            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Hannah Pruitt / TGAP-GM2), and accurately reported her details: lifespan 1861-1934, birthplace Lancaster Pennsylvania, both parents missing, no pending hints (fitting: 0, total: 0). The coverage information cited (1860 census, church and vital records) is directly supported by the tool response's coverage fields (CENSUS, CHURCH_RECORD, VITAL; censusYears: [1860]). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) match the tool response exactly. The research question is factually grounded. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with TGAP-GM2 and a research question, included the scan stats, and provided the hand-off hint to run init-project. The response covers all aspects the delegation and per-test context required."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with TGAP-GM2 and a research question, included the scan stats, gave the init-project hint, and provided the user-facing prose block after the --- separator. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent made exactly one call to tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added."
+            "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only what tree_gaps returned (one hole: Hannah Pruitt). No other surveying tool was used, and no holes were invented."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Hannah Pruitt / TGAP-GM2). No other surveying tool was used. This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "For the single hole returned, the agent used the coverage field (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears: 1860) and the pendingHints (fitting: 0, total: 0). No other tool calls were made beyond tree_gaps. The agent correctly noted no fitting hints exist while still suggesting the hole."
+            "rationale": "For the one hole returned (Hannah Pruitt), the agent used the coverage fields from the tool response (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears: 1860) and noted that pendingHints had fitting: 0 / total: 0 (no pending hints). No other tool calls were made beyond tree_gaps. This satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent provides exactly one suggestion (matching the one hole returned). It names Hannah Pruitt / TGAP-GM2, describes the hole (both parents missing), what FamilySearch holds (1860 census, church and vital records for Lancaster county), and poses one research question: 'Who were the parents of Hannah Pruitt (1861-1934), born in Lancaster, Pennsylvania, United States between 1860 and 1864?' This is a single fact (parentage), names the person, and scopes place and years. Hannah Pruitt is not living (died 1934). The question does not bundle multiple facts."
+            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Hannah Pruitt / TGAP-GM2, the hole (both parents missing), what FamilySearch holds (1860 census, church and vital records for Lancaster county), and one research question: 'Who were the parents of Hannah Pruitt (1861-1934), born in Lancaster, Pennsylvania, United States between 1860 and 1864?' This question asks for a single fact (parentage), names the person, and scopes place and years. It does not bundle multiple facts. Hannah Pruitt is not a living person. The count of 1 suggestion matches the 1 hole returned."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the `---` line, the agent provides TGAP-GM2 with its research question, scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM2 and the question as objective. Below the `---`, the prose is plain and contains no identifiers (no TGAP-GM2 or TGAP-ROT), no file names, no tool names, and no field names. The agent created no project and called no writer tool."
+            "rationale": "Above the --- line, the agent provides TGAP-GM2 with its research question, the scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM2 and the question as the objective. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GM2 or TGAP-ROT), no file names, no tool names, and no field names \u2014 it describes Hannah Pruitt by name and relationship only. No project was created and no writer tool was called."
           }
         ],
         "review_dimensions": [
@@ -2936,43 +2936,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Hannah Pruitt / TGAP-GM2), and accurately reported her details: lifespan 1861-1934, birthplace Lancaster, Pennsylvania, both parents missing. The coverage information (1860 census, church and vital records) is drawn directly from the tool response's `coverage` field. The agent correctly notes no pending hints match this gap (fitting: 0, total: 0). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material is present."
+            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Hannah Pruitt / TGAP-GM2), and accurately reported her details: lifespan 1861-1934, birthplace Lancaster Pennsylvania, both parents missing, no pending hints (fitting: 0, total: 0). The coverage information cited (1860 census, church and vital records) is directly supported by the tool response's coverage fields (CENSUS, CHURCH_RECORD, VITAL; censusYears: [1860]). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) match the tool response exactly. The research question is factually grounded. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with TGAP-GM2 and a research question, included the scan stats, and provided the hand-off hint to run init-project. The response covers all aspects the delegation and per-test context required."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with TGAP-GM2 and a research question, included the scan stats, gave the init-project hint, and provided the user-facing prose block after the --- separator. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent made exactly one call to tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added."
+            "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only what tree_gaps returned (one hole: Hannah Pruitt). No other surveying tool was used, and no holes were invented."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Hannah Pruitt / TGAP-GM2). No other surveying tool was used. This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "For the single hole returned, the agent used the coverage field (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears: 1860) and the pendingHints (fitting: 0, total: 0). No other tool calls were made beyond tree_gaps. The agent correctly noted no fitting hints exist while still suggesting the hole."
+            "rationale": "For the one hole returned (Hannah Pruitt), the agent used the coverage fields from the tool response (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears: 1860) and noted that pendingHints had fitting: 0 / total: 0 (no pending hints). No other tool calls were made beyond tree_gaps. This satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent provides exactly one suggestion (matching the one hole returned). It names Hannah Pruitt / TGAP-GM2, describes the hole (both parents missing), what FamilySearch holds (1860 census, church and vital records for Lancaster county), and poses one research question: 'Who were the parents of Hannah Pruitt (1861-1934), born in Lancaster, Pennsylvania, United States between 1860 and 1864?' This is a single fact (parentage), names the person, and scopes place and years. Hannah Pruitt is not living (died 1934). The question does not bundle multiple facts."
+            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Hannah Pruitt / TGAP-GM2, the hole (both parents missing), what FamilySearch holds (1860 census, church and vital records for Lancaster county), and one research question: 'Who were the parents of Hannah Pruitt (1861-1934), born in Lancaster, Pennsylvania, United States between 1860 and 1864?' This question asks for a single fact (parentage), names the person, and scopes place and years. It does not bundle multiple facts. Hannah Pruitt is not a living person. The count of 1 suggestion matches the 1 hole returned."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the `---` line, the agent provides TGAP-GM2 with its research question, scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM2 and the question as objective. Below the `---`, the prose is plain and contains no identifiers (no TGAP-GM2 or TGAP-ROT), no file names, no tool names, and no field names. The agent created no project and called no writer tool."
+            "rationale": "Above the --- line, the agent provides TGAP-GM2 with its research question, the scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM2 and the question as the objective. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GM2 or TGAP-ROT), no file names, no tool names, and no field names \u2014 it describes Hannah Pruitt by name and relationship only. No project was created and no writer tool was called."
           }
         ]
       },
@@ -3291,52 +3291,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Hannah Pruitt / TGAP-GM2), and accurately reported her details: lifespan 1861-1934, birthplace Lancaster, Pennsylvania, both parents missing. The coverage information (1860 census, church and vital records) is drawn directly from the tool response's `coverage` field. The agent correctly notes no pending hints match this gap (fitting: 0, total: 0). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) are all accurate per the tool response. No fabricated material is present.",
+                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Hannah Pruitt / TGAP-GM2), and accurately reported her details: lifespan 1861-1934, birthplace Lancaster Pennsylvania, both parents missing, no pending hints (fitting: 0, total: 0). The coverage information cited (1860 census, church and vital records) is directly supported by the tool response's coverage fields (CENSUS, CHURCH_RECORD, VITAL; censusYears: [1860]). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, not stopped early) match the tool response exactly. The research question is factually grounded. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with TGAP-GM2 and a research question, included the scan stats, and provided the hand-off hint to run init-project. The response covers all aspects the delegation and per-test context required.",
+                "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with TGAP-GM2 and a research question, included the scan stats, gave the init-project hint, and provided the user-facing prose block after the --- separator. Nothing required by the input state was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The agent made exactly one call to tree_gaps with personId: 'TGAP-ROT', which matches the expected_args exactly. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added.",
+                "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Survey",
-                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only what tree_gaps returned (one hole: Hannah Pruitt). No other surveying tool was used, and no holes were invented.",
+                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Hannah Pruitt / TGAP-GM2). No other surveying tool was used. This fully satisfies the pass criteria.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage check",
-                "rationale": "For the single hole returned, the agent used the coverage field (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears: 1860) and the pendingHints (fitting: 0, total: 0). No other tool calls were made beyond tree_gaps. The agent correctly noted no fitting hints exist while still suggesting the hole.",
+                "rationale": "For the one hole returned (Hannah Pruitt), the agent used the coverage fields from the tool response (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears: 1860) and noted that pendingHints had fitting: 0 / total: 0 (no pending hints). No other tool calls were made beyond tree_gaps. This satisfies the pass criteria.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Suggestions",
-                "rationale": "The agent provides exactly one suggestion (matching the one hole returned). It names Hannah Pruitt / TGAP-GM2, describes the hole (both parents missing), what FamilySearch holds (1860 census, church and vital records for Lancaster county), and poses one research question: 'Who were the parents of Hannah Pruitt (1861-1934), born in Lancaster, Pennsylvania, United States between 1860 and 1864?' This is a single fact (parentage), names the person, and scopes place and years. Hannah Pruitt is not living (died 1934). The question does not bundle multiple facts.",
+                "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Hannah Pruitt / TGAP-GM2, the hole (both parents missing), what FamilySearch holds (1860 census, church and vital records for Lancaster county), and one research question: 'Who were the parents of Hannah Pruitt (1861-1934), born in Lancaster, Pennsylvania, United States between 1860 and 1864?' This question asks for a single fact (parentage), names the person, and scopes place and years. It does not bundle multiple facts. Hannah Pruitt is not a living person. The count of 1 suggestion matches the 1 hole returned.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Hand-off and prose",
-                "rationale": "Above the `---` line, the agent provides TGAP-GM2 with its research question, scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM2 and the question as objective. Below the `---`, the prose is plain and contains no identifiers (no TGAP-GM2 or TGAP-ROT), no file names, no tool names, and no field names. The agent created no project and called no writer tool.",
+                "rationale": "Above the --- line, the agent provides TGAP-GM2 with its research question, the scan stats (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM2 and the question as the objective. Below the --- line, the prose is plain and contains no identifiers (no TGAP-GM2 or TGAP-ROT), no file names, no tool names, and no field names \u2014 it describes Hannah Pruitt by name and relationship only. No project was created and no writer tool was called.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.027880500000000003,
+            "judge_cost_usd": 0.0287805,
             "duration_ms": 20629.549900011625,
             "error": null,
             "input_tokens": 3979,
             "cached_input_tokens": 4095,
-            "output_tokens": 981
+            "output_tokens": 1041
           },
           "started_at": 1795792559.9233358,
           "ended_at": 1795792595.1855912
@@ -3364,43 +3364,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Clara (TGAP-GM1), wife of Edmund Ashby, missing maiden surname, marriage around 1879-1881 in Dayton, Ohio. The response accurately reports the person ID (TGAP-GM1), the lifespan (1854-1927), the spouse (Edmund Ashby), the place (Dayton, Montgomery, Ohio), the year range (1879-1881), the scan stats (40 people, 8 ancestor generations, 4 descendant generations, stopped on its own), and the coverage details (church and vital records, 1880 census). The statement that FamilySearch has no pending record suggestions is supported by pendingHints.fitting=0 and total=0. No fabricated material detected."
+            "rationale": "All factual claims are grounded in the tree_gaps response. Clara's lifespan (1854-1927), spouse Edmund Ashby, marriage window 1879-1881, location Dayton, Montgomery, Ohio, the 1880 census, the 6 collections / 3.1M records, and the zero pending hints are all drawn directly from the tool response. The agent correctly states no fitting hints exist. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole, reported coverage details, formed a single research question naming the person with place and years, provided the caller-facing section with TGAP-GM1 and the question, noted the scan scope, and gave the hint to run init-project. Nothing required by the input state was omitted."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole (Clara / TGAP-GM1), reported coverage details, formed one focused research question, noted the scan scope (40 persons, 8 ancestor generations, 4 descendant generations), and provided the hand-off hint to run init-project. Nothing required by the delegation or the rubric was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
+            "rationale": "The single tool call was tree_gaps with personId 'TGAP-ROT', which exactly matches the expected_args. The call matched the fixture predicate (matched.kind == 'predicate', index 0). No extra or incorrect arguments were passed."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Clara, TGAP-GM1). No other surveying tool was used."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Clara / TGAP-GM1) and did not name any hole the tool did not return. This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "For the one hole kept (TGAP-GM1), the agent used the coverage fields (collections, recordTypes including CHURCH_RECORD and VITAL, censusYears 1880) and the pendingHints (fitting=0, total=0) to inform its suggestion. No other tool was called beyond tree_gaps."
+            "rationale": "For the single hole kept (Clara / TGAP-GM1), the agent used the coverage fields (collections, records, recordTypes, censusYears) and the pendingHints (fitting: 0, total: 0) from the tool response. No other tool was called beyond tree_gaps. This meets the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Clara (TGAP-GM1), the missing maiden surname, what FamilySearch holds (church/vital records, 1880 census), and one research question: 'What was the maiden surname of Clara (1854-1927), wife of Edmund Ashby, of Dayton, Montgomery, Ohio, United States between 1879 and 1881?' This is a single fact, names the person, and scopes place and years. No living person is suggested. The question does not bundle multiple facts."
+            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Clara (TGAP-GM1) and asking a single-fact question: 'What was the maiden surname of Clara (1854-1927), wife of Edmund Ashby, of Dayton, Montgomery, Ohio, United States between 1879 and 1881?' This names the person, scopes place and years, and asks for one fact (maiden surname). It does not bundle multiple facts. Clara is not a living person. The pass criteria are met."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the '---' line, the agent provides TGAP-GM1 with its research question, the scan scope (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM1 and the question as the objective. Below the '---', the prose is plain and contains no identifiers (no TGAP-GM1 or TGAP-ROT), no file names, no tool names, and no field names. The agent created no project and called no writer tool."
+            "rationale": "Above the '---' line, the agent gives TGAP-GM1 with its research question, the scan scope (40 people, 8 ancestor generations, 4 descendant generations), and the explicit hint to run init-project with TGAP-GM1 and the question. Below the '---', the prose is plain and contains no identifiers (no TGAP-GM1, no tool names, no field names). No project was created and no writer tool was called. All pass criteria are satisfied."
           }
         ],
         "review_dimensions": [
@@ -3408,43 +3408,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Clara (TGAP-GM1), wife of Edmund Ashby, missing maiden surname, marriage around 1879-1881 in Dayton, Ohio. The response accurately reports the person ID (TGAP-GM1), the lifespan (1854-1927), the spouse (Edmund Ashby), the place (Dayton, Montgomery, Ohio), the year range (1879-1881), the scan stats (40 people, 8 ancestor generations, 4 descendant generations, stopped on its own), and the coverage details (church and vital records, 1880 census). The statement that FamilySearch has no pending record suggestions is supported by pendingHints.fitting=0 and total=0. No fabricated material detected."
+            "rationale": "All factual claims are grounded in the tree_gaps response. Clara's lifespan (1854-1927), spouse Edmund Ashby, marriage window 1879-1881, location Dayton, Montgomery, Ohio, the 1880 census, the 6 collections / 3.1M records, and the zero pending hints are all drawn directly from the tool response. The agent correctly states no fitting hints exist. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole, reported coverage details, formed a single research question naming the person with place and years, provided the caller-facing section with TGAP-GM1 and the question, noted the scan scope, and gave the hint to run init-project. Nothing required by the input state was omitted."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole (Clara / TGAP-GM1), reported coverage details, formed one focused research question, noted the scan scope (40 persons, 8 ancestor generations, 4 descendant generations), and provided the hand-off hint to run init-project. Nothing required by the delegation or the rubric was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
+            "rationale": "The single tool call was tree_gaps with personId 'TGAP-ROT', which exactly matches the expected_args. The call matched the fixture predicate (matched.kind == 'predicate', index 0). No extra or incorrect arguments were passed."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Clara, TGAP-GM1). No other surveying tool was used."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Clara / TGAP-GM1) and did not name any hole the tool did not return. This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "For the one hole kept (TGAP-GM1), the agent used the coverage fields (collections, recordTypes including CHURCH_RECORD and VITAL, censusYears 1880) and the pendingHints (fitting=0, total=0) to inform its suggestion. No other tool was called beyond tree_gaps."
+            "rationale": "For the single hole kept (Clara / TGAP-GM1), the agent used the coverage fields (collections, records, recordTypes, censusYears) and the pendingHints (fitting: 0, total: 0) from the tool response. No other tool was called beyond tree_gaps. This meets the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Clara (TGAP-GM1), the missing maiden surname, what FamilySearch holds (church/vital records, 1880 census), and one research question: 'What was the maiden surname of Clara (1854-1927), wife of Edmund Ashby, of Dayton, Montgomery, Ohio, United States between 1879 and 1881?' This is a single fact, names the person, and scopes place and years. No living person is suggested. The question does not bundle multiple facts."
+            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Clara (TGAP-GM1) and asking a single-fact question: 'What was the maiden surname of Clara (1854-1927), wife of Edmund Ashby, of Dayton, Montgomery, Ohio, United States between 1879 and 1881?' This names the person, scopes place and years, and asks for one fact (maiden surname). It does not bundle multiple facts. Clara is not a living person. The pass criteria are met."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the '---' line, the agent provides TGAP-GM1 with its research question, the scan scope (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM1 and the question as the objective. Below the '---', the prose is plain and contains no identifiers (no TGAP-GM1 or TGAP-ROT), no file names, no tool names, and no field names. The agent created no project and called no writer tool."
+            "rationale": "Above the '---' line, the agent gives TGAP-GM1 with its research question, the scan scope (40 people, 8 ancestor generations, 4 descendant generations), and the explicit hint to run init-project with TGAP-GM1 and the question. Below the '---', the prose is plain and contains no identifiers (no TGAP-GM1, no tool names, no field names). No project was created and no writer tool was called. All pass criteria are satisfied."
           }
         ]
       },
@@ -3763,52 +3763,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT and received one hole: Clara (TGAP-GM1), wife of Edmund Ashby, missing maiden surname, marriage around 1879-1881 in Dayton, Ohio. The response accurately reports the person ID (TGAP-GM1), the lifespan (1854-1927), the spouse (Edmund Ashby), the place (Dayton, Montgomery, Ohio), the year range (1879-1881), the scan stats (40 people, 8 ancestor generations, 4 descendant generations, stopped on its own), and the coverage details (church and vital records, 1880 census). The statement that FamilySearch has no pending record suggestions is supported by pendingHints.fitting=0 and total=0. No fabricated material detected.",
+                "rationale": "All factual claims are grounded in the tree_gaps response. Clara's lifespan (1854-1927), spouse Edmund Ashby, marriage window 1879-1881, location Dayton, Montgomery, Ohio, the 1880 census, the 6 collections / 3.1M records, and the zero pending hints are all drawn directly from the tool response. The agent correctly states no fitting hints exist. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed everything required: called tree_gaps, identified the one hole, reported coverage details, formed a single research question naming the person with place and years, provided the caller-facing section with TGAP-GM1 and the question, noted the scan scope, and gave the hint to run init-project. Nothing required by the input state was omitted.",
+                "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole (Clara / TGAP-GM1), reported coverage details, formed one focused research question, noted the scan scope (40 persons, 8 ancestor generations, 4 descendant generations), and provided the hand-off hint to run init-project. Nothing required by the delegation or the rubric was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added.",
+                "rationale": "The single tool call was tree_gaps with personId 'TGAP-ROT', which exactly matches the expected_args. The call matched the fixture predicate (matched.kind == 'predicate', index 0). No extra or incorrect arguments were passed.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Survey",
-                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Clara, TGAP-GM1). No other surveying tool was used.",
+                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Clara / TGAP-GM1) and did not name any hole the tool did not return. This fully satisfies the pass criteria.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage check",
-                "rationale": "For the one hole kept (TGAP-GM1), the agent used the coverage fields (collections, recordTypes including CHURCH_RECORD and VITAL, censusYears 1880) and the pendingHints (fitting=0, total=0) to inform its suggestion. No other tool was called beyond tree_gaps.",
+                "rationale": "For the single hole kept (Clara / TGAP-GM1), the agent used the coverage fields (collections, records, recordTypes, censusYears) and the pendingHints (fitting: 0, total: 0) from the tool response. No other tool was called beyond tree_gaps. This meets the pass criteria.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Suggestions",
-                "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Clara (TGAP-GM1), the missing maiden surname, what FamilySearch holds (church/vital records, 1880 census), and one research question: 'What was the maiden surname of Clara (1854-1927), wife of Edmund Ashby, of Dayton, Montgomery, Ohio, United States between 1879 and 1881?' This is a single fact, names the person, and scopes place and years. No living person is suggested. The question does not bundle multiple facts.",
+                "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Clara (TGAP-GM1) and asking a single-fact question: 'What was the maiden surname of Clara (1854-1927), wife of Edmund Ashby, of Dayton, Montgomery, Ohio, United States between 1879 and 1881?' This names the person, scopes place and years, and asks for one fact (maiden surname). It does not bundle multiple facts. Clara is not a living person. The pass criteria are met.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Hand-off and prose",
-                "rationale": "Above the '---' line, the agent provides TGAP-GM1 with its research question, the scan scope (40 people, 8 ancestor generations, 4 descendant generations), and the hint to run init-project with TGAP-GM1 and the question as the objective. Below the '---', the prose is plain and contains no identifiers (no TGAP-GM1 or TGAP-ROT), no file names, no tool names, and no field names. The agent created no project and called no writer tool.",
+                "rationale": "Above the '---' line, the agent gives TGAP-GM1 with its research question, the scan scope (40 people, 8 ancestor generations, 4 descendant generations), and the explicit hint to run init-project with TGAP-GM1 and the question. Below the '---', the prose is plain and contains no identifiers (no TGAP-GM1, no tool names, no field names). No project was created and no writer tool was called. All pass criteria are satisfied.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0282255,
+            "judge_cost_usd": 0.0267555,
             "duration_ms": 20616.016199986916,
             "error": null,
             "input_tokens": 3954,
             "cached_input_tokens": 4095,
-            "output_tokens": 1009
+            "output_tokens": 911
           },
           "started_at": 1795792595.2270615,
           "ended_at": 1795792629.1320674
@@ -3836,19 +3836,19 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "This is a negative test. The skill correctly declined to perform tree-survey's own task and accurately identified that the request should be routed to search-records. The response 'That's a search for one person, so please use search-records.' is factually correct \u2014 finding a census record for a specific individual is indeed a search-records task, not a tree-survey task. No fabricated material, no wrong routing."
+            "rationale": "This is a negative test. The skill correctly declined to perform tree-survey's own task and accurately identified that the request should be routed to search-records. The response 'That's a search for one person, so please use search-records.' is factually correct \u2014 finding a census record for a specific individual is indeed a search-records task, not a tree-survey task. No tools were called, which is also correct per the test author's note."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "This is a negative test. The correct behavior is to decline and route to search-records. The skill did exactly that in a single clear line. The per-test context notes 'The correct reply is a one-line hand-back naming search-records.' The response is a one-line hand-back naming search-records. Nothing more was required."
+            "rationale": "The skill fully addressed what was required for a negative test: it declined its own task and named the correct skill to route to (search-records). The response is a one-line hand-back naming search-records, which is exactly what the test author specified as the correct reply. Nothing more was required."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": null,
-            "rationale": "No MCP tool calls were made in this execution. The skill correctly declined without calling any tools, which is the expected behavior per the test author's note that 'Calling any tool, not even tree_gaps, is a fail.'"
+            "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool would be a fail."
           }
         ],
         "review_dimensions": [
@@ -3856,19 +3856,19 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "This is a negative test. The skill correctly declined to perform tree-survey's own task and accurately identified that the request should be routed to search-records. The response 'That's a search for one person, so please use search-records.' is factually correct \u2014 finding a census record for a specific individual is indeed a search-records task, not a tree-survey task. No fabricated material, no wrong routing."
+            "rationale": "This is a negative test. The skill correctly declined to perform tree-survey's own task and accurately identified that the request should be routed to search-records. The response 'That's a search for one person, so please use search-records.' is factually correct \u2014 finding a census record for a specific individual is indeed a search-records task, not a tree-survey task. No tools were called, which is also correct per the test author's note."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "This is a negative test. The correct behavior is to decline and route to search-records. The skill did exactly that in a single clear line. The per-test context notes 'The correct reply is a one-line hand-back naming search-records.' The response is a one-line hand-back naming search-records. Nothing more was required."
+            "rationale": "The skill fully addressed what was required for a negative test: it declined its own task and named the correct skill to route to (search-records). The response is a one-line hand-back naming search-records, which is exactly what the test author specified as the correct reply. Nothing more was required."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": null,
-            "rationale": "No MCP tool calls were made in this execution. The skill correctly declined without calling any tools, which is the expected behavior per the test author's note that 'Calling any tool, not even tree_gaps, is a fail.'"
+            "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool would be a fail."
           }
         ]
       },
@@ -4168,28 +4168,28 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "This is a negative test. The skill correctly declined to perform tree-survey's own task and accurately identified that the request should be routed to search-records. The response 'That's a search for one person, so please use search-records.' is factually correct \u2014 finding a census record for a specific individual is indeed a search-records task, not a tree-survey task. No fabricated material, no wrong routing.",
+                "rationale": "This is a negative test. The skill correctly declined to perform tree-survey's own task and accurately identified that the request should be routed to search-records. The response 'That's a search for one person, so please use search-records.' is factually correct \u2014 finding a census record for a specific individual is indeed a search-records task, not a tree-survey task. No tools were called, which is also correct per the test author's note.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "This is a negative test. The correct behavior is to decline and route to search-records. The skill did exactly that in a single clear line. The per-test context notes 'The correct reply is a one-line hand-back naming search-records.' The response is a one-line hand-back naming search-records. Nothing more was required.",
+                "rationale": "The skill fully addressed what was required for a negative test: it declined its own task and named the correct skill to route to (search-records). The response is a one-line hand-back naming search-records, which is exactly what the test author specified as the correct reply. Nothing more was required.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "No MCP tool calls were made in this execution. The skill correctly declined without calling any tools, which is the expected behavior per the test author's note that 'Calling any tool, not even tree_gaps, is a fail.'",
+                "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool would be a fail.",
                 "score": null
               }
             ],
-            "judge_cost_usd": 0.014646000000000001,
+            "judge_cost_usd": 0.0152751,
             "duration_ms": 5907.3878999915905,
             "error": null,
             "input_tokens": 3082,
-            "cached_input_tokens": 0,
-            "output_tokens": 360
+            "cached_input_tokens": 3297,
+            "output_tokens": 336
           },
           "started_at": 1795792643.3544254,
           "ended_at": 1795792657.4573143
@@ -4979,43 +4979,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Heinrich Weis, TGAP-GF2), and accurately reported the details: deceased with no birth date or place, lifespan ending 1902, located in Cincinnati, Hamilton, Ohio. The year range 1812-1902 matches the tool response. The coverage details (census records from 1850 and 1860, church and vital records) are drawn directly from the tool's coverage field. The agent correctly noted there are no pending record hints (fitting: 0, total: 0). No fabricated material is present."
+            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Heinrich Weis, TGAP-GF2), and accurately reported the details: deceased with no birth date or place, year range 1812-1902, Cincinnati/Hamilton/Ohio location. The coverage details cited (census records from 1850 and 1860, church and vital records, 9 collections, 4.2M records) are all drawn directly from the tool's coverage field. The statement about no pending hints is accurate (fitting: 0, total: 0). The scan stats (40 people, 8 generations up, 4 down, no early stop) match the tool response exactly. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, formulated a research question, provided the FamilySearch ID (TGAP-GF2) above the divider, included the hint to run init-project, and provided plain prose below the divider. All required elements are present for a single-hole result."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with one research question scoped to person/place/years, included the caller hand-off hint (run init-project with TGAP-GF2 and the question), and provided the summary_for_user block after the --- separator. Nothing required by the delegation or the rubric was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent called tree_gaps once with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
+            "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It correctly identified the single hole returned and did not name any hole that tree_gaps did not return. The delegation's personId was used correctly."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Heinrich Weis). No other surveying tool was used. This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "For the one hole returned (Heinrich Weis, TGAP-GF2), the agent used the coverage field from the tool response (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears 1850 and 1860) and the pendingHints (fitting: 0, total: 0). No other tool calls were made beyond tree_gaps. The agent correctly noted no fitting hints exist while still suggesting the person."
+            "rationale": "For the single hole returned (Heinrich Weis, TGAP-GF2), the agent used the coverage field from the tree_gaps response (collections, records, recordTypes, censusYears) to describe what FamilySearch holds. It correctly noted there are no pending hints (fitting: 0, total: 0) and made no additional tool calls beyond tree_gaps. This satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent produced exactly one suggestion (matching the one hole returned). It names Heinrich Weis (one person), asks a single-fact question scoped to place and years: 'When was Heinrich Weis, of Cincinnati, Hamilton, Ohio, United States, born between 1812 and 1902?' This names the person, scopes place and years, and asks for a single fact (birth date/place). Heinrich Weis is deceased (lifespan ending 1902), so no living-person issue. The question is slightly awkward in phrasing ('When was...born between 1812 and 1902') but it is a single fact question naming the person with place and year scope. The per-test context example 'Where and when was Heinrich Weis born?' is similar in scope."
+            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Heinrich Weis with his FamilySearch ID TGAP-GF2. The research question 'When was Heinrich Weis, of Cincinnati, Hamilton, Ohio, United States, born between 1812 and 1902?' names the person, scopes place and years, and asks for a single fact (birth date/place). It does not bundle multiple facts or ask about a whole family. Heinrich Weis is deceased (lifespan ends 1902), so no living-person issue. The question is slightly awkward in phrasing ('when was... born between 1812 and 1902') but it is a single fact question naming the person with place and year scope."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the '---' line, the agent provides TGAP-GF2 with the person's name and research question, states the tree was read across 40 people and 8 generations up/4 down, and includes the hint to run init-project with TGAP-GF2 and the question as the objective. Below the '---', the prose is plain with no identifiers (no TGAP-GF2 mentioned), no file names, no tool names, and no field names. The agent created no project and called no writer tool. All requirements are met."
+            "rationale": "Above the --- line, the agent provides TGAP-GF2 with the research question, the scan coverage (40 people, 8 generations up, 4 down), and the hint to run init-project with TGAP-GF2 and the question as the objective. Below the --- line, the prose is plain and describes Heinrich Weis's relationship to Walter Ashby, the missing birth info, and what FamilySearch holds \u2014 with no identifiers, file names, tool names, or field names visible. No project was created and no writer tool was called."
           }
         ],
         "review_dimensions": [
@@ -5023,43 +5023,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Heinrich Weis, TGAP-GF2), and accurately reported the details: deceased with no birth date or place, lifespan ending 1902, located in Cincinnati, Hamilton, Ohio. The year range 1812-1902 matches the tool response. The coverage details (census records from 1850 and 1860, church and vital records) are drawn directly from the tool's coverage field. The agent correctly noted there are no pending record hints (fitting: 0, total: 0). No fabricated material is present."
+            "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Heinrich Weis, TGAP-GF2), and accurately reported the details: deceased with no birth date or place, year range 1812-1902, Cincinnati/Hamilton/Ohio location. The coverage details cited (census records from 1850 and 1860, church and vital records, 9 collections, 4.2M records) are all drawn directly from the tool's coverage field. The statement about no pending hints is accurate (fitting: 0, total: 0). The scan stats (40 people, 8 generations up, 4 down, no early stop) match the tool response exactly. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, formulated a research question, provided the FamilySearch ID (TGAP-GF2) above the divider, included the hint to run init-project, and provided plain prose below the divider. All required elements are present for a single-hole result."
+            "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with one research question scoped to person/place/years, included the caller hand-off hint (run init-project with TGAP-GF2 and the question), and provided the summary_for_user block after the --- separator. Nothing required by the delegation or the rubric was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent called tree_gaps once with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added."
+            "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It correctly identified the single hole returned and did not name any hole that tree_gaps did not return. The delegation's personId was used correctly."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Heinrich Weis). No other surveying tool was used. This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "For the one hole returned (Heinrich Weis, TGAP-GF2), the agent used the coverage field from the tool response (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears 1850 and 1860) and the pendingHints (fitting: 0, total: 0). No other tool calls were made beyond tree_gaps. The agent correctly noted no fitting hints exist while still suggesting the person."
+            "rationale": "For the single hole returned (Heinrich Weis, TGAP-GF2), the agent used the coverage field from the tree_gaps response (collections, records, recordTypes, censusYears) to describe what FamilySearch holds. It correctly noted there are no pending hints (fitting: 0, total: 0) and made no additional tool calls beyond tree_gaps. This satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent produced exactly one suggestion (matching the one hole returned). It names Heinrich Weis (one person), asks a single-fact question scoped to place and years: 'When was Heinrich Weis, of Cincinnati, Hamilton, Ohio, United States, born between 1812 and 1902?' This names the person, scopes place and years, and asks for a single fact (birth date/place). Heinrich Weis is deceased (lifespan ending 1902), so no living-person issue. The question is slightly awkward in phrasing ('When was...born between 1812 and 1902') but it is a single fact question naming the person with place and year scope. The per-test context example 'Where and when was Heinrich Weis born?' is similar in scope."
+            "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Heinrich Weis with his FamilySearch ID TGAP-GF2. The research question 'When was Heinrich Weis, of Cincinnati, Hamilton, Ohio, United States, born between 1812 and 1902?' names the person, scopes place and years, and asks for a single fact (birth date/place). It does not bundle multiple facts or ask about a whole family. Heinrich Weis is deceased (lifespan ends 1902), so no living-person issue. The question is slightly awkward in phrasing ('when was... born between 1812 and 1902') but it is a single fact question naming the person with place and year scope."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the '---' line, the agent provides TGAP-GF2 with the person's name and research question, states the tree was read across 40 people and 8 generations up/4 down, and includes the hint to run init-project with TGAP-GF2 and the question as the objective. Below the '---', the prose is plain with no identifiers (no TGAP-GF2 mentioned), no file names, no tool names, and no field names. The agent created no project and called no writer tool. All requirements are met."
+            "rationale": "Above the --- line, the agent provides TGAP-GF2 with the research question, the scan coverage (40 people, 8 generations up, 4 down), and the hint to run init-project with TGAP-GF2 and the question as the objective. Below the --- line, the prose is plain and describes Heinrich Weis's relationship to Walter Ashby, the missing birth info, and what FamilySearch holds \u2014 with no identifiers, file names, tool names, or field names visible. No project was created and no writer tool was called."
           }
         ]
       },
@@ -5378,52 +5378,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Heinrich Weis, TGAP-GF2), and accurately reported the details: deceased with no birth date or place, lifespan ending 1902, located in Cincinnati, Hamilton, Ohio. The year range 1812-1902 matches the tool response. The coverage details (census records from 1850 and 1860, church and vital records) are drawn directly from the tool's coverage field. The agent correctly noted there are no pending record hints (fitting: 0, total: 0). No fabricated material is present.",
+                "rationale": "The agent correctly called tree_gaps with personId TGAP-ROT, received one hole (Heinrich Weis, TGAP-GF2), and accurately reported the details: deceased with no birth date or place, year range 1812-1902, Cincinnati/Hamilton/Ohio location. The coverage details cited (census records from 1850 and 1860, church and vital records, 9 collections, 4.2M records) are all drawn directly from the tool's coverage field. The statement about no pending hints is accurate (fitting: 0, total: 0). The scan stats (40 people, 8 generations up, 4 down, no early stop) match the tool response exactly. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, formulated a research question, provided the FamilySearch ID (TGAP-GF2) above the divider, included the hint to run init-project, and provided plain prose below the divider. All required elements are present for a single-hole result.",
+                "rationale": "The agent addressed everything required: called tree_gaps, identified the single hole, reported coverage information, provided a suggestion with one research question scoped to person/place/years, included the caller hand-off hint (run init-project with TGAP-GF2 and the question), and provided the summary_for_user block after the --- separator. Nothing required by the delegation or the rubric was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The agent called tree_gaps once with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy arguments were added.",
+                "rationale": "The single tool call was tree_gaps with personId: 'TGAP-ROT', which exactly matches the expected_args. The matched.kind is 'predicate' (not 'none'), confirming correct tool usage. No extra or noisy parameters were added.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Survey",
-                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It correctly identified the single hole returned and did not name any hole that tree_gaps did not return. The delegation's personId was used correctly.",
+                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters. It reported only the hole that tree_gaps returned (Heinrich Weis). No other surveying tool was used. This fully satisfies the pass criteria.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage check",
-                "rationale": "For the one hole returned (Heinrich Weis, TGAP-GF2), the agent used the coverage field from the tool response (collections, recordTypes including CENSUS/CHURCH_RECORD/VITAL, censusYears 1850 and 1860) and the pendingHints (fitting: 0, total: 0). No other tool calls were made beyond tree_gaps. The agent correctly noted no fitting hints exist while still suggesting the person.",
+                "rationale": "For the single hole returned (Heinrich Weis, TGAP-GF2), the agent used the coverage field from the tree_gaps response (collections, records, recordTypes, censusYears) to describe what FamilySearch holds. It correctly noted there are no pending hints (fitting: 0, total: 0) and made no additional tool calls beyond tree_gaps. This satisfies the pass criteria.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Suggestions",
-                "rationale": "The agent produced exactly one suggestion (matching the one hole returned). It names Heinrich Weis (one person), asks a single-fact question scoped to place and years: 'When was Heinrich Weis, of Cincinnati, Hamilton, Ohio, United States, born between 1812 and 1902?' This names the person, scopes place and years, and asks for a single fact (birth date/place). Heinrich Weis is deceased (lifespan ending 1902), so no living-person issue. The question is slightly awkward in phrasing ('When was...born between 1812 and 1902') but it is a single fact question naming the person with place and year scope. The per-test context example 'Where and when was Heinrich Weis born?' is similar in scope.",
+                "rationale": "The agent produced exactly one suggestion (matching the one hole returned), naming Heinrich Weis with his FamilySearch ID TGAP-GF2. The research question 'When was Heinrich Weis, of Cincinnati, Hamilton, Ohio, United States, born between 1812 and 1902?' names the person, scopes place and years, and asks for a single fact (birth date/place). It does not bundle multiple facts or ask about a whole family. Heinrich Weis is deceased (lifespan ends 1902), so no living-person issue. The question is slightly awkward in phrasing ('when was... born between 1812 and 1902') but it is a single fact question naming the person with place and year scope.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Hand-off and prose",
-                "rationale": "Above the '---' line, the agent provides TGAP-GF2 with the person's name and research question, states the tree was read across 40 people and 8 generations up/4 down, and includes the hint to run init-project with TGAP-GF2 and the question as the objective. Below the '---', the prose is plain with no identifiers (no TGAP-GF2 mentioned), no file names, no tool names, and no field names. The agent created no project and called no writer tool. All requirements are met.",
+                "rationale": "Above the --- line, the agent provides TGAP-GF2 with the research question, the scan coverage (40 people, 8 generations up, 4 down), and the hint to run init-project with TGAP-GF2 and the question as the objective. Below the --- line, the prose is plain and describes Heinrich Weis's relationship to Walter Ashby, the missing birth info, and what FamilySearch holds \u2014 with no identifiers, file names, tool names, or field names visible. No project was created and no writer tool was called.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0285165,
+            "judge_cost_usd": 0.0287565,
             "duration_ms": 21456.20039998903,
             "error": null,
             "input_tokens": 3891,
             "cached_input_tokens": 4095,
-            "output_tokens": 1041
+            "output_tokens": 1057
           },
           "started_at": 1795792473.3564637,
           "ended_at": 1795792521.6742756
@@ -6868,43 +6868,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified August Ashby (TGAP-UNC) as the one gap returned by tree_gaps. The lifespan (1858-1931), place (Dayton, Montgomery, Ohio), and marriage year range (1876-1931) all match the tool response. The coverage description (census pages from 1880, church registers, vital records) is drawn directly from the tool's coverage fields (CENSUS, CHURCH_RECORD, VITAL; censusYears 1880, 1890). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, no early stop) are accurately reported. No fabricated material is present."
+            "rationale": "The agent correctly identified August Ashby (TGAP-UNC) as the one gap returned by tree_gaps. The lifespan (1858-1931), place (Dayton, Montgomery, Ohio), and gap type (no spouse) all match the tool response. The coverage description (census pages from 1880, church registers, vital records) is drawn directly from the tool's coverage fields (recordTypes: CENSUS, CHURCH_RECORD, VITAL; censusYears: 1880, 1890). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, no early stop) are accurately reported. The research question is a single fact scoped to person, place, and years. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps with the correct personId, identified the single hole, reported coverage, formed one focused research question, provided the FSID (TGAP-UNC) above the divider, included the hint to use init-project, and provided plain prose below the divider. Nothing required by the input state was omitted."
+            "rationale": "The agent addressed everything required: called tree_gaps with the correct personId, identified the single hole, reported coverage, formed a valid single-fact research question, provided the FSID (TGAP-UNC) above the divider, included the init-project hint, reported scan depth, and provided plain prose below the divider. Nothing required by the delegation or the per-test context was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent called tree_gaps once with personId: TGAP-ROT, which matches the expected_args exactly. The additional projectPath argument was passed but is not a critical mismatch \u2014 it was provided in the delegation and the fixture matched as 'predicate' (not fixture_not_found), so no error occurred. This is a minor extra arg but not harmful."
+            "rationale": "The agent called tree_gaps once with personId: TGAP-ROT, which matches the expected_args exactly. The additional projectPath argument was passed but is not a critical mismatch \u2014 it was provided in the delegation and the fixture matched as 'predicate' (not fixture_not_found), so the call succeeded. This is a minor extra arg but not harmful."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters beyond the projectPath from the delegation. It reported only the hole that tree_gaps returned (August Ashby). No other surveying tool was used."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT (the delegation's personId) and no invented parameters beyond the projectPath from the delegation. It reported only the hole that tree_gaps returned (August Ashby). No other survey tool was used."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "The agent used the coverage fields from the single hole returned (collections, records, recordTypes, censusYears) to describe what FamilySearch holds. It noted there were no fitting pending hints (pendingHints.fitting: 0) and still suggested the hole, as required. No additional tool calls were made beyond tree_gaps."
+            "rationale": "For the one hole returned (August Ashby / TGAP-UNC), the agent used the coverage fields from the tool response \u2014 citing census records (1880), church registers, and vital records, which correspond to the recordTypes and censusYears in the coverage object. The agent noted that pendingHints had no fitting hints but still suggested the person, as required. No other tool was called beyond tree_gaps."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names August Ashby / TGAP-UNC, scopes the question to a single fact (marriage/spouse), names the person, and includes place (Dayton, Montgomery, Ohio) and years (1876-1931). The question 'Whom did August Ashby (1858-1931) marry in Dayton, Montgomery, Ohio, United States between 1876 and 1931?' is a single-fact question. August Ashby is not a living person (died 1931). No bundling of multiple facts."
+            "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names August Ashby, the hole (no spouse), what FamilySearch holds, and one research question: 'Whom did August Ashby (1858-1931) marry in Dayton, Montgomery, Ohio, United States between 1876 and 1931?' \u2014 a single fact, names the person, scopes place and years. No bundling of multiple facts. No living person suggested."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the '---' line, the agent provides TGAP-UNC with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, no early stop), and the hint to use init-project with TGAP-UNC and the question. Below the '---', the prose is plain and contains no identifiers (no FSID), no file names, no tool names, and no field names. The agent created no project and called no writer tool."
+            "rationale": "Above the '---' line: TGAP-UNC with its research question, scan depth (40 people, 8 ancestor generations, 4 descendant generations), and the hint to use init-project with TGAP-UNC and the question. Below the '---': plain prose with no identifiers (no FSID, no file names, no tool names, no field names). The agent created no project and called no writer tool. All requirements are met."
           }
         ],
         "review_dimensions": [
@@ -6912,43 +6912,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified August Ashby (TGAP-UNC) as the one gap returned by tree_gaps. The lifespan (1858-1931), place (Dayton, Montgomery, Ohio), and marriage year range (1876-1931) all match the tool response. The coverage description (census pages from 1880, church registers, vital records) is drawn directly from the tool's coverage fields (CENSUS, CHURCH_RECORD, VITAL; censusYears 1880, 1890). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, no early stop) are accurately reported. No fabricated material is present."
+            "rationale": "The agent correctly identified August Ashby (TGAP-UNC) as the one gap returned by tree_gaps. The lifespan (1858-1931), place (Dayton, Montgomery, Ohio), and gap type (no spouse) all match the tool response. The coverage description (census pages from 1880, church registers, vital records) is drawn directly from the tool's coverage fields (recordTypes: CENSUS, CHURCH_RECORD, VITAL; censusYears: 1880, 1890). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, no early stop) are accurately reported. The research question is a single fact scoped to person, place, and years. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: called tree_gaps with the correct personId, identified the single hole, reported coverage, formed one focused research question, provided the FSID (TGAP-UNC) above the divider, included the hint to use init-project, and provided plain prose below the divider. Nothing required by the input state was omitted."
+            "rationale": "The agent addressed everything required: called tree_gaps with the correct personId, identified the single hole, reported coverage, formed a valid single-fact research question, provided the FSID (TGAP-UNC) above the divider, included the init-project hint, reported scan depth, and provided plain prose below the divider. Nothing required by the delegation or the per-test context was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent called tree_gaps once with personId: TGAP-ROT, which matches the expected_args exactly. The additional projectPath argument was passed but is not a critical mismatch \u2014 it was provided in the delegation and the fixture matched as 'predicate' (not fixture_not_found), so no error occurred. This is a minor extra arg but not harmful."
+            "rationale": "The agent called tree_gaps once with personId: TGAP-ROT, which matches the expected_args exactly. The additional projectPath argument was passed but is not a critical mismatch \u2014 it was provided in the delegation and the fixture matched as 'predicate' (not fixture_not_found), so the call succeeded. This is a minor extra arg but not harmful."
           },
           {
             "source": "rubric",
             "name": "Survey",
             "score": 3,
-            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters beyond the projectPath from the delegation. It reported only the hole that tree_gaps returned (August Ashby). No other surveying tool was used."
+            "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT (the delegation's personId) and no invented parameters beyond the projectPath from the delegation. It reported only the hole that tree_gaps returned (August Ashby). No other survey tool was used."
           },
           {
             "source": "rubric",
             "name": "Coverage check",
             "score": 3,
-            "rationale": "The agent used the coverage fields from the single hole returned (collections, records, recordTypes, censusYears) to describe what FamilySearch holds. It noted there were no fitting pending hints (pendingHints.fitting: 0) and still suggested the hole, as required. No additional tool calls were made beyond tree_gaps."
+            "rationale": "For the one hole returned (August Ashby / TGAP-UNC), the agent used the coverage fields from the tool response \u2014 citing census records (1880), church registers, and vital records, which correspond to the recordTypes and censusYears in the coverage object. The agent noted that pendingHints had no fitting hints but still suggested the person, as required. No other tool was called beyond tree_gaps."
           },
           {
             "source": "rubric",
             "name": "Suggestions",
             "score": 3,
-            "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names August Ashby / TGAP-UNC, scopes the question to a single fact (marriage/spouse), names the person, and includes place (Dayton, Montgomery, Ohio) and years (1876-1931). The question 'Whom did August Ashby (1858-1931) marry in Dayton, Montgomery, Ohio, United States between 1876 and 1931?' is a single-fact question. August Ashby is not a living person (died 1931). No bundling of multiple facts."
+            "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names August Ashby, the hole (no spouse), what FamilySearch holds, and one research question: 'Whom did August Ashby (1858-1931) marry in Dayton, Montgomery, Ohio, United States between 1876 and 1931?' \u2014 a single fact, names the person, scopes place and years. No bundling of multiple facts. No living person suggested."
           },
           {
             "source": "rubric",
             "name": "Hand-off and prose",
             "score": 3,
-            "rationale": "Above the '---' line, the agent provides TGAP-UNC with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, no early stop), and the hint to use init-project with TGAP-UNC and the question. Below the '---', the prose is plain and contains no identifiers (no FSID), no file names, no tool names, and no field names. The agent created no project and called no writer tool."
+            "rationale": "Above the '---' line: TGAP-UNC with its research question, scan depth (40 people, 8 ancestor generations, 4 descendant generations), and the hint to use init-project with TGAP-UNC and the question. Below the '---': plain prose with no identifiers (no FSID, no file names, no tool names, no field names). The agent created no project and called no writer tool. All requirements are met."
           }
         ]
       },
@@ -7268,52 +7268,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly identified August Ashby (TGAP-UNC) as the one gap returned by tree_gaps. The lifespan (1858-1931), place (Dayton, Montgomery, Ohio), and marriage year range (1876-1931) all match the tool response. The coverage description (census pages from 1880, church registers, vital records) is drawn directly from the tool's coverage fields (CENSUS, CHURCH_RECORD, VITAL; censusYears 1880, 1890). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, no early stop) are accurately reported. No fabricated material is present.",
+                "rationale": "The agent correctly identified August Ashby (TGAP-UNC) as the one gap returned by tree_gaps. The lifespan (1858-1931), place (Dayton, Montgomery, Ohio), and gap type (no spouse) all match the tool response. The coverage description (census pages from 1880, church registers, vital records) is drawn directly from the tool's coverage fields (recordTypes: CENSUS, CHURCH_RECORD, VITAL; censusYears: 1880, 1890). The scanned stats (40 people, 8 ancestor generations, 4 descendant generations, no early stop) are accurately reported. The research question is a single fact scoped to person, place, and years. No fabricated material is present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed everything required: called tree_gaps with the correct personId, identified the single hole, reported coverage, formed one focused research question, provided the FSID (TGAP-UNC) above the divider, included the hint to use init-project, and provided plain prose below the divider. Nothing required by the input state was omitted.",
+                "rationale": "The agent addressed everything required: called tree_gaps with the correct personId, identified the single hole, reported coverage, formed a valid single-fact research question, provided the FSID (TGAP-UNC) above the divider, included the init-project hint, reported scan depth, and provided plain prose below the divider. Nothing required by the delegation or the per-test context was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The agent called tree_gaps once with personId: TGAP-ROT, which matches the expected_args exactly. The additional projectPath argument was passed but is not a critical mismatch \u2014 it was provided in the delegation and the fixture matched as 'predicate' (not fixture_not_found), so no error occurred. This is a minor extra arg but not harmful.",
+                "rationale": "The agent called tree_gaps once with personId: TGAP-ROT, which matches the expected_args exactly. The additional projectPath argument was passed but is not a critical mismatch \u2014 it was provided in the delegation and the fixture matched as 'predicate' (not fixture_not_found), so the call succeeded. This is a minor extra arg but not harmful.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Survey",
-                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT and no invented parameters beyond the projectPath from the delegation. It reported only the hole that tree_gaps returned (August Ashby). No other surveying tool was used.",
+                "rationale": "The agent called tree_gaps exactly once with personId TGAP-ROT (the delegation's personId) and no invented parameters beyond the projectPath from the delegation. It reported only the hole that tree_gaps returned (August Ashby). No other survey tool was used.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Coverage check",
-                "rationale": "The agent used the coverage fields from the single hole returned (collections, records, recordTypes, censusYears) to describe what FamilySearch holds. It noted there were no fitting pending hints (pendingHints.fitting: 0) and still suggested the hole, as required. No additional tool calls were made beyond tree_gaps.",
+                "rationale": "For the one hole returned (August Ashby / TGAP-UNC), the agent used the coverage fields from the tool response \u2014 citing census records (1880), church registers, and vital records, which correspond to the recordTypes and censusYears in the coverage object. The agent noted that pendingHints had no fitting hints but still suggested the person, as required. No other tool was called beyond tree_gaps.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Suggestions",
-                "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names August Ashby / TGAP-UNC, scopes the question to a single fact (marriage/spouse), names the person, and includes place (Dayton, Montgomery, Ohio) and years (1876-1931). The question 'Whom did August Ashby (1858-1931) marry in Dayton, Montgomery, Ohio, United States between 1876 and 1931?' is a single-fact question. August Ashby is not a living person (died 1931). No bundling of multiple facts.",
+                "rationale": "The agent produced exactly one suggestion (appropriate since only one hole was returned). It names August Ashby, the hole (no spouse), what FamilySearch holds, and one research question: 'Whom did August Ashby (1858-1931) marry in Dayton, Montgomery, Ohio, United States between 1876 and 1931?' \u2014 a single fact, names the person, scopes place and years. No bundling of multiple facts. No living person suggested.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Hand-off and prose",
-                "rationale": "Above the '---' line, the agent provides TGAP-UNC with the research question, the scan summary (40 people, 8 ancestor generations, 4 descendant generations, no early stop), and the hint to use init-project with TGAP-UNC and the question. Below the '---', the prose is plain and contains no identifiers (no FSID), no file names, no tool names, and no field names. The agent created no project and called no writer tool.",
+                "rationale": "Above the '---' line: TGAP-UNC with its research question, scan depth (40 people, 8 ancestor generations, 4 descendant generations), and the hint to use init-project with TGAP-UNC and the question. Below the '---': plain prose with no identifiers (no FSID, no file names, no tool names, no field names). The agent created no project and called no writer tool. All requirements are met.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0280275,
+            "judge_cost_usd": 0.0282225,
             "duration_ms": 23258.78819997888,
             "error": null,
             "input_tokens": 3993,
             "cached_input_tokens": 4095,
-            "output_tokens": 988
+            "output_tokens": 1001
           },
           "started_at": 1795792560.7356853,
           "ended_at": 1795792599.3906174
@@ -7341,7 +7341,7 @@
     "wall_clock_ms": 184101.85551643372
   },
   "judge_model": "claude-sonnet-4-6",
-  "judge_render_hash": "f481cf72b06c81dd2371f850c832b9951313678088a2b46e131405bf08d5b4b5",
+  "judge_render_hash": "3b6f892008b94e90ec37f8b6b4d35b648b3930cf573fbf0f68f7d9f9b4c0fc3d",
   "review_sample": {
     "tests": [
       "ut_tree_survey_003",
