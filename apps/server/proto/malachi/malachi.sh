@@ -871,7 +871,7 @@ cmd_watch() {
   alerted=$(state_get alerted no)
   unsent=$(state_get unsent no)
   pending=$(state_get pending no)
-  if false && [ "$pending" = yes ] && [ "$fails" -ge 2 ] && [ "$alerted" != yes ]; then
+  if [ "$pending" = yes ] && [ "$fails" -ge 2 ] && [ "$alerted" != yes ]; then
     failing_alert "$(alert_body "The last check was stopped before it finished, after $((fails - 1)) failing before it.")"
   fi
   fails=$((fails + 1))
@@ -892,7 +892,7 @@ cmd_watch() {
     printf 'malachi: watch: passing\n'
     return 0
   fi
-  if [ "$fails" -ge 1 ] && [ "$alerted" != yes ]; then
+  if [ "$fails" -ge 2 ] && [ "$alerted" != yes ]; then
     local lines
     lines=$(printf '%s\n' "$out" | grep -E '^  FAIL |^malachi:' | head -n 40 || true)
     [ "$status" != 124 ] || lines="The check did not finish within $WATCH_CHECK_SECONDS seconds.
