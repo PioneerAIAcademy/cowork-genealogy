@@ -46,7 +46,7 @@ project_context({ projectPath: string, include?: ("persons" | "sources" | "statu
 `include` is an optional closed list naming the larger lists to return; an
 unknown value is refused with `{ ok: false, errors, buildId }`, the errors
 reading `include must be an array of: persons, sources, status, historicalContext.`
-`"persons"` and `"sources"` are returned whether or not they are passed (§3, "A
+`"persons"` defaults to the subjects and their one-hop family (`include: ["persons"]` for every person); `"sources"` is returned only when passed (§3, "A
 projection, not a query language"); `"status"` (§2.9) and `"historicalContext"`
 (§2.2.3) are returned only when named.
 
@@ -115,7 +115,7 @@ is a key this rule can drop:
       prompt: string,
     },
   }],
-  persons?: [{
+  persons?: [{                           // default: the subjects + their one-hop family; every person under include: ["persons"]
     id: string,                          // I id (or FS id)
     name?: string,                       // preferred names entry, "Given Surname";
                                          //   the surname alone when
@@ -128,12 +128,11 @@ is a key this rule can drop:
     diedByYear?: number,                 // year certainly dead by, from dated Death/Burial facts
     unsupportedGivenName?: { given: string, searchAs: string }, // a given name no linked record gives
   }],
-  sources?: [{
+  personsOmitted?: number,               // persons left out of the default projection; absent when none were
+  sources?: [{                           // only under include: ["sources"]
     id: string,                          // src_*
     repository?: string,
-    gedcomxSourceDescriptionId?: string,
     recordIds?: string[],                // distinct record_id values across its assertions
-    assertionCount: number,              // assertions with source_id = this id
   }],
   localities?: [{                        // place/locale projection for research-plan
     id: string,                          // loc_*
@@ -257,11 +256,20 @@ Projection rules:
   from four letters up, or two from seven ("Christian" for Kristian); or when the
   bundled given-name table puts them in one family ("Jno", "Polly", "Bill"). The
   nickname table is not used, since it relates Anthony and Anton: "Ann", "Anton",
-  "Antone" and "Antoine" do not carry "Anthony". A machine reading of a page (an
-  assertion with `disputes_assertion_id` not logged as `user_provided`) counts as
-  linked evidence but never carries the name; a researcher's own reading does.
-  Measured 2026-11-20 over the 252 committed e2e end states: 18 people flagged in
-  15 runs, against 80 in 64 under a first-word exact match.
+  "Antone" and "Antoine" do not carry "Anthony". Before comparing, one use of each
+  of the preferred name's surname words is dropped from each linked value: "Evans" is
+  Evan Evans's surname, not a reading of Evan, and "Robert Williams" does not carry
+  William Williams. A surname word the given name shares is kept, so "Thomas" still
+  carries Thomas Thomas, and another of the person's names lends no surname. A machine reading of a page (`isMachinePageReading`: a page
+  reading as `image_transcribe-tool-spec.md` "Index readings" defines it, one that
+  disputes the index or adds a fact the index lacks, not logged as `user_provided`)
+  counts as linked evidence but never carries the name; a researcher's own reading
+  does. So a grandparent the index left out and one OCR pass added is flagged until
+  another record gives the name. Measured 2026-12-02 over the 256 committed e2e end
+  states: 22 people flagged in 16 runs (18 in 15 before the added-fact and surname
+  rules: the four new ones are the grandparents one page reading added in
+  cruz-corona-ancestry run-2026-10-13_02-39-07), against 80 in 64 under a
+  first-word exact match.
   A person with no linked name assertion is not judged, so a tree read from
   FamilySearch before any evidence is linked carries none. `searchAs` is the
   given name's first letter and `*`: one handwritten name read several ways agrees
@@ -270,10 +278,10 @@ Projection rules:
   Tyler, born 1853 in Virginia, gives 7,326 matches under `A*` and 63,855 with no
   given name). It exists so the router keeps a reading in doubt out of a search
   brief's `names` and searches the given name as that wildcard.
-- **`sources`** — every `research.sources[]` entry, in array order.
+- **`sources`** — only under `include: ["sources"]`; every `research.sources[]` entry, in array order.
   `recordIds` are the distinct `record_id` values (verbatim, first-seen
   order) across `research.assertions[]` entries whose `source_id` is this
-  source's id; `assertionCount` counts those assertions.
+  source's id. The default answer keeps the source count in `sectionCounts.sources`.
 - **`localities`** — every `research.localities[]` entry, renamed to camelCase. `guide_markdown`
   and `pages_read` are left out; `research_query` serves the whole entry. A collection count
   that is not an integer is left out. A collection carries `availability: "browse-only"` when
@@ -669,7 +677,7 @@ within two runs.
 When a row's `nextStep` starts `search-records`, `search-hints` or
 `search-external-sites`, the row carries `searches`: one entry per open item of
 the question's active plan, lowest `sequence` first, at most four
-(`src/utils/search-delegations.ts`). Each names the agent and the prompt the
+(`src/utils/search-delegations.ts`), and `planLog` (§2.2.2). Each names the agent and the prompt the
 router sends it unchanged:
 
 ```
@@ -715,6 +723,25 @@ Why a tool writes it: on Haiku 5.5 low the router wrote the delegation as prose,
 dropped the subject block or sent one spawn for two items in four research
 tests. Every field is in the project documents (ADR-0011's first question).
 
+### 2.2.2 `planLog` — what the plan has already searched
+
+Beside `searches`, the row carries `planLog`: every research-log entry whose
+`plan_item_id` is an item of the question's active plan, completed items
+included, in log order, the newest twelve kept
+(`planLog` in `src/utils/search-delegations.ts`). Each is
+`{logId, planItemId, outcome, searched, notes}`: `searched` is the query's
+`givenName` and `surname` when it had them, and a note over 400 characters is
+cut with an ellipsis. Entries on a superseded plan, with no plan item, or with
+no id are left out.
+
+Why a tool supplies it: research/SKILL.md had the router read the log with
+`research_query` before routing, both to report what was already searched and
+to find a note that infers a kinship no record states. On Haiku 5.5 low the
+router skipped that read in most runs, then said it could not tell whether a
+census already logged three times had been searched (ut_research_fl1), or
+routed past an unregistered brother premise (ut_research_fbp). The log is in
+the project documents, so the answer carries it.
+
 The top-level `subject` is the same block for `subject_person_ids[0]`, parents
 included, for a brief the router writes itself (a bounded record ask has no
 plan item); the router leaves `parents` out on a parentage ask.
@@ -748,7 +775,9 @@ the project's current question is not one: it is a different question, which
 `research/SKILL.md` handles under "A genuinely different question" (offer to wrap the
 current one up). Without that sentence the when-or-where example took "I want to find
 out where Patrick Flynn is buried instead", on a project with a question in progress,
-for a record ask and ran search-records (`ut_research_dq1`, 2026-11-27). Its owning agent runs in the
+for a record ask and ran search-records (`ut_research_dq1`, 2026-11-27). The sentence leads, before the
+examples, with that message as its own example: placed after them, the Sonnet 5.5 router still took it
+for a when-or-where ask in 2 of 3 runs (2026-11-30). Its owning agent runs in the
 same turn, after init-project in a folder with no project, and that turn never runs
 question-selection. A bounded request that asks for more than one thing runs only the
 first one's agent and names the rest, as `research/SKILL.md` says. For a record, or
@@ -1023,7 +1052,9 @@ of it, and the eval mock runs the same function after it adds `uploadUrl`.
 `uploads` lists the store's `uploads/` entries, newest first, ties by name. An
 entry `X.txt` whose `X` is also an entry is X's **text layer**, not an upload: it
 sets X's `hasText` and is not listed. A `notes.txt` with no `notes` beside it is
-an upload. A dotfile is not an upload. `<name>` is the full basename with its extension (`census.pdf` →
+an upload, listed with `hasText: false`: it is text itself, with no separate layer,
+and the tool's description says so, because a caller reading `hasText` as "readable"
+told the researcher a `.txt` capture had no text and asked for it again. A dotfile is not an upload. `<name>` is the full basename with its extension (`census.pdf` →
 `census.pdf.txt`), the name `upload_key()` gives an upload
 (`apps/server/proto/web/project_blobs.py`); the web tier's text-layer writer
 must use that name. `uploads` is **omitted** when there are none, so
@@ -1170,11 +1201,14 @@ the project has one. Pinned by `docs/specs/schemas/conclusion-status-vectors.jso
   proof-conclusion, the viewer), and the per-object status list is too large to
   send to every one of them by default, so `"status"` is returned only when
   named. *Rejected:* jq-style path parameters (open-ended context cost,
-  un-promptable). **`"persons"` and `"sources"` are returned whether or not
-  `include` is passed** — the parameter is accepted and validated only for
-  them, and an unknown value is refused (`ok:false`); the default then narrows
-  persons to the subjects' one-hop family and drops `sources` from the default
-  in a later stage.
+  un-promptable). **The default `persons` is the subjects and their one-hop
+  family; `include: ["persons"]` returns every person, and `"sources"` is
+  returned only when named** — the parameter is accepted and validated for every
+  value, and an unknown value is refused (`ok:false`). When persons is narrowed,
+  `personsOmitted` counts the rest; a project with no subjects — or whose
+  subjects are all stale (named in `subject_person_ids` but no longer in the
+  tree) — returns every person, and `sectionCounts.sources` keeps the source
+  count in the default answer.
 - **No assertion bodies.** Per-assertion detail (values, classifications) is
   deliberately excluded — it is exactly the growing payload the diet
   removes. Refinement flows get the specific `a_` ids from the delegating
@@ -1267,7 +1301,7 @@ untouched.
 
 - **populated project** — projection correctness: open-vs-resolved question
   filtering; preferred-name rendering; per-source `recordIds` (distinct, verbatim)
-  and `assertionCount`; `projectStatus` echoed.
+  under `include: ["sources"]`; `projectStatus` echoed.
 - **empty project** — the empty lists left out, `ok: true`.
 - **shape** — a project where every field has a value carries every documented
   key at every level; a project whose rows hold nothing carries no `null`, `""`
@@ -1285,11 +1319,14 @@ untouched.
   half of a project.
 - **not a project at all** — `{ ok: false, reason: "no_project", errors }`, and
   no `isError`.
-- **`include`** — omitted, each value, both and `[]` give byte-identical answers on
-  a project with a person outside the subjects' one-hop family; an unknown value or
-  a non-array is refused with `{ ok: false, errors, buildId }` and no `reason`, also
-  on a folder with no project files; through the server, `include` is not refused as
-  an unknown parameter.
+- **`include`** — the default narrows `persons` to the subjects and their
+  one-hop family (with `personsOmitted`) and omits `sources`, verified on a
+  project with persons and sources outside that set; `include: ["persons"]`
+  returns every person and `include: ["sources"]` the sources; a project with no
+  subjects returns every person. An unknown value or a non-array is refused with
+  `{ ok: false, errors, buildId }` and no `reason`, also on a folder with no
+  project files; through the server, `include` is not refused as an unknown
+  parameter.
 - **`awaitingUser`** — lists an open partial hand-off with its plan item and
   timestamp; drops it once a later entry for the same URL carries the capture,
   and when a later `error` entry records that the user could not access the site;

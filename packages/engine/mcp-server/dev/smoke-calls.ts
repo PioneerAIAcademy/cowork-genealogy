@@ -795,6 +795,18 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   // Every read now runs the sibling fan-out and the memories leg, so the smoke
   // reaches both with no flag (the tool ignores `relatives`).
   tokenStep("person_read", { personId: FS_PID }),
+  {
+    // A tree person id with projectPath is read from the project's tree before
+    // FamilySearch is reached (issue #2942); the seeded P1 has no ark.
+    tool: "person_read",
+    label: "person_read (tree person id with no FamilySearch link)",
+    offline: true,
+    args: (ctx) => ({ personId: "P1", projectPath: ctx.projectPath }),
+    expect: (res) => ({
+      ok: carries(res, "Tree person 'P1' has no FamilySearch link"),
+      detail: brief(res, 300),
+    }),
+  },
   tokenStep("person_ancestors", { personId: FS_PID }),
   tokenStep("tree_gaps", { personId: FS_PID }),
   tokenStep("record_read", { recordId: "QVS9-DHDB" }),

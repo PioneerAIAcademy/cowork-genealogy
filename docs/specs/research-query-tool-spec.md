@@ -28,8 +28,8 @@ research_query({ projectPath, section, ...well-known filters }) -> { count, item
 record-extractor's (since retired) fresh-context `Read` of the whole project on every
 delegation). It deliberately does **not** cover per-assertion detail or any
 other section body (`project-context-tool-spec.md` §3: "no assertion bodies —
-deliberately excluded"), because its consumers need a stable, small,
-unfiltered orientation snapshot, not a lookup.
+deliberately excluded"), because its consumers need a small orientation
+snapshot, narrowed only by its closed `include` list, not a lookup.
 
 A different pattern showed up in the 2026-07-26 batching-work verification
 run: a wilkins-marriage e2e run made **53 `Read` calls on
@@ -167,7 +167,7 @@ the principal personas of both records.
                         // for the two omissions below, and grouped by persona
                         // on `assertions` (below) — a read projection, not
                         // a persisted document, so no camelCase rename
-                        // (contrast project_context, whose fixed shape IS a
+                        // (contrast project_context, whose curated projection IS a
                         // wire surface)
   truncated: boolean,  // true when matches remain beyond this page
                         // (count > offset + items.length)
@@ -518,12 +518,11 @@ is matched as before. `conflictId` takes a list like the other id filters, and
 it scopes `unregisteredDisagreements` to the named conflicts' competing assertions.
 
 - **A second tool, not an extension of `project_context`.** `project_context`
-  is one fixed, unfiltered projection for one consumer (the record-extractor's
-  startup) — extending it with per-call scoping parameters would either (a)
-  change its return shape conditionally, breaking the "one stable shape" the
-  record-extractor's prompt is written against, or (b) grow it into exactly
-  the query surface it exists to avoid needing. A second, narrowly-scoped
-  tool keeps both contracts simple.
+  is a compact orientation projection for one consumer (the record-extractor's
+  startup) — extending it with per-call scoping parameters would grow it into
+  exactly the query surface it exists to avoid needing (its `include` list adds
+  whole sublists, not a query over their rows). A second, narrowly-scoped tool
+  keeps both contracts simple.
 - **Named, allow-listed filters — not a generic `{field: value}` query.**
   `project_context`'s spec already rejected "jq-style path parameters" as
   "open-ended context cost, un-promptable" (§3 there). This tool's filters are

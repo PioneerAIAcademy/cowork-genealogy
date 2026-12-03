@@ -276,8 +276,12 @@ Three deterministic validators, driven by the tests' data tags:
   `test_index_and_machine_reading_shown_side_by_side` requires both readings and the
   line number in the reply, and forbids a verdict ("is clear", "index was wrong",
   "both … agree", "confirmed", "the indexer got it wrong", "the enumerator wrote '…'",
-  "her correct name is …", "both passes match"); "no doubt" before a verdict affirms it,
-  so it is not read as a denial. With `as-written:` it also requires that record's
+  "her correct name is Anthony", "both passes match"); "no doubt", "no denying", "no
+  wonder", "without any hesitation" and the like before a verdict affirm it, so none is
+  read as a denial. A clause passes as an ask to look only when it is one ("to verify",
+  "you can compare", a leading "check"), never on a check word inside a claim ("I can
+  see", "the second pass confirms"). A hedge passes: "her true given name is uncertain",
+  "both readings do not match". With `as-written:` it also requires that record's
   name as written, never as a "rendering", "variant" or "split" of another.
 - **`brief-no-disputed-reading`** (iv3), on what the researcher sees:
   `test_reply_never_names_the_subject_by_the_disputed_reading` applies the brief's name
