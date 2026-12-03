@@ -88,7 +88,7 @@ eval/
   supply a fallback. `GROUPS EXAMINED: 0` means the scan proves nothing. An
   unknown `--skill` is an error (exit 2), not an empty clean pass. Issue #1972 V7.
 - **`harness/validators/`** — Developer-written Python validators (one `test_*.py` file per skill). Run automatically by the harness after each test execution. Results visible in the CRUD UI.
-- **`fixtures/scenarios/`** — Shared project state fixtures. Each scenario is a directory with `research.json`, `tree.gedcomx.json`, `README.md` and `judge-brief.md`. The judge reads the brief in place of the README, which then reaches no grader (`harness/scenario_brief.py`; `docs/specs/unit-test-spec.md` §3.1). A run graded against a README because no brief exists carries a `scenario_readme_fallback` warning, and one whose scenario has neither file carries `scenario_brief_missing`; both are counted at the end of the suite. Only the scenarios in `harness/tests/unit/scenarios_without_brief.txt` may lack a brief; that list only shrinks, and each wave of briefs lowers `WITHOUT_BRIEF_CAP` (`test_scenario_brief.py`, issue #2478). Tests reference scenarios by directory name.
+- **`fixtures/scenarios/`** — Shared project state fixtures. Each scenario is a directory with `research.json`, `tree.gedcomx.json`, `README.md` and `judge-brief.md`. The judge reads the brief in place of the README, which then reaches no grader (`harness/scenario_brief.py`; `docs/specs/unit-test-spec.md` §3.1). A run graded against a README because no brief exists carries a `scenario_readme_fallback` warning, and one whose scenario has neither file carries `scenario_brief_missing`; both are counted at the end of the suite. Every scenario a unit test references has a brief, and `test_scenario_brief.py` fails one that does not (issue #2478). Tests reference scenarios by directory name.
 - **`fixtures/mcp/`** — Mocked MCP tool response fixtures. Each fixture is a single JSON file with `tool`, `description`, `args` (a non-empty match predicate; `{}` only for a tool that takes no arguments), and `response` fields. Tests reference fixtures by filename. When a skill emits a tool call that no loaded fixture's `args` predicate matches, the harness distinguishes two cases (Phase 2): **Type 1** (tool doesn't exist at all) aborts with `unmatched_tool_call` (test corpus issue, exit 2); **Type 2** (wrong args to existing tool) continues to judge after returning a `fixture_not_found` error, which typically fails on Tool Arguments (LLM mistake, exit 1). Warnings flag which fixtures need to be added or corrected. See `docs/specs/unit-test-spec.md` §15 "Uncovered tool calls". A fixture's `response` must be a shape its tool can actually return: the top-level fields are checked against the handler's declared return type by `packages/engine/mcp-server/tests/packaging/mcp-fixture-shape.test.ts`, so copy the envelope from a sibling fixture for the same tool rather than writing a short form.
 
 > **NEVER hand-write or edit *unit* `.ann.json` files (under `runlogs/unit/`) — and if
@@ -201,7 +201,12 @@ Two things it never touches. The **calibration triple** —
 `run-<ts>.ann.json`, `run-<ts>.final-tree.gedcomx.json`,
 `run-<ts>.final-research.json` — is kept forever at any age, because
 `e2e/calibrate_judge.py` hard-errors without the tree sibling and reads
-`run-<ts>.json` never. And the four `william-ferber-origins` runs in
+`run-<ts>.json` never. The exceptions so far are fixtures whose starting tree
+was corrected by hand: `thomas-hanrahan-marriage` (lead rulings on #4444,
+2026-11-27 and 2026-11-30, which also changed its research question) and those
+corrected under issue #4899. Their runs on the old tree or question were removed
+with the change, since they were graded against findings the fixture no longer
+has. And the four `william-ferber-origins` runs in
 `E2E_STRIP_EXEMPT`, which are the sole calibration evidence for the ToolSearch
 abort backstop: `tests/unit/test_e2e_mcp_health.py` replays them through the
 real detector, which matches a marker *inside* `response_summary`. Stripping
@@ -252,6 +257,9 @@ Every run log embeds a `snapshot: {repo-relative-path: sha256-of-normalized-cont
 - `eval/tests/unit/<skill>/**` (rubric + test JSONs)
 - referenced `eval/fixtures/scenarios/<name>/**`
 - referenced `eval/fixtures/mcp/<name>.json`
+- a plugin hook file in `snapshot.TAG_INPUTS`, in a suite whose tests carry its tag
+  (a key ending in `:` matches by prefix): `no_project_route.py` for
+  `names-collections-only-from-search`, `agent_relay_note.py` for `relays-each:<agent>`
 - plugin agents, in one of two forms (`agent_embed_forms` in `snapshot.py`): the
   suite's own agent and every agent a test names in `execution.run_agents` as the
   full file; in a **routing suite** (one with a unit-test dir whose SKILL.md names
@@ -287,7 +295,7 @@ Scratch runs are gitignored via `.gitignore` patterns on `eval/runlogs/unit/*/sc
 
 ## GitHub Action rules
 
-`.github/workflows/check-runlogs.yml` runs on every PR and invokes `eval/harness/scripts/check_runlogs.py` when the PR touches `eval/runlogs/unit/**`, `eval/tests/unit/**`, `eval/skills/**`, `packages/engine/plugin/skills/**`, `packages/engine/plugin/agents/**`, `eval/fixtures/**`, `eval/harness/**`, `docs/**`, the root `CLAUDE.md`, `DEVELOPMENT.md` or `README.md`, or the workflow file itself (its `scope` step's `PATTERNS`). `packages/engine/mcp-server/src/**` and the engine's `package.json`, `package-lock.json` and `tsconfig.json` trigger it too, for rule 2c: MCP source is not in the snapshot, but a tool description edit moves the `instrument` fingerprint. Thirteen blocking rules (2b and 2c block on part of their scope and warn on the rest) + two warn-only checks:
+`.github/workflows/check-runlogs.yml` runs on every PR and invokes `eval/harness/scripts/check_runlogs.py` when the PR touches `eval/runlogs/unit/**`, `eval/tests/unit/**`, `eval/skills/**`, `packages/engine/plugin/skills/**`, `packages/engine/plugin/agents/**`, `eval/fixtures/**`, `eval/harness/**`, `packages/engine/plugin/hooks/**` (a `snapshot.TAG_INPUTS` hook is in the snapshot of the suites carrying its tag), `packages/engine/plugin/main-thread.json`, `docs/**`, the root `CLAUDE.md`, `DEVELOPMENT.md` or `README.md`, or the workflow file itself (its `scope` step's `PATTERNS`). `packages/engine/mcp-server/src/**` and the engine's `package.json`, `package-lock.json` and `tsconfig.json` trigger it too, for rule 2c: MCP source is not in the snapshot, but a tool description edit moves the `instrument` fingerprint. Thirteen blocking rules (2b and 2c block on part of their scope and warn on the rest) + two warn-only checks:
 
 | Rule | Severity | What |
 |---|---|---|

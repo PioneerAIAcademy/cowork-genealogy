@@ -1,4 +1,5 @@
 import type { Principal } from "../auth/principal.js";
+import { RoutineAnswer } from "../tool-result.js";
 import { dropDanglingEdges, describeDroppedEdges } from "../utils/tree-graph.js";
 import {
   toSimplifiedStandardized,
@@ -951,10 +952,10 @@ async function fetchAndConvert(
     throw new Error(`Person ${pid} is restricted and cannot be viewed.`);
   }
   if (outcome === "not_found") {
-    throw new Error(`Person ${pid} not found in the FamilySearch Family Tree.`);
+    throw new RoutineAnswer(`Person ${pid} not found in the FamilySearch Family Tree.`);
   }
   if (outcome === "deleted") {
-    throw new Error(
+    throw new RoutineAnswer(
       `Person ${pid} has been deleted from the FamilySearch Family Tree.`,
     );
   }

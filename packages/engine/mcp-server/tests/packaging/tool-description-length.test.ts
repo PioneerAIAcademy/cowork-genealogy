@@ -204,7 +204,14 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 17929 -> 17849: the `projectPath` parameter description no longer says "Supply it
   // whenever the search will be logged (the normal case)", since every call carries
   // one (#4686): 80 chars shorter, measured from the compiled allToolSchemas.
-  ["record_search", 17849],
+  // 17849 -> 17995: the tool-level description gained the `inProject` sentence
+  // (issue #4815, 146 chars). Measured independently from the compiled
+  // allToolSchemas (2956 tool-level + 15039 params), not copied from the failure
+  // message.
+  // 17995 -> 18009: that sentence now points at research_query (`sourceId`), which
+  // returns a source's assertions, instead of project_context, which returns only
+  // their count (+14 chars; 2970 tool-level + 15039 params, measured independently).
+  ["record_search", 18009],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

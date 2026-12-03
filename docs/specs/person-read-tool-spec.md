@@ -946,8 +946,8 @@ is living.
 | Not authenticated | Let `getValidToken(principal)` throw its LLM-instruction error |
 | A relative's sources read fails or the shared budget expires | Skip that relative, keep the tree read, log one line to stderr, AND name the count in top-level `notes[]` — a silent skip is indistinguishable from a relative with nothing attached |
 | A relationship ref's description read fails, or the shared budget expires | Skip that description: prune the ref, keep the edge and its other refs, log one line to stderr naming the ids, AND name the count in top-level `notes[]` — an edge missing a source it holds in FamilySearch is indistinguishable from an edge that has none. An id that answers with no description counts as a failed read |
-| Person not found (404) | Throw: `"Person {pid} not found in the FamilySearch Family Tree."` |
-| Person deleted (410) | Throw: `"Person {pid} has been deleted from the FamilySearch Family Tree."` |
+| Person not found (404) | Throw: `"Person {pid} not found in the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
+| Person deleted (410) | Throw: `"Person {pid} has been deleted from the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
 | Person restricted (403) | Throw: `"Person {pid} is restricted and cannot be viewed."` |
 | Person merged (301) | Follow the redirect to the new person ID automatically |
 | Living person (204) | Return result with the person having `living: true`, no facts |

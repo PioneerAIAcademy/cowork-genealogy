@@ -178,6 +178,80 @@ def test_a_second_plan_item_s_search_and_link_cycle_gets_a_reply():
     assert third["state"]["touched_items"] == 2
 
 
+def _research_with_conflicts(*conflicts):
+    research = _with_question()
+    research["conflicts"] = [dict(c) for c in conflicts]
+    return research
+
+
+def test_a_second_conflict_weighed_in_its_own_turn_gets_a_reply():
+    """Replays a `thomas-hanrahan-marriage` run of 2026-11-27 (log not kept):
+    conflict-resolution settled c_001 in one turn and offered itself again for
+    c_002. The (step, offer) pair repeats, but a conflict was settled in
+    between, so the run continues."""
+    open_ = {"id": "c_001", "status": "unresolved"}
+    other = {"id": "c_002", "status": "unresolved"}
+    research = _research_with_conflicts(open_, other)
+    first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                       "conflict-resolution", "ok", research=research)
+    assert first["reply"] == UNATTENDED_CONTINUE
+    assert first["state"]["weighed_conflicts"] == 0
+
+    research["conflicts"][0].update(status="resolved", resolution_kind="competitor")
+    second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                        "conflict-resolution", "ok", research=research)
+    assert second["reply"] == UNATTENDED_CONTINUE
+    assert second["state"]["weighed_conflicts"] == 1
+
+
+def test_a_weighing_left_open_counts_as_progress_too():
+    research = _research_with_conflicts({"id": "c_001", "status": "unresolved"})
+    first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                       "conflict-resolution", "ok", research=research)
+    research["conflicts"][0].update(
+        independence_analysis="Two census enumerators.",
+        weighing_analysis="Weighed; left open for the 1870 census.",
+    )
+    second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                        "conflict-resolution", "ok", research=research)
+    assert second["reply"] == UNATTENDED_CONTINUE
+
+
+def test_an_independence_analysis_or_a_move_to_moot_counts_as_progress():
+    """The engine reads a conflict as weighed by its independence_analysis
+    (`isAnalysed`), and moot settles one, so neither may end the run."""
+    for change in ({"independence_analysis": "Different informants."},
+                   {"status": "moot", "resolution_rationale": "Does not bear."}):
+        research = _research_with_conflicts({"id": "c_001", "status": "unresolved"})
+        first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                           "conflict-resolution", "ok", research=research)
+        research["conflicts"][0].update(change)
+        second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                            "conflict-resolution", "ok", research=research)
+        assert second["reply"] == UNATTENDED_CONTINUE, change
+
+
+def test_a_blank_independence_analysis_is_not_progress():
+    research = _research_with_conflicts({"id": "c_001", "status": "unresolved"})
+    first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                       "conflict-resolution", "ok", research=research)
+    research["conflicts"][0]["independence_analysis"] = "   "
+    second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                        "conflict-resolution", "ok", research=research)
+    assert second["reply"] is None
+
+
+def test_a_conflict_turn_that_settles_nothing_still_ends_the_run():
+    research = _research_with_conflicts(
+        {"id": "c_001", "status": "resolved"}, {"id": "c_002", "status": "unresolved"})
+    first = next_reply(sb, None, "step", "question-selection", "conflict-resolution",
+                       "conflict-resolution", "ok", research=research)
+    assert first["state"]["weighed_conflicts"] == 1
+    second = next_reply(sb, first["state"], "step", "conflict-resolution", "conflict-resolution",
+                        "conflict-resolution", "ok", research=research)
+    assert second["reply"] is None
+
+
 def test_the_first_planning_round_is_allowed():
     out = _reply(prev="research-exhaustiveness", step="research-plan", offer="search-records")
     assert out["reply"] == UNATTENDED_CONTINUE
@@ -254,3 +328,101 @@ def test_the_continue_reply_keeps_the_run_unattended():
     used = {"replies": 1, "planning_rounds": 1, "answered": []}
     out = _reply(state=used, prev="person-evidence", step="research-exhaustiveness", offer="research-plan")
     assert out["reply"] == sb.REPLY_WRAP_UP and sb.step_mode(out["reply"]) == "wrapup"
+
+
+def test_a_search_turn_that_logs_more_on_an_in_progress_item_gets_a_reply():
+    """Replays `thomas-hanrahan-marriage` run 2026-11-30_18-23-12: turn 8 searched
+    one of the two collections pli_004 names and left it `in_progress`; turn 9
+    searched the other. The (step, offer) pair repeats and no item left `planned`,
+    but turn 9 logged new searches, so the run continues."""
+    research = _research_with_plan_items(["completed", "in_progress", "in_progress", "planned"])
+    research["log"] = [{"id": "log_001", "plan_item_id": "pli_003", "outcome": "negative"}]
+    first = next_reply(sb, None, "step", "search-records", "search-records",
+                       "search-records", "ok", research=research)
+    assert first["reply"] == UNATTENDED_CONTINUE
+    assert first["state"]["logged"] == 1
+
+    research["log"].append({"id": "log_002", "plan_item_id": "pli_003", "outcome": "negative"})
+    second = next_reply(sb, first["state"], "step", "search-records", "search-records",
+                        "search-records", "ok", research=research)
+    assert second["reply"] == UNATTENDED_CONTINUE
+    assert second["state"]["logged"] == 2
+
+    third = next_reply(sb, second["state"], "step", "search-records", "search-records",
+                       "search-records", "ok", research=research)
+    assert third["reply"] is None, "a search turn that logged nothing is still a repeat"
+
+
+def test_a_log_entry_on_another_question_s_plan_is_not_progress():
+    research = _research_with_plan_items(["in_progress"])
+    first = next_reply(sb, None, "step", "search-records", "search-records",
+                       "search-records", "ok", research=research)
+    research["log"] = [{"id": "log_001", "plan_item_id": "pli_999", "outcome": "negative"},
+                       {"id": "log_002", "plan_item_id": None}]
+    second = next_reply(sb, first["state"], "step", "search-records", "search-records",
+                        "search-records", "ok", research=research)
+    assert second["reply"] is None
+
+
+def test_closing_an_in_progress_item_counts_as_progress():
+    research = _research_with_plan_items(["in_progress", "in_progress"])
+    first = next_reply(sb, None, "step", "person-evidence", "research-plan",
+                       "search-records", "ok", research=research)
+    research["plans"][0]["items"][0]["status"] = "completed"
+    second = next_reply(sb, first["state"], "step", "research-plan", "research-plan",
+                        "search-records", "ok", research=research)
+    assert second["reply"] == UNATTENDED_CONTINUE
+    assert second["state"]["closed_items"] == 1
+
+
+def test_a_disposal_does_not_spend_the_planning_round():
+    """Replays the same run's turn 6: research-plan after person-evidence closed
+    pli_002 and added nothing. Two such disposals in one run both get a reply."""
+    research = _research_with_plan_items(["planned", "planned", "planned"])
+    start = next_reply(sb, None, "step", "locality-guide", "research-plan",
+                       "search-records", "ok", research=research)
+    assert start["state"]["planning_rounds"] == 0
+    assert start["state"]["plan_items"] == 3
+
+    research["plans"][0]["items"][0]["status"] = "completed"
+    first = next_reply(sb, start["state"], "step", "person-evidence", "research-plan",
+                       "search-records", "ok", research=research)
+    assert first["reply"] == UNATTENDED_CONTINUE
+    assert first["state"]["planning_rounds"] == 0
+
+    research["plans"][0]["items"][1]["status"] = "completed"
+    second = next_reply(sb, first["state"], "step", "person-evidence", "research-plan",
+                        "search-records", "ok", research=research)
+    assert second["reply"] == UNATTENDED_CONTINUE
+    assert second["state"]["planning_rounds"] == 0
+
+
+def test_a_re_plan_that_adds_items_spends_the_round_and_a_second_ends_the_run():
+    research = _research_with_plan_items(["completed", "completed"])
+    start = next_reply(sb, None, "step", "locality-guide", "research-plan",
+                       "search-records", "ok", research=research)
+
+    research["plans"][0]["items"].append({"id": "pli_003", "status": "planned"})
+    first = next_reply(sb, start["state"], "step", "research-exhaustiveness", "research-plan",
+                       "search-records", "ok", research=research)
+    assert first["reply"] == UNATTENDED_CONTINUE
+    assert first["state"]["planning_rounds"] == 1
+
+    research["plans"].append({"id": "pl_002", "question_id": "q_001", "status": "active",
+                              "items": [{"id": "pli_004", "status": "planned"}]})
+    second = next_reply(sb, first["state"], "step", "research-exhaustiveness", "research-plan",
+                        "search-records", "ok", research=research)
+    assert second["reply"] is None
+
+
+def test_a_search_turn_that_logs_only_errors_is_still_a_repeat():
+    """A FamilySearch outage (thomas-hanrahan-marriage run 2026-11-30_20-03-02):
+    every search errored, so the log grew but nothing was searched."""
+    research = _research_with_plan_items(["in_progress", "planned"])
+    research["log"] = [{"id": "log_001", "plan_item_id": "pli_001", "outcome": "error"}]
+    first = next_reply(sb, None, "step", "search-records", "search-records",
+                       "search-records", "ok", research=research)
+    research["log"].append({"id": "log_002", "plan_item_id": "pli_001", "outcome": "error"})
+    second = next_reply(sb, first["state"], "step", "search-records", "search-records",
+                        "search-records", "ok", research=research)
+    assert second["reply"] is None

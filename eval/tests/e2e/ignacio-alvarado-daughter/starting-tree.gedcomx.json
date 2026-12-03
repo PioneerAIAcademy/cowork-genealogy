@@ -59,8 +59,6 @@
         {
           "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
           "type": "Birth",
-          "date": "1876",
-          "standard_date": "1876",
           "place": "San José, San José, Costa Rica",
           "standard_place": "San José, San José, Costa Rica"
         },
@@ -93,24 +91,6 @@
           "type": "Death"
         }
       ]
-    },
-    {
-      "id": "K21K-P18",
-      "gender": "Female",
-      "living": false,
-      "names": [
-        {
-          "id": "N5",
-          "given": "Teodora",
-          "surname": "Durán"
-        }
-      ],
-      "facts": [
-        {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
-          "type": "Death"
-        }
-      ]
     }
   ],
   "relationships": [
@@ -121,21 +101,9 @@
       "person2": "K4JL-NPF"
     },
     {
-      "id": "R2",
-      "type": "Couple",
-      "person1": "K21K-P1C",
-      "person2": "K21K-P18"
-    },
-    {
       "id": "R3",
       "type": "ParentChild",
       "parent": "K21K-P1C",
-      "child": "K21K-P1H"
-    },
-    {
-      "id": "R4",
-      "type": "ParentChild",
-      "parent": "K21K-P18",
       "child": "K21K-P1H"
     },
     {

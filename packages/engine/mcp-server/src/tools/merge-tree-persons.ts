@@ -12,7 +12,7 @@ import { mergeGedcomx } from "../utils/merge-gedcomx.js";
 import { validateIntroduced } from "../validation/introduced-errors.js";
 import { checkWarningGate } from "./tree-edit.js";
 import { mergeClaimWarnings, mergeIdentityWarnings } from "../validation/merge-claim-warnings.js";
-import { atomicWriteBoth, withProjectLock } from "../utils/project-io.js";
+import { atomicWriteBoth, withProjectLock, faultIfProjectRead } from "../utils/project-io.js";
 import { sanitizeTree } from "../validation/tree-sanitize.js";
 import {
   MergeInputError,
@@ -148,7 +148,7 @@ export async function mergeTreePersons(
       },
     };
   } catch (e) {
-    if (e instanceof MergeInputError) return { ok: false, errors: [e.message] };
+    if (e instanceof MergeInputError) return faultIfProjectRead(e.cause, { ok: false, errors: [e.message] });
     throw e;
   }
   });

@@ -46,6 +46,7 @@ import {
   UNLOGGED_SEARCHES_NOTE,
   stripQueryPlumbing,
 } from "../utils/results-staging.js";
+import { markSearchResultsInProject } from "../utils/in-project.js";
 import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "./research-log-append.js";
 import {
   compactStagedRecordSearch,
@@ -1721,7 +1722,10 @@ export async function recordSearchTool(
     answer = withKeyBeforeResults(answer, "planItemIdIgnored", PLAN_ITEM_WITHOUT_PROJECT_NOTE);
   }
 
-  return answer;
+  // Issue #4815: a row the project already cites carries `inProject: "<src id>"`.
+  // Last, on copies, so neither the staged sidecar nor the ranker sees it.
+  // Best-effort: a failed read marks nothing.
+  return await markSearchResultsInProject(input.projectPath, answer);
 }
 
 /** `out` with `key` inserted immediately before `results`, every other key in
@@ -1781,7 +1785,8 @@ export const recordSearchToolSchema = {
     "all, and the WRONG county returned a total within about a tenth of a " +
     "percent of the right one. Read a county-level total as saying almost " +
     "nothing about whether the records are in that county. Whether an `*Exact` " +
-    "place still descends to CHILD localities is NOT established.",
+    "place still descends to CHILD localities is NOT established. " +
+    "A result with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of searching for or extracting it again.",
   // The `*Exact` descriptions below state only what is specific to each
   // parameter; the rule they share lives in the tool-level description above and
   // is deliberately not repeated per parameter. They cover the effect on the

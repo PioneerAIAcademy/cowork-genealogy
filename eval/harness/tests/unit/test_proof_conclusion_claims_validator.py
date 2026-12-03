@@ -49,3 +49,21 @@ def test_still_rejects_the_wrong_tier_under_a_long_label():
               {"claim": "maternity (Bridget Flynn)", "proof_tier": "not_proved"}]
     with pytest.raises(AssertionError, match="paternity should be 'probable'"):
         check(BEFORE, _state(claims, [PC("I2", "I1")]), TAGGED)
+
+
+def test_finds_a_sentence_labelled_claim_by_its_relationship():
+    claims = [{"claim": "Thomas Flynn is the father of Patrick Flynn", "proof_tier": "probable",
+               "relationship": PC("I2", "I1")},
+              {"claim": "Bridget Flynn was his mother", "proof_tier": "possible", "relationship": PC("I3", "I1")}]
+    check(BEFORE, _state(claims, [PC("I2", "I1")]), TAGGED)
+
+
+def test_a_sentence_label_does_not_excuse_the_wrong_tier_or_the_wrong_parent():
+    wrong_tier = [{"claim": "Thomas Flynn is the father", "proof_tier": "possible", "relationship": PC("I2", "I1")},
+                  {"claim": "maternity", "proof_tier": "not_proved"}]
+    with pytest.raises(AssertionError, match="paternity should be 'probable'"):
+        check(BEFORE, _state(wrong_tier, [PC("I2", "I1")]), TAGGED)
+    other_parent = [{"claim": "Someone is the father", "proof_tier": "probable", "relationship": PC("I9", "I1")},
+                    {"claim": "maternity", "proof_tier": "not_proved"}]
+    with pytest.raises(AssertionError, match="no 'paternity' entry"):
+        check(BEFORE, _state(other_parent, [PC("I2", "I1")]), TAGGED)

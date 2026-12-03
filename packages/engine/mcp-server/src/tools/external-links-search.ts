@@ -9,6 +9,7 @@ import {
   yearNum,
   type StoredCollectionRow,
 } from "../utils/external-collections-store.js";
+import { rankExternalLinks } from "../utils/external-links-rank.js";
 import type {
   PlaceExternalLink,
   ExternalLinksSearchResult,
@@ -22,6 +23,7 @@ export interface ExternalLinksSearchInput {
   endYear?: number;
   host?: string;
   projectPath?: string;
+  recordType?: string;
 }
 
 const FS_EXTERNAL_URL =
@@ -278,6 +280,19 @@ export async function externalLinksSearchTool(
     out.inlineCapped = true;
   }
 
+  // Rank the served slice for the searched record type, after the depth sort and
+  // the cap so neither moves. No recordType, or an unknown one, leaves it as is.
+  // A url listed under several places keeps every place's record types.
+  const recordTypesByUrl = new Map<string, string[]>();
+  for (const r of matchedRows) {
+    recordTypesByUrl.set(r.url, [...(recordTypesByUrl.get(r.url) ?? []), ...r.record_types]);
+  }
+  const order = rankExternalLinks(
+    inline.map((l) => ({ ...l, recordTypes: recordTypesByUrl.get(l.url) })),
+    { recordType: input.recordType, startYear, endYear },
+  );
+  inline = order.map((i) => inline[i]);
+
   // Keep the full list in the project (every row, every year, every host). A
   // failure here never fails a search that succeeded; it is reported instead.
   if (input.projectPath !== undefined) {
@@ -317,7 +332,10 @@ export const externalLinksSearchToolSchema = {
     "deduplicated and capped at 200 (`inlineCapped`). A place with more than 1000 links, " +
     "such as the United States, returns an error and no list; given `projectPath`, it is " +
     "recorded as looked up, so build_external_search_url accepts a site-wide search for " +
-    "exactly that place. Look up a smaller place inside it for its own collections.",
+    "exactly that place. Look up a smaller place inside it for its own collections. " +
+    "Pass the searched `recordType` to get `results[]` ranked for it: dated rows " +
+    "overlapping the years that match the type first, then other overlapping rows, then " +
+    "undated matching rows, then other undated rows.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -347,6 +365,13 @@ export const externalLinksSearchToolSchema = {
           "When supplied, the inline `results[]` is filtered to links whose URL contains it — " +
           "returning the small exact set you need instead of every curated site for the place. " +
           "The stored list is never filtered.",
+      },
+      recordType: {
+        type: "string",
+        description:
+          "Optional: the record type that was searched. Ranks `results[]` for it; filters " +
+          "nothing. Ranked: military. Any other value (birth, marriage, death, census, " +
+          "immigration, probate, ...) is accepted and leaves the order unchanged.",
       },
       projectPath: {
         type: "string",
