@@ -1,0 +1,3660 @@
+{
+  "project": {
+    "id": "rp_nancy_davis_marriage",
+    "objective": "Was Nancy Davis, born about 1837 in Bradley County, Tennessee, and living in Neosho, Newton County, Missouri in 1850, the Nancy Angeline Davis who married William Bremer on 12 May 1868 in Newton County, Missouri?",
+    "subject_person_ids": [
+      "LJK2-JBH"
+    ],
+    "status": "completed",
+    "created": "2026-10-12",
+    "updated": "2026-12-02"
+  },
+  "researcher_profile": {
+    "experience_level": "novice",
+    "subscriptions": [],
+    "narration_guidance": "Plain language for someone who has never done genealogy. No identifiers, file names, tool names or field names. Never write GPS, proof, proved or exhaustive: say genealogy standards; call an answer a conclusion when it is well established and a finding otherwise; say what we searched and what we could not reach. Do not describe your own instructions or checks. Do not narrate between actions; report once when the step is done: what was found, in one paragraph, and what happens next in one sentence."
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Whom did Nancy Davis, born about 1837 in Bradley County, Tennessee, and living in Neosho, Newton County, Missouri, in 1850, marry, and when and where did the marriage take place?",
+      "rationale": "The researcher asked whether the 1850 Neosho Nancy Davis is the Nancy Angeline Davis who married William Bremer on 12 May 1868 in Newton County, Missouri. The tree holds no spouse for the subject, and the Bremer marriage is not yet tied to her in any record. The question asks for the marriage fact itself, so the answer either confirms or refutes the identification without assuming it; the 1850 census entry alone does not name her husband.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "audits_tree": true,
+      "priority": "high",
+      "date_window": "1850-1880",
+      "status": "resolved",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": "2026-12-02",
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": "resources_spent",
+        "justification": "Overturn risk: high. The only candidate marriage is the 12 May 1868 Newton County entry for Nancy Angeline Davis and William Bremer. Its match to the subject is unconfirmed (match score 0.05, no age, birth year or parents on the index row), and no person is yet linked to it. The Newton County 'Record of marriage' volume for 1867-1872, where that entry would sit, was not browsed; its access is unconfirmed. Also left unsearched: the full-text check of the 1863-1867 volumes, the 1872-1879 marriage volume, the statewide marriage collections, church records, the 1860 census, the 1850 Neosho household re-read, the pending FamilySearch hints on the subject (not readable in this run), and newspapers for 1868. The 1870 and 1880 census and the death and burial search returned no match for the subject.",
+        "log_entry_ids": [
+          "log_002",
+          "log_003",
+          "log_005",
+          "log_006",
+          "log_007",
+          "log_008",
+          "log_009",
+          "log_010",
+          "log_011",
+          "log_012",
+          "log_013",
+          "log_014",
+          "log_015",
+          "log_016",
+          "log_017",
+          "log_018",
+          "log_019",
+          "log_020",
+          "log_021",
+          "log_022",
+          "log_023",
+          "log_024",
+          "log_025",
+          "log_026",
+          "log_027"
+        ],
+        "stop_criteria": null,
+        "not_reached": [
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_001 FamilySearch hints on the subject (LJK2-JBH) not read: person record matches disabled in this run (inaccessible)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_003 Newton County 'Record of marriage' volume 1867-1872 browsed directly, where the 12 May 1868 entry would sit (user declined; access unconfirmed)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_004 Full-text search of Newton County marriage volumes 1863-1866 and 1866-1867 for Bremer and Davis as separate terms (user declined)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_005 Newton County marriage record 1872-1879 browsed for a later marriage of the subject (user declined)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_006 Statewide Missouri Civil Marriages 1820-1874 and Missouri Marriages 1750-1920 cross-check (user declined)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_007 Missouri Church Records 1827-2004 name search for the 1868 marriage, no congregation filter (user declined)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_009 Newton County 1860 population schedule, Neosho and Granby households for a Nancy about 23 (user declined)."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_013 Re-read of the attached 1850 Neosho household to list members and ages (user declined)."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Newton_County,_Missouri_Genealogy",
+            "description": "1860 federal census, Newton County: image group, not name-searchable; no log entry searched it."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Newton_County,_Missouri_Genealogy",
+            "description": "Church records for Neosho: the congregation holding 1868 records is unidentified; no log entry searched them."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Newton_County,_Missouri_Genealogy",
+            "description": "Newspapers, Neosho area, 1868: a marriage notice for the couple was not searched."
+          },
+          {
+            "kind": "deferred",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "Marriage indexes of neighboring counties (Barry, Jasper, Lawrence and McDonald, Missouri; Cherokee, Kansas; Ottawa, Oklahoma), for a Davis bride married to a Bremer in 1868. Never planned."
+          },
+          {
+            "kind": "deferred",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "Ancestry Missouri Compiled Marriages, 1851-1900 (subscription source, coverage varies). Never planned."
+          }
+        ]
+      },
+      "created": "2026-12-02"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-02",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "fs_hints",
+          "jurisdiction": "Newton County, Missouri",
+          "date_range": "1850-1880",
+          "repository": "FamilySearch",
+          "rationale": "Review pending FamilySearch hints on LJK2-JBH before searching \u2014 an attached hint may already answer the question. Tree shows Nancy Davis (born about 1837, Bradley, Tennessee; 1850 residence Neosho, Newton, Missouri) with no spouse and no marriage fact, so a hint may already name a husband and marriage date.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "person_record_matches is disabled in this run (PreToolUse hook refused the call), so the pending FamilySearch hints on LJK2-JBH could not be read. No hint was decided and no log entry was written."
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "marriage",
+          "jurisdiction": "Neosho, Newton County, Missouri",
+          "date_range": "1861-1879",
+          "repository": "FamilySearch",
+          "rationale": "Direct test of the 12 May 1868 Nancy Angeline Davis and William Bremer marriage the researcher named. Missouri, County Marriage, Naturalization, and Court Records, 1800-1991 is name-searchable, and the Newton County Marriage Index batch M515511 (1861-1879) covers the 1868 date (loc_001). Search both Nancy Davis and Nancy Angeline Davis, and William Bremer as groom, to see whether the entry names her as a bride and whether it is her first marriage. Statewide registration did not start until 1881, so the county index is the main source.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "marriage",
+          "jurisdiction": "Neosho, Newton County, Missouri",
+          "date_range": "1867-1872",
+          "repository": "FamilySearch (images)",
+          "rationale": "Browse the Newton County 'Record of marriage' volume covering 1867-1872 directly. loc_001 reports that this volume shows no images and no full-text search, so its access is unconfirmed. This is the volume where the 12 May 1868 entry would sit, so the check is needed before concluding the entry is absent. Fallback for the name search if the index does not return the Bremer entry.",
+          "fallback_for": "pli_002",
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up the question; this search was not run."
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "marriage",
+          "jurisdiction": "Neosho, Newton County, Missouri",
+          "date_range": "1863-1872",
+          "repository": "FamilySearch (full-text)",
+          "rationale": "Full-text search of the Newton County marriage volumes for 1863-1866 and 1866-1867, both reported full-text searchable in loc_001, using Bremer and Davis as separate terms. This catches a marriage entry where the index spells the bride's or groom's name differently. Names are not assumed correct; the search is a co-occurrence check.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up the question; this search was not run."
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "marriage",
+          "jurisdiction": "Newton County, Missouri",
+          "date_range": "1868-1880",
+          "repository": "FamilySearch (images)",
+          "rationale": "Browse the 1872-1879 Newton County marriage record, which loc_001 reports as about 62 percent name-searchable. This tests whether Nancy later married again, which would bear on whether the 1868 Bremer marriage was her first or whether she used the name Bremer at all.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up the question; this search was not run."
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "marriage",
+          "jurisdiction": "Missouri, United States",
+          "date_range": "1820-1874",
+          "repository": "FamilySearch",
+          "rationale": "Statewide cross-check against the Missouri Civil Marriages, 1820-1874 and Missouri Marriages, 1750-1920 collections, both name-searchable. Used when the county index omits the 1868 entry; the state collection may carry a county copy under a different spelling.",
+          "fallback_for": "pli_002",
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up the question; this search was not run."
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "church",
+          "jurisdiction": "Neosho, Newton County, Missouri",
+          "date_range": "1860-1880",
+          "repository": "FamilySearch",
+          "rationale": "Missouri, Church Records, 1827-2004 is name-searchable. loc_001 did not identify the Neosho congregation that held 1868 records, so search by name across the collection without a congregation filter. A church marriage would name the bride's and groom's residence and sometimes their parents. Fallback if the county index does not return the entry.",
+          "fallback_for": "pli_002",
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up the question; this search was not run."
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "census",
+          "jurisdiction": "Neosho, Newton County, Missouri",
+          "date_range": "1870",
+          "repository": "FamilySearch",
+          "rationale": "United States, Census, 1870 is name-searchable with the Newton County schedule available. Find Nancy in a household with a husband named William Bremer or a man of similar age, since the 1870 schedule names each household member. Tests whether the 1868 marriage produced a household under the Bremer name.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "census",
+          "jurisdiction": "Newton County, Missouri",
+          "date_range": "1860",
+          "repository": "FamilySearch (images)",
+          "rationale": "The 1860 Newton County population schedule is an image group that loc_001 reports as not name-searchable. Browse the Neosho and Granby area households for Nancy Davis, aged about 23, to see whether she was a wife or still in a parent's household before 1868. Relationship to head is not recorded before 1880, so use age and birthplace.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up the question; this search was not run."
+        },
+        {
+          "id": "pli_010",
+          "sequence": 10,
+          "record_type": "vital_record",
+          "jurisdiction": "Newton County, Missouri",
+          "date_range": "1867-1976",
+          "repository": "FamilySearch",
+          "rationale": "Missouri, Deaths and Burials, 1867-1976 is name-searchable. Nancy's death or burial record, if found, may name a husband, a second husband or her parents. The tree holds no death date for Nancy, so this item searches without a surname filter to catch a later married name.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_011",
+          "sequence": 11,
+          "record_type": "marriage",
+          "jurisdiction": "Newton County, Missouri",
+          "date_range": "1850-1880",
+          "repository": "FamilySearch",
+          "rationale": "Family, Associates and Neighbors check. The 1850 Neosho household of the Davis family is in the tree: John C. Davis, Sarah C. Davis (born 1833, Bradley County) and Wiley Burgess Davis all appear in Neosho in 1850. Search the marriage records of these siblings in Newton County, name-searchable in Missouri, County Marriage, Naturalization, and Court Records. Their bondsmen, witnesses and officiants may name a relative or the groom in Nancy's marriage.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_012",
+          "sequence": 12,
+          "record_type": "census",
+          "jurisdiction": "Neosho, Newton County, Missouri",
+          "date_range": "1880",
+          "repository": "FamilySearch",
+          "rationale": "The 1880 census is the first to record each person's relationship to the head of household. Check whether Nancy appears as a wife, a widow or under another surname, and who her household holds. The 1880 Newton County schedule is cataloged as a name-indexed compilation by the Genealogy Friends of the Library (loc_001), so search that index alongside the United States, Census, 1880 collection, which is name-searchable. Tests whether the 1868 marriage held.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_013",
+          "sequence": 13,
+          "record_type": "census",
+          "jurisdiction": "Neosho, Newton County, Missouri",
+          "date_range": "1850",
+          "repository": "FamilySearch",
+          "rationale": "The 1850 Neosho household is already attached to the tree (the 1850 census source and the Neosho residence fact). Re-read that household to list each member's name and age, to see whether Nancy's household holds a husband or a sibling. The 1850 federal census for Newton County is name-searchable, and the Ellsberry compiled index (loc_001) serves as a finding aid. This item is the anchor for the other census items.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Researcher is wrapping up the question; this search was not run."
+        },
+        {
+          "id": "pli_014",
+          "sequence": 14,
+          "record_type": "marriage",
+          "jurisdiction": "Newton County, Missouri",
+          "date_range": "1861-1879",
+          "repository": "FamilySearch",
+          "rationale": "Spelling-variant check on the 12 May 1868 couple. Search the Newton County marriage index, batch M515511 (name-searchable, per log_002 and log_003), for the groom under Brewer and Bremmer as well as Bremer, with the bride as Nancy Davis or Nancy Angeline Davis. Tests whether the 1868 entry is indexed under another spelling of the groom's surname. This is a spelling test only; the 1868 marriage search itself is already logged and is not repeated.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_015",
+          "sequence": 15,
+          "record_type": "census",
+          "jurisdiction": "Neosho, Newton County, Missouri",
+          "date_range": "1870",
+          "repository": "FamilySearch",
+          "rationale": "Spelling-variant check on the 1868 couple in the 1870 census. United States, Census, 1870 is name-searchable (per pli_008). Search Nancy under the surnames Brewer and Bremmer, with husband given name William, and separately a Nancy of about 33 years old with no surname filter in Neosho. The 1870 schedule has no relationship column, so match on age, birthplace and spouse name. Builds on the negative Bremer search in log_005 and tests whether the 1868 marriage produced a household under a spelling of Bremer.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_016",
+          "sequence": 16,
+          "record_type": "marriage",
+          "jurisdiction": "Newton County, Missouri",
+          "date_range": "1850-1880",
+          "repository": "FamilySearch",
+          "rationale": "Lead from pli_011: the Newton County marriage of John C. Davis on 17 Sep 1871 (V28T-G8Y, name-searchable, per log_009) is a possible match for the Neosho Davis sibling but is not identified. Open that record and look for the bride's name, then search for a John C. Davis born about 1830 to 1840, or a household that ties him to the Neosho family (1850 Neosho Davis household, per pli_011). Not extracted until an anchor is found; the index row carries no birth year, spouse or parent.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_017",
+          "sequence": 17,
+          "record_type": "marriage",
+          "jurisdiction": "Newton County, Missouri",
+          "date_range": "1855-1880",
+          "repository": "FamilySearch",
+          "rationale": "Needs-review lead from pli_012: Nancy S. Carnes (b. about 1836, Tennessee, Neosho, married, household of Elliott E. Carnes, per log_013) is consistent with the subject's birth year and place but carries a surname not on the subject. Search the Newton County marriage index (name-searchable) for Nancy Davis or Nancy S. Carnes with a Carnes groom, and for Elliott E. Carnes with a Davis bride, anchored on the 12 May 1868 marriage or any Carnes marriage in Newton County. A record naming both Davis and Carnes for this woman would settle the candidate. Not adopted until such a record is found.",
+          "fallback_for": null,
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": null,
+      "performed": "2026-12-02T11:58:46.676Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:MDZF-Q7C"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "staged_ref": "results/.staging/d49e9f36-7f86-402e-824d-fa41670243e1.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T12:02:10.587Z",
+      "tool": "record_search",
+      "query": {
+        "batchNumber": "M515511",
+        "surname": "Davis",
+        "givenName": "Nancy Angeline"
+      },
+      "outcome": "positive",
+      "results_examined": 4,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 4,
+      "notes": "Batch M515511 (Newton County marriage index, 1861-1879; collection 1680838 Missouri, Marriages, 1750-1920). Four results. Top: Nancy Angeline Davis, marriage 12 May 1868, Newton, Missouri (ark V28T-J7T), role Spouse, matchScore 0.05, attachedToOther true. Cross-check: no age or birth year on the stub; the subject's tree birth is 1837 Bradley, Tennessee, so the match is unconfirmed against the subject. Other rows (Nancy Davis 1876 with William A. Martin; Nanca M. Davice 1876; Mahala Ann Davis 1874) are different marriages, not the 1868 event. Identity needs an anchor (age or parents on the record, or a later household) before adoption.",
+      "staged_ref": "results/.staging/9b786cf5-8ff9-408a-9d5b-9f9d28ff2d29.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T12:02:10.593Z",
+      "tool": "record_search",
+      "query": {
+        "batchNumber": "M515511",
+        "surname": "Bremer",
+        "givenName": "William"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 1,
+      "notes": "Groom-side search, same batch. One result: William Bremer, marriage 12 May 1868, Newton, Missouri (ark V28T-J7R), role Principal, attachedToOther true, matchScore 0. Confirms the 1868 marriage entry names William Bremer as groom, same date as the bride row. Ranker reports no candidate scored above the floor for the subject, so the subject is not confirmed on this row.",
+      "staged_ref": "results/.staging/d4fc686b-f9a3-4946-9cde-bc3d74295972.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": null,
+      "performed": "2026-12-02T12:02:14.426Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:V28T-J7T"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "staged_ref": "results/.staging/9eb052a0-2bf1-4e1a-a07d-b7da219dc868.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-02T12:03:11.853Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Bremer",
+        "givenName": "Nancy",
+        "residencePlace": "Neosho, Newton County, Missouri, United States",
+        "residenceYearFrom": 1870,
+        "residenceYearTo": 1870
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_008: 1870 census, Newton County MO, Nancy under the Bremer married name (1868 marriage to William Bremer)."
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-02T12:03:37.485Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Davis",
+        "givenName": "Nancy",
+        "spouseGivenName": "William",
+        "residencePlace": "Neosho, Newton County, Missouri, United States",
+        "residenceYearFrom": 1870,
+        "residenceYearTo": 1870
+      },
+      "outcome": "negative",
+      "results_examined": 38,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 38,
+      "notes": "Surname Davis, given name Nancy, spouse given name William, Neosho, Newton County, Missouri, 1870 census (collection 1438024). 38 rows returned, none a match: ranker scored every candidate at or below 0.01 (realNegativeFloor), so the pool holds no match for the subject. Cross-check of the Newton County 1870 Nancy-type rows: Nancy J Davis b.1856 Arkansas (Newton) and Nancy R Davis b.1867 Missouri (Neosho) are too young for a Nancy born about 1837 (gaps about 19 and 30 years). Isaac N Davis b.1837 Tennessee (Benton Township) is male. No Nancy b. 1830-1845 in Neosho in this pool. Schedule has no relationship column, so no household structure is stated. Other-collection hits (Native American rolls, Freedman's Bank, directories, mortality schedule) are not 1870 Neosho residences and are not evidence of the subject. Spouse-name anchor did not narrow to a William household; this search was run as a fallback to the Bremer search (log_005).",
+      "staged_ref": "results/.staging/81f2ee7a-3205-4df5-a755-a79864cd6de4.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T12:03:41.172Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Davis",
+        "givenName": "Nancy",
+        "recordType": "census",
+        "residencePlace": "Neosho, Newton County, Missouri, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 79,
+      "notes": "1880 census, Neosho, Newton County, Missouri; surname Davis, given Nancy. 79 total, top 50 ranked; no candidate scored above the 0.01 floor; subject not found. Cross-check of the Newton County 1880 Nancy Davis (M6XB-459, b.1861 Missouri, Dayton Twp, keeping house, married, attached to another tree person): birth year 24 years from subject's 1837, born in Missouri not Tennessee; namesake, not subject. Ann E. Davis (M6XB-PQD, b.1840 England, Neosho) is not named Nancy. Census schedule: 1880 US census collection 1417683 names each person with relationship to head, so the wife role is recorded there; the subject is absent under this surname. Follow-up searches (wildcard surname, surname-cleared, given-name variants) logged separately.",
+      "staged_ref": "results/.staging/98fd6b8e-f1f2-42a6-90d2-d59b4113ce54.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_010",
+      "performed": "2026-12-02T12:03:43.370Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Nancy",
+        "recordCountry": "United States",
+        "deathPlace": "Newton County, Missouri, United States",
+        "deathYearFrom": 1867,
+        "deathYearTo": 1976,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "results_available": 241171,
+      "notes": "Surname left unset per the plan item (married name unknown). Pool of 241,171 is too broad to read as a survey; top 50 ranked by subject score. Collections returned: Find a Grave Index (2221801), Missouri Deaths and Burials 1867-1976 (1680837, one row), BillionGraves (2026973), SSDI (1202535). No row carries the surname Davis with a birth near 1837. Closest birth-year candidates, all needs-review and none attached to this subject: Nancy Weise Autry (b. 18 Dec 1836, Newton Co. burial, birth-year gap -1, surname not on subject); Nancy Wagner Wright Tichenor (b. 20 May 1839, gap +2, birthYearConflict not flagged); Nancy W. ?enor (b. 22 May 1839, Franklin burial, gap +2). Nancy Jane Lewis Fleming (b. 1832) and Nancy Elizabeth Montgomery Hill (b. 1834) carry birthYearConflict. None clears needs-review, so no extraction. Nothing here ties the subject to Missouri or to any marriage. Next step would be a narrower anchor (a marriage record naming Nancy Davis, or a surname from one), not more Nancy-only pages.",
+      "staged_ref": "results/.staging/d9899af4-9f5c-4e09-907a-4cf33f010e71.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_011",
+      "performed": "2026-12-02T12:03:57.443Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Davis",
+        "givenName": "John C",
+        "recordType": "marriage",
+        "marriagePlace": "Newton County, Missouri, United States",
+        "marriageYearFrom": 1850,
+        "marriageYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "results_available": 487,
+      "notes": "Sibling search, John C. Davis. totalMatches 487. Only Newton-county-area hit: John C. Davis, marriage 17 Sep 1871, Newton, Missouri (V28T-G8Y, Missouri Marriages 1680838, batch M51551-1, attached to another tree person). Identity not established: no birth year, spouse or parent on the index row, and the subject-ranked matchScore is 0 for every row because it scores against Nancy, not the sibling. Needs-review: a same-named John C. Davis; anchor needed is a birth or age in the 1837-1830s window or a spouse/parent tying him to the Neosho household. Other rows are outside Newton (Delaware, Missouri church, Missouri county marriages without a Newton place). jurisdictionHints pointed to Bradley, Tennessee (subject birth), not used. Not extracted.",
+      "staged_ref": "results/.staging/7007368d-9c86-406a-bfaa-bb81449e9e39.json"
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_011",
+      "performed": "2026-12-02T12:03:57.451Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Davis",
+        "givenName": "Sarah C",
+        "recordType": "marriage",
+        "marriagePlace": "Newton County, Missouri, United States",
+        "marriageYearFrom": 1850,
+        "marriageYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "results_available": 396,
+      "notes": "Sibling search, Sarah C. Davis. totalMatches 396. No Sarah C. Davis marriage placed in Newton County among the 50 rows read. Only Sarah C Davis row is Delaware, 27 Apr 1867 (QPQN-1MVY / QPQJ-B151). Sarah E., Sarah J. and Sarah A. Davis Newton rows are different given names and not the sibling by index alone. Ranker matchScore 0.01 max against subject, not sibling. Nil for the sibling in Newton County; not extracted.",
+      "staged_ref": "results/.staging/f5239d2e-ced7-4710-8d36-bf71046a7236.json"
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_011",
+      "performed": "2026-12-02T12:03:57.460Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Davis",
+        "givenName": "Wiley Burgess",
+        "recordType": "marriage",
+        "marriagePlace": "Newton County, Missouri, United States",
+        "marriageYearFrom": 1850,
+        "marriageYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_011.json",
+      "results_available": 397,
+      "notes": "Sibling search, Wiley Burgess Davis. totalMatches 397. No Wiley Burgess Davis in the rows. Only Wiley Davis row is Missouri County Marriage 21 Sep 1859 (6XFF-MVZR), county not stated, outside the Newton place string; not a Newton marriage on the index. Negative for Newton County. Not extracted.",
+      "staged_ref": "results/.staging/42701452-a1ad-4bf2-86e7-58b8855b2947.json"
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T12:04:29.159Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Dav*",
+        "givenName": "Nancy",
+        "recordType": "census",
+        "residencePlace": "Newton, Missouri, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_012.json",
+      "results_available": 99,
+      "notes": "Wildcard surname check, 99 total, top 50 ranked. No candidate above the 0.01 floor; subject not found. Nancy Davis M6XB-459 (b.1861) is again the only Nancy Davis, a namesake by birth year and birthplace. Davidson, Davenport, Davion and Davey rows are other surnames and not ranked as candidates.",
+      "staged_ref": "results/.staging/3e2ee0bf-4e17-4ffe-8bfd-3822d9085898.json"
+    },
+    {
+      "id": "log_013",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T12:04:29.169Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Nancy",
+        "recordCountry": "United States",
+        "recordType": "census",
+        "residencePlace": "Newton, Missouri, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880,
+        "birthYearFrom": 1832,
+        "birthYearTo": 1842,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_013.json",
+      "results_available": 817,
+      "notes": "Surname-cleared check, 817 total, top 50 ranked. Pool of Nancys born 1832-1842 in Newton and neighbouring Missouri counties. Top candidate Nancy S. Carnes (M6XB-V32), b.1836 Tennessee, Neosho, married, keeping house, household of Elliott E. Carnes, scored 0.23. Cross-check: birth year 1 year from subject's 1837, Tennessee birthplace consistent, Neosho consistent with the 1850 Neosho residence. Surname Carnes is not on the subject anywhere in the project, so the row is needs-review (surnameNotOnSubject): consistent with a married name, not a confirmed match. Settling anchors: a record giving both Davis and Carnes for this woman (the 1868 marriage record, or a later record naming her as Nancy Davis Carnes). Also Nancy Maulden (M6XB-C2Z), b.1838 Tennessee, Neosho, widowed, is a second Tennessee-born candidate in the same town and needs its own check; Nancy Maulden is not on the subject either. Remaining Tennessee-born Nancys in the pool carry other surnames and are not ranked as candidates.",
+      "staged_ref": "results/.staging/82e7c729-a8ca-49d0-a1c2-ae9ed77857a7.json"
+    },
+    {
+      "id": "log_014",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T12:04:29.194Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Davies",
+        "givenName": "Nancy",
+        "recordType": "census",
+        "residencePlace": "Newton, Missouri, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_014.json",
+      "results_available": 79,
+      "notes": "Explicit surname spelling variant (Davies), 79 total, top 50 ranked. No candidate above the 0.01 floor; subject not found under this spelling. Nancy Davis M6XB-459 again the only Nancy Davis in the Newton 1880 pool.",
+      "staged_ref": "results/.staging/eb4fde54-eb22-4e58-a8b1-b6e2d3f5f776.json"
+    },
+    {
+      "id": "log_015",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T12:04:29.202Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Davis",
+        "givenName": "Nanny",
+        "recordType": "census",
+        "residencePlace": "Newton, Missouri, United States",
+        "residenceYearFrom": 1880,
+        "residenceYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_015.json",
+      "results_available": 62,
+      "notes": "Given-name spelling variant (Nanny, diminutive of Nancy), 62 total, top 50 ranked. No candidate above the 0.01 floor; subject not found under this variant.",
+      "staged_ref": "results/.staging/9def738b-1603-4c7e-910f-0503dc5f6c20.json"
+    },
+    {
+      "id": "log_016",
+      "plan_item_id": "pli_015",
+      "performed": "2026-12-02T12:05:29.176Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Brewer",
+        "givenName": "Nancy",
+        "spouseGivenName": "William",
+        "recordType": "census",
+        "residenceYearFrom": 1870,
+        "residenceYearTo": 1870,
+        "residencePlace": "Neosho, Newton County, Missouri"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_015 spelling-variant check: Nancy Brewer, spouse William, 1870 census Neosho, Newton County, Missouri."
+    },
+    {
+      "id": "log_017",
+      "plan_item_id": "pli_015",
+      "performed": "2026-12-02T12:05:29.833Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Bremmer",
+        "givenName": "Nancy",
+        "spouseGivenName": "William",
+        "recordType": "census",
+        "residenceYearFrom": 1870,
+        "residenceYearTo": 1870,
+        "residencePlace": "Neosho, Newton County, Missouri"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_015 spelling-variant check: Nancy Bremmer, spouse William, 1870 census Neosho, Newton County, Missouri."
+    },
+    {
+      "id": "log_018",
+      "plan_item_id": "pli_016",
+      "performed": "2026-12-02T12:05:33.167Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Davis",
+        "givenName": "John C",
+        "marriageYearFrom": 1871,
+        "marriageYearTo": 1871,
+        "marriagePlace": "Newton County, Missouri, United States",
+        "recordType": "marriage"
+      },
+      "outcome": "positive",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_018.json",
+      "results_available": 262,
+      "notes": "pli_016 search for John C. Davis married 1871 in Newton County, Missouri. 262 total; top hit V28T-G8Y (17 Sep 1871, Newton, Missouri, Missouri Marriages 1750-1920) is the lead from pli_011. Other hits are different John Davis entries across states and not tied to the subject. No subjectId, so no match scoring. Next step is to read V28T-G8Y for the bride's name.",
+      "staged_ref": "results/.staging/712366fa-3edf-4e9f-8b19-ce77d3ed2fb1.json"
+    },
+    {
+      "id": "log_019",
+      "plan_item_id": "pli_014",
+      "performed": "2026-12-02T12:05:35.211Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Brewer",
+        "batchNumber": "M515511",
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 7,
+      "external_site": null,
+      "results_ref": "results/log_019.json",
+      "results_available": 7,
+      "notes": "Spelling test, groom surname Brewer in batch M515511 (Missouri Marriages 1750-1920, Newton County). 7 hits, none the 12 May 1868 couple; none ranks above realNegativeFloor for Nancy Davis. Hits are other Brewer grooms 1866-1877. Negative for the Brewer spelling.",
+      "staged_ref": "results/.staging/8f9ffc26-e71c-4863-acb1-49120909a099.json"
+    },
+    {
+      "id": "log_020",
+      "plan_item_id": "pli_014",
+      "performed": "2026-12-02T12:05:35.214Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Bremmer",
+        "batchNumber": "M515511",
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_020.json",
+      "results_available": 1,
+      "notes": "Spelling test, groom surname Bremmer in batch M515511. One hit: William Bremer, marriage 12 May 1868, Newton, Missouri (ark V28T-J7R). Fuzzy match bridged Bremmer to Bremer; the record is the 1868 couple already in the project as src_002. Cross-check: record names the groom only; bride surname/given name not in the hit stub. Ranking score 0 for Nancy Davis; surnameNote applies (groom's surname is the one under test, so the hit is not evidence the groom bore it on its own).",
+      "staged_ref": "results/.staging/f35d956f-199e-44b1-a127-7ddafd8e2b2e.json"
+    },
+    {
+      "id": "log_021",
+      "plan_item_id": "pli_014",
+      "performed": "2026-12-02T12:05:35.218Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Bremer",
+        "batchNumber": "M515511",
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_021.json",
+      "results_available": 1,
+      "notes": "Spelling test, groom surname Bremer in batch M515511. One hit, the same record as the Bremmer search: William Bremer, marriage 12 May 1868, Newton, Missouri (ark V28T-J7R, already src_002). Confirms the index holds the 1868 groom as Bremer. Ranking score 0 for Nancy Davis.",
+      "staged_ref": "results/.staging/9db9ae6f-7d50-454f-91b2-f0cc6e164ae0.json"
+    },
+    {
+      "id": "log_022",
+      "plan_item_id": "pli_016",
+      "performed": "2026-12-02T12:05:40.993Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:V28T-G8Y"
+      },
+      "outcome": "partial",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Read of V28T-G8Y (Missouri, Marriages, 1750-1920; 17 Sep 1871, Newton, Missouri). Bride is Emily Sharp. The index gives no birth year, parents or residence for John C. Davis, so nothing ties him to the Neosho Davis family. Not extracted: no anchor to the subject's family. Image group 007513908 is available for a later page read."
+    },
+    {
+      "id": "log_023",
+      "plan_item_id": "pli_015",
+      "performed": "2026-12-02T12:05:46.292Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Nancy",
+        "recordCountry": "United States",
+        "recordType": "census",
+        "residenceYearFrom": 1870,
+        "residenceYearTo": 1870,
+        "residencePlace": "Neosho, Newton County, Missouri",
+        "birthYearFrom": 1832,
+        "birthYearTo": 1842,
+        "birthPlace": "Tennessee",
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 16,
+      "external_site": null,
+      "results_ref": "results/log_023.json",
+      "results_available": 16,
+      "notes": "pli_015 part 3: Nancy about 33, no surname filter, 1870 census Neosho, Newton County, Missouri, anchored on recordCountry (a first attempt with no anchor was refused by the tool and is not logged). 16 rows, none a confirmed match. Cross-check of the top row: Nancy Carnes, born 1837, Tennessee, Neosho, household of Elliott E Carnes, matchScore 0.43, attached to another person. Her surname Carnes is not borne by the subject anywhere in the project, so she is needs-review and not adopted; the 1870 schedule states no relationship, so any spouse link is inferred. Nancy Harris, Nancy Ramsour, Nancy Stipp, Nancy Ormsby and Nancy Burton carry birth-year gaps of 3 to 4 years or differing surnames. None of the 16 rows bears the surname Davis as a Nancy. Positive for a pool, negative for the target.",
+      "staged_ref": "results/.staging/2ef10c75-1661-43e6-bf2b-679934600016.json"
+    },
+    {
+      "id": "log_024",
+      "plan_item_id": "pli_017",
+      "performed": "2026-12-02T12:06:05.003Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Davis",
+        "givenName": "Nancy",
+        "spouseSurname": "Carnes",
+        "marriagePlace": "Newton County, Missouri, United States",
+        "marriageYearFrom": 1855,
+        "marriageYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_024.json",
+      "results_available": 18409,
+      "notes": "Nancy Davis bride with Carnes spouse, Newton County MO 1855-1880. 18,409 hits, none a marriage record. Top ranked hit is the 1850 Newton census household of Thomas J Davis (src_001, attached to subject, not a marriage). No marriage record names Nancy Davis with a Carnes spouse; spouse-surname filter keeps silent records, so nothing here ties her to Carnes. Ranker: no marriage candidate. Negative for the marriage question.",
+      "staged_ref": "results/.staging/9e04124a-c3d0-4d65-847f-3e7febade0a3.json"
+    },
+    {
+      "id": "log_025",
+      "plan_item_id": "pli_017",
+      "performed": "2026-12-02T12:06:05.016Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Carnes",
+        "givenName": "Elliott",
+        "spouseSurname": "Davis",
+        "marriagePlace": "Newton County, Missouri, United States",
+        "marriageYearFrom": 1855,
+        "marriageYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_025.json",
+      "results_available": 4433,
+      "notes": "Elliott E Carnes groom with Davis bride, Newton County MO 1855-1880. 4,433 hits, none a marriage record with a Davis bride. Elliott E Carnes appears only in census, burial, pension and muster records (1870 and 1890 Neosho; Find a Grave; Confederate card). Ranker: no candidate above 0.01 for the subject; Nancy absent from these rows. Negative for the marriage question.",
+      "staged_ref": "results/.staging/734a6e09-86fc-477c-b050-be8149b86e36.json"
+    },
+    {
+      "id": "log_026",
+      "plan_item_id": "pli_017",
+      "performed": "2026-12-02T12:06:05.029Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Carnes",
+        "marriagePlace": "Newton County, Missouri, United States",
+        "marriageYearFrom": 1855,
+        "marriageYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_026.json",
+      "results_available": 100871,
+      "notes": "Any Carnes marriage, Newton County MO 1855-1880. 100,871 hits; ranker: real negative for the subject. Newton County Carnes marriages in the top 50 are 1868-1876 grooms (Richard A. Carnes 28 Oct 1868; W H Carnes 30 Nov 1874; James L Carnes 1876 elsewhere) and 1900 census rows. None is dated 12 May 1868 and none names a Davis or Nancy bride on the stub. Richard A. Carnes 28 Oct 1868 has no bride name on the stub, so no link to Nancy is shown; not treated as a candidate. Negative for the lead.",
+      "staged_ref": "results/.staging/64ead0e3-e237-4753-9cc4-c642ef5fa541.json"
+    },
+    {
+      "id": "log_027",
+      "plan_item_id": "pli_017",
+      "performed": "2026-12-02T12:06:05.044Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Carnes",
+        "givenName": "Nancy",
+        "marriagePlace": "Newton County, Missouri, United States",
+        "marriageYearFrom": 1855,
+        "marriageYearTo": 1880,
+        "subjectId": "LJK2-JBH"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_027.json",
+      "results_available": 3638,
+      "notes": "Nancy Carnes as bride under her married surname, Newton County MO 1855-1880. 3,638 hits, no marriage record for any Nancy Carnes. Returned rows are 1870 and 1880 census households of Elliott E Carnes (Nancy S. Carnes b. 1836 Tennessee, Neosho; 1880 census lists her married, keeping house) and 1910/1920 census, Find a Grave and obituary rows. These carry surnameNotOnSubject (candidate surname Carnes): consistent with the lead but needs-review, and no record names both Davis and Carnes for her. Negative for the marriage question; census rows are not marriage evidence.",
+      "staged_ref": "results/.staging/3dee3fb8-1a3d-4428-b2b2-acbf2603bd95.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"United States, Census, 1850\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MDZF-Q73 : Mon Oct 13 13:07:41 UTC 2025), Entry for Thomas J Davis and Elizabeth Davis, 1850.",
+      "citation_detail": {
+        "who": "the enumerated household",
+        "what": "Household of Thomas J Davis, \"United States, Census, 1850\"",
+        "when_created": "1850",
+        "when_accessed": "2026-12-02",
+        "where": "United States, Census, 1850",
+        "where_within": "ark:/61903/1:1:MDZF-Q7C"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_001",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:MHQ4-P89",
+      "image_ark": "ark:/61903/3:1:S3HY-63JS-DHW",
+      "gedcomx_source_description_id": "98ZW-BBF"
+    },
+    {
+      "id": "src_002",
+      "citation": "\"Missouri, Marriages, 1750-1920\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:V28T-J7R : Fri Oct 16 18:31:56 UTC 2026), Entry for William Bremer and Nancy Angeline Davis, 12 May 1868.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for William Bremer, \"Missouri, Marriages, 1750-1920\"",
+        "when_created": "1868",
+        "when_accessed": "2026-12-02",
+        "where": "Missouri, Marriages, 1750-1920",
+        "where_within": "ark:/61903/1:1:V28T-J7T"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_004",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:9MWY-KG5V",
+      "gedcomx_source_description_id": "S1"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "head_of_household",
+      "fact_type": "name",
+      "value": "Thomas J Davis",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "structured_value": {
+        "given": "Thomas J",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_300108753",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "head_of_household",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108753",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "head_of_household",
+      "fact_type": "age",
+      "value": "58 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108753",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "North Carolina",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "place": "North Carolina",
+      "record_persona_id": "p_300108753",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "North Carolina, United States"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "Bet 1791 and 1792",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "Bet 1791 and 1792",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_300108753",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "head_of_household",
+      "fact_type": "census",
+      "value": "1850",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "1850",
+      "place": "Neosho, Newton, Missouri, United States",
+      "standard_place": "Neosho, Newton, Missouri, United States",
+      "record_persona_id": "p_300108753",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "head_of_household",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108753",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_008",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "wife",
+      "fact_type": "name",
+      "value": "Elizabeth Davis",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "structured_value": {
+        "given": "Elizabeth",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_300108754",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_009",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "wife",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108754",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_010",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "wife",
+      "fact_type": "age",
+      "value": "57 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108754",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_011",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "wife",
+      "fact_type": "census",
+      "value": "1850",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "1850",
+      "place": "Neosho, Newton, Missouri, United States",
+      "record_persona_id": "p_300108754",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "Neosho, Newton, Missouri, United States"
+    },
+    {
+      "id": "a_012",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "wife",
+      "fact_type": "birth",
+      "value": "South Carolina",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "place": "South Carolina",
+      "record_persona_id": "p_300108754",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "South Carolina, United States"
+    },
+    {
+      "id": "a_013",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "wife",
+      "fact_type": "birth",
+      "value": "Bet 1792 and 1793",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "Bet 1792 and 1793",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_300108754",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_014",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "wife",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108754",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_015",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_1",
+      "fact_type": "name",
+      "value": "James Davis",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "structured_value": {
+        "given": "James",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_300108755",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_016",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_1",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108755",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_017",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_1",
+      "fact_type": "age",
+      "value": "19 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108755",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_018",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_1",
+      "fact_type": "birth",
+      "value": "Tennessee",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "place": "Tennessee",
+      "record_persona_id": "p_300108755",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "Tennessee, United States"
+    },
+    {
+      "id": "a_019",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_1",
+      "fact_type": "birth",
+      "value": "Bet 1830 and 1831",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "Bet 1830 and 1831",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_300108755",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_020",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_1",
+      "fact_type": "census",
+      "value": "1850",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "1850",
+      "place": "Neosho, Newton, Missouri, United States",
+      "standard_place": "Neosho, Newton, Missouri, United States",
+      "record_persona_id": "p_300108755",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_021",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_1",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108755",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_022",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_2",
+      "fact_type": "name",
+      "value": "John Davis",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "structured_value": {
+        "given": "John",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_300108756",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_023",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_2",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108756",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_024",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_2",
+      "fact_type": "age",
+      "value": "22 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108756",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_025",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_2",
+      "fact_type": "census",
+      "value": "1850",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "1850",
+      "place": "Neosho, Newton, Missouri, United States",
+      "standard_place": "Neosho, Newton, Missouri, United States",
+      "record_persona_id": "p_300108756",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_026",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_2",
+      "fact_type": "birth",
+      "value": "Tennessee",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "place": "Tennessee",
+      "record_persona_id": "p_300108756",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "Tennessee, United States"
+    },
+    {
+      "id": "a_027",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_2",
+      "fact_type": "birth",
+      "value": "Bet 1827 and 1828",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "Bet 1827 and 1828",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_300108756",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_028",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_2",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108756",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_029",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_3",
+      "fact_type": "name",
+      "value": "Wiley Davis",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "structured_value": {
+        "given": "Wiley",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_300108757",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_030",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_3",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108757",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_031",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_3",
+      "fact_type": "age",
+      "value": "15 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108757",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_032",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_3",
+      "fact_type": "birth",
+      "value": "Tennessee",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "place": "Tennessee",
+      "record_persona_id": "p_300108757",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "Tennessee, United States"
+    },
+    {
+      "id": "a_033",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_3",
+      "fact_type": "birth",
+      "value": "Bet 1834 and 1835",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "Bet 1834 and 1835",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_300108757",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_034",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_3",
+      "fact_type": "census",
+      "value": "1850",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "1850",
+      "place": "Neosho, Newton, Missouri, United States",
+      "standard_place": "Neosho, Newton, Missouri, United States",
+      "record_persona_id": "p_300108757",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_035",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_3",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108757",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_036",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_4",
+      "fact_type": "name",
+      "value": "Sarah Davis",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "structured_value": {
+        "given": "Sarah",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_300108758",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_037",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_4",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108758",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_038",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_4",
+      "fact_type": "age",
+      "value": "15 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108758",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_039",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_4",
+      "fact_type": "census",
+      "value": "1850",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "1850",
+      "place": "Neosho, Newton, Missouri, United States",
+      "standard_place": "Neosho, Newton, Missouri, United States",
+      "record_persona_id": "p_300108758",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_040",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_4",
+      "fact_type": "birth",
+      "value": "Tennessee",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "place": "Tennessee",
+      "record_persona_id": "p_300108758",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "Tennessee, United States"
+    },
+    {
+      "id": "a_041",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_4",
+      "fact_type": "birth",
+      "value": "Bet 1834 and 1835",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "Bet 1834 and 1835",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_300108758",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_042",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_4",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108758",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_043",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_5",
+      "fact_type": "name",
+      "value": "Nancy Davis",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "structured_value": {
+        "given": "Nancy",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_300108759",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_044",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_5",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108759",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_045",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_5",
+      "fact_type": "age",
+      "value": "13 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108759",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_046",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_5",
+      "fact_type": "census",
+      "value": "1850",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "1850",
+      "place": "Neosho, Newton, Missouri, United States",
+      "standard_place": "Neosho, Newton, Missouri, United States",
+      "record_persona_id": "p_300108759",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_047",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_5",
+      "fact_type": "birth",
+      "value": "Tennessee",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "place": "Tennessee",
+      "record_persona_id": "p_300108759",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "Tennessee, United States"
+    },
+    {
+      "id": "a_048",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_5",
+      "fact_type": "birth",
+      "value": "Bet 1836 and 1837",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "Bet 1836 and 1837",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_300108759",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_049",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_5",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108759",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_050",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_6",
+      "fact_type": "name",
+      "value": "Thomas Davis",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "structured_value": {
+        "given": "Thomas",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_300108760",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_051",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_6",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108760",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_052",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_6",
+      "fact_type": "age",
+      "value": "6 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108760",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_053",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_6",
+      "fact_type": "census",
+      "value": "1850",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "1850",
+      "place": "Neosho, Newton, Missouri, United States",
+      "standard_place": "Neosho, Newton, Missouri, United States",
+      "record_persona_id": "p_300108760",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_054",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_6",
+      "fact_type": "birth",
+      "value": "Missouri",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "place": "Missouri",
+      "record_persona_id": "p_300108760",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89",
+      "standard_place": "Missouri, United States"
+    },
+    {
+      "id": "a_055",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_6",
+      "fact_type": "birth",
+      "value": "Bet 1843 and 1844",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "date": "Bet 1843 and 1844",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_300108760",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_056",
+      "record_id": "ark:/61903/1:1:MDZF-Q7C",
+      "record_role": "child_6",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_001",
+      "extracted_for_question_ids": [],
+      "record_persona_id": "p_300108760",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:MHQ4-P89"
+    },
+    {
+      "id": "a_057",
+      "record_id": "ark:/61903/1:1:V28T-J7T",
+      "record_role": "groom",
+      "fact_type": "name",
+      "value": "William Bremer",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_004",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "William",
+        "surname": "Bremer"
+      },
+      "record_persona_id": "p_13617627475",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9MWY-KG5V"
+    },
+    {
+      "id": "a_058",
+      "record_id": "ark:/61903/1:1:V28T-J7T",
+      "record_role": "groom",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_004",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_13617627475",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9MWY-KG5V"
+    },
+    {
+      "id": "a_059",
+      "record_id": "ark:/61903/1:1:V28T-J7T",
+      "record_role": "bride",
+      "fact_type": "name",
+      "value": "Nancy Angeline Davis",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_004",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Nancy Angeline",
+        "surname": "Davis"
+      },
+      "record_persona_id": "p_13617627476",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9MWY-KG5V"
+    },
+    {
+      "id": "a_060",
+      "record_id": "ark:/61903/1:1:V28T-J7T",
+      "record_role": "bride",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_004",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_13617627476",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9MWY-KG5V"
+    },
+    {
+      "id": "a_061",
+      "record_id": "ark:/61903/1:1:V28T-J7T",
+      "record_role": "groom",
+      "fact_type": "marriage",
+      "value": "12 May 1868",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_004",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "12 May 1868",
+      "place": "Newton, Missouri, United States",
+      "standard_place": "Newton, Missouri, United States",
+      "record_persona_id": "p_13617627475",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9MWY-KG5V"
+    },
+    {
+      "id": "a_062",
+      "record_id": "ark:/61903/1:1:V28T-J7T",
+      "record_role": "bride",
+      "fact_type": "marriage",
+      "value": "12 May 1868",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_004",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "12 May 1868",
+      "place": "Newton, Missouri, United States",
+      "standard_place": "Newton, Missouri, United States",
+      "record_persona_id": "p_13617627476",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9MWY-KG5V"
+    },
+    {
+      "id": "a_063",
+      "record_id": "ark:/61903/1:1:V28T-J7T",
+      "record_role": "groom",
+      "fact_type": "relationship",
+      "value": "spouse of Nancy Angeline Davis",
+      "information_quality": "primary",
+      "informant": "the party",
+      "informant_proximity": "self",
+      "record_basis": "stated",
+      "log_entry_id": "log_004",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "bride"
+      },
+      "record_persona_id": "p_13617627475",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9MWY-KG5V"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_001",
+      "person_id": "LDJC-6D2",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_002",
+      "person_id": "LDJC-6D2",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_003",
+      "person_id": "LDJC-6D2",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_004",
+      "person_id": "LDJC-6D2",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_005",
+      "person_id": "LDJC-6D2",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_006",
+      "person_id": "LDJC-6D2",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_007",
+      "person_id": "LDJC-6D2",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_008",
+      "person_id": "G72T-F1D",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_009",
+      "assertion_id": "a_009",
+      "person_id": "G72T-F1D",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_010",
+      "assertion_id": "a_010",
+      "person_id": "G72T-F1D",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_011",
+      "assertion_id": "a_011",
+      "person_id": "G72T-F1D",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_012",
+      "assertion_id": "a_012",
+      "person_id": "G72T-F1D",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_013",
+      "assertion_id": "a_013",
+      "person_id": "G72T-F1D",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_014",
+      "assertion_id": "a_014",
+      "person_id": "G72T-F1D",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_015",
+      "assertion_id": "a_022",
+      "person_id": "LJK2-NC6",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_016",
+      "assertion_id": "a_023",
+      "person_id": "LJK2-NC6",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_017",
+      "assertion_id": "a_024",
+      "person_id": "LJK2-NC6",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_018",
+      "assertion_id": "a_025",
+      "person_id": "LJK2-NC6",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_019",
+      "assertion_id": "a_026",
+      "person_id": "LJK2-NC6",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_020",
+      "assertion_id": "a_027",
+      "person_id": "LJK2-NC6",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_021",
+      "assertion_id": "a_028",
+      "person_id": "LJK2-NC6",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_022",
+      "assertion_id": "a_029",
+      "person_id": "LZ69-9D1",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_023",
+      "assertion_id": "a_030",
+      "person_id": "LZ69-9D1",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_024",
+      "assertion_id": "a_031",
+      "person_id": "LZ69-9D1",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_025",
+      "assertion_id": "a_032",
+      "person_id": "LZ69-9D1",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_026",
+      "assertion_id": "a_033",
+      "person_id": "LZ69-9D1",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_027",
+      "assertion_id": "a_034",
+      "person_id": "LZ69-9D1",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_028",
+      "assertion_id": "a_035",
+      "person_id": "LZ69-9D1",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_029",
+      "assertion_id": "a_036",
+      "person_id": "LJK2-N4P",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_030",
+      "assertion_id": "a_037",
+      "person_id": "LJK2-N4P",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_031",
+      "assertion_id": "a_038",
+      "person_id": "LJK2-N4P",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_032",
+      "assertion_id": "a_039",
+      "person_id": "LJK2-N4P",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_033",
+      "assertion_id": "a_040",
+      "person_id": "LJK2-N4P",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_034",
+      "assertion_id": "a_041",
+      "person_id": "LJK2-N4P",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_035",
+      "assertion_id": "a_042",
+      "person_id": "LJK2-N4P",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_036",
+      "assertion_id": "a_043",
+      "person_id": "LJK2-JBH",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_037",
+      "assertion_id": "a_044",
+      "person_id": "LJK2-JBH",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_038",
+      "assertion_id": "a_045",
+      "person_id": "LJK2-JBH",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_039",
+      "assertion_id": "a_046",
+      "person_id": "LJK2-JBH",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_040",
+      "assertion_id": "a_047",
+      "person_id": "LJK2-JBH",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_041",
+      "assertion_id": "a_048",
+      "person_id": "LJK2-JBH",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_042",
+      "assertion_id": "a_049",
+      "person_id": "LJK2-JBH",
+      "confidence": "speculative",
+      "match_score": null,
+      "rationale": "Linked because FamilySearch has this record attached to this person; not verified.",
+      "created": "2026-12-02"
+    }
+  ],
+  "conflicts": [],
+  "hypotheses": [
+    {
+      "id": "h_001",
+      "claim": "Nancy Davis (born about 1837, Bradley County, Tennessee; subject LJK2-JBH) was the daughter of Thomas Jefferson Davis and Elizabeth Glenn (couple 275B-KK6 and G72T-RGR).",
+      "status": "active",
+      "supporting_assertion_ids": [],
+      "contradicting_assertion_ids": [],
+      "ruled_out": false,
+      "ruled_out_reason": null,
+      "notes": "Parent set taken from the project tree's parent-child and couple links, which were copied from FamilySearch and are compiled-source leads, not verified evidence. Elizabeth Glenn is one of two wives listed for Thomas Jefferson Davis; this candidate competes with the Thomas Jefferson Davis and Elizabeth Owen couple. No assertion has yet been reviewed against this couple. Person links to the subject are speculative (attached by FamilySearch, unverified).",
+      "related_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "h_002",
+      "claim": "Nancy Davis (born about 1837, Bradley County, Tennessee; subject LJK2-JBH) was the daughter of Thomas Jefferson Davis and Elizabeth Owen (couple G72T-RGR and G72T-F1D).",
+      "status": "active",
+      "supporting_assertion_ids": [],
+      "contradicting_assertion_ids": [],
+      "ruled_out": false,
+      "ruled_out_reason": null,
+      "notes": "Parent set taken from the project tree's parent-child and couple links, which were copied from FamilySearch and are compiled-source leads, not verified evidence. Elizabeth Owen is listed with a death year of 1858 in the tree; that date has not been checked against records. This candidate competes with the Thomas Jefferson Davis and Elizabeth Glenn couple. No assertion has yet been reviewed against this couple. Person links to the subject are speculative (attached by FamilySearch, unverified).",
+      "related_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "h_003",
+      "claim": "Nancy Davis (born about 1837, Bradley County, Tennessee; subject LJK2-JBH) was the daughter of Thomas Davis and Rebecca Nix (couple LDJC-6D2 and KD1X-LX5).",
+      "status": "active",
+      "supporting_assertion_ids": [],
+      "contradicting_assertion_ids": [],
+      "ruled_out": false,
+      "ruled_out_reason": null,
+      "notes": "Parent set taken from the project tree's parent-child and couple links, which were copied from FamilySearch and are compiled-source leads, not verified evidence. Both spouses are listed with a death year of 1882 in the tree; that date has not been checked against records. No assertion has yet been reviewed against this couple. Person links to the subject are speculative (attached by FamilySearch, unverified).",
+      "related_question_ids": [
+        "q_001"
+      ]
+    },
+    {
+      "id": "h_004",
+      "claim": "The bride Nancy Angeline Davis who married William Bremer in Newton County, Missouri, on 12 May 1868 (as recorded in src_002) is the subject LJK2-JBH, Nancy Davis, born about 1837 in Bradley County, Tennessee, and living in Neosho, Newton County, Missouri, in 1850.",
+      "status": "active",
+      "supporting_assertion_ids": [],
+      "contradicting_assertion_ids": [],
+      "ruled_out": false,
+      "ruled_out_reason": null,
+      "notes": "Identity candidate, not a parentage claim. It is raised by a name match between the 1868 marriage bride and the subject, with the same county. A name-only person link was scored weak (same_person 0.059) and linked nothing, so no assertion has been reviewed for or against this identity. No supporting or contradicting assertions are linked yet; the marriage assertions a_059, a_060, a_061, a_062 and a_063 are to be reviewed against this candidate before any link is made. This hypothesis is listed neutrally beside h_001, h_002 and h_003 (the three candidate parent couples) and does not favour or eliminate any of them. Its status is not evaluated here.",
+      "related_question_ids": [
+        "q_001"
+      ]
+    }
+  ],
+  "timelines": [
+    {
+      "id": "t_001",
+      "label": "Nancy Davis \u2014 person timeline",
+      "events": [
+        {
+          "date": "1836-1837",
+          "date_certainty": "estimated",
+          "event_type": "birth",
+          "place": "Tennessee",
+          "standard_place": "Tennessee, United States",
+          "description": "Unverified attachment: Birth \u2014 birth: Bet 1836 and 1837; birth: Tennessee (recorded as Bet 1836 and 1837)",
+          "assertion_ids": [
+            "a_048",
+            "a_047"
+          ],
+          "distance_from_previous_km": null,
+          "conflict_ids": null,
+          "conflict_note": null
+        },
+        {
+          "date": "1850",
+          "date_certainty": "exact",
+          "event_type": "census",
+          "place": "Neosho, Newton, Missouri, United States",
+          "standard_place": "Neosho, Newton, Missouri, United States",
+          "description": "Unverified attachment: Census \u2014 census: 1850",
+          "assertion_ids": [
+            "a_046"
+          ],
+          "distance_from_previous_km": 738,
+          "conflict_ids": null,
+          "conflict_note": null
+        }
+      ],
+      "gaps": [],
+      "person_ids": [
+        "LJK2-JBH"
+      ],
+      "generated": "2026-12-02T11:58:47.838Z"
+    }
+  ],
+  "proof_summaries": [
+    {
+      "id": "ps_001",
+      "question_id": "q_001",
+      "tier": "not_proved",
+      "vehicle": "argument",
+      "shortfall": "gap",
+      "supporting_assertion_ids": [],
+      "resolved_conflict_ids": [],
+      "exhaustive_search_summary": "Searched: the Newton County marriage index batch M515511 (Missouri, Marriages, 1750-1920) for Nancy Angeline Davis, and for the groom under the spellings Bremer, Bremmer and Brewer; the 1870 census of Neosho, Newton County, for Nancy Davis with a William spouse, for Nancy Bremer, Nancy Brewer and Nancy Bremmer, and for a Tennessee-born Nancy about 33 with no surname filter; the 1880 census of Neosho under the surnames Davis, Dav*, Davies and the given-name variant Nanny, and a surname-cleared Nancy born 1832-1842; the Missouri death and burial index 1867-1976; sibling marriage searches for John C. Davis, Sarah C. Davis and Wiley Burgess Davis in Newton County 1850-1880; marriage searches for a Davis bride with a Carnes spouse and for Nancy Carnes in Newton County 1855-1880; and a read of the 1871 Newton County marriage of John C. Davis, which names an unrelated bride. NOT RUN: (1) FamilySearch hints on the subject LJK2-JBH (not readable in this run); (2) the Newton County 'Record of marriage' volume 1867-1872, where the 12 May 1868 entry would sit and which could show the bride's age, parents or residence (narrowing record; access unconfirmed); (3) full-text search of the Newton County marriage volumes 1863-1866 and 1866-1867 for Bremer and Davis as separate terms; (4) the Newton County marriage record 1872-1879 for a later marriage of the subject; (5) statewide Missouri Civil Marriages 1820-1874 and Missouri Marriages 1750-1920 cross-check; (6) Missouri Church Records 1827-2004 name search for the 1868 marriage; (7) the 1860 population schedule for Neosho and Granby households (narrowing record: it could place a Nancy about 23 in a household); (8) a re-read of the attached 1850 Neosho household to list members and ages; (9) Newspapers for Neosho in 1868; (10) marriage indexes of neighbouring counties and Kansas and Oklahoma; (11) the Ancestry Missouri Compiled Marriages subscription source.",
+      "narrative_markdown": "## The question\n\nWhom did Nancy Davis, born about 1837 in Bradley County, Tennessee, and living in Neosho, Newton County, Missouri, in 1850, marry, and when and where?\n\n## Conclusion at this tier\n\nThe research does not yet establish that the Nancy Davis of the 1850 Neosho household is the bride in the 12 May 1868 Newton County marriage. The candidate is not ruled out, and it is not confirmed. No marriage is concluded for her.\n\n## The candidate marriage\n\nThe Missouri marriage index, batch M515511 (Missouri, Marriages, 1750-1920; \"Missouri, Marriages, 1750-1920\", FamilySearch (https://www.familysearch.org/ark:/61903/1:1:V28T-J7R : Fri Oct 16 18:31:56 UTC 2026), Entry for William Bremer and Nancy Angeline Davis, 12 May 1868), records a marriage of William Bremer and Nancy Angeline Davis at Newton, Missouri, on 12 May 1868. The index row gives no age, birth year, parents or residence for the bride, and it does not name the bride's father. The match score against the subject is 0.05, which the search ranker treats as weak. The record is a derivative index entry, not the register page itself.\n\n## The 1850 household\n\nThe attached 1850 federal census entry (\"United States, Census, 1850\", FamilySearch (https://www.familysearch.org/ark:/61903/1:1:MDZF-Q73 : Mon Oct 13 13:07:41 UTC 2025), Entry for Thomas J Davis and Elizabeth Davis, 1850) places a Thomas J Davis household at Neosho in 1850. The subject's 1837 Bradley County birth and her Neosho residence are tree facts. The tree links her to parent couples that are unverified, and the tree holds no spouse for her. No record yet ties her to Bremer.\n\n## Why the link is not made\n\nThe bride's identity is the unresolved step. Her name and the county match, but the common name and the absence of age or parents on the index row leave the identification open. The 1870 and 1880 census searches found no Nancy Davis of the right age in Neosho who could be the subject under her married name, and the census searches under the married name Bremer found no household either. The searches that turned up a Tennessee-born Nancy of the right age in Neosho (Nancy S. Carnes, born 1836) are not a match: her surname is not borne by the subject anywhere in the project, and no record names both Davis and Carnes for her. The 1868 marriage has no linked person on either side, so no link is made, and the candidate is not weighed further.\n\n## Searches not run\n\nThe Newton County marriage volume for 1867-1872, where the 12 May 1868 entry would sit, was not browsed; its access is unconfirmed, and it is the most direct narrowing record, since it could show the bride's age, parents or residence. The full-text volumes for 1863-1866 and 1866-1867 were not searched for the two names together. The 1872-1879 Newton marriage volume, the statewide marriage collections, the church records for Neosho, the 1860 census for Neosho and Granby (which could place a Nancy about 23 in a household), a re-read of the 1850 household for ages, the 1868 Neosho newspapers, the neighbouring county and Kansas and Oklahoma marriage indexes, and the subject's FamilySearch hints were not searched.\n\n## What would advance the question\n\nA record that gives the bride's age, birth place or parents, or that names her as Nancy Davis in 1868 or later, would allow the identity to be tested. The 1867-1872 Newton marriage volume and the 1860 census are the most likely to supply one. Those searches belong in research-plan.",
+      "claims": [
+        {
+          "claim": "The Nancy Davis of the 1850 Neosho household is the bride Nancy Angeline Davis of the 12 May 1868 Newton County marriage",
+          "proof_tier": "not_proved",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [],
+          "identity": {
+            "record_id": "ark:/61903/1:1:V28T-J7T",
+            "party": "bride",
+            "person": "LJK2-JBH"
+          }
+        }
+      ],
+      "updated": "2026-12-02T12:07:50.552Z"
+    }
+  ],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Newton, Missouri, United States",
+      "for_place": "Neosho, Newton, Missouri, United States",
+      "time_period": "1850-1880",
+      "jurisdictions": [
+        {
+          "name": "Newton, Missouri, United States",
+          "date_range": "+1838/"
+        },
+        {
+          "name": "Neosho, Newton, Missouri, United States",
+          "date_range": "+1838/"
+        },
+        {
+          "name": "Neosho, Missouri, United States",
+          "date_range": "+1829/+1838"
+        }
+      ],
+      "collections": [
+        {
+          "id": "2060668",
+          "title": "Missouri, County Marriage, Naturalization, and Court Records, 1800-1991",
+          "date_range": "1800-1991",
+          "person_count": 16224077,
+          "record_count": 7832143,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680838",
+          "title": "Missouri, Marriages, 1750-1920",
+          "date_range": "1750-1920",
+          "person_count": 1181991,
+          "record_count": 578204,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2521615",
+          "title": "Missouri, Civil Marriages, 1820-1874",
+          "date_range": "1820-1874",
+          "person_count": 49104,
+          "record_count": 24755,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2075262",
+          "title": "Missouri, State and Territorial Census Records, 1732-1933",
+          "date_range": "1732-1933",
+          "person_count": 396978,
+          "record_count": 396978,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2790252",
+          "title": "Missouri, Church Records, 1827-2004",
+          "date_range": "1827-2004",
+          "person_count": 58869,
+          "record_count": 31432,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3158841",
+          "title": "Missouri, Wills and Deeds, ca. 1700s-2017",
+          "date_range": "1700-2017",
+          "person_count": 50838,
+          "record_count": 1,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2399107",
+          "title": "Missouri, Probate Records, 1750-1998",
+          "date_range": "1750-1998",
+          "person_count": 30,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2060218",
+          "title": "Missouri, Andrew and Cole County Probate Records, 1826-1945",
+          "date_range": "1800-1959",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1680833",
+          "title": "Missouri, Births and Christenings, 1827-1935",
+          "date_range": "1827-1935",
+          "person_count": 493014,
+          "record_count": 154814,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2524491",
+          "title": "Missouri, Births, 1817-1939",
+          "date_range": "1817-1939",
+          "person_count": 423360,
+          "record_count": 127462,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932374",
+          "title": "Missouri, Civil War Service Records of Confederate Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 348259,
+          "record_count": 348259,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932408",
+          "title": "Missouri, Civil War Service Records of Union Soldiers, 1861-1865",
+          "date_range": "1861-1865",
+          "person_count": 2099748,
+          "record_count": 2099748,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2076858",
+          "title": "Missouri, Cole County Circuit Court Case Files, 1820-1927",
+          "date_range": "1820-1927",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1865475",
+          "title": "Missouri, Confederate Pension Applications and Soldiers Home Applications, 1861-1939",
+          "date_range": "1861-1939",
+          "person_count": 6625,
+          "record_count": 6188,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1880587",
+          "title": "Missouri, County Naturalization Records, 1830-1985",
+          "date_range": "1830-1985",
+          "person_count": 388998,
+          "record_count": 349594,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680837",
+          "title": "Missouri, Deaths and Burials, 1867-1976",
+          "date_range": "1867-1976",
+          "person_count": 40514,
+          "record_count": 35219,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2448947",
+          "title": "Missouri, Deaths, 1883-1930",
+          "date_range": "1883-1930",
+          "person_count": 44889,
+          "record_count": 41243,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333775",
+          "title": "Missouri, Freedmen's Bureau Field Office Records, 1865-1872",
+          "date_range": "1865-1872",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1992425",
+          "title": "Missouri, Jackson County Voter Registration Records, 1928-1956",
+          "date_range": "1928-1956",
+          "person_count": 459481,
+          "record_count": 459613,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4159751",
+          "title": "Missouri, Military Discharge Records, 1862-1996",
+          "date_range": "1862-1996",
+          "person_count": 2206,
+          "record_count": 2206,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4373182",
+          "title": "Missouri, Obituaries, 1880-1990",
+          "date_range": "1880-1990",
+          "person_count": 584667,
+          "record_count": 584634,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2576872",
+          "title": "Missouri, Pre-WWII Adjutant General Enlistment Contracts, 1900-1941",
+          "date_range": "1900-1941",
+          "person_count": 536167,
+          "record_count": 536167,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3459909",
+          "title": "Missouri, Recruitment Lists of Volunteers for the United States Colored Troops, 1863-1865",
+          "date_range": "1863-1865",
+          "person_count": 34939,
+          "record_count": 17932,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2392705",
+          "title": "Missouri, Reports of Separation Notices, 1941-1946",
+          "date_range": "1941-1946",
+          "person_count": 415397,
+          "record_count": 415471,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2759143",
+          "title": "Missouri, World War II Draft Registration Cards, 1940-1945",
+          "date_range": "1940-1945",
+          "person_count": 1901452,
+          "record_count": 931934,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2546158",
+          "title": "Arkansas, Church Marriages, 1860-1976",
+          "date_range": "1860-1976",
+          "person_count": 14,
+          "record_count": 7,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1417439",
+          "title": "Arkansas, County Marriages, 1837-1957",
+          "date_range": "1837-1957",
+          "person_count": 4077069,
+          "record_count": 2035486,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3477669",
+          "title": "Mississippi, County Marriages, 1818-1979",
+          "date_range": "1818-1956",
+          "person_count": 4289883,
+          "record_count": 1761044,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3583821",
+          "title": "Mississippi, Death Certificate Index, 1912-1943",
+          "date_range": "1912-1943",
+          "person_count": 689450,
+          "record_count": 689450,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2365065",
+          "title": "Mississippi, Deaths and Burials, 1822-1921",
+          "date_range": "1822-1921",
+          "person_count": 62796,
+          "record_count": 35363,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680835",
+          "title": "Mississippi, Marriages, 1800-1911",
+          "date_range": "1800-1911",
+          "person_count": 854756,
+          "record_count": 425101,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1877095",
+          "title": "United States, Census of Union Veterans and Widows of the Civil War, 1890",
+          "date_range": "1890-1890",
+          "person_count": 1012702,
+          "record_count": 864707,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2075263",
+          "title": "United States, Internal Revenue Assessment Lists, 1862-1874",
+          "date_range": "1862-1874",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "5000290",
+          "title": "United States, Residence Database, 1970-2024",
+          "date_range": "1970-2024",
+          "person_count": 413857758,
+          "record_count": 413857758,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000016",
+          "title": "United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007",
+          "date_range": "1936-2007",
+          "person_count": 151308217,
+          "record_count": 63700462,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1420441",
+          "title": "United States Census (Mortality Schedule), 1850-1880",
+          "date_range": "1850-1880",
+          "person_count": 1356791,
+          "record_count": 1356791,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1401638",
+          "title": "United States, Census, 1850",
+          "date_range": "1850-1850",
+          "person_count": 20224571,
+          "record_count": 20224571,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473181",
+          "title": "United States, Census, 1860",
+          "date_range": "1860-1860",
+          "person_count": 27176265,
+          "record_count": 27176265,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1438024",
+          "title": "United States, Census, 1870",
+          "date_range": "1870-1870",
+          "person_count": 40350030,
+          "record_count": 40350030,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1417683",
+          "title": "United States, Census, 1880",
+          "date_range": "1880-1880",
+          "person_count": 50472677,
+          "record_count": 50472677,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "Newton County was organized December 30, 1838 from Barry County; search Barry County records for any period before that date (Newton County Genealogy wiki page, https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy).",
+        "The Newton County Courthouse burned in 1862, destroying many county records (Newton County Genealogy wiki page, https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy). Treat county-held records from before 1862 as probably lost and look for substitutes.",
+        "For the 12 May 1868 marriage at Neosho: the volume group 'Record of marriage' covering 1867-1872 is listed with 0 images and no full-text search by this survey, so its access is unconfirmed. The 1866-1867 marriage volume (68 images) and the 1863-1866 volume (21 images) are full-text searchable; the 1872-1879 marriage record is 62% name-searchable. Check the 1867-1872 volume directly before concluding the 1868 entry is absent.",
+        "The FamilySearch Wiki lists a Newton County Marriage Index for 1861-1879 as batch M515511 and 1879-1884 as batch M515512 (Newton County Genealogy wiki page, Population section). Search the index by name as well as the image volumes.",
+        "Statewide marriage registration in Missouri began in 1881 (Missouri Vital Records wiki page, https://www.familysearch.org/en/wiki/Missouri_Vital_Records), so the 1868 marriage is found in county or church records, not state registration.",
+        "The 1850 federal census for Newton County is listed in the catalog as a typescript compiled by Elizabeth Prather Ellsberry (catalog entry koha:168284); a microfilm copy is also cataloged (film 6125723). Use it as a finding aid alongside the image group of the 1850 population schedule.",
+        "Neighboring counties to search across the border: Barry, Jasper, Lawrence and McDonald (Missouri), Cherokee (Kansas) and Ottawa (Oklahoma), per the Newton County Genealogy wiki page. Families near Neosho may appear in those counties and in Kansas or Oklahoma records.",
+        "Neosho has two standard place entries; the one dated +1838/ is the county seat that matches the 1850 and 1868 residence, while the +1829/+1838 entry predates county organization.",
+        "Ancestry's Missouri Compiled Marriages, 1851-1900 is listed with coverage that 'may vary' (Missouri Vital Records wiki page); it is a subscription source."
+      ],
+      "registration_start": [
+        {
+          "event": "marriage",
+          "level": "state",
+          "year": 1881,
+          "source_url": "https://www.familysearch.org/en/wiki/Missouri_Vital_Records"
+        },
+        {
+          "event": "birth",
+          "level": "state",
+          "year": 1883,
+          "source_url": "https://www.familysearch.org/en/wiki/Missouri_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "state",
+          "year": 1883,
+          "source_url": "https://www.familysearch.org/en/wiki/Missouri_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "1850 federal census population schedules for Newton County are an image group (3 images) with 100% name-searchable coverage; the 1860 and 1870 schedules are image groups (1870 at 96% searchable, 1860 at 0%). The 1880 census is cataloged as a name-indexed compilation by the Genealogy Friends of the Library (koha:816403).",
+          "source_url": "https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2075262",
+            "1877095",
+            "1420441",
+            "1401638",
+            "1473181",
+            "1438024",
+            "1417683"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Missouri State Archives",
+          "summary": "Statewide marriage registration started in 1881, birth and death in 1883. The Missouri Vital Records page lists a Birth and Death Records Database for pre-1910 entries at the Missouri State Archives. For the 1868 marriage the county marriage series is the main source.",
+          "source_url": "https://www.familysearch.org/en/wiki/Missouri_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1680838",
+            "2521615",
+            "2524491",
+            "2448947",
+            "1417439",
+            "3477669",
+            "3583821",
+            "1680835",
+            "1202535"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Newton County Courthouse, County Clerk",
+          "summary": "The county clerk holds probate records. The county record-dates table lists probate beginning 1839. The FamilySearch collection Missouri, Probate Records, 1750-1998 is browse-only with 30 persons indexed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "3158841",
+            "2399107",
+            "2060218"
+          ]
+        },
+        {
+          "type": "land",
+          "level": "county",
+          "held_at": "Newton County Courthouse, County Clerk",
+          "summary": "The county clerk holds land records; the county record-dates table lists land beginning 1839. Missouri Digital Heritage land patents are cited as an external source.",
+          "source_url": "https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy",
+          "access": "unknown"
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": null,
+          "summary": "Missouri Church Records, 1827-2004 is indexed on FamilySearch with 58,869 persons. The survey did not identify a specific Neosho congregation or its denomination, so the parish or congregation holding 1868 records is not confirmed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Missouri_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "2790252",
+            "1680833",
+            "2546158"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "Civil War service records for Union and Confederate soldiers (1861-1865) are indexed on FamilySearch, with 2,099,748 and 348,259 persons respectively. The survey did not confirm local unit records for Newton County.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1932374",
+            "1932408",
+            "1865475",
+            "4159751",
+            "2759143"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "Missouri newspapers are available through Chronicling America and an LDS genealogy list, per the survey's external links. The survey did not confirm a Newton County newspaper series for 1868.",
+          "source_url": "http://chroniclingamerica.loc.gov/newspapers/?state=Missouri&ethnicity=&language=",
+          "access": "unknown",
+          "collection_ids": [
+            "4373182",
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "Belfast Cemetery in Neosho is named in a DAR bible and cemetery record on FamilySearch (catalog koha:221914). Missouri Deaths and Burials, 1867-1976 is indexed. The survey did not confirm a full cemetery inventory for Neosho.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1680837",
+            "2365065"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on tax lists for Newton County.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2075263"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "Missouri naturalization records are indexed on FamilySearch (4279962, 622,549 persons; 1880587, 388,998 persons). The survey did not confirm passenger lists for Newton County.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2060668",
+            "1880587"
+          ]
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": "Newton County Courthouse",
+          "summary": "The county record-dates table lists court records from 1939. County court records before that are not confirmed by this survey. The 1862 courthouse fire is the main loss for pre-1862 county records.",
+          "source_url": "https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2076858"
+          ]
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Biographical sketches of Newton County families (compiled by the Genealogy Friends of the Library, Neosho; catalog koha:736877) are held at the FamilySearch Library and at the Headquarters Storage Building. The survey did not confirm other institutional or school records for this period.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Newton County Courthouse, County Clerk (101 S Wood Street, Neosho, MO 64850; 417-451-8220)",
+          "holds": "marriage, divorce, probate and land records",
+          "access": null,
+          "url": "http://www.newtoncountymo.com/"
+        },
+        {
+          "name": "Missouri State Archives",
+          "holds": "Birth & Death Records Database, pre-1910 index",
+          "access": null,
+          "url": "https://www.sos.mo.gov/archives/"
+        },
+        {
+          "name": "Genealogy Friends of the Library (Neosho, Missouri)",
+          "holds": "compiled 1880 census index and biographical sketches of Newton County families",
+          "access": null,
+          "url": null
+        }
+      ],
+      "losses": [
+        {
+          "record_set": "Newton County government records generally (courthouse fire)",
+          "years": "before 1862",
+          "source_url": "https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy"
+        }
+      ],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Missouri_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Missouri_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Missouri_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1850,
+        "end_year": 1880,
+        "total_volumes": 150,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Vital",
+            "volumes": 8,
+            "browse_only": 1,
+            "fulltext_only": 5
+          },
+          {
+            "group": "Death",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Marriage",
+            "volumes": 7,
+            "browse_only": 1,
+            "fulltext_only": 4
+          },
+          {
+            "group": "Religious",
+            "volumes": 2,
+            "browse_only": 1,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Baptism",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Census",
+            "volumes": 5,
+            "browse_only": 3,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Legal",
+            "volumes": 137,
+            "browse_only": 0,
+            "fulltext_only": 133
+          },
+          {
+            "group": "Court",
+            "volumes": 113,
+            "browse_only": 0,
+            "fulltext_only": 111
+          },
+          {
+            "group": "Probate",
+            "volumes": 105,
+            "browse_only": 0,
+            "fulltext_only": 104
+          },
+          {
+            "group": "Guardianship",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Wills",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Land",
+            "volumes": 24,
+            "browse_only": 0,
+            "fulltext_only": 22
+          },
+          {
+            "group": "Enslavement",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 0
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:168284",
+          "title": "1850 federal census for Newton County, Missouri/ published by Elizabeth Prather Ellsberry",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:348289",
+          "title": "1870 federal census, Newton County, Missouri/ compiled by Joan Kunkel and Betty Bell",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:816403",
+          "title": "1880 census of Newton County, Missouri/ Genealogy Friends of the Library",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:221914",
+          "title": "Bible and cemetery records",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:736877",
+          "title": "Biographical sketches of Newton County, families and their neighbors/ compiled by Genealogy Friends of the Library",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:611101",
+          "title": "Biographies and service records, World War I, Newton County, Missouri/ indexed by Violet Mills Carrick",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:390431",
+          "title": "Births and deaths, 1883-1885",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:2042096",
+          "title": "Cemetery Records of Thompson Grove, Swars Prairie Methodist Church, Seneca, Mo. (Newton County) : Swars Prairie Methodist Church, Seneca, Missouri/ Jewel Lankford, Gerald E. Lankford",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "HSB (Headquarters Storage Building)",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:149936",
+          "title": "Cemetery records, Fairview, Newton County, Missouri/ compiled by the Genealogical Committee of the L.D.S. Church",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:149872",
+          "title": "Cemetery records, Newton County, Missouri/ compiled by the Genealogical Committee of the L.D.S. Church",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:760464",
+          "title": "Church records, 1837-1907",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:761361",
+          "title": "Church records, 1867-1945",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:211302",
+          "title": "Church records, 1878-1954",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:317743",
+          "title": "Court records, 1839-1886",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:3020229",
+          "title": "Crossroads communities and villages of Newton County, Missouri/ compiled by Larry A. James, with support from Shoal Creek Heritage Preservation",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:211859",
+          "title": "Deed records, 1838-1917; abstract and index of deeds, 1838-1888",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:149917",
+          "title": "Dice Cemetery records, Newton County, Missouri/ compiled by the Genealogical Committee of the L.D.S. Church",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1280853",
+          "title": "Family maps of Newton County, Missouri : with homesteads, roads, waterways, towns, cemeteries, railroads, and more/ by Gregory A. Boyd",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:574990",
+          "title": "First Christian Church (Disciples of Christ) Neosho, Missouri : its past and its people/ by Helen Morse, Michelle Morse ; with Violet Mills Carrick and Marilyn L and Walker",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:552634",
+          "title": "From Buzzard Glory to Seed Tick : a history of the schools in Newton County, Missouri/ Larry James ... [et al.]",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:527106",
+          "title": "Genealogical abstracts from the Newton County news, 1890-1892/ Violet Mills Carrick, Juanita Vivienne Wilbanks, Barbara Johnson Augsburger",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:149921",
+          "title": "Gibson Cemetery records, Newton County, Missouri/ compiled by the Genealogical Committee of the L.D.S. Church",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:664831",
+          "title": "Granby, Mo. : the oldest mining town in the southwest/ compiled by Dixie Haase",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:651354",
+          "title": "Granby, Mo. scrapbook/ by Dixie Haase",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:348526",
+          "title": "Historical atlas of Newton County, Missouri/ compiled, drawn, published from personal examinations and surveys by John P. Edwards",
+          "place": "Newton, Missouri, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Neosho, Newton, Missouri, United States (1850-1880)\n\n## Jurisdiction overview\n- **Formed:** December 30, 1838 from Barry County (Newton County Genealogy wiki, https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy)\n- **County seat / administrative center:** Neosho\n- **Parent jurisdiction:** Missouri, United States\n- **Population during period:** not confirmed by this survey for Newton County; statewide figures only (Missouri 1850: 682,000; 1870: 1,721,300; 1880: 2,168,400)\n- **Economy:** not confirmed by this survey\n- **Ethnic composition:** not confirmed by this survey\n- **Religious denominations:** not confirmed by this survey for Neosho\n- **Key historical events:** courthouse burned in 1862, destroying many county records (Newton County Genealogy wiki page)\n- **Coverage of this survey:** 150 digitized volumes match Newton, Missouri for 1850-1880 (complete); the survey lists only the first page of volumes, so the full set is not shown here.\n\n## Boundary changes\n- Newton County was organized December 30, 1838 from Barry County (https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy). Records before that date are filed under Barry County.\n- No later boundary change was returned by the survey for Newton County during 1850-1880.\n\n## Research tips\n- **Search order:** First the Missouri, County Marriage, Naturalization, and Court Records, 1800-1991 collection (2060668) and the Newton County Marriage Index batch M515511 (1861-1879), both name-searchable, for the 12 May 1868 marriage. Second, the 1850 federal census population schedule image group for the Neosho residence, which is 100% name-searchable. Third, the marriage image volumes, including the 1867-1872 \"Record of marriage\" volume that the survey reported as having no images, which must be browsed directly. Browse-only and offline sources come last.\n- Newton County Courthouse, 101 S Wood Street, Neosho, MO 64850, holds the county marriage, probate and land records (https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy).\n- Search the bordering counties and states for families near Neosho: Barry, Jasper, Lawrence and McDonald (Missouri), Cherokee (Kansas), Ottawa (Oklahoma) (https://www.familysearch.org/en/wiki/Newton_County,_Missouri_Genealogy).\n- Naming conventions: the survey returned only the general United States naming-customs page, which gives no Missouri-specific pattern. Do not assume a wife's surname pattern without a source.\n- Alternative sources if the marriage is missing: church records (collection 2790252), Missouri Civil Marriages, 1820-1874 (2521615), and the Ancestry Missouri Compiled Marriages, 1851-1900 (subscription, coverage may vary).\n- Finding aids: Ellsberry's compiled 1850 federal census for Newton County (catalog koha:168284) and the Genealogy Friends of the Library's 1880 census index (koha:816403)."
+    }
+  ],
+  "namesakes": [
+    {
+      "id": "ns_001",
+      "person_id": "LJK2-JBH",
+      "name": "Nancy J Davis",
+      "place": "Newton, Missouri (1870 census)",
+      "time_period": "1870",
+      "record_ids": [
+        "ark:/61903/1:1:M46Y-FSD"
+      ],
+      "log_entry_ids": [
+        "log_006"
+      ],
+      "notes": "Birth year 1856 and birthplace Arkansas, against the subject's about 1837 Bradley, Tennessee; a gap of about 19 years, too young to be the subject's wife in an 1868 marriage. Not the subject on birth-year grounds.",
+      "created": "2026-12-02",
+      "record_persona_ids": {
+        "ark:/61903/1:1:M46Y-FSD": "p_181372572"
+      },
+      "birth_year": 1856
+    },
+    {
+      "id": "ns_002",
+      "person_id": "LJK2-JBH",
+      "name": "Nancy R Davis",
+      "place": "Neosho, Missouri (1870 census)",
+      "time_period": "1870",
+      "record_ids": [
+        "ark:/61903/1:1:M46Y-JQZ"
+      ],
+      "log_entry_ids": [
+        "log_006"
+      ],
+      "notes": "Birth year 1867 and birthplace Missouri, against the subject's about 1837 Bradley, Tennessee; a gap of about 30 years, a child rather than the subject. Not the subject on birth-year grounds.",
+      "created": "2026-12-02",
+      "record_persona_ids": {
+        "ark:/61903/1:1:M46Y-JQZ": "p_181374430"
+      },
+      "birth_year": 1867
+    },
+    {
+      "id": "ns_003",
+      "person_id": "LJK2-JBH",
+      "name": "Nancy Davis",
+      "place": "Dayton Township, Newton, Missouri, United States",
+      "time_period": "1880",
+      "record_ids": [
+        "ark:/61903/1:1:M6XB-459"
+      ],
+      "log_entry_ids": [
+        "log_007"
+      ],
+      "notes": "Excluded on a stated ground: born 1861 in Missouri, 24 years after the subject's 1837 birth year and not born in Tennessee. Keeping house, married, in Dayton Township, Newton County in 1880 (census collection 1417683). Attached to another tree person. Not the subject.",
+      "created": "2026-12-02",
+      "record_persona_ids": {
+        "ark:/61903/1:1:M6XB-459": "p_328003021"
+      },
+      "birth_year": 1861
+    }
+  ]
+}

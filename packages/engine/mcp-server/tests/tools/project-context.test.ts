@@ -1189,8 +1189,9 @@ describe("project_context", () => {
       expect(BOUNDED_REQUEST_RULE).toContain("For a record, or for a person's children or siblings, that agent is search-records");
       expect(BOUNDED_REQUEST_RULE).toContain('its turn ends on search-records\' "Continue with …?" offer');
       expect(BOUNDED_REQUEST_RULE).toContain(
-        "A message that asks to research something else instead of the project's current question is not one: it is " +
-          "a different question (research/SKILL.md, \"A genuinely different question\").",
+        "A message that asks to research something else instead of the project's current question is not a bounded " +
+          "request, even when it names one record or event (\"Actually, I want to find out where he is buried " +
+          "instead\"): it is a different question (research/SKILL.md, \"A genuinely different question\").",
       );
       expect(BOUNDED_REQUEST_RULE).toContain(
         "A bounded request that asks for more than one thing runs only the first one's agent this turn and names the rest.",
@@ -1207,6 +1208,13 @@ describe("project_context", () => {
           "attached to the person with record_read before any search (tree_query gives each source's url, which " +
           "record_read takes as recordId)",
       );
+    });
+
+    it("puts the different-question exclusion before the examples, so a when-or-where ask with 'instead' is not read as one", () => {
+      const exclusion = BOUNDED_REQUEST_RULE.indexOf("instead of the project's current question");
+      const examples = BOUNDED_REQUEST_RULE.indexOf("where one event happened");
+      expect(exclusion).toBeGreaterThan(-1);
+      expect(examples).toBeGreaterThan(exclusion);
     });
 
     it("leaves a research plan out of the list, since a plan on a new folder stops after init-project", () => {

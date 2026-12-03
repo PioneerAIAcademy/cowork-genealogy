@@ -43,19 +43,27 @@ import { owedFindings, type OwedFinding } from "../utils/owed-findings.js";
 import { conclusionStatus, type StatusRow } from "../utils/conclusion-status.js";
 import { readStartingTree } from "../utils/starting-tree.js";
 import { familyReadPersonIds } from "../utils/import-baseline.js";
-import { attachedSources, searchDelegations, subjectBlock, type SearchDelegation } from "../utils/search-delegations.js";
+import {
+  attachedSources,
+  planLog,
+  searchDelegations,
+  subjectBlock,
+  type PlanLogEntry,
+  type SearchDelegation,
+} from "../utils/search-delegations.js";
 import { stepSpawn, type StepSpawn } from "../utils/step-spawn.js";
 import { historicalContextSpawn, type HistoricalContextSpawn } from "../utils/historical-context-spawn.js";
 
 const QUESTION_TRUNCATE_AT = 140;
 
 export const BOUNDED_REQUEST_RULE =
-  "For the research router only; an agent it spawned ignores this and does its own task. A researcher " +
+  "For the research router only; an agent it spawned ignores this and does its own task. A message that " +
+  "asks to research something else instead of the project's current question is not a bounded request, even " +
+  "when it names one record or event (\"Actually, I want to find out where he is buried instead\"): it is a " +
+  "different question (research/SKILL.md, \"A genuinely different question\"). Otherwise, a researcher " +
   "message asking for one thing (one record such as a birth, marriage, death or census entry, or when or " +
   "where one event happened; a person's children or siblings, or whether they are complete; a " +
-  "transcription; a letter; a review of attached sources) is a bounded request. A message that asks to " +
-  "research something else instead of the project's current question is not one: it is a different question " +
-  "(research/SKILL.md, \"A genuinely different question\"). A bounded request's owning agent runs in " +
+  "transcription; a letter; a review of attached sources) is a bounded request. A bounded request's owning agent runs in " +
   "this turn, after init-project when there is no project yet, and the turn never runs question-selection. " +
   "A bounded request that asks for more than one thing runs only the first one's agent this turn and names " +
   "the rest. For a record, or for a person's children or siblings, that agent is search-records, and its turn ends " +
@@ -260,6 +268,9 @@ export type ProjectContextQuestionStatus = Pick<QuestionStatus, "id" | "state" |
   /** When `nextStep` is a search: one spawn per open item of the active plan,
    *  its agent and the prompt to send it as it is. */
   searches?: SearchDelegation[];
+  /** When `nextStep` is a search: the research-log entries on the active
+   *  plan's items, what was searched and each note. */
+  planLog?: PlanLogEntry[];
   /** When `nextStep` names conflict-resolution, person-evidence,
    *  hypothesis-tracking, research-exhaustiveness or proof-conclusion: the agent
    *  and the prompt to send it as it is. */
@@ -697,12 +708,13 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
   const shownNames = new Map(persons.map((p) => [p.id, p.name ?? null]));
   const questionStatuses = questionStates(research, tree, shownNames).map((status) => {
     const { id, ...rest } = status;
-    const searches =
-      typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep)
-        ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
-        : [];
+    const isSearch = typeof rest.nextStep === "string" && SEARCH_STEP.test(rest.nextStep);
+    const searches = isSearch
+      ? searchDelegations(input.projectPath, research, tree, questionById.get(id), exhaustedItemIds, subjectUnsupported)
+      : [];
+    const logRows = isSearch ? planLog(research, questionById.get(id)) : [];
     const spawn = stepSpawn(input.projectPath, research, status, tree);
-    return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, ...(spawn ? { spawn } : {}) }, [
+    return omitEmpty({ id, question: questionText.get(id) ?? "", ...rest, searches, planLog: logRows, ...(spawn ? { spawn } : {}) }, [
       "nextStep",
     ]) as ProjectContextQuestionStatus;
   });
@@ -912,11 +924,13 @@ export const projectContextSchema = {
     "{country: [same rows]} — the localities' country-wide collections for the United States, " +
     "Canada and Mexico, once per country and left out of each locality's collections; and questionStatuses " +
     "[{id, question, state, nextStep, openConflictIds, storedStatus, unregisteredDisagreements, " +
-    "competingParentSets, searches}] — per question, resolved ones included, its text (truncated) and how far it " +
+    "competingParentSets, searches, planLog}] — per question, resolved ones included, its text (truncated) and how far it " +
     "has got (framed / planned / searching / evidence-gathered / concluded / critiqued — " +
     "critiqued means an on-demand gps-mentor review exists and is never a step to take), " +
     "what it is waiting on; searches [{planItemId, agent, prompt}], present when nextStep is a search, " +
     "is the search step written out: spawn each agent with its prompt as the whole delegation; " +
+    "planLog [{logId, planItemId, outcome, searched, notes}], present beside searches, is the research log " +
+    "on the active plan's items — what has already been searched, under which name, and each note; " +
     "spawn {agent, prompt}, present when nextStep names conflict-resolution, person-evidence, " +
     "hypothesis-tracking, research-exhaustiveness or proof-conclusion, is that step written out the same way; " +
     "and storedStatus, the question's own questions[].status " +
@@ -968,7 +982,8 @@ export const projectContextSchema = {
     "record); the writer tools handle every mechanical lookup themselves. Also " +
     "returns buildId, the engine build (version+date.sha) — quote it when reporting " +
     "a problem. uploads [{name, uploaded, hasText}] lists the files the " +
-    "user uploaded, newest first; hasText says a text layer exists. uploadsAre says how to " +
+    "user uploaded, newest first; hasText says a separate text layer <name>.txt exists. A " +
+    ".txt upload is text itself and readable with hasText false. uploadsAre says how to " +
     "read them: \"files\" are files in the project folder; \"stored\" ones are read with the " +
     "tool each row names in readWith (ref is the sidecar_read ref). uploadUrl, when present, " +
     "is the page where the user uploads a file; give it to the user when they want to add a " +

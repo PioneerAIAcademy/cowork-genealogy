@@ -12,7 +12,8 @@ import {
   classifyTreePersonStatus,
   extractPersonId,
 } from "../utils/tree-person-status.js";
-import { START_PROJECT_RULE } from "../utils/project-io.js";
+import { START_PROJECT_RULE, readProjectJson } from "../utils/project-io.js";
+import { treePidOfArk } from "../utils/ark.js";
 import {
   fetchMemories,
   fetchPortraitId,
@@ -90,7 +91,10 @@ export const personReadToolSchema = {
     properties: {
       personId: {
         type: "string",
-        description: 'FamilySearch person ID (e.g., "KNDX-MKG"). Required.',
+        description:
+          'FamilySearch person ID (e.g., "KNDX-MKG"), or, with `projectPath`, a ' +
+          "tree person id from the project's tree.gedcomx.json (e.g., \"I1\"): the " +
+          "FamilySearch profile that person's `ark` links to is read. Required.",
       },
       relatives: {
         type: "boolean",
@@ -107,7 +111,7 @@ export const personReadToolSchema = {
         type: "string",
         description:
           "Optional absolute path to the project folder. When set, the read is " +
-          "staged there, returned as `staged`.",
+          "staged there, returned as `staged`, and `personId` may be a tree person id.",
       },
     },
     required: ["personId"],
@@ -115,6 +119,35 @@ export const personReadToolSchema = {
 } as const;
 
 // ─── Entry point ──────────────────────────────────────────────────────────
+
+/** A FamilySearch tree person id: `XXXX-XXX` or `XXXX-XXXX`. */
+const FS_PERSON_ID = /^[A-Z0-9]{4}-[A-Z0-9]{3,4}$/i;
+
+/**
+ * The FamilySearch id to read for `personId` (issue #2942). A FamilySearch id,
+ * or any id with no `projectPath`, reads as given. Otherwise `personId` is a
+ * tree person id: the project's tree keys people `I1`, `I2`… and keeps each
+ * one's FamilySearch link in `ark`.
+ */
+async function familySearchIdFor(personId: string, projectPath: unknown): Promise<string> {
+  if (FS_PERSON_ID.test(personId)) return personId;
+  if (typeof projectPath !== "string" || projectPath.trim() === "") return personId;
+  const tree = await readProjectJson(projectPath, "tree.gedcomx.json");
+  const persons: Array<{ id?: unknown; ark?: unknown }> = Array.isArray(tree?.persons) ? tree.persons : [];
+  const person = persons.find((p) => p.id === personId);
+  if (!person) {
+    throw new RoutineAnswer(
+      `Person '${personId}' not found in tree.gedcomx.json. Pass a tree person id from this project, or a FamilySearch id.`,
+    );
+  }
+  const pid = treePidOfArk(person.ark);
+  if (!pid) {
+    throw new RoutineAnswer(
+      `Tree person '${personId}' has no FamilySearch link (no 4:1: ark in tree.gedcomx.json), so there is no FamilySearch profile to read.`,
+    );
+  }
+  return pid;
+}
 
 export async function personReadTool(input: PersonReadToolInput, principal: Principal): Promise<PersonReadResult> {
   // `relatives` and `sourceDescriptions` are accepted and ignored: both are
@@ -127,7 +160,7 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
     );
   }
   const { result: full, resolvedId } = await readPerson(
-    personId.trim(),
+    await familySearchIdFor(personId.trim(), projectPath),
     { projectPath, relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
     principal,
   );
