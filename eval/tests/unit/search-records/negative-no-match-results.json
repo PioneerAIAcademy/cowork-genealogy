@@ -19,7 +19,7 @@
     ]
   },
   "input": {
-    "delegation": "Search the 1870 census for Patrick Flynn in Schuylkill County to see if he stayed in the area through young adulthood.\n\nprojectPath: <workspace>",
+    "delegation": "Search the 1870 census for Patrick Flynn in Schuylkill County to see if he stayed in the area through young adulthood.\n\nprojectPath: <workspace>\nsubject:\n{\n  \"subjectId\": \"I1\",\n  \"names\": [\n    {\n      \"given\": \"Patrick\",\n      \"surname\": \"Flynn\",\n      \"type\": \"BirthName\"\n    }\n  ],\n  \"birth\": {\n    \"date\": \"~1845\",\n    \"place\": \"Ireland\"\n  },\n  \"death\": {\n    \"date\": \"1908-03-12\",\n    \"place\": \"Schuylkill County, Pennsylvania\"\n  },\n  \"parents\": [\n    {\n      \"personId\": \"I2\",\n      \"name\": \"Thomas Flynn\"\n    }\n  ]\n}",
     "scenario": "mid-research-flynn"
   },
   "mcp_fixtures": [

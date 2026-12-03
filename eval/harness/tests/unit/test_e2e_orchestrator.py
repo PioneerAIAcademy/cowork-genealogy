@@ -1,7 +1,8 @@
 """Unit tests for e2e.orchestrator — fixture loading, workspace assembly.
 
-The async _run_agent function spawns the SDK + real MCP server; that
-path is covered by an e2e suite run, not these unit tests.
+The async _run_agent function spawns the SDK + real MCP server; a live run is
+covered by an e2e suite run. The tool-call timing tests at the end drive it with
+a mocked SDK `query`, as test_e2e_stall_resume.py does.
 """
 
 from __future__ import annotations
@@ -835,8 +836,7 @@ def test_apply_tool_result_false_stays_false():
     assert entry["is_error"] is False
 # --- #941: the mcp_unavailable abort contract -------------------------
 #
-# `_run_agent`'s detectors are not reachable from a unit test (see this file's
-# module docstring — that path needs a live SDK), which is why the decision
+# `_run_agent`'s detectors need a live MCP server to fire, which is why the decision
 # logic lives in pure functions in e2e.mcp_health and is tested in
 # test_e2e_mcp_health.py. What IS testable here is the contract between the
 # orchestrator and run_e2e: the exception type they agree on.
@@ -1351,3 +1351,90 @@ def test_staged_transcription_key_matches_the_join_reports_copy():
     from e2e.orchestrator import STAGED_TRANSCRIPTION_KEY
 
     assert transcription_join_report.STAGED_TRANSCRIPTION_KEY == STAGED_TRANSCRIPTION_KEY
+
+
+# --- #4950: every tool call and its result carry the run's elapsed time ------
+
+import sys  # noqa: E402
+
+from claude_agent_sdk import (  # noqa: E402
+    AssistantMessage,
+    ToolUseBlock,
+    UserMessage,
+)
+
+from e2e import orchestrator as _orchestrator  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).parent))
+from test_e2e_stall_resume import (  # noqa: E402
+    _FakeAgen,
+    _fixture,
+    _result,
+    _run,
+    _sys,
+)
+
+_AGENT_ID = "tu_agent"
+
+
+def _use(tool_use_id, name, args, *, parent=None):
+    return AssistantMessage(
+        content=[ToolUseBlock(id=tool_use_id, name=name, input=args)],
+        model="claude",
+        parent_tool_use_id=parent,
+    )
+
+
+def _done(tool_use_id, text, *, parent=None):
+    return UserMessage(
+        content=[ToolResultBlock(tool_use_id=tool_use_id, content=text, is_error=False)],
+        parent_tool_use_id=parent,
+    )
+
+
+def _timed_run(tmp_path, monkeypatch, steps):
+    monkeypatch.setattr(_orchestrator, "open_query", lambda **kw: _FakeAgen(steps))
+    tool_calls, _narration, usage, *_ = _run(_fixture(tmp_path), tmp_path)
+    return tool_calls, usage["timeline"]
+
+
+def _row_at(timeline, kind, label):
+    """The timeline row of `kind` whose tool names carry `label`."""
+    return next(r for r in timeline if r[1] == kind and label in r[2])
+
+
+def test_tool_calls_and_results_are_stamped_on_the_timeline_clock(tmp_path, monkeypatch):
+    """A main-thread call and a subagent's call each carry when they were made
+    and when their result came, equal to their timeline rows' column 0."""
+    steps = [
+        (0.0, _sys()),
+        (0.0, _use(_AGENT_ID, "Agent", {"subagent_type": "search-records"})),
+        (0.2, _use("tu_sub", "mcp__genealogy__record_search", {"surname": "Lord"},
+                   parent=_AGENT_ID)),
+        (0.2, _done("tu_sub", '{"results": []}', parent=_AGENT_ID)),
+        (0.0, _done(_AGENT_ID, "no records found")),
+        (0.0, _result()),
+    ]
+    tool_calls, timeline = _timed_run(tmp_path, monkeypatch, steps)
+
+    main, sub = tool_calls
+    assert (main["thread"], sub["thread"]) == ("main", "sub")
+    for entry in (main, sub):
+        assert entry["result_elapsed_s"] >= entry["elapsed_s"]
+    assert sub["result_elapsed_s"] > sub["elapsed_s"]
+
+    assert main["elapsed_s"] == _row_at(timeline, "assistant", "Agent")[0]
+    assert sub["elapsed_s"] == _row_at(timeline, "assistant", "record_search")[0]
+    assert sub["result_elapsed_s"] == _row_at(timeline, "tool_result", "record_search")[0]
+    assert main["result_elapsed_s"] == _row_at(timeline, "tool_result", "Agent")[0]
+
+
+def test_a_call_whose_result_never_came_has_no_result_time(tmp_path, monkeypatch):
+    steps = [
+        (0.0, _sys()),
+        (0.0, _use("tu_1", "mcp__genealogy__record_search", {"surname": "Lord"})),
+        (0.0, _result()),
+    ]
+    tool_calls, _timeline = _timed_run(tmp_path, monkeypatch, steps)
+    assert isinstance(tool_calls[0]["elapsed_s"], float)
+    assert "result_elapsed_s" not in tool_calls[0]

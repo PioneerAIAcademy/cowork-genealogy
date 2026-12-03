@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockResolveStandardPlaceToPlaceId = vi.hoisted(() => vi.fn());
@@ -161,6 +162,7 @@ describe("populationTool", () => {
     const err = await populationTool({ standardPlace: "Lincolnshire, England, United Kingdom" }, LOCAL).catch(
       (e: Error) => e
     );
+    expect(err).toBeInstanceOf(RoutineAnswer);
     expect((err as Error).message).toBe('No population data found for "Lincolnshire, England, United Kingdom".');
   });
 

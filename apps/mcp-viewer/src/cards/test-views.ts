@@ -59,3 +59,47 @@ export function FLYNN_WITH_STATED_CONFLICT(): ProjectDocument {
   })
   return doc
 }
+
+export const RETIRED_SOURCE = 'src_090'
+
+/**
+ * FLYNN with q_002 holding one hypothesis of each standing: active (three assertions, two records, plus a
+ * superseded one from its own record and an id that names nothing), supported (two assertions from one record),
+ * and ruled out with a reason. None of the committed fixtures holds a hypothesis for a question.
+ */
+export function FLYNN_WITH_HYPOTHESES(): ProjectDocument {
+  const doc = FLYNN_DOC()
+  const research = doc.research!
+  const base = research.assertions!.find((a) => a.id === 'a_001')!
+  research.assertions!.push({ ...base, id: 'a_090', source_id: RETIRED_SOURCE, superseded_by: 'a_001' })
+  const common = { ruled_out: false, related_question_ids: ['q_002'] }
+  research.hypotheses = [
+    {
+      ...common,
+      id: 'h_001',
+      claim: 'Patrick Flynn was the son of Thomas Flynn.',
+      status: 'active',
+      supporting_assertion_ids: ['a_001', 'a_002', 'a_006', 'a_090', 'a_999'],
+      contradicting_assertion_ids: ['a_003']
+    },
+    {
+      ...common,
+      id: 'h_002',
+      claim: 'Patrick Flynn was the son of Timothy Flynn.',
+      status: 'supported',
+      supporting_assertion_ids: ['a_001', 'a_002'],
+      contradicting_assertion_ids: []
+    },
+    {
+      ...common,
+      id: 'h_003',
+      claim: 'Patrick Flynn was the son of Michael Flynn.',
+      status: 'ruled_out',
+      ruled_out: true,
+      ruled_out_reason: 'Michael Flynn died before Patrick was born.',
+      supporting_assertion_ids: [],
+      contradicting_assertion_ids: ['a_006']
+    }
+  ]
+  return doc
+}

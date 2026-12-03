@@ -10,7 +10,8 @@ The raw material is already captured by the orchestrator and persisted into the
 committed result JSON (see e2e/result.py):
 
   - ``usage.duration_ms``      — the SDK's own total wall-clock for the agent loop
-    (the last query's only, on a multi-query run: ``exclusion_reason``)
+    (the last query's only, on a multi-query run, or on a step-mode run the sum of
+    its turns: ``exclusion_reason``)
   - ``usage.duration_api_ms``  — cumulative time awaiting the model API
   - ``usage.num_turns``        — assistant turns
   - ``usage.usage.output_tokens`` (and input / cache counters)
@@ -25,6 +26,11 @@ committed result JSON (see e2e/result.py):
                                  timeline. Runs from before that date have 2-element
                                  rows (no ``tool_names``); ``--by-skill`` degrades
                                  to "no data" rather than crashing on those.
+  - ``tool_calls[].elapsed_s`` / ``result_elapsed_s`` — when a call was made and
+                                 when its result arrived, on the timeline's clock
+                                 (#4950). Absent on older runs, on a call whose
+                                 result never came, and on a background subagent's
+                                 backfilled calls; each absence is "no data".
 
 This module is pure analysis on top of that — it adds **no** instrumentation to
 a run. ``analyze_result`` is a pure function (unit-tested without a live run);
@@ -152,6 +158,12 @@ class LatencyBreakdown:
     # tags existed, or a run with no Skill tool-use at all — never an error.
     skill_phases: list[dict[str, Any]] = field(default_factory=list)
 
+    # Per-call times from `tool_calls[].elapsed_s` / `result_elapsed_s`.
+    # `call_times_present` is False for a run committed before the stamps.
+    call_times_present: bool = False
+    # [(bare tool name, elapsed_s at the call, duration_s), ...], longest first.
+    slowest_calls: list[tuple[str, float, float]] = field(default_factory=list)
+
     @property
     def timeline_clock_s(self) -> float:
         """The run on the timeline's own clock: active time plus counted sleep."""
@@ -254,6 +266,28 @@ def _skill_phase_breakdown(timeline: list[list[Any]]) -> list[dict[str, Any]]:
     return phases
 
 
+def _is_seconds(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _slowest_calls(tool_calls: list[Any], limit: int = 5) -> list[tuple[str, float, float]]:
+    """The longest calls, from their own stamps: each call's result time minus
+    its call time. A call missing either stamp, or whose difference is negative,
+    is no data and is skipped."""
+    timed: list[tuple[str, float, float]] = []
+    for call in tool_calls:
+        if not isinstance(call, dict):
+            continue
+        start, end = call.get("elapsed_s"), call.get("result_elapsed_s")
+        if not (_is_seconds(start) and _is_seconds(end)) or end < start:
+            continue
+        timed.append(
+            (_bare_tool_name(str(call.get("tool", ""))), float(start), round(end - start, 1))
+        )
+    timed.sort(key=lambda c: c[2], reverse=True)
+    return timed[:limit]
+
+
 def analyze_result(result: dict[str, Any], source_file: str | None = None) -> LatencyBreakdown:
     """Derive a LatencyBreakdown from a parsed e2e result dict (pure)."""
     usage = result.get("usage") or {}
@@ -305,6 +339,10 @@ def analyze_result(result: dict[str, Any], source_file: str | None = None) -> La
         output_tokens_per_turn=(round(out_per_turn, 1) if out_per_turn else None),
         total_cost_usd=usage.get("total_cost_usd"),
         tool_counts=counts.most_common(),
+        call_times_present=any(
+            isinstance(c, dict) and _is_seconds(c.get("elapsed_s")) for c in tool_calls
+        ),
+        slowest_calls=_slowest_calls(tool_calls),
     )
 
     timeline = usage.get("timeline")
@@ -371,7 +409,21 @@ def format_breakdown(bd: LatencyBreakdown) -> str:
             lines.append(f"  slowest gen gaps: {gaps}")
     top = ", ".join(f"{n}:{k}" for n, k in bd.tool_counts[:8])
     lines.append(f"  top tools:       {top}")
+    lines.append(format_call_times(bd))
     return "\n".join(lines)
+
+
+def format_call_times(bd: LatencyBreakdown) -> str:
+    """The slowest calls, or one line saying the run has no per-call times.
+
+    Names no test id: under an exclusion line it follows the run's path, and
+    the exclusion tests assert the id appears nowhere else."""
+    if not bd.call_times_present:
+        return "  per-call times:  none (run predates tool-call stamping)"
+    if not bd.slowest_calls:
+        return "  per-call times:  none (no call has both stamps)"
+    calls = ", ".join(f"{name} {d:.1f}s@{t:.0f}s" for name, t, d in bd.slowest_calls)
+    return f"  slowest calls:   {calls}"
 
 
 def format_markdown_table(bds: list[LatencyBreakdown]) -> str:
@@ -553,7 +605,7 @@ def _load(path: Path) -> LatencyBreakdown:
 
 #: Why an excluded run prints no figures (issue #3128).
 MULTI_QUERY_NOTE = (
-    "its usage, num_turns and duration_ms describe the last query only; its "
+    "its usage, num_turns and duration_ms describe the last query only (on a step-mode run, the sum of its turns); its "
     "duration_api_ms and cost describe the last CLI process, which is the whole "
     "run unless it resumed after a stall"
 )
@@ -564,7 +616,8 @@ def exclusion_reason(result: dict[str, Any]) -> str | None:
 
     The whole-run summary and the Markdown table print `duration_ms`, API time,
     turns, tokens and cost. On such a run the ResultMessage's `duration_ms`,
-    turns and tokens cover the last query only and its API time and cost the
+    turns and tokens cover the last query only (on a step-mode run, the sum of its
+    turns) and its API time and cost the
     last CLI process (`result_message_covers_last_query_only`), so the row mixes
     scopes. The per-skill phase breakdown reads the timeline and
     `wall_clock_seconds`, which are whole-run, so `--by-skill` does not consult
@@ -649,7 +702,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     # Read each run's usage before `_load` builds its breakdown, so a run whose
-    # figures cover only its last query is named rather than printed (#3128).
+    # figures cover only its last query, or on a step-mode run the sum of its turns,
+    # is named rather than printed (#3128).
     kept: list[Path] = []
     excluded: list[tuple[Path, str]] = []
     for p in paths:
@@ -669,6 +723,9 @@ def main(argv: list[str] | None = None) -> int:
             print()
     for p, reason in excluded:
         print(format_exclusion(p, reason))
+        # Per-call stamps are on the whole-run timeline clock, so the reason
+        # for the exclusion does not reach them (as with --by-skill).
+        print(format_call_times(_load(p)))
     return 0
 
 

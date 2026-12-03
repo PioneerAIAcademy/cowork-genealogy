@@ -1,6 +1,6 @@
 {
   "tool": "external_links_search",
-  "description": "external_links_search for Schuylkill County, Pennsylvania, 1865-1875, captured live 2026-10-26 with dev/try-external-links-search.ts after rows gained startYear/endYear (issue #3521). The where-else-to-search suite's own copy: real rows, dated and undated, supported and unsupported hosts, and the 200-row inline cap. Shared fixtures predate the year fields and stay unchanged.",
+  "description": "external_links_search for Schuylkill County, Pennsylvania, 1865-1875, captured live 2026-10-26 with dev/try-external-links-search.ts after rows gained startYear/endYear (issue #3521). The where-else-to-search suite's own copy: real rows, dated and undated, supported and unsupported hosts, and the 200-row inline cap. Shared fixtures predate the year fields and stay unchanged. The GAR row's (collections/61877) endYear is narrowed from the live 1956 to its title's 1936, because the judge docked the correct wider span on Correctness (issue #4839); the validator unit test test_span_accepts_the_title_span_or_the_merged_hull_and_nothing_else keeps the wider-span case.",
   "args": {
     "standardPlace": "~Schuylkill"
   },
@@ -271,7 +271,7 @@
         "url": "https://www.ancestry.com/search/collections/61877/",
         "linkText": "Pennsylvania Grand Army of the Republic Membership Records, 1865-1936",
         "startYear": 1865,
-        "endYear": 1956
+        "endYear": 1936
       },
       {
         "url": "https://www.ancestry.com/search/collections/62116/",

@@ -1,14 +1,14 @@
 {
   "persons": [
     {
-      "id": "PID-TODO",
+      "id": "I1",
       "gender": "Female",
       "living": false,
       "names": [
         {
           "given": "Elena",
           "surname": "Asmundsdotter",
-          "id": "PID-TODO-name-1"
+          "id": "I1-name-1"
         }
       ],
       "facts": []
@@ -62,7 +62,7 @@
       "id": "rel-jons-elena",
       "type": "Couple",
       "person1": "p-husband-jons",
-      "person2": "PID-TODO"
+      "person2": "I1"
     },
     {
       "id": "rel-jons-asmund",
@@ -73,7 +73,7 @@
     {
       "id": "rel-elena-asmund",
       "type": "ParentChild",
-      "parent": "PID-TODO",
+      "parent": "I1",
       "child": "p-child-asmund"
     }
   ],

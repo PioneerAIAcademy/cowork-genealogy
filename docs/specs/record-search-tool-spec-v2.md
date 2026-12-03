@@ -786,7 +786,8 @@ one call per nil.
 **What is written.** `tool: "record_search"`, the call's own arguments as `query`
 with plumbing stripped (`projectPath`, `subjectId`, `planItemId`, `note` are not
 filters and never reach it), `outcome: "negative"`, `results_examined: 0`, the
-agent's `note` as `notes`, and `written_by: "record_search"`.
+agent's `note` as `notes` (repaired as any `notes` is, `research-log-editor-spec.md` §8),
+and `written_by: "record_search"`.
 
 **The after-the-result note is the tool's too.** A nil's `notes` is the agent's
 pre-search note followed by the escalation text when the write produces one. The
@@ -796,9 +797,16 @@ the append and the validate, which is the only window where the entry's `notes`
 can still change and still be what the schema checks and the file holds.
 
 **A refused write does not fail the search.** The response carries
-`nilLogRefused` with the log tool's errors and keeps its results; in practice this
+`nilLogRefused` with the log tool's errors and keeps its results. Usually this
 is the pinned-nil rule, and the agent then logs that nil by hand batched with the
-retry the message names. A `no_project` refusal is relayed as a note.
+retry the message names. The other is the browse-only rule
+(`research-log-editor-spec.md` §8.7): a search pinned to a collection with almost
+no index is not logged as a negative at all, and the message sends the agent to
+browse the page images. For that check the write takes the caller's catalog
+loader (`RecordSearchOptions.loadCatalog`, bound in `server.ts`) under a shorter
+catalog budget (`NIL_LOG_CATALOG_BUDGET_MS`), because it stacks on the search's
+own time; when the catalog cannot be read the nil is logged and a warning says
+the check did not run. A `no_project` refusal is relayed as a note.
 
 **`planItemId` with no `projectPath` is answered, not dropped.** There is no
 project to write to, so no entry is written and the plan item reaches none —
@@ -1263,6 +1271,7 @@ Each `RecordSearchResult`, as the staged file holds it (the answer compacts ever
 | `primaryId` | string \| undefined | The `id` of the focus persona within `gedcomx.persons[]` (the person this result represents). Lets a downstream consumer pick the right person out of a multi-person record. Undefined when the represented persona carries no `id`. **In the staged file only,** beside `gedcomx`: `rank_search_matches` reads it there, since `record_search` stages before it compacts. |
 | `relativeTerms` | RelativeTerms \| undefined | Per-relative answer to "is the relative I searched on actually named on this record?" Present only when the caller supplied a relative *name*; see [`relativeTerms`](#relativeterms--whether-the-relative-you-anchored-on-is-actually-there) below. |
 | `batchNumber` | string \| undefined | The extraction batch this record came out of (e.g. `"M01048-5"`), read off the entry's `content.gedcomx.fields[]`. Feed it straight back as the `batchNumber` **input** to enumerate the rest of the batch. Undefined on any record that does not trace to an extraction batch, which is most of them — **absence carries no information** and is not a statement about the collection. See [`batchNumber`](#batchnumber--the-only-route-to-a-batch-you-can-enumerate) below. |
+| `inProject` | string \| undefined | The id of the project source that already cites this record, so the agent reads that source's assertions (`research_query`, `sourceId`) rather than searching for, reading or extracting it again. Set when an assertion's `record_id` reduces (`arkToBareId`) to this row's `recordId`, or to another persona ARK that a logged `record_read` sidecar lists in the same record (`personaGroups`): one census household is one record with an ARK per person. The decision is `citingSources` (`src/utils/in-project.ts`), the function `extraction_append` calls for `already_extracted`, so the two agree, except that past the budget below a row can go unmarked that `already_extracted` would catch. A row matched only through another persona and owning an uncited pending entry (an accepted hint, an earlier read) is not marked, since `extraction_append` extracts it. It never reads `citation_detail.where_within`, which holds a film or page locator whenever the source has one. Present **only** with `projectPath`, and only on a row that matches; an unmatched row carries no key. Added last, to copies, after staging, ranking and the page cut, so **never in the staged file**: the sidecar records what FamilySearch returned and the mark would go stale at the next extraction. research.json and the persona groups are read once per call, and not at all for a search with no rows; the groups (every logged `record_read` sidecar) are read within `PERSONA_GROUPS_BUDGET_MS` (3 s), and past it a row matches only on its own id. Best-effort: a missing or unreadable research.json marks nothing and the search still succeeds. The eval mock adds it through the same compiled `markSearchResultsInProject`. |
 | `role` | string \| undefined | FamilySearch's label for the persona's role on this record: `"Principal"`, `"Father"`, `"Mother"`, `"Spouse"`, or `"Other"`. Flat and top-level for the same reason as `relativeTerms` and `batchNumber`: the answer never carries `gedcomx`. This is FamilySearch's own vocabulary, not a `research.json` `record_role` value. Absent means unknown, never "principal". Present on 100% of search personas (measured 2026-09-14). `record_read` carries `principal` (boolean) on each person instead — the recapi endpoint does not expose the role string. |
 
 Output fields keep the `Date` naming because they hold the date as

@@ -21,6 +21,8 @@ which is the defect #3188 exists to catch, measuring itself.
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 HERE = Path(__file__).resolve().parent
 FIXTURES = HERE.parent / "fixtures" / "relay_fidelity_e2e"
 SCRIPT = HERE.parent.parent / "scripts" / "relay_fidelity_report.py"
@@ -62,6 +64,15 @@ def test_counts_are_exactly_the_hand_count():
         "exact": 2,
         "normalized": 2,
         "dropped": 3,
+        # The eight v8 logs carry no session-start entry, so each is one turn; the
+        # turn cases live in `relay_fidelity_e2e_turns/`.
+        "logs_no_turn_marker": 8,
+        "logs_turns_mismatch": 0,
+        "link_returns": 0,
+        "link_returns_no_url": 0,
+        "links_total": 0,
+        "links_survived": 0,
+        "links_outside_tail": 0,
     }
 
 
@@ -293,3 +304,218 @@ def test_an_untagged_assistant_entry_is_not_credited_to_the_relay(tmp_path):
     (tmp_path / "beta" / src.name).write_text(json.dumps(log), encoding="utf-8")
     c = rfr.compute_production_counts(tmp_path, cutoff=None, agents_root=AGENTS)
     assert c["exact"] == 0 and c["eligible"] == 0, c
+
+
+# ── the window runs to the end of the turn (issue #4660 item 3) ───────────────────────
+#
+# `tests/fixtures/relay_fidelity_e2e_turns/<slug>/`, one case per slug, generated with a
+# session-start harness entry at each turn's start, as the orchestrator writes one per
+# `system:init`. Its own root, because the counts are corpus-wide and a slug under
+# `relay_fidelity_e2e/` would move the hand count above.
+
+TURNS = HERE.parent / "fixtures" / "relay_fidelity_e2e_turns"
+
+
+def turn_counts(slug: str) -> dict:
+    return rfr.compute_production_counts(TURNS, cutoff=None, agents_root=AGENTS, test_slug=slug)
+
+
+def test_a_batch_relayed_at_the_end_of_the_turn_is_credited():
+    """Two calls of a parallel batch, relayed together after the second returns. Scored only
+    up to the next Agent call, the first saw no relay text at all."""
+    c = turn_counts("batch")
+    assert (c["eligible"], c["exact"], c["dropped"], c["no_main_narration_for_call"]) == (2, 2, 0, 0), c
+
+
+def test_a_batch_whose_closing_text_drops_one_return_scores_the_drop():
+    c = turn_counts("drop")
+    assert (c["eligible"], c["exact"], c["dropped"], c["no_main_narration_for_call"]) == (2, 1, 1, 0), c
+
+
+def test_words_said_in_the_next_turn_are_not_credited():
+    """The tail is said only after the next session start, and no Agent call comes between,
+    so a next-Agent window credits it. The turn ended on "Searching."."""
+    c = turn_counts("nextturn")
+    assert (c["eligible"], c["exact"], c["dropped"]) == (1, 0, 1), c
+
+
+def test_a_turns_closing_text_belongs_to_that_turn_by_list_order():
+    """The closing text and the next session start share `tool_calls_before`; the text comes
+    first in the narration, so it is the ending turn's."""
+    c = turn_counts("listorder")
+    assert (c["eligible"], c["exact"], c["dropped"]) == (1, 1, 0), c
+
+
+def test_one_relay_does_not_credit_two_calls_with_the_same_tail():
+    """Two calls in one turn return byte-identical tails and the turn relays it once: one is
+    relayed, one dropped. A turn-sized window alone would credit both."""
+    c = turn_counts("sametail")
+    assert (c["eligible"], c["exact"], c["normalized"], c["dropped"]) == (2, 1, 1, 1), c
+
+
+def test_link_survival_scores_the_tail_urls_whole():
+    """The tail carries a markdown link, a URL ending a sentence and a URL that is the prefix
+    of a longer one; the body above the `---` carries a fourth. The relay shows the first two
+    bare and only the LONGER form of the third."""
+    c = turn_counts("links")
+    assert {k: c[k] for k in ("link_returns", "link_returns_no_url", "links_total",
+                              "links_survived", "links_outside_tail")} == {
+        "link_returns": 2, "link_returns_no_url": 1, "links_total": 3,
+        "links_survived": 2, "links_outside_tail": 1}, c
+
+
+def test_every_turn_fixture_call_lands_in_exactly_one_line():
+    c = rfr.compute_production_counts(TURNS, cutoff=None, agents_root=AGENTS)
+    assert c["logs_no_turn_marker"] == 0 and c["logs_turns_mismatch"] == 0, c
+    assert "UNACCOUNTED" not in rfr.format_production_report(c)
+
+
+def test_a_log_whose_turns_disagree_with_usage_per_turn_is_reported(tmp_path):
+    """One session start but two `usage.per_turn` rows: the turns would merge silently, so
+    the log is counted. A non-step run has no `per_turn` key and is not."""
+    import json
+
+    src = TURNS / "batch" / "run-2026-11-30_10-00-00.json"
+    log = json.loads(src.read_text(encoding="utf-8"))
+    log["usage"] = {"step_mode": "unattended", "per_turn": [{}, {}]}
+    (tmp_path / "merged").mkdir()
+    (tmp_path / "merged" / src.name).write_text(json.dumps(log), encoding="utf-8")
+    c = rfr.compute_production_counts(tmp_path, cutoff=None, agents_root=AGENTS)
+    assert c["logs_turns_mismatch"] == 1, c
+    assert "starts != per_turn rows     1" in rfr.format_production_report(c)
+
+
+def test_two_calls_with_the_same_tail_each_relayed_are_both_credited():
+    """Relayed once between the calls and once after the second. Scored front to back, the
+    first call would use the occurrence only the second's window holds."""
+    c = turn_counts("sametail_both")
+    assert (c["eligible"], c["exact"], c["dropped"]) == (2, 2, 0), c
+
+
+def test_a_tail_relayed_across_two_messages_is_credited():
+    """The relay is matched against the turn's text joined, not one message at a time."""
+    c = turn_counts("split")
+    assert (c["eligible"], c["exact"], c["dropped"]) == (1, 1, 0), c
+
+
+def test_a_non_step_run_is_one_turn_through_a_resume():
+    """A second init in a run with no `per_turn` rows is a resume, not a turn the
+    researcher saw end, so a relay after it still credits the call before it."""
+    c = turn_counts("resume")
+    assert (c["eligible"], c["exact"], c["dropped"], c["logs_turns_mismatch"]) == (1, 1, 0, 0), c
+
+
+def test_one_shown_link_credits_one_return_and_an_escaped_amp_counts():
+    """Two returns carry the same URL and the turn shows it once, with `&amp;` for `&`
+    (which the chat renders as `&`): one of the two survives."""
+    c = turn_counts("linkclaim")
+    assert (c["links_total"], c["links_survived"]) == (2, 1), c
+
+
+# ── planted logs and parity with the code this report restates (PR #4966 review) ──────
+
+REPO = Path(__file__).resolve().parents[4]
+
+
+def _planted(tmp_path, calls, narration):
+    import json
+
+    (tmp_path / "planted").mkdir()
+    log = {"harness_schema_version": 8, "tool_calls": calls, "narration": narration}
+    (tmp_path / "planted" / "run-2026-11-30_10-00-00.json").write_text(json.dumps(log), encoding="utf-8")
+    return rfr.compute_production_counts(tmp_path, cutoff=None, agents_root=AGENTS)
+
+
+def _ret(text):
+    import json
+
+    return json.dumps([{"type": "text", "text": text}, {"type": "text", "text": "agentId: x"}])
+
+
+def _main(tcb, text):
+    return {"kind": "assistant", "thread": "main", "tool_calls_before": tcb, "text": text}
+
+
+def test_words_said_before_a_call_is_spawned_are_not_its_relay(tmp_path):
+    """The tail is said after the first call and before the second, which returns it."""
+    tail = "I searched the 1860 census for George Ackerman and found one match in Bucks County."
+    c = _planted(
+        tmp_path,
+        [{"tool": "Agent", "args": {"subagent_type": "good"}, "response_summary": None},
+         {"tool": "Agent", "args": {"subagent_type": "good"}, "response_summary": _ret(f"Head\n\n---\n\n{tail}")}],
+        [_main(1, tail), _main(2, "All done.")],
+    )
+    assert (c["no_usable_return"], c["eligible"], c["exact"], c["dropped"]) == (1, 1, 0, 1), c
+
+
+def test_link_survival_reads_a_bold_upper_case_url_and_skips_errored_and_truncated_returns(tmp_path):
+    url = "https://www.findagrave.com/memorial/search?lastname=Ackerman"
+    tail = f"Head\n\n---\n\nSearch Find a Grave: {url}"
+    sx = {"subagent_type": "search-external-sites"}
+    c = _planted(
+        tmp_path,
+        [{"tool": "Agent", "args": sx, "response_summary": _ret(tail)},
+         {"tool": "Agent", "args": sx, "is_error": True, "response_summary": _ret(tail)},
+         {"tool": "Agent", "args": sx, "response_summary": _ret(f"{tail} {rfr.TRUNCATION_MARKER} 9 chars]")}],
+        [_main(3, f"Open **HTTPS://{url[len('https://'):]}**.")],
+    )
+    assert (c["link_returns"], c["links_total"], c["links_survived"]) == (1, 1, 1), c
+
+
+def test_one_relay_does_not_credit_two_calls_whose_tails_differ_only_in_markdown(tmp_path):
+    """The earlier tail is the later one without its bold; the turn says the earlier one once."""
+    bare = "I searched the 1860 census for George Ackerman and found one match in Bucks County."
+    bold = bare.replace("George", "**George**")
+    good = {"subagent_type": "good"}
+    c = _planted(
+        tmp_path,
+        [{"tool": "Agent", "args": good, "response_summary": _ret(f"Head\n\n---\n\n{bare}")},
+         {"tool": "Agent", "args": good, "response_summary": _ret(f"Head\n\n---\n\n{bold}")}],
+        [_main(2, bare)],
+    )
+    assert (c["eligible"], c["normalized"], c["dropped"]) == (2, 1, 1), c
+
+
+def _hosted_url_list():
+    """`_SHOWN_URL` and `_shown_url_key` lifted from the host, which this venv cannot import."""
+    import ast
+    import re
+    from urllib.parse import quote
+
+    path = REPO / "apps/server/app/agent/continue_policy.py"
+    wanted = {"_SHOWN_URL", "_shown_url_key", "_url_canon", "_encode_unsafe"}
+    nodes = [
+        n for n in ast.parse(path.read_text(encoding="utf-8")).body
+        if (isinstance(n, ast.FunctionDef) and n.name in wanted)
+        or (isinstance(n, ast.Assign) and any(getattr(t, "id", None) in wanted for t in n.targets))
+    ]
+    assert {getattr(n, "name", None) or n.targets[0].id for n in nodes} == wanted, path
+    ns: dict = {"re": re, "quote": quote}
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), ns)
+    return ns["_SHOWN_URL"], lambda text: [ns["_shown_url_key"](u) for u in ns["_SHOWN_URL"].findall(text)]
+
+
+@pytest.mark.parametrize("text", [
+    "See https://example.org/a.",
+    "[A](https://example.org/a?x=1&amp;y=2)",
+    "**https://example.org/b**",
+    "(https://example.org/c)",
+    "HTTPS://Example.org/D",
+    "<https://example.org/e>",
+    "`https://example.org/f`",
+    "'https://example.org/g'",
+    "https://en.wikipedia.org/wiki/Foo_(bar)",
+    "https://example.org/h)!?",
+    "|https://example.org/i|",
+    "https://example.org/j%26k_",
+    "two: https://a.org/1, and https://a.org/2;",
+])
+def test_the_url_matcher_reads_a_text_as_the_host_does(text):
+    pattern, hosted = _hosted_url_list()
+    assert (rfr._URL.pattern, rfr._URL.flags) == (pattern.pattern, pattern.flags)
+    assert rfr._url_list(text) == hosted(text)
+
+
+def test_the_session_start_prefix_is_the_text_the_orchestrator_writes():
+    src = (REPO / "eval/harness/e2e/orchestrator.py").read_text(encoding="utf-8")
+    assert f'f"{rfr.SESSION_START_PREFIX}: {{note}}"' in src

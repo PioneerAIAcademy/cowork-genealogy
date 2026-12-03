@@ -1,4 +1,5 @@
 import type { Principal } from "../auth/principal.js";
+import { RoutineAnswer } from "../tool-result.js";
 import { dropDanglingEdges, describeDroppedEdges } from "../utils/tree-graph.js";
 import { toSimplifiedStandardized } from "../utils/gedcomx-convert.js";
 import { parseUpstreamErrorBody } from "../utils/search-helpers.js";
@@ -185,10 +186,10 @@ async function fetchAndMap(
     throw new Error(`Person ${pid} is restricted and cannot be viewed.`);
   }
   if (res.status === 404) {
-    throw new Error(`Person ${pid} not found in the FamilySearch Family Tree.`);
+    throw new RoutineAnswer(`Person ${pid} not found in the FamilySearch Family Tree.`);
   }
   if (res.status === 410) {
-    throw new Error(
+    throw new RoutineAnswer(
       `Person ${pid} has been deleted from the FamilySearch Family Tree.`,
     );
   }

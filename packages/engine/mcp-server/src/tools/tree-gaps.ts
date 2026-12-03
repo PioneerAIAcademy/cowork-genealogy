@@ -1,4 +1,5 @@
 import type { Principal } from "../auth/principal.js";
+import { RoutineAnswer } from "../tool-result.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { getValidToken } from "../auth/refresh.js";
 import { parseUpstreamErrorBody } from "../utils/search-helpers.js";
@@ -24,6 +25,7 @@ import type {
 } from "../types/tree-gaps.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
+import { withQuestions } from "../utils/tree-gap-question.js";
 
 const API = "https://api.familysearch.org/platform";
 const ACCEPT = "application/x-fs-v1+json";
@@ -78,7 +80,9 @@ export const treeGapsToolSchema = {
     "was under 34 though she lived past 40, a deceased adult with no " +
     "spouse, a wife with no surname, a deceased person with no birth date " +
     "or place, a deceased person with no death date. Each hole gives the " +
-    "person's ID, name, life years, the year range and place to search, and " +
+    "person's ID, name, life years, the year range and place to search, " +
+    "`question`: one research question for the hole (a single fact, the " +
+    "person named, scoped by its place and years), and " +
     "`coverage`: catalog collections that could hold the record, census " +
     "years inside the window, and how specific the place is, and " +
     "`pendingHints`: how many of FamilySearch's pending record hints for " +
@@ -176,8 +180,8 @@ async function readJson(
     throw new Error(await rejectedTokenMessage(principal));
   }
   if (res.status === 403) throw new Error(`${what} is restricted and cannot be viewed.`);
-  if (res.status === 404) throw new Error(`${what} not found in the FamilySearch Family Tree.`);
-  if (res.status === 410) throw new Error(`${what} has been deleted from the FamilySearch Family Tree.`);
+  if (res.status === 404) throw new RoutineAnswer(`${what} not found in the FamilySearch Family Tree.`);
+  if (res.status === 410) throw new RoutineAnswer(`${what} has been deleted from the FamilySearch Family Tree.`);
   if (res.status === 429) {
     throw new Error("FamilySearch rate limit reached. Wait a moment and try again.");
   }
@@ -398,7 +402,7 @@ export async function treeGapsTool(
   addAncestry(model, ancestry?.persons ?? []);
   const rootPerson = model.people.get(model.ancestors.get(1) ?? rootId);
   if (!rootPerson) {
-    throw new Error(`Person ${rootId} not found in the FamilySearch Family Tree.`);
+    throw new RoutineAnswer(`Person ${rootId} not found in the FamilySearch Family Tree.`);
   }
 
   // Waves, nearest the root first, so a stop early keeps the closest holes.
@@ -509,8 +513,8 @@ export async function treeGapsTool(
   }
 
   return {
-    root: { personId: rootPerson.id, name: rootPerson.name },
-    gaps,
+    root: { name: rootPerson.name },
+    gaps: withQuestions(gaps),
     scanned: {
       ancestorGenerations,
       descendantGenerations,

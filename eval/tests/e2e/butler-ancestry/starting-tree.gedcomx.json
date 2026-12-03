@@ -1,14 +1,14 @@
 {
   "persons": [
     {
-      "id": "PID-TODO",
+      "id": "I1",
       "gender": "Female",
       "living": false,
       "names": [
         {
           "given": "Mary Catherine",
           "surname": "Butler",
-          "id": "PID-TODO-name-1"
+          "id": "I1-name-1"
         }
       ],
       "facts": [
@@ -66,7 +66,7 @@
       "id": "rel-1",
       "type": "Couple",
       "person1": "p-husband",
-      "person2": "PID-TODO",
+      "person2": "I1",
       "facts": [
         {
           "id": "fact-rel-marriage",

@@ -10,6 +10,7 @@ import { describe, it, expect } from "vitest";
 import {
   personaIndexFields,
   recordIndexFields,
+  rootFieldText,
 } from "../../src/utils/record-index-fields.js";
 
 /** A raw person carrying the labels a US 1880 census persona actually has. */
@@ -219,5 +220,37 @@ describe("recordIndexFields", () => {
     expect(out.p_260900946.relationshipToHead).toBeUndefined();
     // Same household, so roles are assigned across both.
     expect(out.p_260900945.householdId).toBe(out.p_260900946.householdId);
+  });
+});
+
+describe("rootFieldText (#4678)", () => {
+  const doc = {
+    fields: [
+      { type: "http://familysearch.org/types/fields/SortKey", values: [{ labelId: "FS_SORT_KEY", text: "x" }] },
+      {
+        type: "http://familysearch.org/types/fields/DigitalFilmNbr",
+        values: [{ labelId: "FS_DIGITAL_FILM_NBR", text: "005155907" }],
+      },
+    ],
+    persons: [{ id: "p1", fields: [{ values: [{ labelId: "FS_FILM_NBR", text: "0017145" }] }] }],
+  };
+
+  it("reads the root value by labelId", () => {
+    expect(rootFieldText(doc, "FS_DIGITAL_FILM_NBR")).toBe("005155907");
+  });
+
+  it("never reads a persona-level field", () => {
+    expect(rootFieldText(doc, "FS_FILM_NBR")).toBeUndefined();
+  });
+
+  it("matches labelId whatever the type spelling", () => {
+    const batch = { fields: [{ type: "http://familysearch.org/types/fields/UdeBatchNumber", values: [{ labelId: "FS_UDE_BATCH_NBR", text: "B1" }] }] };
+    expect(rootFieldText(batch, "FS_UDE_BATCH_NBR")).toBe("B1");
+  });
+
+  it("skips a blank text and an absent document", () => {
+    expect(rootFieldText({ fields: [{ values: [{ labelId: "FS_DIGITAL_FILM_NBR", text: "  " }] }] }, "FS_DIGITAL_FILM_NBR")).toBeUndefined();
+    expect(rootFieldText(undefined, "FS_DIGITAL_FILM_NBR")).toBeUndefined();
+    expect(rootFieldText({}, "FS_DIGITAL_FILM_NBR")).toBeUndefined();
   });
 });

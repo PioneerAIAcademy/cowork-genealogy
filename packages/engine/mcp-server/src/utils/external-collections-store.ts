@@ -29,7 +29,9 @@ import {
   classifyProjectPath,
   fileExists,
   InvalidProjectJsonError,
+  ProjectReadFault,
   readProjectJson,
+  toProjectReadFault,
   withProjectLock,
 } from "./project-io.js";
 
@@ -209,7 +211,15 @@ function isDoc(value: unknown): value is ExternalCollectionsDoc {
  */
 export async function readExternalCollections(projectPath: string): Promise<ExternalCollectionsDoc | null> {
   const cls = await classifyProjectPath(projectPath);
-  if (cls === "project" && !(await fileExists(projectPath, EXTERNAL_COLLECTIONS_FILE))) return null;
+  if (cls === "project") {
+    let present: boolean;
+    try {
+      present = await fileExists(projectPath, EXTERNAL_COLLECTIONS_FILE);
+    } catch (e) {
+      throw toProjectReadFault(e, EXTERNAL_COLLECTIONS_FILE);
+    }
+    if (!present) return null;
+  }
   const doc = await readProjectJson(projectPath, EXTERNAL_COLLECTIONS_FILE);
   if (!isDoc(doc)) {
     throw new Error(`${EXTERNAL_COLLECTIONS_FILE} is not an object with a "places" object`);
@@ -221,7 +231,14 @@ export async function readExternalCollections(projectPath: string): Promise<Exte
  *  Shared by the three writers that refuse an unstored collection:
  *  `research_append` (`collection_url`), `build_external_search_url` (`baseUrl`)
  *  and `research_log_append` (`externalSite.urlGenerated`). */
-export type StoredCollectionUrls = { keys: ReadonlySet<string> } | { error: string };
+export type StoredCollectionUrls = { keys: ReadonlySet<string> } | { error: string; cause?: unknown };
+
+/** The store fault behind a loader's `error`, or `undefined`. A corrupt file is
+ *  not one: the caller's refusal stands, since `external_links_search` rebuilds it. */
+export function storeFault(stored: object | undefined): ProjectReadFault | undefined {
+  const cause = (stored as { cause?: unknown } | undefined)?.cause;
+  return cause instanceof ProjectReadFault && !(cause instanceof InvalidProjectJsonError) ? cause : undefined;
+}
 
 /** The rows' `link_text`s that can name a site, deduplicated (#4665). A row whose
  *  `link_text` is one comma segment of its own `place` is left out: FamilySearch
@@ -261,7 +278,7 @@ export async function loadStoredCollectionUrls(projectPath: string): Promise<Sto
   try {
     return { keys: storedCollectionKeys(await readExternalCollections(projectPath)) };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    return { error: e instanceof Error ? e.message : String(e), cause: e };
   }
 }
 
@@ -305,7 +322,7 @@ export function placeIsStored(places: Iterable<StoredPlace>, standardPlace: stri
 }
 
 /** The stored places, or why the file could not be read. */
-export type StoredPlaces = { places: StoredPlace[] } | { error: string };
+export type StoredPlaces = { places: StoredPlace[] } | { error: string; cause?: unknown };
 
 export async function loadStoredPlaces(projectPath: string): Promise<StoredPlaces> {
   try {
@@ -317,7 +334,7 @@ export async function loadStoredPlaces(projectPath: string): Promise<StoredPlace
       })),
     };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : String(e) };
+    return { error: e instanceof Error ? e.message : String(e), cause: e };
   }
 }
 

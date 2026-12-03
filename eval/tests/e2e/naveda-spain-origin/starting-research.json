@@ -2,7 +2,7 @@
   "project": {
     "id": "rp_naveda_spain_origin",
     "objective": "Who were the parents of Francisco Naveda Somarriba, a native of Spain living in Papantla, Veracruz, Mexico circa 1862?",
-    "subject_person_ids": ["PID-TODO"],
+    "subject_person_ids": ["I1"],
     "status": "active",
     "created": "2026-06-19",
     "updated": "2026-06-19"

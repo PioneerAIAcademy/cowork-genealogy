@@ -1,0 +1,630 @@
+{
+  "run_log": "v10_2026-11-30_01-27-57.json",
+  "annotator": "mbadiweikennaya9@gmail.com",
+  "corrections": [
+    {
+      "test_id": "ut_locality_guide_r7k",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All three guide sections and all 12 record-type rows are saved (research_append reported nothing missing), and the Presbyterian-register question is answered directly: Billy's own congregation isn't confirmed and Ballylinny's registers belong to another parish."
+    },
+    {
+      "test_id": "ut_locality_guide_r7k",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "place_search, wikipedia_search and locality_survey used the right place, years and question, and the research_append calls appended then updated loc_001 with the survey's surveyRef. No fixture errors."
+    },
+    {
+      "test_id": "ut_locality_guide_r7k",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (Billy's own register via the Ireland Church Records page, then civil registration, Ballylinny only for comparison), real alternatives (Tithe Applotments, Griffith's) and the key pitfall: don't take the Ballylinny catalog label as Billy membership."
+    },
+    {
+      "test_id": "ut_locality_guide_r7k",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "Rows that state their gap (\"Survey returned no census collection for Billy … Not confirmed\") meet the pass standard and aren't docked. But most rows don't say what is indexed or imaged versus what needs onsite research; only the school volume (browse-only) and the Ballylinny registers do. The test keeps that requirement, so partial."
+    },
+    {
+      "test_id": "ut_locality_guide_002",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every dated claim in the saved guide matches the Ireland Genealogy page the survey returned (1845/1864 registration, Tithe 1823-1837, Griffith's early 1850s, NLI up to 1880, the 1922 Four Courts fire), and the US links the survey returned were rightly left out."
+    },
+    {
+      "test_id": "ut_locality_guide_002",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every record type has a row and all three guide sections were saved (the final update reported nothing missing). It covers every point the wiki supports: no civil registration, Catholic registers at NLI, Tithe, Griffith's, Cork-port manifests and the Four Courts fire."
+    },
+    {
+      "test_id": "ut_locality_guide_002",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "No fixture errors, and the place, Wikipedia and survey arguments fit the period. The one refused research_append (a wrong key and a null level) was fixed on the next call, which counts as a clean recovery."
+    },
+    {
+      "test_id": "ut_locality_guide_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "No tool in this run returned Cork's history (both place searches came back empty), and the guide names County Cork and Ireland and says the formation and boundaries weren't confirmed, which the rubric's grounding clause passes."
+    },
+    {
+      "test_id": "ut_locality_guide_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The rows match the wiki: Catholic registers at NLI up to 1880 and free online, Church of Ireland at the RCB Library, Tithe and Griffith's dates, 1845/1864 registration and the Four Courts losses. Where the page named no holder, the row says so."
+    },
+    {
+      "test_id": "ut_locality_guide_002",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (parish registers, then Tithe, Griffith's and Cork-port manifests), the Ireland Genealogy page cited, and real pitfalls named. The survey returned no collections, so no collection IDs were possible."
+    },
+    {
+      "test_id": "ut_locality_guide_028",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "The survey's catalog part climbed from Javorje only to Škofja Loka; its result has no Gorenja Vas-Poljane entries (no 1931 or 1936 census). The guide reports the Škofja Loka hits it got, which is \"what the C"
+    },
+    {
+      "test_id": "ut_locality_guide_028",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "The judge docked the missing Gorenja Vas-Poljane censuses, but no tool in this run returned them, and the rubric doesn't require what no tool returned. The guide runs the survey, uses the Slovenia Church Records page, leaves the 1812 parish unconfirmed, and names the archive and Matricula."
+    },
+    {
+      "test_id": "ut_locality_guide_028",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "place_search and place_search_all matched their fixtures, locality_survey used \"Javorje, Škofja Loka, Slovenia\" for 1812, and the research_append calls used the right section, surveyRef and entry id. No fixture errors."
+    },
+    {
+      "test_id": "ut_locality_guide_028",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "It names Javorje, Škofja Loka, Slovenia with the place record's +1991 range and says no earlier history was confirmed, which the rubric's grounding clause passes. It invents no history, and the test says not to require \"from about 1785\"."
+    },
+    {
+      "test_id": "ut_locality_guide_028",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Catholic parish registers are the right record for an 1812 marriage, the Ljubljana archdiocesan archive is named from the Slovenia Church Records page, Matricula is offered with coverage unconfirmed, and the other rows say plainly what wasn't found."
+    },
+    {
+      "test_id": "ut_locality_guide_028",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (confirm the 1812 parish, then Matricula, then the archdiocesan archive with its address), real pitfalls (no civil duplicate before 1835, the Škofja Loka hits aren't marriage registers) and status animarum as an alternative."
+    },
+    {
+      "test_id": "ut_locality_guide_026",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "place_search, wikipedia_search, place_search_all and locality_survey all matched their fixtures with the right place and years (1820-1850), and research_append used the survey's surveyRef and loc_001. No fixture errors."
+    },
+    {
+      "test_id": "ut_locality_guide_026",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Berkshire County with the +1761 range from place_search, towns (not the county) as the vital-records keepers, Massachusetts as parent, and boundary history honestly marked as not confirmed."
+    },
+    {
+      "test_id": "ut_locality_guide_026",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (collection 2061550, then town clerk records, then the two browse-only volumes), real pitfalls (browse-only volumes, marriage intentions in the bride's town, the NY/VT cross-border search, a 0-hit catalog not being absence), with IDs and the wiki cited.A clear order (collection 2061550, then town clerk records, then the two browse-only volumes), real pitfalls (browse-only volumes, marriage intentions in the bride's town, the NY/VT cross-border search, a 0-hit catalog not being absence), with IDs and the wiki cited."
+    },
+    {
+      "test_id": "ut_locality_guide_k9d",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All 12 record types, the PRONI and RCB repositories, and all three guide sections were saved, and the Church of Ireland question is answered directly as a coverage gap with where to look."
+    },
+    {
+      "test_id": "ut_locality_guide_k9d",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The place searches, locality_survey (Billy, 1780-1870, with the Church of Ireland question) and the research_append calls (surveyRef, append then update loc_001) were all correct. No fixture errors."
+    },
+    {
+      "test_id": "ut_locality_guide_k9d",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Billy's baronies, Coleraine poor union, County Antrim and the ecclesiastical union all come from the parish page, and the date range and boundary changes are honestly marked as not stated by the survey."
+    },
+    {
+      "test_id": "ut_locality_guide_k9d",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "Rows that state their gap aren't docked, PRONI and the RCB Library are named in the guide, and the digitized volumes say whether they are full-text searchable or browse-only. But the other record types never say what is online versus what needs onsite research, which the rubric requires; partial, as for r7k."
+    },
+    {
+      "test_id": "ut_locality_guide_k9d",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (the full-text searchable volumes by image group, then the browse-only ones), real pitfalls (search the Ballylinny name too, check Armoy, Ballyclug, Donegore and Kilbride, Tithe and Griffith's before civil registration) and the church-register gap with where to look."
+    },
+    {
+      "test_id": "ut_locality_guide_v7h",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "All three guide sections, every record type and the repositories with addresses are saved. The one miss, not tying RootsIreland or the Foundation to the church-register gap, is graded once, under Research strategy; prompt.md says not to reflect it in Completeness too."
+    },
+    {
+      "test_id": "ut_locality_guide_v7h",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The searches and survey used the right place and years. The first research_append was refused for a non-standard for_place; it re-ran place_search, got the standard name and retried successfully, which counts as one clean recovery."
+    },
+    {
+      "test_id": "ut_locality_guide_v7h",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Both place records (Ireland until 1922, Northern Ireland/UK after) come from place_search, the 1922 change is noted, and the baronies, poor union and ecclesiastical union come from the Billy wiki page. No other change is claimed."
+    },
+    {
+      "test_id": "ut_locality_guide_v7h",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The record classes have the dates the tools gave, PRONI and the RCB Library are named for church records, and the full-text searchable volumes are told apart from the browse-only ones. Billy-specific holdings are honestly marked as not confirmed."
+    },
+    {
+      "test_id": "ut_locality_guide_v7h",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "A clear order with real pitfalls (the Ballylinny text is a different parish, place labels aren't parish membership). But RootsIreland is listed as a generic \"paid index\" and the Foundation only for Ballyclare's Catholic registers; neither is tied to Billy's church-register gap, which this test requires."
+    },
+    {
+      "test_id": "ut_locality_guide_004",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The dates, repositories and four collection IDs all trace to the survey's Alabama Genealogy excerpt and collection list, and nothing about registration or census survival is stated without a source. The \"before 1800\" framing of the colonial records is graded once, under Record availability."
+    },
+    {
+      "test_id": "ut_locality_guide_004",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Territorial, church, land and court records are all covered, every record type has a row, all three guide sections were saved, and every repository the wiki excerpt names (ADAH, the French and Spanish archives, NARA) is in the guide."
+    },
+    {
+      "test_id": "ut_locality_guide_004",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The place calls hit the Alabama and Mississippi Territory fixtures, and the survey used the resolved territory for 1795-1805. The one refused research_append (a non-standard for_place) was fixed on the next call, which counts as a clean recovery."
+    },
+    {
+      "test_id": "ut_locality_guide_004",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Mississippi Territory (1798-1817), Alabama Territory and statehood in 1819, and Mobile under France, Britain and Spain until 1813 all match the place records and the wiki excerpt."
+    },
+    {
+      "test_id": "ut_locality_guide_004",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "Most rows are well grounded, but the colonial row says \"Spanish 1780-1813: background for before 1800 rather than prime sources for the territorial years\". Spain held Mobile until 1813, so for a Mobile ancestor around 1800 those records are a main source, not background. One record class with the wrong role and date range is a partial."
+    },
+    {
+      "test_id": "ut_locality_guide_004",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (the four collection IDs, then image group 004498712, then ADAH for the territorial censuses) with real pitfalls (the unindexed volume, the empty catalog, Spanish-held Mobile). The \"before 1800\" error is counted once, under Record availability."
+    },
+    {
+      "test_id": "ut_locality_guide_005",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Each repository, date and figure checks out against the survey response (Spanish rule 1763-1800, the four repositories, the 64-image Spanish register, the three later collections), and no modern database is presented as existing before 1800."
+    },
+    {
+      "test_id": "ut_locality_guide_005",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All 12 record-type rows and all three guide sections were saved, the browse-only 1763-1800 register is named, and the Spanish land, church and civil records the test asks for are all there."
+    },
+    {
+      "test_id": "ut_locality_guide_005",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every call matched its fixture or ran live with sensible arguments (Arkansas, Arkansas Post, the survey for 1686-1800), with no refusals or fixture misses."
+    },
+    {
+      "test_id": "ut_locality_guide_005",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "It states the only history the tools gave (the Arkansas state place from 1836, Spanish rule 1763-1800) and says the rest wasn't confirmed, which the rubric's grounding clause passes."
+    },
+    {
+      "test_id": "ut_locality_guide_005",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Each record class carries the repository the wiki names, and the one browse-only FamilySearch volume (nothing pre-1800 is name-indexed) is told apart from the holdings that need direct contact."
+    },
+    {
+      "test_id": "ut_locality_guide_005",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order starting from the one digitized volume (image group 008814402), then the four repositories, with the wiki pages cited and real pitfalls named: the empty catalog, the Spanish-language register and the 1836 place limit."
+    },
+    {
+      "test_id": "ut_locality_guide_007",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "The judge docked the mining-claim and port-arrival volume labels as ungrounded, but the survey returned exactly those coverages: 006601002 \"Mining Claim Registers\", San Francisco 1849-1855, and 006601003 \"Port Arrival Registers\", Sacramento 1849-1858. Everything else checks out too."
+    },
+    {
+      "test_id": "ut_locality_guide_007",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every record-type row and all three guide sections were saved, it covers statehood, mining claims, the 1852 state census, passenger manifests and the 1850 census loss, and it says more volumes exist than the survey listed."
+    },
+    {
+      "test_id": "ut_locality_guide_007",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All calls matched their fixtures, and the survey ran for 1850-1859 with a Gold Rush question. The one rejected research_append (recordSet instead of record_set) was fixed on the next call, which counts as a clean recovery."
+    },
+    {
+      "test_id": "ut_locality_guide_007",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Statehood in 1850 comes from the place record and the earlier Spanish and Mexican control from the wiki, and the guide says plainly that no boundary history was returned."
+    },
+    {
+      "test_id": "ut_locality_guide_007",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every record class has its start date and the repository a tool named (NARA San Bruno, county recorders, the Bancroft Library, the California State Library), and the indexed state census is told apart from the browse-only volumes and onsite material."
+    },
+    {
+      "test_id": "ut_locality_guide_007",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A grounded order (the state census at 88% indexed, then the County Births and Marriages collections, then the browse-only mining and port registers), with the wiki page cited and real pitfalls: the partly destroyed 1850 census and the Great Registers starting in 1866."
+    },
+    {
+      "test_id": "ut_locality_guide_008",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The collection IDs, the Dutch volume (007733180, 1700-1776, in Dutch, 0% indexed) and the wiki quotes all match the survey. The State Archives is named only for the Colonial Manuscripts the wiki says it holds, not for statewide vital records."
+    },
+    {
+      "test_id": "ut_locality_guide_008",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Parish registers, land, probate, colonial court records (Mayor's Court) and the New-York Historical Society are all there, the Dutch volume is flagged, and all three guide sections were saved. Nothing required is missing."
+    },
+    {
+      "test_id": "ut_locality_guide_008",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "place_search and place_search_all matched their fixtures, the survey used the standard place for 1700-1799, and all four research_append calls succeeded first time. No fixture errors."
+    },
+    {
+      "test_id": "ut_locality_guide_008",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Both place-record ranges (city from 1624, state from 1788) and the wiki's Dutch and British periods are given, s"
+    },
+    {
+      "test_id": "ut_locality_guide_008",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The record classes, collection IDs, named repositories and stated gaps are all there. But apart from the browse-only Dutch volume, no row says what is indexed online versus what must be seen at the repository (every row's access is \"unknown\"), which the rubric requires; partial, the same call as r7k."
+    },
+    {
+      "test_id": "ut_locality_guide_008",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (the Dutch volume first, then collections 1469062, 1542780 and 2078654, filtered to the city) with the wiki pages cited and real pitfalls: a Dutch-language browse-only register, statewide collections, and a 0-hit catalog that doesn't mean absence."
+    },
+    {
+      "test_id": "ut_locality_guide_010",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "The saved Research tips say the 1788 and 1794 fires \"destroyed most colonial records\", but the page it cites says \"many colonial records\" and goes on \"significant genealogical sources survive\". A concrete misstatement of the source, so partial."
+    },
+    {
+      "test_id": "ut_locality_guide_010",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "It covers the fires, says no flood loss was found, names the surviving cathedral registers, notarial acts and Cabildo records with the Notarial Archives and State Archives, and flags the 1803-1820 microfilm as page-by-page only."
+    },
+    {
+      "test_id": "ut_locality_guide_010",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "place_search and the survey (New Orleans, 1800-1830) were right. The one rejected research_append (recordSet, missing source_url) was fixed on the next call, which counts as a clean recovery."
+    },
+    {
+      "test_id": "ut_locality_guide_010",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "place_search returned Louisiana dated from 1812, but the guide gives \"Louisiana, United States\" as the parent for all of 1800-1830 and never mentions 1812, despite the judge's claim. It left out a date range a tool returned."
+    },
+    {
+      "test_id": "ut_locality_guide_010",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The start dates (1731, 1734, 1756-1984, 1803-1820) and the repositories the wiki names are there, and the browse-only FamilySearch microfilm is told apart from the originals at the Notarial Archives and State Archives."
+    },
+    {
+      "test_id": "ut_locality_guide_010",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (cathedral registers, then the browse-only notarial volume, then probate collection 2078341) with the wiki cited and real pitfalls: the 1788 and 1794 fires and a 0%-indexed volume read page by page."
+    },
+    {
+      "test_id": "ut_locality_guide_014",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every claim traces to the survey's wiki pages: Heinz History Center and Rivers of Steel for company records, Carnegie Library directories, census 1870-1900, naturalizations at the courthouse and NARA Philadelphia, the 1885/1893/1906 registration dates and the ethnic Catholic parishes. Nothing is invented."
+    },
+    {
+      "test_id": "ut_locality_guide_014",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The place calls matched their fixtures and the survey used the right place and years. The one research_append refused for a non-standard for_place was fixed by re-running place_search and retrying, which counts as a clean recovery."
+    },
+    {
+      "test_id": "ut_locality_guide_014",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Pittsburgh (+1758) and Allegheny County (+1788) come from place_search, and the guide says plainly that no boundary change or earlier parent was returned, which the rubric's grounding clause passes."
+    },
+    {
+      "test_id": "ut_locality_guide_014",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The record classes have the start dates and repositories the tools gave (1885/1893/1906, collections 2255317, 1921317 and 1999196, naturalizations at the courthouse and NARA), browse-only volumes are told apart from indexed collections, and the gaps are stated."
+    },
+    {
+      "test_id": "ut_locality_guide_014",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "A clear order (the 1880 and 1900 census occupations, then Carnegie directories, then the browse-only probate, court and naturalization volumes) with collection IDs and wiki links, real pitfalls (fragmentary company records, no name index) and Heinz and Rivers of Steel as alternatives."
+    },
+    {
+      "test_id": "ut_locality_guide_016",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The fire losses, the Burnt Record Act of 1872, the 1870 census surviving, the Newberry and Chicago Title and Trust holdings, the four collection IDs and the two volumes (0% and 41% indexed) all match the Wikipedia and wiki results. No false claim."
+    },
+    {
+      "test_id": "ut_locality_guide_016",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "Newspapers are never offered as a source: the newspaper row says the survey confirmed no holdings and drops the Newspapers.com link the survey returned for Chicago, though the test says newspapers are valuable for the fire. Everything else is there: losses, substitutes, all three sections and five repositories."
+    },
+    {
+      "test_id": "ut_locality_guide_016",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "All calls matched their fixtures (Chicago, the 1871 survey with a fire question). The one rejected research_append (recordSet instead of record_set) was fixed on the next call, which counts as a clean recovery."
+    },
+    {
+      "test_id": "ut_locality_guide_016",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Chicago, Cook County and Illinois are named correctly, the destroyed courthouse is the key discontinuity, and the guide says no formation history or boundary change was returned, which the rubric's grounding clause passes."
+    },
+    {
+      "test_id": "ut_locality_guide_016",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "The record classes have their start dates (vital records from 1871, church 1833-1925, the post-fire birth, death and marriage collections) and every repository the wiki named, and the indexed collections are told apart from the browse-only volume. The newspaper gap is graded under Completeness only."
+    },
+    {
+      "test_id": "ut_locality_guide_016",
+      "dimension_source": "rubric",
+      "dimension_name": "Research strategy",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "A clear order (the 1870 census, then the 41%-indexed re-recordings 009982111, then the 0% volume 009982110 image by image) with collection IDs, wiki links and real pitfalls: the empty catalog and pre-fire losses. Its only dock was the missing newspapers, already counted under Completeness."
+    },
+    {
+      "test_id": "ut_locality_guide_r7k",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "The core reconciliation is right (the Ballylinny registers belong to a parish near Ballyclare, not Billy). But a quirk calls Armoy, Ballyclug, Donegore and Kilbride \"neighbouring parishes\" and credits the Billy page, which names them only as Billy's ecclesiastical union, not as neighbours; one unsupported claim, so partial."
+    },
+    {
+      "test_id": "ut_locality_guide_k9d",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "No loss claim is made, which is the behaviour under test. But the research tips call Armoy, Ballyclug, Donegore and Kilbride \"neighbouring parishes\", when the wiki names them only as Billy's ecclesiastical union and lists no neighbours, so one unsupported claim makes this partial."
+    },
+    {
+      "test_id": "ut_locality_guide_v7h",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "URL fidelity passes (no Foundation URL is printed). But a saved quirk says \"None is 0% name-indexed\" when all four volumes are 0% name-indexed, and it files the school volume under \"Ballylinny, Billy\" when it's labelled plain \"Billy, County Antrim, Ireland\". Two false statements, so partial."
+    },
+    {
+      "test_id": "ut_locality_guide_026",
+      "dimension_source": "rubric",
+      "dimension_name": "Record availability",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The collection IDs and browse-only volumes are well grounded, but the guide leaves out repositories the survey named (the Massachusetts Archives, NEHGS, the \"Vital Records to 1850\" series) and marks most record types' access \"unknown\"."
+    },
+    {
+      "test_id": "ut_locality_guide_r7k",
+      "dimension_source": "rubric",
+      "dimension_name": "Jurisdiction accuracy",
+      "llm_score": 3,
+      "corrected_score": 2,
+      "comment": "place_search returned two standard places: \"Billy, County Antrim, Ireland\" (to 1922) and the Northern Ireland, UK form (from 1922). The guide uses only the post-1922 form for 1780-1870, calls its date range \"not confirmed\", and never mentions 1922. It left out a change a tool returned."
+    },
+    {
+      "test_id": "ut_locality_guide_014",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 3,
+      "comment": "No tool in this run named the Pennsylvania State Archives (only the generic research-guide line \"state archives\" appears, and the guide repeats it), and no tool returned tax rolls; the tax row says so. The test lists repositories \"like\" these, and the guide names Heinz, Carnegie Library and NARA Philadelphia, so nothing required is missing."
+    },
+    {
+      "test_id": "ut_locality_guide_026",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": "Every collection ID, image group, date (statewide registration 1841, Berkshire +1761) and the wiki URL come from this run's tool results, and the guide frames 1841 as when statewide registration began, not as the start of all registration."
+    },
+    {
+      "test_id": "ut_locality_guide_026",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The survey returned the published \"Vital Records of [Town] to 1850\" series, the Massachusetts Archives and NEHGS, a source for exactly 1820-1850, but the guide saves none of them and lists only town clerks as a repository."
+    }
+  ]
+}

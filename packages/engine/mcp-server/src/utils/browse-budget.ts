@@ -56,6 +56,7 @@ import { getProjectStore } from "../store/project-store.js";
 import { classifyProjectPath } from "./project-io.js";
 import { projectScope } from "./image-store.js";
 import { dgsImageId, imageViewerUrl } from "./ark.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 export const IMAGE_BROWSE_CAP = 20;
 
@@ -210,7 +211,7 @@ function refusal(
           `A new agent does not reset it.`
         : `been read in this server session, because this read named no project, so ` +
           `${imageId}${where} was not fetched. A new agent does not reset it.`;
-  return new Error(
+  return new RoutineAnswer(
     `Image cap reached: ${IMAGE_BROWSE_CAP} distinct images from image group ${group} have already ` +
       `${scopeText} Re-reading any of those ` +
       `${IMAGE_BROWSE_CAP} still works.${bisect} Log this browse as partial with research_log_append ` +

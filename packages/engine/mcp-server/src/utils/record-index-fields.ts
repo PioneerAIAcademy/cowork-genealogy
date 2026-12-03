@@ -1,7 +1,9 @@
 // record-index-fields — the per-persona index fields a FamilySearch record
 // carries in its RAW GedcomX `fields[]`, and the persona's census place as
 // FamilySearch sends it, lifted onto the staged sidecar so the code extractor
-// can read them.
+// can read them. Also `rootFieldText`, the reader for the record's ROOT
+// `fields[]` that `record_search` (batch number) and `record_read` (film number)
+// share.
 //
 // WHY THIS EXISTS. `toSimplified` drops `fields[]` entirely (it maps persons,
 // names, facts, sources and places and nothing else), and `fields[]` is where a
@@ -89,7 +91,34 @@ export interface PersonaIndexFields {
   censusPlace?: string;
 }
 
-/** Read one label off a raw person's `fields[]`, first match wins. */
+/**
+ * The text of a raw GedcomX document's ROOT `fields[]` value labelled `labelId`,
+ * first non-blank match wins. FamilySearch hangs the entry's indexing data here:
+ * batch number (`FS_UDE_BATCH_NBR`), digital film number (`FS_DIGITAL_FILM_NBR`),
+ * record group, sort key.
+ *
+ * Matched on `labelId` ALONE, never on the `type` URI. The type suffix of the
+ * batch field is spelled BOTH `UdeBatchNbr` and `UdeBatchNumber` depending on
+ * the collection (`q.batchNumber=B01883-5` and an English IGI batch return the
+ * former; collection 1494474 and `q.batchNumber=8317102` the latter), with
+ * nothing caller-visible to predict it from, while `labelId` was the same on
+ * every record measured (`dev/probe-batch-field.ts`). Keying on a type spelling
+ * misses silently: a value present upstream and unread here looks like none.
+ *
+ * Reads only the ROOT array: pass the document, never a person. `fields` also
+ * appears on persons, names, facts and places with other content — a persona
+ * carries `FS_FILM_NBR`, the old microfilm number, which `image_search` cannot
+ * take and which `record_read` must never return as the film.
+ */
+export function rootFieldText(
+  gedcomx: object | undefined,
+  labelId: string,
+): string | undefined {
+  return readLabel(gedcomx, [labelId]);
+}
+
+/** Read one label off a raw object's own `fields[]` (a person, or the document
+ *  root via `rootFieldText`), first match wins. */
 function readLabel(person: unknown, labels: readonly string[]): string | undefined {
   const fields = (person as { fields?: unknown })?.fields;
   if (!Array.isArray(fields)) return undefined;

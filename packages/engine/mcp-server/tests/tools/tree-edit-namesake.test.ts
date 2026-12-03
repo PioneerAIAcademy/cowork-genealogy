@@ -166,6 +166,44 @@ describe("tree_edit and tree_correct under a recorded namesake (#3363 PR 1e)", (
     expect(errors[0]).not.toMatch(/\.\.\s/);
   });
 
+  describe("T1c a second S entry for the same record is that record (#4913)", () => {
+    const URL = "https://www.familysearch.org/ark:/61903/1:1:WILK-ESTB";
+    const withUrl = () => {
+      const r = research();
+      (r.sources.find((x: any) => x.id === "src_002") as any).url = URL;
+      return r;
+    };
+    const copy = (url: string) => ({ operation: "add_source", source: { title: "The same record again", url } });
+
+    it("refuses the fact when the copy was added in an earlier call", async () => {
+      await setup(withUrl(), tree());
+      const added: any = await treeEdit({ projectPath: dir, ...copy("http://familysearch.org/ark:/61903/1:1:wilk-estb?cid=x") } as any);
+      expect(added.ok, JSON.stringify(added)).toBe(true);
+      const ref = added.assignedIds.source;
+      const errors = await refused(() =>
+        treeEdit({ projectPath: dir, ops: [{ operation: "add_fact", personId: P, fact: occupation(ref) }] } as any),
+      );
+      expect(errors[0]).toMatch(/has a recorded namesake/);
+      expect(errors[0]).toContain("research source 'src_002'");
+    });
+
+    it.each(["https://www.familysearch.org/ark:/61903/1:1:OTHR-REC1", undefined])(
+      "still does not judge an S entry whose URL is another record's, or that has none: %j",
+      async (url) => {
+        await setup(withUrl(), tree());
+        const added: any = await treeEdit({
+          projectPath: dir,
+          operation: "add_source",
+          source: { title: "Another record", ...(url ? { url } : {}) },
+        } as any);
+        expect(added.ok, JSON.stringify(added)).toBe(true);
+        await written(() =>
+          treeEdit({ projectPath: dir, ops: [{ operation: "add_fact", personId: P, fact: occupation(added.assignedIds.source) }] } as any),
+        );
+      },
+    );
+  });
+
   it("T1b names only the rows that still cap the cited record's link, and writes once the age exemption lifts them all", async () => {
     const r = research();
     r.sources.push(source("src_003", "S3"));

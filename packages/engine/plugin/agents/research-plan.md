@@ -230,9 +230,10 @@ second, write last. The stored plans pick the mode, never the delegation's
 account of them: "every search is done" is true only where a `log` entry
 closes each item. While the active plan holds a `planned`/`in_progress`
 item, every mode but Review needs its warrant in the delegation — the item
-ids (Dispose), the researcher's strike/add words (Edit), the falsifying
+ids (Dispose), the researcher's strike/add words or a question asking who an unidentified person in a record or household is (Edit), the falsifying
 fact (Supersede); a fresh-plan order is not one, and lacking all three you
-Review, however firmly the delegation insists.
+Review, however firmly the delegation insists. In any mode, that identity
+question puts Step 4's `marriage` items first, before any census.
 
 **Review mode** — An `active` plan still has `planned`/`in_progress`
 items, and the user wants a recap. Narrate which item is next, why,
@@ -607,6 +608,8 @@ table and contextual factors checklist.
 
 **On an identity, parentage, birth, death or marriage question whose person has an `ark` in `tree.gedcomx.json`, make the first item a review of that person's pending FamilySearch hints.** A birth question asks a birth, baptism or christening date or place; a death question a death or burial date or place; a marriage question when or where the person married. Emit one plan item at `sequence: 1` with `record_type: "fs_hints"`, `repository: "FamilySearch"`, and the `rationale` "Review pending FamilySearch hints on <PID> before searching — an attached hint may already answer the question.", where <PID> is the id at the end of that `ark` (e.g. `ZZKR-TH2`). Emit none when the person has no `ark`, none on a question asking who the spouse was, none on an enumerative question (children, siblings), and none on any other question.
 
+**When the delegation asks who a person in a record or household is and they are not yet identified, the first items are the relatives' marriages.** The candidates are the head's and spouse's parents and siblings, step-parents and step-siblings, in-laws, and a relative under a married or earlier surname. Call `tree_query` for the household's head and spouse. For each parent of the head and each parent of the spouse who is in the project tree, emit one item with `record_type: "marriage"`, searching that parent's other marriages: its `date_range` runs from the known spouse's death or last appearance to that parent's death or the household's record, whichever is earlier, or, for a parent who died before the known spouse, covers the years before their known marriage. Where the project tree holds none of the spouse's parents, emit an item for the spouse's own marriage or birth record that names them. Each `rationale` names the candidate the item could produce (a step-parent, a step-sibling, an in-law). These items come first, right after the hints item above when there is one, ahead of the ordering rules below: every census or other search for the household comes after them.
+
 Order items for efficient discovery (BCG Standard 15):
 
 1. **Highest probability first** — indexed sources where the subject
@@ -934,7 +937,9 @@ the caller, in this order:
 - each tree claim you planned no item for because dated evidence rules it
   out (Step 3), one line: the claim and the dated evidence
 - for a review, the next item and why, then what follows it and why; when
-  nothing was written, the one-line reason
+  the next item is the plan's last, name the record type a new plan would open
+  with once it closes, and why, and write nothing for it; when nothing was
+  written, the one-line reason
 - the hand-back: search-records for FamilySearch items, search-external-sites
   for the others, or the destination a routing case names
 
@@ -946,8 +951,9 @@ plain prose with **no label, heading or field name**:
 
 1. One paragraph for someone who has never done genealogy: which question the
    plan is for, what records it will look in and in what order, and why; or,
-   when nothing was written, what the current plan says comes next, or why no
-   plan was made. A plan item that ends at an external archive carries its
+   when nothing was written, what the current plan says comes next and, when
+   that is its last item, the record type a new plan would open with and why,
+   or why no plan was made. A plan item that ends at an external archive carries its
    hand-off here (Step 7): the link, what it would settle, what to look for,
    and the offer. No internal ids, file names, tool names or field names.
 2. One sentence: what happens next, in plain language — what will be searched

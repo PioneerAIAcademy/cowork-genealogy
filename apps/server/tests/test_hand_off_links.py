@@ -127,6 +127,64 @@ def test_which_calls_can_open_a_hand_off(tool, opens):
     assert cp.opens_hand_offs(tool) is opens
 
 
+def _shown_after(text: str, *urls: str) -> list[str]:
+    """The paragraphs a seeded tracker posts for ``urls`` after the main thread wrote ``text``."""
+    from types import SimpleNamespace
+
+    links = cp.HandOffLinks()
+    links.seed([])
+    links.note(SimpleNamespace(parent_tool_use_id=None), {"kind": "text", "text": text})
+    return links.new_texts([{"log_id": f"log_{i}", "url_generated": u} for i, u in enumerate(urls)])
+
+
+@pytest.mark.parametrize(
+    ("shown", "logged"),
+    [("Searched https://x.com/search?q=smith&loc=ohio", "https://x.com/search?q=smith"),
+     ("I searched ancestry.com for him.", "ancestry.com"),
+     ("I searched ancestry.com for him.", "https://ancestry.com"),
+     ("[Ancestry](https://www.ancestry.com/search/?name=A)", "https://www.ancestry.com/search/?name=AB"),
+     ("Search https://www.ancestry.com/search/?name=Hag", "https://www.ancestry.com/search/?name=Hag*"),
+     ("Search https://www.ancestry.com/search/?name=Hag*", "https://www.ancestry.com/search/?name=Hag*"),
+     ("Search https://x.com/s?q=Smith&Jones", "https://x.com/s?q=Smith%26Jones"),
+     ("Search https://x.com/s?q=Smith%26Jones", "https://x.com/s?q=Smith&Jones"),
+     ("Search https://x.com/s?a=1&para=2", "https://x.com/s?a=1¶=2"),
+     ("Search https://www.ancestry.com/search/?name=Mary_O'Brien&birth=1850",
+      "https://www.ancestry.com/search/?name=Mary_O"),
+     ("Search https://x.com/s?place=Utah(Territory)", "https://x.com/s?place=Utah")],
+)
+def test_a_url_only_part_of_which_was_shown_is_posted(shown, logged):
+    """/code-review: matching by substring dropped a search whose URL is the start of one
+    the reply showed, and a bare host named in prose. URLs are compared whole. Fresh-session
+    review: trimming `*` from the logged URL merged a wildcard search into the plain one,
+    and decoding merged `%26` (one parameter) into `&` (two). A URL cut short at an
+    apostrophe or a parenthesis hid a different, shorter one; a URL that ends in its own `*`
+    loses it to the bold trim and is posted again."""
+    assert _shown_after(shown, logged) == [cp.hand_off_link_text(logged)]
+
+
+@pytest.mark.parametrize(
+    ("shown", "logged"),
+    [("Run it: https://x.com/search?q=smith.", "https://x.com/search?q=smith"),
+     ("**https://x.com/s?a=1&b=2**", "https://x.com/s?a=1&b=2"),
+     ("<a href>https://x.com/s?a=1&amp;b=2</a>", "https://x.com/s?a=1&b=2"),
+     ("https://x.com/s?name=Thomas%20Hagell", "https://x.com/s?name=Thomas Hagell"),
+     ("HTTPS://x.com/s?q=1", "https://x.com/s?q=1"),
+     ("Open https://www.ancestry.com/search/?q=1", "www.ancestry.com/search/?q=1"),
+     ("(see https://x.com/s?q=1)", "https://x.com/s?q=1"),
+     ("Open this search:\nhttps://www.ancestry.com/search/?name=Mary_O'Brien&birth=1850",
+      "https://www.ancestry.com/search/?name=Mary_O'Brien&birth=1850"),
+     ("[News](https://www.newspapers.com/search/results/?keyword=Hagell+(shooting))",
+      "https://www.newspapers.com/search/results/?keyword=Hagell+(shooting)"),
+     ("Open https://www.ancestry.com/search/?name=Smi*&birth=1850.",
+      "https://www.ancestry.com/search/?name=Smi*&birth=1850"),
+     ("Open 'https://x.com/s?q=1'.", "https://x.com/s?q=1")],
+)
+def test_a_url_the_reply_showed_in_another_spelling_is_not_posted_again(shown, logged):
+    """Trailing punctuation, bold, `&amp;`, percent-escapes, an upper-case scheme, and the
+    `https://` the host adds to a bare host all still match."""
+    assert _shown_after(shown, logged) == []
+
+
 def test_an_unseeded_tracker_posts_nothing():
     links = cp.HandOffLinks()
     assert links.new_texts([{"log_id": "log_001", "url_generated": URL_A}]) == []
@@ -171,13 +229,14 @@ class _Pre:
         self.use_id, self.name = use_id, name
 
 
-def _run(tmp_path: Path, script: list, *, summary: str | None = None) -> list[dict]:
+def _run(tmp_path: Path, script: list, *, summary: str | None = None, agent=None) -> list[dict]:
     """One turn. `script` holds SDK messages and zero-argument callables; a callable runs at
     its place in the stream, which is how a subagent's write lands between its Agent call and
-    the call's result."""
+    the call's result. Pass `agent` to run a second turn on the same agent."""
     from _fakes import ReplayFakeClient, attach, turn_events
 
-    agent = real_agent.RealAgent(tmp_path)
+    if agent is None:
+        agent = real_agent.RealAgent(tmp_path)
     agent._hook_counter = {"tool_calls": 0}
 
     class Scripted(ReplayFakeClient):
@@ -216,8 +275,8 @@ def _links(events: list[dict]) -> list[str]:
 
 
 def test_handle_turn_posts_a_new_hand_off_link(tmp_path):
-    """The acceptance check: a link a search agent logged reaches the chat, right after the
-    agent's result, whatever the main thread then writes."""
+    """The acceptance check: a link a search agent logged reaches the chat when the main
+    thread's words leave it out. Posted once, after those words, at the end of the turn."""
     call, _calls, result, said, done = _messages()
     _write_log(tmp_path)
     events = _run(tmp_path, [
@@ -227,12 +286,157 @@ def test_handle_turn_posts_a_new_hand_off_link(tmp_path):
         said("The probate file turned up."),
         done(),
     ])
+    texts = [e["text"] for e in events if e["kind"] == "text"]
+    assert _links(events) == [cp.hand_off_link_text(URL_A)], "posted once"
+    assert f"<{URL_A}>" in cp.hand_off_link_text(URL_A)
+    assert texts.index(cp.hand_off_link_text(URL_A)) > texts.index("The probate file turned up.")
+
+
+@pytest.mark.parametrize(
+    "relayed",
+    [f"Search Ancestry here: {URL_B}",
+     f"Search Ancestry here: [the search]({URL_B})",
+     f"Search Ancestry here: <{URL_B}>"],
+)
+def test_a_link_the_relay_already_carries_is_not_posted_again(tmp_path, relayed):
+    """Feedback #4900: the verbatim relay carried each Ancestry link, and the host posted
+    each one again, so the researcher saw every link twice. A link whose URL is in the main
+    thread's text this turn has reached the chat; the host posts nothing for it."""
+    call, _calls, result, said, done = _messages()
+    _write_log(tmp_path)
+    events = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_B, site="ancestry")),
+        result("toolu_1"),
+        said(relayed),
+        done(),
+    ])
+    assert _links(events) == []
+    shown = [e["text"] for e in events if e["kind"] == "text"]
+    assert sum(t.count(URL_B) for t in shown) == 1, "each link appears exactly once"
+
+
+def test_a_relay_that_drops_one_link_gets_only_that_one(tmp_path):
+    """The guarantee holds when the relay fails: of two links, the one the reply left out
+    is posted, at the end of the turn, and the one it carried is not."""
+    call, _calls, result, said, done = _messages()
+    _write_log(tmp_path)
+    events = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_A),
+                           _hand_off("log_045", URL_B, site="ancestry")),
+        result("toolu_1"),
+        said(f"I searched Ancestry: {URL_B}"),
+        done(),
+    ])
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
+    texts = [e["text"] for e in events if e["kind"] == "text"]
+    assert texts.index(cp.hand_off_link_text(URL_A)) > texts.index(f"I searched Ancestry: {URL_B}")
+
+
+def test_a_turn_that_fails_mid_stream_still_posts_its_link(tmp_path):
+    """Links post at the end of the turn, so a turn that fails after the agent logged one
+    posts it on the way out: the next turn's seed would count it as handed out."""
+    call, _calls, result, _said, _done = _messages()
+    _write_log(tmp_path)
+
+    def fails():
+        raise RuntimeError("the CLI went away")
+
+    events = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+        result("toolu_1"),
+        fails,
+    ])
     kinds = [e["kind"] for e in events]
-    at = kinds.index("tool_result")
-    assert events[at + 1]["kind"] == "text"
-    assert events[at + 1]["text"] == cp.hand_off_link_text(URL_A)
-    assert f"<{URL_A}>" in events[at + 1]["text"]
-    assert _links(events) == [cp.hand_off_link_text(URL_A)], "posted once, not again at turn end"
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
+    assert kinds.index("error") > [e.get("text") for e in events].index(cp.hand_off_link_text(URL_A))
+
+
+def test_a_stream_that_ends_with_no_result_still_posts_its_link(tmp_path):
+    """/code-review: a `receive_response()` that ends without a ResultMessage never reaches
+    the result's post, so the loop's end posts the link instead."""
+    call, _calls, result, _said, _done = _messages()
+    _write_log(tmp_path)
+    events = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+        result("toolu_1"),
+    ])
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
+
+
+def test_a_turn_cancelled_before_its_post_hands_its_link_to_the_next_turn(tmp_path):
+    """Fresh-session review: Stop when `interrupt()` fails cancels the turn task, and a
+    cancelled generator can yield nothing, so its link is not posted. The next turn, even
+    one that makes no search call, inherits the rows and posts it."""
+    call, _calls, result, said, done = _messages()
+    _write_log(tmp_path)
+    agent = real_agent.RealAgent(tmp_path)
+
+    def cancelled():
+        raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        _run(tmp_path, [
+            call("toolu_1"),
+            lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+            result("toolu_1"),
+            cancelled,
+        ], agent=agent)
+    events = _run(tmp_path, [said("Where were we?"), done()], agent=agent)
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
+    third = _run(tmp_path, [said("Hello again."), done()], agent=agent)
+    assert _links(third) == [], "posted once, then finished"
+
+
+def test_a_link_open_before_a_cancelled_turn_is_not_posted_by_the_next(tmp_path):
+    """The carry holds what the cancelled turn had already seen, so a link an earlier turn
+    handed out stays handed out."""
+    call, _calls, result, said, done = _messages()
+    _write_log(tmp_path, _hand_off("log_001", URL_C, site="billiongraves"))
+    agent = real_agent.RealAgent(tmp_path)
+
+    def cancelled():
+        raise asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        _run(tmp_path, [
+            call("toolu_1"),
+            lambda: _write_log(tmp_path, _hand_off("log_001", URL_C, site="billiongraves"),
+                               _hand_off("log_041", URL_A)),
+            result("toolu_1"),
+            cancelled,
+        ], agent=agent)
+    events = _run(tmp_path, [said("Where were we?"), done()], agent=agent)
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
+
+
+def test_a_failed_read_at_the_result_posts_next_turn_not_after_the_offer(tmp_path, monkeypatch):
+    """Fresh-session review: the result's post must not be retried after the loop, where a
+    link would land after the offer line. A post whose read failed is the next turn's."""
+    call, _calls, result, said, done = _messages()
+    _write_log(tmp_path)
+    agent = real_agent.RealAgent(tmp_path)
+    real_read = agent._open_hand_offs
+    reads = {"n": 0}
+
+    def flaky():
+        reads["n"] += 1
+        return None if reads["n"] == 2 else real_read()  # 1: the seed, 2: the result's post
+
+    monkeypatch.setattr(agent, "_open_hand_offs", flaky)
+    first = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+        result("toolu_1"),
+        done(),
+    ], agent=agent)
+    assert _links(first) == []
+    assert reads["n"] == 2, "no second read after the loop"
+    events = _run(tmp_path, [said("Continue."), done()], agent=agent)
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
 
 
 def test_two_links_from_one_return_are_two_paragraphs_in_log_order(tmp_path):
@@ -247,9 +451,9 @@ def test_two_links_from_one_return_are_two_paragraphs_in_log_order(tmp_path):
     assert _links(events) == [cp.hand_off_link_text(URL_A), cp.hand_off_link_text(URL_C)]
 
 
-def test_a_parallel_batch_posts_each_link_once_after_its_own_return(tmp_path):
-    """The Hagell shape: two search agents in one batch. The second return re-sees the
-    first's rows and posts only its own."""
+def test_a_parallel_batch_posts_each_link_once(tmp_path):
+    """The Hagell shape: two search agents in one batch, and a reply that relays neither
+    link. Each is posted once, at the end of the turn, in log order."""
     _call, calls, result, _said, done = _messages()
     _write_log(tmp_path)
     a, b = _hand_off("log_041", URL_A), _hand_off("log_045", URL_B, site="ancestry")
@@ -263,8 +467,11 @@ def test_a_parallel_batch_posts_each_link_once_after_its_own_return(tmp_path):
     ])
     assert _links(events) == [cp.hand_off_link_text(URL_A), cp.hand_off_link_text(URL_B)]
     kinds = [e["kind"] for e in events]
-    first, second = [i for i, k in enumerate(kinds) if k == "tool_result"]
-    assert URL_A in events[first + 1]["text"] and URL_B in events[second + 1]["text"]
+    last_result = max(i for i, k in enumerate(kinds) if k == "tool_result")
+    at = [i for i, e in enumerate(events) if e.get("text") in (cp.hand_off_link_text(URL_A),
+                                                                 cp.hand_off_link_text(URL_B))]
+    assert min(at) > last_result, "posted at the turn's end, not at a return"
+    assert at == list(range(at[0], at[0] + 2)), "together, in log order"
 
 
 def test_a_link_sent_again_under_a_new_id_is_posted_again(tmp_path):
@@ -443,6 +650,46 @@ def test_a_completion_halt_still_ends_on_its_summary(tmp_path):
     ], summary="This research is finished.")
     texts = [e["text"] for e in events if e["kind"] == "text"]
     assert texts == [cp.hand_off_link_text(URL_A), "This research is finished."]
+
+
+def test_a_completion_summary_that_carries_the_link_is_not_doubled(tmp_path):
+    """/code-review: the halt's summary is shown after the links, so a link it carries is
+    counted as shown and the host posts nothing for it."""
+    call, _calls, result, _said, done = _messages()
+    _write_log(tmp_path)
+    summary = f"Run this last search: {URL_A}\n\nThis research is finished."
+    events = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+        result("toolu_1"),
+        done(),
+    ], summary=summary)
+    assert [e["text"] for e in events if e["kind"] == "text"] == [summary]
+
+
+@pytest.mark.parametrize("unseen", ["subagent text", "main-thread thinking"])
+def test_text_the_researcher_never_sees_does_not_count_as_shown(tmp_path, unseen):
+    """PR review: subagent prose never reaches the web chat, but the search agent's own
+    final text carries every link, and thinking is not shown either. Counting either as
+    shown would lose the link again when the relay drops it."""
+    from claude_agent_sdk import AssistantMessage, TextBlock, ThinkingBlock
+
+    call, _calls, result, _said, done = _messages()
+    _write_log(tmp_path)
+    if unseen == "subagent text":
+        message = AssistantMessage(content=[TextBlock(text=f"---\nOpen this search:\n{URL_A}")],
+                                   model="m", parent_tool_use_id="toolu_1")
+    else:
+        message = AssistantMessage(content=[ThinkingBlock(thinking=f"I'll relay {URL_A}", signature="s")],
+                                   model="m")
+    events = _run(tmp_path, [
+        call("toolu_1"),
+        lambda: _write_log(tmp_path, _hand_off("log_041", URL_A)),
+        message,
+        result("toolu_1"),
+        done(),
+    ])
+    assert _links(events) == [cp.hand_off_link_text(URL_A)]
 
 
 def test_a_write_that_lands_before_the_host_reads_the_call_is_still_posted(tmp_path):

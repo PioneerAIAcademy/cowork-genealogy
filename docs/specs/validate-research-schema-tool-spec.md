@@ -125,7 +125,7 @@ than trusting it: `npx vitest run tests/validation/validator.test.ts`.
 Skills that call this tool after writing project files:
 `research/SKILL.md`.
 
-Agents: `person-evidence.md`, `gps-mentor.md`, `hypothesis-tracking.md`,
+Agents: `person-evidence.md`, `hypothesis-tracking.md`,
 `tree-edit.md`, `citation.md` (its Step 6 makes the call, mandatory on every
 write), `validate-schema.md` (an on-demand audit that never edits a file to
 fix an error; inside a project it logs its report as one `validate_schema`

@@ -31,7 +31,7 @@ def test_person_id_is_served_from_the_fixture_and_the_read_is_recorded(tmp_path)
     result, log, workspace = _create(tmp_path, ["person-read-flynn-family"], {"personId": "LZNY-BRF"})
     assert result["ok"] is True, result
     assert result["subject"] == {
-        "id": "I1", "familySearchId": "LZNY-BRF", "name": "Patrick Flynn", "birth": "~1845, Ireland",
+        "id": "I1", "familySearchId": "LZNY-BRF", "name": "Patrick Flynn", "gender": "Male", "birth": "~1845, Ireland",
         "death": "1908, Schuylkill County, Pennsylvania, United States",
     }
     assert "idMap" not in result

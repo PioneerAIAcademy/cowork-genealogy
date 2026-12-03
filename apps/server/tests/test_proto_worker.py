@@ -6555,7 +6555,7 @@ def test_the_turn_step_write_may_replace_only_the_ungrouped_opener():
 
 # ── the host posts each new search link (issue #4660) ─────────────────────────────────
 #
-# The worker's arm of `continue_policy.hand_off_texts`; the alpha's, and the trigger's
+# The worker's arm of `continue_policy.HandOffLinks`; the alpha's, and the policy's
 # edges, are in `test_hand_off_links.py`. Real SDK messages run through the worker's own
 # `map_message` loop; a callable in the stream is the subagent's write landing between
 # its Agent call and the call's result.
@@ -6617,8 +6617,139 @@ def test_the_worker_posts_a_link_its_delegation_opened(turn_env, monkeypatch):
     ])
     from app.agent.continue_policy import hand_off_link_text
     assert _links_only(texts) == [hand_off_link_text(_LINK_URL)], texts
-    assert texts.index(hand_off_link_text(_LINK_URL)) < texts.index("The probate file turned up."), (
-        "posted at the agent's result, before the model's own words")
+    assert texts.index(hand_off_link_text(_LINK_URL)) > texts.index("The probate file turned up."), (
+        "posted at the turn's end, after the model's own words")
+
+
+@pytest.mark.parametrize("ending", ["is_error", "no_result"])
+def test_a_worker_stream_that_fails_still_posts_its_link(turn_env, monkeypatch, ending):
+    """/code-review: links post at the close, so an attempt whose stream fails after the
+    agent logged one (an `is_error` result, or no result at all) posts it before raising;
+    the redelivery's seed would count it as handed out."""
+    research = {"project": {"status": "active"}, "log": []}
+    monkeypatch.setattr(worker, "read_research", lambda conn, project_id: research)
+    tail = [_result(is_error=True, num_turns=2)] if ending == "is_error" else []
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), *tail,
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    with pytest.raises(RuntimeError):
+        asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_a_worker_attempt_that_raises_before_its_close_still_posts_its_link(turn_env, monkeypatch):
+    """Fresh-session review: an error outside the stream (here a close that raises, as a
+    resume re-query could) used to skip both posts; the attempt posts before raising."""
+    research = {"project": {"status": "active"}, "log": []}
+    monkeypatch.setattr(worker, "read_research", lambda conn, project_id: research)
+
+    def close_fails(*args, **kwargs):
+        raise RuntimeError("the close could not read the project")
+
+    monkeypatch.setattr(worker, "close_context", close_fails)
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), _result(num_turns=2),
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    with pytest.raises(RuntimeError, match="close could not read"):
+        asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_a_worker_close_whose_read_fails_still_posts_its_link(turn_env, monkeypatch):
+    """PR review: `close_context` swallows its read's error and returns None, so the close's
+    post read nothing and the turn closed `ok`; the next turn's seed then counted the link
+    as handed out. The close reads once more for the links."""
+    import sys
+
+    research = {"project": {"status": "active"}, "log": []}
+
+    def read(conn, project_id):
+        if sys._getframe(1).f_code.co_name == "close_context":
+            raise RuntimeError("the store blinked")
+        return research
+
+    monkeypatch.setattr(worker, "read_research", read)
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), _result(num_turns=2),
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    summary = asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert summary["outcome"] == "ok", "a failed close read still closes a finished turn ok"
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_a_worker_attempt_cancelled_after_the_agent_returned_still_posts_its_link(turn_env, monkeypatch):
+    """PR review: a shutdown cancels the attempt (`cancellable_attempt`), and
+    `asyncio.CancelledError` is not an `Exception`, so the early-exit post never ran."""
+    research = {"project": {"status": "active"}, "log": []}
+    monkeypatch.setattr(worker, "read_research", lambda conn, project_id: research)
+
+    def cancel():
+        raise asyncio.CancelledError()
+
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), cancel, _result(num_turns=2),
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+@pytest.mark.parametrize("carries", [True, False])
+def test_a_worker_completion_summary_that_carries_the_link_is_not_doubled(turn_env, monkeypatch, carries):
+    """The worker twin of the alpha's: the halt's summary is shown after the links, so a
+    link it carries is not posted. The control, whose summary leaves the link out, gets it
+    posted, so the turn really seeded."""
+    from app.agent.continue_policy import PROOF_CONCLUSION_FINISHED, hand_off_link_text
+    research = {"project": {"status": "active"}, "log": []}
+    reads = {"n": 0}
+
+    def read(conn, project_id):
+        reads["n"] += 1
+        if reads["n"] == 2:  # after the seed's read, as the agent's own write would land
+            research["log"].append(_link_hand_off("log_041"))
+        return research
+
+    monkeypatch.setattr(worker, "read_research", read)
+    line = f"Run this last search: {_LINK_URL}\n\n" if carries else ""
+    text = f"Wrote ps_001.\n\n---\n{line}{PROOF_CONCLUSION_FINISHED[0]}"
+    call = AgentCall("genealogy-research:proof-conclusion", "completed", tool_response={
+        "status": "completed", "agentType": "proof-conclusion", "content": [{"type": "text", "text": text}]})
+    turn_env["client"] = AgentCallClient(
+        [_init(), call, _result(num_turns=2)], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env, research)
+    summary = asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    assert summary["outcome"] == "completed"
+    texts = _text_events(turn_env["conn"])
+    if carries:
+        assert _links_only(texts) == []
+        assert sum(t.count(_LINK_URL) for t in texts) == 1
+    else:
+        assert _links_only(texts) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_the_worker_does_not_post_a_link_the_relay_carried(turn_env, monkeypatch):
+    """Feedback #4900 on the worker: the verbatim relay carried the link, so the host posts
+    nothing, and the link appears exactly once."""
+    research = {"project": {"status": "active"}, "log": []}
+    relayed = f"Search Find a Grave here: [the search]({_LINK_URL})"
+    texts, _reads = _run_links(turn_env, monkeypatch, research, [
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), _text(relayed), _result(num_turns=2),
+    ])
+    assert _links_only(texts) == []
+    assert sum(t.count(_LINK_URL) for t in texts) == 1
 
 
 def test_the_worker_does_not_post_a_link_open_before_the_turn(turn_env, monkeypatch):
