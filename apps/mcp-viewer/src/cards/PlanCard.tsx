@@ -1,10 +1,8 @@
 // The places are the items' own jurisdictions: nothing links a plan item to a `localities` entry.
-import { statusLabel } from '@genealogy/viewer-ui/status-label'
 import type { PlanItem } from '@genealogy/schema'
-import type { ReactNode } from 'react'
 import { planItemsOf } from '../file/case-model'
 import { Prose } from '../rules/Prose'
-import type { RuleIndex } from '../rules/rule-index'
+import { PlanItemWords } from './kit/PlanItemWords'
 import { Shell, type Point } from './kit/Shell'
 import { moreInFile, nextStepWords } from './kit/words'
 import type { CardProps } from './registry'
@@ -13,27 +11,6 @@ const NAMED = 4
 
 function isOpen(item: PlanItem): boolean {
   return item.status === 'planned' || item.status === 'in_progress'
-}
-
-function SearchLine({ item, index }: { item: PlanItem; index: RuleIndex }) {
-  const parts: ReactNode[] = []
-  if (item.record_type) {
-    const kind = statusLabel(item.record_type)
-    parts.push(kind.charAt(0).toUpperCase() + kind.slice(1))
-  }
-  if (item.jurisdiction) parts.push(<Prose key="place" text={item.jurisdiction} index={index} inline />)
-  if (item.date_range) parts.push(<Prose key="years" text={item.date_range} index={index} inline />)
-  if (item.repository) parts.push(statusLabel(item.repository))
-  return (
-    <li>
-      {parts.map((part, i) => (
-        <span key={i}>
-          {i > 0 && ', '}
-          {part}
-        </span>
-      ))}
-    </li>
-  )
 }
 
 /** The searches research-plan set out for the current question, in the order they will run. */
@@ -58,7 +35,9 @@ export function PlanCard({ view, heightLimit, actions = [] }: CardProps) {
           <>
             <ol className="people">
               {toRun.slice(0, NAMED).map((item) => (
-                <SearchLine key={item.id} item={item} index={index} />
+                <li key={item.id}>
+                  <PlanItemWords item={item} index={index} capitalised />
+                </li>
               ))}
             </ol>
             {more && <p>{more}</p>}

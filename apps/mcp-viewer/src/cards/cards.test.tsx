@@ -797,6 +797,16 @@ describe('the plan card', () => {
     expect(card.text).not.toContain('3 more searches wait')
   })
 
+  it('an id in a search\'s place or years is not printed', () => {
+    const doc = FLYNN_WITH_PLAN()
+    const item = doc.research!.plans!.find((p) => p.id === 'pl_002')!.items.find((i) => i.id === 'pli_010')!
+    item.jurisdiction = 'FamilySearch tree, Thomas Hanrahan (KHGX-XWG)'
+    item.date_range = '1850-1880, per pli_004'
+    const card = drawn(doc, { show: 'plan', questionId: 'q_001' })
+    expect(card.text).toContain('Thomas Hanrahan')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
   it('a superseded plan shows nowhere', () => {
     const doc = FLYNN_WITH_PLAN()
     expect(doc.research!.plans!.some((p) => p.status === 'superseded' && p.items[0].jurisdiction === RETIRED_PLAN_PLACE)).toBe(true)

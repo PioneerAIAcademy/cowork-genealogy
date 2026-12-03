@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { COMPOUND_DOC, FLYNN_DOC, MCANDREW_DOC } from '../cards/test-views'
+import { COMPOUND_DOC, FLYNN_DOC, FLYNN_WITH_PLAN, MCANDREW_DOC } from '../cards/test-views'
 import { PROJECT_META_KEY, READ_PROJECT_VIEW, type ProjectDocument } from '../contract'
 import { leftoverIds } from '../rules/id-check'
 import { FakeApp, sessionOn } from '../test/fake-app'
@@ -105,6 +105,16 @@ describe('The case', () => {
     const marked = document.querySelector('.marked')
     expect(marked?.id).toBe('case-pli_003')
     expect(document.querySelectorAll('#case-searched .found').length).toBeGreaterThan(0)
+  })
+
+  it('What was searched: an id in a plan item\'s place or years is not printed', async () => {
+    const doc = FLYNN_WITH_PLAN()
+    const item = doc.research!.plans!.find((p) => p.id === 'pl_002')!.items.find((i) => i.id === 'pli_010')!
+    item.jurisdiction = 'FamilySearch tree, Thomas Hanrahan (KHGX-XWG)'
+    item.date_range = '1850-1880, per pli_004'
+    await caseOn(doc, { questionId: 'q_001' })
+    expect(document.querySelector('#case-pli_010')?.textContent).toContain('Thomas Hanrahan')
+    expect(leftoverIds(body())).toEqual([])
   })
 
   it('a project with no proof shows So far; the question switch picks another question', async () => {

@@ -2,6 +2,7 @@ import type { Question } from '@genealogy/schema'
 import { statusLabel } from '@genealogy/viewer-ui/status-label'
 import { useEffect, useState } from 'react'
 import { conclusionLine, reviewer } from '../cards/kit/conclusion'
+import { PlanItemWords } from '../cards/kit/PlanItemWords'
 import { questionSearches, recordsKept } from '../cards/kit/searches'
 import { currentQuestion, list, proofFor, strings } from '../cards/kit/view'
 import { inWords, nextStepWords, stateWords } from '../cards/kit/words'
@@ -238,7 +239,7 @@ function Searched({ question, planItemId }: { question: Question; planItemId: st
           <li key={item.id} id={`case-${item.id}`} className={item.id === planItemId ? 'file-item marked' : 'file-item'}>
             <span aria-hidden="true">{ITEM_MARK[item.status] ?? '○'}</span> <strong>{statusLabel(item.status)}</strong>
             {' · '}
-            {[statusLabel(item.record_type), item.jurisdiction, item.date_range, item.repository].filter(Boolean).join(', ')}
+            <PlanItemWords item={item} index={index} />
             {item.status === 'skipped' && (
               <p>
                 {item.skip_category ? statusLabel(item.skip_category) : ''}
