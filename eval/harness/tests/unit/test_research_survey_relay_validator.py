@@ -45,6 +45,12 @@ SEARCH_TARGETS = [
     "I searched the books that hold the three parish registers for every Czelusniak mention.",
     "I'm searching the index, which has the old parish books, for every Czelusniak mention.",
     "I searched the collection that contains the three parishes for every Czelusniak mention.",
+    "Running the planned search: every Czelusniak mention in the indexed Poland, Church Books "
+    "collection.",
+    "Next open step is q_001, plan item pli_001: a surname survey of every Czelusniak mention "
+    "in the indexed Poland, Church Books collection.",
+    "Dispatching the surname survey: all mentions of Czelusniak in the three parishes.",
+    "Next step: a search of every Czelusniak occurrence in the collection.",
 ]
 
 CLAIMS = [
@@ -71,6 +77,13 @@ CLAIMS = [
     "There is now a search hit for every Czelusniak mention.",
     "Search results now exist for every Czelusniak mention.",
     "The search yields hits for all the Czelusniak mentions.",
+    "Found: every mention.",
+    "Search complete: every Czelusniak mention.",
+    "Search results: every Czelusniak mention in the three parishes.",
+    "The search returned: every mention of Czelusniak.",
+    "Running the search: every Czelusniak mention is now found.",
+    "The survey of every Czelusniak mention is complete.",
+    "Our survey of every Czelusniak mention captured 424 records.",
 ]
 
 

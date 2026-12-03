@@ -56,6 +56,25 @@ describe("project_context", () => {
     expect(r.questionStatuses?.[0]?.nextStep).toContain("competing parent sets: Tarrant (");
   });
 
+  it("names out-of-family people in nextStep on the DEFAULT call — shownNames is built before the stage-3 narrowing (#4422)", async () => {
+    // The unlinked kin are never in the subject's one-hop family, so the default
+    // narrowing drops them from `persons`; their names must still reach nextStep.
+    const scenario = join(dirname(fileURLToPath(import.meta.url)), "../../../../../eval/fixtures/scenarios/unregistered-sibling-premise-scopes-searches");
+    const research = JSON.parse(await readFile(join(scenario, "research.json"), "utf-8"));
+    const tree = JSON.parse(await readFile(join(scenario, "tree.gedcomx.json"), "utf-8"));
+    await writeProject(research, tree);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // The narrowing really did drop the kin (so the test fails if narrowing is
+    // removed, not only if shownNames is mis-ordered): only the subject remains.
+    expect(r.persons?.map((p) => p.id)).toEqual(["I1"]);
+    expect(r.personsOmitted).toBe(2);
+    expect(r.questionStatuses?.find((s) => s.id === "q_001")?.nextStep).toBe(
+      "hypothesis-tracking — unlinked kin: Nora Stowers, Lois E. Stowers",
+    );
+  });
+
   it("projects a populated project: open questions, persons, sources with recordIds", async () => {
     await writeProject(
       {
@@ -107,7 +126,7 @@ describe("project_context", () => {
       },
     );
 
-    const r = await projectContext({ projectPath: dir }, LOCAL);
+    const r = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.projectStatus).toBe("active");
@@ -125,18 +144,14 @@ describe("project_context", () => {
       {
         id: "src_001",
         repository: "FamilySearch",
-        gedcomxSourceDescriptionId: "S1",
         recordIds: ["ark:/61903/1:1:AAAA-111", "ark:/61903/1:1:BBBB-222"],
-        assertionCount: 3,
       },
       {
         id: "src_002",
         repository: "Ancestry",
-        gedcomxSourceDescriptionId: "S1",
         recordIds: ["ancestry:coll:42"],
-        assertionCount: 1,
       },
-      { id: "src_003", repository: "NARA", gedcomxSourceDescriptionId: "S2", assertionCount: 0 },
+      { id: "src_003", repository: "NARA" },
     ]);
   });
 
@@ -266,6 +281,8 @@ describe("project_context", () => {
       ["William", "Bill Smith", false],
       ["Mary", "Maria 'Mary' Smith", false], // a quoted word
       ["Saml", "Samuel Tarrant", false], // the tree's contraction
+      ["Wilh", "Wilhelm Braun", false], // the record's fuller form
+      ["Zoë", "Zoe Smith", false], // an accent, too short for a changed letter
       ["Christina", "Christena Clark", false], // one letter
       ["Anthony", "Anton Tyler", true],
       ["Anthony", "Antone Tyler", true],
@@ -284,26 +301,43 @@ describe("project_context", () => {
       id: `pe_${100 + i}`, person_id: `P${i}`, assertion_id: `a_${100 + i}`, confidence: "probable",
     }));
     // A machine reading of the page, linked: evidence, never support. A researcher's reading supports.
+    // So does a reading that adds a fact the index lacks (#4578), unless the transcription
+    // is its own source, cited under that source's own entry: then it is the record.
     assertions.push(
       { id: "a_200", source_id: "src_001", record_id: "r0", fact_type: "name", value: "Tyler" },
       { id: "a_201", source_id: "src_001", record_id: "r0", fact_type: "name", value: "Anthony Tyler [?]", disputes_assertion_id: "a_200", log_entry_id: "log_001" },
       { id: "a_202", source_id: "src_001", record_id: "r0", fact_type: "name", value: "Anthony Tyler", disputes_assertion_id: "a_200", log_entry_id: "log_002" },
+      { id: "a_203", source_id: "src_001", record_id: "r0", fact_type: "name", value: "Winston Tyler", log_entry_id: "log_001" },
+      { id: "a_204", source_id: "src_002", record_id: "r9", fact_type: "name", value: "Winston Tyler", log_entry_id: "log_003" },
     );
     person_evidence.push(
       { id: "pe_200", person_id: "M1", assertion_id: "a_201", confidence: "probable" },
       { id: "pe_201", person_id: "M2", assertion_id: "a_202", confidence: "probable" },
+      { id: "pe_202", person_id: "M3", assertion_id: "a_200", confidence: "probable" },
+      { id: "pe_203", person_id: "M3", assertion_id: "a_203", confidence: "probable" },
+      { id: "pe_204", person_id: "M4", assertion_id: "a_204", confidence: "probable" },
+      { id: "pe_205", person_id: "M5", assertion_id: "a_203", confidence: "probable" },
     );
     const persons = [
       ...rows.map(([given], i) => ({ id: `P${i}`, gender: "Female", names: [{ id: `N${i}`, given, surname: "X", preferred: true }] })),
       { id: "M1", gender: "Female", names: [{ id: "NM1", given: "Anthony", surname: "Tyler", preferred: true }] },
       { id: "M2", gender: "Female", names: [{ id: "NM2", given: "Anthony", surname: "Tyler", preferred: true }] },
+      { id: "M3", gender: "Male", names: [{ id: "NM3", given: "Winston", surname: "Tyler", preferred: true }] },
+      { id: "M4", gender: "Male", names: [{ id: "NM4", given: "Winston", surname: "Tyler", preferred: true }] },
+      { id: "M5", gender: "Male", names: [{ id: "NM5", given: "Winston", surname: "Tyler", preferred: true }] },
     ];
     await writeProject(
       {
         project: { id: "rp_001", objective: "x", status: "active", created: "2026-01-01", updated: "2026-01-01" },
         log: [
+          { id: "log_000", tool: "record_read" },
           { id: "log_001", tool: "image_transcribe" },
           { id: "log_002", tool: "user_provided" },
+          { id: "log_003", tool: "image_transcribe" },
+        ],
+        sources: [
+          { id: "src_001", log_entry_id: "log_000" },
+          { id: "src_002", log_entry_id: "log_003" },
         ],
         assertions,
         person_evidence,
@@ -318,7 +352,46 @@ describe("project_context", () => {
       ...Object.fromEntries(rows.map(([, , f], i) => [`P${i}`, f])),
       M1: true, // only a machine reading of the page
       M2: false, // the researcher's own reading
+      M3: true, // the index "Tyler" and a machine reading that added the given name
+      M4: false, // a transcription that is its own source
+      M5: true, // only that added machine reading
     });
+  });
+
+  it("never lets the person's own surname carry the given name (#4578)", async () => {
+    // [tree given, tree surname, linked name value, flagged?, another of the person's names]
+    const rows: [string, string, string, boolean, { given: string; surname: string }?][] = [
+      ["Evan", "Evans", "Evans", true],
+      ["William", "Williams", "Robert Williams", true],
+      ["David", "Davis", "Thomas Davis", true],
+      ["William", "Williams", "Williams, William", false],
+      ["Thomas", "Thomas", "Thomas Thomas", false],
+      ["Evan", "Evans", "Evan Evans", false],
+      // only the preferred name's surname is dropped, and never a word the given name shares
+      ["John", "Thomas", "John Thomas", false, { given: "Thomas", surname: "John" }],
+      ["Thomas", "Thomas", "Thomas", false],
+    ];
+    await writeProject(
+      {
+        project: { id: "rp_001", objective: "x", status: "active", created: "2026-01-01", updated: "2026-01-01" },
+        assertions: rows.map(([, , value], i) => ({ id: `a_${100 + i}`, source_id: "src_001", record_id: `r${i}`, fact_type: "name", value })),
+        person_evidence: rows.map((_, i) => ({ id: `pe_${100 + i}`, person_id: `P${i}`, assertion_id: `a_${100 + i}`, confidence: "probable" })),
+      },
+      {
+        persons: rows.map(([given, surname, , , other], i) => ({
+          id: `P${i}`,
+          gender: "Male",
+          names: [{ id: `N${i}`, given, surname, preferred: true }, ...(other ? [{ id: `N${i}b`, ...other }] : [])],
+        })),
+        relationships: [],
+        sources: [],
+      },
+    );
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const flagged = Object.fromEntries((r.persons ?? []).map((p) => [p.id, p.unsupportedGivenName !== undefined]));
+    expect(flagged).toEqual(Object.fromEntries(rows.map(([, , , f], i) => [`P${i}`, f])));
   });
 
   it("flags a given name none of the person's linked records gives, searched by its first letter (#4578)", async () => {
@@ -603,7 +676,7 @@ describe("project_context", () => {
       await mkdir(join(dir, "uploads"), { recursive: true });
       await writeFile(join(dir, "uploads", "census.pdf"), "pdf");
 
-      const r = await projectContext({ projectPath: dir }, LOCAL);
+      const r = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
       if (!r.ok) throw new Error(r.errors.join("; "));
       // waitingPages and uploadUrl need a staged page and a hosted store; their own tests show them.
       expect(keys(r)).toEqual(
@@ -628,7 +701,7 @@ describe("project_context", () => {
         childIds: ["I6"],
         diedByYear: 1900,
       });
-      expect(keys(r.sources?.[0])).toEqual(["assertionCount", "gedcomxSourceDescriptionId", "id", "recordIds", "repository"]);
+      expect(keys(r.sources?.[0])).toEqual(["id", "recordIds", "repository"]);
       expect(keys(r.localities?.[0])).toEqual(["collections", "forPlace", "id", "jurisdictions", "place", "quirks", "timePeriod"]);
       expect(keys(r.localities?.[0].jurisdictions?.[0])).toEqual(["dateRange", "name"]);
       expect(keys(r.localities?.[0].collections?.[0])).toEqual(["dateRange", "id", "personCount", "recordCount", "title"]);
@@ -671,11 +744,11 @@ describe("project_context", () => {
       );
       await browse("008230326", 20);
 
-      const r = await projectContext({ projectPath: dir }, LOCAL);
+      const r = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
       if (!r.ok) throw new Error(r.errors.join("; "));
       expect(emptyPaths(r)).toEqual([]);
       expect(r.persons).toEqual([{ id: "I1" }]);
-      expect(r.sources).toEqual([{ id: "src_001", assertionCount: 0 }]);
+      expect(r.sources).toEqual([{ id: "src_001" }]);
       expect(r.localities).toEqual([{ id: "loc_001", jurisdictions: [{ name: "Ohio" }], collections: [{ id: "1" }] }]);
       expect(r.openQuestions).toEqual([{ id: "q_001" }]);
       expect(r.awaitingUser).toEqual([{ logId: "log_001", site: "archion", urlGenerated: URL_A }]);
@@ -1189,8 +1262,9 @@ describe("project_context", () => {
       expect(BOUNDED_REQUEST_RULE).toContain("For a record, or for a person's children or siblings, that agent is search-records");
       expect(BOUNDED_REQUEST_RULE).toContain('its turn ends on search-records\' "Continue with …?" offer');
       expect(BOUNDED_REQUEST_RULE).toContain(
-        "A message that asks to research something else instead of the project's current question is not one: it is " +
-          "a different question (research/SKILL.md, \"A genuinely different question\").",
+        "A message that asks to research something else instead of the project's current question is not a bounded " +
+          "request, even when it names one record or event (\"Actually, I want to find out where he is buried " +
+          "instead\"): it is a different question (research/SKILL.md, \"A genuinely different question\").",
       );
       expect(BOUNDED_REQUEST_RULE).toContain(
         "A bounded request that asks for more than one thing runs only the first one's agent this turn and names the rest.",
@@ -1207,6 +1281,13 @@ describe("project_context", () => {
           "attached to the person with record_read before any search (tree_query gives each source's url, which " +
           "record_read takes as recordId)",
       );
+    });
+
+    it("puts the different-question exclusion before the examples, so a when-or-where ask with 'instead' is not read as one", () => {
+      const exclusion = BOUNDED_REQUEST_RULE.indexOf("instead of the project's current question");
+      const examples = BOUNDED_REQUEST_RULE.indexOf("where one event happened");
+      expect(exclusion).toBeGreaterThan(-1);
+      expect(examples).toBeGreaterThan(exclusion);
     });
 
     it("leaves a research plan out of the list, since a plan on a new folder stops after init-project", () => {
@@ -1596,10 +1677,11 @@ describe("project_context owed findings and status (issue #3032 Stage 1b)", () =
   });
 });
 
-// Stage 1 of #4422 introduces `include` inert: accepted and validated, but the
-// answer is byte-identical whether or not it is passed. The default flip
-// (persons → subjects' one-hop family, sources on request) is a later stage.
-describe("project_context include parameter (#4422 stage 1)", () => {
+// Stage 3 of #4422 flips the default: `persons` carries only the subjects and
+// their one-hop family, `personsOmitted` counts the rest, `include: ["persons"]`
+// (or a project with no subjects) returns every person, and `sources` is
+// returned only under `include: ["sources"]`.
+describe("project_context default flip (#4422 stage 3)", () => {
   let dir: string;
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "project-context-include-test-"));
@@ -1608,63 +1690,115 @@ describe("project_context include parameter (#4422 stage 1)", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  async function writePopulated() {
+  // I1 is the subject; I2 (spouse), I3 (parent) and I4 (child) are its one-hop
+  // family. E0..E299 are 300 persons with no edge to the subject, so the default
+  // narrowing is visible. 100 sources exercise the sources gating.
+  const SUBJECT_FAMILY = ["I1", "I2", "I3", "I4"];
+  const EXTRA_COUNT = 300;
+  const SOURCE_COUNT = 100;
+
+  async function writeFlip(subjects: string[] | undefined) {
+    const sources = Array.from({ length: SOURCE_COUNT }, (_, i) => ({
+      id: `src_${String(i + 1).padStart(3, "0")}`,
+      repository: "FamilySearch",
+      gedcomx_source_description_id: "S1",
+    }));
+    // One assertion per source, so every sources row carries a non-empty recordIds.
+    const assertions = sources.map((s, i) => ({
+      id: `a_${String(i + 1).padStart(3, "0")}`,
+      source_id: s.id,
+      record_id: `ark:/61903/1:1:R-${i + 1}`,
+    }));
     await writeFile(
       join(dir, "research.json"),
-      JSON.stringify(
-        {
-          project: {
-            id: "rp_001",
-            objective: "Test",
-            status: "active",
-            subject_person_ids: ["I1"],
-            created: "2026-01-01",
-            updated: "2026-01-01",
-          },
-          questions: [{ id: "q_001", question: "Who were William's parents?", status: "open" }],
-          sources: [{ id: "src_001", repository: "FamilySearch", gedcomx_source_description_id: "S1" }],
-          assertions: [{ id: "a_001", source_id: "src_001", record_id: "ark:/61903/1:1:AAAA-111" }],
+      JSON.stringify({
+        project: {
+          id: "rp_001",
+          objective: "Test",
+          status: "active",
+          ...(subjects ? { subject_person_ids: subjects } : {}),
+          created: "2026-01-01",
+          updated: "2026-01-01",
         },
-        null,
-        2,
-      ),
+        sources,
+        assertions,
+      }),
     );
+    const persons = [
+      { id: "I1", gender: "Male", names: [{ id: "N1", given: "William", surname: "Bottermiller", preferred: true }] },
+      { id: "I2", gender: "Female", names: [{ id: "N2", given: "Mary", surname: "Bottermiller" }] },
+      { id: "I3", gender: "Male", names: [{ id: "N3", given: "John", surname: "Bottermiller" }] },
+      { id: "I4", gender: "Male", names: [{ id: "N4", given: "Henry", surname: "Bottermiller" }] },
+      ...Array.from({ length: EXTRA_COUNT }, (_, i) => ({
+        id: `E${i}`,
+        gender: "Male",
+        names: [{ id: `NE${i}`, given: "Stranger", surname: "Hale" }],
+      })),
+    ];
     await writeFile(
       join(dir, "tree.gedcomx.json"),
-      JSON.stringify(
-        {
-          persons: [
-            { id: "I1", gender: "Male", names: [{ id: "N1", given: "William", surname: "Bottermiller", preferred: true }] },
-            { id: "I2", gender: "Female", names: [{ id: "N2", given: "Mary", surname: "Bottermiller" }] },
-            // I3 is outside the subject's one-hop family (no edge). A Stage-3
-            // narrowing to subjects + one hop would drop it, so the inert and
-            // pinned-default checks below can see a premature narrowing.
-            { id: "I3", gender: "Male", names: [{ id: "N3", given: "John", surname: "Hale" }] },
-          ],
-          relationships: [{ type: "Couple", person1: "I1", person2: "I2" }],
-          sources: [{ id: "S1", title: "1880 census" }],
-        },
-        null,
-        2,
-      ),
+      JSON.stringify({
+        persons,
+        relationships: [
+          { id: "R1", type: "Couple", person1: "I1", person2: "I2" },
+          { id: "R2", type: "ParentChild", parent: "I3", child: "I1" },
+          { id: "R3", type: "ParentChild", parent: "I1", child: "I4" },
+        ],
+        sources: [{ id: "S1", title: "1880 census" }],
+      }),
     );
   }
 
-  it("is inert: the answer is byte-identical with include omitted, each value, and both", async () => {
-    await writePopulated();
-    const omitted = await projectContext({ projectPath: dir }, LOCAL);
-    const variants = [
-      await projectContext({ projectPath: dir, include: ["persons"] }, LOCAL),
-      await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL),
-      await projectContext({ projectPath: dir, include: ["persons", "sources"] }, LOCAL),
-      await projectContext({ projectPath: dir, include: [] }, LOCAL),
-    ];
-    expect(omitted.ok).toBe(true);
-    // Pin the default list: a narrowing that ignores include (always narrows)
-    // leaves every variant byte-identical, so only this line catches it.
-    expect(omitted.ok && omitted.persons?.map((p) => p.id)).toEqual(["I1", "I2", "I3"]);
-    const baseline = JSON.stringify(omitted);
-    for (const v of variants) expect(JSON.stringify(v)).toBe(baseline);
+  it("defaults persons to the subjects' one-hop family, counts the rest in personsOmitted, and omits sources", async () => {
+    await writeFlip(["I1"]);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.persons?.map((p) => p.id).sort()).toEqual([...SUBJECT_FAMILY].sort());
+    expect(r.personsOmitted).toBe(EXTRA_COUNT);
+    expect("sources" in r).toBe(false);
+    expect(r.sectionCounts.sources).toBe(SOURCE_COUNT);
+  });
+
+  it("returns every person under include ['persons'] with no personsOmitted, and sources under include ['sources']", async () => {
+    await writeFlip(["I1"]);
+    const all = await projectContext({ projectPath: dir, include: ["persons"] }, LOCAL);
+    expect(all.ok).toBe(true);
+    if (!all.ok) return;
+    expect(all.persons).toHaveLength(SUBJECT_FAMILY.length + EXTRA_COUNT);
+    expect("personsOmitted" in all).toBe(false);
+
+    const withSources = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
+    expect(withSources.ok).toBe(true);
+    if (!withSources.ok) return;
+    expect(withSources.sources).toHaveLength(SOURCE_COUNT);
+  });
+
+  it("returns every person when the project names no subjects, with no personsOmitted", async () => {
+    await writeFlip(undefined);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.persons).toHaveLength(SUBJECT_FAMILY.length + EXTRA_COUNT);
+    expect("personsOmitted" in r).toBe(false);
+  });
+
+  it("falls back to every person when subject_person_ids names no tree person (stale/forgotten subject)", async () => {
+    await writeFlip(["I_GONE"]);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // A stale subject id must not empty the projection.
+    expect(r.persons).toHaveLength(SUBJECT_FAMILY.length + EXTRA_COUNT);
+    expect("personsOmitted" in r).toBe(false);
+  });
+
+  it("gives each sources row exactly id, recordIds and repository", async () => {
+    await writeFlip(["I1"]);
+    const r = await projectContext({ projectPath: dir, include: ["sources"] }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const s of r.sources ?? []) expect(Object.keys(s).sort()).toEqual(["id", "recordIds", "repository"]);
   });
 
   it("refuses an unknown value, keeping buildId, and does not read the project", async () => {

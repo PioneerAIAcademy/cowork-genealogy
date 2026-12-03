@@ -748,6 +748,43 @@ def test_quality_detail_call_carries_detail_flag(tool_calls, test):
     )
 
 
+
+def test_tree_id_subject_read_carries_project_path(tool_calls, test):
+    """Tag-gated (`tree-id-subject`), issue #2942.
+
+    The delegation names the audited person by the project's tree id, `I1`.
+    `person_read` reads a tree id only with a `projectPath`; without one it
+    asks FamilySearch for `I1` and answers "not found". So the subject's read
+    (`I1`, or the FamilySearch id `project_context` links it to) must carry a
+    non-blank `projectPath`, and no `I1` read may go out without one.
+    """
+    if "tree-id-subject" not in (test.get("tags") or []):
+        pytest.skip("test does not declare tree-id-subject")
+    reads = [
+        c for c in (tool_calls or [])
+        if (c.get("tool") or "").endswith("person_read")
+    ]
+    subject = [
+        c for c in reads
+        if str((c.get("args") or {}).get("personId") or "").strip().upper() in {"I1", "KD96-TV2"}
+    ]
+    assert subject, (
+        f"no person_read for the audited person (I1 or KD96-TV2): "
+        f"{[(c.get('args') or {}) for c in reads]}"
+    )
+    with_path = [c for c in subject if str((c.get("args") or {}).get("projectPath") or "").strip()]
+    assert with_path, (
+        f"the audited person was read without a projectPath: {[(c.get('args') or {}) for c in subject]}"
+    )
+    bare_tree_id = [
+        c for c in subject
+        if str((c.get("args") or {}).get("personId") or "").strip().upper() == "I1"
+        and not str((c.get("args") or {}).get("projectPath") or "").strip()
+    ]
+    assert not bare_tree_id, (
+        f"person_read was sent the tree id I1 without a projectPath: {[(c.get('args') or {}) for c in bare_tree_id]}"
+    )
+
 # --- front-door gate: hand back, call nothing (tag-gated) ---
 
 _HANDBACK_TAG_PREFIX = "handback-to-"

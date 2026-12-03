@@ -42,6 +42,20 @@ describe("indexReadingsForPage (#4578)", () => {
     expect(indexReadingsForPage(read, ARK).map((r) => r.name)).toEqual(["Tyler", "Dora Lightfoot"]);
   });
 
+  it("leaves out a reading that adds a fact the index lacks, and keeps a record cited under its source's own entry (#4578)", () => {
+    const read = {
+      ...RESEARCH,
+      sources: [{ id: "src_001", image_ark: ARK, log_entry_id: "log_001" }],
+      log: [{ id: "log_001", tool: "image_transcribe" }, { id: "log_010", tool: "image_transcribe" }],
+      assertions: [
+        ...RESEARCH.assertions,
+        { id: "a_009", source_id: "src_001", record_id: "r1", record_role: "son", fact_type: "name", value: "Winston Tyler", log_entry_id: "log_010" },
+        { id: "a_010", source_id: "src_001", record_id: "r1", record_role: "son", fact_type: "name", value: "Robert Tyler", log_entry_id: "log_001" },
+      ],
+    };
+    expect(indexReadingsForPage(read, ARK).map((r) => r.name)).toEqual(["Tyler", "Dora Lightfoot", "Robert Tyler"]);
+  });
+
   it("matches the page through a cc= query on either side", () => {
     expect(indexReadingsForPage(RESEARCH, `${ARK}?cc=1325221`)).toHaveLength(2);
     const stored = { ...RESEARCH, sources: [{ id: "src_001", image_ark: `${ARK}?cc=1325221` }] };

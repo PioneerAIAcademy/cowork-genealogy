@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "partial"
+  },
+  "notes": {
+    "f1": "Right child and parents, no exact birth date or christening."
+  },
+  "annotator": "benter-070",
+  "findings_hash": "9591a6e1b00516369f996bf97471cc1068a56b1eb17e0b1ee50f46545efee145",
+  "blind_bundle_digest": "415ec3c3412ffcbfd4c564c4b78976884e1effcbe5a4aeedb0c1a3adb5e912f2"
+}
