@@ -678,7 +678,7 @@ within two runs.
 When a row's `nextStep` starts `search-records`, `search-hints` or
 `search-external-sites`, the row carries `searches`: one entry per open item of
 the question's active plan, lowest `sequence` first, at most four
-(`src/utils/search-delegations.ts`). Each names the agent and the prompt the
+(`src/utils/search-delegations.ts`), and `planLog` (§2.2.2). Each names the agent and the prompt the
 router sends it unchanged:
 
 ```
@@ -724,6 +724,25 @@ Why a tool writes it: on Haiku 5.5 low the router wrote the delegation as prose,
 dropped the subject block or sent one spawn for two items in four research
 tests. Every field is in the project documents (ADR-0011's first question).
 
+### 2.2.2 `planLog` — what the plan has already searched
+
+Beside `searches`, the row carries `planLog`: every research-log entry whose
+`plan_item_id` is an item of the question's active plan, completed items
+included, in log order, the newest twelve kept
+(`planLog` in `src/utils/search-delegations.ts`). Each is
+`{logId, planItemId, outcome, searched, notes}`: `searched` is the query's
+`givenName` and `surname` when it had them, and a note over 400 characters is
+cut with an ellipsis. Entries on a superseded plan, with no plan item, or with
+no id are left out.
+
+Why a tool supplies it: research/SKILL.md had the router read the log with
+`research_query` before routing, both to report what was already searched and
+to find a note that infers a kinship no record states. On Haiku 5.5 low the
+router skipped that read in most runs, then said it could not tell whether a
+census already logged three times had been searched (ut_research_fl1), or
+routed past an unregistered brother premise (ut_research_fbp). The log is in
+the project documents, so the answer carries it.
+
 The top-level `subject` is the same block for `subject_person_ids[0]`, parents
 included, for a brief the router writes itself (a bounded record ask has no
 plan item); the router leaves `parents` out on a parentage ask.
@@ -757,7 +776,9 @@ the project's current question is not one: it is a different question, which
 `research/SKILL.md` handles under "A genuinely different question" (offer to wrap the
 current one up). Without that sentence the when-or-where example took "I want to find
 out where Patrick Flynn is buried instead", on a project with a question in progress,
-for a record ask and ran search-records (`ut_research_dq1`, 2026-11-27). Its owning agent runs in the
+for a record ask and ran search-records (`ut_research_dq1`, 2026-11-27). The sentence leads, before the
+examples, with that message as its own example: placed after them, the Sonnet 5.5 router still took it
+for a when-or-where ask in 2 of 3 runs (2026-11-30). Its owning agent runs in the
 same turn, after init-project in a folder with no project, and that turn never runs
 question-selection. A bounded request that asks for more than one thing runs only the
 first one's agent and names the rest, as `research/SKILL.md` says. For a record, or
@@ -1032,7 +1053,9 @@ of it, and the eval mock runs the same function after it adds `uploadUrl`.
 `uploads` lists the store's `uploads/` entries, newest first, ties by name. An
 entry `X.txt` whose `X` is also an entry is X's **text layer**, not an upload: it
 sets X's `hasText` and is not listed. A `notes.txt` with no `notes` beside it is
-an upload. A dotfile is not an upload. `<name>` is the full basename with its extension (`census.pdf` →
+an upload, listed with `hasText: false`: it is text itself, with no separate layer,
+and the tool's description says so, because a caller reading `hasText` as "readable"
+told the researcher a `.txt` capture had no text and asked for it again. A dotfile is not an upload. `<name>` is the full basename with its extension (`census.pdf` →
 `census.pdf.txt`), the name `upload_key()` gives an upload
 (`apps/server/proto/web/project_blobs.py`); the web tier's text-layer writer
 must use that name. `uploads` is **omitted** when there are none, so
