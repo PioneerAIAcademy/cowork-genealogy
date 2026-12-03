@@ -173,7 +173,7 @@ def compare(before: dict[str, Any], b_path: Path, after: dict[str, Any], a_path:
     multi = [side for side, u in (("before", ub), ("after", ua)) if result_message_covers_last_query_only(u)]
     resumed = [side for side, u in (("before", ub), ("after", ua)) if u.get("resumes")]
     if multi:
-        out.append(f"multi-query run ({' and '.join(multi)}): main turns cover only the last query, so no change is shown")
+        out.append(f"multi-query run ({' and '.join(multi)}): main turns cover only the last query (on a step-mode run, the sum of its turns), so no change is shown")
     if resumed:
         out.append(f"resumed run ({' and '.join(resumed)}): cost covers only the part after the last resume, so no change is shown")
     out.append("")

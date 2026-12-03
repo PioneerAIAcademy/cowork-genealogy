@@ -414,8 +414,6 @@ KNOWN_LEDGER_GAPS = frozenset({
     ("cruz-corona-ancestry/run-2026-09-28_17-18-07", 212),
     ("cruz-corona-ancestry/run-2026-09-28_17-18-07", 290),
     ("cruz-corona-ancestry/run-2026-09-28_17-18-07", 307),
-    ("robert-lord-children/run-2026-09-16_16-55-35", 143),
-    ("robert-lord-children/run-2026-09-16_16-55-35", 210),
 })
 
 

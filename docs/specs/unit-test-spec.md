@@ -141,11 +141,7 @@ and a regrade prints the same count. Removing the fallback is the last step of
 the brief sweep.
 
 A new scenario needs a `judge-brief.md`. Every scenario a unit test references
-has one unless it is named in `eval/harness/tests/unit/scenarios_without_brief.txt`,
-the scenarios that had none when the sweep began. The list only shrinks:
-`test_scenario_brief.py` holds it to `WITHOUT_BRIEF_CAP` names, which each wave of
-briefs lowers, and fails a listed scenario that has a brief, a list out of byte order,
-a repeated name, and a name that no longer exists or no test reads. Every fixture id
+has one, and `test_scenario_brief.py` fails a referenced scenario without one. Every fixture id
 a brief names in code, inline or fenced (`a_017`, `p_2`, `I12`, `N3`, …), must exist
 somewhere in that scenario's JSON; an id is a letter prefix the fixtures use,
 followed by digits. A PR that edits a scenario's JSON re-checks the claims in its
@@ -708,7 +704,9 @@ annotations, which key on `(test_id, dimension_source, dimension_name)`.
 > dispatcher fidelity rather than a statement about production.
 > `make e2e-relay-fidelity` is the production counterpart, over the committed
 > e2e corpus: it scores a subagent's full return against main-thread narration
-> on a real route. A run log below `harness_schema_version` 8 is reported
+> on a real route, from that call to the end of its turn (a non-step run is one
+> turn), and reports how many of a `search-external-sites` return's links reach
+> that turn's text unchanged. A run log below `harness_schema_version` 8 is reported
 > **unscorable rather than clean** — such a log records the return cut at 500
 > characters and a narration with no `thread` tag, so scoring it would read
 > this harness's own truncation, and a subagent's own words, as the relay's

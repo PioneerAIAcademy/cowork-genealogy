@@ -57,42 +57,6 @@
       ]
     },
     {
-      "id": "PQWR-QB9",
-      "gender": "Female",
-      "living": false,
-      "names": [
-        {
-          "id": "N3",
-          "given": "Maria",
-          "surname": "Fereccio"
-        }
-      ],
-      "facts": [
-        {
-          "id": "1b339352-aa95-4cbf-85cb-43bef7f17d1f",
-          "type": "Death"
-        }
-      ]
-    },
-    {
-      "id": "PQWR-XH7",
-      "gender": "Male",
-      "living": false,
-      "names": [
-        {
-          "id": "N4",
-          "given": "Angelo",
-          "surname": "Vaglio"
-        }
-      ],
-      "facts": [
-        {
-          "id": "da5ba1ad-2908-447f-b033-bb6e34002dfc",
-          "type": "Death"
-        }
-      ]
-    },
-    {
       "id": "G9WF-FJQ",
       "gender": "Male",
       "living": false,
@@ -146,24 +110,6 @@
       ]
     },
     {
-      "id": "R2",
-      "type": "Couple",
-      "person1": "PQWR-XH7",
-      "person2": "PQWR-QB9"
-    },
-    {
-      "id": "R3",
-      "type": "ParentChild",
-      "parent": "PQWR-XH7",
-      "child": "G4Z4-RJ1"
-    },
-    {
-      "id": "R4",
-      "type": "ParentChild",
-      "parent": "PQWR-QB9",
-      "child": "G4Z4-RJ1"
-    },
-    {
       "id": "R5",
       "type": "ParentChild",
       "parent": "G9WF-FJQ",
@@ -194,12 +140,6 @@
       "title": "Matilde Carmela Emanuela Cavagnaro, “Italia, Genova, Genova, Stato Civile (Tribunale), 1866-1929”",
       "citation": "\"Italia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X3G7-XG52 : Wed Jun 18 19:45:36 UTC 2025), Entry for Paolo Andrea Vaglio and Angelo, 26 Jul 1900.",
       "url": "https://familysearch.org/ark:/61903/1:1:X3G7-XG5Y"
-    },
-    {
-      "id": "7PM9-W5S",
-      "title": "Paolo Andrea Vaglio, “Italia, Genova, Genova, Stato Civile (Tribunale), 1866-1929”",
-      "citation": "\"Italia, Genova, Genova, Stato Civile (Tribunale), 1866-1929\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X3G7-XG52 : Wed Jun 18 19:45:36 UTC 2025), Entry for Paolo Andrea Vaglio and Angelo, 26 Jul 1900.",
-      "url": "https://familysearch.org/ark:/61903/1:1:X3G7-XG52"
     }
   ]
 }

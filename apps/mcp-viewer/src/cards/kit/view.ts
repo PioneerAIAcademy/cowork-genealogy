@@ -29,7 +29,7 @@ export function isLive(row: { superseded_by?: unknown }): boolean {
   return row.superseded_by === undefined || row.superseded_by === null
 }
 
-function isResolved(question: Question): boolean {
+export function isResolved(question: Question): boolean {
   return question.status === 'resolved' || Boolean(question.resolved)
 }
 
@@ -53,6 +53,8 @@ export type CardKind = Exclude<Show, 'latest' | 'file'>
 /** The card `latest` shows, from the current question's state. */
 export function latestKind(status: DerivedQuestion | null): CardKind {
   switch (status?.state) {
+    case 'framed':
+      return 'question'
     case 'planned':
       return 'plan'
     case 'searching':

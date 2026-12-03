@@ -16,7 +16,8 @@
 // never absolute paths, so a caller cannot name a file outside the project.
 
 import type { ValidationError } from "../validation/types.js";
-import { getProjectStore } from "../store/project-store.js";
+import { getProjectStore, NoBoundProjectError } from "../store/project-store.js";
+import { markFault } from "../tool-result.js";
 import { ProjectEscapeError } from "../store/paths.js";
 import type {
   JsonWrite,
@@ -119,9 +120,44 @@ export function findNestingAncestor(projectPath: string): Promise<string | null>
   return getProjectStore().findNestingAncestor(projectPath);
 }
 
+/**
+ * A project read that could not be answered: the store failed (an outage, a
+ * permission error) or a project file is corrupt. A fault, not a refusal (#4865).
+ * The message names what was read and the error `code`, never the store's own
+ * text, which can carry a database host or role; the log gets only the label.
+ * `code` is copied so `connectorViewFailure` can still key on it.
+ */
+export class ProjectReadFault extends Error {
+  readonly code?: string;
+  constructor(message: string, options?: { cause?: unknown; code?: string }) {
+    super(message, options?.cause === undefined ? undefined : { cause: options.cause });
+    this.name = "ProjectReadFault";
+    if (options?.code !== undefined) this.code = options.code;
+  }
+}
+
+/** A store failure reading `what`, as a sanitized `ProjectReadFault`. */
+export function toProjectReadFault(e: unknown, what: string): ProjectReadFault {
+  if (e instanceof ProjectReadFault) return e;
+  const raw = (e as { code?: unknown } | null)?.code;
+  const code = typeof raw === "string" && raw ? raw : undefined;
+  const label = code ?? (e instanceof Error && e.name ? e.name : "unknown");
+  process.stderr.write(`ev=project_read_failed error=${label}\n`);
+  return new ProjectReadFault(`${what} could not be read from the project store (${code ?? "unknown error"}).`, {
+    cause: e,
+    code,
+  });
+}
+
+/** `r`, tagged a fault (`markFault`) when `e` is a `ProjectReadFault`. */
+export function faultIfProjectRead<T extends object>(e: unknown, r: T): T {
+  return e instanceof ProjectReadFault ? markFault(r) : r;
+}
+
 /** `readProjectJson`'s parse failure, as a type: the one failure a caller may
- *  answer by rebuilding the file (a host-written cache) rather than reporting. */
-export class InvalidProjectJsonError extends Error {}
+ *  answer by rebuilding the file (a host-written cache) rather than reporting.
+ *  A corrupt project file is a fault, so it is a `ProjectReadFault`. */
+export class InvalidProjectJsonError extends ProjectReadFault {}
 
 /**
  * Read and parse one of the project's JSON documents.
@@ -130,15 +166,26 @@ export class InvalidProjectJsonError extends Error {}
  *   - `NoProjectError` — the directory exists and holds neither project file.
  *     Re-raise this class unchanged; it is an answer, not a failure.
  *   - a plain Error with `projectPath is required`, `projectPath does not
- *     exist: <path>`, `<filename> not found in projectPath`, or `<filename> is
- *     not valid JSON`.
+ *     exist: <path>`, or `<filename> not found in projectPath` (a refusal).
+ *   - `ProjectReadFault` — the store failed, or the file is not valid JSON
+ *     (`InvalidProjectJsonError`). A caller that returns `{ ok: false }` tags it
+ *     with `faultIfProjectRead`.
+ *   - `NoBoundProjectError` / `ProjectEscapeError`, unchanged (refusals).
  *
  * Every project-file read goes through this helper. The caller maps its plain
  * Error onto its own result shape (typically `{ ok: false, errors }` via a
  * tool-specific error class wrapper — see tree-forget.ts for the pattern).
  */
 export async function readProjectJson(projectPath: string, filename: string): Promise<any> {
-  switch (await classifyProjectPath(projectPath)) {
+  let state: ProjectPathClass;
+  try {
+    state = await classifyProjectPath(projectPath);
+  } catch (e) {
+    // A connector call that names no project holds a store that cannot classify: a refusal.
+    if (e instanceof NoBoundProjectError || e instanceof ProjectEscapeError) throw e;
+    throw toProjectReadFault(e, "the project");
+  }
+  switch (state) {
     case "missing_arg":
       throw new Error(MISSING_PROJECT_PATH_MESSAGE);
     case "missing_dir":
@@ -153,7 +200,8 @@ export async function readProjectJson(projectPath: string, filename: string): Pr
     // The store refused a file that EXISTS but resolves outside the project (a
     // symlinked research.json). Reporting that as "not found" would be false.
     if (e instanceof ProjectEscapeError) throw e;
-    throw new Error(`${filename} not found in projectPath`);
+    if ((e as { code?: unknown } | null)?.code === "ENOENT") throw new Error(`${filename} not found in projectPath`);
+    throw toProjectReadFault(e, filename);
   }
   try {
     return JSON.parse(text);

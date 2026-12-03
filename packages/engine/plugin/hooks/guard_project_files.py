@@ -246,6 +246,10 @@ MAIN_THREAD_DENIED = {
 # skill declares it -- it is then not held only by agents -- and the drift test
 # says so.
 MAIN_THREAD_OK = {
+    "project_exists": (
+        "a read-only yes or no on whether the folder holds a project; it writes "
+        "nothing and says nothing about the project (#4848)"
+    ),
     "project_create": (
         "every activity starts a project and one with no person is created from the "
         "researcher's request without init-project (lead, 2026-11-19, issue #4686); the "

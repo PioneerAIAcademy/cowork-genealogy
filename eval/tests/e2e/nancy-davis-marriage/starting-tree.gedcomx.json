@@ -319,7 +319,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "585fce68-7a07-4d5c-91bf-5fb03506a205",
           "type": "Birth",
           "date": "1794",
           "standard_date": "1794",
@@ -433,7 +433,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "9839b1b9-2cee-4556-b665-e72177588df5",
           "type": "Birth",
           "date": "1 January 1844",
           "standard_date": "1 Jan 1844",
@@ -473,7 +473,7 @@
           "standard_place": "Rising Star, Eastland, Texas, United States"
         },
         {
-          "id": "f1e514fe-d22c-45c0-ae4b-c14cb21b15a0",
+          "id": "5646a6aa-8a2d-412b-bd0c-4ea68fe2bf2c",
           "type": "Death",
           "date": "3 March 1925",
           "standard_date": "3 Mar 1925",
@@ -646,7 +646,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "aff3c514-4bce-4fa1-9912-0a57ce756270",
           "type": "Birth",
           "date": "10 August 1824",
           "standard_date": "10 Aug 1824",
@@ -694,7 +694,7 @@
           "standard_place": "West Fork Township, Washington, Arkansas, United States"
         },
         {
-          "id": "f1e514fe-d22c-45c0-ae4b-c14cb21b15a0",
+          "id": "3dcf3134-8337-404f-afdb-c9b3e503ed42",
           "type": "Death",
           "date": "22 March 1902",
           "standard_date": "22 Mar 1902",
@@ -762,7 +762,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "114f9875-a110-4294-a54e-3b9694bff09f",
           "type": "Birth",
           "date": "1828",
           "standard_date": "1828",
@@ -770,7 +770,7 @@
           "standard_place": "Tennessee, United States"
         },
         {
-          "id": "272688ba-9db5-4a83-94df-1744d94ed9fd",
+          "id": "b1a89bd7-7f71-42d1-993c-cc9f5e2dd29d",
           "type": "Residence",
           "date": "1850",
           "standard_date": "1850",
@@ -794,7 +794,7 @@
           "standard_place": "Granby, Newton, Missouri, United States"
         },
         {
-          "id": "f47723ec-e7d6-4628-8b82-0f1e6194d01e",
+          "id": "daeda85a-e1e7-4711-936f-1bb0b9fb2091",
           "type": "Residence",
           "date": "1880",
           "standard_date": "1880",
@@ -802,7 +802,7 @@
           "standard_place": "Franklin Township, Newton, Missouri, United States"
         },
         {
-          "id": "f1e514fe-d22c-45c0-ae4b-c14cb21b15a0",
+          "id": "2a4e51f7-992a-45c8-a10f-c086851ce15d",
           "type": "Death",
           "place": "Missouri, United States",
           "standard_place": "Missouri, United States"
@@ -1098,7 +1098,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "f046237b-ae03-4d00-8f87-f1baa3ecf23c",
           "type": "Birth",
           "date": "14 May 1833",
           "standard_date": "14 May 1833",
@@ -1106,7 +1106,7 @@
           "standard_place": "Bradley, Tennessee, United States"
         },
         {
-          "id": "272688ba-9db5-4a83-94df-1744d94ed9fd",
+          "id": "1547f268-5b3c-4492-96b4-b6a2767f133d",
           "type": "Residence",
           "date": "1850",
           "standard_date": "1850",
@@ -1130,7 +1130,7 @@
           "standard_place": "Neosho, Newton, Missouri, United States"
         },
         {
-          "id": "f1e514fe-d22c-45c0-ae4b-c14cb21b15a0",
+          "id": "2e606d6b-fed8-44d0-8dea-6559547ac659",
           "type": "Death"
         }
       ],
@@ -1162,7 +1162,7 @@
       ],
       "facts": [
         {
-          "id": "248eaba5-34ae-4182-9874-bfcc07166241",
+          "id": "6b2ab3e4-d999-47d1-920c-330af315db29",
           "type": "Birth",
           "date": "1 December 1833",
           "standard_date": "1 Dec 1833",
@@ -1298,7 +1298,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "e66fb4c0-e6c5-495a-a5be-d78cacb92715",
           "type": "Birth",
           "date": "1834",
           "standard_date": "1834",
@@ -1314,7 +1314,7 @@
           "standard_place": "Granby Township, Newton, Missouri, United States"
         },
         {
-          "id": "f1e514fe-d22c-45c0-ae4b-c14cb21b15a0",
+          "id": "a3dea36a-a32f-4ff5-957b-aa20feda8df1",
           "type": "Death",
           "date": "18 April 1863",
           "standard_date": "18 Apr 1863",
@@ -1420,7 +1420,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "1b0fc199-dfdb-44fa-bb0f-2cc9858ee0eb",
           "type": "Birth",
           "date": "1835",
           "standard_date": "1835",
@@ -1436,7 +1436,7 @@
           "standard_place": "Barry, Missouri, United States"
         },
         {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "id": "793bafcd-f5ae-49d3-8f67-236ba945044e",
           "type": "Death"
         }
       ],
@@ -1462,7 +1462,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "2b9df828-fad0-43e0-86a0-48e707370d51",
           "type": "Birth",
           "date": "Abt 1836",
           "standard_date": "Abt 1836",
@@ -1486,7 +1486,7 @@
           "standard_place": "Shoal Creek Township, Barry, Missouri, United States"
         },
         {
-          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "id": "edb36fa5-5af9-4fc4-a992-78c952a70025",
           "type": "Death"
         }
       ],
@@ -1544,7 +1544,7 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "id": "69bc8fe0-90dc-45e8-9f1d-c6c98b644ed3",
           "type": "Birth",
           "date": "1841",
           "standard_date": "1841",
@@ -1628,7 +1628,7 @@
       ],
       "facts": [
         {
-          "id": "248eaba5-34ae-4182-9874-bfcc07166241",
+          "id": "0d34ab79-8278-46c3-bc99-b2c33baee7ca",
           "type": "Birth",
           "date": "11 December 1848",
           "standard_date": "11 Dec 1848",
@@ -1692,7 +1692,7 @@
           "standard_place": "Justice Precinct 1, Collin, Texas, United States"
         },
         {
-          "id": "70b33fab-ab40-4e6f-8e9e-71e3d0c05da7",
+          "id": "456819cc-69aa-472d-814c-21ea4399a35d",
           "type": "Residence",
           "date": "1900",
           "standard_date": "1900",
@@ -1700,7 +1700,7 @@
           "standard_place": "Chickasaw Nation Reservation, Murray, Oklahoma, United States"
         },
         {
-          "id": "d868b4a4-c625-4c75-aa74-43d2929e1299",
+          "id": "06c3f094-b5f1-4ca1-b1ff-e26beb84f059",
           "type": "Residence",
           "date": "1920",
           "standard_date": "1920",
@@ -1839,7 +1839,7 @@
           "standard_place": "Shoal Creek Township, Barry, Missouri, United States"
         },
         {
-          "id": "f1e514fe-d22c-45c0-ae4b-c14cb21b15a0",
+          "id": "ab338a36-bc52-4e4a-9c12-303239fd709d",
           "type": "Death",
           "date": "1896",
           "standard_date": "1896",
@@ -2119,7 +2119,7 @@
       ],
       "facts": [
         {
-          "id": "248eaba5-34ae-4182-9874-bfcc07166241",
+          "id": "bc90617e-82e1-4dbe-960c-3d3a31ed4804",
           "type": "Birth",
           "date": "12 August 1820",
           "standard_date": "12 Aug 1820",
@@ -2150,7 +2150,7 @@
           "standard_date": "1 Jan 1877"
         },
         {
-          "id": "c5be31e4-c57a-417a-b672-456ec4e963d8",
+          "id": "0abbf2aa-b1b0-488f-b875-8542c93ebc4d",
           "type": "Burial",
           "date": "12 August 1889",
           "standard_date": "12 Aug 1889",
@@ -2158,7 +2158,7 @@
           "standard_place": "Deer Cemetery, Deer, Newton, Arkansas, United States"
         },
         {
-          "id": "9381f219-2889-4bfc-9b03-5527232282c1",
+          "id": "11811e91-96eb-4bf6-b5d0-43145d81f2a3",
           "type": "Death",
           "date": "12 August 1889",
           "standard_date": "12 Aug 1889",
@@ -2312,12 +2312,6 @@
   ],
   "relationships": [
     {
-      "id": "R1",
-      "type": "Couple",
-      "person1": "LJK2-81K",
-      "person2": "LJK2-JBH"
-    },
-    {
       "id": "R2",
       "type": "Couple",
       "person1": "G72T-RGR",
@@ -2392,22 +2386,10 @@
       "child": "LJK2-JBH"
     },
     {
-      "id": "R10",
-      "type": "ParentChild",
-      "parent": "LJK2-81K",
-      "child": "GSMC-RM1"
-    },
-    {
       "id": "R11",
       "type": "ParentChild",
       "parent": "LJK2-JBH",
       "child": "GSMC-RM1"
-    },
-    {
-      "id": "R12",
-      "type": "ParentChild",
-      "parent": "LJK2-81K",
-      "child": "GSMC-RJN"
     },
     {
       "id": "R13",
@@ -2491,12 +2473,6 @@
       "id": "R26",
       "type": "ParentChild",
       "parent": "G72T-RGR",
-      "child": "L87M-R9M"
-    },
-    {
-      "id": "R27",
-      "type": "ParentChild",
-      "parent": "275B-KK6",
       "child": "L87M-R9M"
     },
     {

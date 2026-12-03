@@ -6,8 +6,7 @@
       "description": "Jan Gallo (born 1893, Šútovo) was the son of Andrej Gallo (also recorded as Ondrej, a variant of the same name).",
       "details": {
         "subject_person": {
-          "name": "Jan Gallo",
-          "pid": "PID-TODO"
+          "name": "Jan Gallo"
         },
         "relation": "father",
         "target_person": {
@@ -26,8 +25,7 @@
       "description": "Jan Gallo had a younger brother, Ondrej Gallo, christened in the same Turany Lutheran parish after Jan's 1893 birth.",
       "details": {
         "subject_person": {
-          "name": "Jan Gallo",
-          "pid": "PID-TODO"
+          "name": "Jan Gallo"
         },
         "relation": "sibling",
         "target_person": {

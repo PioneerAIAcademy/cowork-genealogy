@@ -42,13 +42,14 @@ from harness.skill_invocation import _iter_ops, did_not_land  # noqa: E402
 _IDS = re.compile(r"\b(?:src|a)_\d+\b", re.I)
 
 # Issue #2203's labels, keyed (fixture slug, conflict id). Two bottemiller runs
-# share the key; both are labelled synthesis.
+# share the key; both are labelled synthesis. katalin-horak-son c_001 ("not
+# actually resolved") went with its run, deleted under issue #4899: a new run
+# would reuse the key.
 ADJUDICATED = {
     ("antonio-lucas-spouse", "c_001"): "tree",
     ("bottemiller-parents", "c_001"): "synthesis",
     ("broyles-siblings", "c_002"): "synthesis",
     ("jens-nielsen", "c_001"): "tree",
-    ("katalin-horak-son", "c_001"): "not actually resolved",
     ("mary-mcandrew-son", "c_001"): "synthesis",
     ("pierre-desobry-spouse", "c_001"): "competitor",
     ("teitje-harkema-parents-1833", "c_001"): "competitor",

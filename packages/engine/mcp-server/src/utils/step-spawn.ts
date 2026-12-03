@@ -8,7 +8,7 @@
 // jurisdiction has had its locality survey, which comes first.
 
 import { questionAssertions } from "./assertion-liveness.js";
-import { subjectTreeIds, unlinkedKin, type AttachedBirthPair, type QuestionStatus } from "./question-state.js";
+import { subjectTreeIds, unlinkedKin, type QuestionStatus } from "./question-state.js";
 
 export interface StepSpawn {
   agent: "conflict-resolution" | "person-evidence" | "hypothesis-tracking" | "research-exhaustiveness" | "proof-conclusion";
@@ -29,7 +29,6 @@ export function stepSpawn(
   research: any,
   status: QuestionStatus,
   tree: any = null,
-  attachedBirthPairs: readonly AttachedBirthPair[] = [],
 ): StepSpawn | null {
   const next = status.nextStep;
   if (typeof next !== "string") return null;
@@ -44,9 +43,6 @@ export function stepSpawn(
     if (next.includes("reaches the project subject")) lines.push(`personIds: ${subjectTreeIds(research, tree).join(", ")}`);
     lines.push("userPresent: yes");
   } else if (agent === "conflict-resolution") {
-    if (next.startsWith("conflict-resolution — identity")) {
-      lines.push(`personIds: ${[...new Set(attachedBirthPairs.map((p) => p.personId))].join(", ")}`);
-    }
     if (next.includes("unregistered disagreement")) {
       for (const d of status.unregisteredDisagreements) {
         lines.push(`competingAssertionIds: ${d.assertionIds.join(", ")} (${d.personId} ${d.fact})`);

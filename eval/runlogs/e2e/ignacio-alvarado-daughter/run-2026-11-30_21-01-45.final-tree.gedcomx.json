@@ -1,0 +1,311 @@
+{
+  "persons": [
+    {
+      "id": "K21K-P1C",
+      "gender": "Male",
+      "living": false,
+      "names": [
+        {
+          "id": "N1",
+          "given": "Ignacio",
+          "surname": "Alvarado",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N5",
+          "given": "Ygnacio",
+          "surname": "Alvarado",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            },
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N8",
+          "given": "Teodosia",
+          "surname": "Duran",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "type": "Death"
+        }
+      ]
+    },
+    {
+      "id": "K48R-R8W",
+      "gender": "Female",
+      "living": false,
+      "names": [
+        {
+          "id": "N2",
+          "given": "Bienvenida",
+          "surname": "Alvarado Duran"
+        }
+      ],
+      "facts": [
+        {
+          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "type": "Birth",
+          "date": "1896",
+          "standard_date": "1896",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "standard_place": "San Jos\u00e9, San Jos\u00e9, Costa Rica"
+        },
+        {
+          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "type": "Death"
+        }
+      ]
+    },
+    {
+      "id": "K4JL-NPF",
+      "gender": "Female",
+      "living": false,
+      "names": [
+        {
+          "id": "N3",
+          "given": "Teodosia",
+          "surname": "Duran",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N9",
+          "given": "Teodocia",
+          "surname": "Duran",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
+          "type": "Birth",
+          "place": "San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "standard_place": "San Jos\u00e9, San Jos\u00e9, Costa Rica"
+        },
+        {
+          "id": "ddb21ddf-0042-4808-af3c-5b2e94e08922",
+          "type": "Death"
+        }
+      ]
+    },
+    {
+      "id": "K21K-P1H",
+      "gender": "Female",
+      "living": false,
+      "names": [
+        {
+          "id": "N4",
+          "given": "Maria Rosa de Las Piedades",
+          "surname": "Alvarado Duran"
+        }
+      ],
+      "facts": [
+        {
+          "id": "40f0a628-7c4f-4a56-89af-dcdc1099d457",
+          "type": "Christening",
+          "date": "5 Jun 1889",
+          "standard_date": "5 Jun 1889"
+        },
+        {
+          "id": "9381f219-2889-4bfc-9b03-5527232282c1",
+          "type": "Death"
+        }
+      ]
+    },
+    {
+      "id": "I1",
+      "gender": "Female",
+      "names": [
+        {
+          "id": "N6",
+          "given": "Angela Procesa Maria de las Piedades",
+          "surname": "Alvarado Duran",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ]
+        },
+        {
+          "id": "N7",
+          "given": "Angela",
+          "surname": "Alvarado Duran",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ]
+        }
+      ],
+      "facts": [
+        {
+          "id": "F1",
+          "type": "Christening",
+          "date": "27 Mar 1879",
+          "place": "San Vicente Ferrer, San Vicente, San Jos\u00e9, Costa Rica",
+          "standard_place": "San Vicente Ferrer, San Vicente, Moravia, San Jos\u00e9, Costa Rica",
+          "assertion_id": "a_003",
+          "sources": [
+            {
+              "ref": "S1",
+              "quality": 3
+            }
+          ],
+          "primary": true
+        },
+        {
+          "id": "F2",
+          "type": "Burial",
+          "date": "20 Jun 1880",
+          "place": "Nuestra Se\u00f1ora del Carmen, Carmen, San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "standard_place": "Nuestra Se\u00f1ora del Carmen, Carmen, San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "assertion_id": "a_014",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 3
+            }
+          ],
+          "primary": true
+        },
+        {
+          "id": "F3",
+          "type": "Birth",
+          "date": "Bet 1878 and 1879",
+          "assertion_id": "a_015",
+          "sources": [
+            {
+              "ref": "S2",
+              "quality": 2
+            }
+          ],
+          "primary": true
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "R1",
+      "type": "Couple",
+      "person1": "K21K-P1C",
+      "person2": "K4JL-NPF",
+      "facts": [
+        {
+          "type": "Marriage",
+          "date": "20 Nov 1871",
+          "place": "El Carmen, San Jos\u00e9, San Jos\u00e9, Costa Rica",
+          "sources": [
+            {
+              "ref": "S3",
+              "quality": 2
+            }
+          ],
+          "id": "F4",
+          "standard_place": "Cementerio De Carmen De El Guadalupe, San Jos\u00e9, San Jos\u00e9, Costa Rica"
+        }
+      ]
+    },
+    {
+      "id": "R3",
+      "type": "ParentChild",
+      "parent": "K21K-P1C",
+      "child": "K21K-P1H"
+    },
+    {
+      "id": "R5",
+      "type": "ParentChild",
+      "parent": "K21K-P1C",
+      "child": "K48R-R8W"
+    },
+    {
+      "id": "R6",
+      "type": "ParentChild",
+      "parent": "K4JL-NPF",
+      "child": "K48R-R8W",
+      "subtype": "Biological"
+    },
+    {
+      "type": "ParentChild",
+      "parent": "K21K-P1C",
+      "child": "I1",
+      "subtype": "Biological",
+      "sources": [
+        {
+          "ref": "S1",
+          "quality": 2
+        },
+        {
+          "ref": "S2",
+          "quality": 1
+        }
+      ],
+      "id": "R7"
+    },
+    {
+      "type": "ParentChild",
+      "parent": "K4JL-NPF",
+      "child": "I1",
+      "subtype": "Biological",
+      "sources": [
+        {
+          "ref": "S1",
+          "quality": 2
+        },
+        {
+          "ref": "S2",
+          "quality": 1
+        }
+      ],
+      "id": "R8"
+    }
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Registro para Angela Procesa Maria de las Piedades Alvarado Duran, \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:MW89-WTH"
+    },
+    {
+      "id": "S2",
+      "title": "Registro para Angela Alvarado Duran, \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:HSWX-8HMF"
+    },
+    {
+      "id": "S3",
+      "title": "Registro para Ygnacio Alvarado y Teodocia Duran, \"Costa Rica, registros parroquiales y diocesanos, 1595-2022\"",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:MWZF-1S6"
+    }
+  ]
+}

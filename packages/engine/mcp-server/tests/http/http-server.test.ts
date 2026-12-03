@@ -1710,6 +1710,25 @@ describe("tool server over Streamable HTTP", () => {
         expect(logged).not.toContain("db.internal");
       });
 
+      it("a store failure reading a document reaches the card as the same fixed sentence (#4865)", async () => {
+        bindStore.mockImplementationOnce((projectId, _signal, _fence, opts) => {
+          const store = new ScopedFsStore(root, projectId, opts?.anchorPath);
+          vi.spyOn(store, "readText").mockRejectedValue(
+            Object.assign(new Error('password authentication failed for user "dml" at db.internal:5432'), {
+              code: "28P01",
+            }),
+          );
+          return store;
+        });
+        let result: any;
+        const logged = await logsOf(async () => {
+          result = await toolResult("show_project", { show: "latest", projectPath: PROJECT_PATH });
+        });
+        expect(result.isError).toBe(true);
+        expect(result.content).toEqual([{ type: "text", text: "The project could not be read just now. Try again." }]);
+        expect(logged).not.toContain("db.internal");
+      });
+
       it("an unknown argument is the tool's own refusal, in plain text", async () => {
         const result = await toolResult("show_project", { show: "setup", pad: 5, projectPath: PROJECT_PATH });
         expect(result.isError).toBe(true);
