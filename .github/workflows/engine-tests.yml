@@ -291,8 +291,10 @@ jobs:
             exit 1
           fi
           # And it ran SOMETHING: a filter that matched nothing also prints no
-          # network rows.
+          # network rows. The plan's 9 offline rows run on both the worker and
+          # the connector surface (18 calls), so 10 also fails a run that
+          # reached only one of them.
           calls="$(sed -n 's/^\([0-9][0-9]*\) call(s),.*/\1/p' "$log" | tail -1)"
-          [ -n "$calls" ] && [ "$calls" -ge 20 ] \
-            || { echo "::error::expected the smoke to report at least 20 calls, got '${calls:-<none>}'"; exit 1; }
+          [ -n "$calls" ] && [ "$calls" -ge 10 ] \
+            || { echo "::error::expected the smoke to report at least 10 calls, got '${calls:-<none>}'"; exit 1; }
           echo "offline filter applied: $calls call(s), no network rows"
