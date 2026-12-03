@@ -107,14 +107,6 @@
       "comment": null
     },
     {
-      "test_id": "ut_evaluate_search_results_d9r",
-      "dimension_source": "rubric",
-      "dimension_name": "Summary for the user",
-      "llm_score": 3,
-      "corrected_score": 3,
-      "comment": null
-    },
-    {
       "test_id": "ut_evaluate_search_results_m2q",
       "dimension_source": "rubric",
       "dimension_name": "New vital information",
@@ -281,6 +273,110 @@
       "llm_score": 3,
       "corrected_score": 2,
       "comment": "Four sentences where the rubric allows two, and the relayed reply names \"Iram Hyde (I1)\", an identifier. The judge counted two sentences."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_p5c",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_p5c",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_p5c",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_p5c",
+      "dimension_source": "rubric",
+      "dimension_name": "Verdict reasoning",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_p5c",
+      "dimension_source": "rubric",
+      "dimension_name": "New vital information",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_w9t",
+      "dimension_source": "base",
+      "dimension_name": "Tool Arguments",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_w9t",
+      "dimension_source": "rubric",
+      "dimension_name": "Verdict reasoning",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_w9t",
+      "dimension_source": "base",
+      "dimension_name": "Correctness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_w9t",
+      "dimension_source": "base",
+      "dimension_name": "Completeness",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_w9t",
+      "dimension_source": "rubric",
+      "dimension_name": "New vital information",
+      "llm_score": 3,
+      "corrected_score": 3,
+      "comment": null
+    },
+    {
+      "test_id": "ut_evaluate_search_results_w9t",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary for the user",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The content is right, but the summary is five sentences, past the rubric's two."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_d9r",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary for the user",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The summary is three sentences, so it runs past the rubric's two and is partial by the rubric's own wording. My earlier 3 overlooked the length."
+    },
+    {
+      "test_id": "ut_evaluate_search_results_p5c",
+      "dimension_source": "rubric",
+      "dimension_name": "Summary for the user",
+      "llm_score": 2,
+      "corrected_score": 2,
+      "comment": "The summary carries everything the rubric asks for, but it runs to four sentences. The rubric's partial is a summary past two sentences."
     }
   ]
 }

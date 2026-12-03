@@ -52,7 +52,7 @@ etc.) and is out of scope for v1.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `personId` | string | **Yes** | FamilySearch person ID (e.g., `"KNDX-MKG"`). |
+| `personId` | string | **Yes** | FamilySearch person ID (e.g., `"KNDX-MKG"`), or, with `projectPath`, a tree person id from the project's `tree.gedcomx.json` (e.g., `"I1"`). See "A tree person id" below. |
 | `relatives` | boolean | No | Accepted and ignored: relatives are always read. |
 | `sourceDescriptions` | boolean | No | Accepted and ignored: attached sources, and a non-living subject's memories, are always read. |
 | `projectPath` | string | No | Absolute project-folder path. When set, **the read itself is staged** under `results/.staging/` and its handle returned as `staged` (see "Staging the read" below). A path is not a mode flag, so decision 1's "no third flag" does not reach it. Nothing is staged without it. An empty or whitespace-only value is treated as absent. `person_read` transcribes no memory, so nothing is retained under `images/`; `project_create`'s own read, which does, passes the path to `readPerson`. |
@@ -68,6 +68,27 @@ Examples:
 ```
 
 ---
+
+### A tree person id
+
+A project's tree keys people `I1`, `I2`… and keeps each one's FamilySearch link in
+`ark`, so a caller inside a project often holds a tree id, not a FamilySearch id.
+When `projectPath` is set and `personId` is not shaped like a FamilySearch id
+(`XXXX-XXX` or `XXXX-XXXX`, any case), the tool reads `tree.gedcomx.json` and finds
+the person whose `id` is `personId`. It then reads the FamilySearch id their `ark`
+names (`treePidOfArk`, `src/utils/ark.ts`: a `4:1:` ark in any spelling, or a tree
+person URL) and reads that profile. Nothing else changes: staging keys
+`query.personId` by the id the caller passed, and the result by the id read.
+
+- A tree person with no `4:1:` ark (none, or a record ark) answers
+  `Tree person '<id>' has no FamilySearch link (no 4:1: ark in tree.gedcomx.json), so there is no FamilySearch profile to read.`
+- An id the tree does not hold answers
+  `Person '<id>' not found in tree.gedcomx.json. Pass a tree person id from this project, or a FamilySearch id.`
+- Both are routine answers, raised before FamilySearch is reached.
+- A FamilySearch-shaped id reads exactly as before, with or without `projectPath`,
+  whether or not the tree holds it. Any id with no `projectPath` goes to
+  FamilySearch as given, so a tree id there answers
+  `Person <id> not found in the FamilySearch Family Tree.`
 
 ## Output
 
@@ -375,7 +396,10 @@ fetched for the id the redirect landed on, not the id the caller passed.
     properties: {
       personId: {
         type: "string",
-        description: "FamilySearch person ID (e.g., \"KNDX-MKG\"). Required."
+        description:
+          'FamilySearch person ID (e.g., "KNDX-MKG"), or, with `projectPath`, a ' +
+          "tree person id from the project's tree.gedcomx.json (e.g., \"I1\"): the " +
+          "FamilySearch profile that person's `ark` links to is read. Required."
       },
       relatives: {
         type: "boolean",
@@ -389,7 +413,7 @@ fetched for the id the redirect landed on, not the id the caller passed.
         type: "string",
         description:
           "Optional absolute path to the project folder. When set, the read is " +
-          "staged there, returned as `staged`."
+          "staged there, returned as `staged`, and `personId` may be a tree person id."
       }
     },
     required: ["personId"]

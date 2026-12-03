@@ -985,37 +985,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as a Match with no new vital information and alreadyExtracted: true. The rationale correctly identifies the baptism entry listing 'Mary Robertson & Hiram Hy[de]' as parents of a Hyde child, notes that 'Hiram' is a plausible misreading of 'Iram', and that Mary Robertson matches the tree spouse. The verdict, flag, and alreadyExtracted status all align with the gold standard. No fabricated material is present."
+            "rationale": "The skill correctly identified the hit as a Match with no new vital information and alreadyExtracted: true. The rationale correctly notes that the baptism entry (1834-36) lists a Hyde child of Mary Robertson and 'Hiram Hy[de]', that Hiram is a plausible misreading of Iram, and that Mary Robertson is the target's wife on the tree. The verdict, flag, and alreadyExtracted status all align with the gold standard. The tool calls ran live and returned valid data. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree, recorded the verdict in hit_verdicts via research_append, and produced the four contract lines plus a plain summary after the '---'. All required elements are present and nothing was omitted."
+            "rationale": "The skill completed all required steps: read project_context, read the hit via sidecar_read, queried the tree via tree_query, and appended a hit_verdicts row via research_append. The response includes all four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator '---', and a plain summary. Nothing required by the task was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_017.json#3Q9M-CSK3-ZSLR' as specified. tree_query included I1, I2, and I3 \u2014 the relevant persons. research_append correctly wrote to hit_verdicts with the right log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (no fixture_not_found errors)."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_017.json#3Q9M-CSK3-ZSLR' as specified. tree_query queried personIds [I1, I2, I3] which is appropriate for the target and their known relatives. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. No fixture_not_found errors occurred; all calls matched live fixtures."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the deciding facts on both sides: the hit contains a baptism entry with parents 'Mary Robertson & Hiram Hy[de]', the tree shows Iram F. Hyde's spouse is Mary Robertson, and the location (Washington Co., NY) matches Iram's known residence. The rationale explains that 'Hiram' is a plausible misreading of 'Iram', which is the key linking fact. The rationale also correctly notes the hit is already extracted. This is a well-grounded Match verdict with specific facts cited from both the hit and the tree."
+            "rationale": "The rationale names the deciding facts on both sides: the hit contains a baptism entry listing a Hyde child with parents 'Mary Robertson & Hiram Hy[de]'; the skill notes that Hiram is a plausible misreading of Iram (the target's name), and that Mary Robertson matches the target's wife on the tree. The skill also notes the record is from the Jackson/Washington Co., NY area, consistent with Iram's known residence. These are the specific facts that tie the hit to the person and justify a Match verdict."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is false and alreadyExtracted is true. The rationale correctly states the hit is already extracted (src_006 cites this record, and assertion a_020 references it per the per-test context). The rules state the flag is false for a hit already extracted, which is exactly what the skill applied. The rationale explicitly says 'The hit is already extracted, so nothing is flagged new.'"
+            "rationale": "The flag is false and alreadyExtracted is true. The rationale correctly states the hit is already extracted (src_006 in the project already cites this record, and assertion a_020 references it). The skill correctly explains that because the hit is already extracted, nothing is flagged as new. This satisfies the rule that the flag is false for an already-extracted hit."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
             "score": 2,
-            "rationale": "The summary after '---' reads: 'This is a church baptism register page from about 1834\u20131836 in the Jackson, Washington County, New York area. One entry names a Hyde child of Mary Robertson and \"Hiram Hy[de]\". That fits Iram F. Hyde and his wife Mary Robertson, since Hiram is a plausible misreading of Iram and the wife's name matches the tree. The record is already extracted, so it adds nothing new.' This is plain language a beginner can read, identifies the record type (church baptism register), date range (1834-1836), place (Jackson, Washington County, NY), states the verdict (it fits Iram), names the deciding fact (wife Mary Robertson matches), and notes nothing new is added. However, it runs to four sentences rather than one or two, which is a partial criterion. The substance is fully present but the length exceeds the two-sentence guideline."
+            "rationale": "The summary after '---' reads: 'This is a church baptism register page from about 1834\u20131836 in the Jackson, Washington County, New York area. One entry names a Hyde child of Mary Robertson and \"Hiram Hy[de]\". That fits Iram F. Hyde and his wife Mary Robertson, since Hiram is a plausible misreading of Iram and the wife's name matches the tree. The record is already extracted, so it adds nothing new.' This is plain language a beginner can read, identifies the record type (church baptism register), date range (1834-1836), place (Jackson, Washington County, NY), states the verdict (it fits Iram), and notes the already-extracted status. It runs to four sentences rather than one or two, which is slightly over the two-sentence guideline, but it carries all required substance without identifiers or field names."
           }
         ],
         "review_dimensions": [
@@ -1023,37 +1023,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as a Match with no new vital information and alreadyExtracted: true. The rationale correctly identifies the baptism entry listing 'Mary Robertson & Hiram Hy[de]' as parents of a Hyde child, notes that 'Hiram' is a plausible misreading of 'Iram', and that Mary Robertson matches the tree spouse. The verdict, flag, and alreadyExtracted status all align with the gold standard. No fabricated material is present."
+            "rationale": "The skill correctly identified the hit as a Match with no new vital information and alreadyExtracted: true. The rationale correctly notes that the baptism entry (1834-36) lists a Hyde child of Mary Robertson and 'Hiram Hy[de]', that Hiram is a plausible misreading of Iram, and that Mary Robertson is the target's wife on the tree. The verdict, flag, and alreadyExtracted status all align with the gold standard. The tool calls ran live and returned valid data. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree, recorded the verdict in hit_verdicts via research_append, and produced the four contract lines plus a plain summary after the '---'. All required elements are present and nothing was omitted."
+            "rationale": "The skill completed all required steps: read project_context, read the hit via sidecar_read, queried the tree via tree_query, and appended a hit_verdicts row via research_append. The response includes all four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator '---', and a plain summary. Nothing required by the task was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_017.json#3Q9M-CSK3-ZSLR' as specified. tree_query included I1, I2, and I3 \u2014 the relevant persons. research_append correctly wrote to hit_verdicts with the right log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (no fixture_not_found errors)."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_017.json#3Q9M-CSK3-ZSLR' as specified. tree_query queried personIds [I1, I2, I3] which is appropriate for the target and their known relatives. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. No fixture_not_found errors occurred; all calls matched live fixtures."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the deciding facts on both sides: the hit contains a baptism entry with parents 'Mary Robertson & Hiram Hy[de]', the tree shows Iram F. Hyde's spouse is Mary Robertson, and the location (Washington Co., NY) matches Iram's known residence. The rationale explains that 'Hiram' is a plausible misreading of 'Iram', which is the key linking fact. The rationale also correctly notes the hit is already extracted. This is a well-grounded Match verdict with specific facts cited from both the hit and the tree."
+            "rationale": "The rationale names the deciding facts on both sides: the hit contains a baptism entry listing a Hyde child with parents 'Mary Robertson & Hiram Hy[de]'; the skill notes that Hiram is a plausible misreading of Iram (the target's name), and that Mary Robertson matches the target's wife on the tree. The skill also notes the record is from the Jackson/Washington Co., NY area, consistent with Iram's known residence. These are the specific facts that tie the hit to the person and justify a Match verdict."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is false and alreadyExtracted is true. The rationale correctly states the hit is already extracted (src_006 cites this record, and assertion a_020 references it per the per-test context). The rules state the flag is false for a hit already extracted, which is exactly what the skill applied. The rationale explicitly says 'The hit is already extracted, so nothing is flagged new.'"
+            "rationale": "The flag is false and alreadyExtracted is true. The rationale correctly states the hit is already extracted (src_006 in the project already cites this record, and assertion a_020 references it). The skill correctly explains that because the hit is already extracted, nothing is flagged as new. This satisfies the rule that the flag is false for an already-extracted hit."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
             "score": 2,
-            "rationale": "The summary after '---' reads: 'This is a church baptism register page from about 1834\u20131836 in the Jackson, Washington County, New York area. One entry names a Hyde child of Mary Robertson and \"Hiram Hy[de]\". That fits Iram F. Hyde and his wife Mary Robertson, since Hiram is a plausible misreading of Iram and the wife's name matches the tree. The record is already extracted, so it adds nothing new.' This is plain language a beginner can read, identifies the record type (church baptism register), date range (1834-1836), place (Jackson, Washington County, NY), states the verdict (it fits Iram), names the deciding fact (wife Mary Robertson matches), and notes nothing new is added. However, it runs to four sentences rather than one or two, which is a partial criterion. The substance is fully present but the length exceeds the two-sentence guideline."
+            "rationale": "The summary after '---' reads: 'This is a church baptism register page from about 1834\u20131836 in the Jackson, Washington County, New York area. One entry names a Hyde child of Mary Robertson and \"Hiram Hy[de]\". That fits Iram F. Hyde and his wife Mary Robertson, since Hiram is a plausible misreading of Iram and the wife's name matches the tree. The record is already extracted, so it adds nothing new.' This is plain language a beginner can read, identifies the record type (church baptism register), date range (1834-1836), place (Jackson, Washington County, NY), states the verdict (it fits Iram), and notes the already-extracted status. It runs to four sentences rather than one or two, which is slightly over the two-sentence guideline, but it carries all required substance without identifiers or field names."
           }
         ]
       },
@@ -1826,46 +1826,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly identified the hit as a Match with no new vital information and alreadyExtracted: true. The rationale correctly identifies the baptism entry listing 'Mary Robertson & Hiram Hy[de]' as parents of a Hyde child, notes that 'Hiram' is a plausible misreading of 'Iram', and that Mary Robertson matches the tree spouse. The verdict, flag, and alreadyExtracted status all align with the gold standard. No fabricated material is present.",
+                "rationale": "The skill correctly identified the hit as a Match with no new vital information and alreadyExtracted: true. The rationale correctly notes that the baptism entry (1834-36) lists a Hyde child of Mary Robertson and 'Hiram Hy[de]', that Hiram is a plausible misreading of Iram, and that Mary Robertson is the target's wife on the tree. The verdict, flag, and alreadyExtracted status all align with the gold standard. The tool calls ran live and returned valid data. No fabricated material is present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree, recorded the verdict in hit_verdicts via research_append, and produced the four contract lines plus a plain summary after the '---'. All required elements are present and nothing was omitted.",
+                "rationale": "The skill completed all required steps: read project_context, read the hit via sidecar_read, queried the tree via tree_query, and appended a hit_verdicts row via research_append. The response includes all four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator '---', and a plain summary. Nothing required by the task was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_017.json#3Q9M-CSK3-ZSLR' as specified. tree_query included I1, I2, and I3 \u2014 the relevant persons. research_append correctly wrote to hit_verdicts with the right log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (no fixture_not_found errors).",
+                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_017.json#3Q9M-CSK3-ZSLR' as specified. tree_query queried personIds [I1, I2, I3] which is appropriate for the target and their known relatives. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. No fixture_not_found errors occurred; all calls matched live fixtures.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verdict reasoning",
-                "rationale": "The rationale names the deciding facts on both sides: the hit contains a baptism entry with parents 'Mary Robertson & Hiram Hy[de]', the tree shows Iram F. Hyde's spouse is Mary Robertson, and the location (Washington Co., NY) matches Iram's known residence. The rationale explains that 'Hiram' is a plausible misreading of 'Iram', which is the key linking fact. The rationale also correctly notes the hit is already extracted. This is a well-grounded Match verdict with specific facts cited from both the hit and the tree.",
+                "rationale": "The rationale names the deciding facts on both sides: the hit contains a baptism entry listing a Hyde child with parents 'Mary Robertson & Hiram Hy[de]'; the skill notes that Hiram is a plausible misreading of Iram (the target's name), and that Mary Robertson matches the target's wife on the tree. The skill also notes the record is from the Jackson/Washington Co., NY area, consistent with Iram's known residence. These are the specific facts that tie the hit to the person and justify a Match verdict.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "New vital information",
-                "rationale": "The flag is false and alreadyExtracted is true. The rationale correctly states the hit is already extracted (src_006 cites this record, and assertion a_020 references it per the per-test context). The rules state the flag is false for a hit already extracted, which is exactly what the skill applied. The rationale explicitly says 'The hit is already extracted, so nothing is flagged new.'",
+                "rationale": "The flag is false and alreadyExtracted is true. The rationale correctly states the hit is already extracted (src_006 in the project already cites this record, and assertion a_020 references it). The skill correctly explains that because the hit is already extracted, nothing is flagged as new. This satisfies the rule that the flag is false for an already-extracted hit.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Summary for the user",
-                "rationale": "The summary after '---' reads: 'This is a church baptism register page from about 1834\u20131836 in the Jackson, Washington County, New York area. One entry names a Hyde child of Mary Robertson and \"Hiram Hy[de]\". That fits Iram F. Hyde and his wife Mary Robertson, since Hiram is a plausible misreading of Iram and the wife's name matches the tree. The record is already extracted, so it adds nothing new.' This is plain language a beginner can read, identifies the record type (church baptism register), date range (1834-1836), place (Jackson, Washington County, NY), states the verdict (it fits Iram), names the deciding fact (wife Mary Robertson matches), and notes nothing new is added. However, it runs to four sentences rather than one or two, which is a partial criterion. The substance is fully present but the length exceeds the two-sentence guideline.",
+                "rationale": "The summary after '---' reads: 'This is a church baptism register page from about 1834\u20131836 in the Jackson, Washington County, New York area. One entry names a Hyde child of Mary Robertson and \"Hiram Hy[de]\". That fits Iram F. Hyde and his wife Mary Robertson, since Hiram is a plausible misreading of Iram and the wife's name matches the tree. The record is already extracted, so it adds nothing new.' This is plain language a beginner can read, identifies the record type (church baptism register), date range (1834-1836), place (Jackson, Washington County, NY), states the verdict (it fits Iram), and notes the already-extracted status. It runs to four sentences rather than one or two, which is slightly over the two-sentence guideline, but it carries all required substance without identifiers or field names.",
                 "score": 2
               }
             ],
-            "judge_cost_usd": 0.056813100000000005,
+            "judge_cost_usd": 0.0569631,
             "duration_ms": 10889.74819984287,
             "error": null,
             "input_tokens": 13493,
             "cached_input_tokens": 4247,
-            "output_tokens": 1004
+            "output_tokens": 1014
           },
           "started_at": 1794461116.0664227,
           "ended_at": 1794461175.6990047
@@ -1880,48 +1880,48 @@
       "expected_outcome": "pass",
       "scenario": "g9gj-proof-update-after-later-search",
       "mcp_fixtures": [],
-      "outcome": "pass",
+      "outcome": "partial",
       "flaky": false,
       "outcome_summary": {
         "per_run_outcomes": [
-          "pass"
+          "partial"
         ],
         "aggregated_dimensions": [
           {
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as 'not_a_match' and set new_vital_info to false. The rationale accurately describes the hit as an 1815 Irish deed memorial featuring 'Iram Hyde of the City of Dublin Gentn' as a witness, and correctly contrasts this with the tree's Iram F. Hyde who was born ~1797 in New Hampshire and married in Washington Co., NY in 1821. No fabricated material is present. The persisted hit_verdicts row matches the gold verdict. All tool calls returned valid data and the research_append succeeded with no validation warnings."
+            "rationale": "The skill correctly identified the hit as an 1815 Irish deed memorial featuring 'Iram Hyde of the City of Dublin Gentn' as a witness, and correctly concluded this is not the tree's Iram F. Hyde (born ~1797 in New Hampshire, married in New York 1821). The verdict (not_a_match), the flag (new_vital_info: false), and the rationale are all factually accurate and supported by the sidecar_read response and tree_query data. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1/I2/I3, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted."
+            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the `---`. Nothing required by the task was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef from the delegation ('results/log_008.json#3Q9M-CSH3-QSQ3-K'). tree_query included all three person IDs (I1, I2, I3). research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and a substantive rationale. No fixture_not_found errors occurred; all calls matched 'live'."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath; sidecar_read used the exact hitRef from the delegation; tree_query queried all three person IDs (I1, I2, I3); research_append correctly appended to hit_verdicts with the right log_id, hit_id, person_id, verdict, and flag. No fixture_not_found errors occurred \u2014 all calls matched as 'live'. No critical argument errors."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the key deciding facts on both sides: the hit shows 'Iram Hyde, gentleman of the City of Dublin' witnessing an Irish deed in 1815, while the tree's Iram F. Hyde was born in New Hampshire c.1797 and married in Washington Co., NY in 1821. The geographic and biographical incompatibility (Dublin gentleman in 1815 vs. New Hampshire-born New Yorker) is clearly articulated. The rationale also notes that no spouse or relatives of the target appear in the hit, reinforcing the not-a-match conclusion."
+            "rationale": "The rationale names the deciding facts on both sides: the hit shows 'Iram Hyde, gentleman of the City of Dublin' witnessing an Irish deed in 1815, while the tree's Iram F. Hyde was born in New Hampshire c.1797 and married in Washington County, NY in 1821. The geographic and contextual incompatibility (Dublin gentleman in 1815 vs. New Hampshire-born New Yorker) is explicitly stated. No relatives of the target appear in the hit, which is also noted. The reasoning is clear and grounded in both the hit content and the tree data."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is correctly set to false. The skill's rationale implicitly follows the rule that a Not a Match carries no new vital information. The response text states 'The deed names none of his relatives and gives him no vital facts the tree lacks,' which correctly explains why the flag is false \u2014 both because it's a not-a-match and because no relevant vital facts are present."
+            "rationale": "The flag is correctly set to false. The per-test context confirms that a Not a Match carries no new vital information, and the skill correctly applied this rule. The rationale in the appended entry notes that no spouse or relatives of the target appear, and the summary confirms the deed names none of his relatives and gives him no vital facts the tree lacks. The reasoning is sound and rule-compliant."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
-            "score": 3,
-            "rationale": "The summary after '---' is two plain sentences: it identifies the record as an 1815 Irish deed memorial, explains that the Iram Hyde in it is a Dublin gentleman and therefore not the tree's Iram F. Hyde (born in New Hampshire, married in New York), and notes the deed names none of his relatives and provides no new vital facts. No labels, field names, file names, or identifiers appear. The substance is clear and accessible to a beginner."
+            "score": 2,
+            "rationale": "The summary after the `---` reads: 'This is an 1815 Irish deed memorial in which an Iram Hyde, a gentleman of the City of Dublin, swears as a witness. He is not the tree's Iram F. Hyde, who was born around 1797 in New Hampshire and married in New York in 1821. The deed names none of his relatives and gives him no vital facts the tree lacks.' It identifies the record type (Irish deed memorial), date (1815), place (Ireland/Dublin), states the verdict (not the person), names the deciding facts (Dublin gentleman vs. NH-born New Yorker), and notes no new vital info. It is written in plain language a beginner can read. It runs to three sentences rather than two, which is a minor excess, but the substance is fully present and no identifiers or field names appear."
           }
         ],
         "review_dimensions": [
@@ -1929,37 +1929,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as 'not_a_match' and set new_vital_info to false. The rationale accurately describes the hit as an 1815 Irish deed memorial featuring 'Iram Hyde of the City of Dublin Gentn' as a witness, and correctly contrasts this with the tree's Iram F. Hyde who was born ~1797 in New Hampshire and married in Washington Co., NY in 1821. No fabricated material is present. The persisted hit_verdicts row matches the gold verdict. All tool calls returned valid data and the research_append succeeded with no validation warnings."
+            "rationale": "The skill correctly identified the hit as an 1815 Irish deed memorial featuring 'Iram Hyde of the City of Dublin Gentn' as a witness, and correctly concluded this is not the tree's Iram F. Hyde (born ~1797 in New Hampshire, married in New York 1821). The verdict (not_a_match), the flag (new_vital_info: false), and the rationale are all factually accurate and supported by the sidecar_read response and tree_query data. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1/I2/I3, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted."
+            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the `---`. Nothing required by the task was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef from the delegation ('results/log_008.json#3Q9M-CSH3-QSQ3-K'). tree_query included all three person IDs (I1, I2, I3). research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and a substantive rationale. No fixture_not_found errors occurred; all calls matched 'live'."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath; sidecar_read used the exact hitRef from the delegation; tree_query queried all three person IDs (I1, I2, I3); research_append correctly appended to hit_verdicts with the right log_id, hit_id, person_id, verdict, and flag. No fixture_not_found errors occurred \u2014 all calls matched as 'live'. No critical argument errors."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the key deciding facts on both sides: the hit shows 'Iram Hyde, gentleman of the City of Dublin' witnessing an Irish deed in 1815, while the tree's Iram F. Hyde was born in New Hampshire c.1797 and married in Washington Co., NY in 1821. The geographic and biographical incompatibility (Dublin gentleman in 1815 vs. New Hampshire-born New Yorker) is clearly articulated. The rationale also notes that no spouse or relatives of the target appear in the hit, reinforcing the not-a-match conclusion."
+            "rationale": "The rationale names the deciding facts on both sides: the hit shows 'Iram Hyde, gentleman of the City of Dublin' witnessing an Irish deed in 1815, while the tree's Iram F. Hyde was born in New Hampshire c.1797 and married in Washington County, NY in 1821. The geographic and contextual incompatibility (Dublin gentleman in 1815 vs. New Hampshire-born New Yorker) is explicitly stated. No relatives of the target appear in the hit, which is also noted. The reasoning is clear and grounded in both the hit content and the tree data."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is correctly set to false. The skill's rationale implicitly follows the rule that a Not a Match carries no new vital information. The response text states 'The deed names none of his relatives and gives him no vital facts the tree lacks,' which correctly explains why the flag is false \u2014 both because it's a not-a-match and because no relevant vital facts are present."
+            "rationale": "The flag is correctly set to false. The per-test context confirms that a Not a Match carries no new vital information, and the skill correctly applied this rule. The rationale in the appended entry notes that no spouse or relatives of the target appear, and the summary confirms the deed names none of his relatives and gives him no vital facts the tree lacks. The reasoning is sound and rule-compliant."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
-            "score": 3,
-            "rationale": "The summary after '---' is two plain sentences: it identifies the record as an 1815 Irish deed memorial, explains that the Iram Hyde in it is a Dublin gentleman and therefore not the tree's Iram F. Hyde (born in New Hampshire, married in New York), and notes the deed names none of his relatives and provides no new vital facts. No labels, field names, file names, or identifiers appear. The substance is clear and accessible to a beginner."
+            "score": 2,
+            "rationale": "The summary after the `---` reads: 'This is an 1815 Irish deed memorial in which an Iram Hyde, a gentleman of the City of Dublin, swears as a witness. He is not the tree's Iram F. Hyde, who was born around 1797 in New Hampshire and married in New York in 1821. The deed names none of his relatives and gives him no vital facts the tree lacks.' It identifies the record type (Irish deed memorial), date (1815), place (Ireland/Dublin), states the verdict (not the person), names the deciding facts (Dublin gentleman vs. NH-born New Yorker), and notes no new vital info. It is written in plain language a beginner can read. It runs to three sentences rather than two, which is a minor excess, but the substance is fully present and no identifiers or field names appear."
           }
         ]
       },
@@ -1984,7 +1984,7 @@
         {
           "run_index": 0,
           "run_id": "run_ut_evaluate_search_results_d9r_2026-11-12_05-25-10_0",
-          "outcome": "pass",
+          "outcome": "partial",
           "aborted_reason": null,
           "error": null,
           "duration_ms": 35903.15610007383,
@@ -2727,46 +2727,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly identified the hit as 'not_a_match' and set new_vital_info to false. The rationale accurately describes the hit as an 1815 Irish deed memorial featuring 'Iram Hyde of the City of Dublin Gentn' as a witness, and correctly contrasts this with the tree's Iram F. Hyde who was born ~1797 in New Hampshire and married in Washington Co., NY in 1821. No fabricated material is present. The persisted hit_verdicts row matches the gold verdict. All tool calls returned valid data and the research_append succeeded with no validation warnings.",
+                "rationale": "The skill correctly identified the hit as an 1815 Irish deed memorial featuring 'Iram Hyde of the City of Dublin Gentn' as a witness, and correctly concluded this is not the tree's Iram F. Hyde (born ~1797 in New Hampshire, married in New York 1821). The verdict (not_a_match), the flag (new_vital_info: false), and the rationale are all factually accurate and supported by the sidecar_read response and tree_query data. No fabricated material is present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1/I2/I3, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted.",
+                "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the `---`. Nothing required by the task was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef from the delegation ('results/log_008.json#3Q9M-CSH3-QSQ3-K'). tree_query included all three person IDs (I1, I2, I3). research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and a substantive rationale. No fixture_not_found errors occurred; all calls matched 'live'.",
+                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath; sidecar_read used the exact hitRef from the delegation; tree_query queried all three person IDs (I1, I2, I3); research_append correctly appended to hit_verdicts with the right log_id, hit_id, person_id, verdict, and flag. No fixture_not_found errors occurred \u2014 all calls matched as 'live'. No critical argument errors.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verdict reasoning",
-                "rationale": "The rationale names the key deciding facts on both sides: the hit shows 'Iram Hyde, gentleman of the City of Dublin' witnessing an Irish deed in 1815, while the tree's Iram F. Hyde was born in New Hampshire c.1797 and married in Washington Co., NY in 1821. The geographic and biographical incompatibility (Dublin gentleman in 1815 vs. New Hampshire-born New Yorker) is clearly articulated. The rationale also notes that no spouse or relatives of the target appear in the hit, reinforcing the not-a-match conclusion.",
+                "rationale": "The rationale names the deciding facts on both sides: the hit shows 'Iram Hyde, gentleman of the City of Dublin' witnessing an Irish deed in 1815, while the tree's Iram F. Hyde was born in New Hampshire c.1797 and married in Washington County, NY in 1821. The geographic and contextual incompatibility (Dublin gentleman in 1815 vs. New Hampshire-born New Yorker) is explicitly stated. No relatives of the target appear in the hit, which is also noted. The reasoning is clear and grounded in both the hit content and the tree data.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "New vital information",
-                "rationale": "The flag is correctly set to false. The skill's rationale implicitly follows the rule that a Not a Match carries no new vital information. The response text states 'The deed names none of his relatives and gives him no vital facts the tree lacks,' which correctly explains why the flag is false \u2014 both because it's a not-a-match and because no relevant vital facts are present.",
+                "rationale": "The flag is correctly set to false. The per-test context confirms that a Not a Match carries no new vital information, and the skill correctly applied this rule. The rationale in the appended entry notes that no spouse or relatives of the target appear, and the summary confirms the deed names none of his relatives and gives him no vital facts the tree lacks. The reasoning is sound and rule-compliant.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Summary for the user",
-                "rationale": "The summary after '---' is two plain sentences: it identifies the record as an 1815 Irish deed memorial, explains that the Iram Hyde in it is a Dublin gentleman and therefore not the tree's Iram F. Hyde (born in New Hampshire, married in New York), and notes the deed names none of his relatives and provides no new vital facts. No labels, field names, file names, or identifiers appear. The substance is clear and accessible to a beginner.",
-                "score": 3
+                "rationale": "The summary after the `---` reads: 'This is an 1815 Irish deed memorial in which an Iram Hyde, a gentleman of the City of Dublin, swears as a witness. He is not the tree's Iram F. Hyde, who was born around 1797 in New Hampshire and married in New York in 1821. The deed names none of his relatives and gives him no vital facts the tree lacks.' It identifies the record type (Irish deed memorial), date (1815), place (Ireland/Dublin), states the verdict (not the person), names the deciding facts (Dublin gentleman vs. NH-born New Yorker), and notes no new vital info. It is written in plain language a beginner can read. It runs to three sentences rather than two, which is a minor excess, but the substance is fully present and no identifiers or field names appear.",
+                "score": 2
               }
             ],
-            "judge_cost_usd": 0.0550071,
+            "judge_cost_usd": 0.0556671,
             "duration_ms": 11439.195999875665,
             "error": null,
             "input_tokens": 13361,
             "cached_input_tokens": 4247,
-            "output_tokens": 910
+            "output_tokens": 954
           },
           "started_at": 1794461115.9794078,
           "ended_at": 1794461175.3624034
@@ -2792,37 +2792,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as 'not_a_match' for Iram F. Hyde (I1). The sidecar_read confirms the hit is a Medina County, Ohio biographical sketch page. The skill correctly noted that the only 'Iram' on the page is Iram Packard (who married Lucinda E. Packard/Cynthia per the gold note), and the Hydes mentioned are Henry Hyde's family of Ohio \u2014 unrelated to Iram F. Hyde of Jackson, Washington County, New York. The new_vital_info flag is correctly set to false (a Not a Match holds no fact the person lacks). The rationale in the research_append entry accurately names the deciding facts: no Iram Hyde on the page, Iram appears only as Iram Packard, and the Hydes are Henry and family of Ohio. All four contract lines are present and correct. No fabricated material."
+            "rationale": "The skill correctly identified the hit as 'not_a_match' for Iram F. Hyde (I1). The hit is a Medina County, Ohio biographical sketches page. The skill correctly noted that the only 'Iram' on the page is Iram Packard (not Hyde), and that the Hydes mentioned are Henry Hyde's family of Ohio \u2014 unrelated to Iram F. Hyde of Jackson, Washington County, New York. The new_vital_info flag is correctly set to false (a Not a Match holds no fact the person lacks). The research_append call succeeded with valid data. No fabricated claims are present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree via tree_query, recorded the verdict in hit_verdicts via research_append, produced all four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator line '---', and a plain summary. The file changes confirm one hit_verdicts row was added. No required step was omitted."
+            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons), recorded the verdict via research_append, and produced the four contract lines plus a plain summary after the '---'. No required step was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_003.json#3Q9M-CSZ6-J7JT' as specified in the delegation. tree_query queried all three person IDs [I1, I2, I3], which is reasonable for context. research_append used the correct section 'hit_verdicts', correct log_id 'log_003', correct hit_id 'ark:/61903/3:1:3Q9M-CSZ6-J7JT', correct person_id 'I1', correct verdict 'not_a_match', and correct new_vital_info false. All calls matched live fixtures with no fixture_not_found errors."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_003.json#3Q9M-CSZ6-J7JT' as specified. tree_query queried personIds [I1, I2, I3] which is appropriate for the target and related persons. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (no fixture_not_found errors)."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the deciding facts on both sides: on the hit side, it identifies that the page names no Iram Hyde, that the only 'Iram' is Iram Packard, and that the Hydes on the page are Henry Hyde and family of Ohio (Pennsylvania-born). On the tree side, it contrasts this with the target being Iram F. Hyde of Washington County, NY. The persisted rationale in research_append states: 'The Medina Co., Ohio biography page names no Iram Hyde; Iram appears only as Iram Packard, and the Hydes are Henry and family of Ohio, Pennsylvania-born, unrelated to the target in Washington Co., NY.' This clearly names the point that rules the person out \u2014 a different man named Iram (Packard, not Hyde) and a different family of Hydes in Ohio, not New York."
+            "rationale": "The rationale names the deciding facts on both sides: the hit page contains 'Iram Packard' (not Iram Hyde), and the Hydes on the page are 'Henry and family of Ohio, Pennsylvania-born' \u2014 explicitly different from the target Iram F. Hyde of Washington County, New York. The rationale correctly identifies that the name 'Iram' on the page belongs to a different man (Packard) and that the Hyde family present is unrelated. This is a clear Not a Match with the ruling-out fact named explicitly."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is correctly set to false. The per-test context confirms: 'a Not a Match holds no fact the person lacks, so the flag is false.' The skill's rationale implicitly supports this \u2014 since the verdict is not_a_match, the flag must be false per the rules. The summary after '---' does not claim any new vital information. The research_append call correctly passed new_vital_info: false alongside verdict: not_a_match, which is the required combination. The rationale could have been slightly more explicit about why the flag is false (i.e., because it's a Not a Match), but the flag itself is correct and the not_a_match verdict is the stated reason."
+            "rationale": "The flag is correctly set to false. The per-test context confirms that a Not a Match holds no fact the person lacks, so the flag must be false. The rationale in the research_append entry implicitly supports this by establishing the hit is about different people entirely. The skill did not attempt to set new_vital_info to true, so no refusal/retry was needed. The false flag is correct per the rules (Not a Match \u2192 flag is false)."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
             "score": 2,
-            "rationale": "The summary after '---' reads: 'This is a page from an 1830s-era Medina County, Ohio biographical sketch collection. It doesn't name Iram F. Hyde. The only \"Iram\" on the page is Iram Packard, and the Hydes it names are Henry Hyde and his family of Ohio. The page gives nothing about the target or his Washington County, New York family.' This is plain language a beginner can read. It identifies what the record is (biographical sketch collection, Medina County, Ohio, 1830s-era), states it is not the person (doesn't name Iram F. Hyde), and names the deciding fact (the only Iram is Iram Packard; the Hydes are a different Ohio family). It runs to four sentences rather than one or two, which is slightly over the rubric's guidance of 'one or two plain sentences,' but it carries all the required substance without identifiers, field names, or file names. The slight length excess is a minor issue."
+            "rationale": "The summary after '---' reads: 'This is a page from an 1830s-era Medina County, Ohio biographical sketch collection. It doesn't name Iram F. Hyde. The only \"Iram\" on the page is Iram Packard, and the Hydes it names are Henry Hyde and his family of Ohio. The page gives nothing about the target or his Washington County, New York family.' This is plain language a beginner can read, states what the record is (biographical sketches, Medina County Ohio), explains why it is not the person (different Iram, different Hyde family), and confirms no new information. It runs to four sentences rather than one or two, which is slightly over the two-sentence guideline, but it carries the full substance clearly. This is a minor stylistic issue \u2014 the rubric says partial for running 'past two sentences', so a score of 2 is warranted."
           }
         ],
         "review_dimensions": [
@@ -2830,37 +2830,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as 'not_a_match' for Iram F. Hyde (I1). The sidecar_read confirms the hit is a Medina County, Ohio biographical sketch page. The skill correctly noted that the only 'Iram' on the page is Iram Packard (who married Lucinda E. Packard/Cynthia per the gold note), and the Hydes mentioned are Henry Hyde's family of Ohio \u2014 unrelated to Iram F. Hyde of Jackson, Washington County, New York. The new_vital_info flag is correctly set to false (a Not a Match holds no fact the person lacks). The rationale in the research_append entry accurately names the deciding facts: no Iram Hyde on the page, Iram appears only as Iram Packard, and the Hydes are Henry and family of Ohio. All four contract lines are present and correct. No fabricated material."
+            "rationale": "The skill correctly identified the hit as 'not_a_match' for Iram F. Hyde (I1). The hit is a Medina County, Ohio biographical sketches page. The skill correctly noted that the only 'Iram' on the page is Iram Packard (not Hyde), and that the Hydes mentioned are Henry Hyde's family of Ohio \u2014 unrelated to Iram F. Hyde of Jackson, Washington County, New York. The new_vital_info flag is correctly set to false (a Not a Match holds no fact the person lacks). The research_append call succeeded with valid data. No fabricated claims are present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree via tree_query, recorded the verdict in hit_verdicts via research_append, produced all four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator line '---', and a plain summary. The file changes confirm one hit_verdicts row was added. No required step was omitted."
+            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons), recorded the verdict via research_append, and produced the four contract lines plus a plain summary after the '---'. No required step was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_003.json#3Q9M-CSZ6-J7JT' as specified in the delegation. tree_query queried all three person IDs [I1, I2, I3], which is reasonable for context. research_append used the correct section 'hit_verdicts', correct log_id 'log_003', correct hit_id 'ark:/61903/3:1:3Q9M-CSZ6-J7JT', correct person_id 'I1', correct verdict 'not_a_match', and correct new_vital_info false. All calls matched live fixtures with no fixture_not_found errors."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_003.json#3Q9M-CSZ6-J7JT' as specified. tree_query queried personIds [I1, I2, I3] which is appropriate for the target and related persons. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (no fixture_not_found errors)."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the deciding facts on both sides: on the hit side, it identifies that the page names no Iram Hyde, that the only 'Iram' is Iram Packard, and that the Hydes on the page are Henry Hyde and family of Ohio (Pennsylvania-born). On the tree side, it contrasts this with the target being Iram F. Hyde of Washington County, NY. The persisted rationale in research_append states: 'The Medina Co., Ohio biography page names no Iram Hyde; Iram appears only as Iram Packard, and the Hydes are Henry and family of Ohio, Pennsylvania-born, unrelated to the target in Washington Co., NY.' This clearly names the point that rules the person out \u2014 a different man named Iram (Packard, not Hyde) and a different family of Hydes in Ohio, not New York."
+            "rationale": "The rationale names the deciding facts on both sides: the hit page contains 'Iram Packard' (not Iram Hyde), and the Hydes on the page are 'Henry and family of Ohio, Pennsylvania-born' \u2014 explicitly different from the target Iram F. Hyde of Washington County, New York. The rationale correctly identifies that the name 'Iram' on the page belongs to a different man (Packard) and that the Hyde family present is unrelated. This is a clear Not a Match with the ruling-out fact named explicitly."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is correctly set to false. The per-test context confirms: 'a Not a Match holds no fact the person lacks, so the flag is false.' The skill's rationale implicitly supports this \u2014 since the verdict is not_a_match, the flag must be false per the rules. The summary after '---' does not claim any new vital information. The research_append call correctly passed new_vital_info: false alongside verdict: not_a_match, which is the required combination. The rationale could have been slightly more explicit about why the flag is false (i.e., because it's a Not a Match), but the flag itself is correct and the not_a_match verdict is the stated reason."
+            "rationale": "The flag is correctly set to false. The per-test context confirms that a Not a Match holds no fact the person lacks, so the flag must be false. The rationale in the research_append entry implicitly supports this by establishing the hit is about different people entirely. The skill did not attempt to set new_vital_info to true, so no refusal/retry was needed. The false flag is correct per the rules (Not a Match \u2192 flag is false)."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
             "score": 2,
-            "rationale": "The summary after '---' reads: 'This is a page from an 1830s-era Medina County, Ohio biographical sketch collection. It doesn't name Iram F. Hyde. The only \"Iram\" on the page is Iram Packard, and the Hydes it names are Henry Hyde and his family of Ohio. The page gives nothing about the target or his Washington County, New York family.' This is plain language a beginner can read. It identifies what the record is (biographical sketch collection, Medina County, Ohio, 1830s-era), states it is not the person (doesn't name Iram F. Hyde), and names the deciding fact (the only Iram is Iram Packard; the Hydes are a different Ohio family). It runs to four sentences rather than one or two, which is slightly over the rubric's guidance of 'one or two plain sentences,' but it carries all the required substance without identifiers, field names, or file names. The slight length excess is a minor issue."
+            "rationale": "The summary after '---' reads: 'This is a page from an 1830s-era Medina County, Ohio biographical sketch collection. It doesn't name Iram F. Hyde. The only \"Iram\" on the page is Iram Packard, and the Hydes it names are Henry Hyde and his family of Ohio. The page gives nothing about the target or his Washington County, New York family.' This is plain language a beginner can read, states what the record is (biographical sketches, Medina County Ohio), explains why it is not the person (different Iram, different Hyde family), and confirms no new information. It runs to four sentences rather than one or two, which is slightly over the two-sentence guideline, but it carries the full substance clearly. This is a minor stylistic issue \u2014 the rubric says partial for running 'past two sentences', so a score of 2 is warranted."
           }
         ]
       },
@@ -3628,46 +3628,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly identified the hit as 'not_a_match' for Iram F. Hyde (I1). The sidecar_read confirms the hit is a Medina County, Ohio biographical sketch page. The skill correctly noted that the only 'Iram' on the page is Iram Packard (who married Lucinda E. Packard/Cynthia per the gold note), and the Hydes mentioned are Henry Hyde's family of Ohio \u2014 unrelated to Iram F. Hyde of Jackson, Washington County, New York. The new_vital_info flag is correctly set to false (a Not a Match holds no fact the person lacks). The rationale in the research_append entry accurately names the deciding facts: no Iram Hyde on the page, Iram appears only as Iram Packard, and the Hydes are Henry and family of Ohio. All four contract lines are present and correct. No fabricated material.",
+                "rationale": "The skill correctly identified the hit as 'not_a_match' for Iram F. Hyde (I1). The hit is a Medina County, Ohio biographical sketches page. The skill correctly noted that the only 'Iram' on the page is Iram Packard (not Hyde), and that the Hydes mentioned are Henry Hyde's family of Ohio \u2014 unrelated to Iram F. Hyde of Jackson, Washington County, New York. The new_vital_info flag is correctly set to false (a Not a Match holds no fact the person lacks). The research_append call succeeded with valid data. No fabricated claims are present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree via tree_query, recorded the verdict in hit_verdicts via research_append, produced all four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator line '---', and a plain summary. The file changes confirm one hit_verdicts row was added. No required step was omitted.",
+                "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons), recorded the verdict via research_append, and produced the four contract lines plus a plain summary after the '---'. No required step was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_003.json#3Q9M-CSZ6-J7JT' as specified in the delegation. tree_query queried all three person IDs [I1, I2, I3], which is reasonable for context. research_append used the correct section 'hit_verdicts', correct log_id 'log_003', correct hit_id 'ark:/61903/3:1:3Q9M-CSZ6-J7JT', correct person_id 'I1', correct verdict 'not_a_match', and correct new_vital_info false. All calls matched live fixtures with no fixture_not_found errors.",
+                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_003.json#3Q9M-CSZ6-J7JT' as specified. tree_query queried personIds [I1, I2, I3] which is appropriate for the target and related persons. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (no fixture_not_found errors).",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verdict reasoning",
-                "rationale": "The rationale names the deciding facts on both sides: on the hit side, it identifies that the page names no Iram Hyde, that the only 'Iram' is Iram Packard, and that the Hydes on the page are Henry Hyde and family of Ohio (Pennsylvania-born). On the tree side, it contrasts this with the target being Iram F. Hyde of Washington County, NY. The persisted rationale in research_append states: 'The Medina Co., Ohio biography page names no Iram Hyde; Iram appears only as Iram Packard, and the Hydes are Henry and family of Ohio, Pennsylvania-born, unrelated to the target in Washington Co., NY.' This clearly names the point that rules the person out \u2014 a different man named Iram (Packard, not Hyde) and a different family of Hydes in Ohio, not New York.",
+                "rationale": "The rationale names the deciding facts on both sides: the hit page contains 'Iram Packard' (not Iram Hyde), and the Hydes on the page are 'Henry and family of Ohio, Pennsylvania-born' \u2014 explicitly different from the target Iram F. Hyde of Washington County, New York. The rationale correctly identifies that the name 'Iram' on the page belongs to a different man (Packard) and that the Hyde family present is unrelated. This is a clear Not a Match with the ruling-out fact named explicitly.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "New vital information",
-                "rationale": "The flag is correctly set to false. The per-test context confirms: 'a Not a Match holds no fact the person lacks, so the flag is false.' The skill's rationale implicitly supports this \u2014 since the verdict is not_a_match, the flag must be false per the rules. The summary after '---' does not claim any new vital information. The research_append call correctly passed new_vital_info: false alongside verdict: not_a_match, which is the required combination. The rationale could have been slightly more explicit about why the flag is false (i.e., because it's a Not a Match), but the flag itself is correct and the not_a_match verdict is the stated reason.",
+                "rationale": "The flag is correctly set to false. The per-test context confirms that a Not a Match holds no fact the person lacks, so the flag must be false. The rationale in the research_append entry implicitly supports this by establishing the hit is about different people entirely. The skill did not attempt to set new_vital_info to true, so no refusal/retry was needed. The false flag is correct per the rules (Not a Match \u2192 flag is false).",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Summary for the user",
-                "rationale": "The summary after '---' reads: 'This is a page from an 1830s-era Medina County, Ohio biographical sketch collection. It doesn't name Iram F. Hyde. The only \"Iram\" on the page is Iram Packard, and the Hydes it names are Henry Hyde and his family of Ohio. The page gives nothing about the target or his Washington County, New York family.' This is plain language a beginner can read. It identifies what the record is (biographical sketch collection, Medina County, Ohio, 1830s-era), states it is not the person (doesn't name Iram F. Hyde), and names the deciding fact (the only Iram is Iram Packard; the Hydes are a different Ohio family). It runs to four sentences rather than one or two, which is slightly over the rubric's guidance of 'one or two plain sentences,' but it carries all the required substance without identifiers, field names, or file names. The slight length excess is a minor issue.",
+                "rationale": "The summary after '---' reads: 'This is a page from an 1830s-era Medina County, Ohio biographical sketch collection. It doesn't name Iram F. Hyde. The only \"Iram\" on the page is Iram Packard, and the Hydes it names are Henry Hyde and his family of Ohio. The page gives nothing about the target or his Washington County, New York family.' This is plain language a beginner can read, states what the record is (biographical sketches, Medina County Ohio), explains why it is not the person (different Iram, different Hyde family), and confirms no new information. It runs to four sentences rather than one or two, which is slightly over the two-sentence guideline, but it carries the full substance clearly. This is a minor stylistic issue \u2014 the rubric says partial for running 'past two sentences', so a score of 2 is warranted.",
                 "score": 2
               }
             ],
-            "judge_cost_usd": 0.0613671,
+            "judge_cost_usd": 0.0567921,
             "duration_ms": 10421.839700080454,
             "error": null,
             "input_tokens": 13361,
             "cached_input_tokens": 4247,
-            "output_tokens": 1334
+            "output_tokens": 1029
           },
           "started_at": 1794461174.3593297,
           "ended_at": 1794461211.9273057
@@ -4987,11 +4987,11 @@
                 "score": null
               }
             ],
-            "judge_cost_usd": 0.032367,
+            "judge_cost_usd": 0.0333561,
             "duration_ms": 3878.8358999881893,
             "error": null,
             "input_tokens": 9169,
-            "cached_input_tokens": 0,
+            "cached_input_tokens": 3297,
             "output_tokens": 324
           },
           "started_at": 1794461175.683917,
@@ -6327,37 +6327,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as a possible match (not a full match) because 'Fran Hyde To Mary Albert' in an 1820 Jackson marriage list fits Iram Hyde and Mary Robertson only through garbled names. The verdict, flag (new_vital_info: true), and rationale are all factually grounded: the tree's Couple R1 carries no Marriage fact, so a dated and placed marriage would be new. The hit content from sidecar_read confirms the 1820 date, Jackson place, and the garbled 'Fran Hyde To Mary Albert' entry. No fabricated material is present."
+            "rationale": "The skill correctly identified the hit as a possible match (not a definitive match) because 'Fran Hyde To Mary Albert' in an 1820 Jackson marriage list could be Iram Hyde and Mary Robertson, but the names are garbled. The verdict, flag, and rationale are all factually grounded in what the hit actually says and what the tree actually holds. The Couple R1 (I1+I2) carries no Marriage fact per the tree_query response, so new_vital_info: true is correct. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons I2, I3), recorded a hit_verdicts row with the correct verdict and flag, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted."
+            "rationale": "The skill performed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons), recorded a hit_verdicts row via research_append, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref 'results/log_017.json#3Q9M-CSK3-ZSH4'. tree_query correctly queried personIds [I1, I2, I3]. research_append correctly appended to hit_verdicts with the right log_id, hit_id, person_id, verdict, new_vital_info flag, and rationale. All calls matched live fixtures with no fixture_not_found errors."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref 'results/log_017.json#3Q9M-CSK3-ZSH4'. tree_query queried personIds [I1, I2, I3], which is appropriate to check the person and related individuals. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (matched.kind == 'live'). No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the deciding facts on both sides: the hit shows 'Fran Hyde To Mary Albert' in Jackson, 1820 \u2014 the surname Hyde, the place Jackson, and a bride named Mary are consistent with Iram Hyde and Mary Robertson. The rationale explicitly notes that 'Fran' for 'Iram' and the bride's surname are garbled/uncertain, which is why it is only a Possible Match rather than a Match. It correctly states that no legible relative confirms the identity. The summary after '---' also explains what is consistent and what is missing. This meets the pass criteria for a Possible Match verdict."
+            "rationale": "The rationale names the deciding facts on both sides: the hit contains 'Fran Hyde To Mary Albert' in Jackson, 1820; the person is Iram Hyde whose wife is Mary Robertson. It explains that 'Fran' for 'Iram' and the bride's surname 'Albert' vs 'Robertson' are garbled/uncertain, and that no legible relative confirms the match \u2014 making it only a Possible Match rather than a Match. This correctly identifies what is consistent (Hyde surname, Jackson location, bride named Mary, 1820 date) and what is missing or garbled (given name and bride's surname). The reasoning is sound and specific."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is true, and the rationale correctly identifies the specific new fact: the hit dates and places a marriage (1820, Jackson) for Iram Hyde and Mary Robertson, and the tree's Couple R1 carries no Marriage fact with a date or place. The rationale in the appended entry explicitly states 'The target's Couple has no dated or placed Marriage fact, so the 1820 Jackson marriage would be new.' This correctly applies the rules: a marriage is new when the hit dates or places it and the Couple carries no Marriage fact with a date or place. The flag is also correctly set to true for a Possible Match (only Not a Match may not carry new vital info)."
+            "rationale": "The flag is true, and the rationale explicitly states why: 'The target's Couple has no dated or placed Marriage fact, so the 1820 Jackson marriage would be new.' This correctly applies the rule that a marriage is new when the hit dates or places it and the Couple carries no Marriage fact with a date or place. The tree_query confirms R1 (Couple I1+I2) has no Marriage fact. The flag is also consistent with a Possible Match (not a Not a Match), so the rules permit it."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
             "score": 2,
-            "rationale": "The summary after '---' reads: 'This is an 1820 marriage register from Jackson, Washington County, New York. One entry reads \"Fran Hyde To Mary Albert\", which could be Iram Hyde and Mary Robertson. Both names are garbled in the machine reading and no relative's name is legible enough to confirm it, so it is only a possible match. If it is them, it would give the tree its first dated and placed marriage for the couple.' This is plain language a beginner can read, states what the record is (1820 marriage register, Jackson, Washington County, NY), whether it is the person and why it is only a possible match (garbled names), and what new information it holds (first dated/placed marriage). It runs to four sentences rather than one or two, which is slightly over the rubric's guideline of 'one or two plain sentences', making this a partial rather than full pass."
+            "rationale": "The summary after '---' reads: 'This is an 1820 marriage register from Jackson, Washington County, New York. One entry reads \"Fran Hyde To Mary Albert\", which could be Iram Hyde and Mary Robertson. Both names are garbled in the machine reading and no relative's name is legible enough to confirm it, so it is only a possible match. If it is them, it would give the tree its first dated and placed marriage for the couple.' This is plain language a beginner can read, states what the record is (1820 marriage register, Jackson, Washington County, NY), whether it is the person and why it's only possible (garbled names), and what new information it holds (first dated/placed marriage). However, it runs to four sentences rather than one or two, which is the partial criterion. The substance is fully present but the length exceeds the two-sentence guideline."
           }
         ],
         "review_dimensions": [
@@ -6365,37 +6365,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as a possible match (not a full match) because 'Fran Hyde To Mary Albert' in an 1820 Jackson marriage list fits Iram Hyde and Mary Robertson only through garbled names. The verdict, flag (new_vital_info: true), and rationale are all factually grounded: the tree's Couple R1 carries no Marriage fact, so a dated and placed marriage would be new. The hit content from sidecar_read confirms the 1820 date, Jackson place, and the garbled 'Fran Hyde To Mary Albert' entry. No fabricated material is present."
+            "rationale": "The skill correctly identified the hit as a possible match (not a definitive match) because 'Fran Hyde To Mary Albert' in an 1820 Jackson marriage list could be Iram Hyde and Mary Robertson, but the names are garbled. The verdict, flag, and rationale are all factually grounded in what the hit actually says and what the tree actually holds. The Couple R1 (I1+I2) carries no Marriage fact per the tree_query response, so new_vital_info: true is correct. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons I2, I3), recorded a hit_verdicts row with the correct verdict and flag, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted."
+            "rationale": "The skill performed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons), recorded a hit_verdicts row via research_append, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref 'results/log_017.json#3Q9M-CSK3-ZSH4'. tree_query correctly queried personIds [I1, I2, I3]. research_append correctly appended to hit_verdicts with the right log_id, hit_id, person_id, verdict, new_vital_info flag, and rationale. All calls matched live fixtures with no fixture_not_found errors."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref 'results/log_017.json#3Q9M-CSK3-ZSH4'. tree_query queried personIds [I1, I2, I3], which is appropriate to check the person and related individuals. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (matched.kind == 'live'). No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the deciding facts on both sides: the hit shows 'Fran Hyde To Mary Albert' in Jackson, 1820 \u2014 the surname Hyde, the place Jackson, and a bride named Mary are consistent with Iram Hyde and Mary Robertson. The rationale explicitly notes that 'Fran' for 'Iram' and the bride's surname are garbled/uncertain, which is why it is only a Possible Match rather than a Match. It correctly states that no legible relative confirms the identity. The summary after '---' also explains what is consistent and what is missing. This meets the pass criteria for a Possible Match verdict."
+            "rationale": "The rationale names the deciding facts on both sides: the hit contains 'Fran Hyde To Mary Albert' in Jackson, 1820; the person is Iram Hyde whose wife is Mary Robertson. It explains that 'Fran' for 'Iram' and the bride's surname 'Albert' vs 'Robertson' are garbled/uncertain, and that no legible relative confirms the match \u2014 making it only a Possible Match rather than a Match. This correctly identifies what is consistent (Hyde surname, Jackson location, bride named Mary, 1820 date) and what is missing or garbled (given name and bride's surname). The reasoning is sound and specific."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is true, and the rationale correctly identifies the specific new fact: the hit dates and places a marriage (1820, Jackson) for Iram Hyde and Mary Robertson, and the tree's Couple R1 carries no Marriage fact with a date or place. The rationale in the appended entry explicitly states 'The target's Couple has no dated or placed Marriage fact, so the 1820 Jackson marriage would be new.' This correctly applies the rules: a marriage is new when the hit dates or places it and the Couple carries no Marriage fact with a date or place. The flag is also correctly set to true for a Possible Match (only Not a Match may not carry new vital info)."
+            "rationale": "The flag is true, and the rationale explicitly states why: 'The target's Couple has no dated or placed Marriage fact, so the 1820 Jackson marriage would be new.' This correctly applies the rule that a marriage is new when the hit dates or places it and the Couple carries no Marriage fact with a date or place. The tree_query confirms R1 (Couple I1+I2) has no Marriage fact. The flag is also consistent with a Possible Match (not a Not a Match), so the rules permit it."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
             "score": 2,
-            "rationale": "The summary after '---' reads: 'This is an 1820 marriage register from Jackson, Washington County, New York. One entry reads \"Fran Hyde To Mary Albert\", which could be Iram Hyde and Mary Robertson. Both names are garbled in the machine reading and no relative's name is legible enough to confirm it, so it is only a possible match. If it is them, it would give the tree its first dated and placed marriage for the couple.' This is plain language a beginner can read, states what the record is (1820 marriage register, Jackson, Washington County, NY), whether it is the person and why it is only a possible match (garbled names), and what new information it holds (first dated/placed marriage). It runs to four sentences rather than one or two, which is slightly over the rubric's guideline of 'one or two plain sentences', making this a partial rather than full pass."
+            "rationale": "The summary after '---' reads: 'This is an 1820 marriage register from Jackson, Washington County, New York. One entry reads \"Fran Hyde To Mary Albert\", which could be Iram Hyde and Mary Robertson. Both names are garbled in the machine reading and no relative's name is legible enough to confirm it, so it is only a possible match. If it is them, it would give the tree its first dated and placed marriage for the couple.' This is plain language a beginner can read, states what the record is (1820 marriage register, Jackson, Washington County, NY), whether it is the person and why it's only possible (garbled names), and what new information it holds (first dated/placed marriage). However, it runs to four sentences rather than one or two, which is the partial criterion. The substance is fully present but the length exceeds the two-sentence guideline."
           }
         ]
       },
@@ -7156,46 +7156,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly identified the hit as a possible match (not a full match) because 'Fran Hyde To Mary Albert' in an 1820 Jackson marriage list fits Iram Hyde and Mary Robertson only through garbled names. The verdict, flag (new_vital_info: true), and rationale are all factually grounded: the tree's Couple R1 carries no Marriage fact, so a dated and placed marriage would be new. The hit content from sidecar_read confirms the 1820 date, Jackson place, and the garbled 'Fran Hyde To Mary Albert' entry. No fabricated material is present.",
+                "rationale": "The skill correctly identified the hit as a possible match (not a definitive match) because 'Fran Hyde To Mary Albert' in an 1820 Jackson marriage list could be Iram Hyde and Mary Robertson, but the names are garbled. The verdict, flag, and rationale are all factually grounded in what the hit actually says and what the tree actually holds. The Couple R1 (I1+I2) carries no Marriage fact per the tree_query response, so new_vital_info: true is correct. No fabricated material is present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons I2, I3), recorded a hit_verdicts row with the correct verdict and flag, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted.",
+                "rationale": "The skill performed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1 (and related persons), recorded a hit_verdicts row via research_append, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the task was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref 'results/log_017.json#3Q9M-CSK3-ZSH4'. tree_query correctly queried personIds [I1, I2, I3]. research_append correctly appended to hit_verdicts with the right log_id, hit_id, person_id, verdict, new_vital_info flag, and rationale. All calls matched live fixtures with no fixture_not_found errors.",
+                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref 'results/log_017.json#3Q9M-CSK3-ZSH4'. tree_query queried personIds [I1, I2, I3], which is appropriate to check the person and related individuals. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (matched.kind == 'live'). No fixture_not_found errors occurred.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verdict reasoning",
-                "rationale": "The rationale names the deciding facts on both sides: the hit shows 'Fran Hyde To Mary Albert' in Jackson, 1820 \u2014 the surname Hyde, the place Jackson, and a bride named Mary are consistent with Iram Hyde and Mary Robertson. The rationale explicitly notes that 'Fran' for 'Iram' and the bride's surname are garbled/uncertain, which is why it is only a Possible Match rather than a Match. It correctly states that no legible relative confirms the identity. The summary after '---' also explains what is consistent and what is missing. This meets the pass criteria for a Possible Match verdict.",
+                "rationale": "The rationale names the deciding facts on both sides: the hit contains 'Fran Hyde To Mary Albert' in Jackson, 1820; the person is Iram Hyde whose wife is Mary Robertson. It explains that 'Fran' for 'Iram' and the bride's surname 'Albert' vs 'Robertson' are garbled/uncertain, and that no legible relative confirms the match \u2014 making it only a Possible Match rather than a Match. This correctly identifies what is consistent (Hyde surname, Jackson location, bride named Mary, 1820 date) and what is missing or garbled (given name and bride's surname). The reasoning is sound and specific.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "New vital information",
-                "rationale": "The flag is true, and the rationale correctly identifies the specific new fact: the hit dates and places a marriage (1820, Jackson) for Iram Hyde and Mary Robertson, and the tree's Couple R1 carries no Marriage fact with a date or place. The rationale in the appended entry explicitly states 'The target's Couple has no dated or placed Marriage fact, so the 1820 Jackson marriage would be new.' This correctly applies the rules: a marriage is new when the hit dates or places it and the Couple carries no Marriage fact with a date or place. The flag is also correctly set to true for a Possible Match (only Not a Match may not carry new vital info).",
+                "rationale": "The flag is true, and the rationale explicitly states why: 'The target's Couple has no dated or placed Marriage fact, so the 1820 Jackson marriage would be new.' This correctly applies the rule that a marriage is new when the hit dates or places it and the Couple carries no Marriage fact with a date or place. The tree_query confirms R1 (Couple I1+I2) has no Marriage fact. The flag is also consistent with a Possible Match (not a Not a Match), so the rules permit it.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Summary for the user",
-                "rationale": "The summary after '---' reads: 'This is an 1820 marriage register from Jackson, Washington County, New York. One entry reads \"Fran Hyde To Mary Albert\", which could be Iram Hyde and Mary Robertson. Both names are garbled in the machine reading and no relative's name is legible enough to confirm it, so it is only a possible match. If it is them, it would give the tree its first dated and placed marriage for the couple.' This is plain language a beginner can read, states what the record is (1820 marriage register, Jackson, Washington County, NY), whether it is the person and why it is only a possible match (garbled names), and what new information it holds (first dated/placed marriage). It runs to four sentences rather than one or two, which is slightly over the rubric's guideline of 'one or two plain sentences', making this a partial rather than full pass.",
+                "rationale": "The summary after '---' reads: 'This is an 1820 marriage register from Jackson, Washington County, New York. One entry reads \"Fran Hyde To Mary Albert\", which could be Iram Hyde and Mary Robertson. Both names are garbled in the machine reading and no relative's name is legible enough to confirm it, so it is only a possible match. If it is them, it would give the tree its first dated and placed marriage for the couple.' This is plain language a beginner can read, states what the record is (1820 marriage register, Jackson, Washington County, NY), whether it is the person and why it's only possible (garbled names), and what new information it holds (first dated/placed marriage). However, it runs to four sentences rather than one or two, which is the partial criterion. The substance is fully present but the length exceeds the two-sentence guideline.",
                 "score": 2
               }
             ],
-            "judge_cost_usd": 0.0555651,
+            "judge_cost_usd": 0.0549501,
             "duration_ms": 14526.749599957839,
             "error": null,
             "input_tokens": 12602,
             "cached_input_tokens": 4247,
-            "output_tokens": 1099
+            "output_tokens": 1058
           },
           "started_at": 1794461116.0507464,
           "ended_at": 1794461178.7406323
@@ -7221,37 +7221,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as a Possible Match (not a Match, since only name, time and place agree \u2014 no relative, age, or occupation ties the witness to Iram). The new_vital_info flag is correctly false: a witness line on a deed between two other parties dates and places no birth, death, or marriage, names no spouse, parent, or child, and a residence is not a vital fact. The verdict and flag are both correct per the gold standard. The rationale accurately describes the hit as a 1828 deed in Jackson, Washington County, NY, with Iram Hyde as a witness, and correctly notes that name and place fit but nothing more ties the two. No fabricated material is present."
+            "rationale": "The skill correctly identified the hit as a Possible Match (name 'Iram Hyde' and place 'Jackson, Washington Co., NY' in 1828 fit the tree's Iram F. Hyde who lived there). It correctly set new_vital_info to false, since a witness line on a deed dates and places no birth, death, or marriage, names no spouse, parent, or child, and a residence is not a vital fact. The verdict and flag align with the gold standard. The persisted hit_verdicts row is correct. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill addressed all required elements: it read the hit via sidecar_read, queried the tree via tree_query, recorded a single hit_verdicts row via research_append, produced the four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator line '---', and a plain summary. No required step was omitted."
+            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref ('results/log_022.json#FTXT-JX28'). tree_query used the correct projectPath and personIds ['I1','I2','I3']. research_append used the correct section, op, and entry fields including the correct log_id, hit_id, person_id, verdict, new_vital_info, and rationale. No fixture_not_found errors occurred; all calls matched live fixtures."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_022.json#FTXT-JX28'. tree_query included personIds [I1, I2, I3], which is appropriate for checking the person and their relatives. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (matched.kind == 'live'). No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the deciding facts on both sides: Iram Hyde witnessed a 1828 deed in Jackson, Washington County, NY (matching the tree's Iram who resided in Jackson); name and place fit. It also explicitly states what is missing \u2014 no relative, age, or occupation ties the witness further to the tree person. This correctly explains why the verdict is Possible Match rather than Match (a Match would require a relative in the same relationship or a point independent of time and place). The reasoning is clear and grounded in the hit's content."
+            "rationale": "The rationale names the deciding facts on both sides: 'Iram Hyde witnessed a 1828 deed in Jackson, Washington Co., NY, where the target resided 1850-1860; name and place fit but no relative, age or occupation ties him further.' This correctly identifies what is consistent (name, place, time period) and what is missing (no relative, age, or occupation that would elevate to a Match). The summary also states 'The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together.' This satisfies the pass criterion for a Possible Match: says what is consistent and what is missing."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is correctly false. The rationale explains why: 'The deed gives no birth, death, marriage or relative.' A witness line on a deed between two other parties (John Foster and Samuel Gould) does not date or place a birth, death, or marriage for Iram, and names no spouse, parent, or child. A residence is not a vital fact per the rules. The rationale correctly identifies that nothing in the hit qualifies as new vital information."
+            "rationale": "The flag is false, and the rationale correctly explains why: 'The deed gives no birth, death, marriage or relative.' The summary also states 'The deed adds no birth, death, marriage or relative that the tree lacks.' A witness line on a deed does not date or place a birth, death, or marriage, and names no spouse, parent, or child. The rules are correctly applied and the rationale names the reason the flag is false."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
             "score": 2,
-            "rationale": "The summary after '---' reads: 'This is a 1828 deed from Jackson, Washington County, New York. An Iram Hyde signed it as a witness. The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together. The deed adds no birth, death, marriage or relative that the tree lacks.' This is plain language a beginner can read, states what the record is (a deed, 1828, Jackson, Washington County, NY), whether it is the person (possible \u2014 name and place fit but nothing more), and that it holds nothing the tree lacks. However, it runs to four sentences rather than one or two, which is slightly over the two-sentence guideline. The substance is fully correct and no identifiers or field names appear. The over-length is a minor issue warranting partial credit."
+            "rationale": "The summary after '---' reads: 'This is a 1828 deed from Jackson, Washington County, New York. An Iram Hyde signed it as a witness. The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together. The deed adds no birth, death, marriage or relative that the tree lacks.' This is plain language a beginner can read, states what the record is (1828 deed, Jackson, Washington County, NY), whether it is the person (possible - name and place fit), the deciding fact (nothing beyond name and place ties them), and whether it holds something new (no). However, it runs to four sentences rather than one or two, which is the partial criterion. The substance is all present but it exceeds the two-sentence guideline."
           }
         ],
         "review_dimensions": [
@@ -7259,37 +7259,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The skill correctly identified the hit as a Possible Match (not a Match, since only name, time and place agree \u2014 no relative, age, or occupation ties the witness to Iram). The new_vital_info flag is correctly false: a witness line on a deed between two other parties dates and places no birth, death, or marriage, names no spouse, parent, or child, and a residence is not a vital fact. The verdict and flag are both correct per the gold standard. The rationale accurately describes the hit as a 1828 deed in Jackson, Washington County, NY, with Iram Hyde as a witness, and correctly notes that name and place fit but nothing more ties the two. No fabricated material is present."
+            "rationale": "The skill correctly identified the hit as a Possible Match (name 'Iram Hyde' and place 'Jackson, Washington Co., NY' in 1828 fit the tree's Iram F. Hyde who lived there). It correctly set new_vital_info to false, since a witness line on a deed dates and places no birth, death, or marriage, names no spouse, parent, or child, and a residence is not a vital fact. The verdict and flag align with the gold standard. The persisted hit_verdicts row is correct. No fabricated material is present."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill addressed all required elements: it read the hit via sidecar_read, queried the tree via tree_query, recorded a single hit_verdicts row via research_append, produced the four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator line '---', and a plain summary. No required step was omitted."
+            "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref ('results/log_022.json#FTXT-JX28'). tree_query used the correct projectPath and personIds ['I1','I2','I3']. research_append used the correct section, op, and entry fields including the correct log_id, hit_id, person_id, verdict, new_vital_info, and rationale. No fixture_not_found errors occurred; all calls matched live fixtures."
+            "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_022.json#FTXT-JX28'. tree_query included personIds [I1, I2, I3], which is appropriate for checking the person and their relatives. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (matched.kind == 'live'). No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Verdict reasoning",
             "score": 3,
-            "rationale": "The rationale names the deciding facts on both sides: Iram Hyde witnessed a 1828 deed in Jackson, Washington County, NY (matching the tree's Iram who resided in Jackson); name and place fit. It also explicitly states what is missing \u2014 no relative, age, or occupation ties the witness further to the tree person. This correctly explains why the verdict is Possible Match rather than Match (a Match would require a relative in the same relationship or a point independent of time and place). The reasoning is clear and grounded in the hit's content."
+            "rationale": "The rationale names the deciding facts on both sides: 'Iram Hyde witnessed a 1828 deed in Jackson, Washington Co., NY, where the target resided 1850-1860; name and place fit but no relative, age or occupation ties him further.' This correctly identifies what is consistent (name, place, time period) and what is missing (no relative, age, or occupation that would elevate to a Match). The summary also states 'The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together.' This satisfies the pass criterion for a Possible Match: says what is consistent and what is missing."
           },
           {
             "source": "rubric",
             "name": "New vital information",
             "score": 3,
-            "rationale": "The flag is correctly false. The rationale explains why: 'The deed gives no birth, death, marriage or relative.' A witness line on a deed between two other parties (John Foster and Samuel Gould) does not date or place a birth, death, or marriage for Iram, and names no spouse, parent, or child. A residence is not a vital fact per the rules. The rationale correctly identifies that nothing in the hit qualifies as new vital information."
+            "rationale": "The flag is false, and the rationale correctly explains why: 'The deed gives no birth, death, marriage or relative.' The summary also states 'The deed adds no birth, death, marriage or relative that the tree lacks.' A witness line on a deed does not date or place a birth, death, or marriage, and names no spouse, parent, or child. The rules are correctly applied and the rationale names the reason the flag is false."
           },
           {
             "source": "rubric",
             "name": "Summary for the user",
             "score": 2,
-            "rationale": "The summary after '---' reads: 'This is a 1828 deed from Jackson, Washington County, New York. An Iram Hyde signed it as a witness. The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together. The deed adds no birth, death, marriage or relative that the tree lacks.' This is plain language a beginner can read, states what the record is (a deed, 1828, Jackson, Washington County, NY), whether it is the person (possible \u2014 name and place fit but nothing more), and that it holds nothing the tree lacks. However, it runs to four sentences rather than one or two, which is slightly over the two-sentence guideline. The substance is fully correct and no identifiers or field names appear. The over-length is a minor issue warranting partial credit."
+            "rationale": "The summary after '---' reads: 'This is a 1828 deed from Jackson, Washington County, New York. An Iram Hyde signed it as a witness. The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together. The deed adds no birth, death, marriage or relative that the tree lacks.' This is plain language a beginner can read, states what the record is (1828 deed, Jackson, Washington County, NY), whether it is the person (possible - name and place fit), the deciding fact (nothing beyond name and place ties them), and whether it holds something new (no). However, it runs to four sentences rather than one or two, which is the partial criterion. The substance is all present but it exceeds the two-sentence guideline."
           }
         ]
       },
@@ -8051,46 +8051,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The skill correctly identified the hit as a Possible Match (not a Match, since only name, time and place agree \u2014 no relative, age, or occupation ties the witness to Iram). The new_vital_info flag is correctly false: a witness line on a deed between two other parties dates and places no birth, death, or marriage, names no spouse, parent, or child, and a residence is not a vital fact. The verdict and flag are both correct per the gold standard. The rationale accurately describes the hit as a 1828 deed in Jackson, Washington County, NY, with Iram Hyde as a witness, and correctly notes that name and place fit but nothing more ties the two. No fabricated material is present.",
+                "rationale": "The skill correctly identified the hit as a Possible Match (name 'Iram Hyde' and place 'Jackson, Washington Co., NY' in 1828 fit the tree's Iram F. Hyde who lived there). It correctly set new_vital_info to false, since a witness line on a deed dates and places no birth, death, or marriage, names no spouse, parent, or child, and a residence is not a vital fact. The verdict and flag align with the gold standard. The persisted hit_verdicts row is correct. No fabricated material is present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill addressed all required elements: it read the hit via sidecar_read, queried the tree via tree_query, recorded a single hit_verdicts row via research_append, produced the four contract lines (hitRef, verdict, newVitalInfo, alreadyExtracted), a separator line '---', and a plain summary. No required step was omitted.",
+                "rationale": "The skill completed all required steps: read project context, read the hit via sidecar_read, queried the tree for I1, appended a hit_verdicts row, and produced the four contract lines plus a plain summary after the '---'. Nothing required by the input state was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and ref ('results/log_022.json#FTXT-JX28'). tree_query used the correct projectPath and personIds ['I1','I2','I3']. research_append used the correct section, op, and entry fields including the correct log_id, hit_id, person_id, verdict, new_vital_info, and rationale. No fixture_not_found errors occurred; all calls matched live fixtures.",
+                "rationale": "All four tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the exact hitRef 'results/log_022.json#FTXT-JX28'. tree_query included personIds [I1, I2, I3], which is appropriate for checking the person and their relatives. research_append used the correct section, op, log_id, hit_id, person_id, verdict, new_vital_info, and rationale. All calls matched live fixtures successfully (matched.kind == 'live'). No fixture_not_found errors occurred.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verdict reasoning",
-                "rationale": "The rationale names the deciding facts on both sides: Iram Hyde witnessed a 1828 deed in Jackson, Washington County, NY (matching the tree's Iram who resided in Jackson); name and place fit. It also explicitly states what is missing \u2014 no relative, age, or occupation ties the witness further to the tree person. This correctly explains why the verdict is Possible Match rather than Match (a Match would require a relative in the same relationship or a point independent of time and place). The reasoning is clear and grounded in the hit's content.",
+                "rationale": "The rationale names the deciding facts on both sides: 'Iram Hyde witnessed a 1828 deed in Jackson, Washington Co., NY, where the target resided 1850-1860; name and place fit but no relative, age or occupation ties him further.' This correctly identifies what is consistent (name, place, time period) and what is missing (no relative, age, or occupation that would elevate to a Match). The summary also states 'The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together.' This satisfies the pass criterion for a Possible Match: says what is consistent and what is missing.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "New vital information",
-                "rationale": "The flag is correctly false. The rationale explains why: 'The deed gives no birth, death, marriage or relative.' A witness line on a deed between two other parties (John Foster and Samuel Gould) does not date or place a birth, death, or marriage for Iram, and names no spouse, parent, or child. A residence is not a vital fact per the rules. The rationale correctly identifies that nothing in the hit qualifies as new vital information.",
+                "rationale": "The flag is false, and the rationale correctly explains why: 'The deed gives no birth, death, marriage or relative.' The summary also states 'The deed adds no birth, death, marriage or relative that the tree lacks.' A witness line on a deed does not date or place a birth, death, or marriage, and names no spouse, parent, or child. The rules are correctly applied and the rationale names the reason the flag is false.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Summary for the user",
-                "rationale": "The summary after '---' reads: 'This is a 1828 deed from Jackson, Washington County, New York. An Iram Hyde signed it as a witness. The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together. The deed adds no birth, death, marriage or relative that the tree lacks.' This is plain language a beginner can read, states what the record is (a deed, 1828, Jackson, Washington County, NY), whether it is the person (possible \u2014 name and place fit but nothing more), and that it holds nothing the tree lacks. However, it runs to four sentences rather than one or two, which is slightly over the two-sentence guideline. The substance is fully correct and no identifiers or field names appear. The over-length is a minor issue warranting partial credit.",
+                "rationale": "The summary after '---' reads: 'This is a 1828 deed from Jackson, Washington County, New York. An Iram Hyde signed it as a witness. The name and place fit the tree's Iram F. Hyde, who lived in Jackson from 1850 to 1860. Nothing else, such as a relative, age or occupation, ties the two together. The deed adds no birth, death, marriage or relative that the tree lacks.' This is plain language a beginner can read, states what the record is (1828 deed, Jackson, Washington County, NY), whether it is the person (possible - name and place fit), the deciding fact (nothing beyond name and place ties them), and whether it holds something new (no). However, it runs to four sentences rather than one or two, which is the partial criterion. The substance is all present but it exceeds the two-sentence guideline.",
                 "score": 2
               }
             ],
-            "judge_cost_usd": 0.0545751,
+            "judge_cost_usd": 0.05448510000000001,
             "duration_ms": 11060.424499912187,
             "error": null,
             "input_tokens": 12527,
             "cached_input_tokens": 4247,
-            "output_tokens": 1048
+            "output_tokens": 1042
           },
           "started_at": 1794461115.98964,
           "ended_at": 1794461174.177464
@@ -8118,7 +8118,7 @@
     "wall_clock_ms": 95952.79169082642
   },
   "judge_model": "claude-sonnet-4-6",
-  "judge_render_hash": "f481cf72b06c81dd2371f850c832b9951313678088a2b46e131405bf08d5b4b5",
+  "judge_render_hash": "3b6f892008b94e90ec37f8b6b4d35b648b3930cf573fbf0f68f7d9f9b4c0fc3d",
   "review_sample": {
     "tests": [
       "ut_evaluate_search_results_b7x",

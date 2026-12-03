@@ -13,6 +13,18 @@ make correct changes; on conflict, this file wins.
 
 ## What this project is
 
+**Only the MCP-lite server is under active work (lead, 2026-12-03).** MCP-lite is the
+genealogy MCP server used on its own in Claude: the model holds the server's tools and
+nothing else, with no plugin, no project, no `research.json` and no `tree.gedcomx.json`
+(`docs/specs/e2e-test-spec.md` §17). It handles research tasks and verify
+tasks. While it is tested it runs on `malachi` behind the `Genealogy Research` connector;
+it moves to FamilySearch hardware before a public alpha. The hosted web alpha
+(`apps/web`, `apps/server/app/`), the FamilySearch hosted prototype's worker
+(`apps/server/proto/worker/`) and the Cowork plugin (`packages/engine/plugin/`) are no
+longer worked on: do not build, file or recommend work for them. The old server is kept
+at the `old-server` tag. Much of this file still describes the old stack until it is
+rewritten for the lite server; where it conflicts with this paragraph, this paragraph wins.
+
 A Claude Cowork plugin + desktop extension for genealogy research.
 We ship two separate artifacts from this single repo:
 
@@ -386,7 +398,7 @@ to the research skill; a no-PID ask for the names in a record set starts a proje
 `project_create` and goes to search-images) and one naming a source, collection, book or citation only from a
 tool result, and that nothing here changes FamilySearch's Family Tree. It holds a third,
 `ROUTING_NOTE` (every genealogy request goes to the research skill or the agent whose work
-it is), which it does not add: only the hosted planes, which run the Haiku main thread,
+it is), which it does not add: only the hosted planes, which run `main-thread.json`'s main thread,
 carry it. It is silent under `GENEALOGY_HOSTED_PLANE`, which both hosted planes set in
 the SDK env, so the hosted planes keep their own text-only fix (`project_note`, with
 `continue_policy.SOURCES_GUIDANCE`, `continue_policy.ROUTING_GUIDANCE` and

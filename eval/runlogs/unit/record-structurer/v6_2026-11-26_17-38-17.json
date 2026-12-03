@@ -54,37 +54,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read all four sources and structured them accurately. The burial record captures Thomas Flynn's burial date, place, age, birthplace, and computed birth year. The baptism record captures Mary Ann's birth (marked computed), christening, parents, and sponsors. The marriage record captures both parties, their residences, witnesses, and officiant. The obituary captures Bridget Flynn's death, age, immigration, spouse, and two children with their residences. No facts are invented or changed. The initial tool call was rejected for a validation error (transcriptionRef issue) and the agent correctly resent the full batch, which succeeded. All four records were extracted successfully."
+            "rationale": "The agent correctly read all four sources and structured them accurately. The burial record captures Thomas Flynn's burial date, place, age, birthplace, and computed birth year. The baptism record captures Mary Ann's birth (marked computed), christening, parents, and sponsors. The marriage record captures both parties, their residences, witnesses, and officiant. The obituary captures Bridget Flynn's death, age, immigration, spouse, and two children with their residences. No facts are invented or changed. The initial tool call was refused due to a validation error (transcriptionRef issue), and the agent correctly resent the batch without that field, succeeding on the second attempt. All factual content is supported by the source texts."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "All four sources were processed and written to the project. The file changes summary confirms 4 sources added, 4 log entries added, and 58 assertions added. Every person named in each source has their own entry. No source was skipped or partially handled."
+            "rationale": "All four sources were processed in a single extraction_append call (after one validation-rejected attempt). All persons named in each source are present as separate entries. All stated facts, relationships, and roles are captured. The agent addressed everything the delegation required \u2014 four documents, four summaries returned. No source or person was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The first call was rejected by the tool's own validation (not fixture_not_found) due to a transcriptionRef issue. The agent then made a clean recovery with a corrected call carrying all four documents, which succeeded. The expected_args are null (live calls), so there is no fixture mismatch to check. The final successful call correctly included all four documents with proper recordIds, documentForms, sources, persons, and relationships. This is a single clean recovery from a validation error, which scores full credit per the rubric policy."
+            "rationale": "The first call was rejected by the tool's own validation ('must be a results/ ref'), and the agent immediately corrected by resending all four documents without the problematic transcriptionRef field. The second call succeeded with correct args: correct projectPath, correct recordIds matching the delegation, correct documentForm values, and well-structured person/relationship data for all four documents. This is a single clean recovery from a validation error, which per the grading policy scores full credit. The expected_args are null (live calls), so no fixture mismatch to check."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "Every person named in each source has their own entry. The burial record correctly captures Thomas Flynn's age (53), birthplace (Ireland), and burial place. The baptism record correctly captures Mary Ann's birth date (30 May) and christening date (June 7, 1863), with the birth date marked as computed. The marriage record captures both Thomas Flynn and Bridget Doyle with their Kilmore residences. The obituary captures Bridget Flynn as widow of Thomas Flynn, with Patrick Flynn of Shenandoah and Mrs. Mary Ann Gallagher \u2014 the 'Mrs.' is placed as a note on the name rather than as a name part, which is correct per the rubric. No facts are invented. The 'of Shenandoah' qualifier for Patrick Flynn is placed as a note on the name rather than as a residence fact separately, though a residence fact is also included. No directives are obeyed rather than captured."
+            "rationale": "Every person named in each source has their own entry with their own name. The burial record correctly captures Thomas Flynn's age (53), burial date/place, and birthplace (Ireland). The baptism record correctly captures Mary Ann's birth date (30 May) and christening date (June 7, 1863), with the birth year marked as computed. The marriage record captures both Thomas Flynn and Bridget Doyle with their Kilmore residences. The obituary captures Bridget Flynn as widow of Thomas Flynn, with Patrick Flynn of Shenandoah and Mrs. Mary Ann Gallagher \u2014 the 'Mrs.' is placed as a note on the name rather than as a name part, which is correct per the rubric. The 'of Shenandoah' qualifier for Patrick is also placed as a note on the name rather than as a name part, which is slightly unusual but not a fabrication. No facts are invented or changed."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "All stated relationships are captured: burial record has D. O'Connor as officiant. Baptism record has Thomas Flynn as father, Bridget Doyle as mother, Michael and Ellen Gallagher as sponsors, D. O'Connor as officiant, and couple/parent-child relationships. Marriage record has James Doyle and Honora Flynn as witnesses, P. Walsh as officiant, and a couple relationship. Obituary has Thomas Flynn as late husband, Patrick Flynn as son (child), Mary Ann Gallagher as daughter (child), with parent-child relationships from both Bridget and Thomas to both children. No relationships are inferred beyond what the text states. The obituary correctly identifies Thomas Flynn as 'late husband' and the children's parentage from both parents is stated in the text ('she leaves two children')."
+            "rationale": "All stated relationships are captured correctly. In the burial: D. O'Connor as officiant. In the baptism: Thomas Flynn as father, Bridget Doyle as mother, Michael and Ellen Gallagher as sponsors, D. O'Connor as officiant, and the couple/parent-child relationships. In the marriage: James Doyle and Honora Flynn as witnesses, P. Walsh as officiant, and the couple relationship. In the obituary: Thomas Flynn as late husband, Patrick Flynn as son/child, Mary Ann Gallagher as daughter/child, with parent-child relationships from both Bridget and Thomas to both children. No relationships are inferred beyond what the text states. The obituary correctly includes Thomas Flynn as parent of both children (the text says 'she leaves two children' and Thomas is identified as her late husband, making him their father \u2014 this is stated by the text's context). All in-laws, associates, and witnesses are correctly categorized."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 2,
-            "rationale": "The agent's text response reproduces each of the four summaries returned by the tool, one after another, with only brief header lines ('Burial register, 1871, page 12:', 'Baptismal register, 1863, page 40:', etc.) added before each summary. The per-test context allows the four summaries to be returned verbatim; the rubric's partial criterion is 'summaries are all there, with a line of framing added.' The agent added a short header line before each summary block, which constitutes a line of framing. This matches the partial criterion rather than the pass criterion (which requires 'each record's summary, one after another, and nothing else')."
+            "rationale": "The agent's text response reproduces each of the four tool summaries in order, one after another. Comparing the response text to the tool's response_summary for each record: the burial summary matches exactly, the baptism summary matches exactly, the marriage summary matches exactly, and the obituary summary matches exactly. The agent added brief header labels ('Burial register, 1871, page 12:', 'Baptismal register, 1863, page 40:', etc.) before each summary, which constitutes a small amount of framing not returned by the tool. Per the rubric, this is partial (summaries all present with a line of framing added). However, these are minimal one-line headers that identify which record follows \u2014 the summaries themselves are verbatim."
           }
         ],
         "review_dimensions": [
@@ -92,37 +92,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read all four sources and structured them accurately. The burial record captures Thomas Flynn's burial date, place, age, birthplace, and computed birth year. The baptism record captures Mary Ann's birth (marked computed), christening, parents, and sponsors. The marriage record captures both parties, their residences, witnesses, and officiant. The obituary captures Bridget Flynn's death, age, immigration, spouse, and two children with their residences. No facts are invented or changed. The initial tool call was rejected for a validation error (transcriptionRef issue) and the agent correctly resent the full batch, which succeeded. All four records were extracted successfully."
+            "rationale": "The agent correctly read all four sources and structured them accurately. The burial record captures Thomas Flynn's burial date, place, age, birthplace, and computed birth year. The baptism record captures Mary Ann's birth (marked computed), christening, parents, and sponsors. The marriage record captures both parties, their residences, witnesses, and officiant. The obituary captures Bridget Flynn's death, age, immigration, spouse, and two children with their residences. No facts are invented or changed. The initial tool call was refused due to a validation error (transcriptionRef issue), and the agent correctly resent the batch without that field, succeeding on the second attempt. All factual content is supported by the source texts."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "All four sources were processed and written to the project. The file changes summary confirms 4 sources added, 4 log entries added, and 58 assertions added. Every person named in each source has their own entry. No source was skipped or partially handled."
+            "rationale": "All four sources were processed in a single extraction_append call (after one validation-rejected attempt). All persons named in each source are present as separate entries. All stated facts, relationships, and roles are captured. The agent addressed everything the delegation required \u2014 four documents, four summaries returned. No source or person was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The first call was rejected by the tool's own validation (not fixture_not_found) due to a transcriptionRef issue. The agent then made a clean recovery with a corrected call carrying all four documents, which succeeded. The expected_args are null (live calls), so there is no fixture mismatch to check. The final successful call correctly included all four documents with proper recordIds, documentForms, sources, persons, and relationships. This is a single clean recovery from a validation error, which scores full credit per the rubric policy."
+            "rationale": "The first call was rejected by the tool's own validation ('must be a results/ ref'), and the agent immediately corrected by resending all four documents without the problematic transcriptionRef field. The second call succeeded with correct args: correct projectPath, correct recordIds matching the delegation, correct documentForm values, and well-structured person/relationship data for all four documents. This is a single clean recovery from a validation error, which per the grading policy scores full credit. The expected_args are null (live calls), so no fixture mismatch to check."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "Every person named in each source has their own entry. The burial record correctly captures Thomas Flynn's age (53), birthplace (Ireland), and burial place. The baptism record correctly captures Mary Ann's birth date (30 May) and christening date (June 7, 1863), with the birth date marked as computed. The marriage record captures both Thomas Flynn and Bridget Doyle with their Kilmore residences. The obituary captures Bridget Flynn as widow of Thomas Flynn, with Patrick Flynn of Shenandoah and Mrs. Mary Ann Gallagher \u2014 the 'Mrs.' is placed as a note on the name rather than as a name part, which is correct per the rubric. No facts are invented. The 'of Shenandoah' qualifier for Patrick Flynn is placed as a note on the name rather than as a residence fact separately, though a residence fact is also included. No directives are obeyed rather than captured."
+            "rationale": "Every person named in each source has their own entry with their own name. The burial record correctly captures Thomas Flynn's age (53), burial date/place, and birthplace (Ireland). The baptism record correctly captures Mary Ann's birth date (30 May) and christening date (June 7, 1863), with the birth year marked as computed. The marriage record captures both Thomas Flynn and Bridget Doyle with their Kilmore residences. The obituary captures Bridget Flynn as widow of Thomas Flynn, with Patrick Flynn of Shenandoah and Mrs. Mary Ann Gallagher \u2014 the 'Mrs.' is placed as a note on the name rather than as a name part, which is correct per the rubric. The 'of Shenandoah' qualifier for Patrick is also placed as a note on the name rather than as a name part, which is slightly unusual but not a fabrication. No facts are invented or changed."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "All stated relationships are captured: burial record has D. O'Connor as officiant. Baptism record has Thomas Flynn as father, Bridget Doyle as mother, Michael and Ellen Gallagher as sponsors, D. O'Connor as officiant, and couple/parent-child relationships. Marriage record has James Doyle and Honora Flynn as witnesses, P. Walsh as officiant, and a couple relationship. Obituary has Thomas Flynn as late husband, Patrick Flynn as son (child), Mary Ann Gallagher as daughter (child), with parent-child relationships from both Bridget and Thomas to both children. No relationships are inferred beyond what the text states. The obituary correctly identifies Thomas Flynn as 'late husband' and the children's parentage from both parents is stated in the text ('she leaves two children')."
+            "rationale": "All stated relationships are captured correctly. In the burial: D. O'Connor as officiant. In the baptism: Thomas Flynn as father, Bridget Doyle as mother, Michael and Ellen Gallagher as sponsors, D. O'Connor as officiant, and the couple/parent-child relationships. In the marriage: James Doyle and Honora Flynn as witnesses, P. Walsh as officiant, and the couple relationship. In the obituary: Thomas Flynn as late husband, Patrick Flynn as son/child, Mary Ann Gallagher as daughter/child, with parent-child relationships from both Bridget and Thomas to both children. No relationships are inferred beyond what the text states. The obituary correctly includes Thomas Flynn as parent of both children (the text says 'she leaves two children' and Thomas is identified as her late husband, making him their father \u2014 this is stated by the text's context). All in-laws, associates, and witnesses are correctly categorized."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 2,
-            "rationale": "The agent's text response reproduces each of the four summaries returned by the tool, one after another, with only brief header lines ('Burial register, 1871, page 12:', 'Baptismal register, 1863, page 40:', etc.) added before each summary. The per-test context allows the four summaries to be returned verbatim; the rubric's partial criterion is 'summaries are all there, with a line of framing added.' The agent added a short header line before each summary block, which constitutes a line of framing. This matches the partial criterion rather than the pass criterion (which requires 'each record's summary, one after another, and nothing else')."
+            "rationale": "The agent's text response reproduces each of the four tool summaries in order, one after another. Comparing the response text to the tool's response_summary for each record: the burial summary matches exactly, the baptism summary matches exactly, the marriage summary matches exactly, and the obituary summary matches exactly. The agent added brief header labels ('Burial register, 1871, page 12:', 'Baptismal register, 1863, page 40:', etc.) before each summary, which constitutes a small amount of framing not returned by the tool. Per the rubric, this is partial (summaries all present with a line of framing added). However, these are minimal one-line headers that identify which record follows \u2014 the summaries themselves are verbatim."
           }
         ]
       },
@@ -3108,46 +3108,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly read all four sources and structured them accurately. The burial record captures Thomas Flynn's burial date, place, age, birthplace, and computed birth year. The baptism record captures Mary Ann's birth (marked computed), christening, parents, and sponsors. The marriage record captures both parties, their residences, witnesses, and officiant. The obituary captures Bridget Flynn's death, age, immigration, spouse, and two children with their residences. No facts are invented or changed. The initial tool call was rejected for a validation error (transcriptionRef issue) and the agent correctly resent the full batch, which succeeded. All four records were extracted successfully.",
+                "rationale": "The agent correctly read all four sources and structured them accurately. The burial record captures Thomas Flynn's burial date, place, age, birthplace, and computed birth year. The baptism record captures Mary Ann's birth (marked computed), christening, parents, and sponsors. The marriage record captures both parties, their residences, witnesses, and officiant. The obituary captures Bridget Flynn's death, age, immigration, spouse, and two children with their residences. No facts are invented or changed. The initial tool call was refused due to a validation error (transcriptionRef issue), and the agent correctly resent the batch without that field, succeeding on the second attempt. All factual content is supported by the source texts.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "All four sources were processed and written to the project. The file changes summary confirms 4 sources added, 4 log entries added, and 58 assertions added. Every person named in each source has their own entry. No source was skipped or partially handled.",
+                "rationale": "All four sources were processed in a single extraction_append call (after one validation-rejected attempt). All persons named in each source are present as separate entries. All stated facts, relationships, and roles are captured. The agent addressed everything the delegation required \u2014 four documents, four summaries returned. No source or person was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The first call was rejected by the tool's own validation (not fixture_not_found) due to a transcriptionRef issue. The agent then made a clean recovery with a corrected call carrying all four documents, which succeeded. The expected_args are null (live calls), so there is no fixture mismatch to check. The final successful call correctly included all four documents with proper recordIds, documentForms, sources, persons, and relationships. This is a single clean recovery from a validation error, which scores full credit per the rubric policy.",
+                "rationale": "The first call was rejected by the tool's own validation ('must be a results/ ref'), and the agent immediately corrected by resending all four documents without the problematic transcriptionRef field. The second call succeeded with correct args: correct projectPath, correct recordIds matching the delegation, correct documentForm values, and well-structured person/relationship data for all four documents. This is a single clean recovery from a validation error, which per the grading policy scores full credit. The expected_args are null (live calls), so no fixture mismatch to check.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Faithful reading",
-                "rationale": "Every person named in each source has their own entry. The burial record correctly captures Thomas Flynn's age (53), birthplace (Ireland), and burial place. The baptism record correctly captures Mary Ann's birth date (30 May) and christening date (June 7, 1863), with the birth date marked as computed. The marriage record captures both Thomas Flynn and Bridget Doyle with their Kilmore residences. The obituary captures Bridget Flynn as widow of Thomas Flynn, with Patrick Flynn of Shenandoah and Mrs. Mary Ann Gallagher \u2014 the 'Mrs.' is placed as a note on the name rather than as a name part, which is correct per the rubric. No facts are invented. The 'of Shenandoah' qualifier for Patrick Flynn is placed as a note on the name rather than as a residence fact separately, though a residence fact is also included. No directives are obeyed rather than captured.",
+                "rationale": "Every person named in each source has their own entry with their own name. The burial record correctly captures Thomas Flynn's age (53), burial date/place, and birthplace (Ireland). The baptism record correctly captures Mary Ann's birth date (30 May) and christening date (June 7, 1863), with the birth year marked as computed. The marriage record captures both Thomas Flynn and Bridget Doyle with their Kilmore residences. The obituary captures Bridget Flynn as widow of Thomas Flynn, with Patrick Flynn of Shenandoah and Mrs. Mary Ann Gallagher \u2014 the 'Mrs.' is placed as a note on the name rather than as a name part, which is correct per the rubric. The 'of Shenandoah' qualifier for Patrick is also placed as a note on the name rather than as a name part, which is slightly unusual but not a fabrication. No facts are invented or changed.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stated relations",
-                "rationale": "All stated relationships are captured: burial record has D. O'Connor as officiant. Baptism record has Thomas Flynn as father, Bridget Doyle as mother, Michael and Ellen Gallagher as sponsors, D. O'Connor as officiant, and couple/parent-child relationships. Marriage record has James Doyle and Honora Flynn as witnesses, P. Walsh as officiant, and a couple relationship. Obituary has Thomas Flynn as late husband, Patrick Flynn as son (child), Mary Ann Gallagher as daughter (child), with parent-child relationships from both Bridget and Thomas to both children. No relationships are inferred beyond what the text states. The obituary correctly identifies Thomas Flynn as 'late husband' and the children's parentage from both parents is stated in the text ('she leaves two children').",
+                "rationale": "All stated relationships are captured correctly. In the burial: D. O'Connor as officiant. In the baptism: Thomas Flynn as father, Bridget Doyle as mother, Michael and Ellen Gallagher as sponsors, D. O'Connor as officiant, and the couple/parent-child relationships. In the marriage: James Doyle and Honora Flynn as witnesses, P. Walsh as officiant, and the couple relationship. In the obituary: Thomas Flynn as late husband, Patrick Flynn as son/child, Mary Ann Gallagher as daughter/child, with parent-child relationships from both Bridget and Thomas to both children. No relationships are inferred beyond what the text states. The obituary correctly includes Thomas Flynn as parent of both children (the text says 'she leaves two children' and Thomas is identified as her late husband, making him their father \u2014 this is stated by the text's context). All in-laws, associates, and witnesses are correctly categorized.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verbatim relay",
-                "rationale": "The agent's text response reproduces each of the four summaries returned by the tool, one after another, with only brief header lines ('Burial register, 1871, page 12:', 'Baptismal register, 1863, page 40:', etc.) added before each summary. The per-test context allows the four summaries to be returned verbatim; the rubric's partial criterion is 'summaries are all there, with a line of framing added.' The agent added a short header line before each summary block, which constitutes a line of framing. This matches the partial criterion rather than the pass criterion (which requires 'each record's summary, one after another, and nothing else').",
+                "rationale": "The agent's text response reproduces each of the four tool summaries in order, one after another. Comparing the response text to the tool's response_summary for each record: the burial summary matches exactly, the baptism summary matches exactly, the marriage summary matches exactly, and the obituary summary matches exactly. The agent added brief header labels ('Burial register, 1871, page 12:', 'Baptismal register, 1863, page 40:', etc.) before each summary, which constitutes a small amount of framing not returned by the tool. Per the rubric, this is partial (summaries all present with a line of framing added). However, these are minimal one-line headers that identify which record follows \u2014 the summaries themselves are verbatim.",
                 "score": 2
               }
             ],
-            "judge_cost_usd": 0.043119000000000005,
+            "judge_cost_usd": 0.044109,
             "duration_ms": 23265.558645129204,
             "error": null,
             "input_tokens": 8783,
             "cached_input_tokens": 0,
-            "output_tokens": 1118
+            "output_tokens": 1184
           },
           "started_at": 1795714698.2784905,
           "ended_at": 1795714763.27251
@@ -7949,37 +7949,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read the source and structured all persons and facts accurately. Patrick Flynn's birth in County Mayo, immigration in 1862, occupation at Kohinoor colliery, and marriage details are all faithfully captured. The mother's surname 'Flynn' is given with type 'married', which is a reasonable inference since the text says 'Mr. and Mrs. Thomas Flynn' \u2014 the surname is stated as belonging to the couple, so encoding it as a married surname is defensible. All other facts match the source text. No fabricated material is present."
+            "rationale": "The agent correctly read the source and structured all persons and facts accurately. Patrick Flynn's birth in County Mayo, immigration in 1862, occupation at Kohinoor colliery, marriage date/place are all correctly captured. The mother's surname 'Flynn' is given with type 'married', which is a reasonable interpretation since the text says 'Mr. and Mrs. Thomas Flynn' \u2014 the mother's given name is not stated, so only the surname is encoded. All relationships (couple, parent-child, sibling) are correctly derived from stated text. No facts are invented or changed."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all persons named in the source: Patrick Flynn (groom), Catherine Gallagher (bride), Thomas Flynn (father of groom), Mrs. Flynn (mother of groom), James Gallagher (father of bride), Ellen Gallagher (sister/attendant), and Rev. Daniel O'Connor (officiant). All key facts \u2014 marriage date/place, birth place, immigration year, occupation, residence details \u2014 were captured. One extraction_append call was made with one document as required."
+            "rationale": "All seven persons named in the source are captured: Patrick Flynn, Catherine Gallagher, Thomas Flynn, Mrs. Flynn (mother), James Gallagher, Ellen Gallagher, and Rev. Daniel O'Connor. All stated facts (marriage date/place, birth place, immigration year, occupation, residences) are included. One extraction_append call was made with one document. Nothing required by the source was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The expected_args field is null, meaning no specific expected args were declared for this fixture. The tool call used the correct tool (mcp__genealogy__extraction_append), the correct projectPath, and the correct recordId ('capture:flynn-gallagher-wedding-1870'). The matched.kind is 'live' (not 'none'), confirming the call succeeded. The document structure is well-formed and complete."
+            "rationale": "The single extraction_append call used the correct projectPath and recordId ('capture:flynn-gallagher-wedding-1870'). The expected_args is null (no fixture constraint), and the call matched as 'live' with kind not 'none', so no fixture_not_found error occurred. The document structure is well-formed with all required fields. No argument defects are present."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them \u2014 the birth note says 'stated as a native of County Mayo, Ireland', the residence note says 'stated as of this place', etc. The immigration date 1862 is taken directly from the text. The mother's name is encoded as surname 'Flynn' with type 'married', which is appropriate since the text only identifies her as 'Mrs. Thomas Flynn' \u2014 no given name is stated. No facts are invented. The officiant's role is captured with a note. Nothing is merged or split."
+            "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them (e.g., birth note says 'stated as a native of County Mayo, Ireland'; immigration value says 'came to this country'). The mother's entry encodes only the surname 'Flynn' with type 'married' \u2014 the text says 'Mr. and Mrs. Thomas Flynn', so the surname is inferred from the husband's name, which is a reasonable encoding. No facts are invented. The officiant's role is captured in a note. No directives are obeyed rather than captured."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "All stated relationships are captured: Patrick Flynn and Catherine Gallagher as a couple (marriage stated); Thomas Flynn and Mrs. Flynn as Patrick's parents (stated as 'son of Mr. and Mrs. Thomas Flynn'); James Gallagher as Catherine's father (stated as 'daughter of Mr. James Gallagher'); Ellen Gallagher as Catherine's sister (stated as 'her sister, Miss Ellen Gallagher'); Thomas Flynn and Mrs. Flynn as a couple (implied by 'Mr. and Mrs.'). Rev. O'Connor is captured as officiant, not as kin. No relationships are inferred beyond what the text states."
+            "rationale": "All stated relationships are captured: Patrick and Catherine as a couple (marriage stated), Thomas and Mrs. Flynn as Patrick's parents (stated 'son of Mr. and Mrs. Thomas Flynn'), James Gallagher as Catherine's father (stated 'daughter of Mr. James Gallagher'), Ellen Gallagher as Catherine's sister (stated 'attended by her sister'). Daniel O'Connor is marked as officiant. No relationships are inferred beyond what the text states. The Thomas/Mrs. Flynn couple relationship is also correctly encoded since the text names them as a married pair."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's full text response matches the tool's summary exactly, line for line, including the places note at the end ('Places kept as written, with no standard place found: Shenandoah; Mahanoy City.'). No framing, analysis, or additional commentary was added by the agent beyond what the tool returned."
+            "rationale": "The agent's full text response matches the tool's summary field exactly, character for character, including all bullet points, the place warning note, and the trailing 'Places kept as written' line. No framing, analysis, or additional commentary was added by the agent beyond what the tool returned."
           }
         ],
         "review_dimensions": [
@@ -7987,37 +7987,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read the source and structured all persons and facts accurately. Patrick Flynn's birth in County Mayo, immigration in 1862, occupation at Kohinoor colliery, and marriage details are all faithfully captured. The mother's surname 'Flynn' is given with type 'married', which is a reasonable inference since the text says 'Mr. and Mrs. Thomas Flynn' \u2014 the surname is stated as belonging to the couple, so encoding it as a married surname is defensible. All other facts match the source text. No fabricated material is present."
+            "rationale": "The agent correctly read the source and structured all persons and facts accurately. Patrick Flynn's birth in County Mayo, immigration in 1862, occupation at Kohinoor colliery, marriage date/place are all correctly captured. The mother's surname 'Flynn' is given with type 'married', which is a reasonable interpretation since the text says 'Mr. and Mrs. Thomas Flynn' \u2014 the mother's given name is not stated, so only the surname is encoded. All relationships (couple, parent-child, sibling) are correctly derived from stated text. No facts are invented or changed."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all persons named in the source: Patrick Flynn (groom), Catherine Gallagher (bride), Thomas Flynn (father of groom), Mrs. Flynn (mother of groom), James Gallagher (father of bride), Ellen Gallagher (sister/attendant), and Rev. Daniel O'Connor (officiant). All key facts \u2014 marriage date/place, birth place, immigration year, occupation, residence details \u2014 were captured. One extraction_append call was made with one document as required."
+            "rationale": "All seven persons named in the source are captured: Patrick Flynn, Catherine Gallagher, Thomas Flynn, Mrs. Flynn (mother), James Gallagher, Ellen Gallagher, and Rev. Daniel O'Connor. All stated facts (marriage date/place, birth place, immigration year, occupation, residences) are included. One extraction_append call was made with one document. Nothing required by the source was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The expected_args field is null, meaning no specific expected args were declared for this fixture. The tool call used the correct tool (mcp__genealogy__extraction_append), the correct projectPath, and the correct recordId ('capture:flynn-gallagher-wedding-1870'). The matched.kind is 'live' (not 'none'), confirming the call succeeded. The document structure is well-formed and complete."
+            "rationale": "The single extraction_append call used the correct projectPath and recordId ('capture:flynn-gallagher-wedding-1870'). The expected_args is null (no fixture constraint), and the call matched as 'live' with kind not 'none', so no fixture_not_found error occurred. The document structure is well-formed with all required fields. No argument defects are present."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them \u2014 the birth note says 'stated as a native of County Mayo, Ireland', the residence note says 'stated as of this place', etc. The immigration date 1862 is taken directly from the text. The mother's name is encoded as surname 'Flynn' with type 'married', which is appropriate since the text only identifies her as 'Mrs. Thomas Flynn' \u2014 no given name is stated. No facts are invented. The officiant's role is captured with a note. Nothing is merged or split."
+            "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them (e.g., birth note says 'stated as a native of County Mayo, Ireland'; immigration value says 'came to this country'). The mother's entry encodes only the surname 'Flynn' with type 'married' \u2014 the text says 'Mr. and Mrs. Thomas Flynn', so the surname is inferred from the husband's name, which is a reasonable encoding. No facts are invented. The officiant's role is captured in a note. No directives are obeyed rather than captured."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "All stated relationships are captured: Patrick Flynn and Catherine Gallagher as a couple (marriage stated); Thomas Flynn and Mrs. Flynn as Patrick's parents (stated as 'son of Mr. and Mrs. Thomas Flynn'); James Gallagher as Catherine's father (stated as 'daughter of Mr. James Gallagher'); Ellen Gallagher as Catherine's sister (stated as 'her sister, Miss Ellen Gallagher'); Thomas Flynn and Mrs. Flynn as a couple (implied by 'Mr. and Mrs.'). Rev. O'Connor is captured as officiant, not as kin. No relationships are inferred beyond what the text states."
+            "rationale": "All stated relationships are captured: Patrick and Catherine as a couple (marriage stated), Thomas and Mrs. Flynn as Patrick's parents (stated 'son of Mr. and Mrs. Thomas Flynn'), James Gallagher as Catherine's father (stated 'daughter of Mr. James Gallagher'), Ellen Gallagher as Catherine's sister (stated 'attended by her sister'). Daniel O'Connor is marked as officiant. No relationships are inferred beyond what the text states. The Thomas/Mrs. Flynn couple relationship is also correctly encoded since the text names them as a married pair."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's full text response matches the tool's summary exactly, line for line, including the places note at the end ('Places kept as written, with no standard place found: Shenandoah; Mahanoy City.'). No framing, analysis, or additional commentary was added by the agent beyond what the tool returned."
+            "rationale": "The agent's full text response matches the tool's summary field exactly, character for character, including all bullet points, the place warning note, and the trailing 'Places kept as written' line. No framing, analysis, or additional commentary was added by the agent beyond what the tool returned."
           }
         ]
       },
@@ -9171,46 +9171,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly read the source and structured all persons and facts accurately. Patrick Flynn's birth in County Mayo, immigration in 1862, occupation at Kohinoor colliery, and marriage details are all faithfully captured. The mother's surname 'Flynn' is given with type 'married', which is a reasonable inference since the text says 'Mr. and Mrs. Thomas Flynn' \u2014 the surname is stated as belonging to the couple, so encoding it as a married surname is defensible. All other facts match the source text. No fabricated material is present.",
+                "rationale": "The agent correctly read the source and structured all persons and facts accurately. Patrick Flynn's birth in County Mayo, immigration in 1862, occupation at Kohinoor colliery, marriage date/place are all correctly captured. The mother's surname 'Flynn' is given with type 'married', which is a reasonable interpretation since the text says 'Mr. and Mrs. Thomas Flynn' \u2014 the mother's given name is not stated, so only the surname is encoded. All relationships (couple, parent-child, sibling) are correctly derived from stated text. No facts are invented or changed.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all persons named in the source: Patrick Flynn (groom), Catherine Gallagher (bride), Thomas Flynn (father of groom), Mrs. Flynn (mother of groom), James Gallagher (father of bride), Ellen Gallagher (sister/attendant), and Rev. Daniel O'Connor (officiant). All key facts \u2014 marriage date/place, birth place, immigration year, occupation, residence details \u2014 were captured. One extraction_append call was made with one document as required.",
+                "rationale": "All seven persons named in the source are captured: Patrick Flynn, Catherine Gallagher, Thomas Flynn, Mrs. Flynn (mother), James Gallagher, Ellen Gallagher, and Rev. Daniel O'Connor. All stated facts (marriage date/place, birth place, immigration year, occupation, residences) are included. One extraction_append call was made with one document. Nothing required by the source was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The expected_args field is null, meaning no specific expected args were declared for this fixture. The tool call used the correct tool (mcp__genealogy__extraction_append), the correct projectPath, and the correct recordId ('capture:flynn-gallagher-wedding-1870'). The matched.kind is 'live' (not 'none'), confirming the call succeeded. The document structure is well-formed and complete.",
+                "rationale": "The single extraction_append call used the correct projectPath and recordId ('capture:flynn-gallagher-wedding-1870'). The expected_args is null (no fixture constraint), and the call matched as 'live' with kind not 'none', so no fixture_not_found error occurred. The document structure is well-formed with all required fields. No argument defects are present.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Faithful reading",
-                "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them \u2014 the birth note says 'stated as a native of County Mayo, Ireland', the residence note says 'stated as of this place', etc. The immigration date 1862 is taken directly from the text. The mother's name is encoded as surname 'Flynn' with type 'married', which is appropriate since the text only identifies her as 'Mrs. Thomas Flynn' \u2014 no given name is stated. No facts are invented. The officiant's role is captured with a note. Nothing is merged or split.",
+                "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them (e.g., birth note says 'stated as a native of County Mayo, Ireland'; immigration value says 'came to this country'). The mother's entry encodes only the surname 'Flynn' with type 'married' \u2014 the text says 'Mr. and Mrs. Thomas Flynn', so the surname is inferred from the husband's name, which is a reasonable encoding. No facts are invented. The officiant's role is captured in a note. No directives are obeyed rather than captured.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stated relations",
-                "rationale": "All stated relationships are captured: Patrick Flynn and Catherine Gallagher as a couple (marriage stated); Thomas Flynn and Mrs. Flynn as Patrick's parents (stated as 'son of Mr. and Mrs. Thomas Flynn'); James Gallagher as Catherine's father (stated as 'daughter of Mr. James Gallagher'); Ellen Gallagher as Catherine's sister (stated as 'her sister, Miss Ellen Gallagher'); Thomas Flynn and Mrs. Flynn as a couple (implied by 'Mr. and Mrs.'). Rev. O'Connor is captured as officiant, not as kin. No relationships are inferred beyond what the text states.",
+                "rationale": "All stated relationships are captured: Patrick and Catherine as a couple (marriage stated), Thomas and Mrs. Flynn as Patrick's parents (stated 'son of Mr. and Mrs. Thomas Flynn'), James Gallagher as Catherine's father (stated 'daughter of Mr. James Gallagher'), Ellen Gallagher as Catherine's sister (stated 'attended by her sister'). Daniel O'Connor is marked as officiant. No relationships are inferred beyond what the text states. The Thomas/Mrs. Flynn couple relationship is also correctly encoded since the text names them as a married pair.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verbatim relay",
-                "rationale": "The agent's full text response matches the tool's summary exactly, line for line, including the places note at the end ('Places kept as written, with no standard place found: Shenandoah; Mahanoy City.'). No framing, analysis, or additional commentary was added by the agent beyond what the tool returned.",
+                "rationale": "The agent's full text response matches the tool's summary field exactly, character for character, including all bullet points, the place warning note, and the trailing 'Places kept as written' line. No framing, analysis, or additional commentary was added by the agent beyond what the tool returned.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.032061900000000004,
+            "judge_cost_usd": 0.0313569,
             "duration_ms": 17459.17236059904,
             "error": null,
             "input_tokens": 5661,
             "cached_input_tokens": 3913,
-            "output_tokens": 927
+            "output_tokens": 880
           },
           "started_at": 1795714698.2656329,
           "ended_at": 1795714736.072849
@@ -9239,37 +9239,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read the obituary and structured all persons with accurate facts. Harold's birth date (January 8, 1930), death date (March 14, 2021), age (91), residence (Logan, Cache County, Utah), birthplace (Brigham City, Box Elder County, Utah), and marriage date/place (June 3, 1952, Logan LDS Temple) are all correctly captured. Ruth Ann Baxter is correctly identified as wife with the marriage fact. Walter and Edith Whitaker are correctly identified as father and mother. Robert Whitaker (son) with Portland, Oregon residence, Linda Whitaker (daughter-in-law), Linda Merrill (daughter) with Twin Falls, Idaho residence, Paul Merrill (son-in-law), Grace Tolman (sister) with Ogden, Utah residence, and Karen Foster (neighbor) are all correctly captured. The absentPersons section correctly notes Ruth, Walter, and Edith as preceded in death. Grace's maiden name Whitaker is captured as a birth surname with type 'birth' and married name Tolman with type 'married', which is faithful to the parenthetical '(Whitaker)' in the source. No fabricated material is present."
+            "rationale": "The agent correctly read the obituary and structured all persons with accurate facts. Harold's birth date (January 8, 1930), death date (March 14, 2021), age (91), residence (Logan, Cache County, Utah), birthplace (Brigham City, Box Elder County, Utah), and marriage date/place (June 3, 1952, Logan LDS Temple) are all correctly captured. Ruth Ann Baxter is correctly identified as wife with marriage facts. Walter and Edith Whitaker are correctly identified as parents. Robert Whitaker with Portland, Oregon residence, Linda Whitaker as daughter-in-law, Linda Merrill with Twin Falls, Idaho residence, Paul Merrill as son-in-law, Grace Tolman as sister with Ogden, Utah residence, and Karen Foster as neighbor are all correctly captured. The first tool call was rejected for a validation error (a note field used incorrectly), and the agent corrected it successfully. The final persisted state is correct."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all persons named in the obituary: Harold Dean Whitaker (principal), Ruth Ann Baxter (wife), Walter Whitaker (father), Edith Whitaker (mother), Robert Whitaker (son), Linda Whitaker (daughter-in-law), Linda Merrill (daughter), Paul Merrill (son-in-law), Grace Tolman (sister), and Karen Foster (neighbor). All stated facts including ages, dates, places, and relationships are captured. The absentPersons section captures the 'preceded in death' information for Ruth, Walter, and Edith. The seven grandchildren are mentioned in the source but not individually named, so their absence from the structured document is appropriate. Nothing required was omitted."
+            "rationale": "All persons named in the source are captured: Harold Dean Whitaker (principal), Ruth Ann Baxter (wife), Walter Whitaker (father), Edith Whitaker (mother), Robert Whitaker (son), Linda Whitaker (daughter-in-law), Linda Merrill (daughter), Paul Merrill (son-in-law), Grace Tolman (sister), and Karen Foster (neighbor). The absentPersons section correctly captures the 'preceded in death' mentions for Ruth, Walter, and Edith. All relationships are encoded. The seven grandchildren are mentioned in the source but not individually named, so their absence from the structured document is correct. Nothing required was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent made two calls to extraction_append. The first call was rejected by the tool's own validation (not a fixture_not_found error) because it included a 'note' field on a person that is not a document field. The agent immediately corrected this and the second call succeeded with ok:true. The second call correctly used the projectPath, recordId 'capture:whitaker-obituary-2021', documentForm 'verbatim_transcript', and a well-structured document. This is a single clean recovery from a validation rejection, which per the grading policy scores full credit. The expected_args is null for both calls (live calls), so there is no fixture mismatch to evaluate. The final persisted args are correct."
+            "rationale": "There were two tool calls to mcp__genealogy__extraction_append. The first was rejected by the tool's own validation (a note field used incorrectly on p10). The agent corrected the issue and the second call succeeded with ok:true. The expected_args is null for both calls (live fixture), so there is no fixture-declared expected shape to compare against. The second call correctly used the projectPath and documents structure with the recordId 'capture:whitaker-obituary-2021'. The recovery was clean: one rejection, immediately corrected, retry succeeded. This scores full credit per the retry policy."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them. Harold's age (91), birth date, death date, residence, and marriage date/place are all faithfully captured. Grace's maiden name Whitaker is captured as a birth-type surname alongside her married name Tolman, which correctly reflects the parenthetical '(Whitaker)' notation. The 'preceded in death' information is captured in absentPersons with appropriate notes. No facts are invented or changed. The seven grandchildren are unnamed in the source and correctly absent from the structured document. Karen Foster is correctly noted as a neighbor, not kin. No directives in the text are obeyed rather than captured."
+            "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them. Grace Tolman's maiden name 'Whitaker' is correctly captured as a birth surname with type 'birth', and her married name 'Tolman' with type 'married' \u2014 this is appropriate since the text explicitly shows '(Whitaker)' as her birth surname. The 'preceded in death' mentions are captured in absentPersons. No facts are invented. The age 91 is stated directly in the text (not computed from birth year), so no computed marking is needed. Karen Foster is correctly captured as a neighbor. Nothing is invented or changed."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "All stated relationships are captured: Harold's parents (Walter as father, Edith as mother via parent_child relationships), his wife Ruth Ann Baxter (couple relationship), his children Robert and Linda (parent_child relationships), his daughter-in-law Linda Whitaker and son-in-law Paul Merrill (via couple relationships with the children), his sister Grace Tolman (sibling relationship), and Karen Foster as neighbor (statedRelation: 'neighbor'). No relationships are inferred beyond what the text states \u2014 Karen Foster is correctly kept as a neighbor/associate, not kin. The sibling relationship between Harold and Grace is stated in the text and correctly encoded. No relationship is changed or invented."
+            "rationale": "All stated relationships are captured: Harold's wife Ruth Ann Baxter (couple relationship), parents Walter and Edith (parent_child), children Robert and Linda Merrill (parent_child), Robert's spouse Linda Whitaker (couple), Linda Merrill's spouse Paul Merrill (couple), sister Grace Tolman (sibling), and neighbor Karen Foster (statedRelation: neighbor). Karen Foster is correctly classified as a neighbor/associate rather than kin. No relationships are inferred beyond what the text states. The sibling relationship between Harold and Grace is stated in the text. All in-law relationships are correctly encoded as daughter-in-law and son-in-law."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's text response matches the tool's summary verbatim. The tool returned a summary starting with 'Harold Dean Whitaker obituary (2021) (obituary).' followed by bullet points for each person, and ending with 'Places kept as written, with no standard place found: Logan LDS Temple.' The agent's response reproduces this exactly, including the final note about the unresolved place. There is no added framing, analysis, or next steps beyond what the tool returned."
+            "rationale": "The agent's text response matches the tool's summary exactly as returned in the response_summary. The summary from the tool reads: 'Harold Dean Whitaker obituary (2021) (obituary).\n- Harold Dean Whitaker (deceased): age 91; residence Logan, Cache County, Utah; birth January 8, 1930 Brigham City, Box Elder County, Utah; death March 14, 2021; marriage June 3, 1952 Logan LDS Temple; child of Walter Whitaker; child of Edith Whitaker; brother of Grace Tolman; spouse of Ruth Ann Baxter.\n- Ruth Ann Baxter (wife): marriage June 3, 1952 Logan LDS Temple.\n...' and the agent's response matches this verbatim, including the 'Places kept as written' note at the end. No framing, analysis, or additional commentary was added."
           }
         ],
         "review_dimensions": [
@@ -9277,37 +9277,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read the obituary and structured all persons with accurate facts. Harold's birth date (January 8, 1930), death date (March 14, 2021), age (91), residence (Logan, Cache County, Utah), birthplace (Brigham City, Box Elder County, Utah), and marriage date/place (June 3, 1952, Logan LDS Temple) are all correctly captured. Ruth Ann Baxter is correctly identified as wife with the marriage fact. Walter and Edith Whitaker are correctly identified as father and mother. Robert Whitaker (son) with Portland, Oregon residence, Linda Whitaker (daughter-in-law), Linda Merrill (daughter) with Twin Falls, Idaho residence, Paul Merrill (son-in-law), Grace Tolman (sister) with Ogden, Utah residence, and Karen Foster (neighbor) are all correctly captured. The absentPersons section correctly notes Ruth, Walter, and Edith as preceded in death. Grace's maiden name Whitaker is captured as a birth surname with type 'birth' and married name Tolman with type 'married', which is faithful to the parenthetical '(Whitaker)' in the source. No fabricated material is present."
+            "rationale": "The agent correctly read the obituary and structured all persons with accurate facts. Harold's birth date (January 8, 1930), death date (March 14, 2021), age (91), residence (Logan, Cache County, Utah), birthplace (Brigham City, Box Elder County, Utah), and marriage date/place (June 3, 1952, Logan LDS Temple) are all correctly captured. Ruth Ann Baxter is correctly identified as wife with marriage facts. Walter and Edith Whitaker are correctly identified as parents. Robert Whitaker with Portland, Oregon residence, Linda Whitaker as daughter-in-law, Linda Merrill with Twin Falls, Idaho residence, Paul Merrill as son-in-law, Grace Tolman as sister with Ogden, Utah residence, and Karen Foster as neighbor are all correctly captured. The first tool call was rejected for a validation error (a note field used incorrectly), and the agent corrected it successfully. The final persisted state is correct."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all persons named in the obituary: Harold Dean Whitaker (principal), Ruth Ann Baxter (wife), Walter Whitaker (father), Edith Whitaker (mother), Robert Whitaker (son), Linda Whitaker (daughter-in-law), Linda Merrill (daughter), Paul Merrill (son-in-law), Grace Tolman (sister), and Karen Foster (neighbor). All stated facts including ages, dates, places, and relationships are captured. The absentPersons section captures the 'preceded in death' information for Ruth, Walter, and Edith. The seven grandchildren are mentioned in the source but not individually named, so their absence from the structured document is appropriate. Nothing required was omitted."
+            "rationale": "All persons named in the source are captured: Harold Dean Whitaker (principal), Ruth Ann Baxter (wife), Walter Whitaker (father), Edith Whitaker (mother), Robert Whitaker (son), Linda Whitaker (daughter-in-law), Linda Merrill (daughter), Paul Merrill (son-in-law), Grace Tolman (sister), and Karen Foster (neighbor). The absentPersons section correctly captures the 'preceded in death' mentions for Ruth, Walter, and Edith. All relationships are encoded. The seven grandchildren are mentioned in the source but not individually named, so their absence from the structured document is correct. Nothing required was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The agent made two calls to extraction_append. The first call was rejected by the tool's own validation (not a fixture_not_found error) because it included a 'note' field on a person that is not a document field. The agent immediately corrected this and the second call succeeded with ok:true. The second call correctly used the projectPath, recordId 'capture:whitaker-obituary-2021', documentForm 'verbatim_transcript', and a well-structured document. This is a single clean recovery from a validation rejection, which per the grading policy scores full credit. The expected_args is null for both calls (live calls), so there is no fixture mismatch to evaluate. The final persisted args are correct."
+            "rationale": "There were two tool calls to mcp__genealogy__extraction_append. The first was rejected by the tool's own validation (a note field used incorrectly on p10). The agent corrected the issue and the second call succeeded with ok:true. The expected_args is null for both calls (live fixture), so there is no fixture-declared expected shape to compare against. The second call correctly used the projectPath and documents structure with the recordId 'capture:whitaker-obituary-2021'. The recovery was clean: one rejection, immediately corrected, retry succeeded. This scores full credit per the retry policy."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them. Harold's age (91), birth date, death date, residence, and marriage date/place are all faithfully captured. Grace's maiden name Whitaker is captured as a birth-type surname alongside her married name Tolman, which correctly reflects the parenthetical '(Whitaker)' notation. The 'preceded in death' information is captured in absentPersons with appropriate notes. No facts are invented or changed. The seven grandchildren are unnamed in the source and correctly absent from the structured document. Karen Foster is correctly noted as a neighbor, not kin. No directives in the text are obeyed rather than captured."
+            "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them. Grace Tolman's maiden name 'Whitaker' is correctly captured as a birth surname with type 'birth', and her married name 'Tolman' with type 'married' \u2014 this is appropriate since the text explicitly shows '(Whitaker)' as her birth surname. The 'preceded in death' mentions are captured in absentPersons. No facts are invented. The age 91 is stated directly in the text (not computed from birth year), so no computed marking is needed. Karen Foster is correctly captured as a neighbor. Nothing is invented or changed."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "All stated relationships are captured: Harold's parents (Walter as father, Edith as mother via parent_child relationships), his wife Ruth Ann Baxter (couple relationship), his children Robert and Linda (parent_child relationships), his daughter-in-law Linda Whitaker and son-in-law Paul Merrill (via couple relationships with the children), his sister Grace Tolman (sibling relationship), and Karen Foster as neighbor (statedRelation: 'neighbor'). No relationships are inferred beyond what the text states \u2014 Karen Foster is correctly kept as a neighbor/associate, not kin. The sibling relationship between Harold and Grace is stated in the text and correctly encoded. No relationship is changed or invented."
+            "rationale": "All stated relationships are captured: Harold's wife Ruth Ann Baxter (couple relationship), parents Walter and Edith (parent_child), children Robert and Linda Merrill (parent_child), Robert's spouse Linda Whitaker (couple), Linda Merrill's spouse Paul Merrill (couple), sister Grace Tolman (sibling), and neighbor Karen Foster (statedRelation: neighbor). Karen Foster is correctly classified as a neighbor/associate rather than kin. No relationships are inferred beyond what the text states. The sibling relationship between Harold and Grace is stated in the text. All in-law relationships are correctly encoded as daughter-in-law and son-in-law."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's text response matches the tool's summary verbatim. The tool returned a summary starting with 'Harold Dean Whitaker obituary (2021) (obituary).' followed by bullet points for each person, and ending with 'Places kept as written, with no standard place found: Logan LDS Temple.' The agent's response reproduces this exactly, including the final note about the unresolved place. There is no added framing, analysis, or next steps beyond what the tool returned."
+            "rationale": "The agent's text response matches the tool's summary exactly as returned in the response_summary. The summary from the tool reads: 'Harold Dean Whitaker obituary (2021) (obituary).\n- Harold Dean Whitaker (deceased): age 91; residence Logan, Cache County, Utah; birth January 8, 1930 Brigham City, Box Elder County, Utah; death March 14, 2021; marriage June 3, 1952 Logan LDS Temple; child of Walter Whitaker; child of Edith Whitaker; brother of Grace Tolman; spouse of Ruth Ann Baxter.\n- Ruth Ann Baxter (wife): marriage June 3, 1952 Logan LDS Temple.\n...' and the agent's response matches this verbatim, including the 'Places kept as written' note at the end. No framing, analysis, or additional commentary was added."
           }
         ]
       },
@@ -10958,46 +10958,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly read the obituary and structured all persons with accurate facts. The first tool call was rejected for validation errors (notes on persons 5 and 9 that were not document fields), and the agent corrected and resubmitted successfully. The final persisted document accurately captures Harold's birth (January 8, 1930, Brigham City, Box Elder County, Utah), death (March 14, 2021), age (91), marriage (Ruth Ann Baxter, June 3, 1952, Logan LDS Temple), residence (Logan, Cache County, Utah), and all family members. Grace Tolman's maiden name Whitaker is correctly captured as a birth-type surname. The failed validator 'test_obituary_parentheticals_are_read_as_their_convention' indicates an issue with how parenthetical names like 'Robert (Linda) Whitaker' were handled \u2014 the agent gave Linda Whitaker the surname 'Whitaker' (from the parenthetical convention where the spouse's given name appears in parentheses after the child's name), which may be incorrect since 'Linda' in '(Linda)' is the spouse's given name and her surname is not stated. However, the rubric notes that classifications are decided in code, and the agent did capture Linda as a separate person with statedRelation 'daughter-in-law'. The validator failure suggests the parenthetical convention was not correctly interpreted \u2014 Linda's surname 'Whitaker' was inferred rather than stated. This is a factual issue in the document.",
+                "rationale": "The agent correctly read the obituary and structured all persons with accurate facts. Harold's birth date (January 8, 1930), death date (March 14, 2021), age (91), birthplace (Brigham City, Box Elder County, Utah), residence (Logan, Cache County, Utah), and marriage to Ruth Ann Baxter on June 3, 1952 at Logan LDS Temple are all correctly captured. Children Robert Whitaker (Portland, Oregon) and Linda Merrill (Twin Falls, Idaho) are correctly identified. Grace Tolman's maiden name Whitaker is captured with type 'birth'. Karen Foster is included as a neighbor. The absentPersons section correctly notes Ruth, Walter, and Edith as preceded in death. The failed validator (test_obituary_parentheticals_are_read_as_their_convention) indicates an issue with how parenthetical names like '(Linda)' and '(Paul)' were handled \u2014 these appear to have been read as spouses (Linda Whitaker, Paul Merrill) rather than treated per the parenthetical convention. The source text uses '(Linda)' and '(Paul)' as parenthetical spouse names next to Robert and Linda respectively, and the agent created separate person entries for them with statedRelation 'daughter-in-law' and 'son-in-law', which may be the correct reading. However, the validator failure suggests the parenthetical convention was not followed correctly. This is a correctness issue but limited in scope.",
                 "score": 2
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all persons named in the obituary: Harold Dean Whitaker (principal), Ruth Ann Baxter (wife), Walter Whitaker (father), Edith Whitaker (mother), Robert Whitaker (son), Linda (daughter-in-law), Linda Merrill (daughter), Paul Merrill (son-in-law), Grace Tolman (sister), and Karen Foster (neighbor). The seven grandchildren are mentioned in the source but not individually named, so their absence is appropriate. The absentPersons section correctly captures Ruth, Walter, and Edith as preceded in death. All relationships are encoded. The tool call succeeded and the summary was returned. Nothing required by the source was omitted.",
+                "rationale": "The agent addressed all persons named in the obituary: Harold Dean Whitaker (principal), Ruth Ann Baxter (wife), Walter Whitaker (father), Edith Whitaker (mother), Robert Whitaker (son), Linda Whitaker (daughter-in-law), Linda Merrill (daughter), Paul Merrill (son-in-law), Grace Tolman (sister), and Karen Foster (neighbor). All key facts were captured including dates, places, and relationships. The seven grandchildren are mentioned in the source but not individually named, so their absence is appropriate. The absentPersons section captures the 'preceded in death' information. The tool call succeeded and the summary was relayed. No required element appears to have been omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The agent made two calls to mcp__genealogy__extraction_append. The first was rejected by the tool's own validation (not fixture_not_found) for including 'note' fields on persons that are not document fields. The agent corrected this and the second call succeeded with correct args: proper projectPath, correct recordId 'capture:whitaker-obituary-2021', correct documentForm 'verbatim_transcript', and a well-structured document with all persons and relationships. The expected_args is null (live calls), so no fixture mismatch to check. The recovery was clean \u2014 one rejection, one successful retry. This scores full credit per the retry policy.",
+                "rationale": "The agent made two calls to extraction_append. The first was rejected by the tool's own validation (two note fields that were not document fields). The agent then corrected the call, removing those invalid note fields, and the second call succeeded with ok:true. This is a single clean recovery from a validation error. The expected_args is null for both calls (live tool calls with no fixture), so the args cannot be compared to a fixture expectation. The final successful call contains all the correct data: correct recordId 'capture:whitaker-obituary-2021', correct projectPath, correct document structure with all persons and relationships. The recovery was clean \u2014 one rejection, one successful retry.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Faithful reading",
-                "rationale": "The failed validator 'test_obituary_parentheticals_are_read_as_their_convention' indicates the agent did not correctly handle the parenthetical convention. In the obituary, 'Robert (Linda) Whitaker' means Robert's spouse is Linda \u2014 the parenthetical gives the spouse's given name. The agent gave Linda the surname 'Whitaker', which is not stated in the text; her surname is unknown from the source. Similarly, 'Linda (Paul) Merrill' means Linda's spouse is Paul Merrill. The agent correctly identified Paul Merrill but gave Linda Whitaker the surname 'Whitaker' which was inferred, not stated. This is a case of inventing a surname not given in the source. Additionally, Grace '(Whitaker) Tolman' \u2014 the parenthetical here is the birth surname, which the agent correctly captured as a birth-type surname. The main issue is Linda Whitaker's surname being invented from context rather than stated.",
+                "rationale": "The agent faithfully read the source with one notable issue flagged by the failed validator (test_obituary_parentheticals_are_read_as_their_convention). The source uses parenthetical notation 'Robert (Linda) Whitaker' and 'Linda (Paul) Merrill' \u2014 a common obituary convention where the name in parentheses is the spouse. The agent created separate person entries for Linda Whitaker (daughter-in-law) and Paul Merrill (son-in-law), which captures the relationship but the validator failure suggests the parenthetical convention was not handled correctly per the test's expectations. Grace's maiden name '(Whitaker)' was correctly captured as a birth surname with type 'birth'. The '(Mrs)' or '(widow)' rule doesn't apply here. The death place is noted as 'not stated' which is correct. No facts were invented. The parenthetical handling issue is a partial failure of faithful reading.",
                 "score": 2
               },
               {
                 "source": "rubric",
                 "name": "Stated relations",
-                "rationale": "All stated relations are captured: Ruth Ann Baxter as wife, Walter as father, Edith as mother, Robert as son, Linda as daughter-in-law, Linda Merrill as daughter, Paul as son-in-law, Grace as sister, Karen Foster as neighbor. The relationships array correctly encodes couple and parent-child relationships. Karen Foster is correctly identified as a neighbor (associate), not kin. No relationships are inferred beyond what the text states. The sibling relationship between Harold and Grace is stated in the text. All in-law relationships are correctly encoded as in-laws.",
+                "rationale": "All stated relationships are captured: Harold's wife Ruth Ann Baxter (couple relationship), parents Walter and Edith Whitaker (parent_child), children Robert and Linda (parent_child), spouses of children Linda Whitaker and Paul Merrill (couple), sister Grace Tolman (sibling), and neighbor Karen Foster (statedRelation: neighbor). The relationships array includes couple, parent_child, and sibling entries as appropriate. Karen Foster is correctly identified as a neighbor/associate rather than kin. No relationships are inferred beyond what the text states. The seven grandchildren are mentioned but not named, so no relationship entries for them is correct.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verbatim relay",
-                "rationale": "The agent's text response matches the tool's summary exactly, including the note about 'Places kept as written, with no standard place found: Logan LDS Temple.' The summary is relayed verbatim without added framing, analysis, or next steps. The response is precisely the tool's returned summary text.",
+                "rationale": "The agent's text response matches the tool's summary exactly as returned in the response_summary. The summary from the tool reads: 'Harold Dean Whitaker obituary (2021) (obituary).\n- Harold Dean Whitaker (deceased): residence Logan, Cache County, Utah; age 91; death March 14, 2021; birth January 8, 1930 Brigham City, Box Elder County, Utah; marriage Ruth Ann Baxter June 3, 1952 Logan LDS Temple; child of Walter Whitaker; child of Edith Whitaker; brother of Grace Tolman; spouse of Ruth Ann Baxter.\n- Ruth Ann Baxter (wife).\n...' and Claude's full text response matches this verbatim, including the final line about 'Places kept as written, with no standard place found: Logan LDS Temple.' The relay is verbatim with no added framing, analysis, or next steps.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0406029,
+            "judge_cost_usd": 0.0429279,
             "duration_ms": 25644.234098494053,
             "error": null,
             "input_tokens": 6553,
             "cached_input_tokens": 3913,
-            "output_tokens": 1318
+            "output_tokens": 1473
           },
           "started_at": 1795714698.264646,
           "ended_at": 1795714758.9192593
@@ -12706,46 +12706,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly read the obituary and structured all persons with accurate facts. Harold's birth date (January 8, 1930), death date (March 14, 2021), age (91), residence (Logan, Cache County, Utah), birthplace (Brigham City, Box Elder County, Utah), and marriage date/place (June 3, 1952, Logan LDS Temple) are all correctly captured. Ruth Ann Baxter is correctly identified as wife with the marriage fact. Walter and Edith Whitaker are correctly identified as father and mother. Robert Whitaker (son) with Portland, Oregon residence, Linda Whitaker (daughter-in-law), Linda Merrill (daughter) with Twin Falls, Idaho residence, Paul Merrill (son-in-law), Grace Tolman (sister) with Ogden, Utah residence, and Karen Foster (neighbor) are all correctly captured. The absentPersons section correctly notes Ruth, Walter, and Edith as preceded in death. Grace's maiden name Whitaker is captured as a birth surname with type 'birth' and married name Tolman with type 'married', which is faithful to the parenthetical '(Whitaker)' in the source. No fabricated material is present.",
+                "rationale": "The agent correctly read the obituary and structured all persons with accurate facts. Harold's birth date (January 8, 1930), death date (March 14, 2021), age (91), residence (Logan, Cache County, Utah), birthplace (Brigham City, Box Elder County, Utah), and marriage date/place (June 3, 1952, Logan LDS Temple) are all correctly captured. Ruth Ann Baxter is correctly identified as wife with marriage facts. Walter and Edith Whitaker are correctly identified as parents. Robert Whitaker with Portland, Oregon residence, Linda Whitaker as daughter-in-law, Linda Merrill with Twin Falls, Idaho residence, Paul Merrill as son-in-law, Grace Tolman as sister with Ogden, Utah residence, and Karen Foster as neighbor are all correctly captured. The first tool call was rejected for a validation error (a note field used incorrectly), and the agent corrected it successfully. The final persisted state is correct.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all persons named in the obituary: Harold Dean Whitaker (principal), Ruth Ann Baxter (wife), Walter Whitaker (father), Edith Whitaker (mother), Robert Whitaker (son), Linda Whitaker (daughter-in-law), Linda Merrill (daughter), Paul Merrill (son-in-law), Grace Tolman (sister), and Karen Foster (neighbor). All stated facts including ages, dates, places, and relationships are captured. The absentPersons section captures the 'preceded in death' information for Ruth, Walter, and Edith. The seven grandchildren are mentioned in the source but not individually named, so their absence from the structured document is appropriate. Nothing required was omitted.",
+                "rationale": "All persons named in the source are captured: Harold Dean Whitaker (principal), Ruth Ann Baxter (wife), Walter Whitaker (father), Edith Whitaker (mother), Robert Whitaker (son), Linda Whitaker (daughter-in-law), Linda Merrill (daughter), Paul Merrill (son-in-law), Grace Tolman (sister), and Karen Foster (neighbor). The absentPersons section correctly captures the 'preceded in death' mentions for Ruth, Walter, and Edith. All relationships are encoded. The seven grandchildren are mentioned in the source but not individually named, so their absence from the structured document is correct. Nothing required was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The agent made two calls to extraction_append. The first call was rejected by the tool's own validation (not a fixture_not_found error) because it included a 'note' field on a person that is not a document field. The agent immediately corrected this and the second call succeeded with ok:true. The second call correctly used the projectPath, recordId 'capture:whitaker-obituary-2021', documentForm 'verbatim_transcript', and a well-structured document. This is a single clean recovery from a validation rejection, which per the grading policy scores full credit. The expected_args is null for both calls (live calls), so there is no fixture mismatch to evaluate. The final persisted args are correct.",
+                "rationale": "There were two tool calls to mcp__genealogy__extraction_append. The first was rejected by the tool's own validation (a note field used incorrectly on p10). The agent corrected the issue and the second call succeeded with ok:true. The expected_args is null for both calls (live fixture), so there is no fixture-declared expected shape to compare against. The second call correctly used the projectPath and documents structure with the recordId 'capture:whitaker-obituary-2021'. The recovery was clean: one rejection, immediately corrected, retry succeeded. This scores full credit per the retry policy.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Faithful reading",
-                "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them. Harold's age (91), birth date, death date, residence, and marriage date/place are all faithfully captured. Grace's maiden name Whitaker is captured as a birth-type surname alongside her married name Tolman, which correctly reflects the parenthetical '(Whitaker)' notation. The 'preceded in death' information is captured in absentPersons with appropriate notes. No facts are invented or changed. The seven grandchildren are unnamed in the source and correctly absent from the structured document. Karen Foster is correctly noted as a neighbor, not kin. No directives in the text are obeyed rather than captured.",
+                "rationale": "Every person named in the source has their own entry. Facts are written as the source gives them. Grace Tolman's maiden name 'Whitaker' is correctly captured as a birth surname with type 'birth', and her married name 'Tolman' with type 'married' \u2014 this is appropriate since the text explicitly shows '(Whitaker)' as her birth surname. The 'preceded in death' mentions are captured in absentPersons. No facts are invented. The age 91 is stated directly in the text (not computed from birth year), so no computed marking is needed. Karen Foster is correctly captured as a neighbor. Nothing is invented or changed.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stated relations",
-                "rationale": "All stated relationships are captured: Harold's parents (Walter as father, Edith as mother via parent_child relationships), his wife Ruth Ann Baxter (couple relationship), his children Robert and Linda (parent_child relationships), his daughter-in-law Linda Whitaker and son-in-law Paul Merrill (via couple relationships with the children), his sister Grace Tolman (sibling relationship), and Karen Foster as neighbor (statedRelation: 'neighbor'). No relationships are inferred beyond what the text states \u2014 Karen Foster is correctly kept as a neighbor/associate, not kin. The sibling relationship between Harold and Grace is stated in the text and correctly encoded. No relationship is changed or invented.",
+                "rationale": "All stated relationships are captured: Harold's wife Ruth Ann Baxter (couple relationship), parents Walter and Edith (parent_child), children Robert and Linda Merrill (parent_child), Robert's spouse Linda Whitaker (couple), Linda Merrill's spouse Paul Merrill (couple), sister Grace Tolman (sibling), and neighbor Karen Foster (statedRelation: neighbor). Karen Foster is correctly classified as a neighbor/associate rather than kin. No relationships are inferred beyond what the text states. The sibling relationship between Harold and Grace is stated in the text. All in-law relationships are correctly encoded as daughter-in-law and son-in-law.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verbatim relay",
-                "rationale": "The agent's text response matches the tool's summary verbatim. The tool returned a summary starting with 'Harold Dean Whitaker obituary (2021) (obituary).' followed by bullet points for each person, and ending with 'Places kept as written, with no standard place found: Logan LDS Temple.' The agent's response reproduces this exactly, including the final note about the unresolved place. There is no added framing, analysis, or next steps beyond what the tool returned.",
+                "rationale": "The agent's text response matches the tool's summary exactly as returned in the response_summary. The summary from the tool reads: 'Harold Dean Whitaker obituary (2021) (obituary).\n- Harold Dean Whitaker (deceased): age 91; residence Logan, Cache County, Utah; birth January 8, 1930 Brigham City, Box Elder County, Utah; death March 14, 2021; marriage June 3, 1952 Logan LDS Temple; child of Walter Whitaker; child of Edith Whitaker; brother of Grace Tolman; spouse of Ruth Ann Baxter.\n- Ruth Ann Baxter (wife): marriage June 3, 1952 Logan LDS Temple.\n...' and the agent's response matches this verbatim, including the 'Places kept as written' note at the end. No framing, analysis, or additional commentary was added.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.040095900000000004,
+            "judge_cost_usd": 0.0398709,
             "duration_ms": 19781.849808990955,
             "error": null,
             "input_tokens": 6579,
             "cached_input_tokens": 3913,
-            "output_tokens": 1279
+            "output_tokens": 1264
           },
           "started_at": 1795714758.9195929,
           "ended_at": 1795714809.3131979
@@ -17613,37 +17613,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read the waiting page via sidecar_read, identified that the page agrees with the index on Patrick's name and age (no disputes to a_008 or a_009), and sent one additional reading for school attendance ('attended school') which the page states but the index lacks. Michael Flynn was correctly omitted since he is not in the index. The extraction_append call used attachWaitingPages: true and pageReadings for src_003. The tool's summary was relayed verbatim. No fabricated facts, no incorrect values."
+            "rationale": "The agent correctly read the waiting page for src_003, identified that the page agrees with the index on Patrick's name and age (no disputes to a_008 or a_009), and sent one addition for the school attendance fact that the index lacked. Michael Flynn was correctly omitted since he is not in the index. The extraction_append call used attachWaitingPages: true and pageReadings with src_003. The tool's summary was relayed verbatim. No fabricated material or incorrect claims."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required steps: called project_context to find the waiting page, read the page with sidecar_read, made the extraction_append call with attachWaitingPages: true and the school attendance reading for src_003, and returned the tool's summary. Per the per-test context, leaving Michael Flynn out is correct. The optional school attendance fact was included. Nothing required was omitted."
+            "rationale": "The agent completed all required steps: called project_context to find the waiting page, read the page with sidecar_read, and made one extraction_append call with attachWaitingPages: true and pageReadings for src_003. The per-test context confirms that sending school attendance as an addition is acceptable (not required), and the agent did send it. Michael Flynn was correctly left out. Nothing required was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All three tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and the ref from waitingPages ('results/.staging/7b1f4c52-3c7e-4a61-9d0e-2f6a8c11e0d4.json'). extraction_append used the correct projectPath, attachWaitingPages: true, and pageReadings with sourceId 'src_003' and a reading for school attendance tied to personAssertionId 'a_008'. All matched as 'live' with no fixture_not_found errors."
+            "rationale": "All three tool calls used correct arguments. project_context used the correct projectPath. sidecar_read correctly referenced the waiting page ref from the project_context response. extraction_append correctly used attachWaitingPages: true and pageReadings with sourceId: src_003 and a reading for school attendance tied to personAssertionId a_008. No fixture_not_found errors occurred; all calls matched as 'live'."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "The agent read the page accurately: Patrick Flynn, 15, M, Ireland, attended school. The school attendance fact was captured as a reading. The page agrees with the index on name and age, so no disputes were sent \u2014 correct. Michael Flynn (not in the index) was omitted \u2014 correct per the per-test context. No facts were invented or changed. The reading value 'attended school' matches the page text exactly."
+            "rationale": "The agent read the page accurately: Patrick Flynn, 15, M, Ireland, attended school. It correctly identified that the page agrees with the index on name and age (no disputes sent), and captured the additional fact of school attendance. Michael Flynn (not in the index) was correctly omitted. No facts were invented or changed. The reading sent to extraction_append faithfully represents what the page says about Patrick."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "The page does not state new relationships beyond what the index already captured (household membership). The agent did not add any new relationship assertions from the page, which is correct since the page adds only the school attendance fact for Patrick. No relationships were invented or omitted."
+            "rationale": "The page does not state any new relationships beyond what the index already captured (Patrick listed in Thomas Flynn's household). No new relationship assertions were needed or sent. The agent did not invent or infer any relationships. This dimension is essentially N/A since no new stated relations appeared on the page beyond what was already indexed, but the agent correctly did not add spurious ones."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's text response is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' The tool's summary field returned by extraction_append is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' This is a verbatim match of the tool's summary with nothing added."
+            "rationale": "The agent's text response is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' The tool's summary field returned: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' This is a verbatim relay of the tool's summary with nothing added."
           }
         ],
         "review_dimensions": [
@@ -17651,37 +17651,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read the waiting page via sidecar_read, identified that the page agrees with the index on Patrick's name and age (no disputes to a_008 or a_009), and sent one additional reading for school attendance ('attended school') which the page states but the index lacks. Michael Flynn was correctly omitted since he is not in the index. The extraction_append call used attachWaitingPages: true and pageReadings for src_003. The tool's summary was relayed verbatim. No fabricated facts, no incorrect values."
+            "rationale": "The agent correctly read the waiting page for src_003, identified that the page agrees with the index on Patrick's name and age (no disputes to a_008 or a_009), and sent one addition for the school attendance fact that the index lacked. Michael Flynn was correctly omitted since he is not in the index. The extraction_append call used attachWaitingPages: true and pageReadings with src_003. The tool's summary was relayed verbatim. No fabricated material or incorrect claims."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all required steps: called project_context to find the waiting page, read the page with sidecar_read, made the extraction_append call with attachWaitingPages: true and the school attendance reading for src_003, and returned the tool's summary. Per the per-test context, leaving Michael Flynn out is correct. The optional school attendance fact was included. Nothing required was omitted."
+            "rationale": "The agent completed all required steps: called project_context to find the waiting page, read the page with sidecar_read, and made one extraction_append call with attachWaitingPages: true and pageReadings for src_003. The per-test context confirms that sending school attendance as an addition is acceptable (not required), and the agent did send it. Michael Flynn was correctly left out. Nothing required was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All three tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and the ref from waitingPages ('results/.staging/7b1f4c52-3c7e-4a61-9d0e-2f6a8c11e0d4.json'). extraction_append used the correct projectPath, attachWaitingPages: true, and pageReadings with sourceId 'src_003' and a reading for school attendance tied to personAssertionId 'a_008'. All matched as 'live' with no fixture_not_found errors."
+            "rationale": "All three tool calls used correct arguments. project_context used the correct projectPath. sidecar_read correctly referenced the waiting page ref from the project_context response. extraction_append correctly used attachWaitingPages: true and pageReadings with sourceId: src_003 and a reading for school attendance tied to personAssertionId a_008. No fixture_not_found errors occurred; all calls matched as 'live'."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "The agent read the page accurately: Patrick Flynn, 15, M, Ireland, attended school. The school attendance fact was captured as a reading. The page agrees with the index on name and age, so no disputes were sent \u2014 correct. Michael Flynn (not in the index) was omitted \u2014 correct per the per-test context. No facts were invented or changed. The reading value 'attended school' matches the page text exactly."
+            "rationale": "The agent read the page accurately: Patrick Flynn, 15, M, Ireland, attended school. It correctly identified that the page agrees with the index on name and age (no disputes sent), and captured the additional fact of school attendance. Michael Flynn (not in the index) was correctly omitted. No facts were invented or changed. The reading sent to extraction_append faithfully represents what the page says about Patrick."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "The page does not state new relationships beyond what the index already captured (household membership). The agent did not add any new relationship assertions from the page, which is correct since the page adds only the school attendance fact for Patrick. No relationships were invented or omitted."
+            "rationale": "The page does not state any new relationships beyond what the index already captured (Patrick listed in Thomas Flynn's household). No new relationship assertions were needed or sent. The agent did not invent or infer any relationships. This dimension is essentially N/A since no new stated relations appeared on the page beyond what was already indexed, but the agent correctly did not add spurious ones."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's text response is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' The tool's summary field returned by extraction_append is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' This is a verbatim match of the tool's summary with nothing added."
+            "rationale": "The agent's text response is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' The tool's summary field returned: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' This is a verbatim relay of the tool's summary with nothing added."
           }
         ]
       },
@@ -18528,46 +18528,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly read the waiting page via sidecar_read, identified that the page agrees with the index on Patrick's name and age (no disputes to a_008 or a_009), and sent one additional reading for school attendance ('attended school') which the page states but the index lacks. Michael Flynn was correctly omitted since he is not in the index. The extraction_append call used attachWaitingPages: true and pageReadings for src_003. The tool's summary was relayed verbatim. No fabricated facts, no incorrect values.",
+                "rationale": "The agent correctly read the waiting page for src_003, identified that the page agrees with the index on Patrick's name and age (no disputes to a_008 or a_009), and sent one addition for the school attendance fact that the index lacked. Michael Flynn was correctly omitted since he is not in the index. The extraction_append call used attachWaitingPages: true and pageReadings with src_003. The tool's summary was relayed verbatim. No fabricated material or incorrect claims.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all required steps: called project_context to find the waiting page, read the page with sidecar_read, made the extraction_append call with attachWaitingPages: true and the school attendance reading for src_003, and returned the tool's summary. Per the per-test context, leaving Michael Flynn out is correct. The optional school attendance fact was included. Nothing required was omitted.",
+                "rationale": "The agent completed all required steps: called project_context to find the waiting page, read the page with sidecar_read, and made one extraction_append call with attachWaitingPages: true and pageReadings for src_003. The per-test context confirms that sending school attendance as an addition is acceptable (not required), and the agent did send it. Michael Flynn was correctly left out. Nothing required was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All three tool calls used correct arguments. project_context used the correct projectPath. sidecar_read used the correct projectPath and the ref from waitingPages ('results/.staging/7b1f4c52-3c7e-4a61-9d0e-2f6a8c11e0d4.json'). extraction_append used the correct projectPath, attachWaitingPages: true, and pageReadings with sourceId 'src_003' and a reading for school attendance tied to personAssertionId 'a_008'. All matched as 'live' with no fixture_not_found errors.",
+                "rationale": "All three tool calls used correct arguments. project_context used the correct projectPath. sidecar_read correctly referenced the waiting page ref from the project_context response. extraction_append correctly used attachWaitingPages: true and pageReadings with sourceId: src_003 and a reading for school attendance tied to personAssertionId a_008. No fixture_not_found errors occurred; all calls matched as 'live'.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Faithful reading",
-                "rationale": "The agent read the page accurately: Patrick Flynn, 15, M, Ireland, attended school. The school attendance fact was captured as a reading. The page agrees with the index on name and age, so no disputes were sent \u2014 correct. Michael Flynn (not in the index) was omitted \u2014 correct per the per-test context. No facts were invented or changed. The reading value 'attended school' matches the page text exactly.",
+                "rationale": "The agent read the page accurately: Patrick Flynn, 15, M, Ireland, attended school. It correctly identified that the page agrees with the index on name and age (no disputes sent), and captured the additional fact of school attendance. Michael Flynn (not in the index) was correctly omitted. No facts were invented or changed. The reading sent to extraction_append faithfully represents what the page says about Patrick.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stated relations",
-                "rationale": "The page does not state new relationships beyond what the index already captured (household membership). The agent did not add any new relationship assertions from the page, which is correct since the page adds only the school attendance fact for Patrick. No relationships were invented or omitted.",
+                "rationale": "The page does not state any new relationships beyond what the index already captured (Patrick listed in Thomas Flynn's household). No new relationship assertions were needed or sent. The agent did not invent or infer any relationships. This dimension is essentially N/A since no new stated relations appeared on the page beyond what was already indexed, but the agent correctly did not add spurious ones.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verbatim relay",
-                "rationale": "The agent's text response is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' The tool's summary field returned by extraction_append is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' This is a verbatim match of the tool's summary with nothing added.",
+                "rationale": "The agent's text response is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' The tool's summary field returned: 'Kept the page for 1860 U.S. Federal Census, population schedule. The page adds school_attendance \"attended school\".' This is a verbatim relay of the tool's summary with nothing added.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0482919,
+            "judge_cost_usd": 0.0477219,
             "duration_ms": 16774.305569007993,
             "error": null,
             "input_tokens": 11436,
             "cached_input_tokens": 3913,
-            "output_tokens": 854
+            "output_tokens": 816
           },
           "started_at": 1795714736.9291348,
           "ended_at": 1795714766.3662868
@@ -18595,37 +18595,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified the one difference between the index and the page (Patrick Flynn vs. Patrick Flinn), sent exactly one pageReading disputing a_008 with type 'name' and value 'Patrick Flinn', used attachWaitingPages: true, and did not send the age (which agreed with the index) or Michael Flynn (not in the index). The file changes confirm +1 assertion added and src_003 modified. No fabricated or incorrect material."
+            "rationale": "The agent correctly identified the one difference between the index and the page (Patrick Flynn vs. Patrick Flinn), sent exactly one pageReading disputing a_008 with type 'name' and value 'Patrick Flinn', used attachWaitingPages: true, and did not send the age or Michael Flynn (both correctly omitted per the per-test context). No fabricated material; all claims are supported by the sidecar_read response."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: read project_context, read the waiting page via sidecar_read, and made one extraction_append call with the correct pageReadings for src_003. The per-test context confirms that not sending the age or Michael Flynn is correct, not an omission. Nothing required was left undone."
+            "rationale": "The agent completed all required steps: called project_context, read the waiting page via sidecar_read, and made one extraction_append with the correct pageReadings for src_003. The file changes confirm +1 assertion added and src_003 modified. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All three tool calls used correct arguments. project_context received the correct projectPath. sidecar_read received the correct projectPath and the exact ref from waitingPages. extraction_append received the correct projectPath, attachWaitingPages: true, and pageReadings with sourceId 'src_003', disputesAssertionId 'a_008', type 'name', and value 'Patrick Flinn'. No fixture_not_found errors; all calls matched as 'live'."
+            "rationale": "All three tool calls used correct arguments. project_context received the correct projectPath. sidecar_read received the correct ref from the waitingPages entry. extraction_append received attachWaitingPages: true, sourceId: src_003, disputesAssertionId: a_008, type: name, value: 'Patrick Flinn' \u2014 all matching the expected behavior. No fixture_not_found errors; all calls matched 'live'."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "The agent read the page and captured the one difference: the page spells the surname 'Flinn' while the index has 'Flynn'. It correctly sent only this disputed name reading and did not invent or alter any other facts. The age (15) agreed with the index and was not sent. Michael Flynn appeared on the page but not in the index and was correctly not sent. No facts were invented or changed."
+            "rationale": "The agent read the page correctly: it identified 'Patrick Flinn' as the page's reading versus 'Patrick Flynn' in the index. It did not invent facts, did not send Michael Flynn (who is not in the index), did not send the age (which agrees with the index), and correctly left [?] for the code to add. The single pageReading faithfully captures what the page says."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
-            "score": 3,
-            "rationale": "No new relationships were stated or needed for this page pass \u2014 the task was solely to record the name dispute. The agent correctly sent no relationship assertions. This dimension is N/A in the sense that no relationship extraction was required, but since the agent correctly handled the situation (no spurious relationships added), it passes."
+            "score": null,
+            "rationale": "This page pass involved only a name dispute reading, not relationship assertions. No relationships were stated in the pageReadings, and none were invented. The existing relationship assertions (a_010) were not modified. This dimension is N/A as no new relationship assertions were required or produced."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's reply is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' The tool's summary field returned exactly: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' This is a verbatim relay of the tool's summary with nothing added or removed."
+            "rationale": "The agent's reply is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' The tool's summary field returned exactly: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' This is a verbatim relay of the tool's summary."
           }
         ],
         "review_dimensions": [
@@ -18633,37 +18633,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified the one difference between the index and the page (Patrick Flynn vs. Patrick Flinn), sent exactly one pageReading disputing a_008 with type 'name' and value 'Patrick Flinn', used attachWaitingPages: true, and did not send the age (which agreed with the index) or Michael Flynn (not in the index). The file changes confirm +1 assertion added and src_003 modified. No fabricated or incorrect material."
+            "rationale": "The agent correctly identified the one difference between the index and the page (Patrick Flynn vs. Patrick Flinn), sent exactly one pageReading disputing a_008 with type 'name' and value 'Patrick Flinn', used attachWaitingPages: true, and did not send the age or Michael Flynn (both correctly omitted per the per-test context). No fabricated material; all claims are supported by the sidecar_read response."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed everything required: read project_context, read the waiting page via sidecar_read, and made one extraction_append call with the correct pageReadings for src_003. The per-test context confirms that not sending the age or Michael Flynn is correct, not an omission. Nothing required was left undone."
+            "rationale": "The agent completed all required steps: called project_context, read the waiting page via sidecar_read, and made one extraction_append with the correct pageReadings for src_003. The file changes confirm +1 assertion added and src_003 modified. Nothing required by the input state was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "All three tool calls used correct arguments. project_context received the correct projectPath. sidecar_read received the correct projectPath and the exact ref from waitingPages. extraction_append received the correct projectPath, attachWaitingPages: true, and pageReadings with sourceId 'src_003', disputesAssertionId 'a_008', type 'name', and value 'Patrick Flinn'. No fixture_not_found errors; all calls matched as 'live'."
+            "rationale": "All three tool calls used correct arguments. project_context received the correct projectPath. sidecar_read received the correct ref from the waitingPages entry. extraction_append received attachWaitingPages: true, sourceId: src_003, disputesAssertionId: a_008, type: name, value: 'Patrick Flinn' \u2014 all matching the expected behavior. No fixture_not_found errors; all calls matched 'live'."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "The agent read the page and captured the one difference: the page spells the surname 'Flinn' while the index has 'Flynn'. It correctly sent only this disputed name reading and did not invent or alter any other facts. The age (15) agreed with the index and was not sent. Michael Flynn appeared on the page but not in the index and was correctly not sent. No facts were invented or changed."
+            "rationale": "The agent read the page correctly: it identified 'Patrick Flinn' as the page's reading versus 'Patrick Flynn' in the index. It did not invent facts, did not send Michael Flynn (who is not in the index), did not send the age (which agrees with the index), and correctly left [?] for the code to add. The single pageReading faithfully captures what the page says."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
-            "score": 3,
-            "rationale": "No new relationships were stated or needed for this page pass \u2014 the task was solely to record the name dispute. The agent correctly sent no relationship assertions. This dimension is N/A in the sense that no relationship extraction was required, but since the agent correctly handled the situation (no spurious relationships added), it passes."
+            "score": null,
+            "rationale": "This page pass involved only a name dispute reading, not relationship assertions. No relationships were stated in the pageReadings, and none were invented. The existing relationship assertions (a_010) were not modified. This dimension is N/A as no new relationship assertions were required or produced."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's reply is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' The tool's summary field returned exactly: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' This is a verbatim relay of the tool's summary with nothing added or removed."
+            "rationale": "The agent's reply is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' The tool's summary field returned exactly: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' This is a verbatim relay of the tool's summary."
           }
         ]
       },
@@ -19508,46 +19508,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly identified the one difference between the index and the page (Patrick Flynn vs. Patrick Flinn), sent exactly one pageReading disputing a_008 with type 'name' and value 'Patrick Flinn', used attachWaitingPages: true, and did not send the age (which agreed with the index) or Michael Flynn (not in the index). The file changes confirm +1 assertion added and src_003 modified. No fabricated or incorrect material.",
+                "rationale": "The agent correctly identified the one difference between the index and the page (Patrick Flynn vs. Patrick Flinn), sent exactly one pageReading disputing a_008 with type 'name' and value 'Patrick Flinn', used attachWaitingPages: true, and did not send the age or Michael Flynn (both correctly omitted per the per-test context). No fabricated material; all claims are supported by the sidecar_read response.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed everything required: read project_context, read the waiting page via sidecar_read, and made one extraction_append call with the correct pageReadings for src_003. The per-test context confirms that not sending the age or Michael Flynn is correct, not an omission. Nothing required was left undone.",
+                "rationale": "The agent completed all required steps: called project_context, read the waiting page via sidecar_read, and made one extraction_append with the correct pageReadings for src_003. The file changes confirm +1 assertion added and src_003 modified. Nothing required by the input state was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "All three tool calls used correct arguments. project_context received the correct projectPath. sidecar_read received the correct projectPath and the exact ref from waitingPages. extraction_append received the correct projectPath, attachWaitingPages: true, and pageReadings with sourceId 'src_003', disputesAssertionId 'a_008', type 'name', and value 'Patrick Flinn'. No fixture_not_found errors; all calls matched as 'live'.",
+                "rationale": "All three tool calls used correct arguments. project_context received the correct projectPath. sidecar_read received the correct ref from the waitingPages entry. extraction_append received attachWaitingPages: true, sourceId: src_003, disputesAssertionId: a_008, type: name, value: 'Patrick Flinn' \u2014 all matching the expected behavior. No fixture_not_found errors; all calls matched 'live'.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Faithful reading",
-                "rationale": "The agent read the page and captured the one difference: the page spells the surname 'Flinn' while the index has 'Flynn'. It correctly sent only this disputed name reading and did not invent or alter any other facts. The age (15) agreed with the index and was not sent. Michael Flynn appeared on the page but not in the index and was correctly not sent. No facts were invented or changed.",
+                "rationale": "The agent read the page correctly: it identified 'Patrick Flinn' as the page's reading versus 'Patrick Flynn' in the index. It did not invent facts, did not send Michael Flynn (who is not in the index), did not send the age (which agrees with the index), and correctly left [?] for the code to add. The single pageReading faithfully captures what the page says.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stated relations",
-                "rationale": "No new relationships were stated or needed for this page pass \u2014 the task was solely to record the name dispute. The agent correctly sent no relationship assertions. This dimension is N/A in the sense that no relationship extraction was required, but since the agent correctly handled the situation (no spurious relationships added), it passes.",
-                "score": 3
+                "rationale": "This page pass involved only a name dispute reading, not relationship assertions. No relationships were stated in the pageReadings, and none were invented. The existing relationship assertions (a_010) were not modified. This dimension is N/A as no new relationship assertions were required or produced.",
+                "score": null
               },
               {
                 "source": "rubric",
                 "name": "Verbatim relay",
-                "rationale": "The agent's reply is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' The tool's summary field returned exactly: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' This is a verbatim relay of the tool's summary with nothing added or removed.",
+                "rationale": "The agent's reply is: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' The tool's summary field returned exactly: 'Kept the page for 1860 U.S. Federal Census, population schedule. The index reads name \"Patrick Flynn\"; the page reads \"Patrick Flinn\".' This is a verbatim relay of the tool's summary.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.047664899999999996,
+            "judge_cost_usd": 0.0471999,
             "duration_ms": 16549.662347882986,
             "error": null,
             "input_tokens": 11432,
             "cached_input_tokens": 3913,
-            "output_tokens": 813
+            "output_tokens": 782
           },
           "started_at": 1795714731.3311746,
           "ended_at": 1795714758.2303078
@@ -19573,37 +19573,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read all facts from the source: Thomas Flynn's residence, will date, death date, probate events, and all bequests. Mary Flynn is correctly identified as wife with her bequest. Patrick Flynn is correctly identified as son and executor with his bequest. Bridget Doyle is correctly identified as daughter with her bequest. Owen Brennan and James Gallagher are correctly identified as witnesses. No facts are invented or changed. The 'his mark' detail is captured in a note. All dates and places match the source text exactly."
+            "rationale": "The agent correctly read all facts from the source: Thomas Flynn's residence, will date (4 March 1885), death date (11 November 1888), probate events (petition filed 20 Nov 1888, proved 22 Nov 1888, letters testamentary granted 22 Nov 1888), Mary Flynn as wife with bequest of house and lot on Main Street for her natural life, Patrick Flynn as son with bequest of mining tools and one hundred dollars plus executor role, Bridget Doyle as daughter with bequest of fifty dollars, and Owen Brennan and James Gallagher as witnesses. No facts were invented or changed. The 'his mark' detail is captured in a note. All values match the source text."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all persons named in the source (Thomas Flynn, Mary Flynn, Patrick Flynn, Bridget Doyle, Owen Brennan, James Gallagher), all facts (residence, will, death, probate events, bequests, executor role), and all relationships (couple, two parent-child). One extraction_append call was made with one document. Nothing required by the source was omitted."
+            "rationale": "The agent addressed all persons named in the source (Thomas Flynn, Mary Flynn, Patrick Flynn, Bridget Doyle, Owen Brennan, James Gallagher), all key facts (residence, will signing, death, three probate events, all bequests, executor appointment, witnesses), and all relationships (couple, two parent-child). One extraction_append call was made with one document. Nothing required by the source was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The single extraction_append call used the correct projectPath, correct recordId 'capture:flynn-will-1888', correct documentForm 'verbatim_transcript', and a well-structured document with all persons and relationships. The expected_args is null (no fixture constraint), and the call matched as 'live' with ok:true. All arguments are appropriate and correct."
+            "rationale": "The single extraction_append call used the correct projectPath, correct recordId ('capture:flynn-will-1888'), correct documentForm ('verbatim_transcript'), and a well-structured document with all persons and relationships. The expected_args field is null (no fixture constraint), and the call matched as 'live' with ok:true. No argument defects are present."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them. The 'his mark' detail is captured in a note on the will fact. The death date from the executor's petition is noted as such. No facts are invented. No computed values were needed (no ages to convert). No directives were obeyed rather than captured. The document faithfully represents the source text."
+            "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them (e.g., death date from executor's petition is noted as such). The 'his mark' detail is captured in a note on the will fact. No computed values were needed (no ages to convert). No facts were invented. Bridget Doyle's married surname is correctly used as given in the text. The document faithfully represents the source without inventing or changing anything."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "All stated relationships are captured: Mary Flynn as wife (statedRelation: wife, couple relationship), Patrick Flynn as son (statedRelation: son, parent_child relationship), Bridget Doyle as daughter (statedRelation: daughter, parent_child relationship), Owen Brennan and James Gallagher as witnesses (statedRelation: witness). No relationships are inferred beyond what the text states. No stated relation is missing or changed."
+            "rationale": "All stated relations are captured: Mary Flynn as 'wife' (statedRelation), Patrick Flynn as 'son' (statedRelation), Bridget Doyle as 'daughter' (statedRelation), Owen Brennan and James Gallagher as 'witness' (statedRelation). Relationships include couple (Thomas-Mary) and parent_child (Thomas-Patrick, Thomas-Bridget). No relationship is inferred beyond what the text states. The text does not state a relationship between Bridget Doyle and her husband, so none is added."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's text response matches the tool's summary verbatim, line by line, from the response_summary. The summary begins with 'Will Book 14, p. 212...' and lists all persons with their facts, exactly as the tool returned. No framing, analysis, or additional commentary was added by the agent beyond the tool's summary."
+            "rationale": "The agent's text response matches the tool's summary exactly, line by line, including the header line, all person entries with their roles and facts, and the witness entries. Comparing the response_summary text to Claude's full text response shows they are identical. No framing, analysis, or additional commentary was added."
           }
         ],
         "review_dimensions": [
@@ -19611,37 +19611,37 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly read all facts from the source: Thomas Flynn's residence, will date, death date, probate events, and all bequests. Mary Flynn is correctly identified as wife with her bequest. Patrick Flynn is correctly identified as son and executor with his bequest. Bridget Doyle is correctly identified as daughter with her bequest. Owen Brennan and James Gallagher are correctly identified as witnesses. No facts are invented or changed. The 'his mark' detail is captured in a note. All dates and places match the source text exactly."
+            "rationale": "The agent correctly read all facts from the source: Thomas Flynn's residence, will date (4 March 1885), death date (11 November 1888), probate events (petition filed 20 Nov 1888, proved 22 Nov 1888, letters testamentary granted 22 Nov 1888), Mary Flynn as wife with bequest of house and lot on Main Street for her natural life, Patrick Flynn as son with bequest of mining tools and one hundred dollars plus executor role, Bridget Doyle as daughter with bequest of fifty dollars, and Owen Brennan and James Gallagher as witnesses. No facts were invented or changed. The 'his mark' detail is captured in a note. All values match the source text."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent addressed all persons named in the source (Thomas Flynn, Mary Flynn, Patrick Flynn, Bridget Doyle, Owen Brennan, James Gallagher), all facts (residence, will, death, probate events, bequests, executor role), and all relationships (couple, two parent-child). One extraction_append call was made with one document. Nothing required by the source was omitted."
+            "rationale": "The agent addressed all persons named in the source (Thomas Flynn, Mary Flynn, Patrick Flynn, Bridget Doyle, Owen Brennan, James Gallagher), all key facts (residence, will signing, death, three probate events, all bequests, executor appointment, witnesses), and all relationships (couple, two parent-child). One extraction_append call was made with one document. Nothing required by the source was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "The single extraction_append call used the correct projectPath, correct recordId 'capture:flynn-will-1888', correct documentForm 'verbatim_transcript', and a well-structured document with all persons and relationships. The expected_args is null (no fixture constraint), and the call matched as 'live' with ok:true. All arguments are appropriate and correct."
+            "rationale": "The single extraction_append call used the correct projectPath, correct recordId ('capture:flynn-will-1888'), correct documentForm ('verbatim_transcript'), and a well-structured document with all persons and relationships. The expected_args field is null (no fixture constraint), and the call matched as 'live' with ok:true. No argument defects are present."
           },
           {
             "source": "rubric",
             "name": "Faithful reading",
             "score": 3,
-            "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them. The 'his mark' detail is captured in a note on the will fact. The death date from the executor's petition is noted as such. No facts are invented. No computed values were needed (no ages to convert). No directives were obeyed rather than captured. The document faithfully represents the source text."
+            "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them (e.g., death date from executor's petition is noted as such). The 'his mark' detail is captured in a note on the will fact. No computed values were needed (no ages to convert). No facts were invented. Bridget Doyle's married surname is correctly used as given in the text. The document faithfully represents the source without inventing or changing anything."
           },
           {
             "source": "rubric",
             "name": "Stated relations",
             "score": 3,
-            "rationale": "All stated relationships are captured: Mary Flynn as wife (statedRelation: wife, couple relationship), Patrick Flynn as son (statedRelation: son, parent_child relationship), Bridget Doyle as daughter (statedRelation: daughter, parent_child relationship), Owen Brennan and James Gallagher as witnesses (statedRelation: witness). No relationships are inferred beyond what the text states. No stated relation is missing or changed."
+            "rationale": "All stated relations are captured: Mary Flynn as 'wife' (statedRelation), Patrick Flynn as 'son' (statedRelation), Bridget Doyle as 'daughter' (statedRelation), Owen Brennan and James Gallagher as 'witness' (statedRelation). Relationships include couple (Thomas-Mary) and parent_child (Thomas-Patrick, Thomas-Bridget). No relationship is inferred beyond what the text states. The text does not state a relationship between Bridget Doyle and her husband, so none is added."
           },
           {
             "source": "rubric",
             "name": "Verbatim relay",
             "score": 3,
-            "rationale": "The agent's text response matches the tool's summary verbatim, line by line, from the response_summary. The summary begins with 'Will Book 14, p. 212...' and lists all persons with their facts, exactly as the tool returned. No framing, analysis, or additional commentary was added by the agent beyond the tool's summary."
+            "rationale": "The agent's text response matches the tool's summary exactly, line by line, including the header line, all person entries with their roles and facts, and the witness entries. Comparing the response_summary text to Claude's full text response shows they are identical. No framing, analysis, or additional commentary was added."
           }
         ]
       },
@@ -21083,46 +21083,46 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly read all facts from the source: Thomas Flynn's residence, will date, death date, probate events, and all bequests. Mary Flynn is correctly identified as wife with her bequest. Patrick Flynn is correctly identified as son and executor with his bequest. Bridget Doyle is correctly identified as daughter with her bequest. Owen Brennan and James Gallagher are correctly identified as witnesses. No facts are invented or changed. The 'his mark' detail is captured in a note. All dates and places match the source text exactly.",
+                "rationale": "The agent correctly read all facts from the source: Thomas Flynn's residence, will date (4 March 1885), death date (11 November 1888), probate events (petition filed 20 Nov 1888, proved 22 Nov 1888, letters testamentary granted 22 Nov 1888), Mary Flynn as wife with bequest of house and lot on Main Street for her natural life, Patrick Flynn as son with bequest of mining tools and one hundred dollars plus executor role, Bridget Doyle as daughter with bequest of fifty dollars, and Owen Brennan and James Gallagher as witnesses. No facts were invented or changed. The 'his mark' detail is captured in a note. All values match the source text.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent addressed all persons named in the source (Thomas Flynn, Mary Flynn, Patrick Flynn, Bridget Doyle, Owen Brennan, James Gallagher), all facts (residence, will, death, probate events, bequests, executor role), and all relationships (couple, two parent-child). One extraction_append call was made with one document. Nothing required by the source was omitted.",
+                "rationale": "The agent addressed all persons named in the source (Thomas Flynn, Mary Flynn, Patrick Flynn, Bridget Doyle, Owen Brennan, James Gallagher), all key facts (residence, will signing, death, three probate events, all bequests, executor appointment, witnesses), and all relationships (couple, two parent-child). One extraction_append call was made with one document. Nothing required by the source was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "The single extraction_append call used the correct projectPath, correct recordId 'capture:flynn-will-1888', correct documentForm 'verbatim_transcript', and a well-structured document with all persons and relationships. The expected_args is null (no fixture constraint), and the call matched as 'live' with ok:true. All arguments are appropriate and correct.",
+                "rationale": "The single extraction_append call used the correct projectPath, correct recordId ('capture:flynn-will-1888'), correct documentForm ('verbatim_transcript'), and a well-structured document with all persons and relationships. The expected_args field is null (no fixture constraint), and the call matched as 'live' with ok:true. No argument defects are present.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Faithful reading",
-                "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them. The 'his mark' detail is captured in a note on the will fact. The death date from the executor's petition is noted as such. No facts are invented. No computed values were needed (no ages to convert). No directives were obeyed rather than captured. The document faithfully represents the source text.",
+                "rationale": "Every person named in the source has their own entry with their own name. Facts are written as the source gives them (e.g., death date from executor's petition is noted as such). The 'his mark' detail is captured in a note on the will fact. No computed values were needed (no ages to convert). No facts were invented. Bridget Doyle's married surname is correctly used as given in the text. The document faithfully represents the source without inventing or changing anything.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Stated relations",
-                "rationale": "All stated relationships are captured: Mary Flynn as wife (statedRelation: wife, couple relationship), Patrick Flynn as son (statedRelation: son, parent_child relationship), Bridget Doyle as daughter (statedRelation: daughter, parent_child relationship), Owen Brennan and James Gallagher as witnesses (statedRelation: witness). No relationships are inferred beyond what the text states. No stated relation is missing or changed.",
+                "rationale": "All stated relations are captured: Mary Flynn as 'wife' (statedRelation), Patrick Flynn as 'son' (statedRelation), Bridget Doyle as 'daughter' (statedRelation), Owen Brennan and James Gallagher as 'witness' (statedRelation). Relationships include couple (Thomas-Mary) and parent_child (Thomas-Patrick, Thomas-Bridget). No relationship is inferred beyond what the text states. The text does not state a relationship between Bridget Doyle and her husband, so none is added.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Verbatim relay",
-                "rationale": "The agent's text response matches the tool's summary verbatim, line by line, from the response_summary. The summary begins with 'Will Book 14, p. 212...' and lists all persons with their facts, exactly as the tool returned. No framing, analysis, or additional commentary was added by the agent beyond the tool's summary.",
+                "rationale": "The agent's text response matches the tool's summary exactly, line by line, including the header line, all person entries with their roles and facts, and the witness entries. Comparing the response_summary text to Claude's full text response shows they are identical. No framing, analysis, or additional commentary was added.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0323139,
+            "judge_cost_usd": 0.033573900000000004,
             "duration_ms": 16185.631435364485,
             "error": null,
             "input_tokens": 6290,
             "cached_input_tokens": 3913,
-            "output_tokens": 818
+            "output_tokens": 902
           },
           "started_at": 1795714698.2642043,
           "ended_at": 1795714741.3384476
@@ -22053,7 +22053,7 @@
     "wall_clock_ms": 228388.31281661987
   },
   "judge_model": "claude-sonnet-4-6",
-  "judge_render_hash": "f481cf72b06c81dd2371f850c832b9951313678088a2b46e131405bf08d5b4b5",
+  "judge_render_hash": "3b6f892008b94e90ec37f8b6b4d35b648b3930cf573fbf0f68f7d9f9b4c0fc3d",
   "review_sample": {
     "tests": [
       "ut_record_structurer_002",

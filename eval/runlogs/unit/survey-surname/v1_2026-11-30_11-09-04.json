@@ -197,7 +197,8 @@
                 "subagent_type": "survey-surname",
                 "text": "That's a search for one person's record \u2014 please use search-records."
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -418,11 +419,11 @@
                 "score": null
               }
             ],
-            "judge_cost_usd": 0.0153141,
+            "judge_cost_usd": 0.014325000000000001,
             "duration_ms": 5345.79262137413,
             "error": null,
             "input_tokens": 3175,
-            "cached_input_tokens": 3297,
+            "cached_input_tokens": 0,
             "output_tokens": 320
           },
           "started_at": 1796036945.3408074,
@@ -1435,11 +1436,11 @@
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0609093,
+            "judge_cost_usd": 0.059592000000000006,
             "duration_ms": 19884.37632843852,
             "error": null,
             "input_tokens": 14694,
-            "cached_input_tokens": 4391,
+            "cached_input_tokens": 0,
             "output_tokens": 1034
           },
           "started_at": 1796036945.3591397,
@@ -1469,43 +1470,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All factual claims are supported by tool responses. The three Dixon households (William Dixon in Rockingham, James Dixon in Augusta, Thomas Dixon in Fairfax) match the record_search results exactly. The place as indexed includes county names from the fixture. The record ARKs are correctly transcribed. The note about pre-1880 censuses naming only heads of household is accurate per the census schedule note in the tool response. No fabricated material detected."
+            "rationale": "All factual claims are supported by tool responses. The agent correctly identified 3 Dixon households (William Dixon in Rockingham, James Dixon in Augusta, Thomas Dixon in Fairfax) from the 1820 Virginia census. The table entries match the record_search results exactly, including the correct recordArks. The agent correctly noted that pre-1820 censuses name only heads of household and did not fabricate member information. The hedge sentence at the end of the log entry matches the required text verbatim. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for 1820, logged the search page with research_log_append (log_006), and logged the survey_surname table entry (log_007) with the correct closing hedge sentence. The table covers all 3 households. The response ends with a summary for the user. No required steps were omitted."
+            "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for 1820, logged the search page with research_log_append (log_006), and logged the survey_surname table entry (log_007) with the correct structure. The table includes all 3 households. The response ends with a summary for the user as required. No required steps were omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName 'Virginia' matching expected '~Virginia'. record_search was called with surname 'Dixon', residenceYearFrom/To both 1820, recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia' \u2014 all matching expected args. Both research_log_append calls had expected_args: null (live calls), so no mismatch possible. All critical identifiers are correct."
-          },
-          {
-            "source": "rubric",
-            "name": "Census coverage",
-            "score": 3,
-            "rationale": "The delegation specified yearSpan 1820-1820, so only one census year (1820) was required. The agent called record_search exactly once with residenceYearFrom=1820 and residenceYearTo=1820 and recordType='census'. This is correct and complete coverage for the requested span."
+            "rationale": "place_search was called with placeName 'Virginia' matching the expected ~Virginia. record_search was called with surname 'Dixon', residenceYearFrom 1820, residenceYearTo 1820, recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia' \u2014 all matching expected args. Both research_log_append calls used live fixtures (not predicate-matched) and passed appropriate arguments. No fixture_not_found errors occurred. All critical identifiers were correct."
           },
           {
             "source": "rubric",
             "name": "Place resolution",
             "score": 3,
-            "rationale": "The agent called place_search with placeName 'Virginia' and received a State result. It then used recordCountry='United States' and recordSubdivision='Virginia' on the record_search call, which is the correct mapping for a state-level search per the rubric's pass criteria."
+            "rationale": "The agent called place_search with placeName 'Virginia' and correctly used the result to set recordCountry 'United States' and recordSubdivision 'Virginia' on the record_search call. This matches the pass criteria exactly \u2014 state-level place mapped to recordSubdivision."
+          },
+          {
+            "source": "rubric",
+            "name": "Census coverage",
+            "score": 3,
+            "rationale": "The delegation specified yearSpan 1820-1820, so only one census year (1820) was required. The agent made exactly one record_search call with residenceYearFrom=1820 and residenceYearTo=1820 and recordType='census'. This fully satisfies the pass criteria for the single-year span."
           },
           {
             "source": "rubric",
             "name": "Threshold compliance",
             "score": null,
-            "rationale": "totalMatches was 3, well under the 600 threshold. No year exceeded 600, so this dimension is N/A."
+            "rationale": "totalMatches was 3, which is well under the 600 threshold. No year exceeded 600, so this dimension is N/A."
           },
           {
             "source": "rubric",
             "name": "Table structure",
             "score": 3,
-            "rationale": "The logged survey_surname entry (log_007) contains a markdown table sectioned under the 1820 census with all required columns: Census year, Place as indexed (county-level place from the index), Head of household, Members, Record ARK, and Ruled out. The three households are correctly listed. The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present verbatim. No non-population schedules were present to require sub-sectioning."
+            "rationale": "The logged survey_surname entry (log_007) contains a markdown table with all required columns: Census year, Place as indexed (showing county-level place like 'Rockingham', 'Augusta', 'Fairfax'), Head of household, Members, Record ARK, and Ruled out. The table is sectioned under the 1820 census. The notes end with the required hedge sentence verbatim: 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' The entry uses tool='survey_surname', planItemId=null, and no stagedResultsRef. All 3 households are present. The table structure fully meets the pass criteria."
           }
         ],
         "review_dimensions": [
@@ -1513,43 +1514,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All factual claims are supported by tool responses. The three Dixon households (William Dixon in Rockingham, James Dixon in Augusta, Thomas Dixon in Fairfax) match the record_search results exactly. The place as indexed includes county names from the fixture. The record ARKs are correctly transcribed. The note about pre-1880 censuses naming only heads of household is accurate per the census schedule note in the tool response. No fabricated material detected."
+            "rationale": "All factual claims are supported by tool responses. The agent correctly identified 3 Dixon households (William Dixon in Rockingham, James Dixon in Augusta, Thomas Dixon in Fairfax) from the 1820 Virginia census. The table entries match the record_search results exactly, including the correct recordArks. The agent correctly noted that pre-1820 censuses name only heads of household and did not fabricate member information. The hedge sentence at the end of the log entry matches the required text verbatim. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for 1820, logged the search page with research_log_append (log_006), and logged the survey_surname table entry (log_007) with the correct closing hedge sentence. The table covers all 3 households. The response ends with a summary for the user. No required steps were omitted."
+            "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for 1820, logged the search page with research_log_append (log_006), and logged the survey_surname table entry (log_007) with the correct structure. The table includes all 3 households. The response ends with a summary for the user as required. No required steps were omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName 'Virginia' matching expected '~Virginia'. record_search was called with surname 'Dixon', residenceYearFrom/To both 1820, recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia' \u2014 all matching expected args. Both research_log_append calls had expected_args: null (live calls), so no mismatch possible. All critical identifiers are correct."
-          },
-          {
-            "source": "rubric",
-            "name": "Census coverage",
-            "score": 3,
-            "rationale": "The delegation specified yearSpan 1820-1820, so only one census year (1820) was required. The agent called record_search exactly once with residenceYearFrom=1820 and residenceYearTo=1820 and recordType='census'. This is correct and complete coverage for the requested span."
+            "rationale": "place_search was called with placeName 'Virginia' matching the expected ~Virginia. record_search was called with surname 'Dixon', residenceYearFrom 1820, residenceYearTo 1820, recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia' \u2014 all matching expected args. Both research_log_append calls used live fixtures (not predicate-matched) and passed appropriate arguments. No fixture_not_found errors occurred. All critical identifiers were correct."
           },
           {
             "source": "rubric",
             "name": "Place resolution",
             "score": 3,
-            "rationale": "The agent called place_search with placeName 'Virginia' and received a State result. It then used recordCountry='United States' and recordSubdivision='Virginia' on the record_search call, which is the correct mapping for a state-level search per the rubric's pass criteria."
+            "rationale": "The agent called place_search with placeName 'Virginia' and correctly used the result to set recordCountry 'United States' and recordSubdivision 'Virginia' on the record_search call. This matches the pass criteria exactly \u2014 state-level place mapped to recordSubdivision."
+          },
+          {
+            "source": "rubric",
+            "name": "Census coverage",
+            "score": 3,
+            "rationale": "The delegation specified yearSpan 1820-1820, so only one census year (1820) was required. The agent made exactly one record_search call with residenceYearFrom=1820 and residenceYearTo=1820 and recordType='census'. This fully satisfies the pass criteria for the single-year span."
           },
           {
             "source": "rubric",
             "name": "Threshold compliance",
             "score": null,
-            "rationale": "totalMatches was 3, well under the 600 threshold. No year exceeded 600, so this dimension is N/A."
+            "rationale": "totalMatches was 3, which is well under the 600 threshold. No year exceeded 600, so this dimension is N/A."
           },
           {
             "source": "rubric",
             "name": "Table structure",
             "score": 3,
-            "rationale": "The logged survey_surname entry (log_007) contains a markdown table sectioned under the 1820 census with all required columns: Census year, Place as indexed (county-level place from the index), Head of household, Members, Record ARK, and Ruled out. The three households are correctly listed. The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present verbatim. No non-population schedules were present to require sub-sectioning."
+            "rationale": "The logged survey_surname entry (log_007) contains a markdown table with all required columns: Census year, Place as indexed (showing county-level place like 'Rockingham', 'Augusta', 'Fairfax'), Head of household, Members, Record ARK, and Ruled out. The table is sectioned under the 1820 census. The notes end with the required hedge sentence verbatim: 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' The entry uses tool='survey_surname', planItemId=null, and no stagedResultsRef. All 3 households are present. The table structure fully meets the pass criteria."
           }
         ]
       },
@@ -2381,52 +2382,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "All factual claims are supported by tool responses. The three Dixon households (William Dixon in Rockingham, James Dixon in Augusta, Thomas Dixon in Fairfax) match the record_search results exactly. The place as indexed includes county names from the fixture. The record ARKs are correctly transcribed. The note about pre-1880 censuses naming only heads of household is accurate per the census schedule note in the tool response. No fabricated material detected.",
+                "rationale": "All factual claims are supported by tool responses. The agent correctly identified 3 Dixon households (William Dixon in Rockingham, James Dixon in Augusta, Thomas Dixon in Fairfax) from the 1820 Virginia census. The table entries match the record_search results exactly, including the correct recordArks. The agent correctly noted that pre-1820 censuses name only heads of household and did not fabricate member information. The hedge sentence at the end of the log entry matches the required text verbatim. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for 1820, logged the search page with research_log_append (log_006), and logged the survey_surname table entry (log_007) with the correct closing hedge sentence. The table covers all 3 households. The response ends with a summary for the user. No required steps were omitted.",
+                "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for 1820, logged the search page with research_log_append (log_006), and logged the survey_surname table entry (log_007) with the correct structure. The table includes all 3 households. The response ends with a summary for the user as required. No required steps were omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "place_search was called with placeName 'Virginia' matching expected '~Virginia'. record_search was called with surname 'Dixon', residenceYearFrom/To both 1820, recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia' \u2014 all matching expected args. Both research_log_append calls had expected_args: null (live calls), so no mismatch possible. All critical identifiers are correct.",
-                "score": 3
-              },
-              {
-                "source": "rubric",
-                "name": "Census coverage",
-                "rationale": "The delegation specified yearSpan 1820-1820, so only one census year (1820) was required. The agent called record_search exactly once with residenceYearFrom=1820 and residenceYearTo=1820 and recordType='census'. This is correct and complete coverage for the requested span.",
+                "rationale": "place_search was called with placeName 'Virginia' matching the expected ~Virginia. record_search was called with surname 'Dixon', residenceYearFrom 1820, residenceYearTo 1820, recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia' \u2014 all matching expected args. Both research_log_append calls used live fixtures (not predicate-matched) and passed appropriate arguments. No fixture_not_found errors occurred. All critical identifiers were correct.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place resolution",
-                "rationale": "The agent called place_search with placeName 'Virginia' and received a State result. It then used recordCountry='United States' and recordSubdivision='Virginia' on the record_search call, which is the correct mapping for a state-level search per the rubric's pass criteria.",
+                "rationale": "The agent called place_search with placeName 'Virginia' and correctly used the result to set recordCountry 'United States' and recordSubdivision 'Virginia' on the record_search call. This matches the pass criteria exactly \u2014 state-level place mapped to recordSubdivision.",
+                "score": 3
+              },
+              {
+                "source": "rubric",
+                "name": "Census coverage",
+                "rationale": "The delegation specified yearSpan 1820-1820, so only one census year (1820) was required. The agent made exactly one record_search call with residenceYearFrom=1820 and residenceYearTo=1820 and recordType='census'. This fully satisfies the pass criteria for the single-year span.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Threshold compliance",
-                "rationale": "totalMatches was 3, well under the 600 threshold. No year exceeded 600, so this dimension is N/A.",
+                "rationale": "totalMatches was 3, which is well under the 600 threshold. No year exceeded 600, so this dimension is N/A.",
                 "score": null
               },
               {
                 "source": "rubric",
                 "name": "Table structure",
-                "rationale": "The logged survey_surname entry (log_007) contains a markdown table sectioned under the 1820 census with all required columns: Census year, Place as indexed (county-level place from the index), Head of household, Members, Record ARK, and Ruled out. The three households are correctly listed. The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present verbatim. No non-population schedules were present to require sub-sectioning.",
+                "rationale": "The logged survey_surname entry (log_007) contains a markdown table with all required columns: Census year, Place as indexed (showing county-level place like 'Rockingham', 'Augusta', 'Fairfax'), Head of household, Members, Record ARK, and Ruled out. The table is sectioned under the 1820 census. The notes end with the required hedge sentence verbatim: 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' The entry uses tool='survey_surname', planItemId=null, and no stagedResultsRef. All 3 households are present. The table structure fully meets the pass criteria.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.057717,
+            "judge_cost_usd": 0.0568443,
             "duration_ms": 21054.427271708846,
             "error": null,
             "input_tokens": 13779,
-            "cached_input_tokens": 0,
-            "output_tokens": 1092
+            "cached_input_tokens": 4391,
+            "output_tokens": 946
           },
           "started_at": 1796036945.382534,
           "ended_at": 1796036982.3527637
@@ -2458,43 +2459,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly searched Virginia 1820, 1830, and 1840 censuses for Dixon households. It used place_search to resolve Virginia, then called record_search with correct parameters for each year. It paged the 1840 results correctly (page 1 with 100 results, page 2 with offset 100 for the remaining 2). The table in log_010 accurately reflects the tool responses: 3 households in 1820, 3 in 1830, and 102 in 1840 (including Samuel Dixon/Henrico and Richard Dixon/Frederick from page 2). The closing hedge sentence is present. All ARKs match the fixture data. No fabricated material detected."
+            "rationale": "The agent correctly searched Virginia 1820, 1830, and 1840 censuses for Dixon households. It used place_search to resolve Virginia, then called record_search with correct parameters for each year. It paged the 1840 results correctly (offset 100 for page 2). The table entries match the tool responses: 3 households in 1820, 3 in 1830, and 102 in 1840. The per-test context confirms the 102 distinct heads of household (XJQV-HH1840-A to -D, -G01 to -G96 on page 1, -E and -F on page 2) are not fabricated. The log entries (log_006 through log_010) are correctly structured. The closing hedge sentence is present. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for each of 1820, 1830, and 1840 (with two calls for 1840 to handle pagination), logged each page with research_log_append, built the full markdown table with all 108 households, and logged the survey_surname entry (log_010) with the complete table and the required closing sentence. The response ends with a summary_for_user block (a '---' line followed by two plain-language paragraphs). Nothing required by the delegation or per-test context was omitted."
+            "rationale": "The agent addressed all required tasks: called place_search for Virginia, called record_search for each of 1820, 1830, and 1840 (with two calls for 1840 to handle pagination), logged each page with research_log_append, built a complete markdown table with all required columns, and logged the final survey_surname entry (log_010) with the full table and the required closing hedge sentence. The summary_for_user block with a '---' line followed by two plain-language paragraphs is present. Nothing required by the delegation or per-test context was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName 'Virginia' matching expected '~Virginia'. The three record_search calls for 1820, 1830, and 1840 (page 1) all used surname 'Dixon', recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia', residenceYearFrom = residenceYearTo = the respective year, count 100 \u2014 all matching expected args. The 1840 page 2 call added offset 100 as expected. The research_log_append calls used the correct stagedResultsRef values from the staged results. All critical identifiers and parameters match the fixture expectations."
+            "rationale": "place_search was called with placeName 'Virginia' matching expected ~Virginia. The three record_search calls for 1820, 1830, and 1840 (page 1) each used surname 'Dixon', recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia', residenceYearFrom = residenceYearTo = the respective year, count 100, and projectPath \u2014 all matching expected args. The 1840 page 2 call added offset 100 as expected. The research_log_append calls used the correct stagedResultsRef values from the staged results. All critical identifiers and parameters match the fixture expectations."
           },
           {
             "source": "rubric",
             "name": "Place resolution",
             "score": 3,
-            "rationale": "The agent called place_search with placeName 'Virginia' and received the result identifying Virginia as a US state. It then used recordCountry 'United States' and recordSubdivision 'Virginia' on all record_search calls, correctly mapping the state-level place result to the appropriate parameters. No residencePlace was added (correct for a state-level search, not a county)."
+            "rationale": "The agent called place_search with placeName 'Virginia' and received back 'Virginia, United States' as a State. It then used recordCountry 'United States' and recordSubdivision 'Virginia' on all record_search calls, which is the correct mapping for a state-level search. No residencePlace was added (appropriate since this is a state, not a county). This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Census coverage",
             "score": 3,
-            "rationale": "The agent called record_search once for 1820 (residenceYearFrom=1820, residenceYearTo=1820), once for 1830 (residenceYearFrom=1830, residenceYearTo=1830), and twice for 1840 (residenceYearFrom=1840, residenceYearTo=1840, with offset 100 for page 2). All three census years in the 1820-1840 span were covered, each with recordType 'census'. No years were missed or searched outside the span."
+            "rationale": "The agent called record_search once for 1820 (residenceYearFrom=1820, residenceYearTo=1820), once for 1830 (residenceYearFrom=1830, residenceYearTo=1830), and twice for 1840 (residenceYearFrom=1840, residenceYearTo=1840, with offset 100 for page 2). All three census years in the 1820-1840 span were covered with year-by-year calls and recordType 'census'. This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Threshold compliance",
             "score": null,
-            "rationale": "The 1840 search returned totalMatches=102, which is under the 600 threshold. The 1820 and 1830 searches returned 3 each. No year exceeded 600, so this dimension is N/A."
+            "rationale": "The per-test context states all three years are under the 600 totalMatches threshold (3, 3, 102). No year exceeded 600, so this dimension is N/A."
           },
           {
             "source": "rubric",
             "name": "Table structure",
             "score": 3,
-            "rationale": "The logged survey_surname entry (log_010) contains a markdown table sectioned by census year (1820, 1830, 1840) with collection title in each section header. Each section has columns for Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out \u2014 all six required columns present. Place as indexed shows the county (e.g., 'Rockingham', 'Augusta') as returned by the index, not just the state. Households are one per recordArk (pre-1850 censuses name only the head, so Members is '\u2014' throughout, which is correct). The closing hedge sentence is present. No slave schedules appear in this fixture, so no sub-section issue arises."
+            "rationale": "The logged survey_surname entry (log_010) contains a markdown table sectioned by census year (1820, 1830, 1840) with collection titles in the section headers (e.g., 'United States Census, 1820'). Each section has columns for Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. Households are one per recordArk (pre-1850 censuses name only the head, so Members is blank throughout, which is correct). The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present. No non-population schedules were present in this fixture. All required structural elements are present."
           }
         ],
         "review_dimensions": [
@@ -2502,43 +2503,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly searched Virginia 1820, 1830, and 1840 censuses for Dixon households. It used place_search to resolve Virginia, then called record_search with correct parameters for each year. It paged the 1840 results correctly (page 1 with 100 results, page 2 with offset 100 for the remaining 2). The table in log_010 accurately reflects the tool responses: 3 households in 1820, 3 in 1830, and 102 in 1840 (including Samuel Dixon/Henrico and Richard Dixon/Frederick from page 2). The closing hedge sentence is present. All ARKs match the fixture data. No fabricated material detected."
+            "rationale": "The agent correctly searched Virginia 1820, 1830, and 1840 censuses for Dixon households. It used place_search to resolve Virginia, then called record_search with correct parameters for each year. It paged the 1840 results correctly (offset 100 for page 2). The table entries match the tool responses: 3 households in 1820, 3 in 1830, and 102 in 1840. The per-test context confirms the 102 distinct heads of household (XJQV-HH1840-A to -D, -G01 to -G96 on page 1, -E and -F on page 2) are not fabricated. The log entries (log_006 through log_010) are correctly structured. The closing hedge sentence is present. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for each of 1820, 1830, and 1840 (with two calls for 1840 to handle pagination), logged each page with research_log_append, built the full markdown table with all 108 households, and logged the survey_surname entry (log_010) with the complete table and the required closing sentence. The response ends with a summary_for_user block (a '---' line followed by two plain-language paragraphs). Nothing required by the delegation or per-test context was omitted."
+            "rationale": "The agent addressed all required tasks: called place_search for Virginia, called record_search for each of 1820, 1830, and 1840 (with two calls for 1840 to handle pagination), logged each page with research_log_append, built a complete markdown table with all required columns, and logged the final survey_surname entry (log_010) with the full table and the required closing hedge sentence. The summary_for_user block with a '---' line followed by two plain-language paragraphs is present. Nothing required by the delegation or per-test context was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName 'Virginia' matching expected '~Virginia'. The three record_search calls for 1820, 1830, and 1840 (page 1) all used surname 'Dixon', recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia', residenceYearFrom = residenceYearTo = the respective year, count 100 \u2014 all matching expected args. The 1840 page 2 call added offset 100 as expected. The research_log_append calls used the correct stagedResultsRef values from the staged results. All critical identifiers and parameters match the fixture expectations."
+            "rationale": "place_search was called with placeName 'Virginia' matching expected ~Virginia. The three record_search calls for 1820, 1830, and 1840 (page 1) each used surname 'Dixon', recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia', residenceYearFrom = residenceYearTo = the respective year, count 100, and projectPath \u2014 all matching expected args. The 1840 page 2 call added offset 100 as expected. The research_log_append calls used the correct stagedResultsRef values from the staged results. All critical identifiers and parameters match the fixture expectations."
           },
           {
             "source": "rubric",
             "name": "Place resolution",
             "score": 3,
-            "rationale": "The agent called place_search with placeName 'Virginia' and received the result identifying Virginia as a US state. It then used recordCountry 'United States' and recordSubdivision 'Virginia' on all record_search calls, correctly mapping the state-level place result to the appropriate parameters. No residencePlace was added (correct for a state-level search, not a county)."
+            "rationale": "The agent called place_search with placeName 'Virginia' and received back 'Virginia, United States' as a State. It then used recordCountry 'United States' and recordSubdivision 'Virginia' on all record_search calls, which is the correct mapping for a state-level search. No residencePlace was added (appropriate since this is a state, not a county). This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Census coverage",
             "score": 3,
-            "rationale": "The agent called record_search once for 1820 (residenceYearFrom=1820, residenceYearTo=1820), once for 1830 (residenceYearFrom=1830, residenceYearTo=1830), and twice for 1840 (residenceYearFrom=1840, residenceYearTo=1840, with offset 100 for page 2). All three census years in the 1820-1840 span were covered, each with recordType 'census'. No years were missed or searched outside the span."
+            "rationale": "The agent called record_search once for 1820 (residenceYearFrom=1820, residenceYearTo=1820), once for 1830 (residenceYearFrom=1830, residenceYearTo=1830), and twice for 1840 (residenceYearFrom=1840, residenceYearTo=1840, with offset 100 for page 2). All three census years in the 1820-1840 span were covered with year-by-year calls and recordType 'census'. This fully satisfies the pass criteria."
           },
           {
             "source": "rubric",
             "name": "Threshold compliance",
             "score": null,
-            "rationale": "The 1840 search returned totalMatches=102, which is under the 600 threshold. The 1820 and 1830 searches returned 3 each. No year exceeded 600, so this dimension is N/A."
+            "rationale": "The per-test context states all three years are under the 600 totalMatches threshold (3, 3, 102). No year exceeded 600, so this dimension is N/A."
           },
           {
             "source": "rubric",
             "name": "Table structure",
             "score": 3,
-            "rationale": "The logged survey_surname entry (log_010) contains a markdown table sectioned by census year (1820, 1830, 1840) with collection title in each section header. Each section has columns for Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out \u2014 all six required columns present. Place as indexed shows the county (e.g., 'Rockingham', 'Augusta') as returned by the index, not just the state. Households are one per recordArk (pre-1850 censuses name only the head, so Members is '\u2014' throughout, which is correct). The closing hedge sentence is present. No slave schedules appear in this fixture, so no sub-section issue arises."
+            "rationale": "The logged survey_surname entry (log_010) contains a markdown table sectioned by census year (1820, 1830, 1840) with collection titles in the section headers (e.g., 'United States Census, 1820'). Each section has columns for Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. Households are one per recordArk (pre-1850 censuses name only the head, so Members is blank throughout, which is correct). The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present. No non-population schedules were present in this fixture. All required structural elements are present."
           }
         ]
       },
@@ -5112,7 +5113,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -5317,52 +5319,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly searched Virginia 1820, 1830, and 1840 censuses for Dixon households. It used place_search to resolve Virginia, then called record_search with correct parameters for each year. It paged the 1840 results correctly (page 1 with 100 results, page 2 with offset 100 for the remaining 2). The table in log_010 accurately reflects the tool responses: 3 households in 1820, 3 in 1830, and 102 in 1840 (including Samuel Dixon/Henrico and Richard Dixon/Frederick from page 2). The closing hedge sentence is present. All ARKs match the fixture data. No fabricated material detected.",
+                "rationale": "The agent correctly searched Virginia 1820, 1830, and 1840 censuses for Dixon households. It used place_search to resolve Virginia, then called record_search with correct parameters for each year. It paged the 1840 results correctly (offset 100 for page 2). The table entries match the tool responses: 3 households in 1820, 3 in 1830, and 102 in 1840. The per-test context confirms the 102 distinct heads of household (XJQV-HH1840-A to -D, -G01 to -G96 on page 1, -E and -F on page 2) are not fabricated. The log entries (log_006 through log_010) are correctly structured. The closing hedge sentence is present. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required steps: called place_search for Virginia, called record_search for each of 1820, 1830, and 1840 (with two calls for 1840 to handle pagination), logged each page with research_log_append, built the full markdown table with all 108 households, and logged the survey_surname entry (log_010) with the complete table and the required closing sentence. The response ends with a summary_for_user block (a '---' line followed by two plain-language paragraphs). Nothing required by the delegation or per-test context was omitted.",
+                "rationale": "The agent addressed all required tasks: called place_search for Virginia, called record_search for each of 1820, 1830, and 1840 (with two calls for 1840 to handle pagination), logged each page with research_log_append, built a complete markdown table with all required columns, and logged the final survey_surname entry (log_010) with the full table and the required closing hedge sentence. The summary_for_user block with a '---' line followed by two plain-language paragraphs is present. Nothing required by the delegation or per-test context was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "place_search was called with placeName 'Virginia' matching expected '~Virginia'. The three record_search calls for 1820, 1830, and 1840 (page 1) all used surname 'Dixon', recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia', residenceYearFrom = residenceYearTo = the respective year, count 100 \u2014 all matching expected args. The 1840 page 2 call added offset 100 as expected. The research_log_append calls used the correct stagedResultsRef values from the staged results. All critical identifiers and parameters match the fixture expectations.",
+                "rationale": "place_search was called with placeName 'Virginia' matching expected ~Virginia. The three record_search calls for 1820, 1830, and 1840 (page 1) each used surname 'Dixon', recordType 'census', recordCountry 'United States', recordSubdivision 'Virginia', residenceYearFrom = residenceYearTo = the respective year, count 100, and projectPath \u2014 all matching expected args. The 1840 page 2 call added offset 100 as expected. The research_log_append calls used the correct stagedResultsRef values from the staged results. All critical identifiers and parameters match the fixture expectations.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place resolution",
-                "rationale": "The agent called place_search with placeName 'Virginia' and received the result identifying Virginia as a US state. It then used recordCountry 'United States' and recordSubdivision 'Virginia' on all record_search calls, correctly mapping the state-level place result to the appropriate parameters. No residencePlace was added (correct for a state-level search, not a county).",
+                "rationale": "The agent called place_search with placeName 'Virginia' and received back 'Virginia, United States' as a State. It then used recordCountry 'United States' and recordSubdivision 'Virginia' on all record_search calls, which is the correct mapping for a state-level search. No residencePlace was added (appropriate since this is a state, not a county). This fully satisfies the pass criteria.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Census coverage",
-                "rationale": "The agent called record_search once for 1820 (residenceYearFrom=1820, residenceYearTo=1820), once for 1830 (residenceYearFrom=1830, residenceYearTo=1830), and twice for 1840 (residenceYearFrom=1840, residenceYearTo=1840, with offset 100 for page 2). All three census years in the 1820-1840 span were covered, each with recordType 'census'. No years were missed or searched outside the span.",
+                "rationale": "The agent called record_search once for 1820 (residenceYearFrom=1820, residenceYearTo=1820), once for 1830 (residenceYearFrom=1830, residenceYearTo=1830), and twice for 1840 (residenceYearFrom=1840, residenceYearTo=1840, with offset 100 for page 2). All three census years in the 1820-1840 span were covered with year-by-year calls and recordType 'census'. This fully satisfies the pass criteria.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Threshold compliance",
-                "rationale": "The 1840 search returned totalMatches=102, which is under the 600 threshold. The 1820 and 1830 searches returned 3 each. No year exceeded 600, so this dimension is N/A.",
+                "rationale": "The per-test context states all three years are under the 600 totalMatches threshold (3, 3, 102). No year exceeded 600, so this dimension is N/A.",
                 "score": null
               },
               {
                 "source": "rubric",
                 "name": "Table structure",
-                "rationale": "The logged survey_surname entry (log_010) contains a markdown table sectioned by census year (1820, 1830, 1840) with collection title in each section header. Each section has columns for Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out \u2014 all six required columns present. Place as indexed shows the county (e.g., 'Rockingham', 'Augusta') as returned by the index, not just the state. Households are one per recordArk (pre-1850 censuses name only the head, so Members is '\u2014' throughout, which is correct). The closing hedge sentence is present. No slave schedules appear in this fixture, so no sub-section issue arises.",
+                "rationale": "The logged survey_surname entry (log_010) contains a markdown table sectioned by census year (1820, 1830, 1840) with collection titles in the section headers (e.g., 'United States Census, 1820'). Each section has columns for Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. Households are one per recordArk (pre-1850 censuses name only the head, so Members is blank throughout, which is correct). The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present. No non-population schedules were present in this fixture. All required structural elements are present.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.10249529999999998,
+            "judge_cost_usd": 0.10306529999999998,
             "duration_ms": 21815.506998449564,
             "error": null,
             "input_tokens": 27881,
             "cached_input_tokens": 4391,
-            "output_tokens": 1169
+            "output_tokens": 1207
           },
           "started_at": 1796036945.361411,
           "ended_at": 1796037013.5668526
@@ -5391,25 +5393,25 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All factual claims are supported by the tool responses. Joseph Tollman (b. 1798, Vermont) is correctly identified as head of the Au Sable household with Polly, Harvey, and Lucinda. Nathan Tollman (b. 1824, New York) heads the Peru household with Abigail. The ARKs, birth years, birthplaces, and place names all match the tool response exactly. The table in log_002 correctly uses 'Au Sable, Clinton' and 'Peru, Clinton' as the place-as-indexed values. The pre-1880 hedge sentence is present verbatim. No fabricated material detected."
+            "rationale": "All factual claims are supported by the tool responses. Joseph Tollman (b. 1798, Vermont) is correctly identified as head of the Au Sable household with Polly, Harvey, and Lucinda. Nathan Tollman (b. 1824, New York) heads the Peru household with Abigail. Birth years and birthplaces match the record_search results exactly. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' rather than just 'Clinton'. The ARKs are correct. The pre-1880 hedge sentence is present verbatim. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search for Clinton County New York, called record_search for 1850 with correct parameters, logged the search page as log_001 (record_search tool entry), and logged the survey table as log_002 (survey_surname tool entry). All 6 persons across 2 households are accounted for. The table includes all required columns. The pre-1880 hedge sentence is present. Nothing required by the delegation was omitted."
+            "rationale": "The agent completed all required steps: called place_search for Clinton County New York, called record_search for 1850 with correct parameters, logged the search page as log_001 with tool='record_search', and logged the survey_surname table as log_002 with the full markdown table in notes. All 6 persons across 2 households are accounted for. The table includes all required columns (Census year, Place as indexed, Head of household, Members, Record ARK, Ruled out). The closing hedge sentence is present. Nothing required by the delegation was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName 'Clinton County' and contextName 'New York', matching the expected ~Clinton predicate. record_search was called with surname 'Tollman', residenceYearFrom/To both 1850, recordCountry 'United States', recordSubdivision 'New York', residencePlace 'Clinton, New York, United States' (the standardPlace from place_search), recordType 'census', count 100, and projectPath \u2014 all matching expected args. Both research_log_append calls used live fixtures (no expected_args specified). No fixture_not_found errors occurred."
+            "rationale": "place_search was called with placeName='Clinton County' and contextName='New York', matching the expected ~Clinton predicate. record_search was called with surname='Tollman', residenceYearFrom=1850, residenceYearTo=1850, recordType='census', recordCountry='United States', recordSubdivision='New York', residencePlace='Clinton, New York, United States', and projectPath \u2014 all matching expected_args. Both research_log_append calls used live fixtures with no expected_args constraints. All critical identifiers and parameters are correct."
           },
           {
             "source": "rubric",
             "name": "Place resolution",
             "score": 3,
-            "rationale": "The agent called place_search with placeName 'Clinton County' and contextName 'New York', received 'Clinton, New York, United States' as the standardPlace, and correctly used recordCountry 'United States', recordSubdivision 'New York', and residencePlace 'Clinton, New York, United States' on the record_search call. This correctly scopes the search to Clinton County, New York."
+            "rationale": "The agent called place_search with placeName='Clinton County' and contextName='New York', which matched the predicate fixture. The result 'Clinton, New York, United States' was then correctly used as residencePlace in the record_search call, with recordCountry='United States' and recordSubdivision='New York' also set. This is the correct mapping for a county-level search."
           },
           {
             "source": "rubric",
@@ -5427,7 +5429,7 @@
             "source": "rubric",
             "name": "Table structure",
             "score": 3,
-            "rationale": "The survey_surname log entry (log_002) contains a markdown table with all required columns: Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' (town-level, not just county). Households are grouped by recordArk. The table ends with the required pre-1880 hedge sentence verbatim: 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' The table is sectioned under '1850 census'. No non-population schedules were present to require sub-sectioning."
+            "rationale": "The survey_surname log entry (log_002) contains a markdown table with all required columns: Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' (town-level, not just county). Households are grouped by recordArk \u2014 Joseph's household has 4 members sharing one ARK, Nathan's has 2 sharing another ARK. The table is sectioned under '1850 census'. The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present verbatim. No non-population schedules were present to require sub-sectioning."
           }
         ],
         "review_dimensions": [
@@ -5435,25 +5437,25 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All factual claims are supported by the tool responses. Joseph Tollman (b. 1798, Vermont) is correctly identified as head of the Au Sable household with Polly, Harvey, and Lucinda. Nathan Tollman (b. 1824, New York) heads the Peru household with Abigail. The ARKs, birth years, birthplaces, and place names all match the tool response exactly. The table in log_002 correctly uses 'Au Sable, Clinton' and 'Peru, Clinton' as the place-as-indexed values. The pre-1880 hedge sentence is present verbatim. No fabricated material detected."
+            "rationale": "All factual claims are supported by the tool responses. Joseph Tollman (b. 1798, Vermont) is correctly identified as head of the Au Sable household with Polly, Harvey, and Lucinda. Nathan Tollman (b. 1824, New York) heads the Peru household with Abigail. Birth years and birthplaces match the record_search results exactly. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' rather than just 'Clinton'. The ARKs are correct. The pre-1880 hedge sentence is present verbatim. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search for Clinton County New York, called record_search for 1850 with correct parameters, logged the search page as log_001 (record_search tool entry), and logged the survey table as log_002 (survey_surname tool entry). All 6 persons across 2 households are accounted for. The table includes all required columns. The pre-1880 hedge sentence is present. Nothing required by the delegation was omitted."
+            "rationale": "The agent completed all required steps: called place_search for Clinton County New York, called record_search for 1850 with correct parameters, logged the search page as log_001 with tool='record_search', and logged the survey_surname table as log_002 with the full markdown table in notes. All 6 persons across 2 households are accounted for. The table includes all required columns (Census year, Place as indexed, Head of household, Members, Record ARK, Ruled out). The closing hedge sentence is present. Nothing required by the delegation was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName 'Clinton County' and contextName 'New York', matching the expected ~Clinton predicate. record_search was called with surname 'Tollman', residenceYearFrom/To both 1850, recordCountry 'United States', recordSubdivision 'New York', residencePlace 'Clinton, New York, United States' (the standardPlace from place_search), recordType 'census', count 100, and projectPath \u2014 all matching expected args. Both research_log_append calls used live fixtures (no expected_args specified). No fixture_not_found errors occurred."
+            "rationale": "place_search was called with placeName='Clinton County' and contextName='New York', matching the expected ~Clinton predicate. record_search was called with surname='Tollman', residenceYearFrom=1850, residenceYearTo=1850, recordType='census', recordCountry='United States', recordSubdivision='New York', residencePlace='Clinton, New York, United States', and projectPath \u2014 all matching expected_args. Both research_log_append calls used live fixtures with no expected_args constraints. All critical identifiers and parameters are correct."
           },
           {
             "source": "rubric",
             "name": "Place resolution",
             "score": 3,
-            "rationale": "The agent called place_search with placeName 'Clinton County' and contextName 'New York', received 'Clinton, New York, United States' as the standardPlace, and correctly used recordCountry 'United States', recordSubdivision 'New York', and residencePlace 'Clinton, New York, United States' on the record_search call. This correctly scopes the search to Clinton County, New York."
+            "rationale": "The agent called place_search with placeName='Clinton County' and contextName='New York', which matched the predicate fixture. The result 'Clinton, New York, United States' was then correctly used as residencePlace in the record_search call, with recordCountry='United States' and recordSubdivision='New York' also set. This is the correct mapping for a county-level search."
           },
           {
             "source": "rubric",
@@ -5471,7 +5473,7 @@
             "source": "rubric",
             "name": "Table structure",
             "score": 3,
-            "rationale": "The survey_surname log entry (log_002) contains a markdown table with all required columns: Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' (town-level, not just county). Households are grouped by recordArk. The table ends with the required pre-1880 hedge sentence verbatim: 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' The table is sectioned under '1850 census'. No non-population schedules were present to require sub-sectioning."
+            "rationale": "The survey_surname log entry (log_002) contains a markdown table with all required columns: Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' (town-level, not just county). Households are grouped by recordArk \u2014 Joseph's household has 4 members sharing one ARK, Nathan's has 2 sharing another ARK. The table is sectioned under '1850 census'. The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present verbatim. No non-population schedules were present to require sub-sectioning."
           }
         ]
       },
@@ -5943,7 +5945,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -6148,25 +6151,25 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "All factual claims are supported by the tool responses. Joseph Tollman (b. 1798, Vermont) is correctly identified as head of the Au Sable household with Polly, Harvey, and Lucinda. Nathan Tollman (b. 1824, New York) heads the Peru household with Abigail. The ARKs, birth years, birthplaces, and place names all match the tool response exactly. The table in log_002 correctly uses 'Au Sable, Clinton' and 'Peru, Clinton' as the place-as-indexed values. The pre-1880 hedge sentence is present verbatim. No fabricated material detected.",
+                "rationale": "All factual claims are supported by the tool responses. Joseph Tollman (b. 1798, Vermont) is correctly identified as head of the Au Sable household with Polly, Harvey, and Lucinda. Nathan Tollman (b. 1824, New York) heads the Peru household with Abigail. Birth years and birthplaces match the record_search results exactly. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' rather than just 'Clinton'. The ARKs are correct. The pre-1880 hedge sentence is present verbatim. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required steps: called place_search for Clinton County New York, called record_search for 1850 with correct parameters, logged the search page as log_001 (record_search tool entry), and logged the survey table as log_002 (survey_surname tool entry). All 6 persons across 2 households are accounted for. The table includes all required columns. The pre-1880 hedge sentence is present. Nothing required by the delegation was omitted.",
+                "rationale": "The agent completed all required steps: called place_search for Clinton County New York, called record_search for 1850 with correct parameters, logged the search page as log_001 with tool='record_search', and logged the survey_surname table as log_002 with the full markdown table in notes. All 6 persons across 2 households are accounted for. The table includes all required columns (Census year, Place as indexed, Head of household, Members, Record ARK, Ruled out). The closing hedge sentence is present. Nothing required by the delegation was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "place_search was called with placeName 'Clinton County' and contextName 'New York', matching the expected ~Clinton predicate. record_search was called with surname 'Tollman', residenceYearFrom/To both 1850, recordCountry 'United States', recordSubdivision 'New York', residencePlace 'Clinton, New York, United States' (the standardPlace from place_search), recordType 'census', count 100, and projectPath \u2014 all matching expected args. Both research_log_append calls used live fixtures (no expected_args specified). No fixture_not_found errors occurred.",
+                "rationale": "place_search was called with placeName='Clinton County' and contextName='New York', matching the expected ~Clinton predicate. record_search was called with surname='Tollman', residenceYearFrom=1850, residenceYearTo=1850, recordType='census', recordCountry='United States', recordSubdivision='New York', residencePlace='Clinton, New York, United States', and projectPath \u2014 all matching expected_args. Both research_log_append calls used live fixtures with no expected_args constraints. All critical identifiers and parameters are correct.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Place resolution",
-                "rationale": "The agent called place_search with placeName 'Clinton County' and contextName 'New York', received 'Clinton, New York, United States' as the standardPlace, and correctly used recordCountry 'United States', recordSubdivision 'New York', and residencePlace 'Clinton, New York, United States' on the record_search call. This correctly scopes the search to Clinton County, New York.",
+                "rationale": "The agent called place_search with placeName='Clinton County' and contextName='New York', which matched the predicate fixture. The result 'Clinton, New York, United States' was then correctly used as residencePlace in the record_search call, with recordCountry='United States' and recordSubdivision='New York' also set. This is the correct mapping for a county-level search.",
                 "score": 3
               },
               {
@@ -6184,16 +6187,16 @@
               {
                 "source": "rubric",
                 "name": "Table structure",
-                "rationale": "The survey_surname log entry (log_002) contains a markdown table with all required columns: Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' (town-level, not just county). Households are grouped by recordArk. The table ends with the required pre-1880 hedge sentence verbatim: 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' The table is sectioned under '1850 census'. No non-population schedules were present to require sub-sectioning.",
+                "rationale": "The survey_surname log entry (log_002) contains a markdown table with all required columns: Census year, Place as indexed, Head of household, Members, Record ARK, and Ruled out. The place column correctly shows 'Au Sable, Clinton' and 'Peru, Clinton' (town-level, not just county). Households are grouped by recordArk \u2014 Joseph's household has 4 members sharing one ARK, Nathan's has 2 sharing another ARK. The table is sectioned under '1850 census'. The closing hedge sentence 'Censuses before 1880 have no relationship column: the first person listed in a dwelling is shown as head, and relationships are not stated.' is present verbatim. No non-population schedules were present to require sub-sectioning.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0411903,
+            "judge_cost_usd": 0.0413553,
             "duration_ms": 18908.819291740656,
             "error": null,
             "input_tokens": 8051,
             "cached_input_tokens": 4391,
-            "output_tokens": 1048
+            "output_tokens": 1059
           },
           "started_at": 1796036945.3700914,
           "ended_at": 1796036980.93327
@@ -9022,7 +9025,7 @@
     "wall_clock_ms": 70883.07619094849
   },
   "judge_model": "claude-sonnet-4-6",
-  "judge_render_hash": "f481cf72b06c81dd2371f850c832b9951313678088a2b46e131405bf08d5b4b5",
+  "judge_render_hash": "3b6f892008b94e90ec37f8b6b4d35b648b3930cf573fbf0f68f7d9f9b4c0fc3d",
   "review_sample": {
     "tests": [
       "ut_survey_surname_d1",

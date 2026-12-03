@@ -3,9 +3,10 @@
 Issue #2478: a scenario README is written for people and was pasted whole into
 the judge prompt, where a sentence saying what a correct run does reads as
 neutral background. `harness/scenario_brief.py` decides which file reaches the
-`{scenario_readme}` slot; these tests pin that decision, its README fallback
-(which must be reported, never silent), and that it reaches every scenario the
-unit corpus references.
+`{scenario_readme}` slot; these tests pin that decision, that a scenario
+with no brief renders the no brief marker and is reported, never silent, that
+only the forced README arm reads a README, and that every scenario the unit
+corpus references has a brief.
 """
 
 from __future__ import annotations
@@ -109,15 +110,17 @@ def test_no_real_scenario_with_a_brief_renders_its_readme() -> None:
             assert body not in rendered, f"{sdir.name}: README text reached the judge"
 
 
-def test_missing_brief_falls_back_to_readme_and_reports_it(tmp_path: Path) -> None:
+def test_missing_brief_never_renders_the_readme_and_reports_it(tmp_path: Path) -> None:
     _scenario(tmp_path, "demo", readme=README_TEXT, brief=None)
     brief = load_scenario_brief(tmp_path, "demo")
-    assert brief.source == SOURCE_README_FALLBACK
-    assert "README_ONLY_SENTINEL" in _render(brief.text)
+    assert (brief.text, brief.source) == (NO_BRIEF_MARKER, SOURCE_NO_BRIEF)
+    rendered = _render(brief.text)
+    assert "README_ONLY_SENTINEL" not in rendered
+    assert NO_BRIEF_MARKER in rendered and "(stateless test)" not in rendered
 
     warnings = _build_warnings([], scenario_brief=brief)
     assert warnings == [readme_fallback_warning(brief)]
-    assert warnings[0]["kind"] == "scenario_readme_fallback"
+    assert warnings[0]["kind"] == "scenario_brief_missing"
     assert warnings[0]["scenario"] == "demo"
     assert "judge-brief.md" in warnings[0]["advisory"]
 
@@ -190,10 +193,10 @@ def test_scenario_with_neither_file_is_not_stateless_and_is_reported(tmp_path: P
     assert warnings[0]["scenario"] == "demo"
 
 
-def test_brief_or_readme_never_reports_brief_missing(tmp_path: Path) -> None:
+def test_a_readme_alone_reports_brief_missing_and_a_brief_does_not(tmp_path: Path) -> None:
     _scenario(tmp_path, "readme-only", readme=README_TEXT, brief=None)
     _scenario(tmp_path, "briefed", readme=None, brief=BRIEF_TEXT)
-    assert load_scenario_brief(tmp_path, "readme-only").source == SOURCE_README_FALLBACK
+    assert load_scenario_brief(tmp_path, "readme-only").source == SOURCE_NO_BRIEF
     briefed = load_scenario_brief(tmp_path, "briefed")
     assert briefed.source == SOURCE_BRIEF and not briefed.lacks_brief
 
@@ -205,20 +208,13 @@ def test_inexact_scenario_name_raises(tmp_path: Path, name: str) -> None:
         load_scenario_brief(tmp_path, name)
 
 
-def test_every_referenced_scenario_resolves_and_fallbacks_are_counted() -> None:
+def test_every_referenced_scenario_resolves_and_none_reads_a_readme() -> None:
     referenced = _referenced_scenarios(UNIT_TESTS_DIR)
     assert len(referenced) > 50, "the corpus walk found almost nothing"
     sources = {s: load_scenario_brief(SCENARIOS_DIR, s).source for s in referenced}
-    expected_fallback = {
-        s for s in referenced
-        if (SCENARIOS_DIR / s / "README.md").is_file()
-        and not (SCENARIOS_DIR / s / "judge-brief.md").is_file()
-    }
-    assert {s for s, src in sources.items() if src == SOURCE_README_FALLBACK} == expected_fallback
+    assert SOURCE_README_FALLBACK not in sources.values(), "a referenced scenario rendered its README"
     expected_missing = {
-        s for s in referenced
-        if not (SCENARIOS_DIR / s / "README.md").is_file()
-        and not (SCENARIOS_DIR / s / "judge-brief.md").is_file()
+        s for s in referenced if not (SCENARIOS_DIR / s / "judge-brief.md").is_file()
     }
     assert {s for s, src in sources.items() if src == SOURCE_NO_BRIEF} == expected_missing
     assert SOURCE_NONE not in sources.values(), "a referenced scenario rendered as stateless"

@@ -91,8 +91,10 @@ reachable — mention a site you hold and it's recorded, but nothing is asked.
 ### Bringing in a document
 
 Click the **📎** button beside the message box to upload a document or image —
-a scan from another site, a county PDF, a photo of a family bible page. It lands
-in the project and the agent reads it.
+a scan from another site, a county PDF, a photo of a family bible page — or drag
+the file onto the chat, or paste it into the message box. It lands in the
+project and the agent reads it. You can do this while the agent is working: it
+picks the files up at its next step.
 
 You'll need this for anything **not** on FamilySearch. FamilySearch's own record
 images the agent fetches by itself; you don't need to upload those.
