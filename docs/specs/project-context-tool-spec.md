@@ -1173,9 +1173,10 @@ the project has one. Pinned by `docs/specs/schemas/conclusion-status-vectors.jso
   family; `include: ["persons"]` returns every person, and `"sources"` is
   returned only when named** — the parameter is accepted and validated for every
   value, and an unknown value is refused (`ok:false`). When persons is narrowed,
-  `personsOmitted` counts the rest; a project with no subjects returns every
-  person, and `sectionCounts.sources` keeps the source count in the default
-  answer.
+  `personsOmitted` counts the rest; a project with no subjects — or whose
+  subjects are all stale (named in `subject_person_ids` but no longer in the
+  tree) — returns every person, and `sectionCounts.sources` keeps the source
+  count in the default answer.
 - **No assertion bodies.** Per-assertion detail (values, classifications) is
   deliberately excluded — it is exactly the growing payload the diet
   removes. Refinement flows get the specific `a_` ids from the delegating

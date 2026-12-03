@@ -66,6 +66,10 @@ describe("project_context", () => {
     const r = await projectContext({ projectPath: dir }, LOCAL);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
+    // The narrowing really did drop the kin (so the test fails if narrowing is
+    // removed, not only if shownNames is mis-ordered): only the subject remains.
+    expect(r.persons?.map((p) => p.id)).toEqual(["I1"]);
+    expect(r.personsOmitted).toBe(2);
     expect(r.questionStatuses?.find((s) => s.id === "q_001")?.nextStep).toBe(
       "hypothesis-tracking — unlinked kin: Nora Stowers, Lois E. Stowers",
     );
@@ -1709,6 +1713,16 @@ describe("project_context default flip (#4422 stage 3)", () => {
     const r = await projectContext({ projectPath: dir }, LOCAL);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
+    expect(r.persons).toHaveLength(SUBJECT_FAMILY.length + EXTRA_COUNT);
+    expect("personsOmitted" in r).toBe(false);
+  });
+
+  it("falls back to every person when subject_person_ids names no tree person (stale/forgotten subject)", async () => {
+    await writeFlip(["I_GONE"]);
+    const r = await projectContext({ projectPath: dir }, LOCAL);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    // A stale subject id must not empty the projection.
     expect(r.persons).toHaveLength(SUBJECT_FAMILY.length + EXTRA_COUNT);
     expect("personsOmitted" in r).toBe(false);
   });

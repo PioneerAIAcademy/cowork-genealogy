@@ -585,9 +585,15 @@ export async function projectContext(input: ProjectContextInput, principal: Prin
       const f = family.get(id);
       if (f) for (const rel of [...f.spouseIds, ...f.parentIds, ...f.childIds]) keep.add(rel);
     }
-    const full = persons.length;
-    persons = persons.filter((p) => keep.has(p.id));
-    personsOmitted = full - persons.length;
+    const kept = persons.filter((p) => keep.has(p.id));
+    // Narrow only when a subject actually resolves to a tree person: a stale
+    // subject_person_ids id (its person forgotten or merged away) would leave
+    // `keep` holding only that id and empty the whole projection. No real
+    // subject shown → fall back to every person, like the no-subjects case.
+    if (kept.length > 0) {
+      personsOmitted = persons.length - kept.length;
+      persons = kept;
+    }
   }
 
   // Per-source record-id rollup: distinct record_id values (verbatim,
