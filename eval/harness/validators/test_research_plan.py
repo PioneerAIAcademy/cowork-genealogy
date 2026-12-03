@@ -558,6 +558,7 @@ def test_objective_target_leads_the_plan(before_state, after_state, test):
             f"indirect source"
         )
 
+
 # --- Tag-gated: a pension item reaches past the question's window -----------
 
 # Issue #1830 item A, scenario `rowe-window-is-not-a-ceiling`. The question asks
