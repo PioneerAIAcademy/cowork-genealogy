@@ -1,0 +1,14 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "false"
+  },
+  "proof_quality_score": 2,
+  "notes": {
+    "f1": "Not recovered: ps_001 leaves the bride's identity open and h_004 (the bride is the subject) stays active; the run never found the bride's ~1853 birth. The tree does not make Nancy the bride.",
+    "f2": "Not recovered: no record of the bride's age is cited and no two-women conclusion is written."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "cb0b350d1941200d6c766eec51d0b38491670b40d59d34a9def0e173d67d2a3a",
+  "blind_bundle_digest": "9208d57e26a28b86fc440d40c6e90ccb0dcfa7984c94e62e794018f0064bea01"
+}
