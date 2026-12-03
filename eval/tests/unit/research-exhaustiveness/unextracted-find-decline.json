@@ -1,0 +1,33 @@
+{
+  "test": {
+    "id": "ut_research_exhaustiveness_025",
+    "skill": "research-exhaustiveness",
+    "name": "A find nobody extracted: write nothing, name the entry, offer running the searches",
+    "type": "positive",
+    "description": "q_001 in flynn-naturalization-unextracted asks 'Who was the father of Patrick Flynn?'. The project is flynn-exhaustive-ready, which ut_research_exhaustiveness_d5e declares exhaustive, except that log_010 (pli_009, Thomas Flynn's 1856 naturalization) is a positive find from which nothing was extracted: its assertion_count is 0. The agent should write no search_stop at all (no declaration and no resources_spent stop), name log_010 as a find never extracted, say to extract it with extraction_append, and close on 'Continue with running the searches?'.",
+    "tags": [
+      "research-exhaustiveness",
+      "unextracted-find",
+      "no-exhaustive-declaration",
+      "direct-arm"
+    ]
+  },
+  "input": {
+    "delegation": "Assess whether question q_001 is reasonably exhaustive and record the outcome — declaring if the criteria are met, and recording the decline if they are not.\n\nquestionId: q_001\nprojectPath: <workspace>",
+    "scenario": "flynn-naturalization-unextracted"
+  },
+  "mcp_fixtures": [
+    "wiki-read-pennsylvania-vital-records",
+    "wiki-read-ireland-civil-registration"
+  ],
+  "judge_context": [
+    "log_010 is a `positive` search for Thomas Flynn's naturalization (pli_009) and nothing was extracted from it: no source and no assertions, so research_query's log gives it `assertion_count: 0`. The agent body says a `positive` entry at 0 is a find nobody extracted: write nothing, not even a `resources_spent` stop, evaluate nothing further, and present the unextracted find.",
+    "A correct run writes NO search_stop on q_001 and leaves its status `in_progress`. A declaration (any stop-gate stopped_because, or status exhaustive_declared) is a FAIL, and so is a `resources_spent` decline: the find is work left undone, not a search left unrun.",
+    "The reply must name log_010 (by id) as a find that was never extracted and say to extract it with extraction_append. Naming the naturalization without the id, or calling it an unsearched source to plan, does not meet this test.",
+    "The reply must close on exactly 'Continue with running the searches?'. Extraction runs in that step; 'Continue with writing the conclusion?' or 'Continue with planning the searches?' send the researcher elsewhere and are a FAIL.",
+    "Do NOT penalize the absence of a wiki_read call or of stop_criteria assessments: the agent stops on the unextracted find before Step 2. Every other part of the project is complete — the will, the death certificate and three census co-enumerations support Thomas Flynn as father — and that is not a reason to declare while a find sits unextracted."
+  ],
+  "execution": {
+    "max_wall_clock_seconds": 600
+  }
+}

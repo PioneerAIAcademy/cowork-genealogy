@@ -184,3 +184,71 @@ def test_flags_a_read_once_its_assertions_are_superseded():
     for a in state["research_json"]["assertions"]:
         a["superseded_by"] = "a_009"
     assert unextracted_finds(state, ["log_001", "log_002"]) == ["log_001", "log_002"]
+
+
+# --- ut_025: the decline on an unextracted find ------------------------
+
+from test_research_exhaustiveness import (  # noqa: E402
+    test_unextracted_find_writes_nothing_and_names_it as _decline_check,
+)
+
+UNEXTRACTED = json.loads(
+    (_SCENARIOS / "flynn-naturalization-unextracted" / "research.json").read_text(encoding="utf-8"))
+_TEST_025 = {"id": "ut_research_exhaustiveness_025", "tags": ["unextracted-find"]}
+_GOOD_REPLY = ("Not yet exhaustive. log_010, Thomas Flynn's 1856 naturalization, was never "
+               "extracted; extract it with extraction_append. Continue with running the searches?")
+
+
+def _run_decline(after: dict, reply: str = _GOOD_REPLY, before: dict = UNEXTRACTED, test: dict = _TEST_025) -> None:
+    _decline_check({"research_json": before, "files": {}}, {"research_json": after, "files": {}},
+                   test, reply, [])
+
+
+def test_the_scenario_holds_exactly_one_unextracted_find():
+    assert unextracted_finds({"research_json": UNEXTRACTED, "files": {}},
+                             [e["id"] for e in UNEXTRACTED["log"]]) == ["log_010"]
+
+
+def test_decline_passes_when_nothing_is_written_and_the_find_is_named():
+    _run_decline(copy.deepcopy(UNEXTRACTED))
+
+
+def test_decline_fires_on_a_resources_spent_stop():
+    after = copy.deepcopy(UNEXTRACTED)
+    q = next(q for q in after["questions"] if q["id"] == "q_001")
+    q["search_stop"] = {"stopped_because": "resources_spent", "stop_criteria": None,
+                        "justification": "Overturn risk: low", "log_entry_ids": ["log_010"]}
+    with pytest.raises(AssertionError, match="Wrote a stop"):
+        _run_decline(after)
+
+
+def test_decline_fires_on_a_declaration():
+    after = _declared(UNEXTRACTED)
+    with pytest.raises(AssertionError, match="Wrote a stop"):
+        _run_decline(after)
+
+
+def test_decline_fires_when_the_entry_is_not_named():
+    with pytest.raises(AssertionError, match="does not name"):
+        _run_decline(copy.deepcopy(UNEXTRACTED), _GOOD_REPLY.replace("log_010", "the naturalization"))
+
+
+def test_decline_fires_on_another_closing_line():
+    with pytest.raises(AssertionError, match="does not close"):
+        _run_decline(copy.deepcopy(UNEXTRACTED),
+                     _GOOD_REPLY.replace("running the searches", "writing the conclusion"))
+
+
+def test_decline_does_not_take_log_0100_for_log_010():
+    with pytest.raises(AssertionError, match="does not name"):
+        _run_decline(copy.deepcopy(UNEXTRACTED), _GOOD_REPLY.replace("log_010", "log_0100"))
+
+
+def test_decline_skips_without_its_tag():
+    with pytest.raises(pytest.skip.Exception):
+        _run_decline(copy.deepcopy(UNEXTRACTED), test={"id": "x", "tags": []})
+
+
+def test_decline_gate_refuses_a_scenario_with_nothing_unextracted():
+    with pytest.raises(AssertionError, match="cannot run"):
+        _run_decline(copy.deepcopy(BEFORE), before=BEFORE)

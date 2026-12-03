@@ -166,9 +166,9 @@ Read:
 - Log entries for its plan items: `research_query` `section: "log"`, `questionId`;
   page with `offset` while `truncated` is true
 - Each log entry's `assertion_count`: how many assertions were extracted from
-  it. A `positive` entry at 0 is a find nobody extracted: declare nothing,
-  decline naming the entry, and route it to `extraction_append` (`record-structurer`
-  for a record FamilySearch has not indexed)
+  it. A `positive` entry at 0 is a find nobody extracted: write nothing, not
+  even a `resources_spent` stop, evaluate nothing further, and present the
+  unextracted find (§5)
 - Skipped plan items — their `skip_category` and `skip_reason` where present
 
 Then take the localities from the delegation's `localities:` lines, or, when it
@@ -413,6 +413,10 @@ the offending field — do not blindly retry the same payload.
 - If not yet exhaustive and gaps want planning: "Not yet exhaustive.
   [Every unsearched avenue, including ones your results showed.] Continue
   with planning the searches?"
+- If a find was never extracted: "Not yet exhaustive. [Each such log entry
+  id and what it found] was never extracted; extract it with
+  `extraction_append` (`record-structurer` for a record FamilySearch has not
+  indexed). Continue with running the searches?"
 - If declining (§"The decline"): the sentence that verdict calls for, then
   "Continue with writing the conclusion?" (low) or "Continue with planning
   the searches?" (high). Those exact lines — the host reads the last one

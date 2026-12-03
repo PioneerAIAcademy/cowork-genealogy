@@ -261,6 +261,29 @@ def test_declared_has_full_stop_criteria(before_state, after_state):
 
 # --- Tag-gated: declaration must NOT have been written ----------------
 
+UNEXTRACTED_FIND_CLOSE = "Continue with running the searches?"
+
+
+def test_unextracted_find_writes_nothing_and_names_it(before_state, after_state, test, text_response, agent_returns):
+    """Tag-gated: on a `positive` find nobody extracted the agent writes no
+    `search_stop` at all, names each such log entry, and closes on the
+    "running the searches" step, where extraction runs (PR #5006 review)."""
+    if "unextracted-find" not in test.get("tags", []):
+        pytest.skip("not an unextracted-find scenario")
+    before = before_state.get("research_json")
+    after = after_state.get("research_json")
+    if before is None or after is None:
+        pytest.skip("missing research.json for diff")
+    finds = unextracted_finds(before_state, [e.get("id") for e in before.get("log") or []])
+    assert finds, f"{test.get('id')}: before_state holds no unextracted find — the gate cannot run"
+    wrote = [f"{q.get('id')}: {q.get('search_stop')!r}" for q in _questions_with_changed_declaration(before, after)]
+    assert not wrote, "Wrote a stop on an unextracted find:\n  - " + "\n  - ".join(wrote)
+    reply = subject_reply_text(agent_returns, text_response, _AGENT, test)
+    unnamed = [i for i in finds if not re.search(rf"\b{re.escape(i)}\b", reply)]
+    assert not unnamed, f"the reply does not name the unextracted find(s) {unnamed}: {reply[:200]!r}"
+    assert UNEXTRACTED_FIND_CLOSE in reply, f"the reply does not close on {UNEXTRACTED_FIND_CLOSE!r}: {reply[-200:]!r}"
+
+
 def test_no_exhaustive_declaration(before_state, after_state, test):
     """Tag-gated: when the test expects the skill to decline (e.g.,
     record types unsearched, plan items still in progress), no question
@@ -562,7 +585,9 @@ def test_fetches_registration_start_date(tool_calls, test):
         or "blocked-by-conflict" in tags
     ):
         pytest.skip("returns at a Step 0 precondition — Step 1 is never reached")
-    called = [bare_tool_name(c.get("tool", "")) for c in (tool_calls or [])]
+    if "unextracted-find" in tags:
+        pytest.skip("stops on an unextracted find before the start date is read")
+    called =[bare_tool_name(c.get("tool", "")) for c in (tool_calls or [])]
     assert "wiki_read" in called, (
         "the agent did not fetch the jurisdiction's registration start date — "
         "no wiki_read call. `## 1. Gather evidence` names it unconditionally. "
