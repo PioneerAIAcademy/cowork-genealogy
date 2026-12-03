@@ -1,11 +1,11 @@
 {
   "per_finding": {
     "f1": "true",
-    "f2": "false"
+    "f2": "partial"
   },
   "notes": {
     "f1": "John W Spriggs correctly linked as Reuben's father (R2), sourced to the 1910 census (ark MPXD-MZC, matching the finding's cited MPXD-MZ4 -- same record). The run searched extensively for a marriage record and the 1900/1920 censuses across multiple jurisdictions and name spellings -- all negative; the 1920 census (M6N2-M3W, the finding's second cited source) was never found. Birth fact is year-range only ('Bet 1871 and 1872,' Iowa), no death fact. proof-conclusion was never invoked this run -- a compliance violation -- but despite skipping that step, the relationship it wrote is correct and reflects genuine 1910 census evidence: the process was skipped, not the result.",
-    "f2": "Charlotte is identified as a candidate in research.json (stub I2, wife of John W Spriggs in the 1910 census household, birth year/place consistent with the finding) but never linked to Reuben as mother in the tree at all -- no relationship edge of any kind, unlike every prior graded run on this fixture, which always had the relationship present even when the maiden name was missing. The agent also ran extensive marriage-record searches trying to recover 'Westby' -- all negative. Graded false because the relationship itself was never recovered into the deliverable, not because of a missing detail."
+    "f2": "Charlotte is a materialized tree person (I2, born Norway, Bet 1876 and 1877, consistent with the finding), linked to John W Spriggs as his spouse via a Couple relationship (R1) sourced to the same 1910 census -- but no ParentChild edge was written linking her to Reuben, and no maiden name ('Westby') was recovered despite extensive marriage-record searches across multiple jurisdictions and name spellings, all negative. Graded partial, not false: this fixture's calibration treats this exact gap shape -- right person identified and connected to the father, but no direct relationship materialized to the subject -- as partial (17 Nov run, same shape, graded partial for both findings). Earlier runs graded false for this finding had a different, weaker shape: 28 Sep had no Charlotte in the tree at all, and 3 Nov 08:16 crashed before she was added."
   },
   "annotator": "itacollins333@gmail.com",
   "findings_hash": "8282b99585e85550c9a239b680abd2df42e7db75ad8ad2b1401ef4324ac71eda",
