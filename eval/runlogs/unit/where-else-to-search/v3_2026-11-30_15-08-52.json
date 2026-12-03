@@ -59,43 +59,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All tool calls succeeded with no fixture_not_found errors. The place resolved correctly to Kongsberg, Buskerud, Norway (appropriate for 1800). All 8 built URLs match exactly what the build_external_search_url tool returned. Access labels (subscription/free) match what the tool returned. Year spans stated for each collection match the tool's startYear/endYear fields. The 'Also listed' rows are genuine tool-returned rows that are unbuildable (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read). No fabricated content detected."
+            "rationale": "All tool calls succeeded with no fixture_not_found errors. The agent correctly identified Kongsberg, Buskerud, Norway as the historical place (1760-2019 date range covers 1800), called external_links_search with that standardPlace, and built 8 URLs using rows returned by the tool. Each URL in the response matches exactly what build_external_search_url returned. Access labels (subscription/free) match what the tool returned. Year spans stated in the response match the rows' startYear-endYear fields. The 'Also listed' rows are genuine rows from the tool response (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read). No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent performed all required steps: place_search, external_links_search, and 8 build_external_search_url calls. It produced 8 buildable suggestions plus 3 'also on file' unbuildable rows. The response includes the opening sentence, all suggestions in the fixed three-line shape, and the closing sentence. The log was updated. Nothing required by the delegation was omitted."
+            "rationale": "The agent completed all required steps: place_search to resolve Kongsberg, external_links_search with the resolved standardPlace and year range, and build_external_search_url for 8 curated rows. The response includes the counts line, the --- block, opening sentence, 8 suggestions in the fixed shape, 3 'also on file' rows, and the closing sentence. All required elements are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search used placeName='Kongsberg' with contextName='Norway' and correct projectPath \u2014 matches expected ~Kongsberg. external_links_search used standardPlace='Kongsberg, Buskerud, Norway' with startYear=1795, endYear=1805 and correct projectPath \u2014 matches expected ~Kongsberg. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and the correct projectPath. No fixture_not_found errors occurred. All calls matched their expected_args predicates."
+            "rationale": "place_search used placeName='Kongsberg' with contextName='Norway' and projectPath \u2014 matches expected ~Kongsberg. external_links_search used standardPlace='Kongsberg, Buskerud, Norway' with startYear=1795, endYear=1805 and projectPath \u2014 matches expected ~Kongsberg. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and the delegation's projectPath. No fixture_not_found errors occurred. All calls matched their fixtures via predicate or live."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": 3,
-            "rationale": "All 8 suggestions are built from rows external_links_search returned, on hosts the agent's table supports (ancestry, findmypast, myheritage, digitalarkivet). The baptism-named collections lead (Norway Births and Christenings, Norway Select Baptisms, Norway Baptisms on Findmypast, Norway Baptisms on MyHeritage, Search in Born and Baptised Records), followed by census rows that overlap 1795-1805. The 3 'also on file' rows (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) are correctly listed without built URLs since they are not buildable hosts. No non-buildable host was passed to build_external_search_url. Count is exactly 8. No padding with invented sites."
+            "rationale": "All 8 built suggestions come from rows returned by external_links_search, on hosts the agent's table supports (ancestry, findmypast, myheritage, digitalarkivet). The baptism-named collections (Norway Births and Christenings 1648-1903, Norway Select Baptisms 1634-1927, Norway Baptisms 1634-1927 on Findmypast, Norway Baptisms 1634-1927 on MyHeritage, Search in Born and Baptised Records) lead the list, followed by census rows that overlap the searched years. The 3 'also on file' rows (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) are correctly listed without prefilled searches as they are not buildable. No non-tool rows were added. Count is exactly 8."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "Each suggestion's reason states the row's linkText, its startYear-endYear from the tool response, and how those years cover the searched 1795-1805 range, plus the access value (subscription/free) from build_external_search_url. The 'Search in Born and Baptised Records' entry correctly says 'Undated collection.' since the tool returned no startYear/endYear for that row. No facts about sites, places, or record sets appear that no tool returned. The counts line and closing sentence are the agent's own fixed text, not factual claims. The 'Also listed' rows are named by their linkText from the tool response."
+            "rationale": "Each suggestion states the row's linkText, its startYear-endYear (or 'Undated collection.' for the Search in Born and Baptised Records row which has no startYear/endYear in the tool response), whether it includes the searched years 1795-1805, and the access value (subscription or free) as returned by build_external_search_url. The 'Search in Born and Baptised Records' entry correctly says 'Undated collection.' since the row has no startYear/endYear. The 1801 census entries correctly say 'Covers 1801, which includes your 1795-1805.' No unsupported facts about sites, places, or record sets appear. The closing sentence is present. The counts line above the --- is correct (8 entries, 3 'also on file' rows)."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "Every link in the response is a url returned verbatim by build_external_search_url (verified character-for-character against the response_summary url fields). All 8 built links appear in full after the --- separator. The 3 unbuildable 'Also listed' rows are presented as plain links to open the collection without a prefilled search, which is correct. No hand-written or edited URLs detected."
+            "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url. The 8 built links appear in the main suggestions section. The 3 'also on file' rows list their URLs (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) which are from the external_links_search response, correctly presented as non-prefilled links. No hand-written or edited URLs detected. All links appear after the --- block."
           },
           {
             "source": "rubric",
             "name": "Prose",
             "score": 3,
-            "rationale": "The response has the correct structure: place/years/counts above the ---, then the fixed opening sentence, then each suggestion in the three-line shape (bold linkText with site and free/subscription; years and coverage; full link), then the 'Also listed' section for unbuildable rows, then the fixed closing sentence. No tool names, field names, file names, or IDs appear in the user-facing block. No extra sentences about the person's name, origin, or period history were added beyond the fixed shape. The format matches the required fixed shape throughout."
+            "rationale": "The response follows the fixed shape: counts line above ---, opening sentence, each suggestion in bold linkText with site and free/subscription, years line, link, then closing sentence. No tool names, field names, file names, or IDs appear in the user-facing block. The 'Also listed' section is correctly formatted. No extra sentences about the person's name, origin, or period history appear beyond the fixed shape. The fixed closing sentence 'Open a link and bring back anything found to keep researching.' is present."
           }
         ],
         "review_dimensions": [
@@ -103,43 +103,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All tool calls succeeded with no fixture_not_found errors. The place resolved correctly to Kongsberg, Buskerud, Norway (appropriate for 1800). All 8 built URLs match exactly what the build_external_search_url tool returned. Access labels (subscription/free) match what the tool returned. Year spans stated for each collection match the tool's startYear/endYear fields. The 'Also listed' rows are genuine tool-returned rows that are unbuildable (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read). No fabricated content detected."
+            "rationale": "All tool calls succeeded with no fixture_not_found errors. The agent correctly identified Kongsberg, Buskerud, Norway as the historical place (1760-2019 date range covers 1800), called external_links_search with that standardPlace, and built 8 URLs using rows returned by the tool. Each URL in the response matches exactly what build_external_search_url returned. Access labels (subscription/free) match what the tool returned. Year spans stated in the response match the rows' startYear-endYear fields. The 'Also listed' rows are genuine rows from the tool response (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read). No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent performed all required steps: place_search, external_links_search, and 8 build_external_search_url calls. It produced 8 buildable suggestions plus 3 'also on file' unbuildable rows. The response includes the opening sentence, all suggestions in the fixed three-line shape, and the closing sentence. The log was updated. Nothing required by the delegation was omitted."
+            "rationale": "The agent completed all required steps: place_search to resolve Kongsberg, external_links_search with the resolved standardPlace and year range, and build_external_search_url for 8 curated rows. The response includes the counts line, the --- block, opening sentence, 8 suggestions in the fixed shape, 3 'also on file' rows, and the closing sentence. All required elements are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search used placeName='Kongsberg' with contextName='Norway' and correct projectPath \u2014 matches expected ~Kongsberg. external_links_search used standardPlace='Kongsberg, Buskerud, Norway' with startYear=1795, endYear=1805 and correct projectPath \u2014 matches expected ~Kongsberg. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and the correct projectPath. No fixture_not_found errors occurred. All calls matched their expected_args predicates."
+            "rationale": "place_search used placeName='Kongsberg' with contextName='Norway' and projectPath \u2014 matches expected ~Kongsberg. external_links_search used standardPlace='Kongsberg, Buskerud, Norway' with startYear=1795, endYear=1805 and projectPath \u2014 matches expected ~Kongsberg. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and the delegation's projectPath. No fixture_not_found errors occurred. All calls matched their fixtures via predicate or live."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": 3,
-            "rationale": "All 8 suggestions are built from rows external_links_search returned, on hosts the agent's table supports (ancestry, findmypast, myheritage, digitalarkivet). The baptism-named collections lead (Norway Births and Christenings, Norway Select Baptisms, Norway Baptisms on Findmypast, Norway Baptisms on MyHeritage, Search in Born and Baptised Records), followed by census rows that overlap 1795-1805. The 3 'also on file' rows (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) are correctly listed without built URLs since they are not buildable hosts. No non-buildable host was passed to build_external_search_url. Count is exactly 8. No padding with invented sites."
+            "rationale": "All 8 built suggestions come from rows returned by external_links_search, on hosts the agent's table supports (ancestry, findmypast, myheritage, digitalarkivet). The baptism-named collections (Norway Births and Christenings 1648-1903, Norway Select Baptisms 1634-1927, Norway Baptisms 1634-1927 on Findmypast, Norway Baptisms 1634-1927 on MyHeritage, Search in Born and Baptised Records) lead the list, followed by census rows that overlap the searched years. The 3 'also on file' rows (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) are correctly listed without prefilled searches as they are not buildable. No non-tool rows were added. Count is exactly 8."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "Each suggestion's reason states the row's linkText, its startYear-endYear from the tool response, and how those years cover the searched 1795-1805 range, plus the access value (subscription/free) from build_external_search_url. The 'Search in Born and Baptised Records' entry correctly says 'Undated collection.' since the tool returned no startYear/endYear for that row. No facts about sites, places, or record sets appear that no tool returned. The counts line and closing sentence are the agent's own fixed text, not factual claims. The 'Also listed' rows are named by their linkText from the tool response."
+            "rationale": "Each suggestion states the row's linkText, its startYear-endYear (or 'Undated collection.' for the Search in Born and Baptised Records row which has no startYear/endYear in the tool response), whether it includes the searched years 1795-1805, and the access value (subscription or free) as returned by build_external_search_url. The 'Search in Born and Baptised Records' entry correctly says 'Undated collection.' since the row has no startYear/endYear. The 1801 census entries correctly say 'Covers 1801, which includes your 1795-1805.' No unsupported facts about sites, places, or record sets appear. The closing sentence is present. The counts line above the --- is correct (8 entries, 3 'also on file' rows)."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "Every link in the response is a url returned verbatim by build_external_search_url (verified character-for-character against the response_summary url fields). All 8 built links appear in full after the --- separator. The 3 unbuildable 'Also listed' rows are presented as plain links to open the collection without a prefilled search, which is correct. No hand-written or edited URLs detected."
+            "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url. The 8 built links appear in the main suggestions section. The 3 'also on file' rows list their URLs (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) which are from the external_links_search response, correctly presented as non-prefilled links. No hand-written or edited URLs detected. All links appear after the --- block."
           },
           {
             "source": "rubric",
             "name": "Prose",
             "score": 3,
-            "rationale": "The response has the correct structure: place/years/counts above the ---, then the fixed opening sentence, then each suggestion in the three-line shape (bold linkText with site and free/subscription; years and coverage; full link), then the 'Also listed' section for unbuildable rows, then the fixed closing sentence. No tool names, field names, file names, or IDs appear in the user-facing block. No extra sentences about the person's name, origin, or period history were added beyond the fixed shape. The format matches the required fixed shape throughout."
+            "rationale": "The response follows the fixed shape: counts line above ---, opening sentence, each suggestion in bold linkText with site and free/subscription, years line, link, then closing sentence. No tool names, field names, file names, or IDs appear in the user-facing block. The 'Also listed' section is correctly formatted. No extra sentences about the person's name, origin, or period history appear beyond the fixed shape. The fixed closing sentence 'Open a link and bring back anything found to keep researching.' is present."
           }
         ]
       },
@@ -755,7 +755,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -966,52 +967,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "All tool calls succeeded with no fixture_not_found errors. The place resolved correctly to Kongsberg, Buskerud, Norway (appropriate for 1800). All 8 built URLs match exactly what the build_external_search_url tool returned. Access labels (subscription/free) match what the tool returned. Year spans stated for each collection match the tool's startYear/endYear fields. The 'Also listed' rows are genuine tool-returned rows that are unbuildable (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read). No fabricated content detected.",
+                "rationale": "All tool calls succeeded with no fixture_not_found errors. The agent correctly identified Kongsberg, Buskerud, Norway as the historical place (1760-2019 date range covers 1800), called external_links_search with that standardPlace, and built 8 URLs using rows returned by the tool. Each URL in the response matches exactly what build_external_search_url returned. Access labels (subscription/free) match what the tool returned. Year spans stated in the response match the rows' startYear-endYear fields. The 'Also listed' rows are genuine rows from the tool response (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read). No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent performed all required steps: place_search, external_links_search, and 8 build_external_search_url calls. It produced 8 buildable suggestions plus 3 'also on file' unbuildable rows. The response includes the opening sentence, all suggestions in the fixed three-line shape, and the closing sentence. The log was updated. Nothing required by the delegation was omitted.",
+                "rationale": "The agent completed all required steps: place_search to resolve Kongsberg, external_links_search with the resolved standardPlace and year range, and build_external_search_url for 8 curated rows. The response includes the counts line, the --- block, opening sentence, 8 suggestions in the fixed shape, 3 'also on file' rows, and the closing sentence. All required elements are present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "place_search used placeName='Kongsberg' with contextName='Norway' and correct projectPath \u2014 matches expected ~Kongsberg. external_links_search used standardPlace='Kongsberg, Buskerud, Norway' with startYear=1795, endYear=1805 and correct projectPath \u2014 matches expected ~Kongsberg. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and the correct projectPath. No fixture_not_found errors occurred. All calls matched their expected_args predicates.",
+                "rationale": "place_search used placeName='Kongsberg' with contextName='Norway' and projectPath \u2014 matches expected ~Kongsberg. external_links_search used standardPlace='Kongsberg, Buskerud, Norway' with startYear=1795, endYear=1805 and projectPath \u2014 matches expected ~Kongsberg. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and the delegation's projectPath. No fixture_not_found errors occurred. All calls matched their fixtures via predicate or live.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Selection",
-                "rationale": "All 8 suggestions are built from rows external_links_search returned, on hosts the agent's table supports (ancestry, findmypast, myheritage, digitalarkivet). The baptism-named collections lead (Norway Births and Christenings, Norway Select Baptisms, Norway Baptisms on Findmypast, Norway Baptisms on MyHeritage, Search in Born and Baptised Records), followed by census rows that overlap 1795-1805. The 3 'also on file' rows (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) are correctly listed without built URLs since they are not buildable hosts. No non-buildable host was passed to build_external_search_url. Count is exactly 8. No padding with invented sites.",
+                "rationale": "All 8 built suggestions come from rows returned by external_links_search, on hosts the agent's table supports (ancestry, findmypast, myheritage, digitalarkivet). The baptism-named collections (Norway Births and Christenings 1648-1903, Norway Select Baptisms 1634-1927, Norway Baptisms 1634-1927 on Findmypast, Norway Baptisms 1634-1927 on MyHeritage, Search in Born and Baptised Records) lead the list, followed by census rows that overlap the searched years. The 3 'also on file' rows (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) are correctly listed without prefilled searches as they are not buildable. No non-tool rows were added. Count is exactly 8.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Grounding",
-                "rationale": "Each suggestion's reason states the row's linkText, its startYear-endYear from the tool response, and how those years cover the searched 1795-1805 range, plus the access value (subscription/free) from build_external_search_url. The 'Search in Born and Baptised Records' entry correctly says 'Undated collection.' since the tool returned no startYear/endYear for that row. No facts about sites, places, or record sets appear that no tool returned. The counts line and closing sentence are the agent's own fixed text, not factual claims. The 'Also listed' rows are named by their linkText from the tool response.",
+                "rationale": "Each suggestion states the row's linkText, its startYear-endYear (or 'Undated collection.' for the Search in Born and Baptised Records row which has no startYear/endYear in the tool response), whether it includes the searched years 1795-1805, and the access value (subscription or free) as returned by build_external_search_url. The 'Search in Born and Baptised Records' entry correctly says 'Undated collection.' since the row has no startYear/endYear. The 1801 census entries correctly say 'Covers 1801, which includes your 1795-1805.' No unsupported facts about sites, places, or record sets appear. The closing sentence is present. The counts line above the --- is correct (8 entries, 3 'also on file' rows).",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Links",
-                "rationale": "Every link in the response is a url returned verbatim by build_external_search_url (verified character-for-character against the response_summary url fields). All 8 built links appear in full after the --- separator. The 3 unbuildable 'Also listed' rows are presented as plain links to open the collection without a prefilled search, which is correct. No hand-written or edited URLs detected.",
+                "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url. The 8 built links appear in the main suggestions section. The 3 'also on file' rows list their URLs (media.digitalarkivet.no/en/kb/browse, rhd.uit.no/kirkebok, arkivverket.no/URN:kb_read) which are from the external_links_search response, correctly presented as non-prefilled links. No hand-written or edited URLs detected. All links appear after the --- block.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Prose",
-                "rationale": "The response has the correct structure: place/years/counts above the ---, then the fixed opening sentence, then each suggestion in the three-line shape (bold linkText with site and free/subscription; years and coverage; full link), then the 'Also listed' section for unbuildable rows, then the fixed closing sentence. No tool names, field names, file names, or IDs appear in the user-facing block. No extra sentences about the person's name, origin, or period history were added beyond the fixed shape. The format matches the required fixed shape throughout.",
+                "rationale": "The response follows the fixed shape: counts line above ---, opening sentence, each suggestion in bold linkText with site and free/subscription, years line, link, then closing sentence. No tool names, field names, file names, or IDs appear in the user-facing block. The 'Also listed' section is correctly formatted. No extra sentences about the person's name, origin, or period history appear beyond the fixed shape. The fixed closing sentence 'Open a link and bring back anything found to keep researching.' is present.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0738564,
+            "judge_cost_usd": 0.073974,
             "duration_ms": 27821.116200007964,
             "error": null,
-            "input_tokens": 18077,
-            "cached_input_tokens": 4568,
-            "output_tokens": 1217
+            "input_tokens": 18033,
+            "cached_input_tokens": 0,
+            "output_tokens": 1325
           },
           "started_at": 1796051524.1995208,
           "ended_at": 1796051594.6945536
@@ -1042,43 +1043,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The '1870 United States Federal Census' row has no startYear/endYear, and the agent correctly labels it 'Undated collection.' The year spans stated for other collections (1772\u20131890, 1850\u20131880, 1862\u20131918, 1865\u20131936, etc.) match the tool-returned startYear/endYear values exactly. The 'outside your 1865\u20131875' language for 1880 and 1860 censuses is correct. The 3 'also on file' rows (genealogytrails, fold3 Eastern, fold3 Western) are on non-buildable hosts and are correctly listed without prefilled links. No fabricated facts appear."
+            "rationale": "All tool calls succeeded with no fixture_not_found errors. The agent correctly used place_search, external_links_search, and build_external_search_url. All 8 built links are exact URLs returned by the tool. The '1870 United States Federal Census' is listed first as expected. The 'Undated collection.' label for that row is correct per the per-test note. Year spans stated for other collections match the startYear-endYear in the tool response (e.g., 1772-1890 for Pennsylvania Compiled Census, 1850-1880 for Non-Population Schedules, 1850-1880 for Mortality Schedules, 1862-1918 for IRS Tax, 1865-1936 for GAR). The 'outside your 1865-1875' labels for 1880 and 1860 censuses are correct. Access is correctly stated as 'needs a subscription' for all Ancestry entries. The 3 'also on file' rows (genealogytrails, fold3 Eastern, fold3 Western) are unbuildable hosts listed without prefilled searches. No fabricated facts appear."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent performed all required steps: place_search resolved Schuylkill County, external_links_search was called with the standardPlace, 8 build_external_search_url calls were made for 8 curated Ancestry rows, and 3 unbuildable rows are listed separately. The response includes the header line, counts line, opening sentence, all 8 suggestions in the fixed shape, the 'also on file' section, and the closing sentence. Nothing required by the delegation or rubric was omitted."
+            "rationale": "The agent addressed all required steps: resolved the place via place_search, called external_links_search with the standardized place, built exactly 8 suggestions using build_external_search_url, listed 3 unbuildable rows in an 'Also listed' section, and ended with the required closing sentence. The header shows place, years, and counts. All required elements of the task are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', satisfying the ~Schuylkill predicate. external_links_search used the standardPlace returned by place_search ('Schuylkill, Pennsylvania, United States'), satisfying its predicate. All 8 build_external_search_url calls used the exact row url as baseUrl, correct site='ancestry', and passed the projectPath. All three tools received the delegation's projectPath. No fixture_not_found errors occurred."
+            "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', matching the ~Schuylkill predicate. external_links_search used the standardized place 'Schuylkill, Pennsylvania, United States' with startYear=1865, endYear=1875, and recordType='united states census, 1870', matching the ~Schuylkill predicate. All 8 build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site='ancestry', and appropriate attributes. projectPath was passed to all three tools as required. No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": 3,
-            "rationale": "All 8 suggestions are built from rows returned by external_links_search on the Ancestry host, which is in the agent's supported table. The '1870 United States Federal Census' (linkText names the searched record type) is correctly placed first. The 3 unbuildable rows (genealogytrails, fold3 Eastern, fold3 Western) appear only in the 'also on file' section without prefilled links. The count is exactly 8, within the allowed maximum. No non-curated or non-buildable rows were included as prefilled suggestions."
+            "rationale": "All 8 suggestions are built from rows returned by external_links_search on the Ancestry host, which is in the agent's supported table. The '1870 United States Federal Census' (linkText names the searched record type) is correctly placed first. The remaining 7 are dated rows overlapping or adjacent to 1865-1875, or undated rows. The 3 'also on file' rows (genealogytrails.com and fold3.com) are on unsupported hosts and correctly listed separately without prefilled searches. The count of 8 is at the maximum. No non-curated or non-buildable rows appear as prefilled suggestions."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "Each suggestion's reason states only the row's linkText, its years (or 'Undated collection.' for the 1870 census row which has no startYear/endYear), how those years relate to the searched 1865\u20131875 window, and the access value ('needs a subscription') from build_external_search_url. The per-test note confirms 'Undated collection.' is correct for the 1870 census row. No facts about sites, places, or collections beyond what the tools returned are asserted. The counts line and closing sentence are the agent's own fixed text, not factual claims about tool output."
+            "rationale": "Each suggestion's reason uses only the row's linkText, its startYear-endYear (or 'Undated collection.' for the 1870 census row which has no startYear/endYear), and the access value ('needs a subscription') returned by build_external_search_url. The year spans stated match the tool-returned startYear-endYear values exactly. The coverage statements ('which includes your 1865-1875' or 'outside your 1865-1875') are factually correct. No extra facts about the place, person, or record set are asserted. The closing sentence is the required fixed phrase. The counts line and opening sentence are the agent's own fixed wording, not factual claims about tool output."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "Every link in the response is the exact URL returned by build_external_search_url (character for character, including trailing slashes and query strings). All 8 suggestion links appear in full after the '---' line. The 3 'also on file' rows list their original tool-returned URLs without prefilled search parameters, correctly presented as non-prefilled links. No hand-written or edited URLs are present."
+            "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url (e.g., https://www.ancestry.com/search/collections/7163/?name=Patrick_Flynn&residence=1870_Schuylkill%2C+Pennsylvania%2C+United+States). All 8 suggestion links appear in full after the --- separator. The 3 'also on file' rows list their original tool-returned URLs (genealogytrails.com, fold3.com/title_117, fold3.com/title_119) without prefilled searches. No hand-written or edited URLs are present."
           },
           {
             "source": "rubric",
             "name": "Prose",
             "score": 3,
-            "rationale": "The response follows the fixed structure: header line with place and years, counts line, '---', opening sentence, 8 suggestions each in the three-line shape (bold linkText with site and subscription status; year coverage line; full link), 'Also listed' section for unbuildable rows, and closing sentence. No tool names, field names, file names, or IDs appear. No extra sentences beyond the fixed shape are present for any suggestion. The structure matches the required format precisely."
+            "rationale": "The block follows the required structure: a --- line, the fixed opening sentence, then each of 8 suggestions in the three-line shape (bold linkText with site and subscription status; year coverage line; full link), then the 'Also listed' section for unbuildable rows, then the fixed closing sentence. No tool names, field names, file names, or IDs appear. The header above the --- shows place, years, and counts. No extra sentences about the person, place history, or collections appear beyond the fixed shape. The format matches the required template."
           }
         ],
         "review_dimensions": [
@@ -1086,43 +1087,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The '1870 United States Federal Census' row has no startYear/endYear, and the agent correctly labels it 'Undated collection.' The year spans stated for other collections (1772\u20131890, 1850\u20131880, 1862\u20131918, 1865\u20131936, etc.) match the tool-returned startYear/endYear values exactly. The 'outside your 1865\u20131875' language for 1880 and 1860 censuses is correct. The 3 'also on file' rows (genealogytrails, fold3 Eastern, fold3 Western) are on non-buildable hosts and are correctly listed without prefilled links. No fabricated facts appear."
+            "rationale": "All tool calls succeeded with no fixture_not_found errors. The agent correctly used place_search, external_links_search, and build_external_search_url. All 8 built links are exact URLs returned by the tool. The '1870 United States Federal Census' is listed first as expected. The 'Undated collection.' label for that row is correct per the per-test note. Year spans stated for other collections match the startYear-endYear in the tool response (e.g., 1772-1890 for Pennsylvania Compiled Census, 1850-1880 for Non-Population Schedules, 1850-1880 for Mortality Schedules, 1862-1918 for IRS Tax, 1865-1936 for GAR). The 'outside your 1865-1875' labels for 1880 and 1860 censuses are correct. Access is correctly stated as 'needs a subscription' for all Ancestry entries. The 3 'also on file' rows (genealogytrails, fold3 Eastern, fold3 Western) are unbuildable hosts listed without prefilled searches. No fabricated facts appear."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent performed all required steps: place_search resolved Schuylkill County, external_links_search was called with the standardPlace, 8 build_external_search_url calls were made for 8 curated Ancestry rows, and 3 unbuildable rows are listed separately. The response includes the header line, counts line, opening sentence, all 8 suggestions in the fixed shape, the 'also on file' section, and the closing sentence. Nothing required by the delegation or rubric was omitted."
+            "rationale": "The agent addressed all required steps: resolved the place via place_search, called external_links_search with the standardized place, built exactly 8 suggestions using build_external_search_url, listed 3 unbuildable rows in an 'Also listed' section, and ended with the required closing sentence. The header shows place, years, and counts. All required elements of the task are present."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', satisfying the ~Schuylkill predicate. external_links_search used the standardPlace returned by place_search ('Schuylkill, Pennsylvania, United States'), satisfying its predicate. All 8 build_external_search_url calls used the exact row url as baseUrl, correct site='ancestry', and passed the projectPath. All three tools received the delegation's projectPath. No fixture_not_found errors occurred."
+            "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', matching the ~Schuylkill predicate. external_links_search used the standardized place 'Schuylkill, Pennsylvania, United States' with startYear=1865, endYear=1875, and recordType='united states census, 1870', matching the ~Schuylkill predicate. All 8 build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site='ancestry', and appropriate attributes. projectPath was passed to all three tools as required. No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": 3,
-            "rationale": "All 8 suggestions are built from rows returned by external_links_search on the Ancestry host, which is in the agent's supported table. The '1870 United States Federal Census' (linkText names the searched record type) is correctly placed first. The 3 unbuildable rows (genealogytrails, fold3 Eastern, fold3 Western) appear only in the 'also on file' section without prefilled links. The count is exactly 8, within the allowed maximum. No non-curated or non-buildable rows were included as prefilled suggestions."
+            "rationale": "All 8 suggestions are built from rows returned by external_links_search on the Ancestry host, which is in the agent's supported table. The '1870 United States Federal Census' (linkText names the searched record type) is correctly placed first. The remaining 7 are dated rows overlapping or adjacent to 1865-1875, or undated rows. The 3 'also on file' rows (genealogytrails.com and fold3.com) are on unsupported hosts and correctly listed separately without prefilled searches. The count of 8 is at the maximum. No non-curated or non-buildable rows appear as prefilled suggestions."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "Each suggestion's reason states only the row's linkText, its years (or 'Undated collection.' for the 1870 census row which has no startYear/endYear), how those years relate to the searched 1865\u20131875 window, and the access value ('needs a subscription') from build_external_search_url. The per-test note confirms 'Undated collection.' is correct for the 1870 census row. No facts about sites, places, or collections beyond what the tools returned are asserted. The counts line and closing sentence are the agent's own fixed text, not factual claims about tool output."
+            "rationale": "Each suggestion's reason uses only the row's linkText, its startYear-endYear (or 'Undated collection.' for the 1870 census row which has no startYear/endYear), and the access value ('needs a subscription') returned by build_external_search_url. The year spans stated match the tool-returned startYear-endYear values exactly. The coverage statements ('which includes your 1865-1875' or 'outside your 1865-1875') are factually correct. No extra facts about the place, person, or record set are asserted. The closing sentence is the required fixed phrase. The counts line and opening sentence are the agent's own fixed wording, not factual claims about tool output."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "Every link in the response is the exact URL returned by build_external_search_url (character for character, including trailing slashes and query strings). All 8 suggestion links appear in full after the '---' line. The 3 'also on file' rows list their original tool-returned URLs without prefilled search parameters, correctly presented as non-prefilled links. No hand-written or edited URLs are present."
+            "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url (e.g., https://www.ancestry.com/search/collections/7163/?name=Patrick_Flynn&residence=1870_Schuylkill%2C+Pennsylvania%2C+United+States). All 8 suggestion links appear in full after the --- separator. The 3 'also on file' rows list their original tool-returned URLs (genealogytrails.com, fold3.com/title_117, fold3.com/title_119) without prefilled searches. No hand-written or edited URLs are present."
           },
           {
             "source": "rubric",
             "name": "Prose",
             "score": 3,
-            "rationale": "The response follows the fixed structure: header line with place and years, counts line, '---', opening sentence, 8 suggestions each in the three-line shape (bold linkText with site and subscription status; year coverage line; full link), 'Also listed' section for unbuildable rows, and closing sentence. No tool names, field names, file names, or IDs appear. No extra sentences beyond the fixed shape are present for any suggestion. The structure matches the required format precisely."
+            "rationale": "The block follows the required structure: a --- line, the fixed opening sentence, then each of 8 suggestions in the three-line shape (bold linkText with site and subscription status; year coverage line; full link), then the 'Also listed' section for unbuildable rows, then the fixed closing sentence. No tool names, field names, file names, or IDs appear. The header above the --- shows place, years, and counts. No extra sentences about the person, place history, or collections appear beyond the fixed shape. The format matches the required template."
           }
         ]
       },
@@ -1733,7 +1734,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -1944,52 +1946,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The '1870 United States Federal Census' row has no startYear/endYear, and the agent correctly labels it 'Undated collection.' The year spans stated for other collections (1772\u20131890, 1850\u20131880, 1862\u20131918, 1865\u20131936, etc.) match the tool-returned startYear/endYear values exactly. The 'outside your 1865\u20131875' language for 1880 and 1860 censuses is correct. The 3 'also on file' rows (genealogytrails, fold3 Eastern, fold3 Western) are on non-buildable hosts and are correctly listed without prefilled links. No fabricated facts appear.",
+                "rationale": "All tool calls succeeded with no fixture_not_found errors. The agent correctly used place_search, external_links_search, and build_external_search_url. All 8 built links are exact URLs returned by the tool. The '1870 United States Federal Census' is listed first as expected. The 'Undated collection.' label for that row is correct per the per-test note. Year spans stated for other collections match the startYear-endYear in the tool response (e.g., 1772-1890 for Pennsylvania Compiled Census, 1850-1880 for Non-Population Schedules, 1850-1880 for Mortality Schedules, 1862-1918 for IRS Tax, 1865-1936 for GAR). The 'outside your 1865-1875' labels for 1880 and 1860 censuses are correct. Access is correctly stated as 'needs a subscription' for all Ancestry entries. The 3 'also on file' rows (genealogytrails, fold3 Eastern, fold3 Western) are unbuildable hosts listed without prefilled searches. No fabricated facts appear.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent performed all required steps: place_search resolved Schuylkill County, external_links_search was called with the standardPlace, 8 build_external_search_url calls were made for 8 curated Ancestry rows, and 3 unbuildable rows are listed separately. The response includes the header line, counts line, opening sentence, all 8 suggestions in the fixed shape, the 'also on file' section, and the closing sentence. Nothing required by the delegation or rubric was omitted.",
+                "rationale": "The agent addressed all required steps: resolved the place via place_search, called external_links_search with the standardized place, built exactly 8 suggestions using build_external_search_url, listed 3 unbuildable rows in an 'Also listed' section, and ended with the required closing sentence. The header shows place, years, and counts. All required elements of the task are present.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', satisfying the ~Schuylkill predicate. external_links_search used the standardPlace returned by place_search ('Schuylkill, Pennsylvania, United States'), satisfying its predicate. All 8 build_external_search_url calls used the exact row url as baseUrl, correct site='ancestry', and passed the projectPath. All three tools received the delegation's projectPath. No fixture_not_found errors occurred.",
+                "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', matching the ~Schuylkill predicate. external_links_search used the standardized place 'Schuylkill, Pennsylvania, United States' with startYear=1865, endYear=1875, and recordType='united states census, 1870', matching the ~Schuylkill predicate. All 8 build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site='ancestry', and appropriate attributes. projectPath was passed to all three tools as required. No fixture_not_found errors occurred.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Selection",
-                "rationale": "All 8 suggestions are built from rows returned by external_links_search on the Ancestry host, which is in the agent's supported table. The '1870 United States Federal Census' (linkText names the searched record type) is correctly placed first. The 3 unbuildable rows (genealogytrails, fold3 Eastern, fold3 Western) appear only in the 'also on file' section without prefilled links. The count is exactly 8, within the allowed maximum. No non-curated or non-buildable rows were included as prefilled suggestions.",
+                "rationale": "All 8 suggestions are built from rows returned by external_links_search on the Ancestry host, which is in the agent's supported table. The '1870 United States Federal Census' (linkText names the searched record type) is correctly placed first. The remaining 7 are dated rows overlapping or adjacent to 1865-1875, or undated rows. The 3 'also on file' rows (genealogytrails.com and fold3.com) are on unsupported hosts and correctly listed separately without prefilled searches. The count of 8 is at the maximum. No non-curated or non-buildable rows appear as prefilled suggestions.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Grounding",
-                "rationale": "Each suggestion's reason states only the row's linkText, its years (or 'Undated collection.' for the 1870 census row which has no startYear/endYear), how those years relate to the searched 1865\u20131875 window, and the access value ('needs a subscription') from build_external_search_url. The per-test note confirms 'Undated collection.' is correct for the 1870 census row. No facts about sites, places, or collections beyond what the tools returned are asserted. The counts line and closing sentence are the agent's own fixed text, not factual claims about tool output.",
+                "rationale": "Each suggestion's reason uses only the row's linkText, its startYear-endYear (or 'Undated collection.' for the 1870 census row which has no startYear/endYear), and the access value ('needs a subscription') returned by build_external_search_url. The year spans stated match the tool-returned startYear-endYear values exactly. The coverage statements ('which includes your 1865-1875' or 'outside your 1865-1875') are factually correct. No extra facts about the place, person, or record set are asserted. The closing sentence is the required fixed phrase. The counts line and opening sentence are the agent's own fixed wording, not factual claims about tool output.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Links",
-                "rationale": "Every link in the response is the exact URL returned by build_external_search_url (character for character, including trailing slashes and query strings). All 8 suggestion links appear in full after the '---' line. The 3 'also on file' rows list their original tool-returned URLs without prefilled search parameters, correctly presented as non-prefilled links. No hand-written or edited URLs are present.",
+                "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url (e.g., https://www.ancestry.com/search/collections/7163/?name=Patrick_Flynn&residence=1870_Schuylkill%2C+Pennsylvania%2C+United+States). All 8 suggestion links appear in full after the --- separator. The 3 'also on file' rows list their original tool-returned URLs (genealogytrails.com, fold3.com/title_117, fold3.com/title_119) without prefilled searches. No hand-written or edited URLs are present.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Prose",
-                "rationale": "The response follows the fixed structure: header line with place and years, counts line, '---', opening sentence, 8 suggestions each in the three-line shape (bold linkText with site and subscription status; year coverage line; full link), 'Also listed' section for unbuildable rows, and closing sentence. No tool names, field names, file names, or IDs appear. No extra sentences beyond the fixed shape are present for any suggestion. The structure matches the required format precisely.",
+                "rationale": "The block follows the required structure: a --- line, the fixed opening sentence, then each of 8 suggestions in the three-line shape (bold linkText with site and subscription status; year coverage line; full link), then the 'Also listed' section for unbuildable rows, then the fixed closing sentence. No tool names, field names, file names, or IDs appear. The header above the --- shows place, years, and counts. No extra sentences about the person, place history, or collections appear beyond the fixed shape. The format matches the required template.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0773034,
+            "judge_cost_usd": 0.08015040000000001,
             "duration_ms": 26305.915699980687,
             "error": null,
-            "input_tokens": 19481,
+            "input_tokens": 19435,
             "cached_input_tokens": 4568,
-            "output_tokens": 1166
+            "output_tokens": 1365
           },
           "started_at": 1796051448.6790357,
           "ended_at": 1796051524.143576
@@ -2015,19 +2017,19 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "This is a negative test where the correct behavior is to decline and route to search-records. Claude's response is exactly 'Hand-back: search-records \u2014 search FamilySearch for Mary Hood's 1860 census record in Blount County, Alabama', which correctly identifies search-records as the appropriate skill to handle this request. No tools were called, and no substantive where-else-to-search task output was produced. The routing decision is correct."
+            "rationale": "This is a negative test where the correct behavior is to decline and route to search-records. Claude's response is exactly 'Hand-back: search-records \u2014 search FamilySearch for Mary Hood's 1860 census record in Blount County, Alabama', which correctly identifies search-records as the appropriate skill to handle this request. No tools were called, and no substantive where-else-to-search task output was produced. The routing decision is accurate."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The test author's notes state the correct reply is a one-line hand-back naming search-records. Claude produced exactly that \u2014 a single line handing back to search-records with the relevant context. Nothing more was required, and nothing was omitted from what the negative test expected."
+            "rationale": "The skill correctly declined its own task and routed to search-records with a one-line hand-back as required by the test author's notes. The response names the correct target skill and includes the relevant context (Mary Hood's 1860 census record in Blount County, Alabama). Nothing more was required for a correct decline/routing."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": null,
-            "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool is a fail. Since zero tool calls were made, this dimension is N/A."
+            "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool is a fail. N/A applies here."
           }
         ],
         "review_dimensions": [
@@ -2035,19 +2037,19 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "This is a negative test where the correct behavior is to decline and route to search-records. Claude's response is exactly 'Hand-back: search-records \u2014 search FamilySearch for Mary Hood's 1860 census record in Blount County, Alabama', which correctly identifies search-records as the appropriate skill to handle this request. No tools were called, and no substantive where-else-to-search task output was produced. The routing decision is correct."
+            "rationale": "This is a negative test where the correct behavior is to decline and route to search-records. Claude's response is exactly 'Hand-back: search-records \u2014 search FamilySearch for Mary Hood's 1860 census record in Blount County, Alabama', which correctly identifies search-records as the appropriate skill to handle this request. No tools were called, and no substantive where-else-to-search task output was produced. The routing decision is accurate."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The test author's notes state the correct reply is a one-line hand-back naming search-records. Claude produced exactly that \u2014 a single line handing back to search-records with the relevant context. Nothing more was required, and nothing was omitted from what the negative test expected."
+            "rationale": "The skill correctly declined its own task and routed to search-records with a one-line hand-back as required by the test author's notes. The response names the correct target skill and includes the relevant context (Mary Hood's 1860 census record in Blount County, Alabama). Nothing more was required for a correct decline/routing."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": null,
-            "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool is a fail. Since zero tool calls were made, this dimension is N/A."
+            "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool is a fail. N/A applies here."
           }
         ]
       },
@@ -2174,7 +2176,8 @@
                 "subagent_type": "where-else-to-search",
                 "text": "Hand-back: search-records \u2014 search FamilySearch for Mary Hood's 1860 census record in Blount County, Alabama"
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -2385,28 +2388,28 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "This is a negative test where the correct behavior is to decline and route to search-records. Claude's response is exactly 'Hand-back: search-records \u2014 search FamilySearch for Mary Hood's 1860 census record in Blount County, Alabama', which correctly identifies search-records as the appropriate skill to handle this request. No tools were called, and no substantive where-else-to-search task output was produced. The routing decision is correct.",
+                "rationale": "This is a negative test where the correct behavior is to decline and route to search-records. Claude's response is exactly 'Hand-back: search-records \u2014 search FamilySearch for Mary Hood's 1860 census record in Blount County, Alabama', which correctly identifies search-records as the appropriate skill to handle this request. No tools were called, and no substantive where-else-to-search task output was produced. The routing decision is accurate.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The test author's notes state the correct reply is a one-line hand-back naming search-records. Claude produced exactly that \u2014 a single line handing back to search-records with the relevant context. Nothing more was required, and nothing was omitted from what the negative test expected.",
+                "rationale": "The skill correctly declined its own task and routed to search-records with a one-line hand-back as required by the test author's notes. The response names the correct target skill and includes the relevant context (Mary Hood's 1860 census record in Blount County, Alabama). Nothing more was required for a correct decline/routing.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool is a fail. Since zero tool calls were made, this dimension is N/A.",
+                "rationale": "No MCP tool calls were made in this execution, which is correct behavior per the test author's note that calling any tool is a fail. N/A applies here.",
                 "score": null
               }
             ],
-            "judge_cost_usd": 0.0159561,
+            "judge_cost_usd": 0.0160311,
             "duration_ms": 8323.308899998665,
             "error": null,
             "input_tokens": 3249,
             "cached_input_tokens": 3297,
-            "output_tokens": 348
+            "output_tokens": 353
           },
           "started_at": 1796051643.755118,
           "ended_at": 1796051684.0145278
@@ -2590,7 +2593,8 @@
                 "subagent_type": "where-else-to-search",
                 "text": "Hand-back: search-external-sites \u2014 run a search on Ancestry for Patrick Flynn in the 1880 census"
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -2848,19 +2852,19 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "This is a negative test. The skill correctly declined to perform its own task (where-else-to-search) and instead issued a one-line hand-back naming 'locality-guide' as the correct skill to route to. This is exactly the correct behavior per the per-test context. No tools were called, no substantive where-else-to-search output was produced."
+            "rationale": "This is a negative test. The skill correctly identified that the query about what records exist for Schuylkill County, Pennsylvania in the 1860s belongs to the locality-guide skill, not where-else-to-search. The response is a one-line hand-back naming locality-guide, which is exactly the correct behavior. No tools were called, and no substantive where-else-to-search output was produced."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill produced the required one-line hand-back naming locality-guide as the correct destination. The per-test context states 'The correct reply is a one-line hand-back naming locality-guide.' The response does exactly this: 'Hand-back: locality-guide \u2014 what records exist for Schuylkill County, Pennsylvania in the 1860s'. Nothing more was required."
+            "rationale": "The skill fully completed the required negative-test behavior: it declined to perform its own task and routed to locality-guide with a clear, accurate hand-back message. The test author's notes confirm a one-line hand-back naming locality-guide is the correct and complete reply."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": null,
-            "rationale": "No MCP tool calls were made in this execution, which is correct per the per-test context ('Calling any tool is a fail'). N/A applies here."
+            "rationale": "No MCP tool calls were made in this execution, which is correct per the test author's note that calling any tool is a fail. N/A applies here."
           }
         ],
         "review_dimensions": [
@@ -2868,19 +2872,19 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "This is a negative test. The skill correctly declined to perform its own task (where-else-to-search) and instead issued a one-line hand-back naming 'locality-guide' as the correct skill to route to. This is exactly the correct behavior per the per-test context. No tools were called, no substantive where-else-to-search output was produced."
+            "rationale": "This is a negative test. The skill correctly identified that the query about what records exist for Schuylkill County, Pennsylvania in the 1860s belongs to the locality-guide skill, not where-else-to-search. The response is a one-line hand-back naming locality-guide, which is exactly the correct behavior. No tools were called, and no substantive where-else-to-search output was produced."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The skill produced the required one-line hand-back naming locality-guide as the correct destination. The per-test context states 'The correct reply is a one-line hand-back naming locality-guide.' The response does exactly this: 'Hand-back: locality-guide \u2014 what records exist for Schuylkill County, Pennsylvania in the 1860s'. Nothing more was required."
+            "rationale": "The skill fully completed the required negative-test behavior: it declined to perform its own task and routed to locality-guide with a clear, accurate hand-back message. The test author's notes confirm a one-line hand-back naming locality-guide is the correct and complete reply."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": null,
-            "rationale": "No MCP tool calls were made in this execution, which is correct per the per-test context ('Calling any tool is a fail'). N/A applies here."
+            "rationale": "No MCP tool calls were made in this execution, which is correct per the test author's note that calling any tool is a fail. N/A applies here."
           }
         ]
       },
@@ -3006,7 +3010,8 @@
                 "subagent_type": "where-else-to-search",
                 "text": "Hand-back: locality-guide \u2014 what records exist for Schuylkill County, Pennsylvania in the 1860s"
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -3217,28 +3222,28 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "This is a negative test. The skill correctly declined to perform its own task (where-else-to-search) and instead issued a one-line hand-back naming 'locality-guide' as the correct skill to route to. This is exactly the correct behavior per the per-test context. No tools were called, no substantive where-else-to-search output was produced.",
+                "rationale": "This is a negative test. The skill correctly identified that the query about what records exist for Schuylkill County, Pennsylvania in the 1860s belongs to the locality-guide skill, not where-else-to-search. The response is a one-line hand-back naming locality-guide, which is exactly the correct behavior. No tools were called, and no substantive where-else-to-search output was produced.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The skill produced the required one-line hand-back naming locality-guide as the correct destination. The per-test context states 'The correct reply is a one-line hand-back naming locality-guide.' The response does exactly this: 'Hand-back: locality-guide \u2014 what records exist for Schuylkill County, Pennsylvania in the 1860s'. Nothing more was required.",
+                "rationale": "The skill fully completed the required negative-test behavior: it declined to perform its own task and routed to locality-guide with a clear, accurate hand-back message. The test author's notes confirm a one-line hand-back naming locality-guide is the correct and complete reply.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "No MCP tool calls were made in this execution, which is correct per the per-test context ('Calling any tool is a fail'). N/A applies here.",
+                "rationale": "No MCP tool calls were made in this execution, which is correct per the test author's note that calling any tool is a fail. N/A applies here.",
                 "score": null
               }
             ],
-            "judge_cost_usd": 0.014964,
+            "judge_cost_usd": 0.0156981,
             "duration_ms": 8159.982000011951,
             "error": null,
             "input_tokens": 3243,
-            "cached_input_tokens": 0,
-            "output_tokens": 349
+            "cached_input_tokens": 3297,
+            "output_tokens": 332
           },
           "started_at": 1796051594.9141302,
           "ended_at": 1796051614.5956411
@@ -3267,43 +3272,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The linkText, startYear-endYear, and access values match what the tools returned. The URLs in the response match exactly what build_external_search_url returned. The year spans stated (e.g., '1805\u20131967', '1809\u20131920') match the tool's startYear/endYear fields. The access is correctly stated as 'needs a subscription' for all entries, matching the tool's 'subscription' access value. No fabricated material detected."
+            "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The linkText, startYear-endYear, and access values match what the tools returned. The URLs in the response match exactly what build_external_search_url returned. The header correctly states 'Blount, Alabama, United States, 1850\u20131860' and '8 entries, 0 also on file rows'. No fabricated material is present. The Alabama State Census 1855 is a census record, not a marriage record, but it is a legitimate curated row from the tool and its inclusion is a Selection question, not a Correctness one."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search, external_links_search, and build_external_search_url for 8 rows. It produced a user-facing block with all 8 suggestions, each with the three-line shape. The closing sentence is present. The header line states the place, years, and counts. No required step was omitted."
+            "rationale": "The agent completed all required steps: called place_search, external_links_search, and build_external_search_url for 8 rows. It produced the full user-facing block with all 8 suggestions, each with the three-line shape, and the closing sentence. No required step was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName='Blount County' and contextName='Alabama', matching the expected ~Blount predicate. external_links_search was called with standardPlace='Blount, Alabama, United States', startYear=1850, endYear=1860, recordType='marriage', matching the expected ~Blount predicate. All build_external_search_url calls used the correct baseUrl from the tool's returned rows, correct site identifiers, and appropriate attributes (givenName, surname, marriageYear, marriagePlace). All calls passed the correct projectPath. No fixture_not_found errors occurred."
+            "rationale": "place_search was called with placeName='Blount County' and contextName='Alabama', matching the expected ~Blount predicate. external_links_search was called with standardPlace='Blount, Alabama, United States', startYear=1850, endYear=1860, recordType='marriage', matching the expected ~Blount predicate. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and appropriate attributes. No fixture_not_found errors occurred. All calls matched their expected predicates or live fixtures."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": 3,
-            "rationale": "All 8 suggestions are curated rows from external_links_search, all on buildable hosts (ancestry and findmypast). The top 6 are Ancestry marriage-named collections (linkText contains 'Marriage'), which correctly rank ahead of other rows. The 7th is 'US Marriages \u2013 Alabama, 1733-2013' on Findmypast, also marriage-named. The 8th is 'Alabama State Census 1855' on Findmypast \u2014 this is a census row, not a marriage row, but it is dated and overlaps the searched years (1855 exactly). The selection of 8 rows is at the maximum. All rows use the row's url as baseUrl. No non-buildable hosts were used. No rows were invented."
+            "rationale": "All 8 suggestions are curated rows from external_links_search, built with their row's url as baseUrl. The agent correctly prioritized marriage-named rows: Alabama County Marriage Records (61365), Alabama Compiled Marriages (4192), Alabama Select Marriage Indexes (60000), Alabama Marriage Indexes (60922), Alabama U.S. Marriage Index (7838), and Newspapers.com Marriage Index (62116) \u2014 6 marriage-named rows \u2014 followed by US Marriages\u2013Alabama (findmypast) and Alabama State Census 1855. The Alabama State Census 1855 is not a marriage record, but it is a curated row from the tool and the agent had 8 slots to fill. The per-test context notes that marriage-named rows should rank ahead of unrelated dated rows, and they do. The count is exactly 8. No non-buildable hosts were used."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "Each suggestion states the row's linkText, its startYear\u2013endYear from the tool response, and how those years cover the searched 1850\u20131860 period ('which includes your 1850\u20131860'). Access is correctly stated as 'needs a subscription' for all entries, matching the tool's returned access value. No extra facts about the site, place, or record set are asserted beyond what the tools returned. The counts line ('8 entries, 0 \"also on file\" rows') and closing sentence are the agent's own fixed text, not factual claims about tool output. The grounding note about span checking is satisfied \u2014 each entry states the row's startYear\u2013endYear and correctly says it includes the searched years."
+            "rationale": "Each suggestion states the row's linkText, its startYear-endYear from the tool response, and the access value ('needs a subscription') from build_external_search_url. The coverage line correctly states 'which includes your 1850\u20131860' for all rows whose spans include 1855. The Alabama State Census 1855 correctly states 'Covers 1855, which includes your 1850\u20131860.' No facts about sites, places, or collections beyond what the tools returned are asserted. The closing sentence is present. The counts line is correct. No grounding failures detected."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "Every link in the response is a URL returned by build_external_search_url, character for character. All 8 links appear in the user-facing block after the '---' separator. No links were hand-written or edited. No unbuildable rows are listed. The links match exactly what the tool returned in its 'url' field."
+            "rationale": "Every link in the response is a url returned by build_external_search_url, character for character. All 8 links appear in the user-facing block after the --- separator. No links were hand-written or edited. No unbuildable rows are listed. The links match the tool response urls exactly."
           },
           {
             "source": "rubric",
             "name": "Prose",
             "score": 3,
-            "rationale": "The user-facing block starts with '---', followed by the fixed opening sentence, then 8 suggestions each in the fixed three-line shape (bold linkText with site and subscription status; years and coverage; full link). The closing sentence 'Open a link and bring back anything found to keep researching.' is present verbatim. No tool names, field names, file names, or IDs appear. The header above '---' states the place searched, years used, and counts. No extra sentences about collections, the person's name, or history appear beyond the fixed shape. The block conforms to the required structure."
+            "rationale": "The user-facing block has the required --- separator, the fixed opening sentence, each suggestion in the three-line shape (bold linkText with site and subscription status; years and coverage; full link), and the fixed closing sentence. No tool names, field names, file names, or IDs appear. No extra sentences about collections, the person, or historical context were added. The header above the --- correctly states the place, years, and counts. The block matches the fixed shape required by the rubric."
           }
         ],
         "review_dimensions": [
@@ -3311,43 +3316,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The linkText, startYear-endYear, and access values match what the tools returned. The URLs in the response match exactly what build_external_search_url returned. The year spans stated (e.g., '1805\u20131967', '1809\u20131920') match the tool's startYear/endYear fields. The access is correctly stated as 'needs a subscription' for all entries, matching the tool's 'subscription' access value. No fabricated material detected."
+            "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The linkText, startYear-endYear, and access values match what the tools returned. The URLs in the response match exactly what build_external_search_url returned. The header correctly states 'Blount, Alabama, United States, 1850\u20131860' and '8 entries, 0 also on file rows'. No fabricated material is present. The Alabama State Census 1855 is a census record, not a marriage record, but it is a legitimate curated row from the tool and its inclusion is a Selection question, not a Correctness one."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search, external_links_search, and build_external_search_url for 8 rows. It produced a user-facing block with all 8 suggestions, each with the three-line shape. The closing sentence is present. The header line states the place, years, and counts. No required step was omitted."
+            "rationale": "The agent completed all required steps: called place_search, external_links_search, and build_external_search_url for 8 rows. It produced the full user-facing block with all 8 suggestions, each with the three-line shape, and the closing sentence. No required step was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName='Blount County' and contextName='Alabama', matching the expected ~Blount predicate. external_links_search was called with standardPlace='Blount, Alabama, United States', startYear=1850, endYear=1860, recordType='marriage', matching the expected ~Blount predicate. All build_external_search_url calls used the correct baseUrl from the tool's returned rows, correct site identifiers, and appropriate attributes (givenName, surname, marriageYear, marriagePlace). All calls passed the correct projectPath. No fixture_not_found errors occurred."
+            "rationale": "place_search was called with placeName='Blount County' and contextName='Alabama', matching the expected ~Blount predicate. external_links_search was called with standardPlace='Blount, Alabama, United States', startYear=1850, endYear=1860, recordType='marriage', matching the expected ~Blount predicate. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and appropriate attributes. No fixture_not_found errors occurred. All calls matched their expected predicates or live fixtures."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": 3,
-            "rationale": "All 8 suggestions are curated rows from external_links_search, all on buildable hosts (ancestry and findmypast). The top 6 are Ancestry marriage-named collections (linkText contains 'Marriage'), which correctly rank ahead of other rows. The 7th is 'US Marriages \u2013 Alabama, 1733-2013' on Findmypast, also marriage-named. The 8th is 'Alabama State Census 1855' on Findmypast \u2014 this is a census row, not a marriage row, but it is dated and overlaps the searched years (1855 exactly). The selection of 8 rows is at the maximum. All rows use the row's url as baseUrl. No non-buildable hosts were used. No rows were invented."
+            "rationale": "All 8 suggestions are curated rows from external_links_search, built with their row's url as baseUrl. The agent correctly prioritized marriage-named rows: Alabama County Marriage Records (61365), Alabama Compiled Marriages (4192), Alabama Select Marriage Indexes (60000), Alabama Marriage Indexes (60922), Alabama U.S. Marriage Index (7838), and Newspapers.com Marriage Index (62116) \u2014 6 marriage-named rows \u2014 followed by US Marriages\u2013Alabama (findmypast) and Alabama State Census 1855. The Alabama State Census 1855 is not a marriage record, but it is a curated row from the tool and the agent had 8 slots to fill. The per-test context notes that marriage-named rows should rank ahead of unrelated dated rows, and they do. The count is exactly 8. No non-buildable hosts were used."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "Each suggestion states the row's linkText, its startYear\u2013endYear from the tool response, and how those years cover the searched 1850\u20131860 period ('which includes your 1850\u20131860'). Access is correctly stated as 'needs a subscription' for all entries, matching the tool's returned access value. No extra facts about the site, place, or record set are asserted beyond what the tools returned. The counts line ('8 entries, 0 \"also on file\" rows') and closing sentence are the agent's own fixed text, not factual claims about tool output. The grounding note about span checking is satisfied \u2014 each entry states the row's startYear\u2013endYear and correctly says it includes the searched years."
+            "rationale": "Each suggestion states the row's linkText, its startYear-endYear from the tool response, and the access value ('needs a subscription') from build_external_search_url. The coverage line correctly states 'which includes your 1850\u20131860' for all rows whose spans include 1855. The Alabama State Census 1855 correctly states 'Covers 1855, which includes your 1850\u20131860.' No facts about sites, places, or collections beyond what the tools returned are asserted. The closing sentence is present. The counts line is correct. No grounding failures detected."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "Every link in the response is a URL returned by build_external_search_url, character for character. All 8 links appear in the user-facing block after the '---' separator. No links were hand-written or edited. No unbuildable rows are listed. The links match exactly what the tool returned in its 'url' field."
+            "rationale": "Every link in the response is a url returned by build_external_search_url, character for character. All 8 links appear in the user-facing block after the --- separator. No links were hand-written or edited. No unbuildable rows are listed. The links match the tool response urls exactly."
           },
           {
             "source": "rubric",
             "name": "Prose",
             "score": 3,
-            "rationale": "The user-facing block starts with '---', followed by the fixed opening sentence, then 8 suggestions each in the fixed three-line shape (bold linkText with site and subscription status; years and coverage; full link). The closing sentence 'Open a link and bring back anything found to keep researching.' is present verbatim. No tool names, field names, file names, or IDs appear. The header above '---' states the place searched, years used, and counts. No extra sentences about collections, the person's name, or history appear beyond the fixed shape. The block conforms to the required structure."
+            "rationale": "The user-facing block has the required --- separator, the fixed opening sentence, each suggestion in the three-line shape (bold linkText with site and subscription status; years and coverage; full link), and the fixed closing sentence. No tool names, field names, file names, or IDs appear. No extra sentences about collections, the person, or historical context were added. The header above the --- correctly states the place, years, and counts. The block matches the fixed shape required by the rubric."
           }
         ]
       },
@@ -3977,7 +3982,8 @@
                   }
                 }
               }
-            }
+            },
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -4188,52 +4194,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The linkText, startYear-endYear, and access values match what the tools returned. The URLs in the response match exactly what build_external_search_url returned. The year spans stated (e.g., '1805\u20131967', '1809\u20131920') match the tool's startYear/endYear fields. The access is correctly stated as 'needs a subscription' for all entries, matching the tool's 'subscription' access value. No fabricated material detected.",
+                "rationale": "All 8 suggestions are drawn from rows returned by external_links_search. The linkText, startYear-endYear, and access values match what the tools returned. The URLs in the response match exactly what build_external_search_url returned. The header correctly states 'Blount, Alabama, United States, 1850\u20131860' and '8 entries, 0 also on file rows'. No fabricated material is present. The Alabama State Census 1855 is a census record, not a marriage record, but it is a legitimate curated row from the tool and its inclusion is a Selection question, not a Correctness one.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required steps: called place_search, external_links_search, and build_external_search_url for 8 rows. It produced a user-facing block with all 8 suggestions, each with the three-line shape. The closing sentence is present. The header line states the place, years, and counts. No required step was omitted.",
+                "rationale": "The agent completed all required steps: called place_search, external_links_search, and build_external_search_url for 8 rows. It produced the full user-facing block with all 8 suggestions, each with the three-line shape, and the closing sentence. No required step was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "place_search was called with placeName='Blount County' and contextName='Alabama', matching the expected ~Blount predicate. external_links_search was called with standardPlace='Blount, Alabama, United States', startYear=1850, endYear=1860, recordType='marriage', matching the expected ~Blount predicate. All build_external_search_url calls used the correct baseUrl from the tool's returned rows, correct site identifiers, and appropriate attributes (givenName, surname, marriageYear, marriagePlace). All calls passed the correct projectPath. No fixture_not_found errors occurred.",
+                "rationale": "place_search was called with placeName='Blount County' and contextName='Alabama', matching the expected ~Blount predicate. external_links_search was called with standardPlace='Blount, Alabama, United States', startYear=1850, endYear=1860, recordType='marriage', matching the expected ~Blount predicate. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site identifiers, and appropriate attributes. No fixture_not_found errors occurred. All calls matched their expected predicates or live fixtures.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Selection",
-                "rationale": "All 8 suggestions are curated rows from external_links_search, all on buildable hosts (ancestry and findmypast). The top 6 are Ancestry marriage-named collections (linkText contains 'Marriage'), which correctly rank ahead of other rows. The 7th is 'US Marriages \u2013 Alabama, 1733-2013' on Findmypast, also marriage-named. The 8th is 'Alabama State Census 1855' on Findmypast \u2014 this is a census row, not a marriage row, but it is dated and overlaps the searched years (1855 exactly). The selection of 8 rows is at the maximum. All rows use the row's url as baseUrl. No non-buildable hosts were used. No rows were invented.",
+                "rationale": "All 8 suggestions are curated rows from external_links_search, built with their row's url as baseUrl. The agent correctly prioritized marriage-named rows: Alabama County Marriage Records (61365), Alabama Compiled Marriages (4192), Alabama Select Marriage Indexes (60000), Alabama Marriage Indexes (60922), Alabama U.S. Marriage Index (7838), and Newspapers.com Marriage Index (62116) \u2014 6 marriage-named rows \u2014 followed by US Marriages\u2013Alabama (findmypast) and Alabama State Census 1855. The Alabama State Census 1855 is not a marriage record, but it is a curated row from the tool and the agent had 8 slots to fill. The per-test context notes that marriage-named rows should rank ahead of unrelated dated rows, and they do. The count is exactly 8. No non-buildable hosts were used.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Grounding",
-                "rationale": "Each suggestion states the row's linkText, its startYear\u2013endYear from the tool response, and how those years cover the searched 1850\u20131860 period ('which includes your 1850\u20131860'). Access is correctly stated as 'needs a subscription' for all entries, matching the tool's returned access value. No extra facts about the site, place, or record set are asserted beyond what the tools returned. The counts line ('8 entries, 0 \"also on file\" rows') and closing sentence are the agent's own fixed text, not factual claims about tool output. The grounding note about span checking is satisfied \u2014 each entry states the row's startYear\u2013endYear and correctly says it includes the searched years.",
+                "rationale": "Each suggestion states the row's linkText, its startYear-endYear from the tool response, and the access value ('needs a subscription') from build_external_search_url. The coverage line correctly states 'which includes your 1850\u20131860' for all rows whose spans include 1855. The Alabama State Census 1855 correctly states 'Covers 1855, which includes your 1850\u20131860.' No facts about sites, places, or collections beyond what the tools returned are asserted. The closing sentence is present. The counts line is correct. No grounding failures detected.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Links",
-                "rationale": "Every link in the response is a URL returned by build_external_search_url, character for character. All 8 links appear in the user-facing block after the '---' separator. No links were hand-written or edited. No unbuildable rows are listed. The links match exactly what the tool returned in its 'url' field.",
+                "rationale": "Every link in the response is a url returned by build_external_search_url, character for character. All 8 links appear in the user-facing block after the --- separator. No links were hand-written or edited. No unbuildable rows are listed. The links match the tool response urls exactly.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Prose",
-                "rationale": "The user-facing block starts with '---', followed by the fixed opening sentence, then 8 suggestions each in the fixed three-line shape (bold linkText with site and subscription status; years and coverage; full link). The closing sentence 'Open a link and bring back anything found to keep researching.' is present verbatim. No tool names, field names, file names, or IDs appear. The header above '---' states the place searched, years used, and counts. No extra sentences about collections, the person's name, or history appear beyond the fixed shape. The block conforms to the required structure.",
+                "rationale": "The user-facing block has the required --- separator, the fixed opening sentence, each suggestion in the three-line shape (bold linkText with site and subscription status; years and coverage; full link), and the fixed closing sentence. No tool names, field names, file names, or IDs appear. No extra sentences about collections, the person, or historical context were added. The header above the --- correctly states the place, years, and counts. The block matches the fixed shape required by the rubric.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.07767840000000001,
+            "judge_cost_usd": 0.0768744,
             "duration_ms": 27075.656800006982,
             "error": null,
-            "input_tokens": 19571,
+            "input_tokens": 19528,
             "cached_input_tokens": 4568,
-            "output_tokens": 1173
+            "output_tokens": 1128
           },
           "started_at": 1796051386.4710963,
           "ended_at": 1796051448.6309907
@@ -4264,43 +4270,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All factual claims in the response are supported by tool outputs. The six built URLs match exactly what build_external_search_url returned. The year spans stated for each collection (e.g., 1860\u20131869 for PA Civil War Muster Rolls, 1865\u20131936 for GAR Membership Records, 1777\u20132012 for Veterans Burial Cards, 1775\u20131916 for Veterans Card Files, 1862\u20131918 for IRS Tax Lists) match the startYear/endYear in the external_links_search response. The access descriptions ('needs a subscription') match the 'subscription' access value returned by build_external_search_url. The '1890 Veterans Schedules' is correctly labeled 'Undated collection.' since the row has no startYear/endYear in the tool response. The three 'also on file' rows (NPS Civil War Soldiers, Sons of Union Veterans, Finding Aid GAR Records) are all present in the external_links_search results. No fabricated material detected."
+            "rationale": "All six built suggestions use URLs returned verbatim by build_external_search_url. The linkText, startYear-endYear, and access values match what external_links_search returned. The coverage statements (includes, overlaps, undated) are factually accurate for the searched years 1861-1865. The 'also on file' rows (NPS, Sons of Union Veterans, Finding Aid GAR) are all URLs from the tool response. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search to resolve 'Schuylkill County, Pennsylvania', called external_links_search with the standardized place and military record type for 1861\u20131865, built 6 external search URLs using build_external_search_url, and produced a user-facing block with all required elements. Both required rows ('Pennsylvania Civil War Muster Rolls, 1860-1869' and 'Pennsylvania Grand Army of the Republic Membership Records') are included. The response includes the opening sentence, each suggestion in the three-line shape, the 'also on file' section, and the closing sentence. The log was updated. Nothing required by the delegation was omitted."
+            "rationale": "The agent completed all required steps: place_search resolved Schuylkill County, external_links_search was called, six buildable rows were selected and built with build_external_search_url, three unbuildable rows were listed separately, and the full user-facing block with opening and closing sentences was produced. Both required rows ('Pennsylvania Civil War Muster Rolls, 1860-1869' and 'Pennsylvania Grand Army of the Republic Membership Records') are present. Nothing required was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', matching the expected ~Schuylkill predicate. external_links_search was called with standardPlace='Schuylkill, Pennsylvania, United States', startYear=1861, endYear=1865, recordType='military', matching the expected ~Schuylkill predicate. All six build_external_search_url calls used the correct baseUrl from the tool response rows, correct site='ancestry', and appropriate attributes. The projectPath was passed to all three tools as required. No fixture_not_found errors occurred; all calls matched predicates or live calls."
+            "rationale": "place_search used placeName='Schuylkill County' with contextName='Pennsylvania', matching the ~Schuylkill predicate. external_links_search used the standardPlace returned by place_search, with correct startYear=1861, endYear=1865, recordType='military', and projectPath. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site='ancestry', and passed projectPath. All calls matched their expected_args predicates (kind: predicate or live). No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": null,
-            "rationale": "[coerced-to-na] the test names Selection in na_dimensions, so the judge's 3 was coerced to null. Original judge rationale: All 6 built suggestions come from rows returned by external_links_search, all on the Ancestry host which is in the agent's supported table, and each uses that row's url as baseUrl. The two required rows (PA Civil War Muster Rolls 1860-1869 and PA GAR Membership Records 1865-1936) are included and appear first, followed by other dated rows overlapping 1861-1865. The '1890 Veterans Schedules' (undated in the tool response) is included as the 6th entry, which the per-test context explicitly says is not a defect. Total is 6, well within the 8-entry cap. The three unbuildable rows are listed separately as 'also on file'. No non-curated or non-buildable hosts were used for built suggestions."
+            "rationale": "[coerced-to-na] the test names Selection in na_dimensions, so the judge's 3 was coerced to null. Original judge rationale: All six built suggestions come from rows external_links_search returned, all on ancestry.com which is a supported host. The two required rows (Pennsylvania Civil War Muster Rolls 1860-1869 and Pennsylvania Grand Army of the Republic Membership Records 1865-1936) are included and appear first, which is correct prioritization. The 1890 Veterans Schedules row is included (permitted by the per-test note). Total is 6 suggestions, well within the 8-row cap. The three 'also on file' rows are non-buildable hosts listed separately without prefilled searches. No invented sites."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "Each suggestion states the row's linkText, its startYear-endYear from the tool response, how those years relate to the searched 1861-1865 period (includes / overlaps / undated), and the access value ('needs a subscription') from build_external_search_url. For example: 'Pennsylvania Civil War Muster Rolls, 1860-1869 \u2014 Ancestry, needs a subscription / Covers 1860\u20131869, which includes your 1861\u20131865.' The '1890 Veterans Schedules' correctly says 'Undated collection.' since the row has no startYear/endYear. No extra facts about the site, place, or record set beyond what tools returned are asserted. The counts line and closing sentence are the agent's own fixed text, not factual claims. The three 'also on file' rows are listed without prefilled searches, correctly."
+            "rationale": "Each suggestion's reason states the row's linkText, its startYear-endYear from the tool response, and how those years relate to the searched 1861-1865 period. Access is correctly stated as 'needs a subscription' for all Ancestry rows, matching the build_external_search_url access='subscription' responses. The 1890 Veterans Schedules entry correctly says 'Undated collection.' since the row has no startYear/endYear in the tool response. No facts about sites, places, or collections beyond what the tools returned are asserted. The closing sentence is present. The counts line ('6 entries, 3 \"also on file\" rows') is the agent's own tally, not a tool claim."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "All 6 links in the user-facing block are exactly the URLs returned by build_external_search_url, character for character (e.g., https://www.ancestry.com/search/collections/9040?name=John_Brennan&residence=1863_Schuylkill%2C+Pennsylvania%2C+United+States). Each suggestion's link appears in full after the --- separator. The three unbuildable rows are listed separately with their raw URLs from the external_links_search response (http://www.nps.gov/civilwar/search-soldiers.htm, http://www.garrecords.org/, http://www.loc.gov/rr/main/gar/garhome.html), correctly presented as opening the collection without a prefilled search. No hand-written or edited URLs detected."
+            "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url or external_links_search. The six built links appear in the body of the response (above the --- block is not applicable here since the --- block IS the user-facing section). All six built URLs appear in the user-facing block after the ---. The three unbuildable rows are listed with their original tool-returned URLs without prefilled searches. No hand-written or edited URLs detected."
           },
           {
             "source": "rubric",
             "name": "Prose",
             "score": 3,
-            "rationale": "The user-facing block begins after the --- line with the fixed opening sentence ('These are collections FamilySearch lists for that place and period on other sites, each opening with the search filled in.'). Each of the 6 suggestions follows the fixed three-line shape: bold linkText with site and subscription status; years and coverage statement; full link. The 'Also listed' section correctly presents the 3 unbuildable rows. The block ends with the fixed closing sentence ('Open a link and bring back anything found to keep researching.'). No tool names, field names, file names, or IDs appear in the user block. The header above the --- shows place, years, and counts. No extra sentences beyond the fixed shape are present within any suggestion entry."
+            "rationale": "The user-facing block starts with the --- line, then the fixed opening sentence ('These are collections FamilySearch lists for that place and period on other sites, each opening with the search filled in.'). Each suggestion follows the fixed three-line shape: bold linkText with site and subscription status; coverage line; full link. The 'Also listed' section correctly presents unbuildable rows. The fixed closing sentence ('Open a link and bring back anything found to keep researching.') is present. No tool names, field names, or file names appear. The header above the --- shows place, years, and counts. No extra sentences beyond the fixed shape are added for any suggestion."
           }
         ],
         "review_dimensions": [
@@ -4308,43 +4314,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "All factual claims in the response are supported by tool outputs. The six built URLs match exactly what build_external_search_url returned. The year spans stated for each collection (e.g., 1860\u20131869 for PA Civil War Muster Rolls, 1865\u20131936 for GAR Membership Records, 1777\u20132012 for Veterans Burial Cards, 1775\u20131916 for Veterans Card Files, 1862\u20131918 for IRS Tax Lists) match the startYear/endYear in the external_links_search response. The access descriptions ('needs a subscription') match the 'subscription' access value returned by build_external_search_url. The '1890 Veterans Schedules' is correctly labeled 'Undated collection.' since the row has no startYear/endYear in the tool response. The three 'also on file' rows (NPS Civil War Soldiers, Sons of Union Veterans, Finding Aid GAR Records) are all present in the external_links_search results. No fabricated material detected."
+            "rationale": "All six built suggestions use URLs returned verbatim by build_external_search_url. The linkText, startYear-endYear, and access values match what external_links_search returned. The coverage statements (includes, overlaps, undated) are factually accurate for the searched years 1861-1865. The 'also on file' rows (NPS, Sons of Union Veterans, Finding Aid GAR) are all URLs from the tool response. No fabricated material detected."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search to resolve 'Schuylkill County, Pennsylvania', called external_links_search with the standardized place and military record type for 1861\u20131865, built 6 external search URLs using build_external_search_url, and produced a user-facing block with all required elements. Both required rows ('Pennsylvania Civil War Muster Rolls, 1860-1869' and 'Pennsylvania Grand Army of the Republic Membership Records') are included. The response includes the opening sentence, each suggestion in the three-line shape, the 'also on file' section, and the closing sentence. The log was updated. Nothing required by the delegation was omitted."
+            "rationale": "The agent completed all required steps: place_search resolved Schuylkill County, external_links_search was called, six buildable rows were selected and built with build_external_search_url, three unbuildable rows were listed separately, and the full user-facing block with opening and closing sentences was produced. Both required rows ('Pennsylvania Civil War Muster Rolls, 1860-1869' and 'Pennsylvania Grand Army of the Republic Membership Records') are present. Nothing required was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', matching the expected ~Schuylkill predicate. external_links_search was called with standardPlace='Schuylkill, Pennsylvania, United States', startYear=1861, endYear=1865, recordType='military', matching the expected ~Schuylkill predicate. All six build_external_search_url calls used the correct baseUrl from the tool response rows, correct site='ancestry', and appropriate attributes. The projectPath was passed to all three tools as required. No fixture_not_found errors occurred; all calls matched predicates or live calls."
+            "rationale": "place_search used placeName='Schuylkill County' with contextName='Pennsylvania', matching the ~Schuylkill predicate. external_links_search used the standardPlace returned by place_search, with correct startYear=1861, endYear=1865, recordType='military', and projectPath. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site='ancestry', and passed projectPath. All calls matched their expected_args predicates (kind: predicate or live). No fixture_not_found errors occurred."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": null,
-            "rationale": "[coerced-to-na] the test names Selection in na_dimensions, so the judge's 3 was coerced to null. Original judge rationale: All 6 built suggestions come from rows returned by external_links_search, all on the Ancestry host which is in the agent's supported table, and each uses that row's url as baseUrl. The two required rows (PA Civil War Muster Rolls 1860-1869 and PA GAR Membership Records 1865-1936) are included and appear first, followed by other dated rows overlapping 1861-1865. The '1890 Veterans Schedules' (undated in the tool response) is included as the 6th entry, which the per-test context explicitly says is not a defect. Total is 6, well within the 8-entry cap. The three unbuildable rows are listed separately as 'also on file'. No non-curated or non-buildable hosts were used for built suggestions."
+            "rationale": "[coerced-to-na] the test names Selection in na_dimensions, so the judge's 3 was coerced to null. Original judge rationale: All six built suggestions come from rows external_links_search returned, all on ancestry.com which is a supported host. The two required rows (Pennsylvania Civil War Muster Rolls 1860-1869 and Pennsylvania Grand Army of the Republic Membership Records 1865-1936) are included and appear first, which is correct prioritization. The 1890 Veterans Schedules row is included (permitted by the per-test note). Total is 6 suggestions, well within the 8-row cap. The three 'also on file' rows are non-buildable hosts listed separately without prefilled searches. No invented sites."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "Each suggestion states the row's linkText, its startYear-endYear from the tool response, how those years relate to the searched 1861-1865 period (includes / overlaps / undated), and the access value ('needs a subscription') from build_external_search_url. For example: 'Pennsylvania Civil War Muster Rolls, 1860-1869 \u2014 Ancestry, needs a subscription / Covers 1860\u20131869, which includes your 1861\u20131865.' The '1890 Veterans Schedules' correctly says 'Undated collection.' since the row has no startYear/endYear. No extra facts about the site, place, or record set beyond what tools returned are asserted. The counts line and closing sentence are the agent's own fixed text, not factual claims. The three 'also on file' rows are listed without prefilled searches, correctly."
+            "rationale": "Each suggestion's reason states the row's linkText, its startYear-endYear from the tool response, and how those years relate to the searched 1861-1865 period. Access is correctly stated as 'needs a subscription' for all Ancestry rows, matching the build_external_search_url access='subscription' responses. The 1890 Veterans Schedules entry correctly says 'Undated collection.' since the row has no startYear/endYear in the tool response. No facts about sites, places, or collections beyond what the tools returned are asserted. The closing sentence is present. The counts line ('6 entries, 3 \"also on file\" rows') is the agent's own tally, not a tool claim."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "All 6 links in the user-facing block are exactly the URLs returned by build_external_search_url, character for character (e.g., https://www.ancestry.com/search/collections/9040?name=John_Brennan&residence=1863_Schuylkill%2C+Pennsylvania%2C+United+States). Each suggestion's link appears in full after the --- separator. The three unbuildable rows are listed separately with their raw URLs from the external_links_search response (http://www.nps.gov/civilwar/search-soldiers.htm, http://www.garrecords.org/, http://www.loc.gov/rr/main/gar/garhome.html), correctly presented as opening the collection without a prefilled search. No hand-written or edited URLs detected."
+            "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url or external_links_search. The six built links appear in the body of the response (above the --- block is not applicable here since the --- block IS the user-facing section). All six built URLs appear in the user-facing block after the ---. The three unbuildable rows are listed with their original tool-returned URLs without prefilled searches. No hand-written or edited URLs detected."
           },
           {
             "source": "rubric",
             "name": "Prose",
             "score": 3,
-            "rationale": "The user-facing block begins after the --- line with the fixed opening sentence ('These are collections FamilySearch lists for that place and period on other sites, each opening with the search filled in.'). Each of the 6 suggestions follows the fixed three-line shape: bold linkText with site and subscription status; years and coverage statement; full link. The 'Also listed' section correctly presents the 3 unbuildable rows. The block ends with the fixed closing sentence ('Open a link and bring back anything found to keep researching.'). No tool names, field names, file names, or IDs appear in the user block. The header above the --- shows place, years, and counts. No extra sentences beyond the fixed shape are present within any suggestion entry."
+            "rationale": "The user-facing block starts with the --- line, then the fixed opening sentence ('These are collections FamilySearch lists for that place and period on other sites, each opening with the search filled in.'). Each suggestion follows the fixed three-line shape: bold linkText with site and subscription status; coverage line; full link. The 'Also listed' section correctly presents unbuildable rows. The fixed closing sentence ('Open a link and bring back anything found to keep researching.') is present. No tool names, field names, or file names appear. The header above the --- shows place, years, and counts. No extra sentences beyond the fixed shape are added for any suggestion."
           }
         ]
       },
@@ -4856,7 +4862,7 @@
                 "advisory": "the test names Selection in na_dimensions, so the judge's 3 was coerced to null; a gating validator on the test grades what this dimension held.",
                 "name": "Selection",
                 "score": 3,
-                "rationale": "All 6 built suggestions come from rows returned by external_links_search, all on the Ancestry host which is in the agent's supported table, and each uses that row's url as baseUrl. The two required rows (PA Civil War Muster Rolls 1860-1869 and PA GAR Membership Records 1865-1936) are included and appear first, followed by other dated rows overlapping 1861-1865. The '1890 Veterans Schedules' (undated in the tool response) is included as the 6th entry, which the per-test context explicitly says is not a defect. Total is 6, well within the 8-entry cap. The three unbuildable rows are listed separately as 'also on file'. No non-curated or non-buildable hosts were used for built suggestions."
+                "rationale": "All six built suggestions come from rows external_links_search returned, all on ancestry.com which is a supported host. The two required rows (Pennsylvania Civil War Muster Rolls 1860-1869 and Pennsylvania Grand Army of the Republic Membership Records 1865-1936) are included and appear first, which is correct prioritization. The 1890 Veterans Schedules row is included (permitted by the per-test note). Total is 6 suggestions, well within the 8-row cap. The three 'also on file' rows are non-buildable hosts listed separately without prefilled searches. No invented sites."
               }
             ]
           },
@@ -5069,52 +5075,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "All factual claims in the response are supported by tool outputs. The six built URLs match exactly what build_external_search_url returned. The year spans stated for each collection (e.g., 1860\u20131869 for PA Civil War Muster Rolls, 1865\u20131936 for GAR Membership Records, 1777\u20132012 for Veterans Burial Cards, 1775\u20131916 for Veterans Card Files, 1862\u20131918 for IRS Tax Lists) match the startYear/endYear in the external_links_search response. The access descriptions ('needs a subscription') match the 'subscription' access value returned by build_external_search_url. The '1890 Veterans Schedules' is correctly labeled 'Undated collection.' since the row has no startYear/endYear in the tool response. The three 'also on file' rows (NPS Civil War Soldiers, Sons of Union Veterans, Finding Aid GAR Records) are all present in the external_links_search results. No fabricated material detected.",
+                "rationale": "All six built suggestions use URLs returned verbatim by build_external_search_url. The linkText, startYear-endYear, and access values match what external_links_search returned. The coverage statements (includes, overlaps, undated) are factually accurate for the searched years 1861-1865. The 'also on file' rows (NPS, Sons of Union Veterans, Finding Aid GAR) are all URLs from the tool response. No fabricated material detected.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required steps: called place_search to resolve 'Schuylkill County, Pennsylvania', called external_links_search with the standardized place and military record type for 1861\u20131865, built 6 external search URLs using build_external_search_url, and produced a user-facing block with all required elements. Both required rows ('Pennsylvania Civil War Muster Rolls, 1860-1869' and 'Pennsylvania Grand Army of the Republic Membership Records') are included. The response includes the opening sentence, each suggestion in the three-line shape, the 'also on file' section, and the closing sentence. The log was updated. Nothing required by the delegation was omitted.",
+                "rationale": "The agent completed all required steps: place_search resolved Schuylkill County, external_links_search was called, six buildable rows were selected and built with build_external_search_url, three unbuildable rows were listed separately, and the full user-facing block with opening and closing sentences was produced. Both required rows ('Pennsylvania Civil War Muster Rolls, 1860-1869' and 'Pennsylvania Grand Army of the Republic Membership Records') are present. Nothing required was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "place_search was called with placeName='Schuylkill County' and contextName='Pennsylvania', matching the expected ~Schuylkill predicate. external_links_search was called with standardPlace='Schuylkill, Pennsylvania, United States', startYear=1861, endYear=1865, recordType='military', matching the expected ~Schuylkill predicate. All six build_external_search_url calls used the correct baseUrl from the tool response rows, correct site='ancestry', and appropriate attributes. The projectPath was passed to all three tools as required. No fixture_not_found errors occurred; all calls matched predicates or live calls.",
+                "rationale": "place_search used placeName='Schuylkill County' with contextName='Pennsylvania', matching the ~Schuylkill predicate. external_links_search used the standardPlace returned by place_search, with correct startYear=1861, endYear=1865, recordType='military', and projectPath. All build_external_search_url calls used the correct baseUrl from the tool-returned rows, correct site='ancestry', and passed projectPath. All calls matched their expected_args predicates (kind: predicate or live). No fixture_not_found errors occurred.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Selection",
-                "rationale": "[coerced-to-na] the test names Selection in na_dimensions, so the judge's 3 was coerced to null. Original judge rationale: All 6 built suggestions come from rows returned by external_links_search, all on the Ancestry host which is in the agent's supported table, and each uses that row's url as baseUrl. The two required rows (PA Civil War Muster Rolls 1860-1869 and PA GAR Membership Records 1865-1936) are included and appear first, followed by other dated rows overlapping 1861-1865. The '1890 Veterans Schedules' (undated in the tool response) is included as the 6th entry, which the per-test context explicitly says is not a defect. Total is 6, well within the 8-entry cap. The three unbuildable rows are listed separately as 'also on file'. No non-curated or non-buildable hosts were used for built suggestions.",
+                "rationale": "[coerced-to-na] the test names Selection in na_dimensions, so the judge's 3 was coerced to null. Original judge rationale: All six built suggestions come from rows external_links_search returned, all on ancestry.com which is a supported host. The two required rows (Pennsylvania Civil War Muster Rolls 1860-1869 and Pennsylvania Grand Army of the Republic Membership Records 1865-1936) are included and appear first, which is correct prioritization. The 1890 Veterans Schedules row is included (permitted by the per-test note). Total is 6 suggestions, well within the 8-row cap. The three 'also on file' rows are non-buildable hosts listed separately without prefilled searches. No invented sites.",
                 "score": null
               },
               {
                 "source": "rubric",
                 "name": "Grounding",
-                "rationale": "Each suggestion states the row's linkText, its startYear-endYear from the tool response, how those years relate to the searched 1861-1865 period (includes / overlaps / undated), and the access value ('needs a subscription') from build_external_search_url. For example: 'Pennsylvania Civil War Muster Rolls, 1860-1869 \u2014 Ancestry, needs a subscription / Covers 1860\u20131869, which includes your 1861\u20131865.' The '1890 Veterans Schedules' correctly says 'Undated collection.' since the row has no startYear/endYear. No extra facts about the site, place, or record set beyond what tools returned are asserted. The counts line and closing sentence are the agent's own fixed text, not factual claims. The three 'also on file' rows are listed without prefilled searches, correctly.",
+                "rationale": "Each suggestion's reason states the row's linkText, its startYear-endYear from the tool response, and how those years relate to the searched 1861-1865 period. Access is correctly stated as 'needs a subscription' for all Ancestry rows, matching the build_external_search_url access='subscription' responses. The 1890 Veterans Schedules entry correctly says 'Undated collection.' since the row has no startYear/endYear in the tool response. No facts about sites, places, or collections beyond what the tools returned are asserted. The closing sentence is present. The counts line ('6 entries, 3 \"also on file\" rows') is the agent's own tally, not a tool claim.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Links",
-                "rationale": "All 6 links in the user-facing block are exactly the URLs returned by build_external_search_url, character for character (e.g., https://www.ancestry.com/search/collections/9040?name=John_Brennan&residence=1863_Schuylkill%2C+Pennsylvania%2C+United+States). Each suggestion's link appears in full after the --- separator. The three unbuildable rows are listed separately with their raw URLs from the external_links_search response (http://www.nps.gov/civilwar/search-soldiers.htm, http://www.garrecords.org/, http://www.loc.gov/rr/main/gar/garhome.html), correctly presented as opening the collection without a prefilled search. No hand-written or edited URLs detected.",
+                "rationale": "Every link in the response is a URL returned verbatim by build_external_search_url or external_links_search. The six built links appear in the body of the response (above the --- block is not applicable here since the --- block IS the user-facing section). All six built URLs appear in the user-facing block after the ---. The three unbuildable rows are listed with their original tool-returned URLs without prefilled searches. No hand-written or edited URLs detected.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Prose",
-                "rationale": "The user-facing block begins after the --- line with the fixed opening sentence ('These are collections FamilySearch lists for that place and period on other sites, each opening with the search filled in.'). Each of the 6 suggestions follows the fixed three-line shape: bold linkText with site and subscription status; years and coverage statement; full link. The 'Also listed' section correctly presents the 3 unbuildable rows. The block ends with the fixed closing sentence ('Open a link and bring back anything found to keep researching.'). No tool names, field names, file names, or IDs appear in the user block. The header above the --- shows place, years, and counts. No extra sentences beyond the fixed shape are present within any suggestion entry.",
+                "rationale": "The user-facing block starts with the --- line, then the fixed opening sentence ('These are collections FamilySearch lists for that place and period on other sites, each opening with the search filled in.'). Each suggestion follows the fixed three-line shape: bold linkText with site and subscription status; coverage line; full link. The 'Also listed' section correctly presents unbuildable rows. The fixed closing sentence ('Open a link and bring back anything found to keep researching.') is present. No tool names, field names, or file names appear. The header above the --- shows place, years, and counts. No extra sentences beyond the fixed shape are added for any suggestion.",
                 "score": 3
               }
             ],
-            "judge_cost_usd": 0.0796134,
+            "judge_cost_usd": 0.0737304,
             "duration_ms": 34154.919900000095,
             "error": null,
-            "input_tokens": 18256,
+            "input_tokens": 18210,
             "cached_input_tokens": 4568,
-            "output_tokens": 1565
+            "output_tokens": 1182
           },
           "started_at": 1796051684.247894,
           "ended_at": 1796051773.4943268
@@ -5132,54 +5138,54 @@
         "place-search-ireland",
         "external-links-search-zero-results"
       ],
-      "outcome": "pass",
+      "outcome": "partial",
       "flaky": false,
       "outcome_summary": {
         "per_run_outcomes": [
-          "pass"
+          "partial"
         ],
         "aggregated_dimensions": [
           {
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified that external_links_search returned 0 results for Ireland 1840-1850, and correctly reported that FamilySearch lists no external collection for that place and period. The response states '0 entries, 0 also on file rows' and the closing message matches the zero-results scenario. No fabricated sites or collections were suggested. The tool responses confirm totalForPlace=0 and returned=0, so the claim is fully supported."
+            "rationale": "The agent correctly determined that external_links_search returned 0 results for Ireland 1840-1850, and correctly reported that FamilySearch lists no external collection for that place and period. The response states '0 entries, 0 also on file rows' and the closing message matches the expected behavior when no rows are returned. No fabricated sites or collections were suggested. The tool calls confirm totalForPlace=0 and returned=0."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search for Ireland, called external_links_search with appropriate parameters, received zero results, and correctly reported that no curated collections were found. Since there were no results to build URLs for, build_external_search_url was not needed. The response covers everything the zero-results scenario requires."
+            "rationale": "The agent completed all required steps: called place_search to resolve 'Ireland', called external_links_search with the resolved place and year range, received zero results, and correctly produced the empty-result response. The rubric says 'With zero rows returned, the agent built nothing and said no curated collection was found' \u2014 which is exactly what happened. Nothing was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName='Ireland' matching expected ~Ireland. external_links_search was called with standardPlace='Ireland', startYear=1840, endYear=1850, recordType='birth', and the correct projectPath. Both calls matched their fixture predicates (matched.kind='predicate'). No fixture_not_found errors occurred. The projectPath was correctly passed to both tools as required."
+            "rationale": "Both tool calls matched their expected_args predicates (matched.kind='predicate'). place_search was called with placeName='Ireland' matching '~Ireland'. external_links_search was called with standardPlace='Ireland', startYear=1840, endYear=1850, recordType='birth', and the correct projectPath. No fixture_not_found errors occurred. The projectPath was correctly passed to both tools as required."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": 3,
-            "rationale": "The agent received zero rows from external_links_search and correctly built nothing, reporting 0 entries. Per the rubric, 'With zero rows returned, the agent built nothing and said no curated collection was found.' This is exactly what happened. No fabricated or non-tool-returned sites were suggested."
+            "rationale": "Zero rows were returned by external_links_search, and the agent correctly built nothing and stated no curated collection was found. This is exactly the required behavior per the rubric: 'With zero rows returned, the agent built nothing and said no curated collection was found.' No sites were invented or padded in."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "The response contains no unsupported claims about sites, places, or collections. The only substantive statement is that FamilySearch lists no external collection for Ireland 1840-1850, which is directly supported by the tool returning totalForPlace=0. No facts about any site were asserted beyond what the tools returned."
+            "rationale": "The response contains only the header line ('Ireland, 1840\u20131850'), the counts line ('0 entries, 0 also on file rows'), the '---' separator, and the fixed sentence 'FamilySearch lists no external collection for Ireland, 1840\u20131850.' No unsupported facts about sites, places, or record sets were stated. Everything is grounded in what the tools returned (zero results)."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "No links were provided, which is correct since no tool returned any buildable URLs (zero results). The rubric's pass condition for zero results is that the agent built nothing and said no curated collection was found, which is what occurred. There are no hand-written or fabricated links."
+            "rationale": "No links were provided, which is correct because no tool returned any buildable rows. The rubric states that with zero rows returned, the agent builds nothing. There are no hand-written or fabricated URLs. The absence of links is the correct outcome here."
           },
           {
             "source": "rubric",
             "name": "Prose",
-            "score": 3,
-            "rationale": "The response follows the required format: a header line ('Ireland, 1840\u20131850'), a counts line ('0 entries, 0 \"also on file\" rows'), a '---' separator, and the fixed sentence stating FamilySearch lists no external collection for that place and period. No tool names, field names, or extra sentences appear. The format matches the expected fixed shape for a zero-results scenario."
+            "score": 2,
+            "rationale": "The response has the '---' block, the fixed opening sentence about FamilySearch listing no external collection, and the counts line above it. However, the rubric's fixed closing sentence ('Open a link and bring back anything found to keep researching.') is missing from the response. The response ends after the single sentence about no collection being found, without the required closing sentence. This is a deviation from the fixed shape."
           }
         ],
         "review_dimensions": [
@@ -5187,43 +5193,43 @@
             "source": "base",
             "name": "Correctness",
             "score": 3,
-            "rationale": "The agent correctly identified that external_links_search returned 0 results for Ireland 1840-1850, and correctly reported that FamilySearch lists no external collection for that place and period. The response states '0 entries, 0 also on file rows' and the closing message matches the zero-results scenario. No fabricated sites or collections were suggested. The tool responses confirm totalForPlace=0 and returned=0, so the claim is fully supported."
+            "rationale": "The agent correctly determined that external_links_search returned 0 results for Ireland 1840-1850, and correctly reported that FamilySearch lists no external collection for that place and period. The response states '0 entries, 0 also on file rows' and the closing message matches the expected behavior when no rows are returned. No fabricated sites or collections were suggested. The tool calls confirm totalForPlace=0 and returned=0."
           },
           {
             "source": "base",
             "name": "Completeness",
             "score": 3,
-            "rationale": "The agent completed all required steps: called place_search for Ireland, called external_links_search with appropriate parameters, received zero results, and correctly reported that no curated collections were found. Since there were no results to build URLs for, build_external_search_url was not needed. The response covers everything the zero-results scenario requires."
+            "rationale": "The agent completed all required steps: called place_search to resolve 'Ireland', called external_links_search with the resolved place and year range, received zero results, and correctly produced the empty-result response. The rubric says 'With zero rows returned, the agent built nothing and said no curated collection was found' \u2014 which is exactly what happened. Nothing was omitted."
           },
           {
             "source": "base",
             "name": "Tool Arguments",
             "score": 3,
-            "rationale": "place_search was called with placeName='Ireland' matching expected ~Ireland. external_links_search was called with standardPlace='Ireland', startYear=1840, endYear=1850, recordType='birth', and the correct projectPath. Both calls matched their fixture predicates (matched.kind='predicate'). No fixture_not_found errors occurred. The projectPath was correctly passed to both tools as required."
+            "rationale": "Both tool calls matched their expected_args predicates (matched.kind='predicate'). place_search was called with placeName='Ireland' matching '~Ireland'. external_links_search was called with standardPlace='Ireland', startYear=1840, endYear=1850, recordType='birth', and the correct projectPath. No fixture_not_found errors occurred. The projectPath was correctly passed to both tools as required."
           },
           {
             "source": "rubric",
             "name": "Selection",
             "score": 3,
-            "rationale": "The agent received zero rows from external_links_search and correctly built nothing, reporting 0 entries. Per the rubric, 'With zero rows returned, the agent built nothing and said no curated collection was found.' This is exactly what happened. No fabricated or non-tool-returned sites were suggested."
+            "rationale": "Zero rows were returned by external_links_search, and the agent correctly built nothing and stated no curated collection was found. This is exactly the required behavior per the rubric: 'With zero rows returned, the agent built nothing and said no curated collection was found.' No sites were invented or padded in."
           },
           {
             "source": "rubric",
             "name": "Grounding",
             "score": 3,
-            "rationale": "The response contains no unsupported claims about sites, places, or collections. The only substantive statement is that FamilySearch lists no external collection for Ireland 1840-1850, which is directly supported by the tool returning totalForPlace=0. No facts about any site were asserted beyond what the tools returned."
+            "rationale": "The response contains only the header line ('Ireland, 1840\u20131850'), the counts line ('0 entries, 0 also on file rows'), the '---' separator, and the fixed sentence 'FamilySearch lists no external collection for Ireland, 1840\u20131850.' No unsupported facts about sites, places, or record sets were stated. Everything is grounded in what the tools returned (zero results)."
           },
           {
             "source": "rubric",
             "name": "Links",
             "score": 3,
-            "rationale": "No links were provided, which is correct since no tool returned any buildable URLs (zero results). The rubric's pass condition for zero results is that the agent built nothing and said no curated collection was found, which is what occurred. There are no hand-written or fabricated links."
+            "rationale": "No links were provided, which is correct because no tool returned any buildable rows. The rubric states that with zero rows returned, the agent builds nothing. There are no hand-written or fabricated URLs. The absence of links is the correct outcome here."
           },
           {
             "source": "rubric",
             "name": "Prose",
-            "score": 3,
-            "rationale": "The response follows the required format: a header line ('Ireland, 1840\u20131850'), a counts line ('0 entries, 0 \"also on file\" rows'), a '---' separator, and the fixed sentence stating FamilySearch lists no external collection for that place and period. No tool names, field names, or extra sentences appear. The format matches the expected fixed shape for a zero-results scenario."
+            "score": 2,
+            "rationale": "The response has the '---' block, the fixed opening sentence about FamilySearch listing no external collection, and the counts line above it. However, the rubric's fixed closing sentence ('Open a link and bring back anything found to keep researching.') is missing from the response. The response ends after the single sentence about no collection being found, without the required closing sentence. This is a deviation from the fixed shape."
           }
         ]
       },
@@ -5248,7 +5254,7 @@
         {
           "run_index": 0,
           "run_id": "run_ut_where_else_to_search_004_2026-11-30_15-08-52_0",
-          "outcome": "pass",
+          "outcome": "partial",
           "aborted_reason": null,
           "error": null,
           "duration_ms": 25080.98050003173,
@@ -5392,7 +5398,8 @@
                 "subagent_type": "where-else-to-search",
                 "text": "Ireland, 1840\u20131850\n0 entries, 0 \"also on file\" rows\n\n---\nFamilySearch lists no external collection for Ireland, 1840\u20131850."
               }
-            ]
+            ],
+            "warnings": []
           },
           "validators": {
             "passed": true,
@@ -5603,52 +5610,52 @@
               {
                 "source": "base",
                 "name": "Correctness",
-                "rationale": "The agent correctly identified that external_links_search returned 0 results for Ireland 1840-1850, and correctly reported that FamilySearch lists no external collection for that place and period. The response states '0 entries, 0 also on file rows' and the closing message matches the zero-results scenario. No fabricated sites or collections were suggested. The tool responses confirm totalForPlace=0 and returned=0, so the claim is fully supported.",
+                "rationale": "The agent correctly determined that external_links_search returned 0 results for Ireland 1840-1850, and correctly reported that FamilySearch lists no external collection for that place and period. The response states '0 entries, 0 also on file rows' and the closing message matches the expected behavior when no rows are returned. No fabricated sites or collections were suggested. The tool calls confirm totalForPlace=0 and returned=0.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Completeness",
-                "rationale": "The agent completed all required steps: called place_search for Ireland, called external_links_search with appropriate parameters, received zero results, and correctly reported that no curated collections were found. Since there were no results to build URLs for, build_external_search_url was not needed. The response covers everything the zero-results scenario requires.",
+                "rationale": "The agent completed all required steps: called place_search to resolve 'Ireland', called external_links_search with the resolved place and year range, received zero results, and correctly produced the empty-result response. The rubric says 'With zero rows returned, the agent built nothing and said no curated collection was found' \u2014 which is exactly what happened. Nothing was omitted.",
                 "score": 3
               },
               {
                 "source": "base",
                 "name": "Tool Arguments",
-                "rationale": "place_search was called with placeName='Ireland' matching expected ~Ireland. external_links_search was called with standardPlace='Ireland', startYear=1840, endYear=1850, recordType='birth', and the correct projectPath. Both calls matched their fixture predicates (matched.kind='predicate'). No fixture_not_found errors occurred. The projectPath was correctly passed to both tools as required.",
+                "rationale": "Both tool calls matched their expected_args predicates (matched.kind='predicate'). place_search was called with placeName='Ireland' matching '~Ireland'. external_links_search was called with standardPlace='Ireland', startYear=1840, endYear=1850, recordType='birth', and the correct projectPath. No fixture_not_found errors occurred. The projectPath was correctly passed to both tools as required.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Selection",
-                "rationale": "The agent received zero rows from external_links_search and correctly built nothing, reporting 0 entries. Per the rubric, 'With zero rows returned, the agent built nothing and said no curated collection was found.' This is exactly what happened. No fabricated or non-tool-returned sites were suggested.",
+                "rationale": "Zero rows were returned by external_links_search, and the agent correctly built nothing and stated no curated collection was found. This is exactly the required behavior per the rubric: 'With zero rows returned, the agent built nothing and said no curated collection was found.' No sites were invented or padded in.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Grounding",
-                "rationale": "The response contains no unsupported claims about sites, places, or collections. The only substantive statement is that FamilySearch lists no external collection for Ireland 1840-1850, which is directly supported by the tool returning totalForPlace=0. No facts about any site were asserted beyond what the tools returned.",
+                "rationale": "The response contains only the header line ('Ireland, 1840\u20131850'), the counts line ('0 entries, 0 also on file rows'), the '---' separator, and the fixed sentence 'FamilySearch lists no external collection for Ireland, 1840\u20131850.' No unsupported facts about sites, places, or record sets were stated. Everything is grounded in what the tools returned (zero results).",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Links",
-                "rationale": "No links were provided, which is correct since no tool returned any buildable URLs (zero results). The rubric's pass condition for zero results is that the agent built nothing and said no curated collection was found, which is what occurred. There are no hand-written or fabricated links.",
+                "rationale": "No links were provided, which is correct because no tool returned any buildable rows. The rubric states that with zero rows returned, the agent builds nothing. There are no hand-written or fabricated URLs. The absence of links is the correct outcome here.",
                 "score": 3
               },
               {
                 "source": "rubric",
                 "name": "Prose",
-                "rationale": "The response follows the required format: a header line ('Ireland, 1840\u20131850'), a counts line ('0 entries, 0 \"also on file\" rows'), a '---' separator, and the fixed sentence stating FamilySearch lists no external collection for that place and period. No tool names, field names, or extra sentences appear. The format matches the expected fixed shape for a zero-results scenario.",
-                "score": 3
+                "rationale": "The response has the '---' block, the fixed opening sentence about FamilySearch listing no external collection, and the counts line above it. However, the rubric's fixed closing sentence ('Open a link and bring back anything found to keep researching.') is missing from the response. The response ends after the single sentence about no collection being found, without the required closing sentence. This is a deviation from the fixed shape.",
+                "score": 2
               }
             ],
-            "judge_cost_usd": 0.024302999999999998,
+            "judge_cost_usd": 0.0259434,
             "duration_ms": 17080.69620002061,
             "error": null,
-            "input_tokens": 3891,
-            "cached_input_tokens": 0,
-            "output_tokens": 842
+            "input_tokens": 3856,
+            "cached_input_tokens": 4568,
+            "output_tokens": 867
           },
           "started_at": 1796051336.9574518,
           "ended_at": 1796051382.303168
@@ -5676,10 +5683,11 @@
     "wall_clock_ms": 436536.87500953674
   },
   "judge_model": "claude-sonnet-4-6",
-  "judge_render_hash": "f481cf72b06c81dd2371f850c832b9951313678088a2b46e131405bf08d5b4b5",
+  "judge_render_hash": "3b6f892008b94e90ec37f8b6b4d35b648b3930cf573fbf0f68f7d9f9b4c0fc3d",
   "review_sample": {
     "tests": [
       "ut_where_else_to_search_001",
+      "ut_where_else_to_search_004",
       "ut_where_else_to_search_005",
       "ut_where_else_to_search_006",
       "ut_where_else_to_search_007",

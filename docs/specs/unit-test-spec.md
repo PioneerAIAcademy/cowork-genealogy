@@ -116,9 +116,9 @@ eval/fixtures/scenarios/<scenario-name>/
 Both JSON files must conform to their respective schemas (`docs/specs/research-schema-spec.md` and `docs/specs/simplified-gedcomx-spec.md`).
 
 **`judge-brief.md` is the judge's copy; `README.md` is the author's.** The judge's
-`{scenario_readme}` slot reads `judge-brief.md` whole when it exists, and the README
-only when it does not (`harness/scenario_brief.py::load_scenario_brief`, shared by
-the live run and `make judge-regrade`). A brief carries only what the fixture JSON
+`{scenario_readme}` slot reads `judge-brief.md` whole, and never the README
+(`harness/scenario_brief.py::load_scenario_brief`, shared by the live run and
+`make judge-regrade`). A brief carries only what the fixture JSON
 cannot say, because `{before_state}` already renders the project state from the
 JSON: whether the data is synthetic or real, that FamilySearch and wiki answers
 come from test fixtures while the tools that read or write the project's own
@@ -126,19 +126,19 @@ files run for real against a copy of it, and which parts of the state are
 intentional rather than defects. It never states what a correct
 run does, and every concrete claim in it is checked against the fixture files: a
 false statement of content leaks as badly as a verdict. Provenance, authoring
-notes and "what it exercises" stay in the README, which reaches no grader once a
-brief exists. An empty brief is a deliberate "tell the judge nothing" and renders
+notes and "what it exercises" stay in the README, which reaches no grader. An empty brief is a deliberate "tell the judge nothing" and renders
 `(scenario brief intentionally empty)`, distinct from `(stateless test)`. A
-scenario with neither file still stages its state, so it renders
-`(scenario has no judge brief or README)`, never `(stateless test)`.
+scenario with no brief still stages its state, so it renders
+`(scenario has no judge brief)`, never its README and never `(stateless test)`.
 
-The README fallback exists until every referenced scenario has a brief. It is
-reported, never silent: each fallback run carries a `scenario_readme_fallback`
-entry in `output.warnings` (a harness advisory, not a judge rule), or
-`scenario_brief_missing` when the scenario has neither file, the end of every
-suite prints `N test(s) graded without a judge brief, on a README or nothing`,
-and a regrade prints the same count. Removing the fallback is the last step of
-the brief sweep.
+The README fallback the brief sweep needed is gone. A run on a
+scenario with no brief is reported, never silent: it carries a
+`scenario_brief_missing` entry in `output.warnings` (a harness advisory, not a
+judge rule), the end of every suite prints `N test(s) graded without a judge
+brief, on a README or nothing`, and a regrade prints the same count. Only the
+scratch regrade's README arm (`--slot readme`) still puts a README in the slot,
+to measure what it leaks; those runs carry `scenario_readme_fallback`, the kind
+older committed logs also hold.
 
 A new scenario needs a `judge-brief.md`. Every scenario a unit test references
 has one, and `test_scenario_brief.py` fails a referenced scenario without one. Every fixture id
@@ -1554,7 +1554,7 @@ Three independent layers. Each feeds results into the run log. The layers do not
 | Layer | What | Model | Sees | Output |
 |-------|------|-------|------|--------|
 | Layer 1: Deterministic | Structural correctness | Python (no LLM) | Full before/after state + tool calls | Binary pass/fail per check |
-| Layer 2: LLM judge | Quality evaluation | Sonnet 4.6 | Scenario judge brief (README fallback) + before-state + diffs + text + tool calls + rubric + judge_context | Score + rationale per dimension |
+| Layer 2: LLM judge | Quality evaluation | Sonnet 4.6 | Scenario judge brief + before-state + diffs + text + tool calls + rubric + judge_context | Score + rationale per dimension |
 | Layer 3: Human | Verification | Junior + senior genealogists | Both Layer 1 and Layer 2 results | Agree/disagree per dimension |
 
 **Layer 2 runs on every non-aborted run, including one whose Layer 1 validators failed.** The failing validator names are handed to the judge, which grades the substantive dimensions and discounts the defect itself. The run's outcome is already `fail` (Section 7); grading it buys the per-dimension diagnosis. Only an abort skips Layer 2.
@@ -1657,7 +1657,7 @@ For skills where tool work *is* the work (e.g., `search-records`, `search-full-t
 
 | Input | What | Why |
 |-------|------|-----|
-| Scenario judge brief | What the fixture JSON cannot say (synthetic data, intentional state); the README while no brief exists (§3.1) | Context the before-state cannot carry, without a verdict |
+| Scenario judge brief | What the fixture JSON cannot say (synthetic data, intentional state) (§3.1) | Context the before-state cannot carry, without a verdict |
 | Before-state | Project state rendered from the fixture JSON | Ground truth for "not on file" claims, without sending 700+ lines of JSON |
 | User message | What the user asked | The task the skill was supposed to accomplish |
 | Claude's full text response | Everything Claude said | Evaluate reasoning quality, not just file changes |
@@ -1676,7 +1676,7 @@ The judge prompt template lives at `eval/harness/judge/prompt.md`. The system pr
 ```
 {rubric}                            — contents of eval/tests/unit/<skill>/rubric.md
 {judge_context}                     — bullet list from the test JSON
-{scenario_readme}                   — scenario judge-brief.md; README.md while no brief exists; "(scenario brief intentionally empty)" for an empty brief; "(scenario has no judge brief or README)" for a scenario with neither; "(stateless test)" with no scenario
+{scenario_readme}                   — scenario judge-brief.md; README.md only under the scratch regrade's `--slot readme`; "(scenario brief intentionally empty)" for an empty brief; "(scenario has no judge brief)" for a scenario with none; "(stateless test)" with no scenario
 {user_message}                      — verbatim from the test; on a direct-agent test, the `delegation` under a one-line harness label (§5.2.1)
 {skills_invoked}                    — list of skills Claude actually invoked, with each agent the main thread spawned inserted in call order as `<name> (agent)`; on a direct-agent test, the agent that was spawned (no skill runs)
 {text_response}                     — Claude's full output text (or sidecar ref)
@@ -2929,7 +2929,7 @@ After the skill executes and output is captured:
      → No: continue
      ↓
 2. Run LLM judge (Sonnet 4.6)
-   Inputs: scenario judge brief (README fallback), before-state, user message, text output, diffs, tool calls, rubric, judge_context
+   Inputs: scenario judge brief, before-state, user message, text output, diffs, tool calls, rubric, judge_context
    Output: score + rationale per dimension
      ↓
 3. Write run log to eval/runlogs/unit/<skill>/v1_<timestamp>.json

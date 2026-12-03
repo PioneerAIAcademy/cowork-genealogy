@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "partial"
+  },
+  "proof_quality_score": 2,
+  "notes": {
+    "f2": "No Burial fact in the tree. Spring Grove Cemetery (Section 113, Lot 27) is named only in the proof narrative, from the Find a Grave capture linked at speculative."
+  },
+  "annotator": "benter-070",
+  "findings_hash": "a0ecfe4b7bacb934bd19fe2f8cf687cbb3d40da6557e436619ee9fb85dd0c182",
+  "blind_bundle_digest": "48fb5b502ae653cc0cb82fba1c56bef88aa1792cb5e6a9d4d2ad7da4e3b34037"
+}

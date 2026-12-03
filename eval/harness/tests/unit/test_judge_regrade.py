@@ -244,7 +244,9 @@ def test_rubric_edit_moves_prompt_hash(disk_tree):
     assert h0 != h1
 
 
-def test_scenario_readme_edit_moves_prompt_hash(disk_tree):
+def test_scenario_readme_edit_does_not_move_prompt_hash(disk_tree):
+    """The judge never reads a README unless the README arm is forced, so a
+    README edit must not move the rendered prompt."""
     log = _minimal_run_log(scenario="demo-scenario")
     test_entry = log["tests"][0]
     run_entry = test_entry["runs"][0]
@@ -257,7 +259,7 @@ def test_scenario_readme_edit_moves_prompt_hash(disk_tree):
     h1 = judge_regrade.hash_rendered_prompt(
         judge_regrade.render_judge_prompt_for_test(log, test_entry, run_entry)
     )
-    assert h0 != h1
+    assert h0 == h1
 
 
 def test_judge_prompt_edit_moves_hash_without_rebuild(disk_tree):
@@ -822,10 +824,9 @@ def test_rederive_fallback_warning_follows_the_current_brief(disk_tree):
         {"kind": "prose_observation", "observation": "keep"},
         {"kind": "scenario_readme_fallback", "scenario": "demo-scenario", "advisory": "old"},
     ]
-    fallback = judge_regrade._load_scenario_brief("demo-scenario")
-    out = judge_regrade._rederive_fallback_warning(stale, fallback)
-    assert [w["kind"] for w in out] == ["prose_observation", "scenario_readme_fallback"]
-    assert out[1]["advisory"] != "old"
+    readme_only = judge_regrade._load_scenario_brief("demo-scenario")
+    out = judge_regrade._rederive_fallback_warning(stale, readme_only)
+    assert [w["kind"] for w in out] == ["prose_observation", "scenario_brief_missing"]
 
     (disk_tree["scenarios"] / "judge-brief.md").write_text("Mocked.\n", encoding="utf-8")
     briefed = judge_regrade._load_scenario_brief("demo-scenario")

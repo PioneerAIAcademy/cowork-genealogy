@@ -2396,8 +2396,8 @@ def build_judge_grade_kwargs(
     `skills_invoked` on a direct test, and "name: error" validator-failure
     strings where the live path sends bare names.
 
-    `scenario_readme` carries the scenario's judge-brief.md, or its README
-    while no brief exists (`harness/scenario_brief.py`, issue #2478).
+    `scenario_readme` carries the scenario's judge-brief.md, never its README
+    outside a forced README arm (`harness/scenario_brief.py`, issue #2478).
     """
     # Negative tests: the skill correctly declines, so there is no craft
     # output to grade against the skill's rubric. Spec §7 — "negative
