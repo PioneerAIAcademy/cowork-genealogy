@@ -4387,6 +4387,28 @@ def test_tag_input_arm_gates_nothing_when_untouched_or_untagged(tmp_path, monkey
     assert check_runlogs.suites_gated_by_tag_inputs({rel}, tmp_path / "missing") == set()
 
 
+def test_the_workflow_runs_the_gate_on_a_tag_input_edit():
+    """A PR that changes only a TAG_INPUTS hook must reach the gate: both of the
+    workflow's scope regexes match every such file."""
+    wf = (Path(__file__).resolve().parents[4] / ".github" / "workflows" / "check-runlogs.yml").read_text(encoding="utf-8")
+    for name in ("PATTERNS", "ENGINE_PATTERNS"):
+        m = re.search(rf"^\s*{name}: '([^']*)'", wf, re.MULTILINE)
+        assert m, f"no {name} in check-runlogs.yml"
+        for rel in check_runlogs.TAG_INPUTS.values():
+            assert re.search(m.group(1), rel), f"{name} in check-runlogs.yml does not match {rel}"
+
+
+def test_a_prefix_tag_input_gates_every_suite_with_a_tag_under_it(tmp_path, monkeypatch):
+    """`relays-each:` is a prefix key: the relay note gates a suite whose test carries
+    `relays-each:<agent>`, and no suite with only a lookalike tag."""
+    rel = check_runlogs.TAG_INPUTS["relays-each:"]
+    tests_unit = _tagged_suites_tree(
+        tmp_path, monkeypatch,
+        {"relays": ["relays-each:search-full-text"], "only": ["relays-only:proof-conclusion"], "bare": ["relays-each"]},
+    )
+    assert check_runlogs.suites_gated_by_tag_inputs({rel}, tests_unit) == {"relays"}
+
+
 def test_rule12_blocks_a_stale_outcome(tmp_path, capsys):
     entry = _consistent_entry()
     entry["outcome"] = "pass"

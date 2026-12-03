@@ -2,7 +2,7 @@
   "project": {
     "id": "rp_mikkel_blyeberg_father",
     "objective": "Who was the father of Mikkel Nielsen Blyeberg, born 20 August 1779 in Stagstrup Sogn, Thisted (Vestervig) Amt, Denmark?",
-    "subject_person_ids": ["PID-TODO"],
+    "subject_person_ids": ["I1"],
     "status": "active",
     "created": "2026-07-03",
     "updated": "2026-07-03"
