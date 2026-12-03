@@ -982,7 +982,8 @@ export const projectContextSchema = {
     "record); the writer tools handle every mechanical lookup themselves. Also " +
     "returns buildId, the engine build (version+date.sha) — quote it when reporting " +
     "a problem. uploads [{name, uploaded, hasText}] lists the files the " +
-    "user uploaded, newest first; hasText says a text layer exists. uploadsAre says how to " +
+    "user uploaded, newest first; hasText says a separate text layer <name>.txt exists. A " +
+    ".txt upload is text itself and readable with hasText false. uploadsAre says how to " +
     "read them: \"files\" are files in the project folder; \"stored\" ones are read with the " +
     "tool each row names in readWith (ref is the sidecar_read ref). uploadUrl, when present, " +
     "is the page where the user uploads a file; give it to the user when they want to add a " +

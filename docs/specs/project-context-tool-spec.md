@@ -1044,7 +1044,9 @@ of it, and the eval mock runs the same function after it adds `uploadUrl`.
 `uploads` lists the store's `uploads/` entries, newest first, ties by name. An
 entry `X.txt` whose `X` is also an entry is X's **text layer**, not an upload: it
 sets X's `hasText` and is not listed. A `notes.txt` with no `notes` beside it is
-an upload. A dotfile is not an upload. `<name>` is the full basename with its extension (`census.pdf` →
+an upload, listed with `hasText: false`: it is text itself, with no separate layer,
+and the tool's description says so, because a caller reading `hasText` as "readable"
+told the researcher a `.txt` capture had no text and asked for it again. A dotfile is not an upload. `<name>` is the full basename with its extension (`census.pdf` →
 `census.pdf.txt`), the name `upload_key()` gives an upload
 (`apps/server/proto/web/project_blobs.py`); the web tier's text-layer writer
 must use that name. `uploads` is **omitted** when there are none, so
