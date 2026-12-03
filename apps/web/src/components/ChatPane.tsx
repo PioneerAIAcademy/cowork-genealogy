@@ -304,6 +304,9 @@ export default function ChatPane({
   // still uploading join that set, so the agent gets one message for it (#4683).
   const pendingFilesRef = useRef<File[]>([])
   const drainingRef = useRef(false)
+  // Every pasted screenshot is named image.png, and an upload of a name already there
+  // replaces it, so each pasted file gets a name of its own.
+  const pasteSeqRef = useRef(0)
   const [ready, setReady] = useState(false)
   // Whether we have waited long enough to say the connection may be gone. `ready` alone
   // cannot tell "still connecting" from "the thing I was connected to no longer exists",
@@ -876,7 +879,12 @@ export default function ChatPane({
             onChange={(e) => setInput(e.target.value)}
             onPaste={(e) => {
               // A pasted file uploads; a text paste keeps its default.
-              const pasted = Array.from(e.clipboardData.files ?? [])
+              const pasted = Array.from(e.clipboardData.files ?? []).map(
+                (f) =>
+                  new File([f], `pasted-${Date.now()}-${++pasteSeqRef.current}-${f.name}`, {
+                    type: f.type
+                  })
+              )
               if (pasted.length === 0) return
               e.preventDefault()
               if (!ready) setUploadError(NOT_READY_UPLOAD)

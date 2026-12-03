@@ -245,7 +245,21 @@ describe('adding files while the agent works, and by drop or paste', () => {
     fireEvent.paste(screen.getByRole('textbox'), { clipboardData: { files: [file('p1.jpg')] } })
     await waitFor(() => expect(conn.sent).toHaveLength(1))
     expect(upload).toHaveBeenCalledTimes(1)
-    expect(String(conn.sent[0].text)).toContain('`uploads/p1.jpg`')
+    expect(String(conn.sent[0].text)).toMatch(/`uploads\/pasted-\d+-\d+-p1\.jpg`/)
+  })
+
+  it('two pasted files of one name upload under two names', async () => {
+    const upload = uploadsTo()
+    const { conn } = mount()
+    const box = screen.getByRole('textbox')
+    fireEvent.paste(box, { clipboardData: { files: [file('image.png')] } })
+    await waitFor(() => expect(conn.sent).toHaveLength(1))
+    fireEvent.paste(box, { clipboardData: { files: [file('image.png')] } })
+    await waitFor(() => expect(conn.sent).toHaveLength(2))
+    const names = upload.mock.calls.map((c: unknown[]) => (c[1] as File).name)
+    expect(names).toHaveLength(2)
+    expect(names[0]).toMatch(/^pasted-\d+-\d+-image\.png$/)
+    expect(names[0]).not.toBe(names[1])
   })
 
   it('a text paste uploads nothing', () => {
