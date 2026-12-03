@@ -111,6 +111,16 @@ call that ends in a throw after a 429 or 5xx answer records that status for the 
 story text) are not paused, and neither is switching a session's current tree back after
 a call that switched it (a 429 on it still pauses the user).
 
+Record searches have their own per-user budget, on **every** surface, the worker path
+and `LOCAL` included: at most **25** requests to `/service/search/hr/v2/personas` in any
+rolling 60 s per FamilySearch user, a deep page counting 3 (issue #4707; FamilySearch
+slows a user's record searches past about 30 a minute). A request waits in arrival order
+for a slot that frees within the same allowance as the 429 pause, and otherwise refuses
+with `FamilySearch slows record searches past about 30 a minute per account, and this
+account has used its share; try again in about N seconds.` The worker path is keyed by
+its bearer token, so its budget restarts when the web tier refreshes the grant. Details:
+`docs/specs/record-search-tool-spec-v2.md`, "FamilySearch's per-user record-search limit".
+
 The door reads each request body once, capped at **1 MiB**, and answers 413 past
 it. The cap binds the worker's writes too, because the body must be read to
 refuse a JSON-RPC batch before any tool runs; it is sized from the largest

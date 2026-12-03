@@ -447,3 +447,88 @@ describe("the per-user 429 pause", () => {
     expect(wire).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the per-user record-search budget (#4707)", () => {
+  const SEARCH = "https://www.familysearch.org/service/search/hr/v2/personas?q.surname=Flynn&count=20&offset=0";
+  const TREE = "https://www.familysearch.org/platform/tree/persons/KWQ7-ABC";
+  const wire = vi.fn<(url: string | URL, init?: RequestInit) => Promise<Response>>();
+
+  // The real fetchers, so `beforeAttempt` runs against a stubbed `fetch`.
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof import("../../src/utils/http.js")>("../../src/utils/http.js");
+    vi.mocked(fetchWithRetry).mockImplementation(actual.fetchWithRetry);
+    vi.mocked(fetchWithTimeout).mockImplementation(actual.fetchWithTimeout);
+    vi.mocked(getValidToken).mockImplementation(async (p) => (p.kind === "bearer" ? p.accessToken : "local-tok"));
+    wire.mockReset();
+    wire.mockImplementation(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", wire);
+  });
+
+  afterEach(() => {
+    vi.mocked(fetchWithRetry).mockReset();
+    vi.mocked(fetchWithTimeout).mockReset();
+    vi.unstubAllGlobals();
+    __resetUserLimitsForTests();
+  });
+
+  it("under LOCAL, the 26th record search in a minute is refused before it reaches the wire", async () => {
+    for (let i = 0; i < 25; i++) expect((await fsFetch(LOCAL, SEARCH)).status).toBe(200);
+    expect(wire).toHaveBeenCalledTimes(25);
+    const refused = await fsFetch(LOCAL, SEARCH).catch((e: unknown) => e);
+    expect((refused as Error).message).toMatch(
+      /^FamilySearch slows record searches past about 30 a minute per account, .*try again in about \d+ seconds\.$/,
+    );
+    expect(isFsBudgetExhausted(refused)).toBe(true);
+    expect(wire).toHaveBeenCalledTimes(25);
+  });
+
+  it("with budgetMs equal to the timeout, a budget wait comes out of the request's time (record_search passes it)", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    // `fetchWithTimeout` arms `AbortSignal.timeout`, which runs on real time:
+    // read the timeout it is given instead.
+    const timeouts: number[] = [];
+    const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+    const armed = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms: number) => {
+      timeouts.push(ms);
+      return realTimeout(ms);
+    });
+    try {
+      for (let i = 0; i < 25; i++) await fsFetch(LOCAL, SEARCH);
+      vi.advanceTimersByTime(57_000);
+      timeouts.length = 0;
+      let sentAt = -1;
+      wire.mockImplementationOnce(async () => {
+        sentAt = Date.now();
+        return new Response("{}", { status: 200 });
+      });
+      const start = Date.now();
+      // The first slot frees in 3 s, inside the 5 s the caller sized.
+      const call = fsFetch(LOCAL, SEARCH, {}, 5_000, { budgetMs: 5_000 });
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect((await call).status).toBe(200);
+      expect(sentAt - start).toBe(3_000);
+      // Wait plus request is the 5 s the caller sized, not 3 s on top of it.
+      expect(timeouts).toEqual([2_000]);
+    } finally {
+      armed.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not count a FamilySearch call that is not a record search", async () => {
+    for (let i = 0; i < 25; i++) await fsFetch(LOCAL, SEARCH);
+    for (let i = 0; i < 5; i++) expect((await fsFetch(LOCAL, TREE)).status).toBe(200);
+    expect(wire).toHaveBeenCalledTimes(30);
+  });
+
+  it("a worker bearer and a connector user each have their own budget, apart from LOCAL's", async () => {
+    const worker = bearerPrincipal("worker-tok");
+    const connector = connectorPrincipal({ accessToken: "fs-A", userId: "u_A" });
+    for (let i = 0; i < 25; i++) await fsFetch(LOCAL, SEARCH);
+    await expect(fsFetch(LOCAL, SEARCH)).rejects.toThrow(/try again in about/);
+    for (let i = 0; i < 25; i++) await fsFetch(worker, SEARCH);
+    await expect(fsFetch(worker, SEARCH)).rejects.toThrow(/try again in about/);
+    expect((await fsFetch(connector, SEARCH)).status).toBe(200);
+    expect(wire).toHaveBeenCalledTimes(51);
+  });
+});
