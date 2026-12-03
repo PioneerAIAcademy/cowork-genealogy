@@ -32,8 +32,8 @@
 #
 # The first two are durable. The third is the malachi stack's edge
 # (apps/server/proto/malachi/), and answers 502 while the edge is stopped.
-# The #3529 connector probe may hold it for a sitting; its `:8443` mapping
-# is gone (see RETIRED).
+# The #3529 connector probe that once held it is retired, and its `:8443`
+# mapping is gone (see RETIRED).
 #
 # THE RESERVED SLOT: WHY IT IS THE BARE ROOT
 #
@@ -94,11 +94,7 @@
 # Both are Type=simple, Restart=always, RestartSec=3, After/Wants
 # network-online.target, running as the host user.
 #
-# The stack's edge has no unit either: Docker restarts it. The #3529 probe
-# deliberately had none, because its OAuth tokens lived in
-# memory, so a restart invalidated every issued token in a way a client cannot
-# distinguish from expiry, and Restart=always would have silently broken the
-# measurements it existed to take.
+# The stack's edge has no unit either: Docker restarts it.
 #
 # A NOTE ON PORTS
 #
@@ -147,8 +143,8 @@ cmd_status() {
 # The reserved slot is probed on /livez, the malachi stack's public liveness route,
 # and on /auth/config, which only that stack's web tier serves: 502 means nothing is
 # listening on 8006 and 200 means the stack's edge is up. 404 at /livez means the
-# mapping is gone; 404 at /auth/config alone is a tool server or the connector probe,
-# which answer /livez too. Anything else means some other process bound 8006 and is
+# mapping is gone; 404 at /auth/config alone is a tool server, which answers /livez
+# too. Anything else means some other process bound 8006 and is
 # now public -- the hazard the header warns about, which nothing else detects.
 cmd_check() {
   local fail=0
