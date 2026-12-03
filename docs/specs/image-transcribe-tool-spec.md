@@ -341,14 +341,14 @@ on review, for the reason given below:
   "l." This resolution had explicit lead authorization to settle this
   specific page this way (loop height, not language fluency, as the
   diagnostic). **Attribution, stated plainly:** Claude (this session) produced
-  and read a high-resolution crop of the scan; I separately confirmed the
-  loop-height reading by viewing the original record directly in
+  and read a high-resolution crop of the scan; mercyokum separately confirmed
+  the loop-height reading by viewing the original record directly in
   FamilySearch's own viewer, independent of that crop. So this call rests on
   an actual human visual check of the page, not solely a model's read of a
-  crop. It still overrides the feedback tester's "Melder" — I don't claim to
-  read Kurrent fluently — but loop height is a plain visual feature
-  independent of language fluency, and I checked it against the real page
-  myself.
+  crop. It still overrides the feedback tester's "Melder" — mercyokum doesn't
+  claim to read Kurrent fluently — but loop height is a plain visual feature
+  independent of language fluency, and mercyokum checked it against the real
+  page directly.
 - **luxembourg-1819, entry 37.** The page's independent FamilySearch index
   gives father "Kuntzigne," place "Obercorn." Checked 2026-12-02 by direct
   inspection of high-resolution crops:
