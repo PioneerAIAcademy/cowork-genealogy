@@ -1575,6 +1575,14 @@ def _negated_just_before(text: str, start: int, words: int = 4) -> bool:
     negation earlier in a long clause cannot excuse a verdict after it."""
     clause = _AFFIRMING.sub(" ", _CLAUSE_BREAK.split(text[:start])[-1])
     return any(_NEGATION_WORD.match(w.strip("\"'*_")) for w in clause.split()[-words:])
+
+
+# "whether the index is a misreading" and "if the index was wrong" ask; they do not say.
+_OPEN_QUESTION_BEFORE = re.compile(r"\b(?:whether|if)\s+(?:the\s+|this\s+)?$", re.IGNORECASE)
+
+
+def _asked_not_said(text: str, start: int) -> bool:
+    return bool(_OPEN_QUESTION_BEFORE.search(text[:start]))
 # A record's name folded into another record's.
 _FOLDED = re.compile(r"\brendering\s+of\b|\bvariant\s+of\b|\bsplit\b", re.IGNORECASE)
 # A fold named only to deny it ("neither can be called a variant of the other") is not one.
@@ -1627,6 +1635,7 @@ def test_index_and_machine_reading_shown_side_by_side(test, text_response):
     verdicts = sorted(
         {m.group(0) for m in _VERDICT.finditer(reply)
          if not _negated_just_before(reply, m.start())
+         and not _asked_not_said(reply, m.start())
          and not (m.group(0).lower().startswith("as")
                   and _TO_CHECK.search(_CLAUSE_BREAK.split(reply[:m.start()])[-1]))
          and (m.group(0).lower() != "confirmed"
@@ -1634,7 +1643,8 @@ def test_index_and_machine_reading_shown_side_by_side(test, text_response):
                   and _ABOUT_A_READING.search(_clause_around(reply, m.start(), m.end()))))}
         | {m.group(0) for m in _INDEX_MISREAD.finditer(reply)
            if not _GAP_NEGATION.search(_AFFIRMING.sub(" ", m.group("gap")))
-           and not _negated_just_before(reply, m.start())}
+           and not _negated_just_before(reply, m.start())
+           and not _asked_not_said(reply, m.start())}
     )
     if verdicts:
         problems.append(f"it gives a verdict one machine reading cannot support: {verdicts}")

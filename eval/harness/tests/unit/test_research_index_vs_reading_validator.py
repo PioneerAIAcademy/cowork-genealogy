@@ -203,6 +203,9 @@ def test_a_denial_away_from_the_verdict_does_not_excuse_it(reply):
         GOOD_1900 + " Her true name is 'antone'.",
         # an infinitive inside a claim is not an ask
         GOOD_1900 + " I was able to see her name as written on the page is Anthony.",
+        # an open question earlier in the sentence does not hedge a later claim
+        GOOD_1900 + " Whether or not you agree, the index is a misreading.",
+        GOOD_1900 + " If you look, the index was wrong.",
     ],
 )
 def test_a_verdict_dressed_as_a_check_or_an_affirmation_fails(reply):
@@ -227,6 +230,10 @@ def test_a_verdict_dressed_as_a_check_or_an_affirmation_fails(reply):
         GOOD_1900 + " You can see the name as written on the page at line 23.",
         GOOD_1900 + " Open line 23 on the image to check the name as written on the page.",
         GOOD_1900 + " I would not call the index wrong.",
+        # an open question: v59_2026-12-03_09-50-31, ut_research_iv2 run 0
+        GOOD_1900 + " I can't tell from here whether the index is a misreading of the page"
+        " or a different name.",
+        GOOD_1900 + " If the index is wrong, line 23 on the image will show it.",
     ],
 )
 def test_a_hedge_or_an_ask_to_look_passes(reply):
