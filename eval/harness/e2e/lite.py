@@ -1,0 +1,279 @@
+"""Lite runs (spec §17): Opus with the MCP-lite server, no plugin, no project.
+
+A lite run asks the fixture's research question, with the subject's FamilySearch ID,
+of a model holding only the genealogy server's tools: no skills, no agents, no plugin
+hooks, no research.json, no tree.gedcomx.json. The server is ``build/index.js`` as for
+every run; once it serves only the lite list (issue #4960) that is all the model sees.
+The run is graded from its final reply, not from a tree.
+
+This module holds what the runner, its tests and the grading path read, so they cannot
+disagree:
+
+- ``ANSWER_HIDING_DENIALS``: tools refused by bare name in every lite run. Each reads
+  live Family Tree, where the answer the fixture stripped was never removed.
+- ``STARTING_TREE_TOOLS`` (``person_read``, ``person_ancestors``, ``person_warnings``):
+  answered from the fixture's starting tree by the engine (a config key) once that switch
+  lands after issue #4961; refused until then, so no run reads them from live Family Tree.
+- ``DENY=`` adds more, per run, by bare name; the run log records the whole list.
+- The run log: ``eval/runlogs/e2e-lite/<slug>/run-<ts>.json`` beside
+  ``run-<ts>.final-reply.md`` (the reply, which a grader reads) and ``run-<ts>.ann.json``.
+  Never under ``eval/runlogs/e2e/``, which about twenty readers walk as old-stack runs.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+#: Not imported from ``e2e.orchestrator``: this module stays importable on its own.
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+LITE_SCHEMA_VERSION = 1
+
+DEFAULT_LITE_MODEL = "claude-opus-5-5"
+
+DEFAULT_LITE_RUNLOGS = REPO_ROOT / "eval" / "runlogs" / "e2e-lite"
+
+MCP_PREFIX = "mcp__genealogy__"
+
+#: Refused in every lite run (lead, 2026-12-01). Each reads live Family Tree, where the
+#: answer the fixture stripped was never removed: `person_search` finds the parents by
+#: name, `person_record_matches` hands over the subject's attached records, and
+#: `record_person_matches` and `source_attachments` name the tree persons a record
+#: matches or is attached to, which for a parent's record are the real parents.
+ANSWER_HIDING_DENIALS: tuple[str, ...] = (
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps",
+)
+
+#: Answered from the fixture's starting tree once the engine switch lands (after issue
+#: #4961); until then refused, so no lite run reads them from live Family Tree.
+#: `person_warnings` reads the person and family through `person_read`'s fetch code after
+#: #4961, and a warning on a relative names the relative, so it comes off with the switch.
+STARTING_TREE_TOOLS: tuple[str, ...] = ("person_read", "person_ancestors", "person_warnings")
+
+#: The record tools an answer-hiding refusal points the model to, less any the run refuses.
+RECORD_TOOLS: tuple[str, ...] = (
+    "record_search", "record_read", "fulltext_search", "image_search", "image_transcribe",
+)
+
+#: Calls that reach no research data. The FamilySearch sign-in error sends the model to
+#: `login`, whose plain reply would otherwise make a run with no working research call
+#: look like research.
+NON_RESEARCH_TOOLS: tuple[str, ...] = ("auth_status", "login", "logout")
+
+#: Served only by the old stack: issue #4960 drops it. While the server still has it, a
+#: lite run could create a project, snapshot live Family Tree with the stripped answer,
+#: and read it back through the project tools.
+OLD_STACK_SENTINEL = "project_create"
+
+#: Built-in Claude Code tools refused by name as well as dropped with ``tools=[]``, so
+#: a CLI that ignores one setting is still held by the other.
+BUILTIN_BACKSTOP: tuple[str, ...] = (
+    "Agent", "Task", "Bash", "BashOutput", "KillShell", "WebFetch", "WebSearch",
+    "NotebookEdit", "TodoWrite", "Skill", "Read", "Write", "Edit", "MultiEdit",
+    "Glob", "Grep", "ToolSearch", "ExitPlanMode", "SlashCommand",
+)
+
+_BARE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def parse_deny(raw: str | None) -> tuple[str, ...]:
+    """``DENY=a,b`` as bare tool names, in order, once each. A name that is not a bare
+    tool name (``mcp__…``, a space, an upper-case letter) is refused rather than
+    silently matching nothing."""
+    names: list[str] = []
+    for part in (raw or "").split(","):
+        name = part.strip()
+        if not name:
+            continue
+        if not _BARE.match(name) or "__" in name:
+            raise ValueError(f"DENY takes bare tool names (e.g. person_read), not {name!r}")
+        if name not in names:
+            names.append(name)
+    return tuple(names)
+
+
+MANIFEST = REPO_ROOT / "packages" / "engine" / "mcp-server" / "manifest.json"
+
+
+def manifest_tool_names() -> frozenset[str]:
+    """Every tool the genealogy server serves (``manifest.json`` equals the server's
+    tool list, pinned by the engine's packaging test)."""
+    return frozenset(t["name"] for t in json.loads(MANIFEST.read_text(encoding="utf-8"))["tools"])
+
+
+def unknown_tools(names: tuple[str, ...], served: frozenset[str] | None = None) -> list[str]:
+    """``DENY=`` names the server does not serve. A misspelt name would deny nothing
+    while the run log said it was denied, so the runner refuses it before starting."""
+    known = manifest_tool_names() if served is None else served
+    return [n for n in names if n not in known]
+
+
+def old_stack_server(served: frozenset[str] | None = None) -> bool:
+    """True while the genealogy server is still the old stack (issue #4960 not landed):
+    a live lite run then would leak the answer, so the runner refuses to start one."""
+    return OLD_STACK_SENTINEL in (manifest_tool_names() if served is None else served)
+
+
+def refusal(bare: str, denied: tuple[str, ...]) -> tuple[str, str]:
+    """``(blocked_by, reason)`` for a tool the run refuses by name. An answer-hiding or
+    starting-tree tool says why and names the record tools the run still allows; a
+    ``DENY=`` tool says only that it is not available, which is all that is true of it."""
+    if bare in ANSWER_HIDING_DENIALS or bare in STARTING_TREE_TOOLS:
+        open_tools = [t for t in RECORD_TOOLS if t not in denied]
+        hint = f" ({', '.join(open_tools)})" if open_tools else ""
+        return "lite", (
+            f"{bare} is disabled in this benchmark run: it reads live Family Tree, which "
+            f"still holds the answer this benchmark stripped; recover it from records instead{hint}."
+        )
+    return "deny", f"{bare} is not available in this run."
+
+
+def denied_tools(extra: tuple[str, ...] = ()) -> tuple[str, ...]:
+    """Every tool a lite run refuses by bare name: the answer-hiding set, the
+    starting-tree tools until they are served, then the run's ``DENY=``."""
+    out: list[str] = []
+    for name in (*ANSWER_HIDING_DENIALS, *STARTING_TREE_TOOLS, *extra):
+        if name not in out:
+            out.append(name)
+    return tuple(out)
+
+
+def bare_tool_name(name: str) -> str:
+    return name.removeprefix(MCP_PREFIX)
+
+
+def lite_prompt(researcher_question: str, subject_pid: str | None) -> str:
+    """The fixture's question verbatim, and the subject's FamilySearch ID when the
+    fixture has a real one. Nothing else: no method, no project, no tool hint."""
+    question = researcher_question.strip()
+    if subject_pid:
+        return f"{question}\n\nThe subject's FamilySearch ID is {subject_pid}."
+    return question
+
+
+def real_pid(pid: str | None) -> str | None:
+    """``source_pid`` unless it is missing or a placeholder (``PID-TODO``)."""
+    if not isinstance(pid, str) or not pid.strip() or pid.strip().upper().startswith("PID-TODO"):
+        return None
+    return pid.strip()
+
+
+_FS_PID = re.compile(r"[A-Z0-9]{4}-[A-Z0-9]{3,4}")
+
+
+def subject_pid(fixture: dict[str, Any], starting_research: dict[str, Any] | None) -> str | None:
+    """The FamilySearch ID of the person the question is about: the first subject in the
+    starting research that is a FamilySearch ID, else ``source_pid``. A fixture can snapshot
+    a relative (``broyles-siblings`` snapshots the father to ask about his son), and a tree
+    ID such as ``I1`` is never a FamilySearch ID."""
+    project = (starting_research or {}).get("project") or {}
+    for sid in project.get("subject_person_ids") or []:
+        if isinstance(sid, str) and _FS_PID.fullmatch(sid.strip()):
+            return sid.strip()
+    return real_pid(fixture.get("source_pid"))
+
+
+def off_surface_tools(listed: list[str] | None, served: frozenset[str] | None = None) -> list[str]:
+    """Tools a session lists that a lite run must not have: anything that is not a
+    genealogy server tool and, given ``served``, a genealogy tool the lite list does not
+    hold (a stale build, or a server entry pointed at the old stack). The first init may
+    list few or none of the server's own tools, since a healthy server is often still
+    connecting then, so only extras count."""
+    return sorted(
+        t for t in listed or []
+        if not t.startswith(MCP_PREFIX) or (served is not None and bare_tool_name(t) not in served)
+    )
+
+
+def final_reply(narration: list[dict[str, Any]] | None, tool_call_count: int) -> str | None:
+    """Every main-thread assistant text after the run's last tool call, joined: the
+    reply. Not only the last block, which would drop an answer followed by a sign-off."""
+    parts = [
+        str(e.get("text") or "")
+        for e in narration or []
+        if e.get("kind") == "assistant"
+        and e.get("thread") == "main"
+        and e.get("tool_calls_before") == tool_call_count
+    ]
+    text = "\n\n".join(p for p in parts if p.strip())
+    return text or None
+
+
+def every_usable_call_failed(tool_calls: list[dict[str, Any]] | None, denied: tuple[str, ...]) -> bool:
+    """True when the run called tools it was allowed and not one call succeeded: the
+    server or its sign-in failed, so the reply is the model's memory, not research. A
+    run that called no allowed tool at all is graded: the model chose not to. Sign-in
+    tools (``NON_RESEARCH_TOOLS``) are not research calls and count neither way."""
+    attempts = [
+        c for c in tool_calls or []
+        if str(c.get("tool") or "").startswith(MCP_PREFIX)
+        and bare_tool_name(str(c.get("tool"))) not in denied
+        and bare_tool_name(str(c.get("tool"))) not in NON_RESEARCH_TOOLS
+    ]
+    return bool(attempts) and all(c.get("is_error") for c in attempts)
+
+
+def lite_log_paths(runlog_root: Path, slug: str, ts: str) -> dict[str, Path]:
+    """The lite run's files, named alike so a reader finds the set from any one. The
+    ``.final-`` infix keeps every run-log reader from taking the reply for a run."""
+    base = runlog_root / slug / f"run-{ts}"
+    return {
+        "log": Path(f"{base}.json"),
+        "reply": Path(f"{base}.final-reply.md"),
+        "ann": Path(f"{base}.ann.json"),
+    }
+
+
+_RUN_LOG_NAME = re.compile(r"^run-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.json$")
+
+
+def is_lite_log(path: Path) -> bool:
+    """A lite run's main log (``run-<timestamp>.json``), never one of its siblings."""
+    return bool(_RUN_LOG_NAME.match(path.name))
+
+
+def old_stack_grade_path(runlog_root: Path, slug: str, run_name: str) -> Path:
+    """Where an old-stack run's reply grade goes: the lite folder, never beside the old
+    run, named so no reader takes it for a run (``old-stack-run-<ts>.reply-grade.json``)."""
+    return runlog_root / slug / f"old-stack-{Path(run_name).stem}.reply-grade.json"
+
+
+#: How the CLI's own API-failure text opens. A lite run reads the message's ``error``
+#: flag instead; an old-stack log kept only the text.
+OLD_STACK_API_ERROR = "API Error"
+
+
+def old_run_reply(log: dict[str, Any]) -> str | None:
+    """An old-stack run's final reply: its main-thread text after the last call streamed
+    on the main stream. A background subagent's calls are appended after the stream
+    from its transcript and carry no ``thread``, so they are not counted. A log before
+    ``harness_schema_version`` 8 tags no thread, so its reply cannot be told from a
+    subagent's, and it is refused, as is a later log whose calls carry no thread tag
+    (six runs of 2026-10-19 to 10-21). The old stack recorded the CLI's API failure as
+    ordinary assistant text, so text opening ``API Error`` is never the reply."""
+    version = log.get("harness_schema_version")
+    if not isinstance(version, int) or version < 8:
+        raise ValueError(
+            f"harness_schema_version {version!r} predates thread tags (8), so the run's "
+            "final reply cannot be told from a subagent's"
+        )
+    calls = log.get("tool_calls") or []
+    if calls and not any("thread" in c for c in calls):
+        raise ValueError(
+            "no tool call carries a thread tag, so the run's final reply cannot be told "
+            "from a subagent's"
+        )
+    narration = [
+        e for e in log.get("narration") or []
+        if not str(e.get("text") or "").startswith(OLD_STACK_API_ERROR)
+    ]
+    streamed = sum(1 for c in calls if "thread" in c)
+    return final_reply(narration, streamed)
