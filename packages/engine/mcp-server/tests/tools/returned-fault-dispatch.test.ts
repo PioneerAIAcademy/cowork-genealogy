@@ -132,7 +132,7 @@ describe("a project store that fails (#4865)", () => {
     expect(text).not.toMatch(/db\.internal/);
   });
 
-  it.each(["tree_query", "project_context", "timeline_build", "source_screen"])(
+  it.each(["tree_query", "project_context", "timeline_build"])(
     "reading a file: %s returns ok:false that a connector keeps as an error",
     async (name) => {
       setProjectStore(failing("readText", pgDown));
@@ -147,7 +147,7 @@ describe("a project store that fails (#4865)", () => {
     },
   );
 
-  it.each(["tree_query", "project_context", "timeline_build", "source_screen"])(
+  it.each(["tree_query", "project_context", "timeline_build"])(
     "a missing project file is still a refusal on the connector: %s",
     async (name) => {
       const half = join(root, `half-${name}`);

@@ -2,8 +2,7 @@
 
 
 export interface SourceScreenInput {
-  projectPath: string;
-  /** A tree person id, or a FamilySearch id a tree person's `ark` links to. */
+  /** The FamilySearch person ID whose attachments to screen. */
   personId: string;
 }
 
@@ -13,7 +12,7 @@ export type SourceScreenCheck = "a" | "b" | "c" | "e" | "g" | "h";
 
 export type SourceScreenVerdict = "misattributed" | "indexing_error" | "contradicts" | "weak" | "fine" | "not_scored";
 
-export type SourceScreenNotScored = "unreadable" | "unindexed" | "ambiguous_party" | "reused_hint_no_persona" | "unlinked";
+export type SourceScreenNotScored = "unreadable" | "unindexed" | "ambiguous_party" | "reused_hint_no_persona" | "budget";
 
 /** A check that could not run for this attachment, and why. */
 export interface NotRun {
@@ -45,7 +44,7 @@ export interface SourceScreenSignals {
 }
 
 export interface SourceScreenAttachment {
-  /** The tree source id (`S…`) of the attachment. */
+  /** The FamilySearch source-description id of the attachment. */
   sourceId: string;
   /** The `1:1:` persona ARK the attachment names; null when it names none. */
   recordId: string | null;
@@ -58,7 +57,7 @@ export interface SourceScreenAttachment {
   linkCap?: "speculative" | "possible";
   /** One sentence per signal that fired, or the not-scored reason. */
   reasons: string[];
-  /** The tree source ids of attachments this one contradicts (check h). */
+  /** The source ids of attachments this one contradicts (check h). */
   contradicts?: string[];
   /** The record persona scored as the person, when one was chosen. */
   personaId?: string;
@@ -67,9 +66,12 @@ export interface SourceScreenAttachment {
 
 export interface SourceScreenResult {
   ok: true;
+  /** The FamilySearch person ID screened (the surviving id of a merged person). */
   personId: string;
   attachments: SourceScreenAttachment[];
   counts: Partial<Record<SourceScreenVerdict, number>>;
+  /** What the family read skipped, so an attachment it could not see is named. */
+  notes?: string[];
 }
 
 export interface SourceScreenFailure {
