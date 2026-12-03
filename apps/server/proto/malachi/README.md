@@ -30,7 +30,7 @@ MinIO and an nginx edge. There is no worker, queue or shim.
   new `POSTGRES_PASSWORD` is refused by the initialised database. `make malachi-up` refuses
   blank secrets, and refuses to write a new file over a `DATA_DIR` that holds a stack.
 - **Everything is under `DATA_DIR`,** `/home/data/genealogy-beta`: `postgres/`, `minio/`,
-  `backups/`, `exports/`. Backups sit on the same disk as the data and nothing runs them on a
+  `backups/`, `exports/`, `logs/`, `monitor/`. Backups sit on the same disk as the data and nothing runs them on a
   timer.
 
 ## First bring-up
@@ -103,6 +103,7 @@ Only a new row is seeded. An existing user's key is never written at sign-in.
 | `make beta-delete-user ACCOUNT= CODE=` | Checks the deletion code, then prints the account, its projects and what would be deleted. `CONFIRM=yes` deletes. See below. |
 | `make malachi-prune` | Removes this stack's superseded images, and build cache older than a week. Build cache has no owner, so that half reaches everyone on the host. |
 | `make malachi-down` | Stops the stack and keeps the data. |
+| `make malachi-watch` | One watch tick, by hand. See "Watching it". |
 
 **Signed-in tool calls.** Everything else `make malachi-check` does stops at the door, so a build can pass it and still fail every signed-in call. Set `CHECK_EMAIL` in the env file to a user who has connected from Claude once. The check then writes a two-minute connector token for them, calls `project_list`, `auth_status` and `project_context` on the tool server with it, and deletes it. It also fails unless the build id `auth_status` reports names the deployed commit: the tool server's image is told its commit when it is built, and reports `<version>+<date>.<sha>`, with `.dirty` when the clone had uncommitted changes. `make malachi-deploy` ends with the check, so every deploy runs these calls. Blank, it prints `skip`. It runs no search, ranking or page read: each needs a FamilySearch session, which only the user can renew, and each writes to a project. Run one ranked record search in Claude after a deploy for those.
 
@@ -123,6 +124,50 @@ before it builds. `malachi-check` and `malachi-backup` want 20 GB free on `DATA_
 
 **Docker's root.** Each `malachi-up` removes the images it replaced, and only this stack's. Build
 cache keeps growing until `make malachi-prune`, which is what to run when `malachi-up` refuses.
+
+## Watching it
+
+```
+make malachi-watch-install
+make malachi-watch-remove
+```
+
+`malachi-watch-install` runs `make malachi-watch PUBLIC=1` every five minutes from a systemd
+**user** timer, as whoever installed it, from this clone. It is Linux only. A user timer stops at
+logout unless the user lingers, and only root can turn that on, so the installer never does: with
+no lingering it prints `sudo loginctl enable-linger <you>` and stops. Run that once and install
+again. It is not a container because a container that runs the check would have to hold the Docker
+socket, which is root on the host. `journalctl --user -u genealogy-beta-watch` shows each tick.
+
+Each tick:
+
+1. Copies new web and tools log lines to `DATA_DIR/logs/<service>/<UTC date>.log`.
+2. Runs `malachi-check PUBLIC=1`, stopped after ten minutes.
+3. Mails the env file's `ALERT_TO` on the **second** failing tick in a row, and once more on the
+   first passing tick after that. One failing tick sends nothing, so a deploy that takes under five
+   minutes is silent. A deploy that takes longer can send a pair.
+
+A stopped `tools` is reported in about ten minutes. A hung check is cut off at ten minutes per
+tick, so it is reported in up to about twenty. A tick that is stopped part-way, by the timer's
+fifteen-minute limit or a reboot, still counts as failing.
+
+**Mail.** Set `ALERT_SMTP_URL`, `ALERT_SMTP_USER`, `ALERT_SMTP_PASSWORD` and `ALERT_TO` in the env
+file. `curl` sends with TLS required, and the password reaches it on stdin, never on a command
+line. If any of the four is blank, or the send fails, the message goes to
+`DATA_DIR/monitor/outbox/` and nothing is retried. Look there when the recovery mail says its
+failing notice was not sent. Every email address in a message is replaced with `<email>`. The
+state between ticks is `DATA_DIR/monitor/state`.
+
+**Logs.** A deploy saves the old containers' lines after the build and just before it replaces
+them. Lines written in the few seconds between, and the old containers' shutdown lines, are lost:
+keeping them would mean stopping web and tools before the recreate, which makes every deploy's 502
+longer. `malachi-down` and `malachi-wipe` stop web and tools first, so they lose nothing. Each line
+keeps Docker's timestamp, and a line may be saved twice, never skipped. Files older than 14 days
+are deleted. `malachi-logs` still reads the running containers only.
+
+**After installing, check it on `malachi`:** with the env file's mail settings in place, stop
+tools with `docker compose -p genealogy-beta stop tools`, and wait about ten minutes: one mail
+arrives. Run `make malachi-up`: within five minutes a second mail says it passes again.
 
 ## Deleting a user
 
@@ -152,7 +197,8 @@ make malachi-up
 make malachi-check
 ```
 
-`malachi-wipe` deletes `postgres/` and `minio/` and keeps `backups/`, `exports/` and the env file.
+`malachi-wipe` deletes `postgres/` and `minio/` and keeps `backups/`, `exports/`, `logs/` and the
+env file.
 `malachi-restore` refuses a database that holds tables, and takes the newest backup with no
 `BACKUP=`. `malachi-up` re-creates the role's grants, which a restore leaves out.
 

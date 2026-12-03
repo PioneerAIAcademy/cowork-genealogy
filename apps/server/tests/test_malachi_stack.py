@@ -17,10 +17,12 @@ import json
 import os
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import threading
+import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -38,6 +40,7 @@ NGINX = MALACHI / "nginx.conf"
 TEMPLATE = MALACHI / "env.template"
 SCRIPT = MALACHI / "malachi.sh"
 TAILSCALE = ROOT / "scripts" / "tailscale-services.sh"
+ALERT_KEYS = ("ALERT_SMTP_URL", "ALERT_SMTP_USER", "ALERT_SMTP_PASSWORD", "ALERT_TO")
 
 SERVICES = {"postgres", "minio", "minio-init", "migrate", "web", "tools", "edge"}
 LONG_RUNNING = {"postgres", "minio", "web", "tools", "edge"}
@@ -478,13 +481,22 @@ def test_the_template_carries_no_secret_and_no_port():
     for key in ("POSTGRES_PASSWORD", "DML_PASSWORD", "MINIO_ROOT_PASSWORD", "SESSION_SECRET", "FS_TOKEN_ENC_KEY",
                 "ALLOWED_EMAILS", "WIKI_API_URL", "POP_STATS_URL", "FS_REDIRECT_URI",
                 "GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "OPENROUTER_SEED_KEY", "OPENROUTER_SEED_AT_CONNECT",
-                "CHECK_EMAIL",
+                "CHECK_EMAIL", *ALERT_KEYS,
                 "GENEALOGY_FS_CALLS_PER_MINUTE", "GENEALOGY_MAX_TRANSCRIPTIONS"):
         assert values[key] == "", key
     assert values["UPLOADS_ENABLED"] == "false"
     assert values["DATA_DIR"] == "/home/data/genealogy-beta"
     assert values["PUBLIC_URL"] == "https://malachi.taild68f1b.ts.net"
     assert "EDGE_PORT" not in values
+
+
+def test_the_alert_settings_are_not_secrets_the_stack_refuses_blank():
+    """Blank mail settings write to the outbox; were they secrets, malachi-up would generate a
+    password for them, and refuse to start once one was blanked."""
+    source = SCRIPT.read_text(encoding="utf-8")
+    secrets = re.search(r'^SECRET_KEYS="([^"]*)"', source, re.M).group(1).split()
+    required = re.search(r'^REQUIRED_KEYS="([^"]*)"', source, re.M).group(1).split()
+    assert not set(ALERT_KEYS) & set(secrets + required)
 
 
 def test_only_the_web_tier_holds_the_seed_key_and_only_from_the_env_file():
@@ -844,7 +856,10 @@ def test_up_builds_over_the_docker_root_floor(first_run, tmp_path):
     result = _run(["up"], {**_with_fake_docker(path.parent, env), "FAKE_DOCKER_ROOT": str(tmp_path),
                            "MIN_DOCKER_FREE_GB": "0", "EDGE": "off"})
     assert result.returncode == 0, result.stderr
-    assert "up -d --build web tools" in result.stdout
+    calls = [row.split("|")[2] for row in result.stdout.splitlines() if row.count("|") >= 2]
+    build = next(i for i, c in enumerate(calls) if c.endswith(" build web tools"))
+    up = next(i for i, c in enumerate(calls) if c.endswith(" up -d web tools"))
+    assert build < up and not any("--build" in c for c in calls)
 
 
 @needs_bash
@@ -1633,3 +1648,465 @@ def test_rows_gone_with_objects_left_still_removes_the_exports_and_fails(admin_r
     result = run("delete-user", ACCOUNT="usr_a", CODE="c", CONFIRM="yes", FAKE_REPORT="proj_gone\n", FAKE_STATUS="3")
     assert result.returncode == 1 and "objects may remain" in result.stderr
     assert sorted(p.name for p in (data / "exports").iterdir()) == ["proj_kept"]
+
+
+# ── the watch: one tick, its mail, and the logs it keeps ────────────────────
+
+# A docker driven by files in FAKE_DIR, enough for a whole malachi-check with EDGE=off. Every call
+# is appended to FAKE_DIR/calls. A container's state is running/healthy for web and tools and
+# exited for edge, unless FAKE_DIR/state-<service> says otherwise; its sha label is FAKE_SHA.
+# `logs` prints FAKE_DIR/logs-<service>. `compose run` (the signed-in calls) prints
+# FAKE_DIR/signed-in and exits with FAKE_DIR/signed-in-status. FAKE_SLEEP makes `inspect` hang.
+FAKE_WATCH_DOCKER = """#!/bin/sh
+d=$FAKE_DIR
+printf '%s\\n' "$*" >>"$d/calls"
+for last in "$@"; do :; done
+if [ "$1" = info ]; then
+  printf '/no/such/root\\n'
+  exit 0
+fi
+if [ "$1" = compose ]; then
+  shift 7
+  case $1 in
+    ps) printf 'id-%s\\n' "$last" ;;
+    run)
+      [ ! -f "$d/signed-in" ] || cat "$d/signed-in"
+      exit "$(cat "$d/signed-in-status" 2>/dev/null || echo 0)"
+      ;;
+  esac
+  exit 0
+fi
+service=${last#id-}
+case $1 in
+  inspect)
+    [ -z "${FAKE_SLEEP-}" ] || sleep "$FAKE_SLEEP"
+    case $* in
+      *genealogy.git-sha*) printf '%s\\n' "$FAKE_SHA" ;;
+      *)
+        if [ -f "$d/state-$service" ]; then
+          cat "$d/state-$service"
+        elif [ "$service" = edge ]; then
+          printf 'exited/\\n'
+        else
+          printf 'running/healthy\\n'
+        fi
+        ;;
+    esac
+    ;;
+  logs) [ ! -f "$d/logs-$service" ] || cat "$d/logs-$service" ;;
+esac
+exit 0
+"""
+
+# Records argv and stdin, and keeps a copy of the message it was asked to upload.
+FAKE_MAIL_CURL = """#!/bin/sh
+d=$FAKE_DIR
+printf '%s\\n' "$*" >>"$d/curl-argv"
+cat >>"$d/curl-stdin"
+prev=
+for arg in "$@"; do
+  [ "$prev" != --upload-file ] || cp "$arg" "$d/mail-$(ls "$d" | grep -c '^mail-')"
+  prev=$arg
+done
+exit "${FAKE_CURL_STATUS:-0}"
+"""
+
+FAKE_SYSTEMD = {
+    "uname": "#!/bin/sh\nprintf '%s\\n' \"${FAKE_UNAME:-Linux}\"\n",
+    "loginctl": "#!/bin/sh\nprintf 'Linger=%s\\n' \"${FAKE_LINGER:-no}\"\n",
+    "systemctl": "#!/bin/sh\nprintf '%s\\n' \"$*\" >>\"$FAKE_DIR/systemctl\"\n",
+}
+
+# signed_in_check.py's own line for a user who never connected.
+REAL_FAILING_LINE = "  FAIL  signed in: no user {email}: they must connect from Claude once first"
+
+
+def _set_key(path: Path, key: str, value: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert f"\n{key}=\n" in text, key
+    path.write_text(text.replace(f"\n{key}=\n", f"\n{key}={value}\n"), encoding="utf-8")
+
+
+class Watch:
+    def __init__(self, path: Path, env: dict[str, str], tmp_path: Path):
+        self.env_file = path
+        self.fake = tmp_path / "fake"
+        self.fake.mkdir()
+        bin_dir = tmp_path / "watch-bin"
+        bin_dir.mkdir()
+        for name, text in {"docker": FAKE_WATCH_DOCKER, "curl": FAKE_MAIL_CURL, **FAKE_SYSTEMD}.items():
+            (bin_dir / name).write_text(text, encoding="utf-8")
+            (bin_dir / name).chmod(0o755)
+        self.data = Path(env["DATA_DIR"])
+        self.data.mkdir()
+        (self.data / ".genealogy-beta").touch()
+        sha = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                             encoding="utf-8", check=True).stdout.strip()
+        self.base = {**env, "PATH": f"{bin_dir}{os.pathsep}{env['PATH']}", "FAKE_DIR": str(self.fake),
+                     "FAKE_SHA": sha, "EDGE": "off", "MIN_FREE_GB": "0", "MIN_DOCKER_FREE_GB": "0",
+                     "XDG_CONFIG_HOME": str(tmp_path / "xdg"), "USER": "lead"}
+
+    def run(self, *args: str, **extra: str) -> subprocess.CompletedProcess:
+        return _run(list(args), {**self.base, **extra})
+
+    def tick(self, passing: bool = True, **extra: str) -> subprocess.CompletedProcess:
+        state = self.fake / "state-tools"
+        if passing:
+            state.unlink(missing_ok=True)
+        else:
+            state.write_text("exited/\n", encoding="utf-8")
+        result = self.run("watch", **extra)
+        assert result.returncode == 0, result.stdout + result.stderr
+        return result
+
+    def killed_tick(self) -> None:
+        """A tick stopped part-way through its check, as the unit's timeout or a reboot would."""
+        calls = self.fake / "calls"
+        calls.unlink(missing_ok=True)
+        proc = subprocess.Popen([BASH, str(SCRIPT), "watch"], env={**self.base, "FAKE_SLEEP": "60"},
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        try:
+            deadline = time.monotonic() + 30
+            while not (calls.exists() and "inspect" in calls.read_text(encoding="utf-8")):
+                assert time.monotonic() < deadline, "the tick never reached its check"
+                time.sleep(0.05)
+        finally:
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+
+    def outbox(self, kind: str = "") -> list[Path]:
+        folder = self.data / "monitor" / "outbox"
+        return sorted(folder.glob(f"*{kind}.eml")) if folder.exists() else []
+
+    def mail(self) -> list[Path]:
+        return sorted(self.fake.glob("mail-*"))
+
+    def calls(self) -> list[str]:
+        return (self.fake / "calls").read_text(encoding="utf-8").splitlines()
+
+
+@pytest.fixture
+def watch(first_run, tmp_path) -> Watch:
+    path, env = first_run
+    return Watch(path, env, tmp_path)
+
+
+def _mail_settings(watch: Watch, password: str = "secret-pw") -> None:
+    for key, value in (("ALERT_SMTP_URL", "smtps://smtp.example.test:465"), ("ALERT_SMTP_USER", "alerts@example.test"),
+                       ("ALERT_SMTP_PASSWORD", password), ("ALERT_TO", "lead@example.test")):
+        _set_key(watch.env_file, key, value)
+
+
+@needs_bash
+@pytest.mark.parametrize(("ticks", "failing", "passing"), [
+    ("F", 0, 0),
+    ("FF", 1, 0),
+    ("FFF", 1, 0),
+    ("FFFP", 1, 1),
+    ("PP", 0, 0),
+    ("FP", 0, 0),
+    ("FPF", 0, 0),
+    ("FFPFF", 2, 1),
+])
+def test_the_watch_mails_on_the_second_failing_tick_and_on_the_first_pass_after(watch, ticks, failing, passing):
+    for tick in ticks:
+        result = watch.tick(passing=tick == "P")
+        assert ("malachi: watch: passing" if tick == "P" else "malachi: watch: check failing") in result.stdout
+    assert (len(watch.outbox("failing")), len(watch.outbox("passing"))) == (failing, passing)
+
+
+@needs_bash
+def test_a_failing_message_quotes_the_checks_fail_lines(watch):
+    watch.tick(passing=False)
+    result = watch.tick(passing=False)
+    assert "mail settings blank; sent nothing" in result.stderr
+    [message] = watch.outbox("failing")
+    text = message.read_text(encoding="utf-8")
+    assert "Subject: [genealogy-beta] check failing" in text
+    assert "FAIL  tools: exited/" in text and "Failing 2 checks in a row" in text
+    assert "malachi: check failed" in text
+
+
+@needs_bash
+def test_two_killed_ticks_send_one_message_from_the_next_and_no_more(watch):
+    watch.killed_tick()
+    watch.killed_tick()
+    assert watch.outbox() == []
+    watch.tick(passing=False)
+    [message] = watch.outbox("failing")
+    assert "did not finish" in message.read_text(encoding="utf-8")
+    watch.tick(passing=False)
+    watch.tick(passing=False)
+    assert len(watch.outbox()) == 1
+    watch.tick(passing=True)
+    assert len(watch.outbox("passing")) == 1
+
+
+@needs_bash
+def test_one_killed_tick_then_a_pass_sends_nothing(watch):
+    watch.killed_tick()
+    watch.tick(passing=True)
+    assert watch.outbox() == []
+    assert "pending=no" in (watch.data / "monitor" / "state").read_text(encoding="utf-8")
+
+
+@needs_bash
+@pytest.mark.parametrize("email", ["rehearsal@example.test", "a@localhost"])
+def test_no_address_reaches_a_message(watch, email):
+    _set_key(watch.env_file, "CHECK_EMAIL", email)
+    (watch.fake / "signed-in").write_text(REAL_FAILING_LINE.format(email=email) + "\n", encoding="utf-8")
+    (watch.fake / "signed-in-status").write_text("1\n", encoding="utf-8")
+    watch.tick()
+    watch.tick()
+    [message] = watch.outbox("failing")
+    text = message.read_text(encoding="utf-8")
+    assert "no user <email>: they must connect" in text
+    assert email not in text and "@" not in text
+
+
+@needs_bash
+@pytest.mark.parametrize("password", ["secret-pw", 'pa"ss\\word'])
+def test_the_password_reaches_curl_on_stdin_and_never_argv(watch, password):
+    _mail_settings(watch, password)
+    watch.tick(passing=False)
+    result = watch.tick(passing=False)
+    assert 'mailed "check failing"' in result.stdout
+    argv = (watch.fake / "curl-argv").read_text(encoding="utf-8")
+    assert password not in argv and "secret" not in argv
+    assert "--ssl-reqd" in argv.split() and "-K -" in argv
+    escaped = password.replace("\\", "\\\\").replace('"', '\\"')
+    assert (watch.fake / "curl-stdin").read_text(encoding="utf-8") == f'user = "alerts@example.test:{escaped}"\n'
+    [mail] = watch.mail()
+    text = mail.read_text(encoding="utf-8")
+    assert "To: lead@example.test" in text and "Subject: [genealogy-beta] check failing" in text
+    assert re.search(r"^Date: \w{3}, \d\d \w{3} \d{4} \d\d:\d\d:\d\d \+0000$", text, re.M), text
+    assert watch.outbox() == [] and not (watch.data / "monitor" / "sending.eml").exists()
+
+
+@needs_bash
+@pytest.mark.parametrize("blank", ALERT_KEYS)
+def test_any_blank_mail_setting_writes_the_outbox_and_runs_no_curl(watch, blank):
+    _mail_settings(watch)
+    text = watch.env_file.read_text(encoding="utf-8")
+    watch.env_file.write_text(re.sub(rf"^{blank}=.*$", f"{blank}=", text, flags=re.M), encoding="utf-8")
+    watch.tick(passing=False)
+    result = watch.tick(passing=False)
+    assert "mail settings blank; sent nothing" in result.stderr
+    assert len(watch.outbox("failing")) == 1
+    assert not (watch.fake / "curl-argv").exists()
+
+
+@needs_bash
+def test_a_failed_send_goes_to_the_outbox_and_the_recovery_mail_says_so(watch):
+    _mail_settings(watch)
+    watch.tick(passing=False)
+    result = watch.tick(passing=False, FAKE_CURL_STATUS="67")
+    assert "curl could not send it" in result.stderr
+    assert len(watch.outbox("failing")) == 1
+    watch.tick(passing=False)
+    assert len(watch.outbox("failing")) == 1
+    watch.tick(passing=True)
+    [mail] = watch.mail()
+    text = mail.read_text(encoding="utf-8")
+    assert "check passing again" in text and "The failing notice was not sent" in text
+
+
+@needs_bash
+def test_a_tick_with_no_stack_does_nothing_and_says_so(first_run):
+    path, env = first_run
+    result = _run(["watch"], _with_fake_docker(path.parent, env))
+    assert result.returncode == 1 and "no stack to watch" in result.stderr
+    assert not Path(env["DATA_DIR"]).exists()
+
+
+@needs_bash
+def test_a_tick_writes_nothing_in_the_clone(watch):
+    def status() -> str:
+        return subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=all"],
+                              capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    before = status()
+    watch.tick(passing=False)
+    watch.tick(passing=False)
+    assert status() == before
+
+
+@needs_bash
+def test_saved_logs_split_by_utc_day_and_resume_from_the_last_line(watch):
+    (watch.fake / "logs-web").write_text("2026-12-01T23:59:59.000000001Z a\n2026-12-02T00:00:01.000000002Z b\n",
+                                         encoding="utf-8")
+    assert watch.run("down").returncode == 0
+    logs = watch.data / "logs" / "web"
+    assert (logs / "2026-12-01.log").read_text(encoding="utf-8") == "2026-12-01T23:59:59.000000001Z a\n"
+    assert (logs / "2026-12-02.log").read_text(encoding="utf-8") == "2026-12-02T00:00:01.000000002Z b\n"
+    assert (logs / ".since").read_text(encoding="utf-8") == "2026-12-02T00:00:01.000000002Z\n"
+    assert "logs --timestamps id-web" in watch.calls()
+    assert watch.run("down").returncode == 0
+    assert "logs --timestamps --since 2026-12-02T00:00:01.000000002Z id-web" in watch.calls()
+
+
+@needs_bash
+def test_a_line_with_no_timestamp_goes_to_todays_file(watch):
+    (watch.fake / "logs-tools").write_text("no stamp here\n", encoding="utf-8")
+    assert watch.run("down").returncode == 0
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    assert (watch.data / "logs" / "tools" / f"{today}.log").read_text(encoding="utf-8") == "no stamp here\n"
+    assert not (watch.data / "logs" / "tools" / ".since").exists()
+
+
+@needs_bash
+def test_saved_logs_older_than_fourteen_days_are_deleted(watch):
+    logs = watch.data / "logs" / "web"
+    logs.mkdir(parents=True)
+    old, fresh = logs / "2026-01-01.log", logs / "2026-11-30.log"
+    for file, days in ((old, 20), (fresh, 1)):
+        file.write_text("x\n", encoding="utf-8")
+        stamp = time.time() - days * 86400
+        os.utime(file, (stamp, stamp))
+    assert watch.run("down").returncode == 0
+    assert not old.exists() and fresh.exists()
+
+
+def _order(calls: list[str], *ends: str) -> list[int]:
+    return [next(i for i, c in enumerate(calls) if c.endswith(end)) for end in ends]
+
+
+@needs_bash
+def test_up_saves_the_old_logs_after_the_build_and_before_the_recreate(watch):
+    result = watch.run("up")
+    assert result.returncode == 0, result.stderr
+    build, logs, up = _order(watch.calls(), " build web tools", "logs --timestamps id-web", " up -d web tools")
+    assert build < logs < up
+
+
+@needs_bash
+@pytest.mark.parametrize("command", ["down", "wipe"])
+def test_down_and_wipe_stop_save_then_remove(watch, command):
+    result = watch.run(command, CONFIRM="yes")
+    assert result.returncode == 0, result.stderr
+    stop, logs, down = _order(watch.calls(), " stop web tools", "logs --timestamps id-tools", " down --remove-orphans")
+    assert stop < logs < down
+    if command == "wipe":
+        assert f"{watch.data}/logs" in result.stdout.splitlines()[-1]
+
+
+@needs_bash
+def test_down_before_any_up_creates_nothing_and_up_still_works(first_run):
+    path, env = first_run
+    fake_env = _with_fake_docker(path.parent, env)
+    assert _run(["down"], fake_env).returncode == 0
+    assert not Path(env["DATA_DIR"]).exists()
+    result = _run(["up"], {**fake_env, "EDGE": "off"})
+    assert result.returncode == 0, result.stderr
+
+
+@needs_bash
+def test_watch_install_refuses_anything_but_linux(watch):
+    result = watch.run("watch-install", FAKE_UNAME="Darwin", FAKE_LINGER="yes")
+    assert result.returncode == 1 and "Linux only" in result.stderr
+    assert not (watch.fake / "systemctl").exists()
+
+
+@needs_bash
+def test_watch_install_without_lingering_prints_the_line_and_installs_nothing(watch, tmp_path):
+    result = watch.run("watch-install", FAKE_LINGER="no")
+    assert result.returncode == 1
+    assert "  sudo loginctl enable-linger lead\n" in result.stderr
+    assert not (tmp_path / "xdg").exists() and not (watch.fake / "systemctl").exists()
+
+
+@needs_bash
+def test_watch_install_writes_the_units_and_starts_the_timer_and_remove_undoes_it(watch, tmp_path):
+    result = watch.run("watch-install", FAKE_LINGER="yes")
+    assert result.returncode == 0, result.stderr
+    units = tmp_path / "xdg" / "systemd" / "user"
+    service = (units / "genealogy-beta-watch.service").read_text(encoding="utf-8")
+    timer = (units / "genealogy-beta-watch.timer").read_text(encoding="utf-8")
+    assert f'-C "{ROOT}" --no-print-directory malachi-watch PUBLIC=1' in service
+    assert f'"MALACHI_ENV={watch.env_file}" "MALACHI_PROJECT=genealogy-beta"' in service
+    assert 'Environment="PATH=' in service and "TimeoutStartSec=15min" in service
+    assert "Type=oneshot" in service
+    assert "OnUnitActiveSec=5min" in timer and "WantedBy=timers.target" in timer
+    systemctl = (watch.fake / "systemctl").read_text(encoding="utf-8").splitlines()
+    assert systemctl == ["--user daemon-reload", "--user enable --now genealogy-beta-watch.timer"]
+
+    result = watch.run("watch-remove")
+    assert result.returncode == 0, result.stderr
+    assert list(units.iterdir()) == []
+    assert (watch.fake / "systemctl").read_text(encoding="utf-8").splitlines()[2:] == [
+        "--user disable --now genealogy-beta-watch.timer", "--user daemon-reload"]
+
+
+@needs_bash
+def test_a_unit_path_with_systemd_specials_is_escaped(watch, tmp_path):
+    odd = tmp_path / "100% $HOME"
+    odd.mkdir()
+    env_file = odd / "env"
+    shutil.copy(watch.env_file, env_file)
+    env_file.chmod(0o600)
+    result = watch.run("watch-install", FAKE_LINGER="yes", MALACHI_ENV=str(env_file))
+    assert result.returncode == 0, result.stderr
+    service = (tmp_path / "xdg" / "systemd" / "user" / "genealogy-beta-watch.service").read_text(encoding="utf-8")
+    assert f'"MALACHI_ENV={tmp_path}/100%% $$HOME/env"' in service
+
+
+# Comments and quoted strings out, in one left-to-right pass, so an apostrophe inside double
+# quotes does not open a string. What is left is code.
+def _shell_code(text: str) -> str:
+    out: list[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch == "\\":
+            out.append("  ")
+            i += 2
+        elif ch == "'":
+            end = text.find("'", i + 1)
+            end = n if end < 0 else end
+            out.append(" " * (end + 1 - i))
+            i = end + 1
+        elif ch == '"':
+            j = i + 1
+            while j < n and text[j] != '"':
+                j += 2 if text[j] == "\\" else 1
+            out.append(" " * (j + 1 - i))
+            i = j + 1
+        elif ch == "#" and (i == 0 or text[i - 1] in " \t\n;"):
+            end = text.find("\n", i)
+            i = n if end < 0 else end
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+SUDO_COMMAND = re.compile(r"(^|[;&|(])\s*sudo\b", re.M)
+
+
+def sudo_violations(text: str) -> list[str]:
+    return [m.group(0).strip() for m in SUDO_COMMAND.finditer(_shell_code(text))]
+
+
+def test_malachi_sh_runs_no_sudo():
+    """The installer prints the one root command for the lead; it never runs one."""
+    assert sudo_violations(SCRIPT.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize("planted", [
+    "  sudo systemctl --user daemon-reload\n",
+    "linger=$(sudo loginctl show-user lead)\n",
+    "true && sudo loginctl enable-linger lead\n",
+    "x=1; sudo true\n",
+    "true | sudo tee /etc/x\n",
+])
+def test_the_sudo_rule_fails_a_planted_command(planted):
+    assert sudo_violations(SCRIPT.read_text(encoding="utf-8") + planted), planted
+
+
+@pytest.mark.parametrize("legitimate", [
+    "printf '  sudo loginctl enable-linger %s\\n' \"$who\"\n",
+    "# sudo loginctl enable-linger lead\n",
+    "echo \"run sudo loginctl, it's yours\"\n",
+    "pseudo_thing=1\n",
+])
+def test_the_sudo_rule_passes_a_mention(legitimate):
+    assert sudo_violations(SCRIPT.read_text(encoding="utf-8") + legitimate) == [], legitimate

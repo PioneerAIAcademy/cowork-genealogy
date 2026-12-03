@@ -1185,8 +1185,20 @@ malachi-down: ## Stop the stack; the data stays
 	$(MALACHI) down
 
 .PHONY: malachi-wipe
-malachi-wipe: ## Delete Postgres and MinIO data: CONFIRM=yes. Keeps backups and the env file
+malachi-wipe: ## Delete Postgres and MinIO data: CONFIRM=yes. Keeps backups, logs and the env file
 	$(MALACHI) wipe
+
+.PHONY: malachi-watch
+malachi-watch: ## One watch tick: save web and tools logs, run malachi-check, mail on the 2nd failure in a row and on recovery [PUBLIC=1]
+	$(MALACHI) watch
+
+.PHONY: malachi-watch-install
+malachi-watch-install: ## Run malachi-watch PUBLIC=1 every 5 minutes from a systemd user timer (Linux; needs lingering, which it never turns on)
+	$(MALACHI) watch-install
+
+.PHONY: malachi-watch-remove
+malachi-watch-remove: ## Stop and delete the watch timer
+	$(MALACHI) watch-remove
 
 .PHONY: malachi-rehearsal
 malachi-rehearsal: ## Bring the whole stack up, through every target but malachi-prune, on this Mac under its own name; cleans up after itself

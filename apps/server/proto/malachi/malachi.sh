@@ -19,6 +19,12 @@ DEV_VALUES="dev-insecure-secret-change-me dev-insecure-fs-token-key-change-me"
 DEFAULT_WIKI_URL=https://malachi.taild68f1b.ts.net/wiki
 DEFAULT_POP_STATS_URL=https://malachi.taild68f1b.ts.net/pop-stats
 DEFAULT_KEEP=14
+# The two services a deploy replaces, so the two whose logs are copied under DATA_DIR/logs.
+LOGGED_SERVICES="web tools"
+# A full malachi-check with everything hung takes about ten minutes; the timer allows fifteen.
+WATCH_CHECK_SECONDS=600
+WATCH_UNIT=genealogy-beta-watch
+UNIT_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
 
 FAILED=0
 
@@ -40,6 +46,18 @@ whole_number() { # name value
     '' | *[!0-9]*) die "$1 must be a whole number, got '$2'" ;;
   esac
   printf '%s' "$2"
+}
+
+# A hung daemon must not hang a tick. timeout is coreutils, which a Mac may lack: there the
+# command runs unbounded.
+bounded() { # seconds command...
+  local seconds=$1
+  shift
+  if command -v timeout >/dev/null 2>&1; then
+    timeout "$seconds" "$@"
+  else
+    "$@"
+  fi
 }
 
 # ── the env file ─────────────────────────────────────────────────────────────
@@ -214,7 +232,49 @@ prepare_data_dir() {
     [ -z "$(ls -A "$DATA")" ] || die "$DATA is not empty and holds no $MARKER: not this stack's. Refusing to use it."
     : >"$DATA/$MARKER"
   fi
-  (umask 077 && mkdir -p "$DATA/postgres" "$DATA/minio" "$DATA/backups" "$DATA/exports")
+  (umask 077 && mkdir -p "$DATA/postgres" "$DATA/minio" "$DATA/backups" "$DATA/exports" "$DATA/logs" \
+    "$DATA/monitor")
+}
+
+# ── logs that outlive a container ────────────────────────────────────────────
+
+# Each line as docker gives it, timestamp first, appended to <dir>/<its UTC date>.log. Prints
+# the last timestamp written, which the next save passes to --since: that re-reads the line at
+# exactly that time, so a line may be saved twice and none is skipped.
+append_by_day() { # dir
+  awk -v dir="$1" -v today="$(date -u +%Y-%m-%d)" '
+    {
+      day = substr($1, 1, 10)
+      if (day ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) last = $1
+      else day = today
+      print >> (dir "/" day ".log")
+    }
+    END { print last }'
+}
+
+save_service_logs() { # service
+  local dir=$DATA/logs/$1 id since last
+  id=$(compose ps -a -q "$1") || return 1
+  id=${id%%$'\n'*}
+  [ -n "$id" ] || return 0
+  mkdir -p "$dir" || return 1
+  since=$(cat "$dir/.since" 2>/dev/null || true)
+  last=$(bounded 60 docker logs --timestamps ${since:+--since "$since"} "$id" 2>&1 | append_by_day "$dir") ||
+    return 1
+  [ -n "$last" ] || return 0
+  printf '%s\n' "$last" >"$dir/.since.tmp" && mv "$dir/.since.tmp" "$dir/.since"
+}
+
+# Never fails its caller: a deploy must not stop because a log could not be copied. Writes only
+# under a DATA_DIR that holds this stack's marker, so it never makes a folder up refuses.
+save_logs() {
+  [ -e "$DATA/$MARKER" ] || return 0
+  local service
+  for service in $LOGGED_SERVICES; do
+    (umask 077 && save_service_logs "$service") ||
+      printf 'malachi: could not save the %s log under %s/logs\n' "$service" "$DATA" >&2
+  done
+  find "$DATA/logs" -type f -name '*.log' -mtime +"$DEFAULT_KEEP" -exec rm -f {} + 2>/dev/null || true
 }
 
 edge_setting() {
@@ -234,7 +294,10 @@ cmd_up() {
   check_docker_root
   [ "$FAILED" = 0 ] || die "refusing to build under the floor. make malachi-prune frees space; MIN_DOCKER_FREE_GB= overrides."
   prepare_data_dir
-  compose up -d --build web tools
+  compose build web tools
+  # After the build, which takes minutes, and just before the old containers and their logs go.
+  save_logs
+  compose up -d web tools
   # --wait fails the moment a one-shot exits, so it names the long-running services only.
   compose up -d --wait postgres minio web tools
   if [ "$edge" = off ]; then
@@ -269,6 +332,9 @@ cmd_logs() {
 
 cmd_down() {
   load_env
+  # Stopped first, so the copy holds their last lines.
+  compose stop web tools
+  save_logs
   compose down --remove-orphans
   printf 'malachi: stack stopped; data kept in %s\n' "$DATA"
 }
@@ -277,12 +343,14 @@ cmd_wipe() {
   [ "${CONFIRM:-}" = yes ] || die "this deletes every project: pass CONFIRM=yes"
   load_env
   [ -e "$DATA/$MARKER" ] || die "$DATA holds no $MARKER: not this stack's. Refusing to delete from it."
+  compose stop web tools
+  save_logs
   compose down --remove-orphans
   # Root and uid 70 own these on Linux, so the delete runs as root in a container.
   compose run --rm --no-deps -T --entrypoint rm -v "$DATA:/wipe" postgres -rf /wipe/postgres /wipe/minio
   compose down --remove-orphans
-  printf 'malachi: removed %s/postgres and %s/minio; kept %s/backups, %s/exports and %s\n' \
-    "$DATA" "$DATA" "$DATA" "$DATA" "$ENV_FILE"
+  printf 'malachi: removed %s/postgres and %s/minio; kept %s/backups, %s/exports, %s/logs and %s\n' \
+    "$DATA" "$DATA" "$DATA" "$DATA" "$DATA" "$ENV_FILE"
 }
 
 # ── checks ───────────────────────────────────────────────────────────────────
@@ -701,6 +769,197 @@ cmd_delete_user() {
   [ "$status" = 0 ] || die "the rows are deleted, but objects may remain: see the message above"
 }
 
+# ── watching ─────────────────────────────────────────────────────────────────
+
+# State is four lines under DATA_DIR/monitor: fails (failing ticks in a row), alerted (the
+# failing message went out), pending (a tick started and has not finished) and unsent (the
+# failing message went to the outbox, not the mailbox).
+state_get() { # key default
+  local value
+  value=$(sed -n "s/^$1=//p" "$MONITOR/state" 2>/dev/null | tail -n 1)
+  printf '%s' "${value:-$2}"
+}
+
+write_state() { # fails alerted pending unsent
+  printf 'fails=%s\nalerted=%s\npending=%s\nunsent=%s\n' "$@" >"$MONITOR/state.tmp"
+  mv "$MONITOR/state.tmp" "$MONITOR/state"
+}
+
+# A researcher's address must not reach a mailbox or a file: CHECK_EMAIL's literal value first
+# (it may have no dot, a@localhost), then anything shaped like an address, then bearer tokens.
+redact() { # text
+  local text=$1 email
+  email=$(env_get CHECK_EMAIL)
+  [ -z "$email" ] || text=${text//"$email"/<email>}
+  printf '%s\n' "$text" | sed -E \
+    -e 's/[[:alnum:]._%+-]+@[[:alnum:].-]+\.[[:alpha:]]{2,}/<email>/g' \
+    -e 's/(Bearer )[^[:space:]]+/\1<token>/g'
+}
+
+alert_body() { # lines...
+  printf '%s\n' "$PUBLIC_URL_VALUE" "$(date -u '+%Y-%m-%d %H:%M:%S UTC')" "clone at $GIT_SHA" ""
+  printf '%s\n' "$@"
+}
+
+# Escapes for curl's config syntax, read from stdin so the value is never an argument.
+curl_quote() {
+  sed 's/[\\"]/\\&/g'
+}
+
+# Sends the message, or writes it to the outbox when the settings are blank or curl fails.
+# Returns 1 when it went to the outbox. The password reaches curl on stdin: printf is a
+# builtin, so no argv carries it.
+send_alert() { # failing|passing body
+  local kind=$1 subject url user password to file reason
+  case $kind in
+    failing) subject='check failing' ;;
+    *) subject='check passing again' ;;
+  esac
+  url=$(env_get ALERT_SMTP_URL)
+  user=$(env_get ALERT_SMTP_USER)
+  password=$(env_get ALERT_SMTP_PASSWORD)
+  to=$(env_get ALERT_TO)
+  file=$MONITOR/sending.eml
+  {
+    printf 'From: %s\nTo: %s\nSubject: [genealogy-beta] %s\n' "$user" "$to" "$subject"
+    printf 'Date: %s\n\n' "$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
+    redact "$2"
+  } >"$file"
+  if [ -z "$url" ] || [ -z "$user" ] || [ -z "$password" ] || [ -z "$to" ]; then
+    reason='mail settings blank'
+  elif printf 'user = "%s:%s"\n' "$(printf '%s' "$user" | curl_quote)" "$(printf '%s' "$password" | curl_quote)" |
+    curl -sS --ssl-reqd --crlf --max-time 60 --url "$url" --mail-from "$user" --mail-rcpt "$to" \
+      --upload-file "$file" -K -; then
+    rm -f "$file"
+    printf 'malachi: watch: mailed "%s"\n' "$subject"
+    return 0
+  else
+    reason='curl could not send it'
+  fi
+  local kept
+  kept=$MONITOR/outbox/$(date -u +%Y%m%dT%H%M%SZ)-$$-$kind.eml
+  mv "$file" "$kept"
+  printf 'malachi: watch: %s; sent nothing, wrote %s\n' "$reason" "$kept" >&2
+  return 1
+}
+
+failing_alert() { # body; sets alerted and unsent
+  if send_alert failing "$1"; then unsent=no; else unsent=yes; fi
+  alerted=yes
+}
+
+# One tick. It counts itself failing before it runs anything, so a tick killed part-way (the
+# unit's timeout, a reboot) still counts, and the next tick reads pending=yes and applies the
+# rule for it. Exits 0 whatever the check said; non-zero only when it could not do its job.
+cmd_watch() {
+  export GIT_OPTIONAL_LOCKS=0
+  load_env
+  [ -e "$DATA/$MARKER" ] || die "$DATA holds no $MARKER: there is no stack to watch"
+  MONITOR=$DATA/monitor
+  (umask 077 && mkdir -p "$MONITOR/outbox")
+  local fails pending out status=0
+  fails=$(state_get fails 0)
+  case $fails in
+    '' | *[!0-9]*) fails=0 ;;
+  esac
+  alerted=$(state_get alerted no)
+  unsent=$(state_get unsent no)
+  pending=$(state_get pending no)
+  if [ "$pending" = yes ] && [ "$fails" -ge 2 ] && [ "$alerted" != yes ]; then
+    failing_alert "$(alert_body "The check did not finish: the last $fails ticks were stopped before they ended.")"
+  fi
+  fails=$((fails + 1))
+  (umask 077 && write_state "$fails" "$alerted" yes "$unsent")
+
+  save_logs
+  out=$(bounded "$WATCH_CHECK_SECONDS" "$BASH" "$HERE/malachi.sh" check 2>&1) || status=$?
+  printf '%s\n' "$out"
+
+  if [ "$status" = 0 ]; then
+    if [ "$alerted" = yes ]; then
+      local note="Passing again after $((fails - 1)) failing checks in a row."
+      [ "$unsent" != yes ] ||
+        note="$note The failing notice was not sent; it is in $MONITOR/outbox."
+      send_alert passing "$(alert_body "$note")" || true
+    fi
+    (umask 077 && write_state 0 no no no)
+    printf 'malachi: watch: passing\n'
+    return 0
+  fi
+  if [ "$fails" -ge 2 ] && [ "$alerted" != yes ]; then
+    local lines
+    lines=$(printf '%s\n' "$out" | grep -E '^  FAIL |^malachi:' | head -n 40 || true)
+    [ "$status" != 124 ] || lines="The check did not finish within $WATCH_CHECK_SECONDS seconds.
+$lines"
+    failing_alert "$(alert_body "Failing $fails checks in a row:" "$lines")"
+  fi
+  (umask 077 && write_state "$fails" "$alerted" no "$unsent")
+  printf 'malachi: watch: check failing (%s in a row)\n' "$fails"
+}
+
+# systemd's own syntax: % and $ are expanded, quotes and backslashes are escapes.
+unit_quote() {
+  local s=$1
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  s=${s//%/%%}
+  s=${s//\$/\$\$}
+  printf '"%s"' "$s"
+}
+
+linux_only() {
+  [ "$(uname -s)" = Linux ] || die "the timer is a systemd user unit, Linux only. Elsewhere run make malachi-watch by hand."
+}
+
+# A user unit, so it needs lingering to run with nobody logged in. Turning that on takes root,
+# which this never asks for: it prints the line and stops.
+cmd_watch_install() {
+  linux_only
+  local who linger make_bin
+  who=${USER:-$(id -un)}
+  [ -f "$ENV_FILE" ] || die "no env file at $ENV_FILE: run make malachi-up first"
+  linger=$(loginctl show-user "$who" -p Linger 2>/dev/null || true)
+  if [ "$linger" != Linger=yes ]; then
+    printf 'malachi: %s has no lingering, so the timer would stop at logout. Run this once, then retry:\n' "$who" >&2
+    printf '  sudo loginctl enable-linger %s\n' "$who" >&2
+    exit 1
+  fi
+  make_bin=$(command -v make) || die "no make on PATH"
+  mkdir -p "$UNIT_DIR"
+  cat >"$UNIT_DIR/$WATCH_UNIT.service" <<EOF
+[Unit]
+Description=genealogy-beta: one malachi-check tick; mails on the second failure in a row
+
+[Service]
+Type=oneshot
+Environment=$(unit_quote "PATH=$PATH")
+ExecStart=$(unit_quote "$make_bin") -C $(unit_quote "$ROOT") --no-print-directory malachi-watch PUBLIC=1 $(unit_quote "MALACHI_ENV=$ENV_FILE") $(unit_quote "MALACHI_PROJECT=$STACK")
+TimeoutStartSec=15min
+EOF
+  cat >"$UNIT_DIR/$WATCH_UNIT.timer" <<EOF
+[Unit]
+Description=genealogy-beta: malachi-check every five minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl --user daemon-reload
+  systemctl --user enable --now "$WATCH_UNIT.timer"
+  printf 'malachi: the watch runs every five minutes; journalctl --user -u %s shows each tick\n' "$WATCH_UNIT"
+}
+
+cmd_watch_remove() {
+  linux_only
+  systemctl --user disable --now "$WATCH_UNIT.timer" 2>/dev/null || true
+  rm -f "$UNIT_DIR/$WATCH_UNIT.service" "$UNIT_DIR/$WATCH_UNIT.timer"
+  systemctl --user daemon-reload
+  printf 'malachi: the watch is removed\n'
+}
+
 case "${1:-}" in
   env-init) cmd_env_init ;;
   up) cmd_up ;;
@@ -719,5 +978,8 @@ case "${1:-}" in
   prune) cmd_prune ;;
   down) cmd_down ;;
   wipe) cmd_wipe ;;
-  *) die "usage: malachi.sh env-init|up|check|check-http <url>|check-public|check-signed-in|logs|backup|restore-check|restore|export|openrouter|block-user|delete-user|prune|down|wipe" ;;
+  watch) cmd_watch ;;
+  watch-install) cmd_watch_install ;;
+  watch-remove) cmd_watch_remove ;;
+  *) die "usage: malachi.sh env-init|up|check|check-http <url>|check-public|check-signed-in|logs|backup|restore-check|restore|export|openrouter|block-user|delete-user|prune|down|wipe|watch|watch-install|watch-remove" ;;
 esac

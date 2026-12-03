@@ -372,10 +372,18 @@ PROJECT_ROWS=$(rcompose exec -T postgres psql -U postgres -d genealogy -Atc "SEL
 git -C "$WORK/dev" -c user.name=rehearsal -c user.email=rehearsal@example.test commit -q --allow-empty -m "rehearsal: a new commit"
 git -C "$WORK/dev" push -q origin HEAD:refs/heads/rehearsal-deploy
 REF=$(git -C "$WORK/dev" rev-parse HEAD)
+mcp '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"project_list","arguments":{}}}' >/dev/null
+sleep 1
+LAST_CALL=$(docker logs --timestamps "$TOOLS_ID" 2>&1 | grep 'ev=tool_call' | tail -n 1)
+[ -n "$LAST_CALL" ] || fail "tools logged no tool call, so the saved-log check proves nothing"
 must_pass "malachi-deploy REF=" malachi-deploy "REF=$REF"
 [ "$(container_id web)" != "$WEB_ID" ] || fail "web was not recreated"
 [ "$(container_id tools)" != "$TOOLS_ID" ] || fail "tools was not recreated"
 pass "web and tools recreated"
+if docker inspect "$TOOLS_ID" >/dev/null 2>&1; then fail "the replaced tools container is still here"; fi
+cat "$DATA"/logs/tools/*.log 2>/dev/null | grep -qF -- "$LAST_CALL" ||
+  fail "the replaced tools container's last tool call is not under DATA_DIR/logs/tools"
+pass "the replaced tools container's last tool call survived the deploy"
 [ "$(started_at edge)" = "$EDGE_START" ] || fail "the edge restarted"
 pass "the edge did not restart"
 [ "$(docker inspect -f '{{index .Config.Labels "genealogy.git-sha"}}' "$(container_id web)")" = "$REF" ] || fail "web's sha label is not the new commit"
@@ -434,8 +442,9 @@ must_refuse "malachi-wipe without CONFIRM" "pass CONFIRM=yes" malachi-wipe
 must_pass "malachi-wipe CONFIRM=yes" malachi-wipe CONFIRM=yes
 [ ! -e "$DATA/postgres" ] && [ ! -e "$DATA/minio" ] || fail "the data survived the wipe"
 [ -d "$DATA/backups/$GOOD" ] || fail "the wipe took the backups"
+[ -n "$(find "$DATA/logs/tools" -name '*.log')" ] || fail "the wipe took the saved logs"
 [ "$(shasum "$ENV_FILE")" = "$ENV_SUM" ] || fail "the wipe changed the env file"
-pass "postgres/ and minio/ are gone; backups and the env file stayed"
+pass "postgres/ and minio/ are gone; backups, saved logs and the env file stayed"
 must_pass "malachi-restore" malachi-restore CONFIRM=yes "BACKUP=$GOOD"
 must_pass "malachi-up" malachi-up
 must_pass "malachi-check" malachi-check
@@ -454,10 +463,30 @@ cmp -s "$WORK/restored/uploads/rehearsal.png" "$WORK/rehearsal.png" || fail "the
 [ ! -e "$WORK/restored/MISSING.txt" ] || fail "the restored download names missing files: $(cat "$WORK/restored/MISSING.txt")"
 pass "the restored upload matches the original byte for byte"
 
-say "19. the reach probe reports a real status"
+say "19. the watch: one message for two failing ticks, one more on recovery"
+OUTBOX=$DATA/monitor/outbox
+messages() { find "$OUTBOX" -name "*$1.eml" 2>/dev/null | wc -l | tr -d ' '; }
+rcompose stop tools >/dev/null 2>&1
+must_pass "malachi-watch with tools stopped" malachi-watch
+[ "$(messages '')" = 0 ] || fail "one failing tick wrote a message"
+must_pass "malachi-watch with tools still stopped" malachi-watch
+[ "$(messages -failing)" = 1 ] && [ "$(messages '')" = 1 ] || fail "two failing ticks left $(messages '') messages, want one"
+grep -q 'FAIL  tools' "$OUTBOX"/*-failing.eml || fail "the message does not name tools"
+if grep -q "$SEED_EMAIL" "$OUTBOX"/*.eml; then fail "an address reached the message"; fi
+pass "two failing ticks wrote one message naming tools, with no address in it"
+rcompose start tools >/dev/null 2>&1
+for _ in $(seq 1 60); do
+  [ "$(docker inspect -f '{{.State.Health.Status}}' "$(container_id tools)")" != healthy ] || break
+  sleep 2
+done
+must_pass "malachi-watch with tools back" malachi-watch
+[ "$(messages -passing)" = 1 ] && [ "$(messages '')" = 2 ] || fail "recovery left $(messages '') messages, want two"
+pass "the first passing tick wrote the recovery message"
+
+say "20. the reach probe reports a real status"
 must_refuse "REACH=1 against a path nothing serves" "wiki from inside tools: 404" malachi-check REACH=1
 
-say "20. proto"
+say "21. proto"
 PROTO_AFTER=$(proto_state)
 if [ "$PROTO_AFTER" = "$PROTO_BEFORE" ]; then
   pass "proto containers unchanged"
