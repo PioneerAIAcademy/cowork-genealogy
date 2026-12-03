@@ -22,7 +22,7 @@ import { carryFault } from "../tool-result.js";
 import { collectionAvailability } from "../utils/collection-availability.js";
 import { assertionsCoveredBy, rejectionFor, type RejectedLink } from "../utils/rejected-links.js";
 import { isLiveAssertion, RETRACTED } from "../utils/assertion-liveness.js";
-import { disputeGroups, isResearcherReading, liveSuccessorId } from "../utils/page-disputes.js";
+import { disputeGroups, isResearcherReading, liveSuccessorId, logEntriesById } from "../utils/page-disputes.js";
 import { assertionReferrers, personsNamedFromRetracted } from "../utils/assertion-retirement.js";
 import {
   compoundJurisdictionError,
@@ -4778,14 +4778,6 @@ export function factEvidenceParties(
 
 const isPersonaId = (v: unknown): v is string => typeof v === "string" && v !== "";
 
-function logIndex(research: any): Map<string, any> {
-  return new Map<string, any>(
-    (Array.isArray(research?.log) ? research.log : [])
-      .filter((e: any) => e && typeof e.id === "string")
-      .map((e: any) => [e.id, e]),
-  );
-}
-
 /** What the persona lookup of item 10 finds for one row in its own search and
  *  read sidecars: each listed record id in the sidecar's form, the persona each
  *  found record names (a search hit's `primaryId`, else the person whose ark is
@@ -4872,7 +4864,7 @@ export async function stampNamesakePersonas(
   applied: ReadonlyArray<AppliedOp>,
   readResults: (ref: string) => Promise<any[] | null>,
 ): Promise<Set<string>> {
-  const logById = logIndex(research);
+  const logById = logEntriesById(research);
   const rows = (Array.isArray(research?.namesakes) ? research.namesakes : []) as any[];
   const stamped = new Set<string>();
   for (const a of applied) {
@@ -4921,7 +4913,7 @@ export async function fillNamesakeBirthYears(
     (r) => r && persons.has(r.person_id) && r.birth_year === undefined && !skip.has(r.id),
   );
   if (rows.length === 0) return [];
-  const logById = logIndex(research);
+  const logById = logEntriesById(research);
   const filled: string[] = [];
   for (const row of rows) {
     const year = earliestPersonaBirthYear((await lookUpNamesakePersonas(row, logById, readResults)).personas);
@@ -14863,7 +14855,7 @@ export async function namesakeRowRecordArks(
   readResults: (ref: string) => Promise<any[] | null>,
 ): Promise<Map<string, { records: Set<string>; shared: Map<string, number> }>> {
   const out = new Map<string, { records: Set<string>; shared: Map<string, number> }>();
-  const logById = logIndex(after.research);
+  const logById = logEntriesById(after.research);
   for (const { row } of namesakeRowsWritten(before, after, applied)) {
     const wanted = new Set((Array.isArray(row.record_ids) ? row.record_ids : []).map(personaArkCore).filter(Boolean));
     if (wanted.size === 0) continue;
