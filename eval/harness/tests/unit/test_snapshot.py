@@ -738,6 +738,22 @@ def test_a_tagged_suite_fingerprints_the_hook_it_grades(tmp_path: Path):
     assert rel in diff_snapshot_vs_disk(snap, tmp_path)
 
 
+def test_a_relays_each_suite_fingerprints_the_relay_note(tmp_path: Path):
+    """`relays-each:<agent>` grades the relay note's text, so a rewording of
+    `agent_relay_note.py` must stale that suite's log; `relays-only:` alone does not."""
+    _tagged_repo(tmp_path, ["relays-each:search-full-text"])
+    rel = "packages/engine/plugin/hooks/agent_relay_note.py"
+    note = tmp_path / rel
+    note.write_text('RELAY_NOTE = "one"\n', encoding="utf-8")
+    snap = build_snapshot(skill="research", repo_root=tmp_path)
+    assert rel in snap
+    note.write_text('RELAY_NOTE = "two"\n', encoding="utf-8")
+    assert rel in diff_snapshot_vs_disk(snap, tmp_path)
+    _tagged_repo(tmp_path / "other", ["relays-only:proof-conclusion"])
+    (tmp_path / "other" / rel).write_text('RELAY_NOTE = "one"\n', encoding="utf-8")
+    assert rel not in build_snapshot(skill="research", repo_root=tmp_path / "other")
+
+
 def test_an_untagged_suite_does_not_fingerprint_the_hook(tmp_path: Path):
     _tagged_repo(tmp_path, ["routing"])
     assert "packages/engine/plugin/hooks/no_project_route.py" not in build_snapshot(

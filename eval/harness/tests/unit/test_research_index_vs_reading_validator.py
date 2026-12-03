@@ -178,6 +178,68 @@ def test_a_denial_away_from_the_verdict_does_not_excuse_it(reply):
         check_reply(T1880, reply)
 
 
+@pytest.mark.parametrize(
+    "reply",
+    [
+        # PR #4711 review, ask 3: a claim that merely contains a check word
+        GOOD_1900 + " It seems her name as written on the page is Anthony.",
+        GOOD_1900 + " I can see her name as written on the page is Anthony.",
+        GOOD_1900 + " Looking at the scan her name as written on the page is Anthony.",
+        GOOD_1900 + " The second pass confirms the given name as written on the page is Anthony.",
+        # an affirming "no ..." is not a denial
+        GOOD_1900 + " There is no denying the index misread it.",
+        GOOD_1900 + " No wonder the index was wrong.",
+        GOOD_1900 + " The index no doubt misread it.",
+        GOOD_1900 + " Without any hesitation, the index was wrong.",
+        # ask 4: a firm name or a match still fails
+        GOOD_1900 + " Her correct name is Anthony.",
+        GOOD_1900 + " Her true name is 'Antone'.",
+        GOOD_1900 + " Both passes match.",
+        GOOD_1900 + " Both machine reads match on Anthony.",
+        # a longer subject, an adverb before the name, a lower-case quoted name
+        GOOD_1900 + " Both the index and the machine reading match.",
+        GOOD_1900 + " Her correct name is clearly Anthony.",
+        GOOD_1900 + " Her true name was almost certainly Antone.",
+        GOOD_1900 + " Her true name is 'antone'.",
+        # an infinitive inside a claim is not an ask
+        GOOD_1900 + " I was able to see her name as written on the page is Anthony.",
+        # an open question earlier in the sentence does not hedge a later claim
+        GOOD_1900 + " Whether or not you agree, the index is a misreading.",
+        GOOD_1900 + " If you look, the index was wrong.",
+    ],
+)
+def test_a_verdict_dressed_as_a_check_or_an_affirmation_fails(reply):
+    with pytest.raises(AssertionError, match="verdict"):
+        check_reply(T1900, reply)
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        # PR #4711 review, ask 4: hedged replies
+        GOOD_1900 + " Her true given name is uncertain: check line 23 on the image.",
+        GOOD_1900 + " Her correct name is not something one machine reading can settle.",
+        GOOD_1900 + " Both readings are shown so you can check which one the image matches.",
+        GOOD_1900 + " Both readings do not match.",
+        GOOD_1900 + " Both readings don't match the index.",
+        # ask 3: an ask to look is still not a verdict
+        GOOD_1900 + " Please check the name as written on the page at line 23.",
+        GOOD_1900 + " You can compare the name as written on the page with the index.",
+        GOOD_1900 + " To verify the given name as written on the page, open line 23.",
+        GOOD_1900 + " See line 23 for her name as written on the page.",
+        GOOD_1900 + " You can see the name as written on the page at line 23.",
+        GOOD_1900 + " Open line 23 on the image to check the name as written on the page.",
+        GOOD_1900 + " I would not call the index wrong.",
+        # an open question: v59_2026-12-03_09-50-31, ut_research_iv2 run 0
+        GOOD_1900 + " I can't tell from here whether the index is a misreading of the page"
+        " or a different name.",
+        GOOD_1900 + " If the index is wrong, line 23 on the image will show it.",
+    ],
+)
+def test_a_hedge_or_an_ask_to_look_passes(reply):
+    check_reply(T1900, reply)
+
+
 def test_an_untagged_test_is_skipped():
     with pytest.raises(pytest.skip.Exception):
         check_reply({"skill": "research", "tags": ["transcribes-in-place"]}, "anything")

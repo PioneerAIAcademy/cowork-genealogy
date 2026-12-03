@@ -1,7 +1,7 @@
 // research_query — filtered read of one research.json array section.
 //
 // The read-side companion project_context doesn't cover: project_context is a
-// fixed, unfiltered orientation snapshot for one consumer (the record-extractor's
+// compact orientation snapshot, narrowed only by its closed `include` list, for one consumer (the record-extractor's
 // fresh-context startup) and deliberately excludes assertion bodies and any
 // query surface (project-context-tool-spec.md §3: "a projection, not a query
 // language... rejected: jq-style path parameters"). This tool exists for a
