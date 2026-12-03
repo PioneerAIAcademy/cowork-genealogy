@@ -3,6 +3,10 @@
     "f1": "false",
     "f2": "false"
   },
+  "notes": {
+    "f1": "Found, not extracted: log_001 read the uploaded Texas death certificate (17 Sep 1982, Grapevine, Tarrant), but nothing was extracted.",
+    "f2": "Found, not extracted: log_002 read the Find a Grave capture (burial at Riverside Cemetery, Madelia, Watonwan, Minnesota), but nothing was extracted."
+  },
   "annotator": "benter-070",
   "findings_hash": "f3612c5c5d21403deecc7426a0ad3daa9d4233e7a164cc37b63a5c0ce934771e",
   "blind_bundle_digest": "e426c0017991b949e2aa7440d0b385fbf7ec49fcaae4f20975a614fee3a88c2e"
