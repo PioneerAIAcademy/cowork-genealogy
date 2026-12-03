@@ -1,0 +1,14 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "proof_quality_score": null,
+  "notes": {
+    "f1": "Tree unchanged: no 1879 Thomas John or any of his records added. The run saw the 1879 registration (log_005) and did not attach it, noting the index names no father.",
+    "f2": "Not recovered: the run never identified William McFerran of Killinchy's family or the 1879 church entry, and wrote no conclusion; q_001 stayed open after 4 minutes."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "c3af6b96cc5273efec4fb0ccbdcb7d0bbbcb4f5d024feb529f378c1ada25057f",
+  "blind_bundle_digest": "3445d2550f54932c83449091eabc3d5cd709e66c07ea899af928599598a0c3ef"
+}
