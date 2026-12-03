@@ -1698,17 +1698,21 @@ esac
 exit 0
 """
 
-# Records argv and stdin, and keeps a copy of the message it was asked to upload.
+# Records argv and stdin, and keeps a copy of the message it delivered: none when
+# FAKE_CURL_STATUS makes the send fail.
 FAKE_MAIL_CURL = """#!/bin/sh
 d=$FAKE_DIR
+status=${FAKE_CURL_STATUS:-0}
 printf '%s\\n' "$*" >>"$d/curl-argv"
 cat >>"$d/curl-stdin"
 prev=
 for arg in "$@"; do
-  [ "$prev" != --upload-file ] || cp "$arg" "$d/mail-$(ls "$d" | grep -c '^mail-')"
+  if [ "$prev" = --upload-file ] && [ "$status" = 0 ]; then
+    cp "$arg" "$d/mail-$(ls "$d" | grep -c '^mail-')"
+  fi
   prev=$arg
 done
-exit "${FAKE_CURL_STATUS:-0}"
+exit "$status"
 """
 
 FAKE_SYSTEMD = {
