@@ -13,6 +13,18 @@ make correct changes; on conflict, this file wins.
 
 ## What this project is
 
+**Only the MCP-lite server is under active work (lead, 2026-12-03).** MCP-lite is the
+genealogy MCP server used on its own in Claude: the model holds the server's tools and
+nothing else, with no plugin, no project, no `research.json` and no `tree.gedcomx.json`
+(`docs/specs/e2e-test-spec.md` §17). It handles research tasks and verify
+tasks. While it is tested it runs on `malachi` behind the `Genealogy Research` connector;
+it moves to FamilySearch hardware before a public alpha. The hosted web alpha
+(`apps/web`, `apps/server/app/`), the FamilySearch hosted prototype's worker
+(`apps/server/proto/worker/`) and the Cowork plugin (`packages/engine/plugin/`) are no
+longer worked on: do not build, file or recommend work for them. The old server is kept
+at the `old-server` tag. Much of this file still describes the old stack until it is
+rewritten for the lite server; where it conflicts with this paragraph, this paragraph wins.
+
 A Claude Cowork plugin + desktop extension for genealogy research.
 We ship two separate artifacts from this single repo:
 
