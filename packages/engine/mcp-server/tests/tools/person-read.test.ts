@@ -1802,6 +1802,70 @@ describe("personReadTool — staging the read (#2944)", () => {
   });
 });
 
+describe("personReadTool — a tree person id with projectPath (#2942)", () => {
+  let dir: string;
+  beforeEach(async () => {
+    const { mkdtemp, writeFile } = await import("fs/promises");
+    const { tmpdir } = await import("os");
+    const { join } = await import("path");
+    dir = await mkdtemp(join(tmpdir(), "person-read-tree-id-"));
+    await writeFile(join(dir, "research.json"), "{}");
+    await writeFile(
+      join(dir, "tree.gedcomx.json"),
+      JSON.stringify({
+        persons: [
+          { id: "I1", ark: "https://familysearch.org/ark:/61903/4:1:KNDX-MKG", names: [] },
+          { id: "I2", names: [] },
+          { id: "I3", ark: "https://familysearch.org/ark:/61903/1:1:QPRC-WPBZ", names: [] },
+        ],
+        relationships: [],
+      }),
+    );
+  });
+  afterEach(async () => {
+    const { rm } = await import("fs/promises");
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("reads the FamilySearch profile the tree person's ark links to", async () => {
+    mockOk(PERSON_ONLY);
+    const out = await personReadTool({ personId: "I1", projectPath: dir }, LOCAL);
+    expect(treeReads()).toHaveLength(1);
+    expect(treeReads()[0]).toMatch(/\/tree\/persons\/KNDX-MKG(\?|$)/);
+    expect(out.persons[0].id).toBe("KNDX-MKG");
+  });
+
+  it("reads a FamilySearch id as given, with projectPath, even when the tree does not hold it", async () => {
+    mockOk(PERSON_ONLY);
+    const out = await personReadTool({ personId: "KNDX-MKG", projectPath: dir }, LOCAL);
+    expect(treeReads()[0]).toMatch(/\/tree\/persons\/KNDX-MKG(\?|$)/);
+    expect(out.persons[0].id).toBe("KNDX-MKG");
+  });
+
+  it.each(["I2", "I3"])("a tree person with no 4:1: ark (%s) has no profile to read, and nothing is fetched", async (id) => {
+    const err = await personReadTool({ personId: id, projectPath: dir }, LOCAL).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toBe(
+      `Tree person '${id}' has no FamilySearch link (no 4:1: ark in tree.gedcomx.json), so there is no FamilySearch profile to read.`,
+    );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("an id the tree does not hold is not found in tree.gedcomx.json, and nothing is fetched", async () => {
+    const err = await personReadTool({ personId: "I9", projectPath: dir }, LOCAL).catch((e) => e);
+    expect(err).toBeInstanceOf(RoutineAnswer);
+    expect(err.message).toMatch(/^Person 'I9' not found in tree\.gedcomx\.json\./);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("a tree person id with no projectPath goes to FamilySearch as given", async () => {
+    mockStatus(404);
+    const err = await personReadTool({ personId: "I1" }, LOCAL).catch((e) => e);
+    expect(err.message).toBe("Person I1 not found in the FamilySearch Family Tree.");
+    expect(treeReads()[0]).toMatch(/\/tree\/persons\/I1(\?|$)/);
+  });
+});
+
 describe("personReadTool — person-level source refs (#2696)", () => {
   const TAG = (t: string) => ({ resource: `http://gedcomx.org/${t}` });
   /** Subject + one child. The subject's refs are `#` fragments (what FS sends
