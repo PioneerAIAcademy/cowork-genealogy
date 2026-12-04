@@ -18,7 +18,7 @@ non-living subject the read also pages that person's source-style memories, whic
 
 **`persons[0]` is the subject**, guaranteed rather than inherited from the order FamilySearch sent. A consumer that needs the subject's own entries cannot use the requested `personId`, because after a 301 the response carries the post-redirect id and the requested one names nobody.
 
-**The answer is trimmed for the model.** The full read is large: Edward Tallman's (KPQ5-V9F; 21 people, 320 sources) was ~163k characters, past Claude Code's ~50k cutoff, so the agent received a "too large, saved to file" error and none of the profile. `personReadTool` therefore returns `trimPersonReadForModel(readPerson(id, { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true }))`, and stages the same trimmed value, so the staged copy equals the answer:
+**The answer is trimmed for the model.** The full read is large: Edward Tallman's (KPQ5-V9F; 21 people, 320 sources) was ~163k characters, past Claude Code's ~50k cutoff, so the agent received a "too large, saved to file" error and none of the profile. `personReadTool` therefore returns `trimPersonReadForModel(readPerson(id, { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true }))`:
 
 - Relatives carry no `sources` refs, and their attached descriptions are **not fetched** (no request, and no "relatives' attached sources could not be read" note). A relative keeps `id`, `gender`, `living` (only when `true`), `names`, and the facts whose `type` is Birth, Death, Christening, Burial or Baptism (`VITAL_PRIMARY_TYPES` plus Baptism): the lead a search needs, not a profile. Marriages are on the Couple relationships, which stay whole. `persons[0]` keeps every fact.
 - A relationship that does not name the subject carries no `sources` refs, and the descriptions only it cites are **not fetched**. Only `persons[0]`'s refs, the refs of the relationships that name the subject, and memory sources (`artifact_url`) leave an entry in `sources[]`; any other entry is dropped.
@@ -55,16 +55,11 @@ etc.) and is out of scope for v1.
 | `personId` | string | **Yes** | FamilySearch person ID (e.g., `"KNDX-MKG"`). |
 | `relatives` | boolean | No | Accepted and ignored: relatives are always read. |
 | `sourceDescriptions` | boolean | No | Accepted and ignored: attached sources, and a non-living subject's memories, are always read. |
-| `projectPath` | string | No | Absolute project-folder path. When set, **the read itself is staged** under `results/.staging/` and its handle returned as `staged` (see "Staging the read" below). A path is not a mode flag, so decision 1's "no third flag" does not reach it. Nothing is staged without it. An empty or whitespace-only value is treated as absent. `person_read` transcribes no memory, so nothing is retained under `images/`; `project_create`'s own read, which does, passes the path to `readPerson`. |
 
 Examples:
 
 ```json
 { "personId": "KNDX-MKG" }
-```
-
-```json
-{ "personId": "KNDX-MKG", "projectPath": "/home/me/projects/clegg" }
 ```
 
 ---
@@ -87,61 +82,25 @@ plus one conditional key:
 { "notes": ["Dropped 1 relationship(s) whose endpoints are not in persons[] (1 ParentChild). ..."] }
 ```
 
-`notes[]` is present **only** when something was silently dropped or when
-`projectPath` is absent (the routing rule below), and is absent entirely
-otherwise — so a caller that passes a project and triggers no drop sees the
-three-key shape above unchanged. It exists because endpoint closure (below) replaced a loud
+`notes[]` is present **only** when something was silently dropped, and is absent
+entirely otherwise — so a read that triggers no drop has the three-key shape above. It exists because endpoint closure (below) replaced a loud
 `project_create` refusal with a quiet partial loss: a dropped edge to a distant
 relative costs a hint, but a dropped edge to the **subject's own parent** costs
 the answer to what the caller asked, and that case gets its own line. Counts and
 relationship types only — ids would name persons that by definition are not in
 `persons[]` and cannot be looked up.
 
-Two more conditional keys ride on a call that carried `projectPath`:
-`staged` (`{ resultsRef, returnedCount }`, or `null` when staging failed) and
-`stagingError` (the reason, present only beside `staged: null`). Both are
-response-only, like `notes[]`, and never tree keys (`TREE_TOP_LEVEL_FIELDS`).
-They are serialized **first**, ahead of `persons[]`: a well-sourced read is larger
-than the client accepts from one tool call, and the model then sees only a preview
-of the head of the text, so a `staged` written last fell outside it and the agent
-could not pass the ref on. `server.ts` keeps insertion order.
-
-When `projectPath` is **absent**, the tool appends one entry to `notes[]`: "While
-no project exists yet, a request about a named FamilySearch person starts a
-project first, through the research skill." It follows any drop notes.
+**No project state.** The tool takes no `projectPath`, stages nothing and adds
+no note about starting a project. `readPerson`, the read it shares with
+`person_warnings`, takes no `projectPath` either, so no read saves a
+memory scan. A tree person id (`I1`) is not read through a project's tree: an id
+FamilySearch does not hold answers `Person <id> not found in the FamilySearch
+Family Tree.` The behaviour it had before lives at the `old-server` tag.
 
 - `persons[]` is always present (at minimum, the requested person)
 - `relationships[]` and `sources[]` are always present; an empty array means
   FamilySearch holds none, except on the living-person 204 stub, where both are
   empty because nothing could be read
-
-### Staging the read
-
-When `projectPath` is given, the tool stages the result it is about to return,
-after the memories merge, through the shared `stageSearchResults`
-(`search-result-staging-spec.md` §5) with `tool: "person_read"`:
-
-```json
-{ "query": { "personId": "KNDX-MKG", "relatives": true, "sourceDescriptions": true },
-  "results": [ { "personId": "KNDX-MKG", "gedcomx": { "persons": [], "relationships": [], "sources": [] } } ] }
-```
-
-- `query` is the trimmed requested id and `relatives: true, sourceDescriptions: true`: what was read, not what was asked, since both inputs are ignored.
-- The element's `personId` is the **post-redirect** id: for a merged subject it is
-  the surviving person's id and differs from `query.personId`.
-- `gedcomx` is the whole (trimmed) response minus `staged`/`stagingError`, including a
-  top-level `notes[]` and every source's response-only fields (`notes`, `text`,
-  `image_ref`, `artifact_url`). Nothing further is stripped on the way in.
-
-A staged read is evidence, not an input: `project_create` reads the person
-itself (`personId`, `project-create-tool-spec.md` §4), and checks a hand-entered
-fact or relationship against the project's staged reads before citing it to the
-FamilySearch Family Tree. It is **not a search**: it is in
-`STAGING_CAPABLE_TOOLS` and not `STAGING_SEARCH_TOOLS`, so no search note fires on
-it, and no shipped flow finalizes it with `research_log_append`. An unconsumed
-file is removed by the 24h TTL prune. Staging is best-effort: a failure never
-fails the read. The staging code is exported as `stagePersonRead`, which the eval
-mock calls to stage its canned responses.
 
 ### `persons[]`
 
@@ -217,7 +176,7 @@ Always present. Each source object:
 | `url` | string | no | URL to the source (ark URL or external URL) |
 | `notes` | string[] | no | User-attached notes. Each entry is the text of one note. Also carries the tool's own note when a memory was not transcribed (see below). Omit when empty. |
 | `text` | string | no | A memory's text: a story's own words, or OCR of a scan. **Never in `person_read`'s answer**; only `project_create`'s read carries it. Absent for an ordinary tree source, and absent for a memory that was not transcribed. |
-| `image_ref` | string | no | Project-relative path (`images/<key>.jpg`) of a retained memory scan. Present only in `project_create`'s read, when a project path was supplied and the save succeeded; never in `person_read`'s answer. |
+| `image_ref` | string | no | Never set: no read saves a memory scan. The field stays on the type; the save is at the `old-server` tag. |
 | `artifact_url` | string | no | The memory artifact's bytes URL, present on every memory source. This is the value `image_transcribe` accepts as `memoryArtifactUrl`, and it also accepts `url`, the human `/memories/<id>` page, resolving it to this value first. `image_read` takes neither: `server.ts`'s unknown-argument guard refuses `memoryArtifactUrl` there. Response-only — absent from `TREE_SOURCE_FIELDS`, so a caller copying a memory source into `tree.gedcomx.json` must drop it. |
 
 #### Memories are merged into `sources[]`
@@ -375,7 +334,8 @@ fetched for the id the redirect landed on, not the id the caller passed.
     properties: {
       personId: {
         type: "string",
-        description: "FamilySearch person ID (e.g., \"KNDX-MKG\"). Required."
+        description:
+          'FamilySearch person ID (e.g., "KNDX-MKG"). Required.'
       },
       relatives: {
         type: "boolean",
@@ -384,12 +344,6 @@ fetched for the id the redirect landed on, not the id the caller passed.
       sourceDescriptions: {
         type: "boolean",
         description: "Ignored: the subject's and the relationships' attached sources are always returned, on the relationships that name the subject; relatives' own are not."
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Optional absolute path to the project folder. When set, the read is " +
-          "staged there, returned as `staged`."
       }
     },
     required: ["personId"]
@@ -916,7 +870,7 @@ throws on the final hop. Each kept memory converts to the same source shape:
 | `titles[0].value` | `title` | Flatten; fall back to `artifactMetadata[0].filename`, then to `FamilySearch memory <id>`. Never empty — an empty title fails the downstream write. |
 | `links.memory.href` | `url` | The user-visible memory URL, **not** `about` (which is the bytes URL). |
 | story text / OCR | `text` | See the transcription paragraph above. Absent when not transcribed. |
-| — | `image_ref` | Set only when `projectPath` was given and the scan was retained. Retention covers `image/*` ONLY, and the file is keyed by the **memory id** (`images/<memory id>.jpg`). A PDF is transcribed but not retained: `imageFilenameFor` writes `.jpg` and `gcUnreferencedImages` sweeps `images/*.jpg`, so a retained PDF would sit under a name the viewer cannot render and the GC mis-handles. Its `url` always leads back to the artifact. |
+| — | `image_ref` | Never set: no read saves a memory scan. Its `url` always leads back to the artifact. |
 | — | `notes` | The tool's own note when a memory was not transcribed. |
 
 **Kept:** `application/pdf`; anything of media kind `Document`; and anything
@@ -946,8 +900,8 @@ is living.
 | Not authenticated | Let `getValidToken(principal)` throw its LLM-instruction error |
 | A relative's sources read fails or the shared budget expires | Skip that relative, keep the tree read, log one line to stderr, AND name the count in top-level `notes[]` — a silent skip is indistinguishable from a relative with nothing attached |
 | A relationship ref's description read fails, or the shared budget expires | Skip that description: prune the ref, keep the edge and its other refs, log one line to stderr naming the ids, AND name the count in top-level `notes[]` — an edge missing a source it holds in FamilySearch is indistinguishable from an edge that has none. An id that answers with no description counts as a failed read |
-| Person not found (404) | Throw: `"Person {pid} not found in the FamilySearch Family Tree."` |
-| Person deleted (410) | Throw: `"Person {pid} has been deleted from the FamilySearch Family Tree."` |
+| Person not found (404) | Throw: `"Person {pid} not found in the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
+| Person deleted (410) | Throw: `"Person {pid} has been deleted from the FamilySearch Family Tree."` (a `RoutineAnswer`: a connector caller gets it under the `answer` note) |
 | Person restricted (403) | Throw: `"Person {pid} is restricted and cannot be viewed."` |
 | Person merged (301) | Follow the redirect to the new person ID automatically |
 | Living person (204) | Return result with the person having `living: true`, no facts |
@@ -958,7 +912,6 @@ is living.
 | Transcription fails for one memory (no `openRouterApiKey`, OpenRouter error, timeout, artifact 403) | **Never throws.** That memory degrades to a metadata-only entry carrying a `notes` line naming `image_transcribe` as the retry route. Other memories are unaffected. |
 | Transcription budget expires | **Never throws.** Memories not reached come back as metadata-only entries with a `notes` line saying the budget ran out. Nothing is dropped, and the budget is not extended. |
 | Story artifact unavailable | `text` is left **absent** rather than filled with the payload's 200-character preview, which is cut mid-word. A `notes` line records it. |
-| Staging the read fails (the `projectPath` folder does not exist or is not a directory, or a store write error) | **Never throws.** The read returns as usual with `staged: null` and `stagingError` naming the cause. The folder is never created. |
 
 ---
 
@@ -1089,8 +1042,6 @@ interface PersonReadResult {
   relationships: SimplifiedRelationship[];
   sources: SimplifiedSource[];
   notes?: string[];
-  staged?: { resultsRef: string; returnedCount: number } | null; // projectPath only
-  stagingError?: string;                                          // beside staged: null
 }
 ```
 
@@ -1169,11 +1120,6 @@ Registered following the existing tool pattern (import, ListTools, CallTool).
 | 22 | Throws on 403 (restricted person) | Error handling |
 | 23 | Follows 301 redirect (person merged) | Merge handling |
 | 24 | Returns living=true on 204 response | Living person |
-| 25 | Stages the read with `projectPath`; the staged document equals the returned one | Staging |
-| 26 | No `staged` key without `projectPath`, or with a blank one | Staging gate |
-| 27 | A staging failure returns the read with `staged: null` + `stagingError`; a missing folder is not created | Staging fail-soft |
-| 28 | A merged subject's staged element carries the post-redirect id | Staging + redirect |
-| 28a | The serialized response starts with `staged` (or `staged: null` then `stagingError`) | Staging order |
 | 29 | Carries the subject's person-level sources, dropping refs to descriptions not returned (an `SD_*` target; a relative's ref when the second read fails) | Person-level refs |
 | 30 | Never carries FamilySearch's tags or attribution onto a ref | Person-level refs |
 | 31 | The living 204 stub carries no `sources` key | Living person |
@@ -1223,11 +1169,6 @@ that step drops an unresolved ref without an error.
 ```bash
 cd packages/engine/mcp-server
 npx tsx dev/try-person-read.ts KNDX-MKG                    # Person, family, sources
-npx tsx dev/try-person-read.ts KNDX-MKG --project /tmp/p   # + stage it, and check the staged copy
-npx tsx dev/try-person-read.ts KNDX-MKG --project /tmp/p --build
-# + build the starting tree from the staged read (`project_create`, fixed objective) and
-#   print the edges carrying refs in the response, how many do not resolve, and the built
-#   tree's edges carrying a source other than S1. /tmp/p must hold no project yet.
 # --relatives and --sources are accepted and do nothing (author.py passes them)
 ```
 

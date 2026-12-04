@@ -7,15 +7,6 @@
   "response": {
     "score": 0.40811285,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "BP1",
-      "name": "Patrick Flynn",
-      "role": "child"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "Patrick Flynn"
-    }
+    "recorded": true
   }
 }

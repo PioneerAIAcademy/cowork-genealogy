@@ -1007,6 +1007,42 @@ def test_validate_rejects_the_expectation_not_found_mistake(fixtures_root, tree,
     assert "expectation" in capsys.readouterr().err
 
 
+
+def _set_subject(fixture_dir, subject_ids):
+    path = fixture_dir / "starting-research.json"
+    research = json.loads(path.read_text(encoding="utf-8"))
+    research["project"]["subject_person_ids"] = subject_ids
+    path.write_text(json.dumps(research), encoding="utf-8")
+
+
+def test_validate_refuses_a_placeholder_subject(fixtures_root, tree, capsys):
+    # The same check `make e2e-validate` runs (issue #4910), so the authoring
+    # gate and the corpus gate cannot disagree on a TODO subject.
+    fixture_dir = _write_record_hint_fixture(fixtures_root, "todo", tree)
+    _set_subject(fixture_dir, ["PID-TODO"])
+    assert author.main(["validate", "--slug", "todo"]) == 2
+    assert "names 'PID-TODO', a placeholder" in capsys.readouterr().err
+
+
+def test_validate_refuses_a_subject_missing_from_the_tree(fixtures_root, tree, capsys):
+    fixture_dir = _write_record_hint_fixture(fixtures_root, "absent", tree)
+    _set_subject(fixture_dir, ["KNDX-MKG", "LKFW-9XH"])
+    assert author.main(["validate", "--slug", "absent"]) == 2
+    err = capsys.readouterr().err
+    assert "names 'LKFW-9XH', which is not a person in starting-tree.gedcomx.json" in err
+    assert "'KNDX-MKG'" not in err
+
+
+def test_validate_checks_the_subject_against_the_starting_tree(fixtures_root, tree, capsys):
+    # A PID-less fixture has no unstripped tree, so the subject can only be checked
+    # against the starting tree; checking any other tree would let it through.
+    fixture_dir = _write_record_hint_fixture(fixtures_root, "pidless", tree, genre="strip")
+    (fixture_dir / "unstripped-tree.gedcomx.json").unlink()
+    _set_subject(fixture_dir, ["ZZZZ-ZZZ"])
+    assert author.main(["validate", "--slug", "pidless"]) == 2
+    assert "names 'ZZZZ-ZZZ', which is not a person in starting-tree.gedcomx.json" in capsys.readouterr().err
+
+
 # --- drift audit (relationships, sources, values) ----------------------------
 
 

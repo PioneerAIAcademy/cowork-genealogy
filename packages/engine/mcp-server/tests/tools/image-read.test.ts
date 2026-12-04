@@ -1,6 +1,6 @@
 import { LOCAL, connectorPrincipal } from "../../src/auth/principal.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
+import { mkdtemp, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 
@@ -11,13 +11,10 @@ vi.mock("../../src/auth/refresh.js", () => ({
 import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
-import {
-  recordImageReadCap,
-  sourceImageCapState,
-  __clearTruncatedSourceImagesForTests,
-} from "../../src/utils/image-store.js";
 import { __clearImageBrowseMemoryForTests } from "../../src/utils/browse-budget.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
+import { countingStore } from "../helpers/counting-store.js";
+import { runWithProjectStore } from "../../src/store/project-store.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -97,48 +94,14 @@ describe("imageReadTool — imageId input", () => {
     expect(result.imageData.length).toBeGreaterThan(0);
   });
 
-  it("saves the scan under images/ and returns imageRef when projectPath is given", async () => {
+  it("given a stale projectPath, never calls the store and returns no imageRef (#4961)", async () => {
     mockImageResponse(new Uint8Array([1, 2, 3]));
-    const dir = await mkdtemp(join(tmpdir(), "imgr-"));
-    try {
-      const result = await imageReadTool({
-        imageId: "004884748_02613",
-        projectPath: dir,
-      }, LOCAL);
-      expect(result.metadata.imageRef).toBe("images/004884748_02613.jpg");
-      const saved = await readFile(join(dir, "images", "004884748_02613.jpg"));
-      expect(saved.length).toBe(3); // the 3 mocked fetch bytes
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("omits imageRef when projectPath is not given", async () => {
-    mockImageResponse();
-    const result = await imageReadTool({ imageId: "004884748_02613" }, LOCAL);
-    expect(result.metadata.imageRef).toBeUndefined();
-  });
-
-  it("does NOT touch the truncation cap — image_read returns bytes, not a transcription, so clearing a prior image_transcribe cap would drop a real truncation marker (#2457 review, blocker 3)", async () => {
-    // The earlier design cleared the cap here; that fires only on the main thread
-    // (no agent declares image_read) and turns a capped transcribe-then-read into
-    // a complete-looking persisted transcription — a false negative worse than
-    // the guesswork it replaced. image_read must leave the cap untouched.
-    const dir = await mkdtemp(join(tmpdir(), "imgr-cap-"));
-    try {
-      recordImageReadCap(dir, "images/004884748_02613.jpg", true);
-      mockImageResponse(new Uint8Array([1, 2, 3]));
-      const result = await imageReadTool({
-        imageId: "004884748_02613",
-        projectPath: dir,
-      }, LOCAL);
-      expect(result.metadata.imageRef).toBe("images/004884748_02613.jpg");
-      // The cap the prior image_transcribe recorded still stands.
-      expect(sourceImageCapState(dir, "images/004884748_02613.jpg")).toBe(true);
-    } finally {
-      __clearTruncatedSourceImagesForTests();
-      await rm(dir, { recursive: true, force: true });
-    }
+    const calls: string[] = [];
+    const result = await runWithProjectStore(countingStore("image_read must not touch the project store", calls), () =>
+      imageReadTool({ imageId: "004884748_02613", ...({ projectPath: "/tmp/old-project" } as object) }, LOCAL),
+    );
+    expect(calls).toEqual([]);
+    expect(result.metadata).not.toHaveProperty("imageRef");
   });
 
   it.each([
@@ -363,19 +326,8 @@ describe("imageReadTool — imageArk and query strings", () => {
 
   it("keeps an explicit ark when imageArk names the same image", async () => {
     mockImageResponse();
-    const dir = await mkdtemp(join(tmpdir(), "imgr-alias-"));
-    try {
-      const result = await imageReadTool({
-        ark: ARK,
-        imageArk: `https://www.familysearch.org/${ARK}`,
-        projectPath: dir,
-      }, LOCAL);
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      // The saved scan is keyed on the ark spelling, not the imageArk one.
-      expect(result.metadata.imageRef).toBe("images/ark_61903_3_1_3Q9M-CSNL-S98H-M.jpg");
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    await imageReadTool({ ark: ARK, imageArk: `https://www.familysearch.org/${ARK}` }, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   it("reads the page imageArk's i= selects when ark is the same ARK bare", async () => {
@@ -489,30 +441,17 @@ describe("imageReadTool — hard image cap (#3010, image-transcribe spec §5.8)"
   async function readTwenty() {
     for (let i = 1; i <= 20; i++) {
       mockImageResponse();
-      await imageReadTool({ imageId: img(i), projectPath: project }, LOCAL);
+      await imageReadTool({ imageId: img(i) }, LOCAL);
     }
   }
 
   it("refuses the 21st distinct image in a group without fetching it", async () => {
     await readTwenty();
     mockFetch.mockClear();
-    await expect(imageReadTool({ imageId: img(21), projectPath: project }, LOCAL)).rejects.toThrow(
+    await expect(imageReadTool({ imageId: img(21) }, LOCAL)).rejects.toThrow(
       /Image cap reached: 20 distinct images from image group 004884748/,
     );
     expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  it("says the cap is per film, per project and that nothing resets it, when the count came from a project", async () => {
-    await readTwenty();
-    const err = await imageReadTool({ imageId: img(21), projectPath: project }, LOCAL).catch((e) => e);
-    expect((err as Error).message).toMatch(
-      new RegExp(
-        `have already been read in this project, so ${img(21)}(?: \\(\\S+\\))? was not fetched\\. ` +
-          "The cap is per film, per project: every sub-volume of film 004884748 shares it, " +
-          "and nothing resets it, not a new agent and not a new session\\. Re-reading",
-      ),
-    );
-    expect((err as Error).message).not.toContain("server session, because");
   });
 
   it("keeps 'server session' and says a new agent does not reset it, for a read with no projectPath", async () => {
@@ -535,7 +474,7 @@ describe("imageReadTool — hard image cap (#3010, image-transcribe spec §5.8)"
   it("re-reading one of the first 20 still works", async () => {
     await readTwenty();
     mockImageResponse();
-    const again = await imageReadTool({ imageId: img(3), projectPath: project }, LOCAL);
+    const again = await imageReadTool({ imageId: img(3) }, LOCAL);
     expect(again.metadata.sizeBytes).toBe(4);
   });
 
@@ -543,7 +482,7 @@ describe("imageReadTool — hard image cap (#3010, image-transcribe spec §5.8)"
     await readTwenty();
     mockFetch.mockClear();
     await expect(
-      imageReadTool({ ark: `https://familysearch.org/das/v2/dgs:${img(21)}/dist.jpg`, projectPath: project }, LOCAL),
+      imageReadTool({ ark: `https://familysearch.org/das/v2/dgs:${img(21)}/dist.jpg` }, LOCAL),
     ).rejects.toThrow(/Image cap reached/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
@@ -553,7 +492,7 @@ describe("imageReadTool — hard image cap (#3010, image-transcribe spec §5.8)"
     mockFetch.mockClear();
     await expect(
       imageReadTool(
-        { imageArk: `https://familysearch.org/das/v2/dgs:${img(21)}/dist.jpg?cc=2363041`, projectPath: project },
+        { imageArk: `https://familysearch.org/das/v2/dgs:${img(21)}/dist.jpg?cc=2363041` },
         LOCAL,
       ),
     ).rejects.toThrow(/Image cap reached/);
@@ -563,13 +502,13 @@ describe("imageReadTool — hard image cap (#3010, image-transcribe spec §5.8)"
   it("a failed fetch does not advance the count", async () => {
     for (let i = 1; i <= 19; i++) {
       mockImageResponse();
-      await imageReadTool({ imageId: img(i), projectPath: project }, LOCAL);
+      await imageReadTool({ imageId: img(i) }, LOCAL);
     }
     mockFetch.mockResolvedValue({ ok: false, status: 404, statusText: "Not Found", headers: { get: () => null } });
-    await expect(imageReadTool({ imageId: img(20), projectPath: project }, LOCAL)).rejects.toThrow();
+    await expect(imageReadTool({ imageId: img(20) }, LOCAL)).rejects.toThrow();
     mockFetch.mockReset();
     mockImageResponse();
-    const r = await imageReadTool({ imageId: img(21), projectPath: project }, LOCAL);
+    const r = await imageReadTool({ imageId: img(21) }, LOCAL);
     expect(r.metadata.sizeBytes).toBe(4);
   });
 });

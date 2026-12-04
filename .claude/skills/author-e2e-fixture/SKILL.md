@@ -102,8 +102,9 @@ Writes `fixture.json` and `starting-research.json`. On the **PID-less path** omi
 `--pid` and pass `--subject-id I1` instead. `source_pid` then stays the
 placeholder `PID-TODO` — provenance only, since §6.1 blocks every
 person-keyed tool, so neither the run nor the judge reads it — while
-`subject_person_ids` points at a person id the tree schema accepts,
-which `PID-TODO` is not.
+`subject_person_ids` names the subject's tree id, `I1`. `author validate`
+and `make e2e-validate` refuse a subject id containing `TODO` (in any case)
+or naming no person in the tree.
 
 ## Step 3 — Write `expected-findings.json`
 
@@ -221,17 +222,12 @@ Then report the files written and stop. Do not run, commit, or push.
 > 1. **Seed an editable project** — `SeedProject.bat` (enter `<slug>`) or
 >    `make e2e-project TEST=<slug>`. It copies the fixture's starting state
 >    into `eval/e2e-project/<slug>/` (throwaway, never committed).
-> 2. **Watch it run** — in Claude Desktop, start a **Cowork** task on
->    `eval/e2e-project/<slug>/` (**New** → **Cowork** → **Project or folder** →
->    **Add folder**) and run `/research`. Open the same folder in the Research
->    Viewer (`Viewer.bat` / `make electron`) to follow along.
-> 3. Commit the fixture directory and open a PR.
+> 2. Commit the fixture directory and open a PR.
 
 Do **not** tell the user to run the scored headless test — that is the internal
-team's step, and they run it after the fixture lands. A live `/research` run
-does not block the tree-reading tools, so the agent can read the answer off the
-live tree: the live run tells you the fixture is *sensible and answerable*, it
-is **not** a pass/fail verdict. Say so when you hand off step 2.
+team's step, and they run it after the fixture lands. The interactive Cowork run
+left main with the plugin; it is at the `old-server` tag
+(`docs/old-server.md`).
 
 ## Record-hint fixtures (`genre: "record-hint"`)
 

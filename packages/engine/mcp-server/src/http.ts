@@ -30,9 +30,7 @@
 // SAS unreachable after 3 tries is exit 1. A 28P01 re-reads it (pg-credentials.ts).
 // With neither S3 key set the AWS SDK default chain supplies credentials
 // (environment, ~/.aws shared config/SSO, web identity, then instance
-// metadata); one stderr line names the mode, never a key. A set debug hold
-// (debug-holds.ts) is one more stderr line, so a forgotten one shows in the
-// logs; with neither set, nothing is printed. Nothing connects
+// metadata); one stderr line names the mode, never a key. Nothing connects
 // before listen: `GET /healthz` probes Postgres (schema included) and S3 per
 // request and answers 503 while either is unreachable, never exiting; `GET /livez`
 // probes neither and answers 200.
@@ -73,7 +71,6 @@ import { setProjectStore, unboundProjectStore } from "./store/project-store.js";
 import { decrypt, DEV_FS_TOKEN_ENC_KEY } from "./auth/fernet.js";
 import { configFromEnv, isPlainHttpUrl } from "./hosted-config-env.js";
 import type { AppConfig } from "./types/auth.js";
-import { debugHoldStartupLine } from "./debug-holds.js";
 
 const { values } = parseArgs({
   options: {
@@ -251,9 +248,6 @@ if (fsTokenEncKey === DEV_FS_TOKEN_ENC_KEY && deploymentUrl !== undefined) {
 process.stderr.write(
   `connector door: issuer=${issuer ?? "unset"} fs-token-key=${fsTokenEncKey === DEV_FS_TOKEN_ENC_KEY ? "default" : "set"}\n`,
 );
-
-const holdLine = debugHoldStartupLine(process.env);
-if (holdLine) process.stderr.write(holdLine);
 
 // One pool and one S3 client for the process; a store per request over them.
 const backend = createPgS3Backend(storeEnv.backendOptions);

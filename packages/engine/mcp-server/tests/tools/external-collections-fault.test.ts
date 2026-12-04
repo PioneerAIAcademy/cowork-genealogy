@@ -1,0 +1,111 @@
+import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { resolve, join } from "node:path";
+import { tmpdir } from "node:os";
+
+// #4865 PR 2: a store failure while reading `external-collections.json` is a fault
+// in every caller that checks a collection against it. A corrupt file stays each
+// caller's refusal: `external_links_search` rebuilds it.
+import { connectorToolResult, writerToolResult, type OkFalseResult } from "../../src/tool-result.js";
+import { getProjectStore, setProjectStore, type ProjectStore } from "../../src/store/project-store.js";
+import { ProjectReadFault } from "../../src/utils/project-io.js";
+import { fileStoreOnly } from "../helpers/store-backend.js";
+import { researchLogAppend } from "../../src/utils/research-log-write.js";
+
+const SCENARIOS = resolve(__dirname, "../../../../../eval/fixtures/scenarios");
+const FILE = "external-collections.json";
+const COLLECTION = "https://www.ancestry.com/search/collections/7163/";
+const pgDown = Object.assign(new Error("connect ECONNREFUSED db.internal:5432"), { code: "ECONNREFUSED" });
+
+let dir: string;
+let realStore: ProjectStore;
+beforeEach(async () => {
+  realStore = getProjectStore();
+  dir = await mkdtemp(join(tmpdir(), "ext-collections-fault-"));
+  for (const f of ["research.json", "tree.gedcomx.json"]) {
+    await copyFile(join(SCENARIOS, "mid-research-flynn", f), join(dir, f));
+  }
+});
+afterEach(async () => {
+  setProjectStore(realStore);
+  await rm(dir, { recursive: true, force: true });
+});
+
+/** The real store with `method` rejecting whenever `when(ref)` holds. */
+function failing(method: "exists" | "readText", when: (ref: string) => boolean): ProjectStore {
+  return new Proxy(realStore, {
+    get(target, prop, receiver) {
+      const v = Reflect.get(target, prop, receiver);
+      if (prop === method) {
+        return (p: string, ref: string) => (when(ref) ? Promise.reject(pgDown) : (v as Function).call(target, p, ref));
+      }
+      return typeof v === "function" ? v.bind(target) : v;
+    },
+  });
+}
+
+/** Both ways the read can fail: checking the file is there, and reading it. */
+const storeFailures: Array<[string, () => Promise<ProjectStore>]> = [
+  ["checking the file exists", async () => failing("exists", (ref) => ref === FILE)],
+  [
+    "reading the file",
+    async () => {
+      await writeFile(join(dir, FILE), JSON.stringify({ places: {} }), "utf-8");
+      return failing("readText", (ref) => ref === FILE);
+    },
+  ],
+];
+
+function asConnectorSees(result: unknown): { isError: boolean; body: any } {
+  const env = connectorToolResult(writerToolResult(result as OkFalseResult)) as {
+    isError?: boolean;
+    content: Array<{ text: string }>;
+  };
+  return { isError: env.isError ?? false, body: JSON.parse(env.content[0].text) };
+}
+
+function expectFault(result: unknown): void {
+  const text = JSON.stringify(result);
+  expect(text).toMatch(/external-collections\.json could not be read from the project store \(ECONNREFUSED\)/);
+  expect(text).not.toMatch(/db\.internal/);
+  const seen = asConnectorSees(result);
+  expect(seen.isError).toBe(true);
+  expect(seen.body.refused).toBeUndefined();
+}
+
+const logOp = {
+  tool: "external_site" as const,
+  query: { surname: "Flynn" },
+  outcome: "partial",
+  resultsExamined: 0,
+  externalSite: { site: "ancestry", urlGenerated: COLLECTION, captureReceived: false },
+};
+
+describe.each(storeFailures)("a store failure %s is a fault (#4865)", (_label, make) => {
+  it("research_log_append (single form) tags it", async () => {
+    setProjectStore(await make());
+    expectFault(await researchLogAppend({ projectPath: dir, ...logOp } as never));
+  });
+
+  it("research_log_append (batch form) tags it", async () => {
+    setProjectStore(await make());
+    expectFault(await researchLogAppend({ projectPath: dir, ops: [logOp] } as never));
+  });
+});
+
+describe("a corrupt external-collections.json stays a refusal", () => {
+  beforeEach(async () => {
+    fileStoreOnly("a document that is not JSON: Postgres jsonb cannot hold one");
+    await writeFile(join(dir, FILE), "{ not json", "utf-8");
+  });
+
+  it.each([
+    ["research_log_append", () => researchLogAppend({ projectPath: dir, ...logOp } as never)],
+  ])("%s refuses", async (_n, run) => {
+    const r = await run();
+    expect(JSON.stringify(r)).toContain("cannot be checked");
+    const seen = asConnectorSees(r);
+    expect(seen.isError).toBe(false);
+    expect(seen.body.refused).toBeTypeOf("string");
+  });
+});

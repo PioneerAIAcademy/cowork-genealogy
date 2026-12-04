@@ -237,7 +237,7 @@ def test_repo_root_is_the_checkout_this_file_lives_in():
     the remap, the @plugin: expansion and check_slot_queue's own-suite arm all read a
     directory with no skills in it -- each silently, returning nothing."""
     assert os.path.isfile(os.path.join(_LIVE_ROOT, ".claude", "skills", "lib", "touches.py"))
-    assert os.path.isdir(os.path.join(_LIVE_ROOT, "packages", "engine", "plugin", "skills"))
+    assert os.path.isdir(os.path.join(_LIVE_ROOT, "packages", "engine", "mcp-server"))
 
 
 # --- a Touches path deleted on origin/main (issue #3148) ----------------------------

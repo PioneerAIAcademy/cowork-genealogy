@@ -325,10 +325,6 @@ export function compactStagedFulltextSearch(
   return out;
 }
 
-/** The longest `digest.excerpt` (issue #2489). The tool description and the
- *  search-images body both say "a 300-character excerpt". */
-export const DIGEST_EXCERPT_CHARS = 300;
-
 /** The longest inline `transcription`, measured JSON-escaped as `pageText` measures
  *  it. A tool result over about 50,000 characters reaches the caller as a notice
  *  with no data, and the OCR's 16,000-token cap allows about 64,000 characters. */
@@ -342,7 +338,6 @@ const RULE_RUN = /([-=_─━═])\1{3,}/g;
 // Two rule characters with only spaces between them: a fixed-width table's column
 // rulings (`--------    --   --------`), whose run lengths are the column widths.
 const COLUMN_RULING = /[-=_─━═]\s+[-=_─━═]/;
-const FENCE_LINE = /^\s*(```|~~~)/;
 
 /**
  * Lossless layout cleanup of an OCR page, run on the text before the found check
@@ -372,41 +367,10 @@ export function normalizeTranscription(text: string): string {
 }
 
 /**
- * What a caller triages a staged page on without reading it: the id the staged
- * element carries, the page's length, and its opening words. `chars` is the
- * length of the text that was staged, which the e2e orchestrator matches a
- * finalized sidecar element on. The excerpt drops blank lines, code fences and
- * rule lines and collapses the runs of spaces within each line, so a padded
- * register page shows its words rather than its column padding.
- */
-export function transcriptionDigest(
-  id: string,
-  transcription: string,
-): { id: string; chars: number; excerpt: string } {
-  const lines: string[] = [];
-  let length = 0;
-  for (const raw of transcription.split("\n")) {
-    if (FENCE_LINE.test(raw) || RULE_LINE.test(raw)) continue;
-    const line = raw.replace(/\s+/g, " ").trim();
-    if (line === "") continue;
-    lines.push(line);
-    length += line.length + 1;
-    if (length > DIGEST_EXCERPT_CHARS) break;
-  }
-  let excerpt = lines.join("\n").slice(0, DIGEST_EXCERPT_CHARS);
-  const last = excerpt.charCodeAt(excerpt.length - 1);
-  if (last >= 0xd800 && last <= 0xdbff) excerpt = excerpt.slice(0, -1);
-  return { id, chars: transcription.length, excerpt };
-}
-
-/**
- * Shape `image_transcribe`'s answer at the MCP boundary, on every leg: in a
- * project, with no project, and when staging failed.
+ * Shape `image_transcribe`'s answer at the MCP boundary. Nothing is staged
+ * (#4961), so the answer always carries the text:
  *
- *  - Staged (issue #2490, lead ruling 2026-10-16): the inline `transcription`
- *    goes; the caller triages on `digest` and `found`, reads the page with
- *    `sidecar_read`, and hands `staged.resultsRef` to record-structurer.
- *  - Inline (no project, or `staged` null): the text stays, cut to
+ *  - the text stays, cut to
  *    `INLINE_TRANSCRIPTION_MAX_CHARS` at a line boundary with a sentence in
  *    `truncationNotice` saying so. `truncated` is not set, because it means the
  *    OCR stopped at its cap, and `found` stays, because the found check read the
@@ -421,8 +385,7 @@ export function transcriptionDigest(
  * Mutates and returns `out`.
  */
 export function compactImageTranscribeAnswer(out: ImageTranscribeToolResponse): ImageTranscribeToolResponse {
-  if (out.staged) delete out.transcription;
-  else if (typeof out.transcription === "string") cutInlineTranscription(out, out.transcription);
+  if (typeof out.transcription === "string") cutInlineTranscription(out, out.transcription);
   delete (out as { nameExpansion?: unknown }).nameExpansion;
   if (out.metadata !== undefined) {
     const url = out.metadata.memoryArtifactUrl;
@@ -441,8 +404,7 @@ function cutInlineTranscription(out: ImageTranscribeToolResponse, text: string):
     `Only the first ${n(content.length)} of the page's ${n(text.length)} characters are shown here, ` +
     "to keep this answer under the tool-result limit" +
     (out.found ? "; `found` covers the whole page" : "") +
-    ". To get the whole page, transcribe it in a project (with projectPath): the page is then " +
-    "staged, and sidecar_read returns it in parts.";
+    ".";
   out.truncationNotice = out.truncationNotice ? `${out.truncationNotice} ${cut}` : cut;
 }
 

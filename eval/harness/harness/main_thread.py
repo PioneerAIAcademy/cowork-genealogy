@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 # harness/main_thread.py -> harness -> eval/harness -> eval -> <repo root>
-PLUGIN_DIR = Path(__file__).resolve().parents[3] / "packages" / "engine" / "plugin"
+PLUGIN_DIR = Path(__file__).resolve().parents[3] / "packages" / "engine" / "old-stack-runtime"
 FILE_NAME = "main-thread.json"
 #: The SDK's `EffortLevel` values; `tests/unit/test_main_thread.py` keeps the two equal.
 EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")

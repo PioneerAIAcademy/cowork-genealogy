@@ -65,7 +65,7 @@ describe("describeDroppedEdges", () => {
     expect(note).toMatch(/Dropped 3 relationship\(s\)/);
     expect(note).toMatch(/2 Couple/);
     expect(note).toMatch(/1 ParentChild/);
-    expect(note).toMatch(/project_create/);
+    expect(note).toMatch(/points at no person in this answer/);
   });
 
   it("counts a typeless edge as `untyped` rather than interpolating undefined", () => {

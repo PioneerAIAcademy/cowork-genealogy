@@ -24,7 +24,8 @@ third, non-judge axis: **compliance** — did the GPS guardrail skills
 actually run (§7.5). Recall and compliance are reported separately and
 reported beside an `outcome` gate that carries the genealogical verdict (§7.2.1). Per-PR
 regression coverage is the job of unit tests (see `unit-test-spec.md`);
-e2e is run on demand, one test at a time.
+e2e is run on demand, one test at a time. A lite run (§17) asks the same fixtures of
+a model with no plugin and is graded from its final reply instead of a tree.
 
 **What this benchmark does and does not claim.** Recall measures fact
 recovery, not sound reasoning — an agent can recover a right answer from
@@ -141,7 +142,7 @@ Test metadata.
 | `captured` | string (YYYY-MM-DD) | yes | Date the snapshot was taken |
 | `researcher_question` | string | yes | Natural-language question that becomes the `/research` user message |
 | `tags` | object | yes | See §4 |
-| `model.agent` | string | no | Not read. The main thread runs `packages/engine/plugin/main-thread.json`'s model and effort, and each agent its own. Older fixtures keep the field because `fixture.json` is part of the grading digest; new fixtures omit it |
+| `model.agent` | string | no | Not read. The main thread runs `packages/engine/old-stack-runtime/main-thread.json`'s model and effort, and each agent its own. Older fixtures keep the field because `fixture.json` is part of the grading digest; new fixtures omit it |
 | `model.judge` | string | yes | Pinned judge model |
 | `difficulty` | string | no | `easy` / `medium` / `hard` — author's estimate |
 | `notes` | string | no | Free-form authoring notes |
@@ -155,7 +156,13 @@ A pre-populated `research.json` per `research-schema-spec.md`. At
 minimum:
 
 - `project.id`, `project.objective` (set to the researcher question),
-  `project.subject_person_ids`, `project.created`, `project.updated`
+  `project.subject_person_ids`, `project.created`, `project.updated`.
+  On a PID-less fixture `subject_person_ids` names the subject's tree id
+  (`I1`), never the `PID-TODO` marker `source_pid` keeps for provenance.
+  `lint_fixture` and `e2e.author validate` refuse any entry containing `TODO`,
+  in any case, and any entry that names no person in the starting tree. The
+  match cannot tell the surname Todo from the marker, so a slug built from a
+  name such as Todorov is refused too: name a PID-less subject `I1`.
 - `project.status` = `active` (the `project_status` enum is
   `active` / `paused` / `completed` — there is no `in_progress`)
 - `researcher_profile.experience_level`, `researcher_profile.subscriptions`,
@@ -736,9 +743,9 @@ simulated researcher sends no reply (section F of
 and still load.
 
 **Only the router reads the flag.** No other plugin body contains `--autonomous`:
-`grep -rln -- '--autonomous' packages/engine/plugin/` lists only the router. These
+`git grep -ln -- '--autonomous' old-server -- packages/engine/plugin/` lists only the router. These
 rules in `research/SKILL.md` branch on it; find them with
-`grep -n -E -- '--autonomous|autonomous run' packages/engine/plugin/skills/research/SKILL.md`:
+`git show old-server:packages/engine/plugin/skills/research/SKILL.md | grep -n -E -- '--autonomous|autonomous run'`:
 
 - **A trigger.** The description's trigger list names "any message with `--autonomous`".
 - **Always a job.** §"Bounded request or job" says "`--autonomous` is always a job":
@@ -825,7 +832,7 @@ the `max_cost_usd` note in §6 step 5.
 
 1. Harness loads fixture, builds a fresh temp project directory.
 2. Copies `starting-research.json` and `starting-tree.gedcomx.json`
-   into the temp dir. Mirrors `packages/engine/plugin/skills/` into
+   into the temp dir. Mirrors `old-server:packages/engine/plugin/skills/` into
    `.claude/skills/` so the agent can invoke them.
 3. Invokes the Claude Agent SDK with:
    - `cwd` = temp dir
@@ -835,7 +842,7 @@ the `max_cost_usd` note in §6 step 5.
      by §6.1.**
    - Real MCP server (not the mock used by unit evals). FS auth
      comes from `~/.familysearch-mcp/tokens.json` on the host.
-   - The main thread runs `packages/engine/plugin/main-thread.json`'s model and
+   - The main thread runs `packages/engine/old-stack-runtime/main-thread.json`'s model and
      effort (`--agent-model` / `--effort-level` override them); each agent runs
      its own file's.
 4. Harness monitors the SDK message stream and periodically reads
@@ -968,7 +975,7 @@ the `max_cost_usd` note in §6 step 5.
    load-bearing.** Effort is per-agent too, since agent `effort:` was verified to
    bind on 2026-08-25 — but only `search-wikipedia` pins one (`effort: low`), so in practice nearly every step runs
    at the session effort and `model:` is the lever that has been used (each
-   `packages/engine/plugin/agents/*.md`). So when one agent misbehaves at the
+   `old-server:packages/engine/plugin/agents/*.md`). So when one agent misbehaves at the
    run's effort level, repinning that agent — its model, its effort, or both —
    is the change that does not move every other step too. **When the repin below
    was made, effort was believed to be session-wide, so the model was the only
@@ -1122,7 +1129,7 @@ surfaces the answer; allow tools keyed off a record the agent had to find
 first, and tools that read the local stripped tree.
 
 In an autonomous run the harness **denies these tools for the entire run**
-(a single-ask run does not; §16):
+(a single-ask run does not, §16; a lite run has its own set, §17.3):
 
 - `person_read` — reads the subject's facts/relationships off the live tree
 - `person_ancestors` — reads the subject's parent chain off the live tree
@@ -1312,7 +1319,7 @@ hosted path — **measured**, by `make hook-smoke` — and binds in Cowork, prob
 live on 2026-07-30 (ADR-0005) for `Write`/`Bash` under a broader matcher. The
 `.*research_append` arm entered the matcher 2026-08-21 and is unmeasured there;
 Cowork is a different loader and has no instrument but a live
-session (`packages/engine/plugin/hooks/hooks.json`; a deny binds even under
+session (`old-server:packages/engine/plugin/hooks/hooks.json`; a deny binds even under
 `bypassPermissions`). Its matcher is
 `Write|Edit|NotebookEdit|.*device_commit_files|.*research_append|Agent|Task|.*(…)`: the raw
 file-write tools, the device bridge's `device_commit_files`, `research_append`
@@ -1602,7 +1609,7 @@ which the compliance/correctness axis split fixed.
 | `compliance` | `pass` \| `fail` | **Process.** Whether the GPS guardrail skills actually ran — see §7.5. |
 | `guardrail_bypass_violations` | `string[]` | The specific bypasses, when `compliance` is `fail`. Top-level, not inside `judge_output`: it is a harness fact, and `interpret-e2e-result` is forbidden to read judge output at all. |
 | `outcome` | `pass` \| `partial` \| `fail` \| `ungraded` \| `skipped` | **The gate**, and it is the `verdict` — nothing else. Through `harness_schema_version` 5 it was `fail` whenever `compliance` failed, else the verdict; the §8 post-run compliance detectors were demoted from the gate on 2026-09-25 and now report on the compliance axis alone. The process exit code still keys on this, so a run that bypasses a guardrail exits green and the exit code reveals the verdict — the accepted cost, recorded in `guardrail-enforcement-spec.md` §8. A log at 5 or below stores the old fused value; readers re-derive rather than reading the stored key (`axes_from_runlog`). |
-| `harness_schema_version` | integer | `9` for the current shape. At `9`, `compliance` is strictly **looser** than at `8`: the same_person arm ("tree person '<id>' is new this run and has a person_evidence link, but 'same_person' was never called …") is retired, since `research_append` refuses an unscored link at write time, so a v1–v8 log can store a violation this code no longer raises (`make e2e-corpus` files it under `same_person (retired at v9)`, and `--recompute` lists the run under "TODAY's detector clears a violation the run recorded"). `outcome` does not move across `9`. At `8`, an `Agent`/`Task` call's `response_summary` carries the subagent's **full** return rather than its first 500 characters (bounds `_RUNLOG_AGENT_STRING_MAX` 8,000 and `_RUNLOG_AGENT_MAX_CHARS` 12,000, that tool only). The two are indistinguishable from the entry shape, so **branch on the version** before treating a v7-or-earlier `Agent` summary as complete — a relay-fidelity reader that does not will score the log's own truncation as content the relay dropped. Measured at bb3ee21c0 over the 203 committed e2e runs: 834 `Agent` strings truncated, median 2,274 / p95 7,092 / max 21,578. At `7`, `compliance` is strictly **looser** than at `6`: a typed `Agent`/`Task` spawn of a guardrail arm's name credits that arm as a `Skill` call does, a namespaced `Skill` name (`genealogy-research:<skill>`) credits too, and a protected write made by its owning agent is never a shadow violation, so a v1–v6 log can store a "was never successfully invoked" violation this code no longer raises (`corpus_report.py --recompute` re-derives it and lists the run as "stored N -> recomputed M" under "TODAY's detector clears a violation the run recorded" — the detector got looser, not the run better). `outcome` does not move across `7`. At `6` and above, `outcome` is the `verdict` alone; at `5` and below it is the old fusion (`fail` whenever `compliance` failed), so a v1–v5 log stores a value this code does not agree with and every reader re-derives it. At `5` **and above**, `response_summary` for `image_transcribe` calls preserves the full `transcription` field, bypassing both the per-string cap (`_RUNLOG_STRING_MAX`, 500 chars) and the backstop (`_RUNLOG_MAX_CHARS`, 4000 chars). At `4` and below, that field was truncated at 500 chars, though the transcriptions were often many times longer — so extraction-accuracy audits could not see what was read (`make e2e-transcription-join SINCE=all` reports the current count of truncated captures over its window). The two are indistinguishable from the entry shape — `response_summary` stays a string — so **branch on the version before treating a v4 `image_transcribe` summary as complete**. A `4` log **may or may not** carry `tool_calls[].result_chars`, `usage.message_usage`, `usage.thread_windows`, `usage.hand_back_classes` or `usage.betas`: those were added without a bump because they are additive and no existing field changed meaning, so branch on key presence, not on the version — at `4`, `tool_calls[].is_error` means the tool **threw or returned `{ok: false}`**, with one exception: the no-project answer (`reason: "no_project"`) returns `{ok: false}` and is deliberately **not** marked, because the user simply is not in a research project. Ask "did this call land?" with `did_not_land` in `harness/skill_invocation.py`, never with a bare `is_error` gate — a bare gate counts a write that never happened, silently. At `3` it meant only *threw*, so a returned failure read as a success. The two are indistinguishable from an entry, which is why the counter moved; see `result.py`'s history block. `2` is the same shape without `tool_calls[].is_error` — **except for `2` logs written after main `4541a4c5`, which have it** (the join shipped at main `4541a4c5` without a bump; `3` is what makes the distinction readable, and §7.5 "Historical runs" has the table). Where the key is absent an **errored** tool call reads as a successful invocation to every guardrail detector, so **`compliance` and the §7 shadow violation counts are not comparable across that boundary** — `outcome` is, since it is the verdict and those arms never touched it. `1` additionally has a head-truncated `response_summary` — **branch on this before diffing `response_summary` across two runs** (§15, "Evidence to read, in order", step 4). Absent on logs predating the compliance/correctness axis split. Not bumped for `narration`: a reader tells a narration-era log from an older one by whether the `narration` key is present, so that change needs no version branch. |
+| `harness_schema_version` | integer | `9` for the current shape. At `9`, `compliance` is strictly **looser** than at `8`: the same_person arm ("tree person '<id>' is new this run and has a person_evidence link, but 'same_person' was never called …") is retired, since `research_append` refuses an unscored link at write time, so a v1–v8 log can store a violation this code no longer raises (`make e2e-corpus` files it under `same_person (retired at v9)`, and `--recompute` lists the run under "TODAY's detector clears a violation the run recorded"). `outcome` does not move across `9`. At `8`, an `Agent`/`Task` call's `response_summary` carries the subagent's **full** return rather than its first 500 characters (bounds `_RUNLOG_AGENT_STRING_MAX` 8,000 and `_RUNLOG_AGENT_MAX_CHARS` 12,000, that tool only). The two are indistinguishable from the entry shape, so **branch on the version** before treating a v7-or-earlier `Agent` summary as complete — a relay-fidelity reader that does not will score the log's own truncation as content the relay dropped. Measured at bb3ee21c0 over the 203 committed e2e runs: 834 `Agent` strings truncated, median 2,274 / p95 7,092 / max 21,578. At `7`, `compliance` is strictly **looser** than at `6`: a typed `Agent`/`Task` spawn of a guardrail arm's name credits that arm as a `Skill` call does, a namespaced `Skill` name (`genealogy-research:<skill>`) credits too, and a protected write made by its owning agent is never a shadow violation, so a v1–v6 log can store a "was never successfully invoked" violation this code no longer raises (`corpus_report.py --recompute` re-derives it and lists the run as "stored N -> recomputed M" under "TODAY's detector clears a violation the run recorded" — the detector got looser, not the run better). `outcome` does not move across `7`. At `6` and above, `outcome` is the `verdict` alone; at `5` and below it is the old fusion (`fail` whenever `compliance` failed), so a v1–v5 log stores a value this code does not agree with and every reader re-derives it. At `5` **and above**, `response_summary` for `image_transcribe` calls preserves the full `transcription` field, bypassing both the per-string cap (`_RUNLOG_STRING_MAX`, 500 chars) and the backstop (`_RUNLOG_MAX_CHARS`, 4000 chars). At `4` and below, that field was truncated at 500 chars, though the transcriptions were often many times longer — so extraction-accuracy audits could not see what was read (`make e2e-transcription-join SINCE=all` reports the current count of truncated captures over its window). The two are indistinguishable from the entry shape — `response_summary` stays a string — so **branch on the version before treating a v4 `image_transcribe` summary as complete**. A `4` log **may or may not** carry `tool_calls[].result_chars`, `usage.message_usage`, `usage.thread_windows`, `usage.hand_back_classes` or `usage.betas`: those were added without a bump because they are additive and no existing field changed meaning, so branch on key presence, not on the version — at `4`, `tool_calls[].is_error` means the tool **threw or returned `{ok: false}`**, with one exception: the no-project answer (`reason: "no_project"`) returns `{ok: false}` and is deliberately **not** marked, because the user simply is not in a research project. Ask "did this call land?" with `did_not_land` in `harness/skill_invocation.py`, never with a bare `is_error` gate — a bare gate counts a write that never happened, silently. At `3` it meant only *threw*, so a returned failure read as a success. The two are indistinguishable from an entry, which is why the counter moved; see `result.py`'s history block. `2` is the same shape without `tool_calls[].is_error` — **except for `2` logs written after main `4541a4c5`, which have it** (the join shipped at main `4541a4c5` without a bump; `3` is what makes the distinction readable, and §7.5 "Historical runs" has the table). Where the key is absent an **errored** tool call reads as a successful invocation to every guardrail detector, so **`compliance` and the §7 shadow violation counts are not comparable across that boundary** — `outcome` is, since it is the verdict and those arms never touched it. `1` additionally has a head-truncated `response_summary` — **branch on this before diffing `response_summary` across two runs** (§15, "Evidence to read, in order", step 4). Absent on logs predating the compliance/correctness axis split. Not bumped for `narration`: a reader tells a narration-era log from an older one by whether the `narration` key is present, so that change needs no version branch. Not bumped for `tool_calls[].elapsed_s` / `result_elapsed_s` either (§8.1.1): a `9` log may or may not carry them, so branch on key presence. |
 
 Committed run logs are never rewritten, so readers of historical data must go
 through `e2e.result.axes_from_runlog`, which resolves all four shapes the
@@ -1925,7 +1932,7 @@ conclusion exists — and this is what would catch it breaking.
 companion check measures it there.** `find_citation_nulling_in_tree_sources` reads
 the final `tree.gedcomx.json` and flags a `sources[]` entry with a null or empty
 `citation` that an *uploaded* conclusion rests on. Its gate is both clauses of
-one sentence in `packages/engine/plugin/agents/proof-conclusion.md` step 3 — the
+one sentence in `old-server:packages/engine/plugin/agents/proof-conclusion.md` step 3 — the
 run wrote a `proof_summaries` entry, **and** the source is referenced by a
 `primary` fact or a relationship, i.e. by content that actually uploads. The
 second clause is load-bearing: the working tree carries every sourced evidence
@@ -2126,7 +2133,7 @@ editing one unreadable line, and it had already accreted a duplicated clause.
 | `harness_schema_version` | Which shape this log is. Branch on it; see §7.2.1. |
 | `stop_reason` | Why the run ended. §6.5. |
 | `judge_output` | `per_finding`, `recall_required`, `recall_total`, `rationale`. Empty when the judge was skipped. |
-| `tool_calls[]` | Every tool call attempted — not just `mcp__`-prefixed. Each entry `{ tool, args, response_summary, thread, result_chars, is_error, agent_id, agent_type }`. Main-stream entries are in chronological order; a **background** subagent's calls are appended after them from its transcript, so the array is **not** chronological across agents. See 8.1.1. |
+| `tool_calls[]` | Every tool call attempted — not just `mcp__`-prefixed. Each entry `{ tool, args, response_summary, thread, elapsed_s, result_elapsed_s, result_chars, is_error, agent_id, agent_type }`. Main-stream entries are in chronological order; a **background** subagent's calls are appended after them from its transcript, so the array is **not** chronological across agents. See 8.1.1. |
 | `blocked_tree_reads[]` | Attempts the PreToolUse hook denied, each `{ tool, args, blocked_by }` with `blocked_by` ∈ `tree` / `fixture` / `shell` / `path`; the `shell` and `path` entries (the §6.1 opt-in filesystem denials) also carry `reason`, and `path` entries the resolved `path`. The *structured* record of a denial — read `blocked_by` from here. §6.1. |
 | `blocked_context_calls[]` | Calls the per-context policy refused: a `SUBAGENT_ONLY_TOOLS` tool (`image_read` and, since 2026-10-29, the shipped hook's `AGENT_ONLY_TOOLS` — §6.1.1; `extraction_append` was a member until indexed-record extraction moved to a main-thread call), **or** an owned-section `research_append` write (§6.1.2). `blocked_by` is `"context"` for both, so only `tool` discriminates which guard fired; every entry in the committed corpus is the latter. Same entry shape, `blocked_by: "context"`. Separate from `blocked_tree_reads[]` because it is denied by a different guard. §6.1.1, §6.1.2. |
 | `narration[]` | The agent's prose between tool calls, each `{ tool_calls_before, kind, text }` — plus `thread` (`main` / `sub`) on `assistant` entries from `harness_schema_version` 8, since a subagent's own messages stream through the same branch. The nine `harness` / `blocked` append sites have no message in scope and carry no `thread`, so select on `kind == "assistant"` **and** `thread == "main"`, never on the absence of the key. `kind` in `assistant` / `blocked` / `harness`. `tool_calls_before` is a **count, not an index**: N means the entry sits between `tool_calls[N-1]` and `tool_calls[N]`, and 0 means before any tool call. |
@@ -2181,6 +2188,16 @@ is the first exemption.
 is streamed, from the SDK message's `parent_tool_use_id`, so unlike `agent_id` it
 is present on an entry whose result never arrived. Backfilled entries (below) do
 not carry it; read their `agent_id`.
+
+`elapsed_s` and `result_elapsed_s` (on runs from 2026-12-01 on) are when the call
+was streamed and when its result arrived, as `round(now - run_started, 1)`: the
+same value as column 0 of that message's `timeline` row, so a call lines up with
+its row by equality, and the row's missing arguments are on the entry. They are
+stamped for a synchronous subagent's calls too (`thread: "sub"`).
+`result_elapsed_s` is joined with the result, so an entry whose result never
+arrived has `elapsed_s` only. Backfilled entries (below) carry neither; there is
+no stream message to stamp them from. Older logs lack both, at the same
+`harness_schema_version`, so read them by key presence.
 
 **Background subagents are the one exception to that join.** A subagent spawned
 in the background ("Async agent launched") runs in its own sub-session, so its
@@ -2330,7 +2347,7 @@ whenever the tree was clean. So the identity, not the content, is what is stored
 
 It hashes **exactly what `build_workspace` stages** — every non-dot subdirectory
 of the skills dir, recursively, plus the top-level agent `.md` files — and
-nothing else. The fixture, `eval/tests/unit/**`, MCP fixtures, and the compiled
+nothing else. The fixture, `old-server:eval/tests/unit/**`, MCP fixtures, and the compiled
 engine are deliberately out of scope: folding any of them in would flip the hash
 on every record-hint-resolution PR and destroy the signal. (`__pycache__` and
 dotfiles a `copytree` would carry are excluded as gitignored non-prompt noise.)
@@ -2942,3 +2959,199 @@ Every run is live and billed (FamilySearch and the model) and is not cached.
 Each fixture's README records the measured figure from the run log's
 `usage.whole_run_cost_usd_estimated`, with the date measured.
 
+
+## 17. Lite runs
+
+A lite run asks an autonomous fixture's question of Opus 5.5 holding only the
+genealogy MCP server: no plugin (no skills, agents or plugin hooks), no project
+(no `research.json`, no `tree.gedcomx.json`), one turn. It is graded from the
+model's final reply, not from a tree. It measures the MCP-lite product, where the
+model brings the method and the server only answers.
+
+`make e2e-lite-run TEST=<slug> [DENY=<tool>,<tool>] [DRY_RUN=1]` runs
+`e2e.run_lite`, a runner of its own: it imports the orchestrator's fixture loading
+and result helpers and adds no path to the orchestrator. `DRY_RUN=1` prints what
+the run would send (model, tools, denials, budget, caps, prompt, the empty workspace)
+and stops before any session; the environment is not printed. It exits 0 when the
+run is graded, 1 when it ended ungraded (no reply, a host sleep, or the judge
+failed), and 2 when it never happened (§17.2).
+
+### 17.1 Directories
+
+- Fixtures: the autonomous ones, `eval/tests/e2e/<slug>/`, read only. A lite run
+  needs no fixture of its own.
+- Run logs: `eval/runlogs/e2e-lite/<slug>/run-<timestamp>.json`, beside
+  `run-<timestamp>.final-reply.md` (the reply, which a grader reads) and the
+  grader's `run-<timestamp>.ann.json`.
+
+The run logs are a **sibling** of `eval/runlogs/e2e/`, for §16.1's reason: about
+twenty readers walk that tree as old-stack runs, so a lite run there would count in
+every pass rate and panel trend, and the grading gate would demand a tree-based
+annotation. "Beside the last old-stack run" means a comparison table in a PR body,
+not the same directory. Old-stack runs are made from a worktree at the
+`old-server` tag; main serves only the lite tool list.
+
+### 17.2 How the run runs
+
+- **The prompt** is the fixture's `researcher_question`, then
+  `The subject's FamilySearch ID is <id>.`, where the ID is the first FamilySearch ID
+  in the starting research's `subject_person_ids`, else `source_pid` when that is a
+  real ID. A fixture can snapshot a relative (`broyles-siblings` snapshots the father
+  to ask about his son), and a tree ID such as `I1` is never a FamilySearch ID.
+  Nothing else: no `/research` prefix, no method, no instruction to read the person
+  first. A fixture with neither (a `PID-TODO` placeholder and a tree-ID subject) gets
+  the question alone.
+- **The session** (`build_lite_options`): an empty temporary workspace,
+  `setting_sources=[]`, `tools=[]` (no built-in tools) and the built-ins named again
+  in `disallowed_tools`, the genealogy server as every run spawns it, tool search
+  off, the model `claude-opus-5-5` unless overridden, and effort left to the CLI.
+  The only hook is the run's PreToolUse hook: no relay, routing or sources note.
+  Tool search has to be off: `ToolSearch` is a built-in, and the run has none. §6
+  calls a run with tool search off not comparable to the corpus, so a lite run's cost
+  and time differ from an old-stack run's on that axis as well as on the model and
+  the plugin.
+- **One turn.** No continue nudges and no stall resume, as in single-ask (§16.3).
+- **Caps** are the fixture's (§6), applied as the old stack applies them, so the two
+  compare like for like; most fixtures set none and get the defaults. The tool-call
+  cap is enforced in the hook, `max_turns` by the CLI, and the wall clock
+  (`max_wall_clock_seconds`), inactivity (`sdk_stream_silence`) and progress-stall
+  (`no_progress_stall`; progress is assistant text, a tool call or a tool result)
+  caps by the runner. None of them resumes: the run is one turn. `max_cost_usd` is a
+  label, as in §6: a run whose cost passes it is recorded `cost_cap` and still
+  graded. `MAX_BUDGET_USD` (`--max-budget-usd`) makes a hard stop instead, passed as
+  the CLI's own `max_budget_usd`, and a run it stops is recorded `cost_cap` too. A
+  turn-cap stop is `max_turns`. A cap that a host sleep set off is relabelled
+  `host_slept` and the run is left ungraded (§6 "Clocks"). A run that a cap or the
+  clock cuts off before its final result keeps the token usage the stream reported
+  (`usage_source: "streamed_fallback"`), as an autonomous run does.
+- **At session start**, a session that lists any tool that is not a genealogy
+  server tool ends `lite_tool_surface`: the options did not bind. So does a genealogy
+  tool the lite list (`manifest.json`, which equals the server's list) does not hold,
+  listed at session start or called later: a stale build, or a server entry pointed
+  at the old stack, still serves `project_create`. A server that is unavailable ends
+  `mcp_unavailable`, as in §6.
+- **Never happened** (exit 2, nothing written): `lite_tool_surface`,
+  `mcp_unavailable`, or a run whose every call to an allowed tool failed, since its
+  reply is the model's memory, not research. The sign-in tools (`auth_status`,
+  `login`, `logout`) count neither way: a FamilySearch sign-in error sends the model
+  to `login`. A run that called no allowed tool is graded: the model chose not to.
+- **Refused before it starts** (exit 2, nothing spent): a missing fixture, no Claude
+  sign-in, no `ANTHROPIC_API_KEY` or one the API rejects (the judge's, checked as
+  `run_e2e` checks it), and a server that is still the old stack. While the server
+  serves `project_create` (the lite server drops it), a run could create a project from
+  live Family Tree, with the stripped answer in it, so only `DRY_RUN=1` runs. A dry
+  run still needs a Claude sign-in, since it builds the session's options.
+- **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
+  `denied_tools`, `fixture_blocked_tools`, the prompt, the engine commit, the final
+  reply and the judge's output, beside the usual `tool_calls`, `narration`, `usage`,
+  `aborted_reason`, `blocked_tree_reads` and `blocked_context_calls`. Time is
+  `usage.duration_ms` (and `usage.wall_clock_seconds`, with §6's other clock
+  fields), the tool-call count is `len(tool_calls)`, and cost is
+  `usage.total_cost_usd`, the CLI's own figure at the run's model. A comparison uses
+  `total_cost_usd` on both sides, and a run without it (one a cap or the clock cut off
+  before its final result) is unpriced. On recent old-stack runs `total_cost_usd` is
+  the CLI's per-model total including subagents. A lite log carries no
+  `whole_run_cost_usd_estimated`: that field prices every token at Sonnet 4.6's rate
+  (`pricing.estimate_cost_usd`), and on recent old-stack runs it is often empty or high.
+
+### 17.3 The hidden-answer rule
+
+The fixtures strip the answer from a well-researched Family Tree, and live Family
+Tree still holds it. In every lite run the hook refuses, by bare name, each tool
+that reads live Family Tree: `person_search`, `person_record_matches`,
+`person_person_matches`, `record_person_matches`, `source_attachments`,
+`person_quality` and `tree_gaps`. `person_search` finds the parents by name;
+`person_record_matches` hands over the subject's attached records; and
+`record_person_matches` and `source_attachments` name the tree persons a record
+matches or is attached to, which for a parent's record are the real parents.
+
+`person_read` and `person_ancestors` are what a session starts from, so they answer
+from the fixture's `starting-tree.gedcomx.json` instead of live Family Tree, in the
+shape the live tool returns. `person_warnings` reads the person and family through
+the same fetch code once kept tools run with no project, and a warning on a relative
+names the relative, so it goes with them. Until the engine serves the three that
+way, the hook refuses them too, so no run reads them from live Family Tree.
+
+`DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
+a name that is not a bare tool name, or one the server does not serve, is refused
+before anything runs. The fixture's own `blocked_tools` still apply (§6.1). Every
+refused call is recorded in `blocked_tree_reads` (`blocked_by: "lite"` for the tools
+above, `"deny"` for a `DENY=` tool, `"fixture"` for the fixture's own), and the run
+log lists them all (`denied_tools`, `fixture_blocked_tools`). A tool refused for
+hiding the answer is told so and pointed at the record tools the run still allows; a
+`DENY=` tool is told only that it is not available in this run.
+
+A fixture whose question names its answer keeps that question, so the comparison
+with its old-stack run is like for like; the reply judge credits such a finding only
+when the reply cites the record that shows it (§17.4).
+
+### 17.4 Grading from the reply
+
+**The final reply** is every main-thread assistant text after the run's last tool
+call, joined; not only the last text block, which would drop an answer followed by a
+sign-off. An API failure the CLI reports as an assistant message (overload, usage
+limit, sign-in; its `error` is set) is narration kind `api_error` and never part of
+the reply, so a run that ends on one with no model text after its last tool call is
+ungraded.
+
+`judge.run_reply_judge` grades it with `judge_reply_prompt.md`, against the same
+output schema as the tree judge less `proof_quality` (a lite run writes no proof).
+The prompt keeps the tree judge's finding-matching rules, its link and detail
+components (a detail never scores), its required and optional handling and its
+treatment of `avoid` findings, read from the reply. A link is supported only when the
+reply **asserts** it (a hedge is unsupported) and **cites the record that shows it**:
+it names the record: its collection (or a record type, place and year specific enough
+to tell which collection, e.g. "1920 U.S. census, Fayette County, Iowa") and the person
+or event in it. A claim whose only support is the research question itself, which may
+name an answer the agent must still find in a record, is unsupported. An ARK that is one
+of the finding's `supporting_sources` also counts as the citation: the agent never sees the
+expected findings, so it cannot guess one. Any other ARK or link may accompany a named
+record but does not replace it, since a bare ARK does not say which record it is. A Family
+Tree person ID is not a record. The same `apply_component_derivation` runs on its output; `apply_avoid_guard`
+does not, since it reads a tree.
+
+**What nothing checks:** whether the reply judge's supported and unsupported labels
+are right. A unit test proves the plumbing, a planted reply in and labels out, not the
+judgement; only grading the runs checks that.
+
+### 17.5 Annotating a lite run
+
+The blind grading path takes `--lite` and an explicit stem:
+`e2e.blind_bundle --lite <slug> <stem>`, `e2e.stamp_findings_hash`, and
+`e2e.stamp_bundle_digest --lite <stem>.ann.json`. The bundle is the fixture's
+`expected-findings.json`, its `fixture.json` without the hint, and the run's
+`.final-reply.md`; never `run-<timestamp>.json`, which holds the judge's grade. The
+digest hashes the reply as text, so a tampered reply fails it. `calibrate_judge --lite`
+compares the reply judge with those annotations, and refuses one with no
+`blind_bundle_digest`: no lite grade predates the stamp, so an unstamped one is
+unverified, not a legacy grade. The digest covers `expected-findings.json`, so a
+`findings_hash` is not required as well. The `grade-e2e-run` skill says how to grade
+from the reply.
+
+CI's credential gate (`check_e2e_fixtures.py`) scans a committed lite run log as it
+scans an old-stack one. Its other gates do not read lite logs: a lite run has no tree,
+runs no 1M window, and runs with tool search off by design.
+
+### 17.6 Grading an old-stack run from its reply
+
+`make e2e-lite-grade RUN=<old-stack run-<timestamp>.json>` (`e2e.run_lite --grade-run`)
+grades an old-stack run from its final reply with the same reply judge, so a lite run
+graded from its reply is not compared with an old run graded from its tree: a finding
+that reached the tree but not the reply would count only for the old stack. The reply
+is every main-thread assistant text after the last call the main stream carried; a
+background subagent's calls, appended after the stream with no `thread`, are not
+counted. A log before `harness_schema_version` 8, which tags no thread, is refused, and
+so is a later log whose calls carry no thread tag (six runs of 2026-10-19 to 10-21),
+since counting none would take the run's opening text for its reply. The old stack
+recorded the CLI's API failure as ordinary assistant text, so text opening `API Error`
+is never the reply.
+The grade goes to
+`eval/runlogs/e2e-lite/<slug>/old-stack-run-<timestamp>.reply-grade.json`, with the
+reply, the judge's output and the source run's path. It never touches the old run's
+files or its tree-based `.ann.json`. A run with no reply writes nothing. One judge call,
+behind the same judge-key preflight as a lite run.
+
+### 17.7 Cost
+
+Every lite run is live and billed (FamilySearch, the model and the judge) and is not
+cached.

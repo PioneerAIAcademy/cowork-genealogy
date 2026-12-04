@@ -13,10 +13,9 @@ from harness.rubric import (
 )
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-# Use citation/ as the real-rubric fixture — it encodes Evidence Explained
-# craft, so it is the least likely rubric in the corpus to be retired.
-CITATION_RUBRIC = REPO_ROOT / "eval/tests/unit/citation/rubric.md"
+# A copy of the retired citation suite's rubric — it encodes Evidence Explained
+# craft and exercises every rubric shape the parser reads.
+CITATION_RUBRIC = Path(__file__).resolve().parents[1] / "fixtures/judge/citation-rubric.md"
 
 
 MINIMAL_RUBRIC = """\
@@ -75,29 +74,6 @@ def test_parse_real_citation_rubric():
         assert d.pass_criteria
         assert d.partial_criteria
         assert d.fail_criteria
-
-
-def test_every_committed_rubric_parses():
-    """Every rubric.md in the corpus must parse, blank ones included.
-
-    The runnability gate rejects a blank rubric.md, but it only runs when
-    someone spends a paid harness run. Nothing else reads these files
-    strictly — test_judge's corpus loop swallows InvalidRubricError on
-    purpose — so a blanked rubric could be committed with CI green and
-    then 500 `GET /api/skills` for every skill, because the CRUD UI's
-    parser refuses it (eval/app/lib/skills.ts::parseRubric catches only
-    ENOENT). This is the commit-time half of that gate."""
-    rubrics = sorted((REPO_ROOT / "eval/tests/unit").glob("*/rubric.md"))
-    assert len(rubrics) > 10, (
-        f"sanity check: expected a substantial rubric corpus, found "
-        f"{len(rubrics)} under {REPO_ROOT / 'eval/tests/unit'}"
-    )
-    for path in rubrics:
-        skill = path.parent.name
-        try:
-            parse_rubric_or_empty(skill, path.read_text(encoding="utf-8"))
-        except InvalidRubricError as e:
-            raise AssertionError(f"{path.relative_to(REPO_ROOT)}: {e}") from e
 
 
 def test_empty_rubric_helper():

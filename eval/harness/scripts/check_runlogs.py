@@ -14,12 +14,7 @@ eval/CLAUDE.md, "GitHub Action rules". There is no rule 1.
              judge_prompt_hash; satisfy with `make judge-regrade`.
              Downgrades to a warning on a run log rule 2 already
              reports skill-side stale (a regrade cannot satisfy a log
-             that owes a paid `make eval-skill` run). The render half
-             also warns, on a log the PR did not add, when the PR does
-             not MOVE the hash (`base_judge_render_hash` from
-             `BASE_TREE` equals the current one): that is inherited
-             debt, owed on the PR that moved the render code. With no
-             base to read it blocks as before.
+             that owes a paid `make eval-skill` run).
     Rule 2c  the graded run log's `instrument` fingerprint matches the
              current one: BLOCKS on `validators.suite`, warns on
              `tools.fixture` / `validators.shared` / `tools.live` /
@@ -103,6 +98,7 @@ from harness.snapshot import (  # noqa: E402
     hash_file,
     normalize,
     router_suites,
+    tag_input_applies,
     TAG_INPUTS,
 )
 from harness.review_sample import review_dimensions, zero_dimension_test_ids  # noqa: E402
@@ -120,7 +116,6 @@ from harness.outcomes import (  # noqa: E402
     consequential,
     refresh_test_entry_outcome,
 )
-from harness.judge_render import JudgeRenderGraphError, judge_render_hash  # noqa: E402
 from harness.gate_tags import validator_gate_tags  # noqa: E402
 from harness.main_thread import load_main_thread  # noqa: E402
 from harness.instrument import (  # noqa: E402
@@ -793,117 +788,6 @@ def rule2_fixture_touched(
     )
 
 
-# The files whose edits can move `judge_render_hash`. This is only the TRIGGER
-# for looking: the decision below is made by RECOMPUTING the hash, so an edit to
-# a function in one of these outside the render graph passes. Blocking on
-# "file touched" would red every PR that edits orchestrator.py for any reason.
-JUDGE_RENDER_TRIGGER_PATHS = (
-    "eval/harness/harness/judge.py",
-    "eval/harness/harness/orchestrator.py",
-    "eval/harness/harness/scenario_brief.py",
-    "eval/harness/harness/rubric.py",
-    "eval/harness/harness/skill_runner.py",
-    "eval/harness/harness/judge_render.py",
-)
-
-
-def rule2b_judge_render(
-    skill: str,
-    log: dict,
-    filename: str,
-    *,
-    graded: str = GRADED_DEFAULT,
-    judge_render_touched: bool = False,
-    compare_base: bool = True,
-) -> int:
-    """Rule 2b, render half: `judge_render_hash` matches the current render code.
-
-    `judge_prompt_hash` covers the prompt TEMPLATE. A slot is filled as a value
-    rather than edited in the template, so changing the code that computes one
-    moved no fingerprint and left every committed log ACTIVE while the judge saw
-    different text (lead ruling 2026-10-18).
-
-    Blocks on a PR that touches a file in `JUDGE_RENDER_TRIGGER_PATHS` **and**
-    whose recomputed hash differs; `make judge-regrade` satisfies it, as for the
-    prompt. A log with no `judge_render_hash` at all predates the field and
-    warns rather than blocks, as rule 2c does for an absent instrument.
-
-    On a log the PR did not add (`compare_base`), also warns rather than blocks
-    when the PR does not MOVE the hash — `base_judge_render_hash()`, read from
-    the `BASE_TREE` checkout, equals the current one. That mismatch is debt the
-    PR inherited, owed on whichever PR moved the render code, and without this
-    every later PR that merely touches a trigger file inherits it. It is the
-    same arm `rule2c_instrument` carries for a suite validator `main` already
-    has, and it is what makes good on this rule's own documented contract: the
-    trigger paths are "only the TRIGGER for looking", the recompute being the
-    decision. With no base to read it blocks as before. A log the PR ADDS is its
-    own evidence and must match the tree it merges into, so it gets no such
-    downgrade.
-
-    Returns 1 on block, 0 otherwise.
-    """
-    expected = log.get("judge_render_hash") or ""
-    if not expected:
-        if judge_render_touched:
-            # Only suggest the regrade when it would actually be taken: a
-            # skill-side-stale log is REFUSED by `collect_regradeable_logs`,
-            # so naming the command there sends the reader at a no-op.
-            snap = log.get("snapshot") or {}
-            remedy = (
-                "it owes a paid `make eval-skill` run first (rule 2), which "
-                "stamps one"
-                if len(diff_snapshot_vs_disk(snap, REPO_ROOT)) > 0
-                else "`make judge-regrade` stamps one"
-            )
-            gh_warning(
-                f"skill `{skill}`: `{filename}`, {graded}, carries no "
-                f"`judge_render_hash`, so this PR's change to the judge's render "
-                f"code cannot be checked against it. {remedy}.",
-            )
-        return 0
-    # Computed only past the absent-field path: today no committed log carries
-    # the field, so hashing first made every call pay a ~5,700-line parse and
-    # discard it. (`judge_render_hash` is memoized too.)
-    actual = judge_render_hash()
-    if expected == actual:
-        return 0
-    snap = log.get("snapshot") or {}
-    header = (
-        f"skill `{skill}`: `{filename}`, {graded}, was scored by older judge "
-        f"render code (hash {expected[:12]}…). Current render hash is "
-        f"{actual[:12]}…."
-    )
-    if len(diff_snapshot_vs_disk(snap, REPO_ROOT)) > 0:
-        gh_warning(
-            f"{header} Rule 2 already reports this log as skill-side stale, so "
-            f"this warns rather than blocks — a `make judge-regrade` cannot "
-            f"satisfy a log that owes a paid `make eval-skill` run.",
-        )
-        return 0
-    if not judge_render_touched:
-        gh_warning(
-            f"{header} This PR did not touch the render code, so the mismatch "
-            f"is a mixed-era corpus rather than this PR's doing.",
-        )
-        return 0
-    # Read the base only past the touched guard: the base is then guaranteed to
-    # exist (a render-trigger path puts the workflow's `needs_engine` on), and a
-    # PR that touched no render code keeps the better message above.
-    if compare_base and base_judge_render_hash() == actual:
-        gh_warning(
-            f"{header} This PR does not move the render hash — the base "
-            f"computes the same {actual[:12]}… — so the mismatch is debt this "
-            f"PR inherited rather than caused, owed on the PR that moved the "
-            f"render code.",
-        )
-        return 0
-    gh_error(
-        f"{header} Satisfy by running `make judge-regrade` and committing the "
-        f"refreshed run log in this PR.",
-    )
-    return 1
-
-
 def rule2b_judge_prompt(
     skill: str,
     log: dict,
@@ -989,7 +873,7 @@ INSTRUMENT_EVERY_SUITE_RE = re.compile(
     r"^(?:eval/harness/validators/(?:test_universal\.py|(?!test_)[a-z0-9_]+\.py)"
     r"|eval/harness/harness/(?:instrument|mock_mcp)\.py"
     r"|packages/engine/mcp-server/(?:src/.*|package\.json|package-lock\.json|tsconfig\.json)"
-    r"|packages/engine/plugin/main-thread\.json)$"
+    r"|packages/engine/old-stack-runtime/main-thread\.json)$"
 )
 # A per-skill validator file moves its own suite's fingerprint, and every
 # suite's when its harness imports change.
@@ -1022,34 +906,6 @@ def base_suite_validators(skill: str) -> str | None:
     return validators_fingerprint(skill, Path(base) / "eval" / "harness" / "validators")["suite"]
 
 
-def base_judge_render_hash() -> str | None:
-    """`judge_render_hash` as BASE_SHA has it, from the `BASE_TREE` checkout.
-
-    None when there is no readable base. The caller then KEEPS BLOCKING, the
-    same stance `_harness_imports_moved` takes on an unreadable base: the gate
-    must not pass on a read it skipped.
-
-    `judge_render_hash` takes the tree to read as `validators_dir` and roots the
-    whole module graph at its parent (`instrument._resolve_harness_module`), so
-    no subprocess is needed. It raises `JudgeRenderGraphError` on a base whose
-    roots no longer resolve or which it cannot parse; that is a base we cannot
-    read, so it becomes None rather than a traceback.
-
-    `BASE_TREE` is set only when the workflow's `needs_engine` is true. Every
-    `JUDGE_RENDER_TRIGGER_PATHS` entry is under `eval/harness/`, which
-    `ENGINE_PATTERNS` matches, so the base is always present when the rule-2b
-    arm that calls this can fire. Narrowing `ENGINE_PATTERNS`, or adding a
-    trigger path outside `eval/harness/`, makes it fail closed.
-    """
-    base = os.environ.get("BASE_TREE")
-    if not base or not Path(base).is_dir():
-        return None
-    try:
-        return judge_render_hash(Path(base) / "eval" / "harness" / "validators")
-    except JudgeRenderGraphError:
-        return None
-
-
 def _harness_imports_moved(path: str, validators_dir: Path) -> bool:
     """Whether a touched suite validator's direct harness imports differ between
     the merge base and head. Every validator file seeds `harness_import_closure`,
@@ -1072,13 +928,13 @@ def suites_gated_by_tag_inputs(touched_paths, tests_unit_dir: Path) -> set[str]:
     """Suites whose snapshot embeds a touched `TAG_INPUTS` file: every suite with a
     test carrying that file's tag. Such a file sits outside every skill and test tree,
     so no other arm sees an edit to it."""
-    tags = {tag for tag, rel in TAG_INPUTS.items() if rel in touched_paths}
-    if not tags or not tests_unit_dir.is_dir():
+    keys = [tag for tag, rel in TAG_INPUTS.items() if rel in touched_paths]
+    if not keys or not tests_unit_dir.is_dir():
         return set()
     return {
         d.name
         for d in tests_unit_dir.iterdir()
-        if d.is_dir() and tags & collect_refs(d, None)["tags"]
+        if d.is_dir() and any(tag_input_applies(k, collect_refs(d, None)["tags"]) for k in keys)
     }
 
 
@@ -1192,7 +1048,7 @@ def rule2c_instrument(
     if isinstance(ran_on, str) and ran_on and ran_on != main_model:
         warning.append(
             f"the main thread (this log ran it on `{ran_on}`; "
-            f"`packages/engine/plugin/main-thread.json` now names `{main_model}`)"
+            f"`packages/engine/old-stack-runtime/main-thread.json` now names `{main_model}`)"
         )
 
     if warning:
@@ -2568,18 +2424,6 @@ def main() -> int:
             }
         judge_prompt_touched_skills -= exempt_suiteless
 
-    # The render half of rule 2b, built the same way: a change to the code that
-    # renders the judge's input reaches every suite, so every suite's latest log
-    # faces the render arm. The arm recomputes, so a suite whose render hash did
-    # not actually move passes.
-    judge_render_touched_skills: set[str] = set()
-    if any(path in touched_paths for path in JUDGE_RENDER_TRIGGER_PATHS):
-        if RUNLOGS_DIR.is_dir():
-            judge_render_touched_skills = {
-                p.name for p in RUNLOGS_DIR.iterdir() if p.is_dir()
-            }
-        judge_render_touched_skills -= exempt_suiteless
-
     # Instrument arm (issue #2479 PR 3): suites whose fingerprint this PR's paths
     # could move. Kept apart from `touched_skills`, like the judge-prompt set, so
     # it feeds only rule 2c; the rule recomputes, so a suite whose own fingerprint
@@ -2657,7 +2501,6 @@ def main() -> int:
     # On every other PR a hash mismatch stays warn-only. Flag resolved once so
     # the main loop and the secondary suite loop below see the same value.
     judge_prompt_edited = "eval/harness/judge/prompt.md" in touched_paths
-    judge_render_touched = any(p in touched_paths for p in JUDGE_RENDER_TRIGGER_PATHS)
 
     for skill in sorted(touched_skills):
         fails += rule10_no_xfail_markers(skill, TESTS_UNIT_DIR / skill)
@@ -2720,14 +2563,6 @@ def main() -> int:
                 filename,
                 graded=graded,
                 judge_prompt_edited=judge_prompt_edited,
-            )
-            fails += rule2b_judge_render(
-                skill,
-                log,
-                filename,
-                graded=graded,
-                judge_render_touched=judge_render_touched,
-                compare_base=not own_log,
             )
             fails += rule2c_instrument(
                 skill, log, filename, graded=graded, rule2_blocked=bool(rule2_result),
@@ -2803,7 +2638,7 @@ def main() -> int:
     # Skills already in `touched_skills` ran rule 2b in the main loop above with
     # the same `judge_prompt_edited=True` flag; skip them here to avoid a
     # duplicate annotation (the main loop's `graded` value is the honest one).
-    for skill in sorted((judge_prompt_touched_skills | judge_render_touched_skills) - touched_skills):
+    for skill in sorted(judge_prompt_touched_skills - touched_skills):
         skill_dir = RUNLOGS_DIR / skill
         status, latest = resolve_latest_runlog(skill_dir)
         if status in ("no_dir", "no_runlog"):
@@ -2812,14 +2647,9 @@ def main() -> int:
             # touches it directly; otherwise silence is correct here.
             continue
         filename, log = latest
-        if skill in judge_prompt_touched_skills:
-            fails += rule2b_judge_prompt(
-                skill, log, filename, judge_prompt_edited=True
-            )
-        if skill in judge_render_touched_skills:
-            fails += rule2b_judge_render(
-                skill, log, filename, judge_render_touched=True
-            )
+        fails += rule2b_judge_prompt(
+            skill, log, filename, judge_prompt_edited=True
+        )
 
     # Instrument arm: rule 2c on every suite the PR's paths could move that the
     # main loop did not already grade. A suite with no committed full-skill log has

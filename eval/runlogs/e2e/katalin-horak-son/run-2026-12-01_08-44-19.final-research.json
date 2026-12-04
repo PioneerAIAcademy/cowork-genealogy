@@ -1,0 +1,763 @@
+{
+  "project": {
+    "id": "rp_katalin_horak_son",
+    "objective": "Did Istv\u00e1n Bany\u00e1ri of K\u013eak, Nov\u00e1 Ba\u0148a, Slovakia and his wife Katalin have a son named J\u00e1nos, baptized 1 September 1844?",
+    "subject_person_ids": [
+      "LDSJ-SXL"
+    ],
+    "status": "active",
+    "created": "2026-07-24",
+    "updated": "2026-07-24"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Which child of Istv\u00e1n Banyari of K\u013eak, Nov\u00e1 Ba\u0148a, Slovakia and his wife Katalin was baptized on 1 September 1844?",
+      "rationale": "The objective asks whether a son J\u00e1nos was baptized 1 September 1844 to this couple. No record of that baptism is in the project, and the tree attaches only one child to the couple (Istv\u00e1n Banyari, christened 15 Apr 1846 in K\u013eak), so the parentage of the 1844 baptism is untested. The question asks for the baptized child's name and parents, which answers the objective either way. Audits the tree's couple and child links.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "audits_tree": true,
+      "priority": "high",
+      "date_window": "1844-1846",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-01"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-01",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "church",
+          "jurisdiction": "K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area",
+          "date_range": "1844-1845",
+          "repository": "FamilySearch (full-text)",
+          "rationale": "Primary test for the question. The tree holds only one child of Istv\u00e1n Banyari and Katalin, Istv\u00e1n christened 15 Apr 1846 in K\u013eak (no source attached), so the 1 Sept 1844 baptism is untested. Search the Roman Catholic baptisms in collection 1554443 (name-searchable, per loc_001) for a baptism dated 1 Sept 1844 naming Istv\u00e1n Banyari (Klak) as father and Katalin as mother, trying Hungarian and Slovak forms (Istv\u00e1n/\u0160tefan, Katalin/Katar\u00edna) and the surname as Banyari/Bany\u00e1ri. The entry, if found, gives the child's name and parents directly. A negative result is not absence; proceed to item 2.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "church",
+          "jurisdiction": "K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area",
+          "date_range": "1844-1845",
+          "repository": "FamilySearch (images)",
+          "rationale": "Image browse of the Roman Catholic baptisms on film 2290000 (image group 5016665), which loc_001 says covers baptisms 1828-1893. Browse to the 1 Sept 1844 entries and read each one for the father Istv\u00e1n and mother Katalin. The register is in Latin, so read the original language. This settles the question if the index in item 1 misses or garbles the entry. Note: loc_001 says the register is catalogued under Farsk\u00fd \u00farad K\u013eak (Nov\u00e1 Ba\u0148a), and the K\u013eak household's parish is not confirmed by any tool result, so check the entry's own place.",
+          "fallback_for": "pli_001",
+          "status": "planned"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "church",
+          "jurisdiction": "K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area",
+          "date_range": "1844-1845",
+          "repository": "FamilySearch (images)",
+          "rationale": "Second film of the same register, image group 5016666 (film 2290001), if the 1844 entry is not on film 2290000 per loc_001. Its catalog span is 1893-1895 for baptisms, so this is a fallback to check the film's notes and any misfiled 1844 entries rather than an expected source.",
+          "fallback_for": "pli_002",
+          "status": "planned"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "church",
+          "jurisdiction": "K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area",
+          "date_range": "1820-1844",
+          "repository": "FamilySearch (images)",
+          "rationale": "Parents' marriage record. Tree holds the couple (Istv\u00e1n Banyari, LDSJ-SX2, and Katalin, LDSJ-SXL) with no marriage date or place. A marriage in the parish register before 1 Sept 1844 would confirm the couple as a unit, supply Katalin's maiden name if this was her first marriage, and date the union against the child's baptism. It does not by itself prove the child is theirs; that needs the baptism entry in items 1-3. Browse the K\u013eak marriage entries on film 2290000 or the adjacent marriage series in the same catalog record koha:1162429.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "church",
+          "jurisdiction": "K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area",
+          "date_range": "1843-1845",
+          "repository": "FamilySearch (full-text)",
+          "rationale": "Associates (FAN) item, required on a parentage question. Search the same parish's baptisms 1843-1845 for the godparents (sponsors) of the 1 Sept 1844 child and of any sibling. Sponsors are often the mother's or father's kin, and a sponsor name that matches the parents' families would link the child to them. A full-text search on Katalin's or Istv\u00e1n's name with 'keresztsz\u00fcl\u0151' (Hungarian for godparent) or the Latin term 'patrini' is a co-occurrence test; use it only as a lead to the original entries.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "church",
+          "jurisdiction": "K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area",
+          "date_range": "1844-1893",
+          "repository": "FamilySearch (images)",
+          "rationale": "Istv\u00e1n Banyari's own death or burial entry. The tree holds a Death fact for LDSJ-SX2 with no date or place. Burial entries often state an age and a home parish, which gives a birth year to check against the child baptized in 1844 and a cross-check on whether the same Istv\u00e1n is the father named in the baptism. Browse the K\u013eak burial series on film 2290000 or the burial entries in koha:1162429 after the death year is known.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "church",
+          "jurisdiction": "K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area",
+          "date_range": "1844-1893",
+          "repository": "FamilySearch (images)",
+          "rationale": "Katalin's own death or burial entry. The tree holds a Death fact for LDSJ-SXL with no date or place. A burial entry naming her as wife of Istv\u00e1n Banyari, and possibly her age or maiden name, would confirm she is the mother named in the 1844 baptism and her identity across the baptism, marriage and burial records.",
+          "fallback_for": null,
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:39:46.849Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "5016665",
+        "standardPlace": "K\u013eak (Klak, Bars), Nov\u00e1 Ba\u0148a parish area, Kingdom of Hungary",
+        "recordType": "Church (Roman Catholic) marriages",
+        "catalogEntry": "koha:1162429",
+        "film": "2290000"
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 792,
+      "notes": "Listed image group 5016665 (film 2290000, 792 images, 005016665_00001 to 005016665_00792). Catalog film notes for koha:1162429 list on this film: Man\u017eelstv\u00e1 1761-1778 (str. 41-47), Man\u017eelstv\u00e1 1785-1810 (str. 39-53), Man\u017eelstv\u00e1 1812-1827 (str. 86-94). No marriage series for 1828-1844 is listed on this film; the Man\u017eelstv\u00e1 1828-1896 series is on film 2290001. No marriage pages read yet from this group. Plan item rationale named film 2290000 for the marriages; the notes place the 1820-1827 marriages there and the 1828-1844 marriages on 2290001."
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T08:39:47.290Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Banyari +keresztsz\u00fcl\u0151",
+        "includeFacets": true
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil. No place, year or record-type filter sent. Hungarian godparent term with surname co-occurrence. Keyword field only."
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T08:39:47.291Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Banyari +patrini"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil. No filters. Latin godparent term with surname co-occurrence. Keyword field only."
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T08:39:47.291Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Banyari +Klak"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil. No filters. Place name Klak (Hungarian-era form) with surname. Keyword field only."
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T08:39:47.291Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Banyari"
+      },
+      "outcome": "negative",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 28,
+      "notes": "28 hits, none from K\u013eak, Nov\u00e1 Ba\u0148a or Bars county. Five examined: New York naturalization 1936, Australia Victoria court 1984-85, Peru Jun\u00edn marriage 1890-98, New York passenger list 1955, Peru Jun\u00edn baptism 1897-98. No Hungarian or Slovak church entry. Surname-only spelling Banyari, no filters.",
+      "staged_ref": "results/.staging/78feadf3-e167-4918-9757-d639f6bacd5c.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-01T08:39:47.295Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Bany\u00e1ri"
+      },
+      "outcome": "negative",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_006.json",
+      "results_available": 28,
+      "notes": "Accented spelling. 28 hits, same corpus as +Banyari; five examined (New York 1936 naturalization, Ohio vital miscellaneous 1906, New York passenger list 1955, and two others). None from K\u013eak or the Nov\u00e1 Ba\u0148a parish area.",
+      "staged_ref": "results/.staging/71c1646c-e6c8-4910-85aa-dd9462c09e75.json"
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:39:50.410Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Banyari"
+      },
+      "outcome": "negative",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 28,
+      "notes": "Surname-only keyword search, no filters. 28 hits; the 5 examined are US (New York, Ohio), Australia (Victoria) and Peru (Junin) records, none K\u013eak/Klak or Bars county. Surname-only hits were not restricted to Slovakia; no Hungarian-era K\u013eak entry among the examined. Not a negative for the 1844 baptism: 23 hits unexamined.",
+      "staged_ref": "results/.staging/f0821996-581a-47ac-834f-82db720f5925.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:39:50.414Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Klak +Stephani +Catharinae"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Latin-form query (Stephani = Stephen, Catharinae = Catherine, genitive forms for 'son of Stephen and Catherine') with Klak as the place word. Zero hits. Filter-free. Per the Latin word list, genitive forms vary; a nil on this one query proves nothing about the entry."
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:39:50.414Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Klak +baptizatus"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Place word Klak with Latin 'baptizatus' (was baptized). Zero hits. Filter-free. Shows the Klak name does not appear with that Latin baptism term in the transcripts reachable by this search."
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:39:50.414Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Banyari +Klak"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Surname plus Hungarian-era place name. Zero hits. Filter-free."
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-01T08:39:50.415Z",
+      "tool": "fulltext_search",
+      "query": {
+        "name": "Banyari"
+      },
+      "outcome": "partial",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_011.json",
+      "results_available": 8,
+      "notes": "Name-field retry (no filters). 8 hits; examined 5: Australia court 1984-85, US naturalization 1936, US passenger list 1955, two US miscellaneous migration entries (Zusa, Gyula Banyari). None K\u013eak 1840s. Name index hits are modern/US; no K\u013eak baptism named.",
+      "staged_ref": "results/.staging/fac35636-be6d-4152-9c45-c0b7733b72fb.json"
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T08:40:01.353Z",
+      "tool": "volume_search",
+      "query": {
+        "standardPlace": "K\u013eak, \u017darnovica, Slovakia",
+        "startYear": 1844,
+        "endYear": 1893,
+        "omitSearchable": true
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 0,
+      "notes": "No digitized volume returned in results or searchableOmitted for K\u013eak (Klak, Bars, Hungary) 1844-1893 under this place. Nil at the place level only; the register was found through the catalog (koha:1162429) and browsed by image group below."
+    },
+    {
+      "id": "log_013",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T08:40:01.353Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "5016665",
+        "standardPlace": "K\u013eak, \u017darnovica, Slovakia",
+        "recordType": "church",
+        "imagesExamined": "none"
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 792,
+      "notes": "Listed film 2290000 (image group 5016665, 792 images, ids 005016665_00001-00792). No pages read. Catalog koha:1162429 film notes for this group: Krsty 1758-1784, Manzelstva 1761-1778, Umrtia 1761-1784, Krsty 1784-1814, Umrtia 1784-1814, Manzelstva 1785-1810, Krsty 1814-1827, Manzelstva 1812-1827, Umrtia 1814-1827, Krsty 1828-1893 (str. 272-288). Burials on this film end in 1827; no burial series after 1828 is listed here. Note: the catalog entry koha:1162383 (Kamenne Kosihy parish) also lists film 2290000 for its 1903-1920 death pages, so this film number is shared in the catalog and the Kl'ak film must be confirmed on the image."
+    },
+    {
+      "id": "log_014",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-01T08:40:01.353Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "5016666",
+        "standardPlace": "K\u013eak, \u017darnovica, Slovakia",
+        "recordType": "church",
+        "imagesExamined": "none"
+      },
+      "outcome": "partial",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 797,
+      "notes": "Listed film 2290001 (image group 5016666, 797 images, ids 005016666_00001-00797). No pages read. Catalog koha:1162429 film notes: Krsty 1893-1895 (str. 272-288), Manzelstva 1828-1896 (str. 1-87), Umrtia 1828-1896 (str. 1-234). The burial series covering 1844-1893 is on this film, pages 1-234 of the burial book. The plan's precondition (death year known) is not met, and no year-indexed start page for the burial book was identified, so no pages were read. Next step: confirm a death year (from a baptism or marriage entry, or the tree) and then bisect this group toward that year."
+    },
+    {
+      "id": "log_015",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:40:01.899Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00001",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_015.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/0561f494-41dd-48f1-97ea-23f4933d10fd.json"
+    },
+    {
+      "id": "log_016",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:40:19.053Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00003",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_016.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/c4b3bf3f-b0f5-44df-8c47-cb521b3013c4.json"
+    },
+    {
+      "id": "log_017",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:40:52.392Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00008",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_017.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/8a97b8b0-dc41-49ee-b97d-06fd4d2a2588.json"
+    },
+    {
+      "id": "log_018",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:41:12.445Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00005",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_018.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/412252e2-2a0f-4ce8-a18f-f4617c3a47a8.json"
+    },
+    {
+      "id": "log_019",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:41:46.980Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00400",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_019.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/4484b954-eeab-4df8-bf70-178a56180c17.json"
+    },
+    {
+      "id": "log_020",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:42:31.114Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00650",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_020.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/5639daa0-8396-48c3-9d43-57eee5c5799e.json"
+    },
+    {
+      "id": "log_021",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:42:36.970Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00780",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_021.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/964e294b-4c37-4077-9036-daefd4b4ace1.json"
+    },
+    {
+      "id": "log_022",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:43:11.669Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00006",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_022.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/b0bd9c23-9c87-40c9-8a5e-53ed322cbd4b.json"
+    },
+    {
+      "id": "log_023",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:43:20.708Z",
+      "tool": "image_transcribe",
+      "query": {
+        "imageId": "005016666_00007",
+        "lookingFor": "Istv\u00e1n Banyari or Katalin marriage, K\u013eak Nov\u00e1 Ba\u0148a"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_023.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/33f4c78e-a6ed-465d-a89d-a0d38020597d.json"
+    },
+    {
+      "id": "log_024",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-01T08:43:26.772Z",
+      "tool": "image_search",
+      "query": {
+        "imageGroupNumber": "5016666",
+        "film": "2290001",
+        "catalogEntry": "koha:1162429",
+        "recordType": "Church (Roman Catholic) marriages 1828-1896 per film note",
+        "imagesExamined": "005016666_00001-00008, 00400, 00650, 00780"
+      },
+      "outcome": "partial",
+      "results_examined": 11,
+      "external_site": null,
+      "results_ref": null,
+      "results_available": 797,
+      "notes": "Listed image group 5016666 (film 2290001, 797 images, 005016666_00001 to 005016666_00797). Catalog film note says this film holds Man\u017eelstv\u00e1 1828-1896 (str. 1-87) and \u00damrtia 1828-1896, plus Krsty 1893-1895. Sampled 11 pages: 00001 barcode label; 00003 Genealogical Society calibration target; 00005 continuation marker; 00006-00007 baptisms pp. 272-275 (1893); 00008 baptism book pp. 276-277; 00400 baptisms 1853; 00650 baptisms 1872 (p. 289); 00780 baptisms 1884 (p. 401). No marriage page found in these samples and no index to the film's internal order was found, so the Man\u017eelstv\u00e1 1828-1896 section is NOT located. Not a negative search: the marriage section lies somewhere in the remaining ~780 images. Film 2290000 (5016665, logged as log_001) carries the Man\u017eelstv\u00e1 1812-1827 section (str. 86-94) and Man\u017eelstv\u00e1 1761-1778 and 1785-1810; none was read."
+    }
+  ],
+  "sources": [],
+  "assertions": [],
+  "person_evidence": [],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "K\u013eak, \u017darnovica, Slovakia",
+      "for_place": "K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area",
+      "time_period": "1840-1849",
+      "jurisdictions": [
+        {
+          "name": "K\u013eak, \u017darnovica, Slovakia",
+          "date_range": "+1996/"
+        },
+        {
+          "name": "K\u013eak, \u017diar nad Hronom, Slovakia",
+          "date_range": "+1993/+1996"
+        },
+        {
+          "name": "K\u013eak, \u017diar nad Hronom, Czechoslovakia",
+          "date_range": "+1960/+1993"
+        },
+        {
+          "name": "K\u013eak, \u017darnovica, Czechoslovakia",
+          "date_range": "+1949/+1960"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1554443",
+          "title": "Slovakia, Church and Synagogue Books, 1592-1935",
+          "date_range": "1592-1935",
+          "person_count": 60001832,
+          "record_count": 19112485,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1986782",
+          "title": "Slovakia, Census, 1869",
+          "date_range": "1869-1869",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        }
+      ],
+      "quirks": [
+        "The FamilySearch catalog names the place as Klak, Bars, Hungary (Kingdom of Hungary) for the period; place_search returned no standardized Hungarian-era entry for K\u013eak, so the 1840s records are filed under the modern Slovak municipality. Search K\u013eak (Klak) and the Hungarian name together.",
+        "The Roman Catholic register for K\u013eak is catalogued under the parish office 'Farsk\u00fd \u00farad K\u013eak (Nov\u00e1 Ba\u0148a)' (catalog entry koha:1162429, Cirkevn\u00e1 matrika, 1758-1896). The parish served K\u013eak under the Nov\u00e1 Ba\u0148a name; the survey did not confirm from a tool result which parish covered the K\u013eak household beyond this catalog label.",
+        "Catalog film 2290000 (image group 5016665) lists baptisms for 1758-1784, 1784-1814, 1814-1827 and 1828-1893; film 2290001 (image group 5016666) lists baptisms 1893-1895. The 1844 baptism falls within the 1828-1893 baptism span on film 2290000 per the catalog's film notes; check the image directly.",
+        "The K\u013eak register is in Latin, per the catalog note; read the original language.",
+        "Church and Synagogue Books 1592-1935 (collection 1554443) carries index and images for the Slovak parishes; the survey did not confirm that K\u013eak's 1844 entries are indexed. A negative search is not absence: browse the film images.",
+        "Protestant (Lutheran or Reformed) registers for K\u013eak were not confirmed by any tool result; the survey found only the Roman Catholic register.",
+        "Hungary's civil registration began in 1895 per the FamilySearch Slovakia Civil Registration page (https://www.familysearch.org/en/wiki/Slovakia_Civil_Registration); for 1844 the church register is the vital record.",
+        "Neighbouring-jurisdiction search: the survey did not list neighbouring parishes; search adjoining Hungarian-era parishes in Bars and Zvolen counties when the family's movements are unknown.",
+        "Slovakia Church Records wiki (https://www.familysearch.org/en/wiki/Slovakia_Church_Records) states that several smaller villages often belonged to one parish; use the gazetteer to confirm the parish for a village."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "national",
+          "year": 1895,
+          "source_url": "https://www.familysearch.org/en/wiki/Slovakia_Civil_Registration",
+          "note": "national (Kingdom of Hungary)"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "church",
+          "level": "parish",
+          "held_at": "Roman Catholic parish of K\u013eak (Nov\u00e1 Ba\u0148a); originals microfilmed at \u0160t\u00e1tny oblastn\u00fd arch\u00edv v Banskej Bystrici",
+          "summary": "Roman Catholic baptisms, marriages and burials, catalog koha:1162429 (1758-1896), Latin, films 2290000 and 2290001. Baptisms for 1844 fall in the 1828-1893 span on film 2290000 per the catalog notes. Protestant registers not confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/Slovakia_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1554443"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "national",
+          "held_at": "Municipal and sub-district civil registrars (matri\u010dn\u00e9 \u00farady)",
+          "summary": "Civil registration in the Hungarian Kingdom from 1895 per the wiki; no civil registration for 1840-1849. Church registers are the vital record for the period. (held at: national (Kingdom of Hungary))",
+          "source_url": "https://www.familysearch.org/en/wiki/Slovakia_Civil_Registration",
+          "access": "unknown"
+        },
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm any census for 1840-1849 in K\u013eak. The only census the survey returned is the 1869 Slovakia census (collection 1986782), images only, outside this period.",
+          "source_url": "https://www.familysearch.org/en/wiki/Slovakia_Online_Genealogy_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1986782"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm any probate series for K\u013eak in 1840-1849.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey did not confirm any land records for K\u013eak in 1840-1849.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "External guide to Upper Hungary military records (iabsi.com) was returned by the survey; no K\u013eak-specific series confirmed.",
+          "source_url": "http://www.iabsi.com/gen/public/military_records_in_upper_hungar.htm",
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "Slovakia newspapers (OldNews.com, MyHeritage, subscription) were returned; the survey did not confirm coverage of K\u013eak in 1840-1849.",
+          "source_url": "https://www.myheritage.com/research/collection-11038/slovakia-newspapers-from-oldnewscom",
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": null,
+          "summary": "Virtual Cemeteries of Slovakia (cemetery.sk) is listed on the wiki; the survey did not confirm K\u013eak entries.",
+          "source_url": "https://www.familysearch.org/en/wiki/Slovakia_Online_Genealogy_Records",
+          "access": "unknown"
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on tax lists for K\u013eak.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": null,
+          "summary": "Hamburg passenger lists (Ancestry, from 1850) were returned; they begin after the period, so this survey did not confirm any immigration series for 1840-1849.",
+          "source_url": "https://search.ancestry.com/search/db.aspx?dbid=1068",
+          "access": "unknown"
+        },
+        {
+          "type": "court",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on court records for K\u013eak.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on school or institutional records for K\u013eak. The Catalog's Church Records topic is the only record group the survey found.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "\u0160t\u00e1tny oblastn\u00fd arch\u00edv v Banskej Bystrici (State Regional Archive in Bansk\u00e1 Bystrica)",
+          "holds": "Originals of the K\u013eak Roman Catholic register, per catalog koha:1162429 notes (microfilmed)",
+          "access": null,
+          "url": null
+        },
+        {
+          "name": "FamilySearch (Granite Mountain Record Vault, FamilySearch Library, Online)",
+          "holds": "Microfilm copy of the K\u013eak Roman Catholic register (films 2290000, 2290001) and images for collection 1554443",
+          "access": "free",
+          "url": "https://www.familysearch.org/search/collection/1554443"
+        },
+        {
+          "name": "Municipal and sub-district civil registrars (matri\u010dn\u00e9 \u00farady), Slovakia",
+          "holds": "Civil registration from 1895 onward (per the wiki)",
+          "access": null,
+          "url": "https://www.familysearch.org/en/wiki/Slovakia_Civil_Registration"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Slovakia_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Slovakia_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Slovakia_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Slovakia_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1840,
+        "end_year": 1849,
+        "total_volumes": 0,
+        "complete": true,
+        "by_record_type": [],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:1162429",
+          "title": "Cirkevn\u00e1 matrika, 1758-1896",
+          "place": "K\u013eak, \u017darnovica, Slovakia",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 4
+        }
+      ],
+      "created": "2026-12-01",
+      "guide_markdown": "# Locality Guide: K\u013eak (Klak, Bars county, Kingdom of Hungary), Nov\u00e1 Ba\u0148a parish area (1840-1849)\n\n## Jurisdiction overview\n- **Formed:** K\u013eak is a Slovak municipality; in 1840-1849 it was Klak, Bars county, Kingdom of Hungary (catalog koha:1162429 subject \"Hungary, Bars, Klak\"). The survey returned no Hungarian-era standard place for K\u013eak.\n- **County seat / administrative center:** \u017darnovica district (modern); the parish is catalogued under Nov\u00e1 Ba\u0148a.\n- **Parent jurisdiction:** Kingdom of Hungary (1840s); Slovakia from 1993 (Czechoslovakia 1949-1993).\n- **Population during period:** The survey's population figures are for Slovakia-wide tables only (about 2.31 million in 1840 and 2.38 million in 1849 for the \u017darnovica entry); no K\u013eak-specific census figure was returned.\n- **Economy:** Not confirmed by this survey.\n- **Ethnic composition:** Not confirmed by this survey.\n- **Religious denominations:** Roman Catholic parish register confirmed; Protestant registers not confirmed.\n- **Key historical events:** Not confirmed by this survey.\n- **Coverage of this survey:** No volumes were returned for K\u013eak or \u017darnovica (0 of 0); the catalog returned 1 hit for K\u013eak.\n\n## Boundary changes\n- K\u013eak appears under successive standard places: \u017darnovica, Czechoslovakia (1949-1960); \u017diar nad Hronom, Czechoslovakia (1960-1993); \u017diar nad Hronom, Slovakia (1993-1996); \u017darnovica, Slovakia (1996 onward). The survey did not return the pre-1918 Hungarian district name; the catalog's \"Bars, Hungary\" label is the only pre-1918 jurisdiction the tools returned.\n- Because the 1844 records were created under Bars county, search the Hungarian name Klak together with the modern K\u013eak entry.\n\n## Research tips\n- **Search order:** First, the Roman Catholic register in FamilySearch collection 1554443 (Slovakia, Church and Synagogue Books, 1592-1935) and the Catalog microfilm 2290000 (image group 5016665), which the catalog lists as holding baptisms for 1828-1893. Second, film 2290001 (image group 5016666) if the 1844 entry is not on film 2290000. Third, the originals at \u0160t\u00e1tny oblastn\u00fd arch\u00edv v Banskej Bystrici, which the catalog notes say microfilmed the parish registers.\n- The FamilySearch Slovakia Church Records wiki page (https://www.familysearch.org/en/wiki/Slovakia_Church_Records) states that Catholicism was dominant and that several smaller villages often shared one parish; check a gazetteer for the parish that covered the family's village.\n- The Slovakia Civil Registration page (https://www.familysearch.org/en/wiki/Slovakia_Civil_Registration) says Hungarian civil registration began in 1895, so for 1844 the church register is the vital record.\n- The catalog notes say the register is in Latin; read the original language.\n- Naming: the Slovakia Naming Customs page (https://www.familysearch.org/en/wiki/Slovakia_Naming_Customs) says given names were often Hungarian or Slovak forms of the same name (for example Istv\u00e1n/\u0160tefan, Katalin/Katar\u00edna), so search both forms.\n- Alternative sources: the survey returned no census, probate or land series for 1840-1849; the 1869 census (collection 1986782) is outside the period."
+    }
+  ]
+}

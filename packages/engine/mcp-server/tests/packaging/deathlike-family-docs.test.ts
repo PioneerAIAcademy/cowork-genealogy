@@ -52,16 +52,6 @@ interface Site {
 
 const SITES: Site[] = [
   {
-    path: "packages/engine/plugin/agents/check-warnings.md", // Appendix A (was references/warning-checks.md)
-    list: /That family is ([\s\S]*?);/,
-    omits: [],
-  },
-  {
-    path: "packages/engine/plugin/agents/check-warnings.md", // Appendix B (was references/warnings-as-identity-signals.md)
-    list: /violate it: ([\s\S]*?)\(`hasEventAfterDeath1`\)/,
-    omits: ["Death"],
-  },
-  {
     path: "docs/specs/person-warnings-tool-spec.md",
     list: /\*\*"Death-like" is a family of nine fact types\*\*[\s\S]*?\n\n([\s\S]*?)\n\n/,
     omits: [],

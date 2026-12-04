@@ -82,9 +82,10 @@ Add one optional field to `SamePersonInput`
 | `gedcomx2`, `primaryId2` | as today | yes | The focus person on side 2. |
 | `matchRelatives` | `boolean` | no (default `false`) | When `false`: today's single-pair behavior, unchanged. When `true`: match the focus persons' relatives (§4) instead of the focus persons themselves. |
 
-`primaryId1` / `primaryId2` are **still required** in relatives mode *on the
-explicit arm* — they identify whose relatives to gather on each side.
-Validation (`validateInput`) is unchanged for that arm.
+`primaryId1` / `primaryId2` are **still required** in relatives mode — they
+identify whose relatives to gather on each side. Validation (`validateInput`) is
+unchanged. The project-relative arm is gone (no project state), so the passage
+below describes behaviour kept at the `old-server` tag.
 
 On the **project-relative arm** they are absent by construction: the tool
 assembles both documents, so `assertionId` and `treePersonId` identify the two
@@ -135,9 +136,7 @@ Algorithm (all of step 1–3 is local/no-network; only step 4 calls FamilySearch
    the relatives' ids as the anchors. FamilySearch's matcher scores each as
    `scorePair(gedcomx1, target.id, gedcomx2, candidate.id)`, with **bounded
    concurrency** (cap 5) and `withRetry`. The matcher service takes the whole
-   list in one POST: on the project arm each tree relative is cut from the
-   whole tree (without the record's own facts) around itself, so it brings its
-   own family; on the explicit arm each pair is `record_record`. When nothing
+   list in one POST; each pair is `record_record`. When nothing
    pairs, no call is made.
 
 5. **Return** the list (§6).
@@ -309,7 +308,7 @@ by hand.)
 
 ### `person-evidence` — **required** (primary consumer)
 
-`packages/engine/plugin/agents/person-evidence.md`. Today it builds the
+`old-server:packages/engine/plugin/agents/person-evidence.md`. Today it builds the
 matching mob (Step 2) and calls `same_person` per persona for the **focus**
 match, then the **Cross-person consistency check** (added under Step 7) asks
 Claude to verify by hand that the household pairs cohere. Wire the new mode in:

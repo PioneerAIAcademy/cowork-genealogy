@@ -8,6 +8,24 @@
 >
 > Owner: unassigned. Review against this spec once implemented.
 >
+> **Revision (2026-12-01) — German-script OCR now has a model-read key
+> (Fable 5.2, not human-verified); the "open item" from 2026-08-30 is
+> measured, not resolved.**
+> Three German-script pages (`german-kurrent`, `luxembourg-1819`,
+> `neubronn-1849`) now carry a key in `dev/ocr-keys/`, built from multiple
+> independent Fable 5.2 passes reconciled by a human who does not read
+> Kurrent — nobody on the team does (see the caveat in §4.5's German-script
+> re-measurement and `dev/ocr-keys/README.md`). Graded against it, Gemini 3.7
+> Flash (the production default) still reads 33 of 62 judged person names
+> confidently wrong with no `[illegible]` marker across the 3 pages; Opus 5
+> reads 18 of 62 wrong-unmarked. The key is itself a Claude-model (Fable 5.2)
+> reading, so it may favour Opus 5 over Gemini and Qwen for the same reason
+> the Opus-4.8 key did — the size of the Opus 5 lead is not settled by this
+> key. A language hint in the prompt had no measurable effect on either
+> accuracy or the wrong-unmarked-name count on this sample (§15 Q3). Default
+> model and prompt are unchanged by this PR — see §4.5 for the full table and
+> the key's provenance caveat.
+>
 > **Revision (2026-08-30) — the default OCR model is now
 > `google/gemini-3.7-flash`, replacing Qwen3-VL.** A three-way comparison
 > (Qwen / Gemini 3.7 Flash / Opus 5) over 9 handwritten pages graded against an
@@ -285,6 +303,140 @@ Two findings outrank the table:
 The switch to Gemini does not rest on the unsettled half: Qwen loses to Gemini
 on every page, under a key that flatters neither.
 
+### German-script Fable-keyed re-measurement (2026-12-01)
+
+The table above grades German-script pages only against an Opus-4.8 key,
+which cannot see the fabrication class this whole bet is about — an
+Opus-flattering key, the same shape of problem Phase 0 had. Three
+German-script pages now carry a second key in `dev/ocr-keys/`
+(`german-kurrent.txt`, `luxembourg-1819.txt`, `neubronn-1849.txt`), and a
+`hard / Fable-key` cell exists for the first time.
+
+**Caveat on this key's provenance — read before trusting these numbers.**
+Nobody on the team reads German Kurrent script. Per Dallan Quass's 2026-12-01
+direction, these three keys were built by Claude (model: Fable 5.2)
+transcribing each page in multiple independent passes, reconciled by
+mercyokum, with disagreements between passes marked `[illegible]` rather than
+guessed. This is **not** the guarantee the `typed / human` cell (book-to-tree's
+human-verified gold) carries — it is a disagreement-checked model reading,
+one step better than grading against a single Opus-4.8 pass, not independent
+ground truth. The key is itself a Claude-model (Fable 5.2) reading, so it may
+favour Opus 5 over Gemini and Qwen for the same reason the Opus-4.8 key
+flatters Opus — repeated passes of one model can agree confidently on the
+same wrong reading, and the hand count below only covers names this key
+could read in the first place, which favours whichever candidate reads like
+Fable. `dev/ocr-keys/README.md` carries the full caveat. Two concrete
+disagreements surfaced between this key and other human-sourced facts. The
+first is resolved; the second was briefly marked resolved and then reverted
+on review, for the reason given below:
+
+- ~~**neubronn-1849, entry 1.**~~ RESOLVED 2026-12-01: "Meeder," not "Melder."
+  The reconciled key read the bride's mother's maiden name as "Meeder"; the
+  original feedback tester, who reads German Kurrent, had corrected the same
+  word to "Melder."
+  Settled by direct inspection of a high-resolution crop of the scan: the
+  stroke after "Mee" is a low, flat trailing flourish sitting at or below the
+  baseline, not a tall ascending loop — Kurrent "l" needs that loop (visible
+  for comparison on "Gerlinger" in the entry directly below). No loop, so no
+  "l." This resolution had explicit lead authorization to settle this
+  specific page this way (loop height, not language fluency, as the
+  diagnostic). **Attribution, stated plainly:** Claude (this session) produced
+  and read a high-resolution crop of the scan; mercyokum separately confirmed
+  the loop-height reading by viewing the original record directly in
+  FamilySearch's own viewer, independent of that crop. So this call rests on
+  an actual human visual check of the page, not solely a model's read of a
+  crop. It still overrides the feedback tester's "Melder" — mercyokum doesn't
+  claim to read Kurrent fluently — but loop height is a plain visual feature
+  independent of language fluency, and mercyokum checked it against the real
+  page directly.
+- **luxembourg-1819, entry 37.** The page's independent FamilySearch index
+  gives father "Kuntzigne," place "Obercorn." Checked 2026-12-02 by direct
+  inspection of high-resolution crops:
+  - **Place.** The residence mention clearly starts "Niederk-", not "Ober-";
+    it is genuinely cut by the binding gutter after that, so the key marks
+    it `Niederk[illegible]`. The birthplace mention a few lines later in the
+    same entry names the same place; the key previously wrote this one out
+    in full as "Niederkorn," which overclaimed — only the prefix was ever
+    independently confirmed, the same as the residence mention — so it now
+    reads `Niederk[illegible]` too. "Obercorn" is ruled out as the literal
+    text either way (the film's own catalog metadata gives "Obercorn" as the
+    register's broader jurisdiction, which doesn't have to match one
+    declarant's village).
+  - **Surname — reverted to `[illegible]` on review (2026-12-02).** A crop
+    showed one rounded hump after "Kuntzi-" and a final hooked loop that
+    could be the Kurrent word-final "-er" ligature, reading "Kuntziger."
+    That was committed as RESOLVED the same day, then reverted: unlike the
+    Meeder/Melder loop-height test above, nobody authorized overriding an
+    independent reading here, and recognizing a specific orthographic
+    ligature convention is not the kind of plain visual fact a non-reader
+    can assert over FamilySearch's own index. Kuntziger, Kuntzigen,
+    Kunziger and Kuntzigne are left as open candidates, matching the key.
+
+Measured 2026-12-02, against the key files as committed at `a9fe0a10e`
+(re-run after the grading-bug fix in `54eee60e3` and the Kuntziger revert in
+`a9fe0a10e` — the 2026-12-01 run this table originally reported was graded
+against the pre-fix keys, caught in PR review, and is superseded by this one):
+`npx tsx dev/try-ocr-compare.ts --only german-kurrent,luxembourg-1819,neubronn-1849 --variants G_geminiFlash,G_geminiFlash_hint,O_opus5,P_qwen_prod`
+then
+`npx tsx dev/try-ocr-grade.ts --only german-kurrent,luxembourg-1819,neubronn-1849`,
+graded against the three keys named above (n=3 pages per row):
+
+| model/arm | field acc (hard / Fable-key) | hallucinations | wrong names, no marker (hand count) | $/page | latency |
+|---|--:|--:|--:|--:|--:|
+| Qwen3-VL (pre-2026-08-30 default) | 37% | 14 | 45 of 61 | $0.0052 | 12.4s |
+| Gemini 3.7 Flash (production default) | 60% | 11 | 33 of 62 | $0.0125 | 11.1s |
+| Gemini 3.7 Flash + language hint | 63% | 11 | 35 of 62 | $0.0129 | 10.3s |
+| Opus 5 (via OpenRouter) | 69% | 7 | 18 of 62 | $0.1283 | 10.4s |
+
+Actual spend for this run (summed from `results.json`'s recorded per-call
+cost): the four candidate variants across 3 pages cost $0.4767 total, plus
+$0.2369 for the three Opus-4.8 ground-truth passes — $0.7136 for the compare
+step. `try-ocr-grade.ts`'s Opus judge calls don't record cost in its output,
+so the judging spend isn't captured; the compare step alone is the number
+above.
+
+"Wrong names, no marker" is a hand count, not a judge-prompt field (decided
+review-ready 2026-11-09: count by hand rather than change the judge prompt,
+which would make every existing graded cell incomparable). Every person name
+the key resolves unambiguously (child, parent, witness, clergy, midwife) was
+checked against each candidate's reading; a wrong reading with no uncertainty
+marker in the candidate's own output counts here. The denominator ("of N")
+is the count of such unambiguous names each hand-counter found in the key for
+that candidate's run — it varies slightly across arms (61 vs 62) because the
+count is done independently per arm, not from one shared list. Opus 5
+additionally marked 3 of its wrong names `[illegible]` (not counted above,
+all three on neubronn-1849) — the only arm among the four that used its
+marker on a genuinely wrong name anywhere in this sample; the other three
+arms marked zero of their wrong names.
+
+Opus 5 scores best on this corpus on the metric this issue cares about — 18
+confidently-wrong unmarked names across 3 pages against Gemini's 33 and
+Qwen's 45 — at roughly 10x Gemini's per-page cost. Gemini's marker blindness
+from the original §4.5 finding holds on Fable-keyed grading too. See the
+provenance caveat above: this key is itself a Claude-model reading, so some
+of that Opus 5 lead may be same-model favoritism rather than purely a reading
+difference — this measurement does not settle how much.
+
+**§15 open question 3 (prompt/language hinting), answered: no measurable
+effect on this sample.** The language hint moved Gemini's field accuracy
+(60%→63%) and wrong-unmarked-name count (33→35, slightly worse) by amounts
+that, on n=3 pages, are within noise rather than a clear trend, and
+left the hallucination count unchanged (11→11) — the hint does not reliably
+make the model less confidently wrong on the metric this issue cares about.
+This matches the priming risk already measured for the `lookingFor`
+found-check (§5.3.1): a hint can move the model's confidence without moving
+its ability to read the hard words. Not enough evidence here to add a
+language hint to the production prompt.
+
+**Not decided here:** whether to escalate to Opus 5 for German-script pages,
+accept Gemini's residual wrong-unmarked-name rate, or something else — that is
+the lead's call per the existing §4.4/§4.6 framing, on these numbers.
+`DEFAULT_OPENROUTER_MODEL` and `buildOcrPrompt` are unchanged by this PR.
+**Do not read this as "German is solved."** n=3 pages, and the key's own
+provenance (Fable-transcribed, reconciled by someone who does not read
+Kurrent, not independently human-read) is itself an open question — see the
+caveat above.
+
 ### 4.6 `image-reader-opus` is retired, and no auto-escalation replaces it
 
 The plan of record was to keep Qwen and add an in-tool escalation to a better
@@ -348,6 +500,15 @@ strong-enough reader; §8). There is no second reader — no agent reads a scan
 inline with Claude's own vision. Callers call the tool directly; the
 `image-reader` subagent that once wrapped it was retired on 2026-10-16 (§5.5).
 
+**No project state.** The tool call (`imageTranscribeMcpTool`) passes only
+`imageId`, `ark`/`imageArk`, `memoryArtifactUrl` and `lookingFor` to the read: it
+takes no `projectPath`, `file` or `planItemId`, stages nothing, saves no scan,
+logs nothing, reuses no earlier reading and attaches no index readings. The text
+comes back inline (§5.5). `imageTranscribeTool`, the read itself, takes no project
+either. Its in-process callers, `person_read`'s memories phase and `source_screen`'s
+page reads, pass none and get the whole text. The project behaviour both had before lives at the
+`old-server` tag.
+
 ### 5.2 Relationship to existing tools (naming)
 
 Per the repo rule "generic tool names with provider parameters, not one tool
@@ -367,14 +528,11 @@ consistent across schema, manifest, and skill.)*
   ark?: string        // FamilySearch document-image ARK / resolver URL / dist URL
   imageArk?: string   // another name for ark (record_read's field); not advertised
   memoryArtifactUrl?: string // FamilySearch MEMORY artifact URL
-  file?: string       // project-relative path to an UPLOADED image/PDF inside the project (needs projectPath)
   lookingFor?: string // optional search key — WHO/WHAT to locate on the page
-  projectPath?: string // absolute project-folder path; required with `file`; stages the read (§5.5) and saves an FS JPEG (§8.5)
-  planItemId?: string | null // the `pli_` plan item this read serves; the tool's own log entry is filed under it (§5.5.1)
 }
 ```
 
-- Exactly one of `imageId` / `ark` / `memoryArtifactUrl` / `file`, checked in the tool
+- Exactly one of `imageId` / `ark` / `memoryArtifactUrl`, checked in the tool
   **before** the shared resolver (which knows only the three FamilySearch shapes). The first two resolve
   **identically to `image_read`** (§8 shares the resolver). Accept the same
   shapes `image_read` accepts today (`3:1:`/`3:2:` ARKs, an unprefixed
@@ -388,8 +546,8 @@ consistent across schema, manifest, and skill.)*
   (Input, and "ark format"), shared unchanged. Among them: when `ark` and
   `imageArk` are one ARK and only one carries `i`/`cc`/`groupId`, the one
   carrying them is read, since `i=` can pick the page. `imageArk` therefore counts as
-  the `ark` form in the exactly-one check, and the staged `source` and the
-  in-process `metadata` report it as `ark`.
+  the `ark` form in the exactly-one check, and `imageTranscribeTool`'s
+  `metadata` reports it as `ark`.
 - `memoryArtifactUrl` is a person's **memory** artifact, as carried by a
   `person_read` source that came from the memories API — a scanned will,
   certificate, obituary clipping or compiled history uploaded by a relative. It
@@ -440,30 +598,6 @@ consistent across schema, manifest, and skill.)*
     ordinary `image_url` data URL — 1222 chars off the smallest memory PDF — so
     no file-parser plugin and no second request shape are needed. `audio/*` and
     `video/*` are still refused.
-- **`file` — an uploaded image or PDF already inside the project folder**.
-  The hosted upload endpoint writes researcher files to `<project>/uploads/<name>` and the
-  MCP server runs in the same sandbox, so the bytes are already where the tool can reach
-  them; until this input existed an uploaded Ancestry JPEG had no path into extraction while
-  an uploaded PDF did (the model opened it itself). Contract:
-  - **Requires `projectPath`**; the ref is relative to it. The directory is classified first
-    (`classifyProjectPath`): a missing `projectPath` and a missing directory are the shared
-    loud errors, a folder holding neither project file throws `NO_PROJECT_REFUSAL` — before any key or path error.
-  - **Shape, before any I/O:** no leading slash or drive letter, no backslash, no NUL, no
-    empty / `.` / `..` segment. Any ref *inside* the project is allowed; the containment guard
-    is the store's (`FsProjectStore.readableReal`: realpath'd, symlink-aware, regular files
-    only), so a symlink out of the project is refused with "escapes the project directory".
-  - **Read through the ProjectStore (`readBytes`)**, never `readText` (a JPEG decoded as UTF-8
-    is mojibake). A missing file is "not found under the project folder"; a directory is refused.
-  - **Type by magic bytes, never by extension:** JPEG, PNG, GIF, WEBP, PDF. A `.jpg`-named PDF
-    is sent as a PDF; anything else is refused ("not an image or a PDF (by its content, not its
-    name)") and pointed at `sidecar_read` for text.
-  - **No FamilySearch token** — `fetchFsImageBytes` is not on this path, so a user who never
-    called `login` can read their own upload. The OpenRouter key is still required.
-  - **No `imageRef`, no copy under `images/`:** the upload is already retained at its own path;
-    `images/` is the retained-scan store the viewer and the `*.jpg` GC own (§8.5), and citing
-    an upload is `record-structurer`'s job.
-  - A **PDF** goes down the same `image_url` data-URL path as a memory PDF (`application/pdf`)
-    — see §5.4 for why that is the PDF reader.
 - `lookingFor` is a search key only. It focuses a FOUND/NOT FOUND pointer
   (withheld on a truncated read, §6.2) decided by a **second, text-only call**
   over the transcription (§6.1) — the OCR prompt never carries it. It cannot
@@ -483,29 +617,12 @@ consistent across schema, manifest, and skill.)*
   on a page whose transcription cannot verify the hinted household, where the
   primed OCR prompt had returned FOUND 5/5 resting on rows it had itself
   invented).
-- **In a project**, the tool **stages** the transcription (§5.5, `staged` /
-  `digest`) and, for a FamilySearch input, **saves** the fetched JPEG host-side
-  to `<projectPath>/images/<key>.jpg` and returns an `imageRef` (§8.5). Both
-  best-effort: a save failure omits `imageRef` and a staging failure yields
-  `staged: null` + `stagingError`, and then the text comes back inline.
-- **With no project** — no `projectPath`, or a folder holding neither project
-  file — an `imageId`, `ark` or `memoryArtifactUrl` is read with `projectPath`
-  removed, and the MCP entry point returns the `transcription` inline with
-  no `staged`, `digest`, `imageRef` or `stagingError`. A page longer than
+- **No project.** The `transcription` comes back inline. A page longer than
   `INLINE_TRANSCRIPTION_MAX_CHARS` (36,000 characters, JSON-escaped) is cut at a
   line boundary and `truncationNotice` says so (see "Output"). Nothing is written
-  anywhere: no `images/`, no `results/`, and no cap log (§5.8 "Calls with no
-  `projectPath`"). A `file` still needs a project, because its path is
-  project-relative. **Decided (lead, 2026-11-02):** transcribing an
-  image must not require a project. Option A (inline text, no staging) beat B
-  (stage into the session folder without a `research.json`). A no-project read
-  is a bounded single ask, and staging exists only to feed `record-structurer`
-  into a project. B would also have added a "scratch" state that every reader
-  of `results/` must tolerate. This narrows the 2026-10-16 ruling
-  (`projectPath` required, a ref and not the text) to the case where a
-  project exists. Accepted side effect: an in-project caller that omits
-  `projectPath` gets the text inline and nothing staged, where it used to get
-  an error.
+  anywhere: no `images/`, no `results/`. **Decided (lead, 2026-11-02):** transcribing
+  an image must not require a project; the project leg was later removed
+  altogether.
 - All input is camelCase (MCP wire convention).
 
 ### 5.3.1 Given-name expansion in `lookingFor`
@@ -565,8 +682,7 @@ This uses the same underlying name-variant tables as `get_name_variants`, withou
    reusing `getValidToken(principal)` and `BROWSER_USER_AGENT` — do **not** re-implement
    token or fetch logic. A `memoryArtifactUrl` that is a **page** URL adds one prior,
    **unauthenticated** Memories lookup (§5.3) before this step; a memory artifact is then
-   fetched with no token either way. For `file`: classify the project, check the ref shape, read the
-   bytes through the ProjectStore, sniff the type (§5.3) — no token.
+   fetched with no token either way.
 2. **Refuse an oversize payload** (§7): more than `MAX_OCR_INPUT_BYTES` (14 MiB raw) on
    **any** input source is refused before the data URL is built, with the size, the cap
    and the remedy in the message.
@@ -598,22 +714,16 @@ This uses the same underlying name-variant tables as `get_name_variants`, withou
    what places a value in its column. On wide registers the OCR pads every line to
    the table's width and draws a page-wide `====` row under the header: on the
    sampled pages that was 8% of the largest inline page and 31% of the largest
-   staged page. Everything after this step (the found check, the staged element, the
-   digest, the inline text, `person_read`'s memories) reads the cleaned text. The
+   staged page. Everything after this step (the found check, the inline text,
+   `person_read`'s memories) reads the cleaned text. The
    OCR prompt is unchanged.
 5. **Found check** (with `lookingFor`, on a complete read only): one more
    OpenRouter request, **text-only** — the transcription plus the expanded
    `lookingFor` (§5.3.1), no image — whose reply's final-line marker sets
    `found` (§6.2). It runs on what is left of the OCR leg's single budget
    (§5.7) and is best-effort: a failure omits `found`, never fails the read.
-   Skipped on a truncated read. It runs before staging, so the staged element
-   carries its verdict.
-6. **Stage** (with `projectPath`): the transcription is retained host-side through the
-   search tools' channel (§5.5) and a `digest` is computed. Best-effort. For an `imageId`
-   or `ark`, the staged source carries the image group's coverage place (§5.5.1), looked
-   up beside steps 1–4.
-7. **Return** `staged` / `digest` / `found` (see "Output") — the text only with no project or
-   when staging failed. No image block.
+   Skipped on a truncated read.
+6. **Return** the transcription and `found` (see "Output"). No image block.
 
 There is **no size cap for transport reasons** — the bytes go host→OpenRouter, never back
 over MCP. The only cap is the provider's request limit (§7), and the tool refuses rather than
@@ -621,38 +731,29 @@ downscales.
 
 ### 5.5 Output
 
-**The response is a ref, not the page** (lead ruling 2026-10-16,
-"sidecar-only, retire"). Across the MCP boundary (`imageTranscribeMcpTool`) the
-page is staged and `transcription` is dropped from the response; the caller
-triages on `found` and `digest`, reads the page with
-`sidecar_read({ projectPath, ref: staged.resultsRef })` only when it needs it,
-and hands `staged.resultsRef` to the `record-structurer` agent, which passes it
-to `extraction_append` as `transcriptionRef`. The text comes back inline only
-when `staged` is null or absent.
+**The response is the page.** Across the MCP boundary (`imageTranscribeMcpTool`)
+nothing is staged, so `transcription` comes back inline, cut to the tool-result
+limit (below).
 
-**One compactor shapes every leg:** `compactImageTranscribeAnswer`
-(`src/utils/staged-compaction.ts`), applied at the MCP boundary to the staged
-answer, the no-project answer and the staging-failed answer alike, and never
+**One compactor shapes the answer:** `compactImageTranscribeAnswer`
+(`src/utils/staged-compaction.ts`), applied at the MCP boundary, and never
 inside `imageTranscribeTool`, because person_read's memories leg calls that
 function in-process and reads the whole text. It:
 
-- drops `transcription` when `staged` is set;
-- otherwise cuts an inline `transcription` whose JSON-escaped length is over
+- cuts the inline `transcription` whose JSON-escaped length is over
   `INLINE_TRANSCRIPTION_MAX_CHARS` (36,000) at a heading or line boundary, with
   `pageText` (`src/utils/text-page.ts`, the paging `sidecar_read` and the wiki
   tools use), and adds a sentence to `truncationNotice` giving the characters shown
-  and the page's total and saying how to get the whole page. It sets no `truncated`,
+  and the page's total; the rest of the page is not returned anywhere. It sets no `truncated`,
   which means the OCR stopped at its cap (see "Response"), and it keeps `found`, which the
   found check decided over the whole page. A tool result over about 50,000
   characters reaches the caller as a notice with no data, and `OCR_MAX_TOKENS`
   allows a page of about 64,000;
 - drops `nameExpansion` (see "Given-name expansion in `lookingFor`"), and `metadata`
-  except a resolved `memoryArtifactUrl` (see "Input"). The staged element keeps the model, content type and
-  size.
+  except a resolved `memoryArtifactUrl` (see "Input").
 
-It is idempotent. The unit harness runs the same compiled `normalizeTranscription`,
-`transcriptionDigest` and `compactImageTranscribeAnswer` on its canned responses, on
-both legs.
+It is idempotent. The eval mock runs the same compiled `normalizeTranscription` and
+`compactImageTranscribeAnswer` on its canned responses.
 
 Why: the `image-reader` agent retyped every page as output (about 1,040 output
 tokens a read), and 79 of its 107 reads from 2026-09-15 to 2026-10-16 staged
@@ -663,12 +764,15 @@ Text only, no image block:
 
 ```typescript
 {
-  transcription?: string     // faithful full-page OCR — never doctored; its layout is cleaned losslessly (pipeline step 4a).
-                             // Present ONLY with no project, or when staged is null (staging failed), and then
-                             // cut at INLINE_TRANSCRIPTION_MAX_CHARS. imageTranscribeTool's in-process return
-                             // always carries it whole.
+  transcription: string      // faithful full-page OCR — never doctored; its layout is cleaned losslessly (pipeline step 4a).
+                             // Always present, cut at INLINE_TRANSCRIPTION_MAX_CHARS. imageTranscribeTool's
+                             // in-process return always carries it whole.
+  imageId?: string           // the FamilySearch image read, <film>_<image number> ("004971593_00933"):
+                             // an imageId input as given; absent for an ark or a memory read (no
+                             // name lookup is made). The page before or after is that image
+                             // number minus or plus 1, zero padding kept.
   viewerUrl?: string         // FamilySearch viewer URL for the image.
-                             // Present for imageId and ark inputs; absent for file and memoryArtifactUrl.
+                             // Present for imageId and ark inputs; absent for memoryArtifactUrl.
                              // DGS: https://www.familysearch.org/search/film/<dgs>?i=<n-1> (zero-indexed,
                              //   verified 2026-10-01: image 00697 of film 004528077 opens at i=696).
                              // ARK: the resolver URL, preserving i=/cc=/groupId= context params.
@@ -679,71 +783,44 @@ Text only, no image block:
                              // AND the text-only found check (§6.1) replied with a parseable marker —
                              // omitted when that second call fails (it is best-effort)
   matchedForms?: Record<string, string[]>  // only with found: "FOUND" — other forms of each sought given name on the page (§5.3.1)
-  imageRef?: string          // present iff projectPath given + save succeeded (§8.5) — e.g. "images/<key>.jpg"; never for a `file` input
-  staged: { resultsRef: string; returnedCount: number } | null  // the staging handle (search-result-staging-spec.md); null when staging failed
-  stagingError?: string      // why `staged` is null
-  digest: {                  // what a caller triages on without the full text (transcriptionDigest)
-    id: string               // imageId / ark / memory URL, or `capture:<basename>` for a `file`
-    chars: number            // length of the staged transcription; the e2e orchestrator matches a
-                             // finalized sidecar element on id + chars
-    excerpt: string          // the page's opening lines, at most 300 chars: blank lines, code fences
-                             // and rule-only lines dropped, each line's runs of spaces collapsed to one
-  }
   metadata?: {               // present only when a Memories page URL was resolved
     memoryArtifactUrl: string
   }
-  readingNote?: string       // in a project, always: READING_NOTE (see "Index readings")
-  indexReadings?: { sourceId: string; recordId: string; role: string; name: string }[]
-                             // in a project, for an `ark` read whose page a held source's image_ark names
-  logId?: string             // the log entry this tool wrote for the read (§5.5.1)
-  logRefused?: string[]      // why that write was refused; the read still answers
 }
 ```
 
-`found` and `truncated` ride the top level; the digest does not repeat them.
-`imageTranscribeTool`'s in-process result also carries `nameExpansion` and the
-full `metadata` (`imageId?`, `ark?`, `file?`, `memoryArtifactUrl?`, `contentType`,
-`model`, `sizeBytes`), which the compactor drops.
-
-**The staged element** (one per call, `results[0]` of the envelope, snake_case — it is
-persisted project state): `{ id, source: { imageId | ark | memoryArtifactUrl | file, place? },
-content_type, size_bytes, model, transcription, truncated?, found?, image_ref? }`, where
-`image_ref` is the `imageRef` of the scan retained under `images/`, absent whenever no
-scan was retained (the save failed, the content is not an image, such as a PDF, or the
-input was a `file`), and `source.place` is the image group's coverage place (§5.5.1),
-absent when it was not looked up or none was found; the envelope's
-`query` is the input `source` (without `place`) plus `lookingFor`. `extraction_append`'s documents mode logs it as
-`image_transcribe` and finalizes it into `results/<log_id>.json` exactly as a search page;
-a ref a caller already finalized with `research_log_append` is cited through that log
-entry rather than logged again. `sidecar_read` reads either form back.
+`imageTranscribeTool`'s own result also carries `nameExpansion` and the full
+`metadata` (`imageId?`, `ark?`, `memoryArtifactUrl?`, `contentType`, `model`,
+`sizeBytes`), which the compactor drops.
 
 The transcription is the full page (every relevant entry, not just the `lookingFor`
 target), original spelling/language, with `[?]` / `[illegible]` / `[torn]` marks.
 
 #### 5.5.1 The image group's coverage place (`source.place`)
 
-`research_append` takes a page's record country from it (lead, 2026-10-29: image records
-carry their film's country; `research-append-tool-spec.md`, the place levers). Looked up
-only for an `imageId` or `ark` read with `projectPath`, never for a `file` or a memory, by
-`imageGroupPlace` (`src/utils/image-group.ts`, which also holds the group-id resolution and
-metadata fetch `image_search` uses):
+`image_transcribe` no longer looks this up: it went with the staged element it was
+written to (the behaviour is at the `old-server` tag). `imageGroupPlace`
+(`src/utils/image-group.ts`, which also holds the group-id resolution and metadata fetch
+`image_search` uses) still computes it, and `dev/probe-image-group-place.ts` cites this
+section, so what it does and what was measured stay recorded here:
 
 1. **The film.** An `imageId` names it (`004884748_02613` is film `004884748`), and so
    does a DGS distribution URL. An image ARK is asked once: its resolver URL with
-   `Accept: application/json` answers `{ name: "007156564_00250", apid, … }`.
+   `Accept: application/json` answers `{ name: "007156564_00250", apid, … }`, and that
+   name is kept when a later step fails.
 2. **The group.** `group-service/group/{film}/apid`, then `group-service/group/{apid}`,
    the metadata `image_search`'s `item` reads its place from.
 3. **The place.** The trailing segments every `coverages[].place` shares: a film of one
    parish gives the parish, one of several towns in a province the province, and a film
    whose coverages end in different countries gives none.
 
-Each request has a 10 s timeout and retry budget, and the lookup runs beside the page
-fetch and the OCR. The place is cached per film, and the film per ARK, for the life of
+Each request has a 10 s timeout and retry budget (`imageGroupLookup`, one call for the
+name and the place, so the ARK is asked once). The place is cached per film, and the image name per ARK, for the life of
 the process. Cached: an answer (a place, a group with no coverage place, an image name
 that is no image), and a 403 (a restricted group) or a 404 on any of its requests (the
 ARK, `group/{film}/apid`, `group/{apid}`), as no place. Anything else is asked again
 next time: a network failure, any other status (a 401 for a rejected token, a 400, a
-5xx or 429), a body that is not JSON. Any failure stages no `place`, and none is ever an
+5xx or 429), a body that is not JSON. Any failure gives no place, and none is ever an
 error.
 
 **Format, measured live 2026-10-29** on every film and image ARK the e2e corpus
@@ -757,138 +834,14 @@ Hungary; Slovakia, Hungary and Czechoslovakia, twice), which is why the place is
 shared one rather than `coverages[0]`. Of 117 image ARKs, 102 named their image, 11 were
 refused (403) and 4 answered 400.
 
-#### Index readings
-
-In a project, every answer across the MCP boundary carries `readingNote`, and, when held
-records sit on the page read, `indexReadings`. Added by `attachIndexReadings`
-(`src/utils/index-readings.ts`) after the compactor, on the project legs of
-`imageTranscribeMcpTool` only: never with no project, and never on person_read's
-in-process call.
-
-- `indexReadings`: `{ sourceId, recordId, role, name }` for each live `fact_type: "name"`
-  assertion of every source whose `image_ark` names the page read, joined on
-  `pageKey` (`src/utils/waiting-pages.ts`), the same key `waitingPages` uses. So a `cc=`
-  query on either side still matches, and an `i=` or `groupId=` ARK matches nothing. A
-  reading of the page, a machine's or the researcher's (an assertion with
-  `disputes_assertion_id`, research-append §11.9), is not the index and is left out. A
-  given name the index left blank is simply absent from `name`. Joined for an `ark` (or
-  its `imageArk` alias) only: an `imageId` and a `file` name no `image_ark`.
-- `readingNote` (`READING_NOTE`): the transcription is one machine reading, not a sight
-  of the page, and its text is never "the name as written". Where it and the index
-  differ, show both side by side, say they differ, name the line, and give `viewerUrl`.
-  Call neither reading the answer or the likelier one, never call the index wrong or a
-  misread, and never state a correction. A reading the researcher gives of the page ranks
-  with the index: it is shown beside the transcription the same way and never corrected
-  from it. A line the transcription leaves blank where the index
-  has a person is a difference between the readings, never evidence the person is absent.
-  A second transcription of the same page, or one
-  made after declining to read it, confirms nothing; only a different record or a
-  different person's reading does. Report each other record's name as that record writes
-  it: it challenges the reading, so never call it a rendering, variant or split of another
-  name, never call a disagreeing spelling consistent, and never drop a reading on a
-  premise the project's own files contradict. The router's skill carries none of these
-  rules itself; it follows the note.
-
-Never an error: an unreadable `research.json` gives the note alone. The unit harness
-calls the same compiled function on its staged canned answers (`_stage_image_transcribe`).
-
-Why a tool and not prose: the same rules as `research/SKILL.md` lines were followed in
-4 of 5 runs of `ut_research_iv1` in one round and 0 of 5 in the next, with the text
-unchanged. Four of those five runs skipped the index lookup the lines asked for
-(scratch 2026-11-18). In the tool result, the index is in front of the model when it
-writes the reply, with no lookup to forget.
-
-### 5.5.1 Logging — the tool logs its own read
-
-Every read made through `imageTranscribeMcpTool` (`src/tools/image-transcribe-mcp.ts`) that stages a page in a project writes
-one `research.json` `log[]` entry itself, through `research_log_append`'s own write path
-(`researchLogAppend`, the same refusals and lock), with `written_by: "image_transcribe"`,
-`tool: "image_transcribe"`, `stagedResultsRef` = the read's `staged.resultsRef`,
-`plan_item_id` = `planItemId` (null when absent), `results_examined: 1`, and `query`
-defaulted from the staged payload's echo (the image named, plus `lookingFor`). The staged
-file becomes `results/<logId>.json`; `sidecar_read`, `extraction_append` and
-`waitingPages` all follow a logged staged ref to it, so the `staged.resultsRef` the
-caller holds keeps working.
-
-`outcome` (`readOutcome`): `negative` on `found: "NOT FOUND"`, `positive` on `FOUND` or
-when no `lookingFor` was sent, and `partial` on a truncated read or when a `lookingFor`
-was sent and no `found` came back (a found check that failed is not a hit).
-
-- **The MCP boundary only.** `person_read` and `source_screen` call
-  `imageTranscribeTool` for reads of their own, which are not research-log events.
-- **No ref, no entry.** A read whose staging failed (`staged: null`), a thrown read, and a
-  read with no project log nothing; an `image_transcribe` entry without its ref is refused.
-- **A refused write never fails the read:** the answer carries `logRefused`, as
-  `record_search` carries `nilLogRefused`. A write refused with a `planItemId` (malformed,
-  or on a superseded plan) is retried once under no plan item, since a refused write keeps
-  its staged file: the page is still logged, and `logRefused` names why the plan item was
-  dropped.
-- **A later hand-log of the same page** returns this entry (`alreadyLogged`) whatever
-  `outcome` or `planItemId` it names, with a warning naming each difference and any note
-  it could not store (`research-log-editor-spec.md`).
-- **A read, never a find or a plan item's search.** A navigation read with no
-  `lookingFor` logs `positive`, so every reader that judges a plan item or a question by
-  its log outcomes skips a `written_by: "image_transcribe"` entry (`isToolLoggedRead`,
-  `src/utils/tool-logged-read.ts`): `questionStatus`'s pending-extraction count,
-  `owedFindings`' `extract` finding, a fallback item's wait on its primary, both halves of
-  the completed-plan-item check (`research_append`), `research_log_append`'s
-  positive-searches-with-nothing-persisted warning, and its nil-escalation and
-  `planRationale` notes. `extraction_append` cites the entry when the page is extracted.
-
-Why the tool writes it (lead, 2026-11-23): a page the main thread transcribed and never
-logged left the project with no record it was read, so agents reported it missing or read
-it again. The tool's write beat filling a tool-written null
-`plan_item_id` from a later agent call, which would amend the append-only rule
-(`research-schema-spec.md`, "Why `log` is append-only"), and beat a prose line in
-`research/SKILL.md`, because ADR-0011 puts a rule decidable from the call alone at the
-write boundary.
-
-### 5.5.2 A page already read — the stored reading is returned
-
-In a project, a call for a page the project already holds a complete reading of does not
-fetch the page and does not run the OCR. It returns that reading, and the answer carries
-`reusedFrom`, the log entry that holds it (`priorImageRead`, `src/utils/prior-image-read.ts`).
-
-- **What counts as already read:** the newest `log[]` entry with `tool: "image_transcribe"`
-  and a `results_ref` whose sidecar element has this call's id and is not `truncated`. The
-  id is the identifier as given (`imageId`, `ark`, a memory's resolved artifact url) or
-  `capture:<basename>` for a `file`.
-- **Only the identifier as given is matched.** The same page under another spelling (a bare
-  ARK and its page URL with `i=`/`cc=`) is read afresh: a bare waypoint ARK can name a
-  different image than its full URL does (§5.3).
-- **Never reused:** a truncated reading, since a fresh read may reach the rest of the page;
-  a reading whose retained scan (`image_ref`) is no longer in the project or cannot be
-  rewritten, so `imageRef` never names a missing file; a `file` whose size or content type differs from the stored
-  reading's, which is a replaced upload; and a read the tool never logged (§5.5.1), so
-  `person_read`'s and `source_screen`'s own reads are not a source for it.
-- **What still runs:** the found check, against this call's `lookingFor`, over the stored
-  text. With no `lookingFor` no model is called, and an `imageId`, `ark` or memory read then
-  needs no OpenRouter key; a `file` read still resolves the key before it reads the file.
-- **What the answer and the log look like:** as a fresh read's. The stored text is staged
-  again under this call's `query`, with the earlier read's `model`, `content_type`,
-  `size_bytes`, `image_ref` and place, and the tool logs it under this call's `planItemId`
-  with this call's outcome (§5.5.1). A second look at a page for another person is its own
-  log entry. The retained scan is rewritten (`refreshSourceImage`), so the image GC's TTL
-  (§8.5) restarts as it does on a fresh read.
-- **The image cap (§5.8) is not consulted:** nothing is fetched, and the cap counts
-  distinct images.
-
-Why (lead, 2026-11-26): in 15 tester sessions 30 of 214 reads repeated an image already
-read in the session, and one census page read five times came back as five different
-texts. A second machine reading of one page confirms nothing (`READING_NOTE`,
-`src/utils/index-readings.ts`), so the project keeps one.
-
 ### 5.6 Errors (all LLM-actionable, thrown as `Error`)
 
 | Condition | Message shape |
 |---|---|
-| None of the four inputs | `image_transcribe requires one of imageId, ark, memoryArtifactUrl, or file (…). Received keys: {each key passed, marked (empty) or (not a string) where so}.` — or `Received no keys.` |
-| More than one provided | `Provide exactly one of imageId, ark, memoryArtifactUrl, or file — not X and Y.` (`imageArk` counts as `ark`) |
+| None of the three inputs | `image_transcribe requires one of imageId, ark or memoryArtifactUrl. Received keys: {each key passed, marked (empty) or (not a string) where so}.` — or `Received no keys.` |
+| More than one provided | `Provide exactly one of imageId, ark or memoryArtifactUrl — not X and Y.` (`imageArk` counts as `ark`) |
 | `ark` and `imageArk` both given, and they do not name the same image (`image-read-spec.md`, Input) | `image_transcribe was given both ark ('…') and imageArk ('…'), which do not name the same image. imageArk is another name for ark: pass only one.` Refused before the key lookup and any fetch |
 | `ark` is not a string | `image_transcribe was given an ark that is not a string (…). Pass ark as a string: the ARK (ark:/61903/3:1:...) or page URL exactly as it was given.` Refused before the key lookup and any fetch |
-| `file` with no `projectPath` / a missing directory | the shared loud messages (`projectPath is required …`, `projectPath does not exist: …`); a folder holding neither project file throws `NO_PROJECT_REFUSAL` (the gate in `server.ts` refuses first) |
-| `file` ref shape | absolute / drive letter / backslash / NUL / empty, `.`, `..` segment — named before any I/O; a symlink out of the project is the store's "escapes the project directory" |
-| `file` missing / a directory / not an image or PDF | `'<ref>' was not found under the project folder …` / `is a directory` / `is not an image or a PDF (by its content, not its name) …` |
 | Payload over `MAX_OCR_INPUT_BYTES` (any input) | `This <type> is N MiB, over the 14 MiB the OCR request can carry … It was not sent. Ask the user to re-save … or split a multi-page PDF …` (§7) |
 | Bad imageId/ark | reuse `image_read`'s existing messages (§8) |
 | `memoryArtifactUrl` is neither a memory artifact URL nor a Memories page URL | the shared `Unrecognized memoryArtifactUrl.` message, which names **both** accepted forms — a near-miss page URL (`http://`, a singular `/photos/artifact/`, a non-numeric id) lands here, so it must not name only the artifact form. Refused before any request |
@@ -962,22 +915,16 @@ connector-surface caller is instead held to one 180s budget
 (`CONNECTOR_TRANSCRIBE_BUDGET_MS`) that starts when the tool is entered — the
 Memories lookup, the fetch and the OCR all spend from it — chosen to leave
 room, under Claude's measured 230s per-call timeout (measured 2026-11-08), for
-the trip both ways and the staging write. Within that budget:
+the trip both ways. Within that budget:
 one download attempt only (no fallback-URL retry), at a per-attempt timeout
 well under it (`CONNECTOR_FETCH_TIMEOUT_MS`, 30s — the download leg measures
 p50 1.9s/max 8.0s, so this is ample headroom); the OCR then gets whatever the
-budget has left, minus a fixed margin reserved for the staging write that runs
-after it returns (`CONNECTOR_STAGING_MARGIN_MS`). `runOcr`/`runFoundCheck`
+budget has left, minus a fixed margin reserved for what runs after it returns
+(`CONNECTOR_STAGING_MARGIN_MS`, named for the staging write it once covered). `runOcr`/`runFoundCheck`
 (`utils/ocr.ts`) stay principal-free either way — the connector clamp is
 computed in `image-transcribe.ts` and passed down as an ordinary `timeoutMs`,
 the same parameter `person_read`'s own ~40s memories-phase budget already uses,
-and whichever cap is tighter wins. **One known, accepted gap:** when
-`projectPath` and `imageId`/`ark` are given, `imageGroupPlace`'s lookup (the
-staged page's coverage place) is awaited after the OCR, inside the staging
-block, with its own default ~20s worst case (two sequential FamilySearch
-group-service calls) not drawn from this budget — so the true worst case on
-that one narrow path is "the 180s budget, plus up to ~20s of staging-time place
-lookup," not a hard 180s ceiling on every path.
+and whichever cap is tighter wins.
 
 **An in-process caller can set a tighter whole-call budget.** The internal
 `budgetMs` option (never on the MCP schema) is a budget from entry like the
@@ -1003,22 +950,23 @@ group is the digits before the underscore). When an `imageId` is new and its gro
 already holds `IMAGE_BROWSE_CAP` (**20**), the tool **throws** before the scan
 fetch, and here before the OCR (`volume_bisect`'s `image_search` listing runs first,
 because it is what names the probe's `imageId`). The error names
-the group, the count, and the refused image's film-viewer link (`imageViewerUrl`),
-and tells the agent to log the browse as `partial` with `research_log_append` (the
-group, the pages read, what it was looking for), move to other routes, and name the
-unfinished browse in its final summary with that link. It says nothing resets the
+the group, the count, and the refused image's film-viewer link (`imageViewerUrl`).
+It gives no next step. It says nothing resets the
 cap, neither a new agent nor a new session, in one of two variants. When the count
 was read from the project's log (`persistPath` resolved), the refusal says the images
 "have already been read in this project" and that "the cap is per film, per project:
 every sub-volume of film <group> shares it". When the read carried no project, it says
 "in this server session, because this read named no project" and that a new
 agent does not reset it. The `image_read` and `image_transcribe` refusal adds that
-reads in other films are not affected and that, to find one year's page in another
-browse-only volume, the agent should "run `volume_bisect` first if you hold it, then
-read the narrowed range", so no agent or skill body has to change; it never tells the
-agent to hand back, since every agent is refused on that film. `volume_bisect`'s
+reads in other films are not affected. `volume_bisect`'s
 refusal asks instead for the bracket reached so far. Re-reading any image already counted
 never refuses and never advances the count; an image read by two tools counts once.
+
+None of the three tools passes a `projectPath` to the cap, so every call
+takes the "no `projectPath`" paths below: counted against the bound store's project on
+`http.ts`'s worker path, per connector user, else in memory for the process. The
+`projectPath` branches described here are what `checkImageBrowseCap` still does when
+given one.
 
 **Where the count lives.** `src/utils/browse-budget.ts` (`checkImageBrowseCap`
 before the fetch, `recordImageBrowse` once the read succeeded, so a failed fetch
@@ -1102,8 +1050,8 @@ parish (its `.ann.json`). The corpus holds no `volume_bisect` calls, so the bise
 side is unmeasured. Re-measure before changing the constant.
 
 **Known limitation — ARK input is not counted.** A `3:1:`/`3:2:` ARK carries no
-image-group number, so a hunt driven by one never advances the count; nor do `file`
-and `memoryArtifactUrl` inputs. A DGS distribution URL passed as `ark`
+image-group number, so a hunt driven by one never advances the count; nor does a
+`memoryArtifactUrl` input. A DGS distribution URL passed as `ark`
 (`…/dgs:<imageId>/dist.jpg`) embeds its `imageId` and **is** counted. Resolving an
 ARK to its group is deliberately out of scope.
 
@@ -1331,8 +1279,7 @@ success and the caller cannot tell a half-read census page from a whole one.
   was read whole, so `found` stands.
 - **Skip the found check on a truncated read.** A target may sit below the
   cut, so a half-read page must never surface a clean `NOT FOUND` negative —
-  the second call is not made at all, and `found` is absent from the response
-  and the staged element alike.
+  the second call is not made at all, and `found` is absent from the response.
 - **Out of scope:** a model that stops early on its own
   (`finish_reason: "stop"` on an unfinished page — no cheap signal, a
   model-quality problem) and a transport cut mid-body (already thrown by
@@ -1413,9 +1360,9 @@ before any OpenRouter call with the size, the cap and the remedy in the message.
 only documented limit in the chain — the default model's provider: *"Inline image data limits
 your total request size (text prompts, system instructions, and inline bytes) to 20MB"*
 (ai.google.dev, Gemini image understanding). OpenRouter documents no request-body cap of its own.
-14 MiB × 4/3 (base64) = 19.6 MB, under 20 MB with the prompt. Uploads may be 25 MiB
-(`apps/server/app/sessions.py`), so a 14–25 MiB upload is the case this names; nothing in the
-committed corpus shows a FamilySearch scan near the cap, so on that path the check is wiring.
+14 MiB × 4/3 (base64) = 19.6 MB, under 20 MB with the prompt. It was sized for the 14–25 MiB
+upload the removed `file` input could carry; nothing in the committed corpus shows a
+FamilySearch scan or a memory near the cap, so the check is now wiring.
 The figure is Gemini's — an `openRouterModel` override changes the true limit and the cap stays
 a conservative constant. **Alternative beaten:** downscaling. It needs the pre-processing this
 section rejects below (measured to lower accuracy and double hallucinations), and a downscaler
@@ -1452,153 +1399,26 @@ built now.)
   path; `image_read`'s inline-base64 return stays only for the Issue #28 pixel
   consumer.
 
-A read of a page an indexed record sits on is not kept until
-`extraction_append({ attachWaitingPages: true })` copies it onto that record's source
-(`research-append-tool-spec.md` §11.9). Apart from its own log entry for the read (§5.5.1), this tool
-writes nothing to `research.json`.
+This tool writes nothing to a project.
 
 ## 8.5 Image persistence + viewing (retained sources only)
 
-`image_transcribe` returns text, but the researcher will want to **see the
-scan** behind a transcription in the Electron viewer (and later the hosted
-web viewer). Persist the JPEG — but only for sources the researcher keeps,
-so projects don't bloat with every scan read.
-
-**A `file` input is never copied here and never yields `imageRef`**: the upload is
-already retained at its own path inside the project, `images/` is the retained-*scan* store this
-section's GC sweeps (`*.jpg`), and citing an upload on a source is `record-structurer`'s job.
-
-**Save-by-imageId + TTL sweep (design B).** A source carries no imageId to
-key a staging→finalize on, so a GC sweep replaces the finalize:
-- When `projectPath` is given, `image_transcribe` saves the fetched JPEG
-  directly to `<projectPath>/images/<key>.jpg` (`key` = the sanitized imageId
-  or ARK label; `src/utils/image-store.ts`) and returns `imageRef` (the
-  project-relative path). Best-effort — a save failure omits `imageRef` rather
-  than losing the transcription. It does **not** write `research.json`.
-- Every caller passes `projectPath` (the MCP schema requires it), and the
-  returned `imageRef` is also staged beside the text as `image_ref`, and
-  `extraction_append` writes it to the retained source's `sources[].image_filename`
-  from that staged row whenever a document carries the `transcriptionRef` (the
-  `record-structurer` agent's relayed `imageFilename` is only the fallback, for a
-  staged row with no `image_ref`). That pairs the image with the existing
-  `transcription` field (`research-schema-spec.md` §5.5).
-- `research_append` runs a **best-effort, TTL-gated sweep**
-  (`gcUnreferencedImages`) after each write: remove `images/*.jpg` that no
-  source's `image_filename` cites **and** that are older than the TTL (24 h,
-  the `results-staging` value). TTL-gating makes it race-safe — a scan just
-  saved by `image_transcribe` survives until the `research_append` that cites
-  it (kept) or ages out (pruned) — so only **retained** sources keep an image,
-  with no orphans and no finalize hook inside `research_append`'s batch logic.
-
-**Schema change — `sources[].image_filename`** (optional, nullable string).
-A "new field" change with the full blast radius: edit `research.schema.json`
-in **both** trees (`docs/specs/schemas/` and `packages/schema/schemas/`), the
-prose table in `research-schema-spec.md`, the validator
-(`packages/engine/mcp-server/src/validation/validator.ts`), and the
-`packages/schema` TS mirror (`src/index.ts`). It is optional, so it does
-**not** break `eval/fixtures/scenarios/*/research.json`. The validator only
-needs `image_filename` on its source field allow-list; `images/` cleanup is
-the `research_append` TTL sweep above, not a validator orphan check — unlike
-`results/`, a stray `images/*.jpg` never blocks a write, it just ages out.
-
-**Viewing — via the shared `ResearchTransport.getSourceImage` seam.** The
-`viewer-ui` `SourcesSection` renders the scan beside the transcription whenever
-a source has `image_filename`, lazy-loading it through an optional transport
-method (absent → no scan shown). Both adapters implement it:
-- **Electron:** `apps/electron/src/main` reads `images/<file>` from the connected
-  project folder over a validated `project:read-image` IPC channel and returns
-  a `data:` URL (`img-src data:` already in the CSP).
-- **Hosted web:** the browser cannot read the sandbox filesystem, so
-  `WsResearchTransport.getSourceImage` fetches
-  `GET /api/sessions/{id}/image?filename=images/<key>.jpg` — a control-plane
-  route (`sessions.py`) that reads the file from the session's sandbox
-  (`sandbox.read_file`, same pattern as the sidecar route) with the same
-  `images/<key>.jpg` validation, and streams `image/jpeg` back. (This is
-  distinct from `image_proxy.py`, which is a separate, still-stubbed route for
-  proxying *FamilySearch* image bytes.)
-
-**Sequencing.** The core text-returning tool (§5–§7) ships first and is useful
-on its own; image persistence + the Electron and hosted-web viewers followed.
+Removed. `image_transcribe` saves no scan and returns no `imageRef`, so no
+`images/<key>.jpg` is written and nothing sweeps one. The save, the TTL sweep
+(`gcUnreferencedImages`) and the `sources[].image_filename` join it fed are at the
+`old-server` tag.
 
 ### 8.6 Deriving `sources[].transcription_truncated` at the write boundary
 
-The truncation of a read is known **here**, at `image_transcribe` (§6.2), but the
-consumer that persists a source is not: `record-structurer`, which sends the
-source to `extraction_append`, does not hold `image_transcribe`; it receives the
-page as a staged ref and reads the text with `sidecar_read`, with no `truncated`
-flag beside it. A model asked to set `transcription_truncated` from text can only
-guess from prose — and was observed to set it while saving no transcription at
-all. So the field is **derived at the write boundary, never
-asserted by the agent**:
-
-**The single invariant: nothing moves from
-"partial" to "whole", in memory or in the document.** Every remaining error is
-then an unneeded badge, never a false all-clear — which is what makes the
-agent-supplied `image_filename` join key acceptable (a wrong-but-resolvable key
-can add a `true` badge, never a false "verified whole").
-
-- **Record (write side).** On a read that hit the cap and persisted the image,
-  `image_transcribe` records it: `recordImageReadCap(projectPath, imageRef,
-  truncated)` in `src/utils/image-store.ts`. It is a module-level, **add-only**
-  `Set<string>` keyed `${projectId-or-projectPath}\0${imageRef}` — the imageRef
-  being the same `images/<key>.jpg` string a source cites as `image_filename`
-  (§8.5), and the scope being the bound store's `projectId` where it has one
-  (patron isolation under the shared-process `http.ts` entrypoint), else the
-  `projectPath`. Membership means verified **partial**; absence means **not
-  established** (a whole read or no read). It is add-only — a whole read
-  (`!truncated`) records nothing — so once an image is in the set it stays: a later
-  narrower read that happens to come back uncapped cannot move it to whole, which is
-  stickiness expressed by construction rather than by a guard clause. Both key
-  halves arrive from an LLM relay, so the key canonicalizes each: backslashes and a
-  trailing separator off `projectPath`, and (via `posix.normalize`) backslashes, a
-  leading `./`, doubled `//` and interior `/./` off `imageRef` — the same folding
-  the GC applies to its referenced set, so a source cited as `./images//x.jpg` still
-  both joins the cap and protects its scan from the sweep. It lives in
-  `image-store.ts`, not `image-transcribe.ts`, because both the writer
-  (`image_transcribe`) and the reader (`research_append`) already import that
-  module. Process-lifetime and never persisted (unlike the image cap's log, §5.8), and
-  scoped the same way — both now key on the shared `projectScope` helper
-  (`image-store.ts`): the bound store's `projectId` where it has one, else the
-  normalized `projectPath` — so both isolate patrons on the shared-process entrypoint.
-- **Derive (persist side).** In `research_append`'s `prepareOps`, after the
-  source-reuse rewrite, every `sources` op is folded with its siblings onto the
-  persisted entry to get the `image_filename` the batch actually leaves behind —
-  so the reference may arrive in an earlier op, or already be persisted, and need
-  not be re-sent by the op carrying the transcription. That result reads
-  `sourceImageCapState(projectPath, image_filename)` and sets the field from it —
-  **authoritative**, any agent-supplied value stripped first. The persisted marker
-  is **`true` or absent, never `false`**: `true` is written only when the image is
-  in the cap set *and* the op carries a non-empty `transcription`; every other case
-  (not in the set, or no text) leaves the key deleted. On an `update` the deleted
-  key is absent from the patch, so the merge keeps the persisted value: an image not
-  in the cap set permits an in-place `transcription` refinement, and a persisted
-  `true` **survives** such a refinement — it may then over-report (complete text
-  under a `true` badge), accepted as an unneeded badge and never a false "verified
-  whole" (ruling C 2026-09-21 removed the guard that had rejected the refinement).
-- **Invariant.** `validate_research_schema` rejects a persisted `false` (the marker
-  is `true` or absent) and rejects `transcription_truncated: true` beside an empty
-  or null `transcription` — the persisted-side mirror of the tool's own guarantee
-  that a zero-content capped read throws rather than returning `truncated: true`
-  (§6.2).
-
-**Known limitation — the join needs a persisted image.** Like the image
-cap's ARK blind spot (§5.8), this derivation has a hole, but a *different*
-one, because the key is `image_filename`, not imageId:
-
-- A read with no `projectPath` persists no scan, so its source has no
-  `image_filename` to join on — its truncation is **not** marked. (A truncated
-  read is still visible in the tool response; only the persisted marker is lost.)
-- The cache is process-lifetime and never persisted, so a cap recorded in one
-  MCP-server process is lost if the process restarts before the `research_append`
-  that cites the image.
-- An **ARK** read is *not* a blind spot here: `saveSourceImage` mints an
-  `image_filename` for an ARK label just as for an imageId, so it joins. This is
-  the one place this mechanism reaches further than the imageId-keyed browse
-  budget it is modelled on.
+Removed. With no saved scan there is no `image_filename` to join a
+truncated read on, so the in-process truncation set (`recordImageReadCap`,
+`sourceImageCapState`) is gone. A truncated read still says so in the answer
+(`truncated`, `truncationNotice`, §6.2). The derivation is at the `old-server` tag.
 
 ## 9. Wiring (standard MCP-tool checklist)
 
-- `src/tools/image-transcribe.ts` — tool + `imageTranscribeToolSchema`.
+- `src/tools/image-transcribe.ts` — the read (`imageTranscribeTool`);
+  `src/tools/image-transcribe-mcp.ts` — the MCP entry and `imageTranscribeToolSchema`.
 - `src/types/image-transcribe.ts` — tool I/O + OpenRouter request/response
   types.
 - Register the schema in `allToolSchemas` (`src/tool-schemas.ts`) — the
@@ -1621,10 +1441,9 @@ one, because the key is `image_filename`, not imageId:
 
 > Shipped, then superseded twice. The `record-extraction` skill named below was
 > retired with the extraction rewrite, and the `image-reader` subagent was
-> retired on 2026-10-16: a page scan now goes `image_transcribe` (which stages
-> it and returns `staged.resultsRef`) → `record-structurer` → `extraction_append`
-> (`documents`), as described in §5.5 and `record-structurer-agent-spec.md`. The
-> list below is the change as it shipped.
+> retired on 2026-10-16, and the plugin and `extraction_append` with the lite cut:
+> `image_transcribe` now returns the page inline (§5.5). The list below is the
+> change as it shipped.
 
 - **`record-extraction/SKILL.md`**: keep delegating the **Image** input path
   to `@plugin:image-reader` (the subagent OCRs every scan with the hosted VLM). The
@@ -1707,18 +1526,23 @@ Mirror `tests/tools/wiki-search.test.ts` (stub global `fetch`, mock the
   carries the transcription and the expanded key, and `found` comes from its
   final-line marker; a second-call failure or an unparseable reply omits
   `found` with the transcription intact; no second call without `lookingFor`
-  or on a truncated read; the staged element carries `found`
-  (`tests/tools/image-transcribe.test.ts`, `tests/utils/ocr.test.ts`).
+  or on a truncated read (`tests/tools/image-transcribe.test.ts`,
+  `tests/utils/ocr.test.ts`).
 - **Layout cleanup**: lossless on meaningful text (every line with words survives
   byte for byte, in order; inner column padding stays), an ordinary page comes back
-  byte-identical, and it is idempotent; the found check, the staged element and the
-  digest all read the cleaned text (`tests/utils/staged-compaction.test.ts`,
+  byte-identical, and it is idempotent; the found check and the inline text read
+  the cleaned text (`tests/utils/staged-compaction.test.ts`,
   `tests/tools/image-transcribe.test.ts`).
-- **The one compactor**: the staged and the no-project answer both carry no
-  `metadata` or `nameExpansion`; an inline page over the bound is cut at a line
+- **The one compactor**: the answer carries no `metadata` (bar a resolved
+  `memoryArtifactUrl`) or `nameExpansion`; an inline page over the bound is cut at a line
   boundary with a `truncationNotice`, keeps `found`, sets no `truncated`, and
   serializes to 37,000 characters or fewer from a 40,000-character page; the
-  compactor is idempotent on every leg (same two files).
+  compactor is idempotent (same two files).
+- **The page's name**: an `imageId` read returns its own; an `ark` or memory read
+  returns none. `tests/utils/image-group.test.ts`: one ARK request yields both the name
+  and the place, the name survives a group 403/404 or network failure, a resolver
+  403/400, a non-JSON body or a non-image name gives none, and an imageId or DGS URL
+  needs no request.
 - **No key** → LLM-instruction error, **and `fetch` to OpenRouter is never
   called** (fail closed).
 - **OpenRouter non-2xx** → clean `OpenRouter OCR failed: …`.
@@ -1803,7 +1627,7 @@ Record the passing scored run + `.ann.json` per the usual e2e gate.
 - `src/tools/person-read.ts` — narrows the widened return; `src/tools/sidecar-read.ts` — `not_text` points at `image_transcribe({ file })`
 - `tests/tools/{image-transcribe,record-read,no-project,research-log-append,sidecar-read}.test.ts`, `tests/utils/results-staging.test.ts`
 - `eval/harness/tests/unit/test_mock_mcp.py` (parity lint compares the SEARCH sets), `eval/CLAUDE.md` (parity list)
-- `docs/specs/search-result-staging-spec.md` §2 / §5 / §11, `docs/specs/sidecar-read-tool-spec.md` §7, `docs/catalog.md`
+- `docs/specs/search-result-staging-spec.md` §2 / §5 / §11, `old-server:docs/specs/sidecar-read-tool-spec.md` §7, `docs/catalog.md`
 
 *Extracted for `volume_bisect` — behaviour unchanged, 88/88 of this tool's tests
 passed unedited across the move:*
@@ -1856,9 +1680,11 @@ passed unedited across the move:*
    — Instruct, not Thinking; raw bytes. This is the §6.3 default.
 2. ~~**Does prep help, and which steps?**~~ RESOLVED (PR 723): no — prep hurt
    accuracy and doubled hallucinations. No `jimp`.
-3. **Prompt/language hinting.** Does the reader benefit from a language hint
-   ("German church register, Kurrent script") in the OCR prompt, or does the
-   default prompt suffice?
+3. ~~**Prompt/language hinting.**~~ ANSWERED 2026-12-02 (§4.5, "German-script
+   Fable-keyed re-measurement"): no benefit measured on a 3-page German-script
+   sample. A language hint gave Gemini a small field-accuracy bump (60%→63%)
+   but did not reduce the wrong-unmarked-name count (33→35); it does not
+   reliably make the model less confidently wrong. Default prompt unchanged.
 4. **OpenRouter rate limits / latency / provider routing** for the chosen
    model, and whether `provider.data_collection: "deny"` narrows availability
    or raises cost.
@@ -1886,8 +1712,7 @@ passed unedited across the move:*
    MCP stdio transport), which the research skills do **not** list in
    `allowed-tools`; invoked by the main session on request or a
    `/transcribe-image` command. Present the transcription; optionally write it
-   into the source's `transcription` (the tool can already persist the scan via
-   `projectPath`). Ideal future UX: a "Transcribe with Opus" button in the
+   into the source's `transcription`. Ideal future UX: a "Transcribe with Opus" button in the
    viewer beside the saved scan — needs a viewer→action channel. Open impl
    detail: Opus via OpenRouter (reuses the key; may lag the latest 4.8) vs the
    Anthropic API directly (latest, needs an Anthropic-key path). Revisit only

@@ -1,7 +1,7 @@
 # Skill authoring guide — how to write a good SKILL.md
 
 This is the prose standard for the genealogy skills in
-`packages/engine/plugin/skills/*/`. It covers **how to write the
+`old-server:packages/engine/plugin/skills/*/`. It covers **how to write the
 instructions** — structure, the description, voice, examples — plus the
 handful of architecture facts you need to make the right calls. You don't
 need to read anything else to write a good skill; deeper rationale is in
@@ -10,7 +10,7 @@ the doc index at the end.
 Two other things write toward this guide, so keep it current:
 
 - Anyone scaffolding a new capability from
-  `packages/engine/plugin/agents/search-images.md` needs this guide for body
+  `old-server:packages/engine/plugin/agents/search-images.md` needs this guide for body
   style and frontmatter limits. Do not scaffold from
   `agents/search-wikipedia.md`: it is exempt from the `summary_for_user` return
   contract, so a copy fails `agent-return-contract.test.ts`.
@@ -45,7 +45,7 @@ skill A produces something skill B needs, A leaves it in `research.json` /
 
 ## 1. Anatomy
 
-A skill is a directory under `packages/engine/plugin/skills/<name>/`:
+A skill is a directory under `old-server:packages/engine/plugin/skills/<name>/`:
 
 ```
 <name>/
@@ -203,7 +203,7 @@ fix the divergence before shipping.
 - [ ] No network code; any bundled script is Python stdlib only.
 - [ ] camelCase tool params, snake_case persisted fields.
 - [ ] MUSTs are real invariants; everything else explains its why.
-- [ ] Has unit tests under `eval/tests/unit/<name>/` (see the lifecycle
+- [ ] Has unit tests under `old-server:eval/tests/unit/<name>/` (see the lifecycle
       doc for the test taxonomy and holdout convention).
 
 ## Doc index

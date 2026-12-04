@@ -8,15 +8,6 @@
   "response": {
     "score": 0.97,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "p_10727698602",
-      "name": "Hermann Gaetjen",
-      "role": "father_of_bride"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "Hermann Gaetjen"
-    }
+    "recorded": true
   }
 }

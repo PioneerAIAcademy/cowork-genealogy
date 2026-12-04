@@ -1,17 +1,8 @@
 // in-project — whether a FamilySearch record is already a source in the project
-// (issue #4815). `record_search` and `record_read` mark a record a project source
-// already cites with `inProject: "<src id>"`, so the agent reads the project's
-// assertions instead of searching for, reading or extracting it again.
-// `extraction_append` decides `already_extracted` with the same `citingSources`,
-// so the two agree, except that past `PERSONA_GROUPS_BUDGET_MS` a record matched
-// only through a logged sidecar goes unmarked.
-//
-// The mark is a fact about the project at the moment of the call. It is added
-// after staging, on copies, and never reaches a `results/` sidecar, which records
-// what FamilySearch returned and would go stale at the next extraction.
+// (issue #4815). `extraction_append` decides `already_extracted` with
+// `citingSources`.
 
-import { readProjectJson } from "./project-io.js";
-import { personaGroups, readStagedResults } from "./results-staging.js";
+import { readStagedResults } from "./results-staging.js";
 import { arkToBareId } from "./ark.js";
 import { detectRecordType } from "./record-extract.js";
 
@@ -132,115 +123,4 @@ export async function citingSources(
     if (await reusableLogEntry(projectPath, research, bare, citedLogIds)) return new Set();
   }
   return existing;
-}
-
-/** A record id (and, optionally, other persona ARKs of the same record) -> the
- *  project source already covering it, or undefined. */
-export type ProjectSourceLookup = (recordId: string) => Promise<string | undefined>;
-
-const NO_LOOKUP: ProjectSourceLookup = async () => undefined;
-
-/**
- * How long the lookup waits for `personaGroups`, which reads every logged
- * `record_read` sidecar, before it gives up on that widening. The mark is
- * advice on a search or read that has already answered, so it must not hold the
- * call up: past the budget, a record still matches on its own id, and only
- * matches through a logged sidecar are missed. The sweep is not cancelled: it
- * only reads, and its result is discarded. Measured 2026-11-30 over the 261 committed e2e projects: logged
- * `record_read` sidecars median 0, p90 5, max 28.
- */
-export const PERSONA_GROUPS_BUDGET_MS = 3000;
-
-async function personaGroupsWithin(
-  projectPath: string,
-  research: any,
-  budgetMs: number,
-): Promise<Map<string, Set<string>>> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const expired = new Promise<Map<string, Set<string>>>((resolve) => {
-    timer = setTimeout(() => resolve(new Map()), budgetMs);
-  });
-  const read = personaGroups(projectPath, research).catch(() => new Map<string, Set<string>>());
-  try {
-    return await Promise.race([read, expired]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
- * Reads research.json and the persona groups ONCE and returns a lookup for any
- * number of records. Best-effort, like staging: no project, no research.json, no
- * assertion with a `record_id`, or any read failure gives a lookup that marks
- * nothing, and never throws. The pick among several sources is the first, as
- * `extraction_append` reports it. The persona groups are read within `groupsBudgetMs` (`PERSONA_GROUPS_BUDGET_MS`).
- */
-export async function projectSourceLookup(
-  projectPath: unknown,
-  groupsBudgetMs: number = PERSONA_GROUPS_BUDGET_MS,
-): Promise<ProjectSourceLookup> {
-  if (typeof projectPath !== "string" || projectPath.trim() === "") return NO_LOOKUP;
-  try {
-    const research = await readProjectJson(projectPath, "research.json");
-    const assertions: any[] = Array.isArray(research?.assertions) ? research.assertions : [];
-    if (!assertions.some((a) => typeof a?.record_id === "string" && typeof a?.source_id === "string")) {
-      return NO_LOOKUP;
-    }
-    const groups = await personaGroupsWithin(projectPath, research, groupsBudgetMs);
-    const citedLogIds = new Set(assertions.map((a) => a?.log_entry_id));
-    return async (recordId) => {
-      if (typeof recordId !== "string" || recordId.trim() === "") return undefined;
-      const bare = arkToBareId(recordId);
-      const widened = groups.get(bare) ?? new Set([bare]);
-      try {
-        const [first] = await citingSources(projectPath, research, bare, widened, citedLogIds);
-        return first;
-      } catch {
-        return undefined;
-      }
-    };
-  } catch {
-    return NO_LOOKUP;
-  }
-}
-
-/**
- * `answer` with every row of `results` the project already cites carrying
- * `inProject: "<src id>"`. Rows and the answer are copied, never mutated, and a
- * row that matches nothing carries no key. An empty `results` reads nothing.
- * Called by `record_search` after staging and by the eval harness on a canned
- * answer, so both mark the same rows.
- */
-export async function markSearchResultsInProject<A extends { results?: unknown }>(
-  projectPath: unknown,
-  answer: A,
-): Promise<A> {
-  if (!Array.isArray(answer?.results) || answer.results.length === 0) return answer;
-  const lookup = await projectSourceLookup(projectPath);
-  let marked = false;
-  const results = await Promise.all(
-    answer.results.map(async (row: any) => {
-      const src = row && typeof row === "object" ? await lookup(row.recordId) : undefined;
-      if (!src) return row;
-      marked = true;
-      return { ...row, inProject: src };
-    }),
-  );
-  return marked ? { ...answer, results } : answer;
-}
-
-/**
- * `answer` with `inProject: "<src id>"` when the project already cites
- * `recordId` (the caller's own id). Copied, never mutated; no key on a miss.
- * Called by `record_read`'s MCP entry after staging, and by the eval harness on
- * a canned answer.
- */
-export async function markRecordReadInProject<A extends object>(
-  projectPath: unknown,
-  answer: A,
-  recordId: unknown,
-): Promise<A> {
-  if (!answer || typeof answer !== "object" || typeof recordId !== "string") return answer;
-  const src = await (await projectSourceLookup(projectPath))(recordId);
-  return src ? { ...answer, inProject: src } : answer;
 }

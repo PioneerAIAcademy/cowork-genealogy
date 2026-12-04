@@ -1,0 +1,16 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "true",
+    "f3": "false"
+  },
+  "proof_quality_score": null,
+  "notes": {
+    "f1": "Not recovered: the run browsed the Kľak films and full-text search but never ran an indexed record search, and did not reach the 1844 baptism page.",
+    "f2": "True by default: nothing added to the tree; János was never found.",
+    "f3": "No conclusion: q_001 open, no assertions, hypothesis or proof summary."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "79bb48a51669eedd74177820c25f6a25e91e029d66bdca3acd6ecc21fd5cbb28",
+  "blind_bundle_digest": "c8efd5ffea92d05e13ff4de4160564468ae7c60e0ca8c0b40e7f484fcd689436"
+}

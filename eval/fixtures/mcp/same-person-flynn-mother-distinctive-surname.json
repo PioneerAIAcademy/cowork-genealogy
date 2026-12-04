@@ -8,15 +8,6 @@
   "response": {
     "score": 0.89,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "M1",
-      "name": "Bridget Sheehy",
-      "role": "mother_of_groom"
-    },
-    "treePerson": {
-      "id": "I2",
-      "name": "Bridget Sheehy"
-    }
+    "recorded": true
   }
 }

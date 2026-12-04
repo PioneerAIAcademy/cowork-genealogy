@@ -1,3 +1,4 @@
+import type { Priority, Question, QuestionStatus } from '@genealogy/schema'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { SHOW_VALUES, type ProjectDocument } from '../contract'
@@ -73,7 +74,7 @@ describe('the conclusion card', () => {
 })
 
 describe('the setup card', () => {
-  it('the goal, the subject as a named link, and the question', () => {
+  it('the goal and the subject as a named link, with the question left to the question card', () => {
     const card = drawn(COMPOUND_DOC(), { show: 'setup' })
     expect(card.title).toBe('The research is set up')
     expect(card.text).toContain('Determine the true birthplace')
@@ -81,6 +82,7 @@ describe('the setup card', () => {
       label: 'Elizabeth Mariah Turnbow',
       href: 'https://www.familysearch.org/tree/person/details/KWJ6-RPH'
     })
+    expect(card.text).not.toContain('Jasper and Smith counties')
     expect(leftoverIds(card.text)).toEqual([])
   })
 
@@ -96,6 +98,112 @@ describe('the setup card', () => {
     const card = drawn(COMPOUND_DOC(), { show: 'setup' })
     expect(card.text).toContain('Where it stands')
     expect(card.text).not.toContain('Next')
+  })
+})
+
+describe('the question card', () => {
+  const labels = (container: HTMLElement) => [...container.querySelectorAll('dt')].map((dt) => dt.textContent)
+
+  it('the question, why it was chosen, and a timeline named by the label that qualifies it', () => {
+    const card = drawn(FLYNN_DOC(), { show: 'question', questionId: 'q_001' })
+    expect(card.title).toBe('Choosing the question')
+    expect(card.text).toContain('Who were the parents of Patrick Flynn')
+    expect(card.text).toContain('4 events, 1845\u20131908')
+    // The count alone would read as settled fact: t_001 is a hypothesis timeline,
+    // and no case-file page lists these events to click through to.
+    expect(card.text).toContain('assuming Thomas Flynn parentage')
+    expect(card.text).toContain('Why this one')
+    expect(card.text).toContain(FLYNN_DOC().research!.questions![0].rationale)
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('a hypothesis timeline with no label is left off rather than shown as a bare count', () => {
+    const doc = FLYNN_DOC()
+    const timeline = doc.research!.timelines![0]
+    expect(timeline.hypothesis_id).toBeTruthy()
+    timeline.label = '   '
+    const card = drawn(doc, { show: 'question', questionId: 'q_001' })
+    expect(labels(card.container)).not.toContain('Timeline')
+    expect(card.text).not.toContain('4 events')
+  })
+
+  it('a timeline with no hypothesis behind it still shows, label or not', () => {
+    const doc = FLYNN_DOC()
+    const timeline = doc.research!.timelines![0]
+    timeline.hypothesis_id = null
+    timeline.label = '   '
+    const card = drawn(doc, { show: 'question', questionId: 'q_001' })
+    expect(card.text).toContain('4 events, 1845\u20131908')
+  })
+
+  it('an event spanning years reaches the later one, not just its first', () => {
+    const doc = FLYNN_DOC()
+    doc.research!.timelines![0].events = [
+      { ...doc.research!.timelines![0].events[0], date: '1850-1855' }
+    ]
+    const card = drawn(doc, { show: 'question', questionId: 'q_001' })
+    expect(card.text).toContain('1850\u20131855')
+  })
+
+  it('the timeline is the first subject that has one, skipping subjects without', () => {
+    const doc = FLYNN_DOC()
+    const research = doc.research!
+    const first = research.timelines![0]
+    research.timelines!.push({
+      ...first, id: 't_002', person_ids: ['I2'], label: 'The second subject timeline',
+      events: [{ ...first.events[0], date: '1700' }]
+    })
+    // Both subjects have one: the FIRST id in subject_person_ids wins.
+    research.project!.subject_person_ids = ['I2', 'I1']
+    const both = drawn(doc, { show: 'question', questionId: 'q_001' })
+    expect(both.text).toContain('The second subject timeline')
+    expect(both.text).not.toContain('assuming Thomas Flynn parentage')
+    cleanup()
+
+    // The first id has none: it is skipped rather than ending the search.
+    research.project!.subject_person_ids = ['I9', 'I1']
+    const skipped = drawn(doc, { show: 'question', questionId: 'q_001' })
+    expect(skipped.text).toContain('assuming Thomas Flynn parentage')
+    expect(skipped.text).toContain('4 events, 1845\u20131908')
+  })
+
+  it('a project with no timeline shows no timeline point', () => {
+    const card = drawn(COMPOUND_DOC(), { show: 'question' })
+    expect(labels(card.container)).not.toContain('Timeline')
+    expect(card.text).not.toContain('events,')
+  })
+
+  it('waiting: the current question is not counted, a resolved one never shows, high before low', () => {
+    const doc = FLYNN_DOC()
+    const questions = doc.research!.questions!
+    const extra = (id: string, priority: Priority, status: QuestionStatus, question: string): Question => ({
+      ...questions[0], id, priority, status, resolved: null, question
+    })
+    // q_001 is the current one (high, in_progress); q_002 is resolved.
+    questions.push(extra('q_003', 'low', 'open', 'Where is the low-priority burial recorded?'))
+    questions.push(extra('q_004', 'high', 'open', 'Where is the high-priority marriage recorded?'))
+    questions.push(extra('q_005', 'medium', 'in_progress', 'Where is the medium-priority census entry?'))
+    const card = drawn(doc, { show: 'question', questionId: 'q_001' })
+
+    // three waiting, not four: the current question is excluded, and so is the resolved one.
+    expect(card.text).toContain('3 other questions waiting')
+    expect(card.text).not.toContain('Where was Patrick Flynn in the 1850 census')
+
+    // high sorts before medium; low falls past the two named and is counted instead.
+    const high = card.text.indexOf('high-priority marriage')
+    const medium = card.text.indexOf('medium-priority census')
+    expect(high).toBeGreaterThan(-1)
+    expect(medium).toBeGreaterThan(-1)
+    expect(high).toBeLessThan(medium)
+    expect(card.text).not.toContain('low-priority burial')
+    expect(card.text).toContain('And 1 more.')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('with no question at all, says so instead of drawing a bare title', () => {
+    const card = drawn({ research: {}, derived: { folderName: 'stub' } }, { show: 'question' })
+    expect(card.title).toBe('No question chosen yet')
+    expect(card.text).toContain('has not framed a question yet')
   })
 })
 
@@ -415,6 +523,144 @@ describe('the link card', () => {
   })
 })
 
+describe('the assess card', () => {
+  const labels = (c: HTMLElement) => [...c.querySelectorAll('dt')].map((dt) => dt.textContent)
+  /** Clone FLYNN and put a stop on q_002, whose plan is completed. */
+  const withStop = (stop: Record<string, unknown>) => {
+    const doc = FLYNN_DOC()
+    const q = doc.research!.questions!.find((x) => x.id === 'q_002')!
+    q.search_stop = { ...q.search_stop, ...stop } as typeof q.search_stop
+    return doc
+  }
+
+  it('declared: the stop in words and its criteria, first three then a count', () => {
+    const card = drawn(FLYNN_DOC(), { show: 'assess', questionId: 'q_002' })
+    expect(card.title).toBe('Checking the search is exhaustive')
+    expect(card.text).toContain('Declared exhaustive: the question is answered')
+    // FLYNN's stop_criteria keys are in schema order (93 of 96 committed
+    // documents are); COMPOUND's are alphabetical. Both must read alike.
+    const shown = [...card.container.querySelectorAll('.stop-criteria li strong')].map((e) => e.textContent)
+    expect(shown).toEqual(['Could anything change the answer', 'Conflicts', 'Fits the goal'])
+    expect(card.text).toContain('4 more in the case file.')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('the criteria are in schema order, not the order the agent serialized them', () => {
+    // COMPOUND's stop_criteria keys are alphabetical, so raw Object.entries order
+    // would lead with Conflicts. FLYNN's are schema order. Both must read alike.
+    const card = drawn(COMPOUND_DOC(), { show: 'assess' })
+    const shown = [...card.container.querySelectorAll('.stop-criteria li strong')].map((e) => e.textContent)
+    // Doubt first: all seven keys are schema-required, so in schema order the
+    // two that carry a reason to doubt the stop would never survive the cap.
+    expect(shown).toEqual(['Could anything change the answer', 'Conflicts', 'Fits the goal'])
+  })
+
+  it('declined with a high risk: the emphasis and the text', () => {
+    const card = drawn(withStop({ stopped_because: 'resources_spent', justification: 'Overturn risk: high - the 1870 census is unsearched.' }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('the choice is yours')
+    expect(card.text).toContain('Could change the answer:')
+    expect(card.text).toContain('the 1870 census is unsearched')
+  })
+
+  it('declined with a low risk keeps its reasoning, not just the one sentence', () => {
+    const card = drawn(withStop({ stopped_because: 'resources_spent', justification: 'Overturn risk: low - exactly five baptism records, a complete enumeration.' }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('Unlikely to change the answer.')
+    expect(card.text).toContain('exactly five baptism records, a complete enumeration')
+  })
+
+  it('an unanchored low is not claimed as a verdict, but its text still shows', () => {
+    const j = 'Wrapped up at the researcher request. Overturn risk: low, the parish register is a complete enumeration.'
+    const card = drawn(withStop({ stopped_because: 'resources_spent', justification: j }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).not.toContain('Unlikely to change the answer')
+    expect(card.text).toContain('the parish register is a complete enumeration')
+  })
+
+  it('declined with no recorded risk shows the justification itself', () => {
+    const card = drawn(withStop({ stopped_because: 'resources_spent', justification: 'Wrapped up at the researcher request with two items unrun.' }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('Wrapped up at the researcher request')
+    expect(card.text).not.toContain('Could change the answer')
+    expect(card.text).not.toContain('Unlikely to change the answer')
+  })
+
+  it('blocked by a conflict reads as its own verdict, never as the declined choice', () => {
+    const card = drawn(withStop({ stopped_because: 'blocked_by_conflict', justification: 'Two records name different fathers.' }), { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('a conflict blocks a confident answer')
+    expect(card.text).not.toContain('the choice is yours')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('a conflict-blocked stop shows its justification, never the decline wording', () => {
+    const card = drawn(
+      withStop({ stopped_because: 'blocked_by_conflict', justification: 'Overturn risk: high - two records name different fathers.' }),
+      { show: 'assess', questionId: 'q_002' }
+    )
+    expect(card.text).toContain('two records name different fathers')
+    expect(card.text).not.toContain('Could change the answer')
+  })
+
+  it('no stop yet: the active plan open searches, not every plan', () => {
+    const card = drawn(FLYNN_DOC(), { show: 'assess', questionId: 'q_001' })
+    expect(card.text).toContain('Not yet exhaustive')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('a stop and open searches together show both', () => {
+    const doc = withStop({ stopped_because: 'resources_spent', justification: 'Wrapped up.' })
+    const plans = doc.research!.plans!
+    const active = plans.find((p) => p.id === 'pl_001')!
+    active.status = 'active'
+    active.items[0].status = 'planned'
+    const card = drawn(doc, { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('the choice is yours')
+    expect(card.text).toContain('Searching more: 1 planned search open.')
+  })
+
+  it('not reached: names the first three leads and counts the rest', () => {
+    const lead = (n: number) => ({
+      kind: n === 1 ? 'paywalled' : 'nil_search',
+      description: `Lead number ${n} description.`,
+      log_entry_id: null,
+      wiki_title: n === 1 ? 'Schuylkill County' : null
+    })
+    const doc = withStop({
+      stopped_because: 'question_answered',
+      not_reached: [1, 2, 3, 4, 5].map(lead)
+    })
+    const card = drawn(doc, { show: 'assess', questionId: 'q_002' })
+    expect(card.text).toContain('Lead number 1 description.')
+    expect(card.text).toContain('Lead number 3 description.')
+    expect(card.text).not.toContain('Lead number 4 description.')
+    expect(card.text).toContain('2 more in the case file.')
+    // the kind, the wiki title and the "Needs you" tag all ride along
+    expect(card.text).toContain('Behind a paywall')
+    expect(card.text).toContain('Needs you')
+    expect(card.text).toContain('FamilySearch Wiki: Schuylkill County')
+    expect(leftoverIds(card.text)).toEqual([])
+  })
+
+  it('a superseded plan contributes nothing: its item shows nowhere', () => {
+    const doc = FLYNN_DOC()
+    const plans = doc.research!.plans!
+    const active = plans.find((p) => p.id === 'pl_002')!
+    plans.push({
+      ...active, id: 'pl_099', status: 'superseded',
+      items: [{ ...active.items[0], id: 'pli_099', status: 'planned', repository: 'Nowhere Archive', rationale: 'A retired rationale that must not appear.' }]
+    })
+    const card = drawn(doc, { show: 'assess', questionId: 'q_001' })
+    expect(card.text).not.toContain('Nowhere Archive')
+    expect(card.text).not.toContain('A retired rationale that must not appear')
+    // the count must not include it either: pl_002 alone has 1 open item
+    expect(card.text).toContain('Not yet exhaustive: 1 planned search open.')
+    expect(card.text).not.toContain('2 planned searches')
+  })
+
+  it('with no question at all, says so instead of drawing a bare title', () => {
+    const card = drawn({ research: {}, derived: { folderName: 'stub' } }, { show: 'assess' })
+    expect(card.title).toBe('No question to check yet')
+    expect(labels(card.container)).toEqual(['The search'])
+  })
+})
+
 describe('the hypothesis card', () => {
   const rows = (container: HTMLElement) => [...container.querySelectorAll('.people li')].map((li) => li.textContent)
 
@@ -521,6 +767,9 @@ describe('the registry', () => {
   it('latest follows the question: concluded shows the conclusion, evidence gathered the link card', () => {
     expect(drawn(MCANDREW_DOC(), { show: 'latest' }).title).toBe('The conclusion')
     expect(drawn(FLYNN_DOC(), { show: 'latest', questionId: 'q_002' }).title).toBe('Linking records to people')
+    const framed = FLYNN_DOC()
+    framed.derived!.questions = [status('q_001', 'framed')]
+    expect(drawn(framed, { show: 'latest', questionId: 'q_001' }).title).toBe('Choosing the question')
   })
 
   it('every built card draws with no id left in it', () => {
@@ -534,7 +783,8 @@ describe('the registry', () => {
 
   it('a step with no card yet draws what latest draws', () => {
     const unbuilt = SHOW_VALUES.filter((show) => show !== 'latest' && show !== 'file' && !Object.hasOwn(CARDS, show))
-    expect(unbuilt).toContain('question')
+    expect(unbuilt).not.toContain('question')
+    expect(unbuilt.length).toBeGreaterThan(0)
     for (const show of unbuilt) {
       const latest = drawn(FLYNN_DOC(), { show: 'latest', questionId: 'q_002' }).title
       cleanup()

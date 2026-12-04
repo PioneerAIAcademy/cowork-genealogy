@@ -5,7 +5,8 @@
                                        [--out releases] [--rds-ca FILE]
                                        [--fs-python-requirements FILE] [--fs-node-sas-client SPEC]
 
-writes <out>/eb-{web,worker,tools}.zip and <out>/eb-bundles.json. `make eb-bundles` runs it
+writes <out>/eb-<tier>.zip for each tier (web and tools unless --tiers names the worker) and
+<out>/eb-bundles.json. `make eb-bundles` runs it
 under uv with Python 3.12 and the pip AL2023 ships. Stdlib only.
 
 Every dependency is vendored, so a deploy reaches neither PyPI nor npm: web and worker ship
@@ -522,7 +523,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--tiers", type=lambda v: _csv(v, layout.TIERS, "--tiers"), default=list(layout.TIERS))
+    ap.add_argument("--tiers", type=lambda v: _csv(v, layout.TIERS, "--tiers"), default=list(layout.DEFAULT_TIERS))
     ap.add_argument("--arch", type=lambda v: _csv(v, layout.ARCHES, "--arch"), default=list(layout.ARCHES))
     ap.add_argument("--out", default="releases")
     ap.add_argument("--rds-ca", metavar="FILE")

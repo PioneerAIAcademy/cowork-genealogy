@@ -34,73 +34,14 @@
           "standard_date": "13 Jan 1852",
           "place": "Câmara de Lobos, Madeira, Portugal",
           "standard_place": "Câmara de Lobos, Madeira, Portugal"
-        },
-        {
-          "id": "c627907d-ae36-44d3-9cab-0b9fef89e415",
-          "type": "Occupation",
-          "value": "lavrador"
-        },
-        {
-          "id": "f3b34baf-2caf-419e-ab66-b5df1aef2fe4",
-          "type": "Residence",
-          "place": "Câmara de Lobos, Madeira, Portugal",
-          "standard_place": "Câmara de Lobos, Madeira, Portugal"
         }
       ],
       "sources": [
         {
-          "ref": "W7KB-NML"
-        },
-        {
-          "ref": "W7KY-XN1"
-        },
-        {
-          "ref": "W7KY-66N"
-        },
-        {
-          "ref": "W7KY-85G"
-        },
-        {
-          "ref": "W7KY-891"
-        },
-        {
-          "ref": "W7XP-6Y6"
-        },
-        {
-          "ref": "W7XG-GKP"
-        },
-        {
-          "ref": "W7XG-9YV"
-        },
-        {
-          "ref": "W7XL-5J3"
-        },
-        {
-          "ref": "W7XL-28H"
-        },
-        {
-          "ref": "W7XL-KQG"
-        },
-        {
-          "ref": "W7XL-N9H"
-        },
-        {
           "ref": "Q2QV-BHJ"
         },
         {
-          "ref": "Q2QV-Y57"
-        },
-        {
-          "ref": "QNCM-T1D"
-        },
-        {
           "ref": "QNCM-5VV"
-        },
-        {
-          "ref": "QNH6-JP2"
-        },
-        {
-          "ref": "QNH6-ZQR"
         }
       ]
     },
@@ -1015,25 +956,13 @@
           "ref": "W7XL-ZVS"
         },
         {
-          "ref": "W7XL-Q14"
-        },
-        {
-          "ref": "W7X2-X1X"
-        },
-        {
           "ref": "W7X2-619"
-        },
-        {
-          "ref": "W37L-4VZ"
         },
         {
           "ref": "WSVZ-GXC"
         },
         {
           "ref": "W9F1-RH8"
-        },
-        {
-          "ref": "7B7M-G1Z"
         },
         {
           "ref": "7YGK-WPR"
@@ -1043,12 +972,6 @@
         },
         {
           "ref": "7YFP-DB7"
-        },
-        {
-          "ref": "7YFP-HCR"
-        },
-        {
-          "ref": "7YFP-92X"
         },
         {
           "ref": "7J8D-N3P"
@@ -1152,27 +1075,11 @@
       ],
       "facts": [
         {
-          "id": "ebe0d4fe-20f8-4dad-b4b8-c69c03d0f100",
-          "type": "Birth",
-          "date": "1839",
-          "standard_date": "1839",
-          "place": "Câmara de Lobos, Madeira, Portugal",
-          "standard_place": "Câmara de Lobos, Madeira, Portugal"
-        },
-        {
-          "id": "40f0a628-7c4f-4a56-89af-dcdc1099d457",
-          "type": "Christening",
-          "date": "10 Nov 1839",
-          "standard_date": "10 Nov 1839",
-          "place": "Sao Sabastião, Câmara de Lobos, Funchal, Madeira, Portugal",
-          "standard_place": "Portugal"
-        },
-        {
-          "id": "f1e514fe-d22c-45c0-ae4b-c14cb21b15a0",
+          "id": "443cb5f1-8a60-4019-8d2f-3dbd61e0bcf8",
           "type": "Death"
         },
         {
-          "id": "272688ba-9db5-4a83-94df-1744d94ed9fd",
+          "id": "90e8a6fb-3448-45c5-8166-fd9583ddc847",
           "type": "Residence",
           "place": "Câmara de Lobos, Funchal, Portugal",
           "standard_place": "Câmara de Lobos, Madeira, Portugal"
@@ -1231,9 +1138,6 @@
         },
         {
           "ref": "W7X2-FQD"
-        },
-        {
-          "ref": "9XYV-FZH"
         }
       ]
     },
@@ -1311,7 +1215,7 @@
           "type": "Death"
         },
         {
-          "id": "272688ba-9db5-4a83-94df-1744d94ed9fd",
+          "id": "95598c7a-6f32-47f4-afed-b0f4495af514",
           "type": "Residence",
           "place": "Funchal, Madeira, Portugal",
           "standard_place": "Funchal, Madeira, Portugal"
@@ -1743,8 +1647,7 @@
         {
           "id": "32545485-823b-4b6b-a64c-72868edc550d",
           "type": "Residence",
-          "place": "bairro do Ribeiro d' Alforme d' es",
-          "standard_place": "Germany"
+          "place": "bairro do Ribeiro d' Alforme d' es"
         }
       ],
       "sources": [
@@ -2089,33 +1992,6 @@
   ],
   "relationships": [
     {
-      "id": "R1",
-      "type": "Couple",
-      "person1": "GLRZ-VRK",
-      "person2": "GLR8-HVG",
-      "facts": [
-        {
-          "id": "755ca843-fe57-4893-8163-d034396e79ca",
-          "type": "Marriage",
-          "date": "30 de abril de 1865",
-          "standard_date": "30 Apr 1865"
-        },
-        {
-          "id": "6d98103d-0c51-4fd3-8d6b-284c7e05870d",
-          "type": "Marriage",
-          "date": "30 April 1865",
-          "standard_date": "30 Apr 1865",
-          "place": "Câmara de Lobos, Madeira, Portugal",
-          "standard_place": "Câmara de Lobos, Madeira, Portugal"
-        }
-      ],
-      "sources": [
-        {
-          "ref": "W7XL-KQG"
-        }
-      ]
-    },
-    {
       "id": "R2",
       "type": "Couple",
       "person1": "GPZT-LZN",
@@ -2144,22 +2020,10 @@
       "child": "GLRZ-VRK"
     },
     {
-      "id": "R5",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "LRJX-PH6"
-    },
-    {
       "id": "R6",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "LRJX-PH6"
-    },
-    {
-      "id": "R7",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLTD-J41"
     },
     {
       "id": "R8",
@@ -2168,39 +2032,16 @@
       "child": "GLTD-J41"
     },
     {
-      "id": "R9",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLT8-4J9"
-    },
-    {
       "id": "R10",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "GLT8-4J9"
     },
     {
-      "id": "R11",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLT8-QHG"
-    },
-    {
       "id": "R12",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "GLT8-QHG"
-    },
-    {
-      "id": "R13",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "PZFJ-J9Z",
-      "sources": [
-        {
-          "ref": "W7KY-X3W"
-        }
-      ]
     },
     {
       "id": "R14",
@@ -2214,22 +2055,10 @@
       ]
     },
     {
-      "id": "R15",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLTD-FST"
-    },
-    {
       "id": "R16",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "GLTD-FST"
-    },
-    {
-      "id": "R17",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLT8-Y25"
     },
     {
       "id": "R18",
@@ -2238,22 +2067,10 @@
       "child": "GLT8-Y25"
     },
     {
-      "id": "R19",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GQCD-33W"
-    },
-    {
       "id": "R20",
       "type": "ParentChild",
       "parent": "GLR8-HVG",
       "child": "GQCD-33W"
-    },
-    {
-      "id": "R21",
-      "type": "ParentChild",
-      "parent": "GLRZ-VRK",
-      "child": "GLRH-4W9"
     },
     {
       "id": "R22",
@@ -2430,21 +2247,21 @@
       "child": "GNWV-L77"
     },
     {
-      "id": "R51",
+      "id": "R54",
       "type": "ParentChild",
-      "parent": "GPZT-19V",
+      "parent": "L2B6-R63",
       "child": "PQ26-CNV"
     },
     {
-      "id": "R52",
+      "id": "R55",
       "type": "ParentChild",
-      "parent": "GPZT-19V",
+      "parent": "L2B6-R63",
       "child": "GP87-B77"
     },
     {
-      "id": "R53",
+      "id": "R56",
       "type": "ParentChild",
-      "parent": "GPZT-19V",
+      "parent": "L2B6-R63",
       "child": "PH1T-3NS",
       "sources": [
         {
@@ -2543,110 +2360,15 @@
       "url": "https://familysearch.org/ark:/61903/4:1:GPZT-19V"
     },
     {
-      "id": "QNH6-ZQR",
-      "title": "João Gomes de Souza, Junior, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NRL-3CW8 : Mon Aug 10 04:54:38 UTC 2026), Entry for Eulalia Gomes de Souza and João Gomes de Souza, Junior, março de 1880.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6NRL-3CWD"
-    },
-    {
       "id": "QNCM-5VV",
       "title": "João Gomes de Souza, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
       "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NGD-BL9Q : Mon Aug 10 03:09:57 UTC 2026), Entry for João Gomes de Souza and Augus= 1, 13 de janeiro de 1852.",
       "url": "https://familysearch.org/ark:/61903/1:1:6NGD-BL9Q"
     },
     {
-      "id": "W7XL-N9H",
-      "title": "João Gomes de Souza, “Portugal, Registro Civil, 1437-2023”",
-      "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X911-WXWP : Tue Jan 13 08:55:36 UTC 2026), Entry for João Gomes de Souza and João Gomes de Sousa, 30 de abril de 1865.",
-      "url": "https://familysearch.org/ark:/61903/1:1:X911-WXWP"
-    },
-    {
-      "id": "W7XG-9YV",
-      "title": "Francisco Gomes de Nobrega, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6JMC-9FWC : Mon Aug 10 05:02:10 UTC 2026), Entry for Maria Gomes de Sousa and João Gomes de Sousa, 29 de outubro de 1903.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6JMC-9FWX"
-    },
-    {
-      "id": "W7XG-GKP",
-      "title": "Francisco Gomes de Nobrega, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NRV-TMJY : Mon Aug 10 03:41:12 UTC 2026), Entry for Luiz de Souza and Gouver, 16 de abril de 1907.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6NRV-TMV3"
-    },
-    {
-      "id": "W7KY-XN1",
-      "title": "João Gomes de Souza, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NRG-4F2N : Mon Aug 10 04:46:10 UTC 2026), Entry for João and Antonio Silvino Gonçalves de Andrade, 17 de outubro de 1867.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6NRG-4F2K"
-    },
-    {
-      "id": "QNH6-JP2",
-      "title": "João Gomes de Souza, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NRL-Y5LF : Mon Aug 10 04:49:38 UTC 2026), Entry for João Antonio de Ancua and Manoel de Santa Maria, 1865.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6NRL-Y5LN"
-    },
-    {
-      "id": "QNCM-T1D",
-      "title": "João Gomes de Souza, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6JMZ-2DVT : Mon Aug 10 05:11:10 UTC 2026), Entry for Anna Gomes de Souza and João Gomes de Souza, 14 de agosto de 1870.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6JMZ-2DVY"
-    },
-    {
       "id": "Q2QV-BHJ",
       "title": "Registo de batismo",
       "url": "https://www.familysearch.org/photos/artifacts/188401263"
-    },
-    {
-      "id": "W7XL-KQG",
-      "title": "João Gomes de Sousa, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6BG4-NSFN : Fri May 02 00:59:15 UTC 2025), Entry for João Gomes de Sousa and Anna Augusta de Jesus, 30 de abril de 1865.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6BG4-NSFN"
-    },
-    {
-      "id": "W7XP-6Y6",
-      "title": "João Gomes de Souza, “Portugal, Registro Civil, 1437-2023”",
-      "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XSMM-VZ2Z : Tue Jan 13 09:15:00 UTC 2026), Entry for João Pestana Henriques and Antonio Pestana, 14 de novembro de 1892.",
-      "url": "https://familysearch.org/ark:/61903/1:1:XSMM-VZ2X"
-    },
-    {
-      "id": "W7XL-28H",
-      "title": "João Gomes de Sousa, “Portugal, Registro Civil, 1437-2023”",
-      "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:XSMM-W95W : Tue Jan 13 19:58:34 UTC 2026), Entry for Francisco de Jesus Henriques and Manoel de Jesus Henriques, 26 de novembro de 1888.",
-      "url": "https://familysearch.org/ark:/61903/1:1:XSMM-W95Z"
-    },
-    {
-      "id": "W7KY-85G",
-      "title": "João Gomes de Souza, “Portugal, Registro Civil, 1437-2023”",
-      "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X91B-LBSF : Thu Apr 24 07:11:09 UTC 2025), Entry for Francisco Gomes de Souza and João Gomes de Souza.",
-      "url": "https://familysearch.org/ark:/61903/1:1:X91B-LBSN"
-    },
-    {
-      "id": "W7KY-66N",
-      "title": "João Gomes de Sousa, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6BC1-RY46 : Sat Jan 04 02:09:31 UTC 2025), Entry for Francisco and João Gomes de Sousa, 23 de setembro de 1875.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6BC1-RY4X"
-    },
-    {
-      "id": "Q2QV-Y57",
-      "title": "Registo de casamento n9",
-      "url": "https://www.familysearch.org/photos/artifacts/188401202"
-    },
-    {
-      "id": "W7XL-5J3",
-      "title": "Môa Gomes de Sousa, “Portugal, Registro Civil, 1437-2023”",
-      "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6YLB-3TJZ : Fri Jan 09 18:46:33 UTC 2026), Entry for João Gomes de Sousa and Môa Gomes de Sousa, 2 de março de 1961.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6YLB-3TJ8"
-    },
-    {
-      "id": "W7KY-891",
-      "title": "João Gomes de Souza, “Portugal, Registro Civil, 1437-2023”",
-      "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X91B-B795 : Tue Jan 13 08:48:32 UTC 2026), Entry for Francisco Gomes de Souza and João Gomes de Souza, 30 de novembro de 1905.",
-      "url": "https://familysearch.org/ark:/61903/1:1:X91B-B79R"
-    },
-    {
-      "id": "W7KB-NML",
-      "title": "João Gomes de Souza, “Brasil, São Paulo, Registro Civil, 1925-2023”",
-      "citation": "\"Brasil, São Paulo, Registro Civil, 1925-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:QPRT-PD74 : Thu Jun 04 03:29:26 UTC 2026), Entry for Luiz Gomes de Souza and João Gomes de Souza.",
-      "url": "https://familysearch.org/ark:/61903/1:1:QPRT-PD7H"
     },
     {
       "id": "188401202",
@@ -3301,28 +3023,10 @@
       "url": "https://familysearch.org/ark:/61903/1:1:6NRJ-8CBV"
     },
     {
-      "id": "W7XL-Q14",
-      "title": "Maria Corrêa Henriques, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NLB-DJX3 : Sun Aug 09 03:39:29 UTC 2026), Entry for Adelaide de Sousa and João Antonio de Sousa, 14 de maio de 1887.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6NLB-DJXC"
-    },
-    {
-      "id": "W7X2-X1X",
-      "title": "Maria Correa Henriques, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NR5-QLPP : Mon Aug 10 07:12:23 UTC 2026), Entry for Agostinho de Souza and João Antonio de Souza, 8 de agosto de 1872.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6NR5-QLP1"
-    },
-    {
       "id": "W7X2-619",
       "title": "batismo do filho Manoel - Maria Comea Henriques, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
       "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NRV-9N4P : Sun Aug 09 04:43:10 UTC 2026), Entry for Manoel Gomes de Souza and Valerio Antonio Camacho, 25 de fevereiro de 1838.",
       "url": "https://familysearch.org/ark:/61903/1:1:6NRV-9N4R"
-    },
-    {
-      "id": "W37L-4VZ",
-      "title": "Maria Carrêa Henriques, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NLB-DJX3 : Sun Aug 09 03:39:29 UTC 2026), Entry for Adelaide de Sousa and João Antonio de Sousa, 14 de maio de 1887.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6NLB-DJX7"
     },
     {
       "id": "WSVZ-GXC",
@@ -3335,12 +3039,6 @@
       "title": "Maria Carrea Henriques, “Portugal, Registro Civil, 1437-2023”",
       "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X91B-F7G1 : Tue Jan 13 08:41:19 UTC 2026), Entry for Lourenço Dispensa and João Antonio Corrêa Henriques, 1 de dezembro de 1900.",
       "url": "https://familysearch.org/ark:/61903/1:1:X91B-F7P9"
-    },
-    {
-      "id": "7B7M-G1Z",
-      "title": "Maria Corrêa Henriques, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
-      "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NRJ-755V : Sun Aug 09 05:34:04 UTC 2026), Entry for Francisco de Souya and José, 10 de abril de 1876.",
-      "url": "https://familysearch.org/ark:/61903/1:1:6NRJ-7552"
     },
     {
       "id": "7YGK-WPR",
@@ -3359,18 +3057,6 @@
       "title": "CASAMENTO  - Maria Correa Henriques, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
       "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6BGH-YN8T : Thu Apr 24 05:09:30 UTC 2025), Entry for João Gomes de Souza and Antonio Gomes de Souza, 24 de agosto de 1837.",
       "url": "https://familysearch.org/ark:/61903/1:1:6BGH-YN81"
-    },
-    {
-      "id": "7YFP-HCR",
-      "title": "Maria Correia Henriques, “Portugal, Registro Civil, 1437-2023”",
-      "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:65BQ-KRML : Fri Jan 09 19:06:24 UTC 2026), Entry for Francisco Augusto de Sousa and João Antonio de Sousa, 28 de fevereiro de 1967.",
-      "url": "https://familysearch.org/ark:/61903/1:1:65BQ-KRMP"
-    },
-    {
-      "id": "7YFP-92X",
-      "title": "Maria Carrea Henriques, “Portugal, Registro Civil, 1437-2023”",
-      "citation": "\"Portugal, Registro Civil, 1437-2023\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:X91B-DM88 : Tue Jan 13 08:49:16 UTC 2026), Entry for Francisco Augusto de Souza and João Antonio de Souza, 29 de novembro de 1900.",
-      "url": "https://familysearch.org/ark:/61903/1:1:X91B-DM86"
     },
     {
       "id": "7J8D-N3P",
@@ -3515,12 +3201,6 @@
       "title": "João Antonio de Souza, “Portugal, Madeira, Registros da Igreja Católica, 1044-1990”",
       "citation": "\"Portugal, Madeira, Registros da Igreja Católica, 1044-1990\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6NR5-QLPP : Mon Aug 10 07:12:23 UTC 2026), Entry for Agostinho de Souza and João Antonio de Souza, 8 de agosto de 1872.",
       "url": "https://familysearch.org/ark:/61903/1:1:6NR5-QLP5"
-    },
-    {
-      "id": "9XYV-FZH",
-      "title": "João de Sousa, \"Portugal Baptisms, 1570-1910\"",
-      "citation": "\"Portugal Batismos, 1570-1910\", , <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F2W4-HXP : 8 October 2026), João de Sousa, 1839.",
-      "url": "https://familysearch.org/ark:/61903/1:1:F2W4-HXP"
     },
     {
       "id": "Q2QV-BC8",

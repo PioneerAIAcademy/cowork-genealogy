@@ -1,5 +1,4 @@
 import type { Principal } from "../auth/principal.js";
-import type { CollectionCatalogLoader } from "../types/collection.js";
 import { BROWSER_USER_AGENT } from "../constants.js";
 import {
   toSimplified,
@@ -24,6 +23,7 @@ import type {
   FSGedcomx,
   FSPerson,
   FSFact,
+  RecordParent,
   RecordSearchInput,
   RecordSearchResult,
   RecordSearchEvent,
@@ -39,31 +39,13 @@ import {
 } from "../utils/search-helpers.js";
 import { toArk } from "../utils/ark.js";
 import { rootFieldText } from "../utils/record-index-fields.js";
-import {
-  stageSearchResults,
-  unloggedStagedSearches,
-  formatUnloggedRefs,
-  UNLOGGED_SEARCHES_NOTE,
-  stripQueryPlumbing,
-} from "../utils/results-staging.js";
-import { markSearchResultsInProject } from "../utils/in-project.js";
-import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "./research-log-append.js";
-import {
-  compactStagedRecordSearch,
-  annotateResultsWithRanking,
-} from "../utils/staged-compaction.js";
-import { readProjectJson } from "../utils/project-io.js";
+import { compactStagedRecordSearch } from "../utils/staged-compaction.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { readForbidden } from "../utils/fs-forbidden.js";
 import { DEFAULT_RETRY_BUDGET_MS, isFetchTimeout } from "../utils/http.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
-import {
-  isSubCountryPlace,
-  marriageJurisdictionCandidates,
-} from "../utils/marriage-jurisdictions.js";
-import { searchFoundNobody, surnameVariantHints } from "../utils/surname-variant-hints.js";
+import { surnameVariantHints } from "../utils/surname-variant-hints.js";
 import { searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
-import { rankSearchMatches, buildRelativeTermNote, PAGE_DEEPER_ADVICE } from "./rank-search-matches.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
 import { RoutineAnswer } from "../tool-result.js";
@@ -84,23 +66,6 @@ const FS_SEARCH_URL =
 const SEARCH_TIMEOUT_MS = 25_000;
 
 const PAGINATION_CAP = 4999;
-/** Most jurisdiction candidates a nil marriage search will offer. See below. */
-const MAX_JURISDICTION_HINTS = 8;
-/**
- * Emitted on every `projectPath`-carrying search that names no subject — 112 of
- * the 171 calls (65.5%) across the six committed `jimmie-jewel-neal` runlogs, the
- * complement of the 59 that carried `subjectId`. Kept short on purpose: at that
- * rate its cost is paid per call while its benefit is being un-forgettable.
- *
- * The "omit it when" clause mirrors the tool schema's own wording rather than
- * narrowing it. A person not yet in the tree is the second legitimate reason to
- * omit, and since this note is re-delivered on two thirds of all searches, a
- * narrower phrasing here is the one that would get reinforced.
- */
-const RANKING_SKIPPED_NOTE =
-  "No `subjectId`, so match-score ranking and marriage jurisdiction hints did " +
-  "not run. Pass the searched tree person as `subjectId`. Omit it only for a " +
-  "broad survey or a person not yet in the tree.";
 const PERSISTENT_ID_URI = "http://gedcomx.org/Persistent";
 const COLLECTION_RESOURCE_TYPE = "http://gedcomx.org/Collection";
 
@@ -190,23 +155,8 @@ const KIN_GROUPS: KinGroup[] = [
   { prefix: "other", apiGiven: "q.otherGivenName", apiSurname: "q.otherSurname" },
 ];
 
-/** Results per page when the caller doesn't say.
- *
- *  50 when ranking is active, 20 otherwise. `count: 50` was previously a
- *  SKILL.md instruction justified by "fetch a deep-enough pool for the match
- *  re-ranker" — but prose rules decay: measured over one real session it held
- *  at 100% while the skill body was resident and fell to 45% after compaction
- *  evicted it, while the re-ranker call it existed to serve fell to 3%. The
- *  session therefore paid for deep pools it never triaged.
- *
- *  Coupling the default to `subjectId` makes the pair inseparable by
- *  construction: a deep pool is only fetched when something will order it and
- *  score every row. Since #1212 ranking no longer CUTS the pool back — it
- *  returns every scored candidate — so `count` is what bounds the response.
- *  See docs/plan/research-performance-2026-07-27.md §5.3. */
-export function defaultCount(input: RecordSearchInput): number {
-  return input.subjectId && input.projectPath ? 50 : 20;
-}
+/** Results per page when the caller doesn't say. */
+export const DEFAULT_COUNT = 20;
 
 export function applyAltNameAutoPair(input: RecordSearchInput): RecordSearchInput {
   const out = { ...input };
@@ -258,13 +208,7 @@ export function validateInput(input: RecordSearchInput): void {
       throw new Error("offset must be non-negative.");
     }
   }
-  // Ranking active (subjectId supplied) justifies a deep pool: every row comes
-  // back scored and ordered, so the model never triages 50 raw stubs by hand.
-  // (It is not cut back host-side — since #1212 ranking returns every scored
-  // candidate.) Without ranking a deep pool is pure context waste, so the
-  // default stays 20. See
-  // docs/plan/research-performance-2026-07-27.md §5.3 — the two are coupled.
-  const count = input.count ?? defaultCount(input);
+  const count = input.count ?? DEFAULT_COUNT;
   const offset = input.offset ?? 0;
   if (offset + count > PAGINATION_CAP) {
     throw new Error(
@@ -331,7 +275,7 @@ export function validateInput(input: RecordSearchInput): void {
   ) {
     throw new Error(
       "recordType must be one of: birth, marriage, death, census, immigration, military, probate, other " +
-        "(a plan item's vital_record, church, cemetery, land, court or tax is also accepted)."
+        "(vital_record, church, cemetery, land, court or tax is also accepted)."
     );
   }
 }
@@ -426,7 +370,7 @@ export function buildSearchUrl(input: RecordSearchInput): string {
   if (input.maritalStatus) add("f.maritalStatus", input.maritalStatus);
   if (input.isPrincipal !== undefined) add("q.isPrincipal", input.isPrincipal);
 
-  add("count", input.count ?? defaultCount(input));
+  add("count", input.count ?? DEFAULT_COUNT);
   add("offset", input.offset ?? 0);
 
   add("m.queryRequireDefault", "on");
@@ -960,7 +904,50 @@ export function mapEntry(
   );
   if (relativeTerms) result.relativeTerms = relativeTerms;
 
+  const parents = resolveRecordParents(result.gedcomx, result.primaryId, terms, anchor);
+  if (parents) result.parents = parents;
+
   return result;
+}
+
+/**
+ * Every parent the record names for the represented persona (#4922), so the
+ * children of one couple can be told from another's on a parent-anchored search.
+ * Data from the record only: it never says which parent was the one searched on.
+ *
+ * Emitted only when the caller searched on `father*`, `mother*` or `parent*`.
+ * Omitted under the same conditions in which `resolveRelativeTerms` answers
+ * `unknown`: a `principal` anchor, no persona id, or no relationship graph.
+ */
+export function resolveRecordParents(
+  gedcomx: SimplifiedGedcomX | undefined,
+  primaryId: string | undefined,
+  terms: readonly KinTerm[],
+  anchor: PersonaAnchor,
+): RecordParent[] | undefined {
+  if (!terms.some((t) => t.prefix === "father" || t.prefix === "mother" || t.prefix === "parent")) {
+    return undefined;
+  }
+  if (anchor !== "ark" || !primaryId) return undefined;
+  const relationships = gedcomx?.relationships ?? [];
+  if (relationships.length === 0) return undefined;
+
+  const persons = new Map<string, SimplifiedPerson>();
+  for (const p of gedcomx?.persons ?? []) {
+    if (p.id) persons.set(p.id, p);
+  }
+  const out: RecordParent[] = [];
+  for (const rel of relationships) {
+    if (rel.type !== "ParentChild" || rel.child !== primaryId || rel.parent === undefined) continue;
+    const parent = persons.get(rel.parent);
+    if (!parent) continue;
+    const name = [parent.names?.[0]?.given, parent.names?.[0]?.surname].filter(Boolean).join(" ");
+    out.push({
+      ...(name ? { name } : {}),
+      ...(parent.gender ? { sex: parent.gender } : {}),
+    });
+  }
+  return out;
 }
 
 /** A 401 from the search: the session is not accepted. Marked so a place
@@ -1079,30 +1066,16 @@ export interface RecordSearchOptions {
    *  Default true. Scripts that measure FamilySearch's own place matching pass
    *  false, since the union would hide the very difference they measure. */
   expandPlaces?: boolean;
-  /** The collection catalog through the caller's session, for the browse-only
-   *  check on this tool's own nil log write (`research-log-editor-spec.md` §8.7).
-   *  Bound at dispatch (`server.ts`); absent, the write is not checked. */
-  loadCatalog?: CollectionCatalogLoader | null;
 }
-
-/** How long the nil log write waits on a cold catalog. Shorter than
- *  `research_log_append`'s own default: it stacks on this search's time under
- *  Cowork's 60s abort, and the check fails open. */
-export const NIL_LOG_CATALOG_BUDGET_MS = 10_000;
 
 const PLACE_FIELDS: readonly PlaceField[] = EVENT_GROUPS.map((g) => `${g.prefix}Place` as PlaceField);
 /** Most searches one call fans out to (the product over its place fields). */
 const MAX_PLACE_SEARCHES = 12;
 /** Most upstream requests an expansion may make; a deeper page is refused. */
 const MAX_EXPANSION_REQUESTS = 24;
-/** Most merged rows staged and ranked under a subject. Ranking costs one
- *  FamilySearch match call per row plus an attachment check; an 81-row Rieti
- *  pool ranked in about 6 seconds live, so this stays well inside Cowork's 60s
- *  abort. Taken in interleave order, so every name's best rows are kept. */
-const RANKED_POOL_MAX = 300;
 /** A further name's search not started by this many ms after the fan-out began
  *  is not run (reported as an error), so the call stays inside Cowork's 60s
- *  abort with ranking still to come. The typed search always runs. */
+ *  abort. The typed search always runs. */
 const EXPANSION_DEADLINE_MS = 30_000;
 /** Below this much time left, a further name's next request is not started. */
 const MIN_REQUEST_MS = 3_000;
@@ -1228,7 +1201,7 @@ export async function recordSearchTool(
   }
   const paired = applyAltNameAutoPair(normalizedInput);
 
-  const count = paired.count ?? defaultCount(paired);
+  const count = paired.count ?? DEFAULT_COUNT;
   const offset = paired.offset ?? 0;
 
   // Issue #4067: search every name the typed place has had and merge them.
@@ -1247,24 +1220,12 @@ export async function recordSearchTool(
     );
   }
 
-  // A ranked page re-ranks a deeper pool than the page before it, so a record
-  // only in the deeper part that outranks the rows already shown would fall in
-  // the cut-off ranks and never be shown at all. Refused, like a too-deep page.
-  if (plan !== null && input.projectPath && input.subjectId && offset > 0) {
-    throw new Error(
-      "A ranked search of every name of the place cannot page: each page re-ranks a deeper pool, " +
-        "so a later page could skip a record that outranks the ones already shown. Raise `count` " +
-        "(up to 100) instead of setting `offset`, or narrow the query.",
-    );
-  }
-
   let entries: FSSearchEntry[];
   let totalMatches: number;
   let responseOffset: number;
   let hasMore: boolean;
   let placeExpansion: RecordSearchToolResponse["placeExpansion"];
   let expandedPool = false;
-  const rankedPool = Boolean(input.projectPath && input.subjectId);
   let searchesHaveMore = false;
   if (plan === null) {
     const data = await fetchSearchPage(buildSearchUrl(paired), principal);
@@ -1336,44 +1297,22 @@ export async function recordSearchTool(
   }
   // Not point-free: `.map(mapEntry)` would pass the array index as `terms`.
   const kinTerms = suppliedKinTerms(input);
-  const mapped = entries
+  const results = entries
     .map((entry) => mapEntry(entry, kinTerms))
     .filter((r): r is RecordSearchResult => r !== null);
   // Under an expansion, the merged rows past the page decide `hasMore` (after
-  // mapping, which can drop rows), and a ranked pool is capped.
-  if (expandedPool) hasMore = searchesHaveMore || mapped.length > depth;
-  const poolCap = Math.max(depth, RANKED_POOL_MAX);
-  const results = expandedPool && rankedPool && mapped.length > poolCap ? mapped.slice(0, poolCap) : mapped;
-  if (results !== mapped && placeExpansion && "searches" in placeExpansion) {
-    placeExpansion.rankedPoolCapped = true;
-  }
+  // mapping, which can drop rows).
+  if (expandedPool) hasMore = searchesHaveMore || results.length > depth;
 
   // Standardize places across the whole response in one pass (dedup spans all
   // entries; the resolver caches identical strings). Best-effort — never throws.
-  // Under an unranked expansion only the page is shown or staged, and the
-  // standardizer resolves a capped number of distinct places, so it must not
-  // spend them on merged rows nobody sees.
-  const shownRows = expandedPool && !rankedPool ? results.slice(offset, offset + count) : results;
+  // Under an expansion only the page is shown, and the standardizer resolves a
+  // capped number of distinct places, so it must not spend them on merged rows
+  // nobody sees.
+  const shownRows = expandedPool ? results.slice(offset, offset + count) : results;
   await standardizePlaces(
     shownRows.flatMap((r) => (r.gedcomx ? collectFacts(r.gedcomx) : [])),
   );
-
-  // The staged-search backlog, read BEFORE this call stages its own response — a
-  // count taken afterwards would include the search being answered right now and
-  // fire on the first search of every session. Advisory: never throws, 0 on any
-  // failure, and refuses nothing.
-  const unloggedStaged =
-    input.projectPath !== undefined
-      ? await unloggedStagedSearches(input.projectPath, "record_search")
-      : [];
-
-  // Issue #4527: nil-ness is captured HERE, where the removed
-  // `nilSearchNeedsLog` computed it, because `out.results` is sliced for a place
-  // expansion further down — re-deriving it at the end of the function would not
-  // mean the same thing. Gate on the upstream total: an empty `results` is the
-  // post-`mapEntry` set and a page whose entries all fail mapping empties it
-  // while matches exist.
-  const isNilSearch = input.projectPath !== undefined && results.length === 0 && totalMatches === 0;
 
   const out: RecordSearchToolResponse = {
     query: echoQuery(input),
@@ -1382,350 +1321,25 @@ export async function recordSearchTool(
     returned: expandedPool ? Math.min(count, Math.max(0, results.length - offset)) : results.length,
     offset: responseOffset,
     hasMore,
-    // Placed before `results` because the run-log capture bounds response size
-    // and `results` is the largest field, so a trailing field is what gets
-    // dropped first. Belt and braces with the capture fix in
-    // `eval/harness/e2e/orchestrator.py`: this response has more than one
-    // consumer and only one of them is being widened here.
-    //
-    // The condition is `projectPath` present and `subjectId` absent, and NOTHING
-    // else. No tree read, no name/date matching, no attempt to judge whether the
-    // search "looked like" it was about a tree person — that test is a heuristic,
-    // and gating the signal on an unvalidated heuristic would bias the very
-    // coverage measurement the signal exists to produce. A caller running a
-    // legitimate broad survey gets one extra short field; whether an omission was
-    // legitimate is answered at analysis time from the args already in the runlog.
-    //
-    // Truthiness, not `=== undefined`, on `subjectId`, so an empty string reports
-    // the same way the ranking gate below treats it.
-    //
-    // The two conditions are NOT equivalent, in two directions, and the note's
-    // contract is the weaker of them — "absence means a subject was named", never
-    // "ranking ran":
-    //   - ranking additionally needs `out.staged`, so a nil search WITH a subject
-    //     skips ranking and correctly gets no note (4 of the 18 subject-carrying
-    //     calls in `run-2026-07-31_13-02-13`);
-    //   - and this uses `projectPath !== undefined` where ranking uses truthiness
-    //     plus successful staging, so `projectPath: ""` or a path that does not
-    //     exist emits the note while supplying `subjectId` would still enable
-    //     nothing. Both leave a `stagingError` on the response, which is the
-    //     accurate signal for that case; per #1073 this condition is the args
-    //     alone and must not start reading staging state.
-    ...(input.projectPath !== undefined && !input.subjectId
-      ? { rankingSkipped: RANKING_SKIPPED_NOTE }
-      : {}),
-    // Both model-facing notes sit in the same pre-`results` slot as
-    // `rankingSkipped`, for the same reason: a field after `results` is the first
-    // thing a size bound drops (spec § Key order).
-    ...(unloggedStaged.length > 0
-      ? {
-          unloggedSearches: UNLOGGED_SEARCHES_NOTE.replace(
-            "{n}",
-            String(unloggedStaged.length),
-          ).replace("{refs}", formatUnloggedRefs(unloggedStaged.map((s) => s.ref))),
-        }
-      : {}),
-    // `results` is the POST-`mapEntry` set: `mapEntry` returns null on a missing
-    // represented person or a missing `entry.id`, and those nulls are filtered out
-    // above. So an empty `results` does NOT mean the search found nothing — a page
-    // whose entries all fail mapping empties it while `data.results` is non-zero,
-    // and `staged` is null too, which reads as corroboration. Gate on the upstream
-    // total, which is what "the search found nothing" actually means. Ordering a
-    // `negative` log entry for a query that has matches is the asymmetric error:
-    // the log is append-only, and later reasoning leans hardest on negatives.
-
     ...(placeExpansion !== undefined ? { placeExpansion } : {}),
-    results,
+    results: shownRows,
   };
 
-  // Host-side result staging (search-result-staging-spec.md). Purely additive
-  // and best-effort: a staging failure never fails a successful search.
-  if (input.projectPath !== undefined) {
-    try {
-      // `rankingSkipped` is withheld from what gets staged. The staged envelope
-      // becomes `results/<logId>.json` — shared project state that moves between
-      // machines, and a record of what the upstream search RETURNED. This field
-      // is neither: it is a model-facing instruction about how to call the tool
-      // better next time, and it would otherwise be retained in 112 of 171
-      // sidecars on a real run. Same reasoning as the `projectPath`/`subjectId`
-      // strip inside `finalizeStagedResults`.
-      //
-      // Withheld HERE and not inside `stageSearchResults`, which is shared by
-      // `record_search`, `fulltext_search` and the read/transcribe tools and
-      // should not know one caller's field names. Destructuring a copy also keeps `out`
-      // itself untouched, so the live response the model reads is unaffected and
-      // the key order (`rankingSkipped` before `results`) is preserved in both.
-      const {
-        rankingSkipped: _advisory,
-        unloggedSearches: _backlog,
-        ...persistable
-      } = out;
-      // Under a place expansion the sidecar holds what the ranker must score: the
-      // whole merged pool when a subject was named, else the page shown. Its
-      // `returned` is always the page shown, which is what
-      // research_log_append's `resultsExamined` means (issue #4067).
-      const staged =
-        expandedPool && !rankedPool
-          ? { ...persistable, results: persistable.results.slice(offset, offset + count) }
-          : persistable;
-      out.staged = await stageSearchResults({
-        projectPath: input.projectPath,
-        tool: "record_search",
-        response: staged,
-      });
-      if (expandedPool && out.staged) out.staged.returnedCount = out.returned;
-    } catch (error) {
-      out.staged = null;
-      out.stagingError = error instanceof Error ? error.message : String(error);
-    }
-  }
-
-  // Slim EVERY answer, staged or not, so a broad search can't overflow the
-  // model's context: a 100-result page with no project is over Claude Code's
-  // ~50k cutoff with `gedcomx` (issue #4386). Runs after staging, so the staged
-  // file keeps the full rows. What is dropped and why — including the fields
-  // deliberately KEPT — is documented on `compactStagedRecordSearch`. It lives in
-  // `utils/` because the eval harness runs the same function on its canned
-  // responses; mirroring it in Python would make the copy that drifts.
+  // Slim every answer so a broad search can't overflow the model's context: a
+  // 100-result page is over Claude Code's ~50k cutoff with `gedcomx` (issue
+  // #4386). What is dropped and why is documented on `compactStagedRecordSearch`.
   compactStagedRecordSearch(out);
 
-  // Rank host-side when the caller named a subject. This is the "always call
-  // rank_search_matches" rule turned into a tool contract — a documented step
-  // decays under compaction (77% → 3% in one measured session), a contract
-  // cannot. `rank_search_matches` remains a standalone tool: it is still the
-  // way to re-rank a finalized results/<log_id>.json later, and the way to rank
-  // against a different subject than the one searched for.
-  //
-  // Strictly best-effort. The original reason these were separate tools was
-  // graceful degradation — "a matcher throttle slows ranking, not search" — and
-  // that property is preserved here: any ranking failure leaves the search
-  // result intact and merely sets `rankingError`. Ranking is read-only
-  // (scoring + a staged-file read), so unlike a folded log write it introduces
-  // no partial-failure state.
-  if (out.staged && input.subjectId && input.projectPath) {
-    try {
-      out.ranked = await rankSearchMatches(
-        {
-          projectPath: input.projectPath,
-          stagedResultsRef: out.staged.resultsRef,
-          subjectId: input.subjectId,
-          checkAttachments: true,
-        },
-        principal,
-      );
-    } catch (error) {
-      out.rankingError = error instanceof Error ? error.message : String(error);
-    }
-    // Annotate the rows with the ranking and return them best first. One row
-    // list, never two (#1212 ruling). Outside the try/catch because a failure
-    // to annotate is not a ranking failure and must not be reported as one —
-    // and `out.ranked` is simply never assigned when ranking threw, so this
-    // no-ops there regardless of where it sits.
-    annotateResultsWithRanking(out);
-  }
-
-  // The page of a place expansion, cut only now: ranking scored the whole pool,
-  // and the cut runs whether or not ranking did, so `results` never exceeds
-  // `count` (issue #4067).
-  if (expandedPool) out.results = out.results.slice(offset, offset + count);
-  // A ranked expansion's ranking summary was computed over the whole pool: make
-  // it describe the page. `hasMore` stays what the merged list says, that rows
-  // exist past the ones shown. The way to them is a larger `count`: `offset` is
-  // refused above, and its message says so.
-  if (expandedPool && rankedPool && out.ranked) {
-    out.ranked.returnedCount = out.results.length;
-    const note = buildRelativeTermNote(out.results);
-    if (note) out.ranked.relativeTermNote = note;
-    else delete out.ranked.relativeTermNote;
-    if (out.ranked.diagnostic) {
-      out.ranked.diagnostic = out.ranked.diagnostic.replace(
-        PAGE_DEEPER_ADVICE,
-        "raise `count` (up to 100) or narrow the query",
-      );
-    }
-  }
-
-  // A nil marriage search is a prompt, not a finding. Same reasoning as the
-  // ranking contract above: the rule "when a marriage search comes back empty,
-  // try where the couple were EARLIER, because marriage precedes migration" is
-  // one the model is supposed to remember and measurably does not. Across four
-  // scored `jimmie-jewel-neal` runs every marriage search stayed in the family's
-  // later residence — the jurisdiction the tree's own marriage fact named —
-  // while the answering record sat in the husband's birth state, a fact already
-  // present in the same tree. Computing the alternatives is date arithmetic over
-  // places the tree already holds, so the tool does it instead of asking.
-  //
-  // Fires on a search that did not find the subject here — either literally no
-  // hits, or hits that ranking judged to hold no match (`subjectResolvable`
-  // false). The ranker sets that in TWO branches — a scoreable subject against a
-  // pool with no match, and a subject with no dated or placed fact — and the hint
-  // fires on both deliberately; see the spec's `subjectResolvable` paragraph.
-  // Nil-only was too narrow: in one verification run it fired once, at 121 of 180
-  // minutes. A search that returned rows but matched nobody is an equally good
-  // moment to offer the alternative.
-  //
-  // Also gated on the search having been scoped to something NARROWER THAN A
-  // COUNTRY. Unscoped and country-wide are the same situation: every candidate
-  // the tree can offer was already inside the search, so naming localities within
-  // it is noise and the note's "in the place searched" would be false. Across the
-  // six committed runlogs, 9 of 26 marriage-scoped searches carried no place
-  // scope at all — latent only because all 9 also omitted `subjectId`.
-  //
-  // Strictly best-effort and advisory — a tree that cannot be read leaves the
-  // search untouched, exactly like the ranking block.
-  const isMarriageSearch =
-    input.recordType === "marriage" ||
-    input.marriagePlace !== undefined ||
-    input.marriageYearFrom !== undefined ||
-    input.marriageYearTo !== undefined;
-
-  const foundNobody = searchFoundNobody(out);
-
-  // The place that was just searched is not always `marriagePlace`. In practice
-  // the caller usually scopes a marriage search with `recordCountry` +
-  // `recordSubdivision` instead — 6 of 7 marriage searches in one run, 4 of 5 in
-  // another. Reading only `marriagePlace` left `searchedPlace` undefined on those,
-  // so nothing was excluded and the jurisdiction that had just come back empty was
-  // offered back as its own top alternative.
-  const searchedPlace =
-    input.marriagePlace ||
-    [input.recordSubdivision, input.recordCountry].filter(Boolean).join(", ") ||
-    undefined;
-
-  if (
-    isMarriageSearch &&
-    foundNobody &&
-    // Explicit, rather than leaning on `isSubCountryPlace` to narrow: that
-    // predicate is intentionally not a type guard (see its comment), and this is
-    // what makes `jurisdictionHints.searchedPlace` a sound required `string`.
-    searchedPlace !== undefined &&
-    isSubCountryPlace(searchedPlace) &&
-    input.subjectId &&
-    input.projectPath
-  ) {
-    try {
-      const tree = await readProjectJson(input.projectPath, "tree.gedcomx.json");
-      const candidates = marriageJurisdictionCandidates(tree, input.subjectId, {
-        searchedPlace,
-        marriageYearFrom: input.marriageYearFrom,
-        marriageYearTo: input.marriageYearTo,
-      });
-      if (candidates.length > 0) {
-        out.jurisdictionHints = {
-          searchedPlace,
-          // Capped: 4 spouses x 8 placed facts is 40 objects, and this lands in a
-          // response whose own assembly above deliberately strips `gedcomx`, hoists
-          // `collectionTitle` and drops empty `treeMatches` for context economy.
-          // The tail of a distance-ordered list is the least useful part of it.
-          candidates: candidates.slice(0, MAX_JURISDICTION_HINTS),
-          note:
-            "This marriage search did not find the subject in the place searched. A " +
-            "marriage is filed where the wedding happened, not where the couple later " +
-            "lived, and a couple usually married BEFORE they migrated. Listed below are " +
-            "other places these people are on record as having been, ordered by how " +
-            "close they sit to this search's date window — most recent BEFORE the " +
-            "window first, since that is the best guess for where they were when they " +
-            "married; undated places next; places dated after the window last. Search " +
-            "these before concluding no marriage record exists. " +
-            "These are places to LOOK, not evidence of anything: a jurisdiction " +
-            "appearing here is not a reason to attach a person found there. Each entry " +
-            "says whose fact it came from and when, because a place contributed by a " +
-            "spouse from a much later marriage may have no bearing on this one.",
-        };
-      }
-    } catch {
-      // A missing or malformed tree is not a search failure. Stay silent.
-    }
-  }
-
-  // A nil search on a -datter/-dotter patronymic is a prompt to try the
-  // abbreviated forms the index may hold (issue #3054). The rule — trigger and
-  // content — lives in `surnameVariantHints` so the eval mock can run the same
-  // function. Computed after ranking because `subjectResolvable` is part of the
-  // trigger, and after staging so it never reaches the sidecar: it is advice, not
-  // what the search returned. Serialized BEFORE `results`, which is what a size
-  // bound drops first — that matters on the rows-present `subjectResolvable:
-  // false` branch.
+  // `surnameVariantHints` stays the last key ahead of `results`, which a size
+  // bound drops first.
   const surnameHints = surnameVariantHints(input, out);
-
-  // How to search next (`utils/search-advice.ts`): the patronymic note on a nil,
-  // the note on a children search held to one source, and the census block.
-  // From the arguments and counts alone, never staged. Placed before
-  // `surnameVariantHints`, which stays the last key ahead of `results`.
   let answer = out;
   const advice = searchAdvice(input as unknown as Record<string, unknown>, out);
   for (const key of SEARCH_ADVICE_KEYS) {
     if (advice[key]) answer = withKeyBeforeResults(answer, key, advice[key]);
   }
   if (surnameHints) answer = withKeyBeforeResults(answer, "surnameVariantHints", surnameHints);
-
-  // Issue #4527. A search that found nothing stages nothing, so before this the
-  // agent typed the query into `research_log_append` by hand and nothing could
-  // check it at the write — `ut_search_records_018` logged a `collectionId` its
-  // search never sent. The tool writes that entry itself now, through the log
-  // tool's OWN write path (same refusals, same lock), so the logged query IS the
-  // call's arguments.
-  //
-  // The nil test is the one the removed `nilSearchNeedsLog` used, captured where
-  // it was computed: `out.results` is sliced for a place expansion further up, so
-  // re-deriving nil-ness here would not mean the same thing.
-  //
-  // This call sits OUTSIDE any held lock. `withProjectLock` is non-reentrant and
-  // throws on a same-project re-acquire; staging takes no lock and a nil stages
-  // nothing, so there is no nesting — do not move this inside the staging block.
-  if (isNilSearch) {
-    const logged = await researchLogAppend({
-      projectPath: input.projectPath as string,
-      tool: "record_search",
-      query: stripQueryPlumbing(input) ?? {},
-      outcome: "negative",
-      resultsExamined: 0,
-      planItemId: input.planItemId ?? null,
-      notes: typeof input.note === "string" && input.note.trim() !== "" ? input.note.trim() : null,
-      writtenBy: "record_search",
-    }, { loadCatalog: opts.loadCatalog ?? null, catalogBudgetMs: NIL_LOG_CATALOG_BUDGET_MS });
-    if (logged.ok && "logId" in logged) {
-      // Key order (spec § Key order): everything the agent needs at the moment
-      // of a nil arrives ahead of `results`, which a size bound drops first.
-      answer = withKeyBeforeResults(answer, "logId", logged.logId);
-      if (logged.planRationale) answer = withKeyBeforeResults(answer, "planRationale", logged.planRationale);
-      if (logged.escalationDue) answer = withKeyBeforeResults(answer, "escalationDue", logged.escalationDue);
-      if (logged.validation.warnings.length > 0) {
-        answer = withKeyBeforeResults(answer, "validationWarnings", logged.validation.warnings);
-      }
-    } else if (!logged.ok) {
-      // Deliberately NOT build-external-search-url's `log_write_failed` return:
-      // the search succeeded and its result is the answer. A refusal — in
-      // practice §8.5's pinned-nil rule — is reported so the agent logs it by
-      // hand batched with the retry the message names.
-      answer = withKeyBeforeResults(answer, "nilLogRefused", logged.errors);
-    }
-  }
-
-  // `planItemId` reaches a log entry and nothing else, so with no project to
-  // write to it is dropped — and the search answers normally, which is what
-  // makes the drop silent. `build_external_search_url` already names this
-  // mistake; this is that same note, from the same constant, since both tools
-  // write through `researchLogAppend` and the agent's error is identical.
-  //
-  // Not an `else` on the block above: that one is `isNilSearch`, which is false
-  // for a search WITH results. Excluded from it, though, so a nil whose write
-  // was attempted and refused reports the refusal alone rather than this too.
-  if (
-    !isNilSearch &&
-    (input.projectPath === undefined ||
-      input.projectPath === null ||
-      (typeof input.projectPath === "string" && input.projectPath.trim() === "")) &&
-    input.planItemId !== undefined &&
-    input.planItemId !== null
-  ) {
-    answer = withKeyBeforeResults(answer, "planItemIdIgnored", PLAN_ITEM_WITHOUT_PROJECT_NOTE);
-  }
-
-  // Issue #4815: a row the project already cites carries `inProject: "<src id>"`.
-  // Last, on copies, so neither the staged sidecar nor the ranker sees it.
-  // Best-effort: a failed read marks nothing.
-  return await markSearchResultsInProject(input.projectPath, answer);
+  return answer;
 }
 
 /** `out` with `key` inserted immediately before `results`, every other key in
@@ -1751,9 +1365,7 @@ export const recordSearchToolSchema = {
     "narrow ranking. Returns ranked person matches with key facts, " +
     "persistent URLs, source-record details, and Family-Tree-person match " +
     "suggestions. Requires authentication — call the login tool first if " +
-    "not logged in. For ambiguous place names, call the places tool first. " +
-    "To scope to a specific record collection, call the collections tool " +
-    "first to find the right collectionId. " +
+    "not logged in. " +
     "EXACT-MATCH TOGGLES: without an `*Exact` flag a name field also matches " +
     "fuzzy spellings, and it keeps records where that field is EMPTY — for " +
     "`givenName` and for a father's, mother's, parent's or spouse's name " +
@@ -1766,9 +1378,7 @@ export const recordSearchToolSchema = {
     "and naming; `death*` matches death, burial and cremation; `marriage*` " +
     "matches marriage, engagement, licence and banns; `residence*` matches " +
     "census, directory, tax and land residence; `any*` matches every event " +
-    "type. A typed date+place pair must match the SAME event, so reach for " +
-    "`anyYearFrom`/`anyYearTo` with `anyPlace` when the event type is " +
-    "uncertain rather than guessing a family. " +
+    "type. A typed date+place pair must match the SAME event. " +
     "DATES: only the YEAR is matched, and this tool takes years only — every " +
     "`*YearFrom` must be sent with its `*YearTo`, and a range is INCLUSIVE on " +
     "both ends. An unqualified range also matches by ESTIMATE OVERLAP: a record " +
@@ -1783,10 +1393,8 @@ export const recordSearchToolSchema = {
     "matches places ABOVE the one given, and measurably far wider than the " +
     "nominal three jurisdiction levels: a county scope barely discriminates at " +
     "all, and the WRONG county returned a total within about a tenth of a " +
-    "percent of the right one. Read a county-level total as saying almost " +
-    "nothing about whether the records are in that county. Whether an `*Exact` " +
-    "place still descends to CHILD localities is NOT established. " +
-    "A result with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of searching for or extracting it again.",
+    "percent of the right one. Whether an `*Exact` " +
+    "place still descends to CHILD localities is NOT established.",
   // The `*Exact` descriptions below state only what is specific to each
   // parameter; the rule they share lives in the tool-level description above and
   // is deliberately not repeated per parameter. They cover the effect on the
@@ -1816,7 +1424,7 @@ export const recordSearchToolSchema = {
   inputSchema: {
     type: "object",
     properties: {
-      surname: { type: "string", description: "Family name of the searched person. Strongest anchor for genealogy queries. At least one of `surname`, `recordCountry` or `batchNumber` must be supplied. Send a particle surname as written, spaces and all (`van der Linde`). Quotes are stripped server-side, and spacing, case and the particle itself carry no signal — `vanderlinde`, `Van Der Linde` and `Linde` all return the identical set. The one form that differs is the INVERTED `Linde, van der` (how Dutch and Belgian indexes often alphabetise): send that only if the record itself is written that way." },
+      surname: { type: "string", description: "Family name of the searched person. Strongest anchor for genealogy queries. At least one of `surname`, `recordCountry` or `batchNumber` must be supplied. Send a particle surname as written, spaces and all (`van der Linde`). Quotes are stripped server-side, and spacing, case and the particle itself carry no signal — `vanderlinde`, `Van Der Linde` and `Linde` all return the identical set. The one form that differs is the INVERTED `Linde, van der` (how Dutch and Belgian indexes often alphabetise)." },
       givenName: { type: "string", description: "Given (first) name of the searched person." },
       surnameAlt: { type: "string", description: "Alternate family name (e.g., a woman's maiden name when also searching by married surname). Triggers a UNION search — results match either `surname` OR `surnameAlt`. The tool auto-fills `givenNameAlt = givenName` if only this side is supplied." },
       givenNameAlt: { type: "string", description: "Alternate given name. UNION with `givenName`. The tool auto-fills `surnameAlt = surname` if only this side is supplied." },
@@ -1827,31 +1435,31 @@ export const recordSearchToolSchema = {
       birthYearFrom: { type: "number", description: "Lower bound of the birth-year range. 4-digit year (e.g., 1850). Must be paired with `birthYearTo`." },
       birthYearTo: { type: "number", description: "Upper bound of the birth-year range. 4-digit year (e.g., 1859). Must be paired with `birthYearFrom`." },
       birthYearExact: { type: "boolean", description: "With `true`, only records whose indexed date is inside the range survive. Unqualified, a range also admits records whose estimated date range overlaps it. Records with no indexed date at all are reached by neither." },
-      birthPlace: { type: "string", description: "Birth place name (e.g., `'Kentucky'`, `'Hardin, Kentucky, United States'`). For ambiguous place names, call the `place_search` tool first to disambiguate." },
-      birthPlaceExact: { type: "boolean", description: "Stop upward expansion to parent jurisdictions. A different mechanism from the rule above — expansion, not fuzz. Large effect on the count; set it when the count must mean something. Ordering effect measured on one target only." },
+      birthPlace: { type: "string", description: "Birth place name (e.g., `'Kentucky'`, `'Hardin, Kentucky, United States'`)." },
+      birthPlaceExact: { type: "boolean", description: "Stop upward expansion to parent jurisdictions. A different mechanism from the rule above — expansion, not fuzz. Large effect on the count. Ordering effect measured on one target only." },
 
       deathYearFrom: { type: "number", description: "Lower bound of the death-year range. 4-digit year (e.g., 1900). Must be paired with `deathYearTo`." },
       deathYearTo: { type: "number", description: "Upper bound of the death-year range. 4-digit year (e.g., 1920). Must be paired with `deathYearFrom`." },
       deathYearExact: { type: "boolean", description: "As `birthYearExact`, for the death-year range." },
-      deathPlace: { type: "string", description: "Death place name. For ambiguous place names, call the `place_search` tool first to disambiguate." },
+      deathPlace: { type: "string", description: "Death place name." },
       deathPlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the death place." },
 
       marriageYearFrom: { type: "number", description: "Lower bound of the marriage-year range. 4-digit year (e.g., 1830). Must be paired with `marriageYearTo`." },
       marriageYearTo: { type: "number", description: "Upper bound of the marriage-year range. 4-digit year (e.g., 1840). Must be paired with `marriageYearFrom`." },
       marriageYearExact: { type: "boolean", description: "As `birthYearExact`, for the marriage-year range." },
-      marriagePlace: { type: "string", description: "Marriage place name. For ambiguous place names, call the `place_search` tool first to disambiguate." },
+      marriagePlace: { type: "string", description: "Marriage place name." },
       marriagePlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the marriage place." },
 
       residenceYearFrom: { type: "number", description: "Lower bound of the residence-year range (typically census-style anchor). 4-digit year (e.g., 1860). Must be paired with `residenceYearTo`." },
       residenceYearTo: { type: "number", description: "Upper bound of the residence-year range. 4-digit year (e.g., 1870). Must be paired with `residenceYearFrom`." },
       residenceYearExact: { type: "boolean", description: "For the residence-year range. Behaves like `birthYearExact`. How much `.exact` narrows depends on the collection — nothing where every row is already dated, a meaningful share where many are dated only through others." },
-      residencePlace: { type: "string", description: "Residence place name. For ambiguous place names, call the `place_search` tool first to disambiguate." },
+      residencePlace: { type: "string", description: "Residence place name." },
       residencePlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the residence place." },
 
       anyYearFrom: { type: "number", description: "Lower bound of an any-event year range. 4-digit year (e.g., 1850). Use when the event type is unknown or doesn't matter. Must be paired with `anyYearTo`." },
       anyYearTo: { type: "number", description: "Upper bound of an any-event year range. 4-digit year (e.g., 1880). Must be paired with `anyYearFrom`." },
       anyYearExact: { type: "boolean", description: "As `birthYearExact`, for the any-event year range (never measured on this family)." },
-      anyPlace: { type: "string", description: "Place name for an event of any type. For ambiguous place names, call the `place_search` tool first to disambiguate." },
+      anyPlace: { type: "string", description: "Place name for an event of any type." },
       anyPlaceExact: { type: "boolean", description: "As `birthPlaceExact`, for the any-event place." },
 
       spouseGivenName: { type: "string", description: "Spouse's given name (a person mentioned alongside the searched person as their spouse on the record). A record that names no spouse at all is kept too, since silence is not a contradiction — read `relativeTerms.spouse` on each result to see which." },
@@ -1860,7 +1468,7 @@ export const recordSearchToolSchema = {
       spouseSurnameExact: { type: "boolean", description: "Require the spouse's family name to be present and match exactly. Same trade-off as `spouseGivenNameExact`." },
       fatherGivenName: { type: "string", description: "Father's given name (a person mentioned on the record as the searched person's father). A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
       fatherSurname: { type: "string", description: "Father's family name. A record that names no father at all is kept too, since silence is not a contradiction — read `relativeTerms.father` on each result to see which." },
-      fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly. Rarely worth it." },
+      fatherGivenNameExact: { type: "boolean", description: "Require the father's given name to be present and match exactly." },
       fatherSurnameExact: { type: "boolean", description: "Require the father's family name to be present and match exactly. Same trade-off as `fatherGivenNameExact`." },
       motherGivenName: { type: "string", description: "Mother's given name (a person mentioned on the record as the searched person's mother). A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
       motherSurname: { type: "string", description: "Mother's family name. A record that names no mother at all is kept too, since silence is not a contradiction — read `relativeTerms.mother` on each result to see which." },
@@ -1875,22 +1483,17 @@ export const recordSearchToolSchema = {
       otherGivenNameExact: { type: "boolean", description: "Require the co-occurring given name to be present and match exactly. Not measured." },
       otherSurnameExact: { type: "boolean", description: "Require the co-occurring family name to be present and match exactly. Not measured." },
 
-      collectionId: { type: "string", description: "A single FamilySearch collection ID — the `id` string returned by the `collections_search` tool (e.g., `\"1743384\"`). Call `collections_search` first to find the right ID for a place or topic. Note: this is a different ID system from the `place_search` tool's IDs — pass a place *name* to `collections_search`, not a place ID." },
-      batchNumber: { type: "string", description: "IGI batch number (e.g., `\"M01048-5\"`), the extraction batch behind a legacy parish register. OBTAIN ONE from the `batchNumber` field on a previous result (search the collection by name, then scan the hits for one that carries it — most records carry none, and a hit without one says nothing about the collection); `ranked[]` stubs carry it too. A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It anchors by itself — adding `recordCountry` or `recordSubdivision` is REJECTED by the tool, because a country that does not match the batch silently returns 0 (a batch number carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end — partition it with `surname`, not by paging deeper. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive." },
-      imageGroupNumber: { type: "string", description: "Filter to a specific digitized volume by image group number (e.g., `'004010852'`). Also accepts split DGS format (e.g., `'004010852_001_M9QY-X6Y'`). Use the `volume_search` tool first to find the image group number for a place and date range." },
+      collectionId: { type: "string", description: "A single FamilySearch collection ID — the `id` string returned by the `collections_search` tool (e.g., `\"1743384\"`). Note: this is a different ID system from the `place_search` tool's IDs — pass a place *name* to `collections_search`, not a place ID." },
+      batchNumber: { type: "string", description: "IGI batch number (e.g., `\"M01048-5\"`), the extraction batch behind a legacy parish register. OBTAIN ONE from the `batchNumber` field on a previous result (search the collection by name, then scan the hits for one that carries it — most records carry none, and a hit without one says nothing about the collection). A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It anchors by itself — adding `recordCountry` or `recordSubdivision` is REJECTED by the tool, because a country that does not match the batch silently returns 0 (a batch number carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive." },
+      imageGroupNumber: { type: "string", description: "Filter to a specific digitized volume by image group number (e.g., `'004010852'`). Also accepts split DGS format (e.g., `'004010852_001_M9QY-X6Y'`)." },
       recordCountry: { type: "string", description: "Country where the record was created (e.g., `'United States'`, `'England'`). Acts as an anchor — at least one of `surname`, `recordCountry` or `batchNumber` must be supplied. Combining it (or `recordSubdivision`) with `batchNumber` is REJECTED (the batch anchors on its own): a country that does not match the batch silently returns 0, which is indistinguishable from a wrong batch." },
-      recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed. Reading a nil: a nil at one place level does NOT settle another. Whether dropping to a STATE-level scope rescues a search that nils at COUNTY level is a separate, unfinished place investigation, so re-run at the wider level rather than concluding the record is absent." },
-      recordType: { type: "string", enum: ["birth", "marriage", "death", "census", "immigration", "military", "probate", "other", "vital_record", "church", "cemetery", "land", "court", "tax"], description: "Type of record. Mapped to the upstream's integer recordType encoding by the tool. A plan item's type passes as is and searches where its records are indexed: land 'other'; tax 'other'+census; court 'other'+probate; vital_record and church birth+marriage+death; cemetery death." },
+      recordSubdivision: { type: "string", description: "State, province, or first-level subdivision within the country (e.g., `'Alabama'`). Requires `recordCountry` to be supplied alongside it. Both this and `recordCountry` are ALREADY STRICT — a nonexistent country or subdivision returns 0 rather than being ignored, so no `*Exact` qualifier exists for either and none is needed." },
+      recordType: { type: "string", enum: ["birth", "marriage", "death", "census", "immigration", "military", "probate", "other", "vital_record", "church", "cemetery", "land", "court", "tax"], description: "Type of record. Mapped to the upstream's integer recordType encoding by the tool. The last six types search where their records are indexed: land 'other'; tax 'other'+census; court 'other'+probate; vital_record and church birth+marriage+death; cemetery death." },
       maritalStatus: { type: "string", enum: ["Married", "Single", "Divorced", "Widowed"], description: "Marital status of the searched person. Case-sensitive — must be supplied with the exact capitalization shown. Many records leave this field unfilled, so filtering on it excludes records where the field is blank." },
-      isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Pick by intent, do not default to omitting. Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record — read it before inferring the role from the relationship graph. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },
+      isPrincipal: { type: "boolean", description: "Filter by the searched person's role in the record. `true` returns only records where the matched person is the principal subject (e.g., the deceased on a death certificate, the bride/groom on a marriage). `false` returns only records where the matched person is mentioned but is not the principal (e.g., as a parent, witness, sibling). Records ABOUT a person (their own birth/marriage/death) take `true` — a heavy filter, which is the point: it drops incidental mentions. Finding a relative THROUGH a person you already know is `false`. Each result now carries a `role` field (\"Principal\", \"Father\", \"Mother\", \"Spouse\", \"Other\") naming the matched person's relationship to the record. `record_read` carries `principal` (boolean) but not the role string; for the string, use the search result's `role`. Omit to return both." },
 
-      planItemId: { type: ["string", "null"], description: "The `pli_` plan item this search serves, or null for an ad-hoc search. When the search finds NOTHING this tool writes its own research-log entry and this becomes the entry's `plan_item_id`, so you do not call `research_log_append` for a nil — the logged query is then exactly what was sent. It is not a search filter and never reaches the query. Without `projectPath` it has no effect." },
-      note: { type: "string", description: "Why you are running this search, known before it runs. When the search finds nothing it becomes the `notes` of the log entry this tool writes. Not a search filter." },
-      subjectId: { type: "string", description: "A `persons[].id` from the project's tree.gedcomx.json (e.g. `\"I1\"`). Supply it together with `projectPath` and the tool ALSO ranks the results against that subject with FamilySearch's own matcher and returns them under `ranked` — match-scored, attachment-checked, best first. This replaces a separate `rank_search_matches` call. Supply it for any search where you know which tree person you are looking for, which is nearly all of them. Ranking never fails the search: on a ranking error you still get `results`, plus `rankingError`. Omit it only when the search is not about a specific tree person (a broad survey, or a person not yet in the tree)." },
-      count: { type: "number", description: "Number of results per page. Max 100. Default 50 when `subjectId` is supplied — every row comes back scored and ordered, so fetching a deep pool is worth it — and 20 otherwise, since an unranked deep pool is just more stubs for you to read. Override only for a deliberate reason." },
+      count: { type: "number", description: "Number of results per page. Max 100. Default 20." },
       offset: { type: "number", description: "Pagination offset. Default 0. The combined value `offset + count` must be at most 4999 (FamilySearch's hard search-depth limit)." },
-
-      projectPath: { type: "string", description: "Absolute path to the active project directory. The tool stages its raw results host-side and returns a `staged.resultsRef` handle. The results come back as compact stubs — no per-result `gedcomx`, no `collectionUrl` (derive it from `collectionId`), no `treeMatches` key when there are none, and no per-row `collectionTitle`: those are hoisted into a single response-level `collections` map of `collectionId` → title. Stubs DO keep `relativeTerms` when you searched on a relative's name: it reports, per result, whether that relative is actually named on the record (`present`, with their name), definitely not on it (`absent`), or undetermined (`unknown`). Check it before writing that a record confirms a relationship — `absent` means the record is merely consistent with that relative, not evidence for them. The full rows live only in the staged file (`record_read` gives one record's), so a broad search can't overflow the context. Pass the `staged.resultsRef` to `rank_search_matches` to re-rank by match score, and to `research_log_append` as `stagedResultsRef` so the results are retained in the log sidecar without you re-serializing them (that also lets you omit `query` — the staged payload already carries it). Only omit `projectPath` for a throwaway exploratory search you are certain you will not log: nothing reaches disk, and logging such a search anyway leaves a log entry whose raw response is gone for good (`research_log_append` warns when that happens)." },
     },
   },
 };

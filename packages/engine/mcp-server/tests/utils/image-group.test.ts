@@ -7,6 +7,7 @@ vi.mock("../../src/auth/refresh.js", () => ({
 
 import { getValidToken } from "../../src/auth/refresh.js";
 import {
+  imageGroupLookup,
   imageGroupPlace,
   sharedCoveragePlace,
   __clearImageGroupCacheForTests,
@@ -270,5 +271,80 @@ describe("imageGroupPlace", () => {
     expect(await imageGroupPlace({}, LOCAL)).toBeNull();
     expect(await imageGroupPlace({ ark: "dgs:008679397/dist.jpg" }, LOCAL)).toBeNull();
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+});
+
+// Issue #4677: the image's name is kept, so image_transcribe can return it and
+// the page beside it can be read by that name plus or minus 1.
+describe("imageGroupLookup", () => {
+  const PLACE_ROUTES: Record<string, Reply> = {
+    [`${GS}/group/007156564/apid`]: { status: 200, body: "TH-1951-32909-2914-67" },
+    [`${GS}/group/TH-1951-32909-2914-67`]: { status: 200, body: TRUMBULL },
+  };
+
+  it("gives an ark's image name and its place from one request to the ark's resolver", async () => {
+    serve({ [ARK_URL]: { status: 200, body: { name: "007156564_00250" } }, ...PLACE_ROUTES });
+    expect(await imageGroupLookup({ ark: ARK }, LOCAL)).toEqual({
+      imageId: "007156564_00250",
+      place: "Trumbull, Ohio, United States",
+    });
+    expect(asked().filter((u) => u === ARK_URL)).toHaveLength(1);
+  });
+
+  it("keeps the image name when the group refuses its place, or cannot be reached", async () => {
+    const failures: [string, Record<string, Reply>][] = [
+      ["403 on the group id", { [`${GS}/group/007156564/apid`]: { status: 403 } }],
+      ["404 on the group", { [`${GS}/group/007156564/apid`]: { status: 200, body: "TH-F" }, [`${GS}/group/TH-F`]: { status: 404 } }],
+      ["no network", { [`${GS}/group/007156564/apid`]: new TypeError("fetch failed") }],
+    ];
+    for (const [label, routes] of failures) {
+      __clearImageGroupCacheForTests();
+      mockFetch.mockReset();
+      serve({ [ARK_URL]: { status: 200, body: { name: "007156564_00250" } }, ...routes });
+      expect(await withoutSleeps(() => imageGroupLookup({ ark: ARK }, LOCAL)), label).toEqual({
+        imageId: "007156564_00250",
+        place: null,
+      });
+    }
+  });
+
+  it("gives no image name when the ark's resolver refuses it or names no image", async () => {
+    const replies: [string, Reply][] = [
+      ["403", { status: 403 }],
+      ["400", { status: 400 }],
+      ["not JSON", { status: 200, body: "<html>" }],
+      ["a name that is no image", { status: 200, body: { name: "Bautismos 1800-1820" } }],
+    ];
+    for (const [label, reply] of replies) {
+      __clearImageGroupCacheForTests();
+      mockFetch.mockReset();
+      serve({ [ARK_URL]: reply });
+      expect(await withoutSleeps(() => imageGroupLookup({ ark: ARK }, LOCAL)), label).toEqual({ imageId: null, place: null });
+    }
+  });
+
+  it("names the image of an imageId or a DGS distribution URL with no request to a resolver", async () => {
+    serve({});
+    const named = async (image: { imageId?: string; ark?: string }) =>
+      (await withoutSleeps(() => imageGroupLookup(image, LOCAL))).imageId;
+    expect(await named({ imageId: "004971593_00933" })).toBe("004971593_00933");
+    expect(await named({ ark: "https://www.familysearch.org/das/v2/dgs:004971593_00934/dist.jpg" })).toBe(
+      "004971593_00934",
+    );
+    expect(await named({})).toBeNull();
+    // Only the group's place is asked for; no image ark goes to a resolver.
+    expect(asked().filter((u) => u.includes("/ark:/"))).toEqual([]);
+  });
+
+  it("asks the resolver for an unprefixed 4-4-4-1 image ark, and never for a shorter bare id", async () => {
+    serve({ [ARK_URL]: { status: 200, body: { name: "007156564_00250" } } });
+    expect(await imageGroupLookup({ ark: "3QSQ-G9WJ-M3P" }, LOCAL)).toEqual({ imageId: null, place: null });
+    expect(mockFetch).not.toHaveBeenCalled();
+    serve({
+      ["https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3PX-Q"]: { status: 200, body: { name: "007156564_00251" } },
+      ...PLACE_ROUTES,
+    });
+    expect((await imageGroupLookup({ ark: "3QSQ-G9WJ-M3PX-Q" }, LOCAL)).imageId).toBe("007156564_00251");
+    expect(asked().filter((u) => u.includes("/ark:/"))).toEqual(["https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3PX-Q"]);
   });
 });

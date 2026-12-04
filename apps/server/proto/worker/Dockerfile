@@ -3,7 +3,7 @@
 # are the shared HTTP `tools` service, so the image carries no Node and no engine: the
 # SDK wheel bundles the CLI as a native binary. ubuntu:24.04 for Python 3.12 with no
 # PPAs. Build context is the REPO ROOT (docker-compose.yml sets it) because the image
-# carries packages/engine/plugin and apps/server.
+# carries packages/engine/old-stack-runtime and apps/server.
 #
 # Layout (the plan's "Container layout"): /project is the empty cwd anchor;
 # /opt/genealogy/plugin the skills; /opt/genealogy/server the import root holding app/
@@ -34,7 +34,7 @@ RUN python3 -m pip install --break-system-packages --require-hashes \
 
 # Plugin: the skills and agents worker.py pins (EXPECTED_SKILLS, EXPECTED_AGENTS) + the
 # shipped PreToolUse hook (python3 runs it).
-COPY packages/engine/plugin /opt/genealogy/plugin
+COPY packages/engine/old-stack-runtime /opt/genealogy/plugin
 
 # The worker and what it imports: app.agent.real_agent (map_message) and proto/sql, whose
 # file names the worker checks the migration ledger against at start (U9: it runs no DDL).

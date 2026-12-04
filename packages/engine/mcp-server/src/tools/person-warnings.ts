@@ -2,14 +2,14 @@
 // See `docs/specs/person-warnings-tool-spec.md`.
 //
 // Runs deterministic data-quality checks from the point of view of a required
-// anchor person, reading tree.gedcomx.json from a project directory.
-// No network, no auth.
+// anchor person, read with their family from the FamilySearch Family Tree
+// through person_read's `readPerson` (#4961). Needs auth (a Principal) and the
+// network; the place lookups behind the birthplace check use the network too.
 
-import { getProjectStore } from "../store/project-store.js";
 import { findAnchor } from "../utils/tree-person.js";
-import { setAsideParents } from "../utils/conclusion-status.js";
+import type { Principal } from "../auth/principal.js";
+import { readPerson } from "./person-read.js";
 import { toArk } from "../utils/ark.js";
-import { classifyProjectPath, missingProjectDirMessage, NO_PROJECT_REFUSAL } from "../utils/project-io.js";
 import type {
   SimplifiedFact,
   SimplifiedGedcomX,
@@ -35,8 +35,10 @@ import {
 import {
   CHRISTENING_LIKE_TYPES,
   DAYS_IN_YEARS,
+  birthReadExclusions,
   birthReading,
   datedFacts,
+  personHasDatedBirth,
   deathReading,
   type GenerousRange,
 } from "../utils/impossible-date-range.js";
@@ -57,7 +59,6 @@ import {
   isPerfectStandardDate,
   latestDayOfPersonFacts,
   latestDayOfSelfFacts,
-  latestYearOfChildFacts,
   latestYearOfPersonFacts,
   latestYearOfSelfFacts,
   latestYearOfFacts,
@@ -70,6 +71,7 @@ import {
   divisionContradiction,
   placeSegments,
   standardPlaceToCoords,
+  mapWithConcurrency,
   type PlaceCoords,
 } from "../utils/place-resolver.js";
 import { birthThresholdMiles, lookupWithin, type PlaceCoordsResolver } from "../utils/place-coords.js";
@@ -101,83 +103,55 @@ export type {
   WarningFact,
 } from "../types/person-warnings.js";
 
-const TREE_FILE = "tree.gedcomx.json";
-
-interface LoadedAnchor {
+/** A person and their family, read from FamilySearch, as a simplified tree. */
+export interface PersonWarningsRead {
   tree: SimplifiedGedcomX;
-  anchor: SimplifiedPerson;
+  /** The id the read resolved to (a merged person's survivor). */
+  resolvedId: string;
 }
 
-async function loadAnchor(
-  projectPath: string,
-  personId: string,
-): Promise<LoadedAnchor> {
-  const tree = await loadTree(projectPath);
-  return { tree, anchor: findAnchor(tree.persons ?? [], personId) };
+/** person_read's own read (#4961): the same code `person_read` and
+ *  `person_ancestors` fetch a tree person with. Untrimmed, so every fact the
+ *  read carries reaches the checks. */
+async function readFromFamilySearch(personId: string, principal: Principal): Promise<PersonWarningsRead> {
+  const { result, resolvedId } = await readPerson(
+    personId,
+    { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
+    principal,
+  );
+  return { tree: result, resolvedId };
 }
 
-/** Parents to skip per child (Decision 26), read from research.json's claims.
- *  Fails open to none: a missing or unreadable research.json skips nothing. */
-async function loadSetAsideParents(projectPath: string, tree: SimplifiedGedcomX): Promise<Map<string, Set<string>>> {
-  let research: unknown;
-  try {
-    research = JSON.parse(await getProjectStore().readText(projectPath, "research.json"));
-  } catch {
-    return new Map();
-  }
-  return setAsideParents(research, tree);
-}
-
-async function loadTree(projectPath: string): Promise<SimplifiedGedcomX> {
-  let raw: string;
-  try {
-    raw = await getProjectStore().readText(projectPath, TREE_FILE);
-  } catch {
-    throw new Error(
-      `${TREE_FILE} not found at ${projectPath}. Run person_read first to populate the tree file.`,
-    );
-  }
-
-  let tree: SimplifiedGedcomX;
-  try {
-    tree = JSON.parse(raw) as SimplifiedGedcomX;
-  } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
-    throw new Error(`Failed to parse ${TREE_FILE}: ${detail}`);
-  }
-
-  if (!tree.persons || tree.persons.length === 0) {
-    throw new Error(`No persons found in ${TREE_FILE}.`);
-  }
-
-  return tree;
+/** The anchor in a read tree: the resolved id, else whatever `findAnchor` makes
+ *  of the id asked for. */
+function anchorIn(read: PersonWarningsRead, personId: string): SimplifiedPerson {
+  const persons = read.tree.persons ?? [];
+  const anchor = persons.find((p) => p.id === read.resolvedId) ?? findAnchor(persons, personId);
+  if (!anchor.id) throw new Error(`Person '${personId}' has no id field.`);
+  return anchor;
 }
 
 export const personWarningsToolSchema = {
   name: "person_warnings",
   description:
     "Check a person for impossible or unlikely genealogical data (e.g., death " +
-    "before birth, parent too young, event after death). Reads " +
-    "tree.gedcomx.json from the local project — no authentication required; " +
-    "may look up place coordinates online, and skips that check when the " +
-    "lookup fails. personId is the anchor person; warnings are evaluated " +
-    "over that person and their one-hop relatives.",
+    "before birth, parent too young, event after death). Reads the person and " +
+    "their family from the FamilySearch Family Tree; requires authentication — " +
+    "call the login tool first if not logged in. May look up place " +
+    "coordinates online, and skips that check when the lookup fails. personId " +
+    "is the anchor person; warnings are evaluated over that person and their " +
+    "one-hop relatives.",
   inputSchema: {
     type: "object" as const,
     properties: {
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the directory containing tree.gedcomx.json.",
-      },
       personId: {
         type: ["string", "array"],
         items: { type: "string" },
         description:
-          "The anchor person to check: a tree person id (e.g. I1), or a FamilySearch id (e.g. KWCJ-RN4) that a tree person's ark links to. Warnings are evaluated over this person and their one-hop relatives. A list of up to 50 ids checks each in one call and answers `results`, one entry per id: its warnings (a warning an earlier id already reported is counted in `alreadyReported`, not repeated), `birthplaceCheck`, or an `error` for an id not in the tree.",
+          "The anchor person to check: a FamilySearch person id (e.g. KWCJ-RN4). Warnings are evaluated over this person and their one-hop relatives. A list of up to 50 ids checks each in one call and answers `results`, one entry per id: its warnings (a warning an earlier id already reported is counted in `alreadyReported`, not repeated), `birthplaceCheck`, or an `error` for an id that could not be read.",
       },
     },
-    required: ["personId", "projectPath"],
+    required: ["personId"],
   },
 } as const;
 
@@ -392,7 +366,7 @@ export function hasEventBeforeBirth(mob: Mob, days: number): boolean {
   // than 2 years after the birth, so a late christening is ordinary, and one
   // 18+ years late raises `hasLateChristening18` instead. With no dated Birth
   // the christening stays in, as the birth's proxy.
-  const ignore = hasDatedBirth(mob) ? CHRISTENING_LIKE_TYPES : null;
+  const ignore = personHasDatedBirth(mob.getPerson()) ? CHRISTENING_LIKE_TYPES : null;
   const latestBirthRead = latestDayOfSelfFacts(mob, BIRTHLIKE_FACT_TYPES, ignore, 0, "min");
   const earliestEventRead = earliestDayOfSelfFacts(mob, null, null, 0, "max");
   if (latestBirthRead === null || earliestEventRead === null) return false;
@@ -568,15 +542,55 @@ export function hasEarlyMarriage(mob: Mob, years: number): boolean {
 }
 
 /**
+ * The latest year a person's birth is read from: their birth-like facts, less
+ * the christening-like ones when they have a Birth with a latest day
+ * (`birthReadExclusions`; an open-ended `Aft 1800` Birth leaves the christening
+ * as the only latest bound, so it stays).
+ *
+ * KNOWING DIVERGENCE FROM THE JAVA PORT — do not "restore" the Java math.
+ * Java takes the latest year across every child's whole birth-like family, so a
+ * child born 1818 and baptised 1850 reads as born 1850. That stretched one
+ * family's children to "40 or more years" and raised `childBirthRange40` three
+ * times on a tester's family (issue #4937), and the same read inflates every
+ * check that takes a child's latest birth. It is the rule `hasEventBeforeBirth`
+ * applies to the person's own birth (issue #4287), applied per child: a child's
+ * christening is set aside only when THAT child has a dated Birth, so a child
+ * known only from a baptism still counts, by the baptism. The similar-person
+ * reads compare two persons, so there both must have a Birth and the christening
+ * must not fall within the other's Birth (`pairBirthReadExclusions`). Every read
+ * of a child's latest birth goes
+ * through here or `birthReadExclusions`
+ * (`latestChildBirthToBirth`, `childBirthLikeRange`,
+ * `latestChildBirthToMarriage`, `latestBiologicalChildBirthToBirth`,
+ * `childWithLatestBirthRead`, `childMarriageToMarriage`, and the similar-person
+ * reads in `utils/date-comparison.ts`). Reads of an EARLIEST birth are
+ * unchanged: a christening after the birth cannot move the earliest year.
+ */
+function latestBirthReadYear(person: SimplifiedPerson): number | null {
+  return latestYearOfPersonFacts(person, BIRTHLIKE_FACT_TYPES, birthReadExclusions(person));
+}
+
+/** The latest `latestBirthReadYear` across the anchor's children, or null. */
+function latestChildBirthReadYear(mob: Mob): number | null {
+  let latest: number | null = null;
+  for (const child of mob.getChildren()) {
+    const y = latestBirthReadYear(child);
+    if (y !== null && (latest === null || y > latest)) latest = y;
+  }
+  return latest;
+}
+
+/**
  * Java MobWarnings.latestChildBirthToBirth (warnings.java:1734).
  *
  * Returns true when the gap (latestChildBirthYear − latestBirthYear) is
  * greater than or equal to `cutoff`. Java calls this with cutoff = 80
  * under the tag `latestChildBirthToBirth80` — a child born 80+ years
- * after the parent's birth is biologically implausible.
+ * after the parent's birth is biologically implausible. The child's birth is
+ * read by `latestBirthReadYear` (a knowing divergence, see there).
  */
 export function latestChildBirthToBirth(mob: Mob, cutoff: number): boolean {
-  const latestChildBirth = latestYearOfChildFacts(mob, BIRTHLIKE_FACT_TYPES);
+  const latestChildBirth = latestChildBirthReadYear(mob);
   const latestBirth = latestYearOfSelfFacts(mob, BIRTHLIKE_FACT_TYPES);
   if (latestChildBirth === null || latestBirth === null) return false;
   return latestChildBirth - latestBirth >= cutoff;
@@ -739,10 +753,16 @@ export function missingFactsAndRelatives(mob: Mob): boolean {
  * across all children is `>= cutoff` years. Java calls this at cutoff = 40
  * under the tag `childBirthRange40` — a 40+ year span between earliest and
  * latest child births is implausible for a single mother.
+ *
+ * The latest side reads each child through `latestBirthReadYear`, which sets
+ * aside a christening that follows that child's dated Birth (KNOWING
+ * DIVERGENCE FROM THE JAVA PORT, issue #4937; see that function). The earliest
+ * side keeps Java's read: a late christening cannot move it, and one dated
+ * BEFORE the child's Birth is `hasChristeningBeforeBirth`'s question.
  */
 export function childBirthLikeRange(mob: Mob, cutoff: number): boolean {
   const earliest = earliestYearOfChildFacts(mob, BIRTHLIKE_FACT_TYPES);
-  const latest = latestYearOfChildFacts(mob, BIRTHLIKE_FACT_TYPES);
+  const latest = latestChildBirthReadYear(mob);
   if (earliest === null || latest === null) return false;
   return latest - earliest >= cutoff;
 }
@@ -774,9 +794,10 @@ export function earliestChildMarriageToBirth(mob: Mob, years: number): boolean {
  * `>= cutoff`. Java calls this at cutoff = 35 under the tag
  * `latestChildBirthToMarriage35` — a child born 35+ years after the
  * anchor's latest marriage suggests a record error or wrong relationship.
+ * The child's birth is read by `latestBirthReadYear` (a knowing divergence).
  */
 export function latestChildBirthToMarriage(mob: Mob, cutoff: number): boolean {
-  const latestChildBirth = latestYearOfChildFacts(mob, BIRTHLIKE_FACT_TYPES);
+  const latestChildBirth = latestChildBirthReadYear(mob);
   const latestMarriage = latestYearOfSelfFacts(mob, MARRIAGELIKE_FACT_TYPES);
   if (latestChildBirth === null || latestMarriage === null) return false;
   return latestChildBirth - latestMarriage >= cutoff;
@@ -1044,21 +1065,30 @@ export function hasDeathBeforeChildBirthLike(mob: Mob, days: number): boolean {
  * intent: if a child marries within 15 years of the parent's first marriage,
  * the parent must have had that child very young — biologically possible but
  * worth flagging.
+ *
+ * The skip reads the child's latest birth without a christening that follows
+ * the child's dated Birth (`birthReadExclusions`, issue #4937): baptised after
+ * the parent's marriage, a child born years before it is still from a prior
+ * relationship, and Java's read let that baptism keep the child in.
  */
 export function childMarriageToMarriage(mob: Mob, cutoff: number): boolean {
-  const earliestMarriage = earliestYearOfSelfFacts(
-    mob,
-    MARRIAGELIKE_FACT_TYPES,
-  );
-  if (earliestMarriage === null) return false;
-  const earliestMarriageDay = earliestDayOfSelfFacts(
-    mob,
-    MARRIAGELIKE_FACT_TYPES,
-  );
+  return childMarriedWithin(mob, cutoff) !== undefined;
+}
+
+/** The earliest-married child `childMarriageToMarriage` keys on, a skipped
+ *  prior-union child left out, or undefined when it does not fire. The check and
+ *  the warning that names a child read this one loop, so they cannot disagree. */
+function childMarriedWithin(mob: Mob, cutoff: number): SimplifiedPerson | undefined {
+  const earliestMarriage = earliestYearOfSelfFacts(mob, MARRIAGELIKE_FACT_TYPES);
+  if (earliestMarriage === null) return undefined;
+  const earliestMarriageDay = earliestDayOfSelfFacts(mob, MARRIAGELIKE_FACT_TYPES);
+  let best: SimplifiedPerson | undefined;
+  let bestMarriage = Infinity;
   for (const child of mob.getChildren()) {
     const latestChildBirthDay = latestDayOfPersonFacts(
       child,
       BIRTHLIKE_FACT_TYPES,
+      birthReadExclusions(child),
     );
     if (
       latestChildBirthDay !== null &&
@@ -1067,18 +1097,17 @@ export function childMarriageToMarriage(mob: Mob, cutoff: number): boolean {
     ) {
       continue;
     }
-    const earliestChildMarriage = earliestYearOfPersonFacts(
-      child,
-      MARRIAGELIKE_FACT_TYPES,
-    );
+    const earliestChildMarriage = earliestYearOfPersonFacts(child, MARRIAGELIKE_FACT_TYPES);
     if (
       earliestChildMarriage !== null &&
-      earliestChildMarriage - earliestMarriage <= cutoff
+      earliestChildMarriage - earliestMarriage <= cutoff &&
+      (best === undefined || earliestChildMarriage < bestMarriage)
     ) {
-      return true;
+      best = child;
+      bestMarriage = earliestChildMarriage;
     }
   }
-  return false;
+  return best;
 }
 
 /**
@@ -1430,15 +1459,14 @@ function childWithEarliestYear(
   return best;
 }
 
-/** Child with the latest fact year in `types` (the one a latest-* check keyed on). */
-function childWithLatestYear(
-  mob: Mob,
-  types: ReadonlySet<string>,
-): SimplifiedPerson | undefined {
+/** Child with the latest `latestBirthReadYear` (the one a latest-birth check
+ *  keyed on), so a warning names the child that tripped it and not a sibling
+ *  whose christening came later. */
+function childWithLatestBirthRead(mob: Mob): SimplifiedPerson | undefined {
   let best: SimplifiedPerson | undefined;
   let bestYear: number | null = null;
   for (const c of mob.getChildren()) {
-    const y = latestYearOfPersonFacts(c, types);
+    const y = latestBirthReadYear(c);
     if (y === null) continue;
     if (bestYear === null || y > bestYear) {
       bestYear = y;
@@ -1486,13 +1514,23 @@ function relativeMobContribution(
 function relativeContribution(
   relative: SimplifiedPerson | undefined,
   types: ReadonlySet<string>,
+  antiTypes: ReadonlySet<string> | null = null,
 ): { facts: WarningFact[]; relatedPersonId?: string } {
   if (!relative) return { facts: [] };
   const contribution: { facts: WarningFact[]; relatedPersonId?: string } = {
-    facts: warningFactsOfPerson(relative, types),
+    facts: warningFactsOfPerson(relative, types, antiTypes),
   };
   if (relative.id !== undefined) contribution.relatedPersonId = relative.id;
   return contribution;
+}
+
+/** The facts `latestBirthReadYear` reads for `child`: what a latest-birth warning
+ *  cites. A christening the check set aside is not cited, since the citation is
+ *  what the researcher acts on and the gate keys a warning on its fact ids. */
+function latestBirthReadContribution(
+  child: SimplifiedPerson | undefined,
+): { facts: WarningFact[]; relatedPersonId?: string } {
+  return relativeContribution(child, BIRTHLIKE_FACT_TYPES, child ? birthReadExclusions(child) : null);
 }
 
 // ─── Warning emitters (predicate + tag → PersonWarning) ─────────────────────
@@ -1748,8 +1786,8 @@ function checkHasEarlyMarriage14(mob: Mob): PersonWarning | null {
 
 function checkLatestChildBirthToBirth80(mob: Mob): PersonWarning | null {
   if (!latestChildBirthToBirth(mob, 80)) return null;
-  const child = childWithLatestYear(mob, BIRTHLIKE_FACT_TYPES);
-  const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(mob);
+  const childC = latestBirthReadContribution(child);
   return {
     scoreType: COHERENCE,
     issueType: LATEST_CHILD_BIRTH_TO_BIRTH_80,
@@ -1822,8 +1860,8 @@ function checkLatestChildBirthToBirthFemale45(
 ): PersonWarning | null {
   if (mob.getGender() !== "Female") return null;
   if (!latestChildBirthToBirth(mob, 45)) return null;
-  const child = childWithLatestYear(mob, BIRTHLIKE_FACT_TYPES);
-  const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(mob);
+  const childC = latestBirthReadContribution(child);
   return {
     scoreType: COHERENCE,
     issueType: LATEST_CHILD_BIRTH_TO_BIRTH_FEMALE_45,
@@ -1898,7 +1936,7 @@ function checkChildBirthRange40(mob: Mob): PersonWarning | null {
   // contributing children's birth-like facts. Two relatives, so relatedPersonId
   // is left unset.
   const earliest = childWithEarliestYear(mob, BIRTHLIKE_FACT_TYPES);
-  const latest = childWithLatestYear(mob, BIRTHLIKE_FACT_TYPES);
+  const latest = childWithLatestBirthRead(mob);
   return {
     scoreType: COHERENCE,
     issueType: CHILD_BIRTH_RANGE_40,
@@ -1907,7 +1945,7 @@ function checkChildBirthRange40(mob: Mob): PersonWarning | null {
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       relativeContribution(earliest, BIRTHLIKE_FACT_TYPES).facts,
-      relativeContribution(latest, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(latest).facts,
     ),
     message:
       "The span between this person's earliest and latest child births is 40 or more years, which is implausible for a single parent.",
@@ -1939,8 +1977,8 @@ function checkLatestChildBirthToMarriage35(
   mob: Mob,
 ): PersonWarning | null {
   if (!latestChildBirthToMarriage(mob, 35)) return null;
-  const child = childWithLatestYear(mob, BIRTHLIKE_FACT_TYPES);
-  const childC = relativeContribution(child, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(mob);
+  const childC = latestBirthReadContribution(child);
   return {
     scoreType: COHERENCE,
     issueType: LATEST_CHILD_BIRTH_TO_MARRIAGE_35,
@@ -2163,8 +2201,8 @@ function checkHasDeathBeforeChildBirthFemale365(mob: Mob): PersonWarning[] {
 // ─── Self emitters that needed new predicates (childMarriage*, hasDiffSurname*) ──
 
 function checkChildMarriageToMarriage15(mob: Mob): PersonWarning | null {
-  if (!childMarriageToMarriage(mob, 15)) return null;
-  const child = childWithEarliestYear(mob, MARRIAGELIKE_FACT_TYPES);
+  const child = childMarriedWithin(mob, 15);
+  if (!child) return null;
   const childC = relativeContribution(child, MARRIAGELIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -2433,7 +2471,7 @@ function checkFemaleRelativesLatestChildBirthToBirth45(
   const females = relativeMobs.filter((r) => r.getGender() === "Female");
   const rel = females.find((r) => latestChildBirthToBirth(r, 45));
   if (!rel) return null;
-  const child = childWithLatestYear(rel, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(rel);
   const c = relativeMobContribution(rel, BIRTHLIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -2443,7 +2481,7 @@ function checkFemaleRelativesLatestChildBirthToBirth45(
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       c.facts,
-      relativeContribution(child, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(child).facts,
     ),
     relatedPersonId: c.relatedPersonId,
     message:
@@ -2686,7 +2724,7 @@ function checkRelativesChildBirthRange40(
   const rel = relativeMobs.find((r) => childBirthLikeRange(r, 40));
   if (!rel) return null;
   const earliest = childWithEarliestYear(rel, BIRTHLIKE_FACT_TYPES);
-  const latest = childWithLatestYear(rel, BIRTHLIKE_FACT_TYPES);
+  const latest = childWithLatestBirthRead(rel);
   return {
     scoreType: COHERENCE,
     issueType: RELATIVES_CHILD_BIRTH_RANGE_40,
@@ -2695,7 +2733,7 @@ function checkRelativesChildBirthRange40(
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       relativeContribution(earliest, BIRTHLIKE_FACT_TYPES).facts,
-      relativeContribution(latest, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(latest).facts,
     ),
     relatedPersonId: rel.anchorId,
     message:
@@ -3398,7 +3436,7 @@ function checkRelativesLatestChildBirthToMarriage35(
 ): PersonWarning | null {
   const rel = relativeMobs.find((r) => latestChildBirthToMarriage(r, 35));
   if (!rel) return null;
-  const child = childWithLatestYear(rel, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(rel);
   const c = relativeMobContribution(rel, MARRIAGELIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -3408,7 +3446,7 @@ function checkRelativesLatestChildBirthToMarriage35(
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       c.facts,
-      relativeContribution(child, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(child).facts,
     ),
     relatedPersonId: c.relatedPersonId,
     message:
@@ -3422,7 +3460,7 @@ function checkRelativesLatestChildBirthToBirth80(
 ): PersonWarning | null {
   const rel = relativeMobs.find((r) => latestChildBirthToBirth(r, 80));
   if (!rel) return null;
-  const child = childWithLatestYear(rel, BIRTHLIKE_FACT_TYPES);
+  const child = childWithLatestBirthRead(rel);
   const c = relativeMobContribution(rel, BIRTHLIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -3432,7 +3470,7 @@ function checkRelativesLatestChildBirthToBirth80(
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       c.facts,
-      relativeContribution(child, BIRTHLIKE_FACT_TYPES).facts,
+      latestBirthReadContribution(child).facts,
     ),
     relatedPersonId: c.relatedPersonId,
     message:
@@ -3446,7 +3484,7 @@ function checkRelativesChildMarriageToMarriage15(
 ): PersonWarning | null {
   const rel = relativeMobs.find((r) => childMarriageToMarriage(r, 15));
   if (!rel) return null;
-  const child = childWithEarliestYear(rel, MARRIAGELIKE_FACT_TYPES);
+  const child = childMarriedWithin(rel, 15);
   const c = relativeMobContribution(rel, MARRIAGELIKE_FACT_TYPES);
   return {
     scoreType: COHERENCE,
@@ -3765,15 +3803,6 @@ function checkHasPlaceStandardOtherCountry(mob: Mob): PersonWarning | null {
 // Each check fires only when the dates cannot be right on any reading of them
 // (`utils/impossible-date-range.ts`). Biological links only: step, adoptive,
 // foster and guardian edges skip the parent checks (`isNonBiologicalSubtype`).
-
-/** True when the anchor has a Birth fact whose date can be read. */
-function hasDatedBirth(mob: Mob): boolean {
-  return mob.getFacts().some((f) => {
-    if (f.type !== "Birth") return false;
-    const std = getStandardDate(f);
-    return std !== null && getDayRange(std) !== null;
-  });
-}
 
 /** True when there is a dated Birth and every dated christening-like fact
  *  can fall on or after it. False when there is no christening to compare. */
@@ -4168,13 +4197,14 @@ function checkEarliestChildEventToBirth12Estimated(mob: Mob): PersonWarning[] {
 }
 
 /** A biological child born when the parent was 75 to 79, at year level, the
- *  way `latestChildBirthToBirth80` reads. From 80 that tag takes over. */
+ *  way `latestChildBirthToBirth80` reads, the child's birth through
+ *  `latestBirthReadYear`. From 80 that tag takes over. */
 export function latestBiologicalChildBirthToBirth(mob: Mob): { gap: number; child: SimplifiedPerson } | null {
   const selfBirth = latestYearOfSelfFacts(mob, BIRTHLIKE_FACT_TYPES);
   if (selfBirth === null) return null;
   let best: { gap: number; child: SimplifiedPerson } | null = null;
   for (const child of biologicalChildren(mob)) {
-    const y = latestYearOfPersonFacts(child, BIRTHLIKE_FACT_TYPES);
+    const y = latestBirthReadYear(child);
     if (y === null) continue;
     const gap = y - selfBirth;
     if (best === null || gap > best.gap) best = { gap, child };
@@ -4193,7 +4223,7 @@ function checkLatestChildBirthToBirth75(mob: Mob): PersonWarning | null {
     personName: getPersonName(mob.getPerson()),
     facts: unionFactIds(
       selfFactIds(mob, BIRTHLIKE_FACT_TYPES),
-      warningFactsOfPerson(hit.child, BIRTHLIKE_FACT_TYPES),
+      warningFactsOfPerson(hit.child, BIRTHLIKE_FACT_TYPES, birthReadExclusions(hit.child)),
     ),
     relatedPersonId: hit.child.id,
     message: `This person was about ${hit.gap} at the birth of their child ${getPersonName(hit.child)}.`,
@@ -5306,6 +5336,12 @@ export interface PersonWarningsOptions {
   placeCoords?: PlaceCoordsResolver;
   /** Cap on the whole lookup step; past it the check is skipped. */
   lookupBudgetMs?: number;
+  /** How the person and family are read. Default: FamilySearch, through
+   *  person_read's code. A function parameter, so no model can reach it. */
+  readPerson?: (personId: string, principal: Principal) => Promise<PersonWarningsRead>;
+  /** The read budget (LIST_READ_BUDGET_MS unless a test sets one): the list
+   *  form's one budget for all its reads, and the single call's cap on its read. */
+  listReadBudgetMs?: number;
 }
 
 export const PLACE_LOOKUP_BUDGET_MS = 30_000;
@@ -5463,42 +5499,31 @@ export function problemKey(w: PersonWarning): string {
 
 export async function personWarningsTool(
   input: PersonWarningsInput,
+  principal: Principal,
   opts: PersonWarningsOptions = {},
 ): Promise<PersonWarningsResult> {
   if (!input?.personId || (typeof input.personId !== "string" && !Array.isArray(input.personId))) {
     throw new Error("personId is required");
   }
   const { ids, isList } = personIdsOf(input.personId);
+  const read = opts.readPerson ?? readFromFamilySearch;
 
-  if (!input.projectPath || typeof input.projectPath !== "string") {
-    throw new Error("projectPath is required");
-  }
+  if (isList) return listWarnings(ids, principal, read, opts);
 
-  // The one tool outside the readProjectJson seam that still owes the
-  // no-project answer: it reads the tree directly, and `loadAnchor` below would
-  // hand a user who simply is not in a research project a raw path error.
-  // A folder holding research.json but no tree classifies as "project" and
-  // falls through to loadAnchor's own message, which is the better one (it says
-  // to run person_read first).
-  switch (await classifyProjectPath(input.projectPath)) {
-    case "no_project":
-      throw new Error(NO_PROJECT_REFUSAL);
-    case "missing_dir":
-      throw new Error(missingProjectDirMessage(input.projectPath));
-  }
-
-  if (isList) return listWarnings(input.projectPath, ids, opts);
-
-  const { tree, anchor } = await loadAnchor(input.projectPath, ids[0]);
-  if (!anchor.id) {
-    throw new Error(`Person '${input.personId}' has no id field.`);
-  }
+  // The read is capped like each of the list form's reads, so the read and the
+  // place lookups below (PLACE_LOOKUP_BUDGET_MS) stay inside the 60 s per-call cap.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(LIST_READ_TIMED_OUT)), opts.listReadBudgetMs ?? LIST_READ_BUDGET_MS);
+  });
+  const fetched = await Promise.race([read(ids[0], principal), timedOut]).finally(() => clearTimeout(timer));
+  const anchor = anchorIn(fetched, ids[0]);
+  const tree = fetched.tree;
 
   // Single-anchor / final mode: target === candidate === merged, isFinal=true
   // (warnings.java:118 getWarnings(mob, mob, mob, true)). The merge-only bucket
   // and the marriage-guarded checks self-suppress in this configuration.
-  const skip = await loadSetAsideParents(input.projectPath, tree);
-  const mob = new Mob(tree, anchor.id, { setAsideParentIds: skip.get(anchor.id) });
+  const mob = new Mob(tree, anchor.id!);
   const warnings = calculateWarnings(mob, mob, mob, /* isFinalWarnings */ true);
 
   const pairs = birthResidencePairs(mob);
@@ -5516,38 +5541,55 @@ export async function personWarningsTool(
 }
 
 
+/** Most FamilySearch reads a list call has in flight at once. */
+export const LIST_READ_CONCURRENCY = 5;
+/** One budget for all of a list call's reads, so the reads and the place lookups
+ *  after them (PLACE_LOOKUP_BUDGET_MS) stay inside the 60 s per-call cap. */
+export const LIST_READ_BUDGET_MS = 25_000;
+/** An id the list call's read budget ran out before. */
+export const LIST_READ_TIMED_OUT = "not read: the time limit for this call ran out before this person was read";
+
 /**
- * A list call: every anchor checked against one read of the tree, in request
- * order. The four protections a list needs (person-warnings-tool-spec.md, "List
- * form"): an id that cannot be resolved answers its own `error` and never sinks
- * the batch; every anchor's place lookups share ONE budget, so a long list cannot
- * run past the 60 s per-call cap, and an anchor whose check could not complete
- * says `not_checked` rather than going silent; a warning an earlier anchor already
- * reported is counted, not repeated; and the single-id call is untouched.
+ * A list call: every anchor read from FamilySearch and checked, in request
+ * order. The protections a list needs (person-warnings-tool-spec.md, "List
+ * form"): an id that cannot be read answers its own `error` and never sinks the
+ * batch; the reads run a few at a time inside ONE budget, and an id the budget
+ * ran out before answers its own `error`; every anchor's place lookups share ONE
+ * budget, and an anchor whose check could not complete says `not_checked` rather
+ * than going silent; a warning an earlier anchor already reported is counted, not
+ * repeated; and the single-id call is untouched.
  */
 async function listWarnings(
-  projectPath: string,
   ids: string[],
+  principal: Principal,
+  read: (personId: string, principal: Principal) => Promise<PersonWarningsRead>,
   opts: PersonWarningsOptions,
 ): Promise<PersonWarningsResult> {
-  const tree = await loadTree(projectPath);
-  const skip = await loadSetAsideParents(projectPath, tree);
-  const anchors: Array<{ personId: string; mob?: Mob; warnings?: PersonWarning[]; pairs?: BirthResidencePair[]; error?: string }> = [];
-  for (const personId of ids) {
+  type Anchor = { personId: string; mob?: Mob; warnings?: PersonWarning[]; pairs?: BirthResidencePair[]; error?: string };
+  const deadline = Date.now() + (opts.listReadBudgetMs ?? LIST_READ_BUDGET_MS);
+  const anchors: Anchor[] = await mapWithConcurrency(ids, LIST_READ_CONCURRENCY, async (personId): Promise<Anchor> => {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return { personId, error: LIST_READ_TIMED_OUT };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(LIST_READ_TIMED_OUT)), remaining);
+    });
     try {
-      const anchor = findAnchor(tree.persons ?? [], personId);
-      if (!anchor.id) throw new Error(`Person '${personId}' has no id field.`);
-      const mob = new Mob(tree, anchor.id, { setAsideParentIds: skip.get(anchor.id) });
-      anchors.push({
+      const fetched = await Promise.race([read(personId, principal), timedOut]);
+      const anchor = anchorIn(fetched, personId);
+      const mob = new Mob(fetched.tree, anchor.id!);
+      return {
         personId,
         mob,
         warnings: calculateWarnings(mob, mob, mob, /* isFinalWarnings */ true),
         pairs: birthResidencePairs(mob),
-      });
+      };
     } catch (err) {
-      anchors.push({ personId, error: err instanceof Error ? err.message : String(err) });
+      return { personId, error: err instanceof Error ? err.message : String(err) };
+    } finally {
+      clearTimeout(timer);
     }
-  }
+  });
 
   const places = anchors.flatMap((a) => (a.pairs ?? []).flatMap((p) => [p.birth.place, p.residence.place]));
   const coords = places.length

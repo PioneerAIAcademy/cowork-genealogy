@@ -46,7 +46,7 @@ def _has_nonnull_cost(path) -> bool:
 def counts() -> list[tuple[int, str]]:
     """`(number, predicate)` for each of the six, in the architecture.md order."""
     unit_defs = sum(1 for p in UNIT_TESTS.glob("*/*.json") if _is_unit_test(p))
-    unit_suites = sum(1 for d in UNIT_TESTS.iterdir() if d.is_dir())
+    unit_suites = sum(1 for d in UNIT_TESTS.iterdir() if d.is_dir()) if UNIT_TESTS.is_dir() else 0
     fixtures = sum(1 for d in E2E_FIXTURES.iterdir() if (d / "fixture.json").is_file())
     runlogs = all_result_jsons()
     costed = sum(1 for p in runlogs if _has_nonnull_cost(p))

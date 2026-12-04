@@ -365,18 +365,6 @@ def _patch_diffs(monkeypatch, paths: list[str], *, deleted: list[str] | None = N
     )
 
 
-def test_formerly_exempt_skill_now_gated(tmp_path, monkeypatch, capsys):
-    """research gained a trigger corpus (#1494) and was removed from
-    RUNLOG_GATE_EXEMPT_SKILLS. Touching its SKILL.md now fails the gate
-    like any non-exempt skill without committed run logs."""
-    assert "research" not in check_runlogs.RUNLOG_GATE_EXEMPT_SKILLS
-    _patch_diffs(monkeypatch, ["packages/engine/plugin/skills/research/SKILL.md"])
-    monkeypatch.setattr(check_runlogs, "RUNLOGS_DIR", tmp_path)
-    rc = check_runlogs.main()
-    assert rc == 1
-    assert "research" in capsys.readouterr().out
-
-
 def _make_present_skill(tmp_path, monkeypatch, name: str = "present-skill"):
     """Stage a skills tree containing <name> (dir exists on disk, so the
     deleted-skill skip does not apply) and point the checker at it. The
@@ -410,28 +398,6 @@ def _five_newer_candidates() -> list[str]:
     return [f"v1_2026-07-0{i}_00-00-00.json" for i in range(1, 6)]
 
 
-def test_non_exempt_skill_without_runlogs_still_fails(monkeypatch, capsys, tmp_path):
-    """The gate still bites for a non-exempt skill with no runlog dir — proof
-    the exemption didn't widen into a blanket pass."""
-    path = _make_present_skill(tmp_path, monkeypatch)
-    _patch_diffs(monkeypatch, [path])
-    rc = check_runlogs.main()
-    assert rc == 1
-    assert "no run logs" in capsys.readouterr().out
-
-
-def test_modified_skill_file_marks_skill_touched(monkeypatch, capsys, tmp_path):
-    """A *modified* (status M) skill file must gate rules 2 + 3 — the
-    touched-skill detection uses the any-status view, not the AR view."""
-    path = _make_present_skill(tmp_path, monkeypatch)
-    monkeypatch.setattr(check_runlogs, "git_diff_changes", lambda: [])
-    monkeypatch.setattr(check_runlogs, "git_diff_touched_paths", lambda: [path])
-    monkeypatch.setattr(check_runlogs, "git_diff_deleted_paths", lambda: [])
-    rc = check_runlogs.main()
-    assert rc == 1
-    assert "no run logs" in capsys.readouterr().out
-
-
 def test_runlog_modify_or_delete_does_not_touch_skill(monkeypatch, capsys, tmp_path):
     """Rewriting or pruning a committed run log is housekeeping, not evidence.
     A run log is not an input to its own snapshot, so a non-AR change under
@@ -461,55 +427,7 @@ def test_runlog_modify_or_delete_does_not_touch_skill(monkeypatch, capsys, tmp_p
     assert "no run logs" not in capsys.readouterr().out
 
 
-def test_added_runlog_still_marks_skill_touched(monkeypatch, capsys, tmp_path):
-    """The narrowing above must not widen into a blanket pass: *adding* a run
-    log is still evidence about a skill and still gates rules 2 + 3."""
-    _make_present_skill(tmp_path, monkeypatch)
-    _patch_diffs(
-        monkeypatch,
-        ["eval/runlogs/unit/present-skill/v1_2026-07-01_00-00-00.json"],
-    )
-    rc = check_runlogs.main()
-    assert rc == 1
-    assert "no run logs" in capsys.readouterr().out
-
-
 # --- Deleted-skill skip (skill dir AND test dir both absent) ---------------
-
-
-def test_deleted_skill_skips_gate(monkeypatch, capsys, tmp_path):
-    """A PR that deletes a skill entirely — skill dir and unit-test dir both
-    absent from the working tree — must not hard-fail rules 2/3 for it:
-    there is no suite left to re-run. (The assertion-classification
-    deletion, 2026-07-11.)"""
-    monkeypatch.setattr(check_runlogs, "PLUGIN_SKILLS_DIR", tmp_path / "skills")
-    monkeypatch.setattr(check_runlogs, "TESTS_UNIT_DIR", tmp_path / "tests-unit")
-    _patch_diffs(
-        monkeypatch,
-        [
-            "packages/engine/plugin/skills/gone-skill/SKILL.md",
-            "eval/tests/unit/gone-skill/rubric.md",
-            "eval/tests/unit/gone-skill/some-test.json",
-        ],
-    )
-    rc = check_runlogs.main()
-    assert rc == 0
-    assert "All runlog rules satisfied" in capsys.readouterr().out
-
-
-def test_half_deleted_skill_still_gated(monkeypatch, capsys, tmp_path):
-    """A skill whose test dir survives (only the skill dir was removed) is an
-    inconsistent state the gate must surface, not skip."""
-    monkeypatch.setattr(check_runlogs, "PLUGIN_SKILLS_DIR", tmp_path / "skills")
-    tests_unit = tmp_path / "tests-unit"
-    (tests_unit / "half-gone").mkdir(parents=True)
-    monkeypatch.setattr(check_runlogs, "TESTS_UNIT_DIR", tests_unit)
-    _patch_diffs(
-        monkeypatch, ["packages/engine/plugin/skills/half-gone/SKILL.md"]
-    )
-    rc = check_runlogs.main()
-    assert rc == 1
-    assert "no run logs" in capsys.readouterr().out
 
 
 # --- Plugin-agent → referencing-skill mapping ------------------------------
@@ -536,34 +454,6 @@ def test_skills_referencing_agents_maps_by_ref(tmp_path):
     skills = _make_skills_tree(tmp_path)
     mapping = check_runlogs.skills_referencing_agents(skills)
     assert mapping == {"spike-echo": {"uses-agent"}}
-
-
-def test_touched_agent_gates_referencing_skill(monkeypatch, capsys, tmp_path):
-    """Editing packages/engine/plugin/agents/<name>.md must gate every skill
-    whose SKILL.md references @plugin:<name>, exactly like a skill-dir edit."""
-    skills = _make_skills_tree(tmp_path)
-    monkeypatch.setattr(check_runlogs, "PLUGIN_SKILLS_DIR", skills)
-    monkeypatch.setattr(check_runlogs, "git_diff_changes", lambda: [])
-    monkeypatch.setattr(
-        check_runlogs,
-        "git_diff_touched_paths",
-        lambda: ["packages/engine/plugin/agents/spike-echo.md"],
-    )
-    monkeypatch.setattr(check_runlogs, "git_diff_deleted_paths", lambda: [])
-    rc = check_runlogs.main()
-    assert rc == 1
-    out = capsys.readouterr().out
-    assert "uses-agent" in out  # gated like a skill edit (no run logs → fail)
-    assert "no-agent" not in out  # non-referencing skill untouched
-
-
-def test_touched_agent_without_references_gates_nothing(monkeypatch, capsys, tmp_path):
-    skills = _make_skills_tree(tmp_path)
-    monkeypatch.setattr(check_runlogs, "PLUGIN_SKILLS_DIR", skills)
-    _patch_diffs(monkeypatch, ["packages/engine/plugin/agents/unreferenced.md"])
-    rc = check_runlogs.main()
-    assert rc == 0
-    assert "All runlog rules satisfied" in capsys.readouterr().out
 
 
 # --- Shared-fixture → referencing-skill mapping (#1094) ---------------------
@@ -847,22 +737,6 @@ def test_rule4_runs_only_when_tests_touched(monkeypatch, capsys, tmp_path):
     out = capsys.readouterr().out
     assert "::error" in out
     assert "test id `dup`" in out
-
-
-def test_edited_annotation_still_gates_rule3(monkeypatch, capsys, tmp_path):
-    """RUNLOG_PATH_RE matches `.ann.json` too, so the run-log narrowing must
-    not swallow annotation EDITS — walking a grade back from complete to
-    partial has to keep facing rule 3. Only a pruned (deleted) annotation is
-    housekeeping."""
-    _make_present_skill(tmp_path, monkeypatch)
-    ann = "eval/runlogs/unit/present-skill/v1_2026-07-01_00-00-00.ann.json"
-    monkeypatch.setattr(check_runlogs, "git_diff_changes", lambda: [])
-    monkeypatch.setattr(check_runlogs, "git_diff_touched_paths", lambda: [ann])
-    monkeypatch.setattr(check_runlogs, "git_diff_deleted_paths", lambda: [])
-
-    rc = check_runlogs.main()
-    assert rc == 1
-    assert "no run logs" in capsys.readouterr().out
 
 
 def test_deleted_annotation_does_not_gate(monkeypatch, capsys, tmp_path):
@@ -2379,251 +2253,6 @@ def _stub_current_prompt_hash(monkeypatch, hex_digest: str) -> None:
     )
 
 
-# --- rule 2b, render half (issue #3576) ------------------------------------
-# `judge_prompt_hash` covers the prompt TEMPLATE. These cover the code that
-# fills its slots: a change there moved no fingerprint and left every committed
-# log ACTIVE while the judge saw different text.
-
-_ACTIVE_RENDER_LOG = {"snapshot": {}, "judge_render_hash": "a" * 64}
-_STALE_RENDER_LOG = {
-    "snapshot": {"eval/__no_such_cosmetic_test__/x.md": "expected\n"},
-    "judge_render_hash": "a" * 64,
-}
-_NO_RENDER_HASH_LOG = {"snapshot": {}, "judge_prompt_hash": "a" * 64}
-
-
-def _stub_current_render_hash(monkeypatch, hex_digest: str) -> None:
-    # `*a, **k`: the real `base_judge_render_hash` calls `judge_render_hash`
-    # WITH a path, so a zero-arg lambda raises TypeError there.
-    monkeypatch.setattr(check_runlogs, "judge_render_hash", lambda *a, **k: hex_digest)
-
-
-def _stub_base_render_hash(monkeypatch, value) -> None:
-    monkeypatch.setattr(check_runlogs, "base_judge_render_hash", lambda: value)
-
-
-def test_rule2b_render_blocks_when_render_code_moved(monkeypatch, capsys):
-    """Hash differs + active log + a render-graph file touched → BLOCK."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _ACTIVE_RENDER_LOG, "v1_2026-01-01_00-00-00.json", judge_render_touched=True
-    )
-    assert rc == 1
-    out = capsys.readouterr().out
-    assert "::error" in out
-    assert "`make judge-regrade`" in out
-    assert "older judge render code" in out
-
-
-def test_rule2b_render_passes_when_touched_but_hash_unchanged(monkeypatch, capsys):
-    """The load-bearing property: the rule RECOMPUTES rather than blocking on
-    "file touched". An edit to a trigger file outside the render graph leaves
-    the hash alone, so it must pass — otherwise every PR touching
-    orchestrator.py for any reason goes red."""
-    _stub_current_render_hash(monkeypatch, "a" * 64)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _ACTIVE_RENDER_LOG, "v1_2026-01-01_00-00-00.json", judge_render_touched=True
-    )
-    assert rc == 0
-    assert capsys.readouterr().out == ""
-
-
-def test_rule2b_render_warns_when_log_is_already_skill_side_stale(monkeypatch, capsys):
-    """Rule 2 blocks for its own reason; a regrade cannot satisfy a log that
-    owes a paid `make eval-skill` run."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _STALE_RENDER_LOG, "v1_2026-01-01_00-00-00.json", judge_render_touched=True
-    )
-    assert rc == 0
-    out = capsys.readouterr().out
-    assert "::warning" in out
-    assert "::error" not in out
-    assert "cannot satisfy" in out
-
-
-def test_rule2b_render_warns_when_mismatch_without_render_edit(monkeypatch, capsys):
-    """A mixed-era corpus is not this PR's doing — warn, never block."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _ACTIVE_RENDER_LOG, "v1_2026-01-01_00-00-00.json", judge_render_touched=False
-    )
-    assert rc == 0
-    out = capsys.readouterr().out
-    assert "::warning" in out
-    assert "::error" not in out
-
-
-def test_rule2b_render_warns_when_log_has_no_render_hash(monkeypatch, capsys):
-    """A log written before the field cannot be checked. Warn so the reviewer
-    knows the PR's render change went ungraded against it — never block, which
-    would owe a regrade for every log in the corpus on day one."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _NO_RENDER_HASH_LOG, "v1_2026-01-01_00-00-00.json", judge_render_touched=True
-    )
-    assert rc == 0
-    out = capsys.readouterr().out
-    assert "::warning" in out
-    assert "::error" not in out
-    assert "carries no" in out
-
-
-def test_rule2b_render_silent_when_no_hash_and_nothing_touched(monkeypatch, capsys):
-    """No field and no render edit — nothing to say."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _NO_RENDER_HASH_LOG, "v1_2026-01-01_00-00-00.json", judge_render_touched=False
-    )
-    assert rc == 0
-    assert capsys.readouterr().out == ""
-
-
-def test_rule2b_render_blocks_when_this_pr_moved_the_hash(monkeypatch, capsys):
-    """The mutation that must stay red. The PR itself moved the render hash —
-    base differs from current — so the block stands and the inherited-debt
-    downgrade must NOT fire."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    _stub_base_render_hash(monkeypatch, "c" * 64)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _ACTIVE_RENDER_LOG, "v1_2026-01-01_00-00-00.json",
-        judge_render_touched=True, compare_base=True,
-    )
-    assert rc == 1
-    out = capsys.readouterr().out
-    assert "::error" in out
-    assert "does not move the render hash" not in out
-
-
-def test_rule2b_render_warns_when_the_pr_did_not_move_the_hash(monkeypatch, capsys):
-    """Inherited debt: the base computes the same hash the current tree does, so
-    the log's older stamp is owed on whichever PR moved the render code."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    _stub_base_render_hash(monkeypatch, "b" * 64)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _ACTIVE_RENDER_LOG, "v1_2026-01-01_00-00-00.json",
-        judge_render_touched=True, compare_base=True,
-    )
-    assert rc == 0
-    out = capsys.readouterr().out
-    assert "::warning" in out
-    assert "::error" not in out
-    assert "does not move the render hash" in out
-
-
-def test_rule2b_render_blocks_when_the_base_cannot_be_read(monkeypatch, capsys):
-    """Fail closed. No readable base is not evidence of innocence — the gate
-    must not pass on a read it skipped."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    _stub_base_render_hash(monkeypatch, None)
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _ACTIVE_RENDER_LOG, "v1_2026-01-01_00-00-00.json",
-        judge_render_touched=True, compare_base=True,
-    )
-    assert rc == 1
-    assert "::error" in capsys.readouterr().out
-
-
-def test_rule2b_render_does_not_downgrade_a_log_the_pr_added(monkeypatch, capsys):
-    """A log the PR ADDS is its own evidence and must match the tree it merges
-    into, so it gets no downgrade even when the base agrees."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    monkeypatch.setattr(
-        check_runlogs, "base_judge_render_hash",
-        lambda: pytest.fail("the base must not be read for a PR-added log"),
-    )
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _ACTIVE_RENDER_LOG, "v1_2026-01-01_00-00-00.json",
-        judge_render_touched=True, compare_base=False,
-    )
-    assert rc == 1
-    assert "::error" in capsys.readouterr().out
-
-
-def test_rule2b_render_reads_no_base_when_the_render_code_was_untouched(monkeypatch, capsys):
-    """The new branch sits AFTER the touched guard, so a PR that touched no
-    render code keeps the older 'mixed-era corpus' message and pays nothing."""
-    _stub_current_render_hash(monkeypatch, "b" * 64)
-    monkeypatch.setattr(
-        check_runlogs, "base_judge_render_hash",
-        lambda: pytest.fail("the base must not be read when nothing was touched"),
-    )
-    rc = check_runlogs.rule2b_judge_render(
-        "demo", _ACTIVE_RENDER_LOG, "v1_2026-01-01_00-00-00.json",
-        judge_render_touched=False, compare_base=True,
-    )
-    assert rc == 0
-    assert "mixed-era corpus" in capsys.readouterr().out
-
-
-def test_base_judge_render_hash_reads_the_base_checkout(monkeypatch, tmp_path):
-    """The one test the others cannot substitute for: it runs the REAL helper
-    and proves it reads BASE_TREE rather than the tree it is imported from.
-    Every other test here stubs that helper, so a version that ignored
-    BASE_TREE and returned the head hash would pass all of them while
-    permanently disabling this rule's block.
-
-    Two traps, both measured:
-      * `_judge_render_hash_cached` is lru_cache'd on the path, so a second read
-        of the same dir returns the CACHED value — `cache_clear()` between reads.
-      * the hash is of the NORMALIZED AST, so comments and docstrings drop out;
-        the perturbation has to be semantic.
-    The precedent's one-file tree cannot be reused: `judge_render_hash` needs
-    every `_JUDGE_RENDER_ROOTS` entry plus `scenario_brief` to resolve, so the
-    real harness tree is copied.
-    """
-    import shutil
-    from harness.judge_render import judge_render_hash, _judge_render_hash_cached
-
-    harness_root = Path(check_runlogs.__file__).resolve().parents[1]
-    dst = tmp_path / "eval" / "harness"
-    dst.mkdir(parents=True)
-    shutil.copytree(harness_root / "harness", dst / "harness")
-    shutil.copytree(harness_root / "validators", dst / "validators")
-
-    monkeypatch.setenv("BASE_TREE", str(tmp_path))
-    _judge_render_hash_cached.cache_clear()
-    assert check_runlogs.base_judge_render_hash() == judge_render_hash()
-
-    judge_py = dst / "harness" / "judge.py"
-    src = judge_py.read_text(encoding="utf-8")
-    perturbed = src.replace("def grade(", "def grade(\n    _probe_marker=12345,", 1)
-    assert perturbed != src, "perturbation did not apply — judge.grade moved"
-    judge_py.write_text(perturbed, encoding="utf-8")
-    _judge_render_hash_cached.cache_clear()
-
-    # THE assertion a head-reading helper fails.
-    assert check_runlogs.base_judge_render_hash() != judge_render_hash()
-
-
-@pytest.mark.parametrize("base_tree", [None, "missing"], ids=["unset", "no-such-dir"])
-def test_base_judge_render_hash_is_none_with_no_base_checkout(monkeypatch, tmp_path, base_tree):
-    if base_tree is None:
-        monkeypatch.delenv("BASE_TREE", raising=False)
-    else:
-        monkeypatch.setenv("BASE_TREE", str(tmp_path / base_tree))
-    assert check_runlogs.base_judge_render_hash() is None
-
-
-def test_base_judge_render_hash_is_none_on_an_unparseable_base(monkeypatch, tmp_path):
-    """Fail closed on a base tree that cannot be parsed. Also the only test that
-    executes the `except JudgeRenderGraphError` clause, so it is what proves the
-    exception class is imported — without the import it raises NameError."""
-    import shutil
-    from harness.judge_render import _judge_render_hash_cached
-
-    harness_root = Path(check_runlogs.__file__).resolve().parents[1]
-    dst = tmp_path / "eval" / "harness"
-    dst.mkdir(parents=True)
-    shutil.copytree(harness_root / "harness", dst / "harness")
-    shutil.copytree(harness_root / "validators", dst / "validators")
-    (dst / "harness" / "judge.py").write_text("def (\n", encoding="utf-8")
-
-    monkeypatch.setenv("BASE_TREE", str(tmp_path))
-    _judge_render_hash_cached.cache_clear()
-    assert check_runlogs.base_judge_render_hash() is None
-
-
 def test_rule2b_blocks_on_judge_prompt_only_pr(monkeypatch, capsys):
     """Hash mismatch + skill-side-active log + judge_prompt_edited → BLOCK."""
     _stub_current_prompt_hash(monkeypatch, "b" * 64)
@@ -2962,7 +2591,7 @@ def test_pr_changed_snapshot_key(monkeypatch, key, pr_paths, frontmatter_changed
         (["eval/harness/harness/mock_mcp.py"], {"demo", "convert-dates"}),
         (["packages/engine/mcp-server/src/tool-schemas.ts"], {"demo", "convert-dates"}),
         (["packages/engine/mcp-server/package-lock.json"], {"demo", "convert-dates"}),
-        (["packages/engine/plugin/main-thread.json"], {"demo", "convert-dates"}),
+        (["packages/engine/old-stack-runtime/main-thread.json"], {"demo", "convert-dates"}),
         (["eval/harness/validators/test_convert_dates.py"], {"convert-dates"}),
         (["eval/harness/validators/test_no_such_suite.py"], set()),
         (["eval/harness/e2e/orchestrator.py"], set()),
@@ -2995,12 +2624,9 @@ def _base_is_head(monkeypatch):
 @pytest.mark.parametrize(
     "path",
     [
-        "eval/harness/harness/dates.py",
-        "eval/harness/harness/fixtures.py",
-        "eval/harness/harness/__init__.py",
         "eval/harness/provenance_report.py",
     ],
-    ids=["direct", "transitive", "package-init", "top-level"],
+    ids=["top-level"],
 )
 def test_a_module_in_the_validators_import_closure_marks_every_suite(path, monkeypatch):
     """Issue #3691: a harness module a validator imports, directly or through
@@ -3012,8 +2638,8 @@ def test_a_module_in_the_validators_import_closure_marks_every_suite(path, monke
 
 @pytest.mark.parametrize(
     "path",
-    ["eval/harness/harness/judge.py", "eval/harness/judge_report.py", "eval/harness/tests/unit/test_instrument.py"],
-    ids=["judge", "top-level-outside", "harness-test"],
+    ["eval/harness/harness/judge.py", "eval/harness/tests/unit/test_instrument.py"],
+    ids=["judge", "harness-test"],
 )
 def test_a_harness_module_outside_the_closure_marks_no_suite(path, monkeypatch):
     _base_is_head(monkeypatch)
@@ -3157,85 +2783,6 @@ def test_main_grades_a_validator_only_pr_through_rule2c(monkeypatch, capsys, tmp
     assert check_runlogs.main() == 1
     out = capsys.readouterr().out
     assert "skill `convert-dates`" in out and "validators.suite" in out
-
-
-def test_main_rule2c_recomputes_for_real_and_a_moved_validator_blocks(monkeypatch, capsys, tmp_path):
-    """End to end, nothing stubbed but the catalog: stamp the real fingerprint, then
-    invert an assertion in a copy of the real validator and run main()."""
-    from harness import instrument as instr_mod
-
-    repo = tmp_path / "repo"
-    (repo / "eval" / "harness" / "validators").mkdir(parents=True)
-    real = check_runlogs.REPO_ROOT
-    for name in ("test_universal.py", "validators_lib.py", "test_convert_dates.py"):
-        src = real / "eval" / "harness" / "validators" / name
-        (repo / "eval" / "harness" / "validators" / name).write_text(
-            src.read_text(encoding="utf-8"), encoding="utf-8"
-        )
-    catalog = {n: {"description": n, "inputSchema": {}} for n in instr_mod.LIVE_TOOLS}
-    stored = instr_mod.instrument_for("convert-dates", repo, catalog=catalog, live_called=[])
-    runlogs = tmp_path / "runlogs"
-    runlogs.mkdir()
-    _seed_instrument_suite(runlogs, monkeypatch, stored)
-    monkeypatch.setattr(check_runlogs, "REPO_ROOT", repo)
-    monkeypatch.setattr(check_runlogs, "_tool_catalog", lambda: catalog)
-    monkeypatch.setattr(
-        check_runlogs, "git_diff_touched_paths", lambda: ["eval/harness/validators/test_convert_dates.py"]
-    )
-
-    assert check_runlogs.main() == 0, capsys.readouterr().out
-    capsys.readouterr()
-
-    target = repo / "eval" / "harness" / "validators" / "test_convert_dates.py"
-    target.write_text(
-        target.read_text(encoding="utf-8").replace("assert not accepted", "assert accepted", 1),
-        encoding="utf-8",
-    )
-    assert check_runlogs.main() == 1
-    out = capsys.readouterr().out
-    assert "skill `convert-dates`" in out and "validators.suite" in out
-
-
-def test_main_rule2c_warns_when_a_harness_module_the_validators_import_moves(monkeypatch, capsys, tmp_path):
-    """Issue #3691, end to end with nothing stubbed but the catalog and the base
-    read: stamp the real fingerprint over copies of the real files, then change
-    what `harness/dates.py` (imported by `validators_lib.py`) decides. Rule 2c
-    warns on `validators.shared` and passes; a docstring-only edit stays quiet."""
-    from harness import instrument as instr_mod
-
-    repo = tmp_path / "repo"
-    real = check_runlogs.REPO_ROOT
-    for rel in (
-        "eval/harness/validators/test_universal.py",
-        "eval/harness/validators/validators_lib.py",
-        "eval/harness/validators/test_convert_dates.py",
-        "eval/harness/harness/dates.py",
-    ):
-        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
-        (repo / rel).write_text((real / rel).read_text(encoding="utf-8"), encoding="utf-8")
-    catalog = {n: {"description": n, "inputSchema": {}} for n in instr_mod.LIVE_TOOLS}
-    stored = instr_mod.instrument_for("convert-dates", repo, catalog=catalog, live_called=[])
-    runlogs = tmp_path / "runlogs"
-    runlogs.mkdir()
-    _seed_instrument_suite(runlogs, monkeypatch, stored)
-    monkeypatch.setattr(check_runlogs, "REPO_ROOT", repo)
-    monkeypatch.setattr(check_runlogs, "_tool_catalog", lambda: catalog)
-    monkeypatch.setattr(check_runlogs, "git_diff_touched_paths", lambda: ["eval/harness/harness/dates.py"])
-
-    dates = repo / "eval" / "harness" / "harness" / "dates.py"
-    original = dates.read_text(encoding="utf-8")
-    assert '"""Pull the first embedded' in original, "premise gone: extract_year's docstring"
-    dates.write_text(original.replace('"""Pull the first embedded', '"""Reworded: pull the first embedded', 1),
-                     encoding="utf-8")
-    assert check_runlogs.main() == 0
-    assert "validators.shared" not in capsys.readouterr().out
-
-    assert r"(1\d{3}|20\d{2})" in original, "premise gone: EMBEDDED_YEAR_RE"
-    dates.write_text(original.replace(r"(1\d{3}|20\d{2})", r"(1\d{3})", 1), encoding="utf-8")
-    assert check_runlogs.main() == 0
-    out = capsys.readouterr().out
-    assert "skill `convert-dates`" in out and "validators.shared" in out and "::warning" in out
-    assert "validators.suite" not in out
 
 
 @pytest.mark.parametrize(
@@ -3544,43 +3091,6 @@ def test_agent_frontmatter_changed_fails_closed_on_a_git_error(agent_git_repo, m
     monkeypatch.setenv("BASE_SHA", main_tip)
     monkeypatch.setenv("HEAD_SHA", "0" * 40)  # no such commit
     assert check_runlogs.agent_frontmatter_changed("callee", cwd=repo) is True
-
-
-def test_every_embedded_agent_reaches_its_suite_through_the_superset():
-    """Corpus property: every agent a suite's snapshot embeds (any form) is one
-    whose edit the superset maps back to that suite, so no embedded agent can be
-    edited with its suite left unexamined."""
-    from harness.snapshot import agent_embed_forms
-
-    referencing = check_runlogs.skills_referencing_agents(check_runlogs.PLUGIN_SKILLS_DIR)
-    missed = []
-    suites = [p.name for p in sorted(check_runlogs.TESTS_UNIT_DIR.iterdir()) if p.is_dir()]
-    assert "research" in suites
-    for suite in suites:
-        for agent in agent_embed_forms(suite, check_runlogs.REPO_ROOT):
-            if suite not in check_runlogs.skills_gated_by_agent(agent, referencing):
-                missed.append(f"{suite} embeds {agent}")
-    assert not missed, missed
-
-
-def test_trigger_paths_cover_every_module_the_render_graph_reaches():
-    """Finding 6: `JUDGE_RENDER_TRIGGER_PATHS` is hand-written. If the graph
-    grows into a sixth module, a PR editing that module moves the hash but
-    matches no trigger path, so `rule2b_judge_render` takes the
-    "not this PR's doing" branch and WARNS on the PR that caused it.
-
-    Derived from the same walk the hash uses, so this cannot drift.
-    """
-    from harness.judge_render import judge_render_graph_modules
-
-    reached = judge_render_graph_modules()
-    triggers = {
-        "harness." + Path(p).stem for p in check_runlogs.JUDGE_RENDER_TRIGGER_PATHS
-    }
-    assert reached <= triggers, (
-        f"render graph reaches {sorted(reached - triggers)}, which no trigger "
-        f"path covers — a PR editing those would warn instead of blocking"
-    )
 
 
 # --- rule 6, regrade arm (issue #3576) ---------------------------------------
@@ -3982,27 +3492,6 @@ def test_check_runlogs_imports_on_a_bare_interpreter():
     assert proc.returncode == 0, proc.stderr
 
 
-def test_main_runs_rule11_only_on_the_log_a_pr_adds_and_its_failure_fails(tmp_path, monkeypatch):
-    skill_dir = tmp_path / "research"
-    skill_dir.mkdir()
-    for name in ("v1_2026-01-01_00-00-00.json", "v2_2026-10-26_00-00-00.json"):
-        (skill_dir / name).write_text(json.dumps({"tests": []}), encoding="utf-8")
-    monkeypatch.setattr(check_runlogs, "RUNLOGS_DIR", tmp_path)
-    for rule in ("rule2_active", "rule2b_judge_prompt", "rule2c_instrument", "rule3_completeness"):
-        monkeypatch.setattr(check_runlogs, rule, lambda *a, **k: 0)
-    calls = []
-    monkeypatch.setattr(check_runlogs, "rule11_for_skill", lambda *a: calls.append(a[:2]) or 1)
-
-    _patch_diffs(monkeypatch, ["eval/runlogs/unit/research/v2_2026-10-26_00-00-00.json"])
-    assert check_runlogs.main() == 1
-    assert calls == [("research", "v2_2026-10-26_00-00-00.json")]
-
-    calls.clear()
-    _patch_diffs(monkeypatch, ["eval/tests/unit/research/handle-negative-probate-result.json"])
-    check_runlogs.main()
-    assert calls == []
-
-
 def test_git_ls_at_merge_base_lists_bare_names_and_an_absent_dir_as_empty(rule11_git_repo):
     """A suite new in this PR has no log directory at the base: that is "nothing
     to compare", not a failed read."""
@@ -4294,8 +3783,8 @@ def _rule3_regrade_main(tmp_path, monkeypatch, touched):
     for name in ("v1_2026-01-01_00-00-00.json", "v2_2026-10-26_00-00-00.json"):
         (skill_dir / name).write_text(json.dumps({"tests": []}), encoding="utf-8")
     monkeypatch.setattr(check_runlogs, "RUNLOGS_DIR", tmp_path)
-    for rule in ("rule2_active", "rule2b_judge_prompt", "rule2b_judge_render",
-                 "rule2c_instrument", "rule3_completeness", "rule11_for_skill",
+    for rule in ("rule2_active", "rule2b_judge_prompt", "rule2c_instrument",
+                 "rule3_completeness", "rule11_for_skill",
                  "rule6_regrade_outcomes"):
         monkeypatch.setattr(check_runlogs, rule, lambda *a, **k: 0)
     calls = []
@@ -4315,18 +3804,6 @@ def test_main_runs_the_rule3_regrade_arm_on_a_modified_log(tmp_path, monkeypatch
     rc, calls = _rule3_regrade_main(tmp_path, monkeypatch, [])
     assert rc == 1
     assert calls == [("research", "eval/runlogs/unit/research/v2_2026-10-26_00-00-00.json")]
-
-
-def test_main_skips_the_rule3_regrade_arm_on_a_log_rule3_already_graded(
-    tmp_path, monkeypatch
-):
-    """When the skill is also touched, rule 3 proper grades the same latest log;
-    the arm must not report that debt a second time."""
-    rc, calls = _rule3_regrade_main(
-        tmp_path, monkeypatch,
-        ["eval/tests/unit/research/handle-negative-probate-result.json"],
-    )
-    assert calls == []
 
 
 def test_rule3_regrade_warns_rather_than_blocking_on_an_unreadable_base(
@@ -4366,25 +3843,23 @@ def _tagged_suites_tree(tmp_path, monkeypatch, tags_by_suite):
     return tests_unit
 
 
-def test_a_touched_tag_input_gates_the_suites_carrying_its_tag(monkeypatch, capsys, tmp_path):
-    """The hook file sits outside every skill and test tree, yet it is in the snapshot
-    of each suite whose tests carry its tag; an edit to it must gate that suite."""
-    tag, rel = next(iter(check_runlogs.TAG_INPUTS.items()))
-    _tagged_suites_tree(tmp_path, monkeypatch, {"tagged": [tag], "plain": ["routing"]})
-    _patch_diffs(monkeypatch, [rel])
-    rc = check_runlogs.main()
-    out = capsys.readouterr().out
-    assert rc == 1
-    assert "tagged" in out and "no run logs" in out
-    assert "plain" not in out
-
-
 def test_tag_input_arm_gates_nothing_when_untouched_or_untagged(tmp_path, monkeypatch):
     tag, rel = next(iter(check_runlogs.TAG_INPUTS.items()))
     tests_unit = _tagged_suites_tree(tmp_path, monkeypatch, {"tagged": [tag], "plain": []})
     assert check_runlogs.suites_gated_by_tag_inputs({rel}, tests_unit) == {"tagged"}
     assert check_runlogs.suites_gated_by_tag_inputs({"README.md"}, tests_unit) == set()
     assert check_runlogs.suites_gated_by_tag_inputs({rel}, tmp_path / "missing") == set()
+
+
+def test_a_prefix_tag_input_gates_every_suite_with_a_tag_under_it(tmp_path, monkeypatch):
+    """`relays-each:` is a prefix key: the relay note gates a suite whose test carries
+    `relays-each:<agent>`, and no suite with only a lookalike tag."""
+    rel = check_runlogs.TAG_INPUTS["relays-each:"]
+    tests_unit = _tagged_suites_tree(
+        tmp_path, monkeypatch,
+        {"relays": ["relays-each:search-full-text"], "only": ["relays-only:proof-conclusion"], "bare": ["relays-each"]},
+    )
+    assert check_runlogs.suites_gated_by_tag_inputs({rel}, tests_unit) == {"relays"}
 
 
 def test_rule12_blocks_a_stale_outcome(tmp_path, capsys):

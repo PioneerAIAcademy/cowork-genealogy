@@ -10,6 +10,7 @@
 import { awaitingUploadItemIds } from "./awaiting-hand-offs.js";
 import { routesToFamilySearch } from "./plan-item-plausibility.js";
 import { isToolLoggedRead } from "./tool-logged-read.js";
+import { fallbackDue, isSearched } from "./search-due.js";
 
 /** At most this many search agents run in one step (research/SKILL.md). */
 export const MAX_SEARCH_SPAWNS = 4;
@@ -137,22 +138,12 @@ export function attachedSources(tree: any, subjectId: string): string[] {
     .map((s) => s.title as string);
 }
 
-/** A fallback item runs only after its primary has run and found nothing. A page
- *  read the tool logged itself is not a find (`isToolLoggedRead`). */
-function fallbackDue(item: any, items: any[], log: any[]): boolean {
-  const primaryId = str(item?.fallback_for);
-  if (!primaryId) return true;
-  const primary = items.find((i) => i?.id === primaryId);
-  if (primary && (primary.status === "planned" || primary.status === "in_progress")) return false;
-  const entries = log.filter((e) => e?.plan_item_id === primaryId && !isToolLoggedRead(e));
-  return entries.length > 0 && entries.every((e) => e?.outcome === "negative");
-}
-
 /**
  * The delegations for one question's search step: one per open item of its
  * active plan, lowest sequence first, at most `MAX_SEARCH_SPAWNS`. Left out: an
- * item waiting on the researcher's upload, one whose film's image cap is spent
- * (`exhaustedItemIds`), and a fallback whose primary has not come back empty. A
+ * item waiting on the researcher's upload, an `in_progress` item already searched
+ * (`isSearched`), one whose film's image cap is spent (`exhaustedItemIds`),
+ * and a fallback whose primary has not come back empty. A
  * hints item at the head of the plan goes alone: its verdicts can save a search.
  */
 export function searchDelegations(
@@ -174,7 +165,7 @@ export function searchDelegations(
   const waiting = awaitingUploadItemIds(research?.log);
   const open = items
     .filter((i) => i.status === "planned" || i.status === "in_progress")
-    .filter((i) => !waiting.has(i.id) && !exhaustedItemIds.has(i.id) && fallbackDue(i, items, log))
+    .filter((i) => !waiting.has(i.id) && !isSearched(i, log) && !exhaustedItemIds.has(i.id) && fallbackDue(i, items, log))
     .sort((a, b) => (Number(a?.sequence) || 0) - (Number(b?.sequence) || 0));
   if (open.length === 0) return [];
   const batch = open[0].record_type === "fs_hints" ? [open[0]] : open.filter((i) => i.record_type !== "fs_hints");
@@ -200,4 +191,52 @@ export function searchDelegations(
     }
     return { planItemId: item.id, agent, prompt: lines.join("\n") };
   });
+}
+
+/** At most this many entries in `planLog`, the newest kept. */
+export const MAX_PLAN_LOG = 12;
+/** A note longer than this is cut, with an ellipsis. */
+export const PLAN_LOG_NOTE_CHARS = 400;
+
+/** One research-log entry on a plan item of the question's active plan. */
+export interface PlanLogEntry {
+  logId: string;
+  planItemId: string;
+  outcome?: string;
+  /** The given name and surname the search sent, when its query had them. */
+  searched?: string;
+  notes?: string;
+}
+
+/**
+ * Every research-log entry on any item of the question's active plan, in log
+ * order, the newest `MAX_PLAN_LOG` kept. It is what the plan has already
+ * searched and what each search's note says, so the router reads it here
+ * instead of making a log query it can skip.
+ */
+export function planLog(research: any, question: any): PlanLogEntry[] {
+  const qid = str(question?.id);
+  if (!qid) return [];
+  const plan = arr(research?.plans).find(
+    (p) => p && typeof p === "object" && p.question_id === qid && (p.status === undefined || p.status === "active"),
+  );
+  if (!plan) return [];
+  const itemIds = new Set(arr(plan.items).map((i) => str(i?.id)).filter((id): id is string => id !== null));
+  const rows: PlanLogEntry[] = [];
+  for (const e of arr(research?.log)) {
+    if (!e || typeof e !== "object") continue;
+    const planItemId = str(e.plan_item_id);
+    const logId = str(e.id);
+    if (!planItemId || !logId || !itemIds.has(planItemId)) continue;
+    const row: PlanLogEntry = { logId, planItemId };
+    const outcome = str(e.outcome);
+    if (outcome) row.outcome = outcome;
+    const q = e.query && typeof e.query === "object" ? e.query : {};
+    const searched = [str(q.givenName), str(q.surname)].filter((p): p is string => p !== null).join(" ");
+    if (searched) row.searched = searched;
+    const notes = str(e.notes);
+    if (notes) row.notes = notes.length > PLAN_LOG_NOTE_CHARS ? `${notes.slice(0, PLAN_LOG_NOTE_CHARS)}…` : notes;
+    rows.push(row);
+  }
+  return rows.slice(-MAX_PLAN_LOG);
 }

@@ -51,16 +51,6 @@ def _minimal_negative():
     }
 
 
-def test_loads_real_seed_test():
-    spec = load_test(SEARCH_WIKIPEDIA_TEST)
-    assert spec.id == "ut_search_wikipedia_001"
-    assert spec.skill == "search-wikipedia"
-    assert spec.type == "positive"
-    assert spec.scenario == "empty-project-just-created"
-    assert spec.mcp_fixtures == ["wikipedia-search-schuylkill-county"]
-    assert spec.negative is None
-
-
 def test_loads_minimal_positive():
     spec = load_test_from_dict(_minimal_positive())
     assert spec.id == "ut_loader_001"

@@ -16,7 +16,8 @@
 // never absolute paths, so a caller cannot name a file outside the project.
 
 import type { ValidationError } from "../validation/types.js";
-import { getProjectStore } from "../store/project-store.js";
+import { getProjectStore, NoBoundProjectError } from "../store/project-store.js";
+import { markFault } from "../tool-result.js";
 import { ProjectEscapeError } from "../store/paths.js";
 import type {
   JsonWrite,
@@ -49,24 +50,26 @@ export function withProjectLock<T>(projectPath: string, fn: () => Promise<T>): P
   return getProjectStore().withTransaction(projectPath, fn);
 }
 
-// There is no project. Every activity starts one (lead, 2026-11-19), so a call
-// with no project is refused, never answered as standalone work. The text names
-// both routes that start one. `server.ts`'s gate returns it before any tool runs;
-// the tool-level fallbacks below carry the same words, so a tool called directly
-// (a dev script, a unit test) refuses the same way.
-const NO_PROJECT_BASE = "This folder is not a research project — there is no research.json here.";
+// This server keeps no project and cannot start one. A call that names no
+// projectPath runs standalone; `server.ts`'s gate refuses one whose projectPath
+// holds no project (`notAProjectRefusal`) before any tool runs. The tool-level
+// fallbacks below carry the same rule, so a tool called directly (a dev script, a
+// unit test) refuses the same way. None of these words may name a tool this
+// server does not advertise.
 
-/** The refusal, and the one place that says how to start a project. */
+/** The one place that says what this server does without a project. */
 export const START_PROJECT_RULE =
-  "Every activity needs a project. For an activity with no person in it (a page read, a record " +
-  "set's names, a surname survey), call project_create with the researcher's request as " +
-  "objective and no personId. For research on a named person, start init-project with the " +
-  "FamilySearch person ID; with no ID, ask for it and create nothing.";
+  "This server keeps no research project and cannot start one, so nothing from this call " +
+  "was saved. A tool whose projectPath is optional runs without it.";
 
-/** What a call with no project, or no projectPath, is told. */
-export const NO_PROJECT_REFUSAL = `No project: ${START_PROJECT_RULE} Then pass its projectPath.`;
+/** What a call whose projectPath holds no project is told by a tool itself. */
+export const NO_PROJECT_REFUSAL = `No project: ${START_PROJECT_RULE}`;
 
-export const NO_PROJECT_MESSAGE_CONTEXT = `${NO_PROJECT_BASE} ${START_PROJECT_RULE}`;
+/** What `server.ts`'s gate tells a call whose projectPath holds no project. */
+export const notAProjectRefusal = (projectPath: unknown): string =>
+  `projectPath ${JSON.stringify(projectPath)} is not a research project, so this call did not ` +
+  "run and nothing was written. This server cannot start a project: send the call again " +
+  "without projectPath.";
 
 export const MISSING_PROJECT_PATH_MESSAGE = "projectPath is required";
 
@@ -80,9 +83,8 @@ export const missingProjectDirMessage = (projectPath: unknown): string =>
 
 /**
  * Raised by `readProjectJson` when `projectPath` is a real directory holding
- * neither project file. `project_context`, which runs with no project, answers
- * it; every other tool is refused earlier by `server.ts`'s gate, so here it is an
- * ordinary failure carrying the same words.
+ * neither project file. A call through `server.ts` is refused earlier by its
+ * gate, so here it is an ordinary failure for a tool called directly.
  */
 export class NoProjectError extends Error {
   constructor() {
@@ -104,9 +106,18 @@ export class NoProjectError extends Error {
  * holding one half of a project is a BROKEN project, not a missing one, and
  * must stay loud — otherwise a write against a project whose `research.json`
  * was deleted is dropped with a cheerful message.
+ *
+ * A store that fails while classifying throws a `ProjectReadFault`, never its
+ * own error, whose text can carry a database host; an unbound store's
+ * `NoBoundProjectError` passes through for the caller to refuse on.
  */
-export function classifyProjectPath(projectPath: unknown): Promise<ProjectPathClass> {
-  return getProjectStore().classifyProject(projectPath);
+export async function classifyProjectPath(projectPath: unknown): Promise<ProjectPathClass> {
+  try {
+    return await getProjectStore().classifyProject(projectPath);
+  } catch (e) {
+    if (e instanceof NoBoundProjectError) throw e;
+    throw toProjectReadFault(e, "the project");
+  }
 }
 
 /**
@@ -119,9 +130,44 @@ export function findNestingAncestor(projectPath: string): Promise<string | null>
   return getProjectStore().findNestingAncestor(projectPath);
 }
 
+/**
+ * A project read that could not be answered: the store failed (an outage, a
+ * permission error) or a project file is corrupt. A fault, not a refusal (#4865).
+ * The message names what was read and the error `code`, never the store's own
+ * text, which can carry a database host or role; the log gets only the label.
+ * `code` is copied so `connectorViewFailure` can still key on it.
+ */
+export class ProjectReadFault extends Error {
+  readonly code?: string;
+  constructor(message: string, options?: { cause?: unknown; code?: string }) {
+    super(message, options?.cause === undefined ? undefined : { cause: options.cause });
+    this.name = "ProjectReadFault";
+    if (options?.code !== undefined) this.code = options.code;
+  }
+}
+
+/** A store failure reading `what`, as a sanitized `ProjectReadFault`. */
+export function toProjectReadFault(e: unknown, what: string): ProjectReadFault {
+  if (e instanceof ProjectReadFault) return e;
+  const raw = (e as { code?: unknown } | null)?.code;
+  const code = typeof raw === "string" && raw ? raw : undefined;
+  const label = code ?? (e instanceof Error && e.name ? e.name : "unknown");
+  process.stderr.write(`ev=project_read_failed error=${label}\n`);
+  return new ProjectReadFault(`${what} could not be read from the project store (${code ?? "unknown error"}).`, {
+    cause: e,
+    code,
+  });
+}
+
+/** `r`, tagged a fault (`markFault`) when `e` is a `ProjectReadFault`. */
+export function faultIfProjectRead<T extends object>(e: unknown, r: T): T {
+  return e instanceof ProjectReadFault ? markFault(r) : r;
+}
+
 /** `readProjectJson`'s parse failure, as a type: the one failure a caller may
- *  answer by rebuilding the file (a host-written cache) rather than reporting. */
-export class InvalidProjectJsonError extends Error {}
+ *  answer by rebuilding the file (a host-written cache) rather than reporting.
+ *  A corrupt project file is a fault, so it is a `ProjectReadFault`. */
+export class InvalidProjectJsonError extends ProjectReadFault {}
 
 /**
  * Read and parse one of the project's JSON documents.
@@ -130,15 +176,26 @@ export class InvalidProjectJsonError extends Error {}
  *   - `NoProjectError` — the directory exists and holds neither project file.
  *     Re-raise this class unchanged; it is an answer, not a failure.
  *   - a plain Error with `projectPath is required`, `projectPath does not
- *     exist: <path>`, `<filename> not found in projectPath`, or `<filename> is
- *     not valid JSON`.
+ *     exist: <path>`, or `<filename> not found in projectPath` (a refusal).
+ *   - `ProjectReadFault` — the store failed, or the file is not valid JSON
+ *     (`InvalidProjectJsonError`). A caller that returns `{ ok: false }` tags it
+ *     with `faultIfProjectRead`.
+ *   - `NoBoundProjectError` / `ProjectEscapeError`, unchanged (refusals).
  *
  * Every project-file read goes through this helper. The caller maps its plain
  * Error onto its own result shape (typically `{ ok: false, errors }` via a
  * tool-specific error class wrapper — see tree-forget.ts for the pattern).
  */
 export async function readProjectJson(projectPath: string, filename: string): Promise<any> {
-  switch (await classifyProjectPath(projectPath)) {
+  let state: ProjectPathClass;
+  try {
+    state = await classifyProjectPath(projectPath);
+  } catch (e) {
+    // A connector call that names no project holds a store that cannot classify: a refusal.
+    if (e instanceof NoBoundProjectError || e instanceof ProjectEscapeError) throw e;
+    throw toProjectReadFault(e, "the project");
+  }
+  switch (state) {
     case "missing_arg":
       throw new Error(MISSING_PROJECT_PATH_MESSAGE);
     case "missing_dir":
@@ -153,7 +210,8 @@ export async function readProjectJson(projectPath: string, filename: string): Pr
     // The store refused a file that EXISTS but resolves outside the project (a
     // symlinked research.json). Reporting that as "not found" would be false.
     if (e instanceof ProjectEscapeError) throw e;
-    throw new Error(`${filename} not found in projectPath`);
+    if ((e as { code?: unknown } | null)?.code === "ENOENT") throw new Error(`${filename} not found in projectPath`);
+    throw toProjectReadFault(e, filename);
   }
   try {
     return JSON.parse(text);

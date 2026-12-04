@@ -4,7 +4,6 @@ import { join, resolve } from "node:path";
 import { questionStatus, questionStates } from "../../src/utils/question-state.js";
 import { preferredDisplayName } from "../../src/utils/name-helpers.js";
 import { ATTACHMENT_LINK_RATIONALE, countsForProofGate, isAttachmentLink } from "../../src/utils/tree-person.js";
-import { unlinkedProofInvariants } from "../../src/tools/research-append.js";
 
 /**
  * Vectors for the advisory per-question state.
@@ -339,6 +338,48 @@ describe("questionStatus — the state ladder", () => {
       expect(s.nextStep).toBe("research-exhaustiveness, then proof-conclusion");
     });
 
+    it("with nothing planned, an in_progress item searched with nothing found is disposed of before the gate", () => {
+      const s = questionStatus(
+        evidence(
+          [{ id: "pli_1", sequence: 1, status: "in_progress", repository: "FamilySearch" }],
+          "active",
+          [{ id: "log_1", plan_item_id: "pli_1", outcome: "negative" }],
+        ),
+        question(),
+      );
+      expect(s.nextStep).toBe(
+        "research-plan — dispose of pli_1 (searched, nothing found), then research-exhaustiveness and proof-conclusion",
+      );
+    });
+
+    it("does not name a planned fallback whose primary found something", () => {
+      // thomas-hanrahan-marriage 2026-11-30_19-28-40: nextStep named pli_005 while
+      // the delegations, which honour the fallback, handed out nothing.
+      const items = [
+        { id: "pli_4", sequence: 4, status: "in_progress", repository: "FamilySearch" },
+        { id: "pli_5", sequence: 5, status: "planned", repository: "FamilySearch", fallback_for: "pli_4" },
+        { id: "pli_6", sequence: 6, status: "planned", repository: "FamilySearch" },
+      ];
+      const found = [{ id: "log_1", plan_item_id: "pli_4", outcome: "partial" }];
+      expect(questionStatus(evidence(items, "active", found), question()).nextStep).toBe(
+        "search-records — next item pli_6, or research-plan — dispose of pli_6 if the evidence already answers the question",
+      );
+      const empty = [{ id: "log_1", plan_item_id: "pli_4", outcome: "negative" }];
+      expect(questionStatus(evidence(items, "active", empty), question()).nextStep).toBe(
+        "search-records — next item pli_5, or research-plan — dispose of pli_5, pli_6 if the evidence already answers the question",
+      );
+    });
+
+    it("names a planned fallback whose primary was skipped as inaccessible", () => {
+      const items = [
+        { id: "pli_4", sequence: 4, status: "skipped", skip_category: "inaccessible", repository: "ScotlandsPeople" },
+        { id: "pli_5", sequence: 5, status: "planned", repository: "FindMyPast", fallback_for: "pli_4" },
+      ];
+      expect(questionStatus(evidence(items), question()).nextStep).toBe(
+        "search-external-sites — pli_5 (FindMyPast), or research-plan — dispose of pli_5 if the evidence already answers the question",
+      );
+    });
+
     it("a planned item on a superseded plan does not count", () => {
       const s = questionStatus(evidence([{ id: "pli_1", sequence: 1, status: "planned", repository: "FamilySearch" }], "superseded"), question());
       expect(s.nextStep).toBe("research-exhaustiveness, then proof-conclusion");
@@ -507,13 +548,6 @@ describe("questionStatus — a question with no linked assertion routes to perso
     expect(isAttachmentLink(link(ATTACHMENT_LINK_RATIONALE))).toBe(true);
     expect(isAttachmentLink(link(ATTACHMENT_LINK_RATIONALE, { confidence: "probable" }))).toBe(false);
     expect(isAttachmentLink(link(ATTACHMENT_LINK_RATIONALE, { match_score: 0.8 }))).toBe(false);
-  });
-
-  it("the unlinked-proof gate refuses a proof resting only on speculative links, and accepts one link that is not", () => {
-    const research = (pe: any[]) => ({ assertions: [{ id: "a_1" }], person_evidence: pe });
-    const proof = { id: "ps_001", tier: "probable", supporting_assertion_ids: ["a_1"] };
-    expect(unlinkedProofInvariants(proof, research([link(ATTACHMENT_LINK_RATIONALE)])).join(" ")).toMatch(/not speculative/);
-    expect(unlinkedProofInvariants(proof, research([link("checked", { confidence: "probable", match_score: 0.9 })]))).toEqual([]);
   });
 
   it("one linked assertion clears it, though its household members stay unlinked", () => {
@@ -1697,7 +1731,7 @@ describe("questionStatus — no next step names a tree id", () => {
     const read = (f: string): any => JSON.parse(readFileSync(join(SCENARIOS, scenario, f), "utf-8"));
     const tree = read("tree.gedcomx.json");
     const names = new Map<string, string | null>(tree.persons.map((p: any) => [p.id, `Shown${p.id.slice(1)}`]));
-    const next = questionStates(read("research.json"), tree, undefined, names)[0].nextStep ?? "";
+    const next = questionStates(read("research.json"), tree, names)[0].nextStep ?? "";
     expect(next).toContain(step);
     expect(next).toMatch(/Shown\d/);
     for (const p of tree.persons) {
@@ -1706,10 +1740,4 @@ describe("questionStatus — no next step names a tree id", () => {
     }
   });
 
-  it("names the identity step's person as the names map gives", () => {
-    const tree = { persons: [{ id: "I1", names: [{ id: "N1", given: "Bridget", surname: "Flynn" }] }] };
-    const pair = { personId: "I1", a: { id: "a_1", place: "Cork" }, b: { id: "a_2", place: "Kerry" } };
-    const next = questionStatus(doc(), question(), tree, [pair], undefined, new Map([["I1", "Flynn"]])).nextStep ?? "";
-    expect(next).toContain("identity: Flynn's attached births");
-  });
 });

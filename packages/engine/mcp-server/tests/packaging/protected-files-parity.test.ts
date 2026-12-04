@@ -10,7 +10,7 @@ import { PROTECTED_FILES } from "../../src/store/fs-project-store.js";
 
 const GUARD_HOOK = join(
   dirname(fileURLToPath(import.meta.url)),
-  "..", "..", "..", "plugin", "hooks", "guard_project_files.py",
+  "..", "..", "..", "old-stack-runtime", "hooks", "guard_project_files.py",
 );
 
 /** The names in the hook's PROTECTED_PROJECT_FILES; throws rather than returning
