@@ -166,7 +166,7 @@ export interface Hit {
 
 /** A banned hit still allowed, because another card owns the text. */
 export interface Known {
-  owner: "#4960" | "#4961" | "#4995";
+  owner: "#4961" | "#4995";
   where: string;
   term: string;
 }
@@ -197,16 +197,8 @@ export interface SchemaLike {
   inputSchema: unknown;
 }
 
-/** What the lint leaves out of a schema because #4960 deletes it. Empty once #4960 has landed. */
-export interface SchemaSkips {
-  /** Text the description opens with that is not scanned. */
-  descriptionPrefix?: string;
-  /** Skip the `projectPath` property `tool-schemas.ts` injects, and its `required` entry. */
-  injectedProjectPath?: { description: string };
-}
-
 /** The name, the description, and every string and property name inside `inputSchema`: all of it reaches the model. */
-export function scanSchema(schema: SchemaLike, skips: SchemaSkips = {}): Hit[] {
+export function scanSchema(schema: SchemaLike): Hit[] {
   const hits: Hit[] = [];
   const where = `schema:${schema.name}`;
   const check = (text: string, path: string): void => {
@@ -215,30 +207,20 @@ export function scanSchema(schema: SchemaLike, skips: SchemaSkips = {}): Hit[] {
     }
   };
   check(schema.name, "name");
-  const prefix = skips.descriptionPrefix;
-  check(
-    prefix && schema.description.startsWith(prefix) ? schema.description.slice(prefix.length) : schema.description,
-    "description",
-  );
+  check(schema.description, "description");
 
-  const input = schema.inputSchema as { properties?: Record<string, { description?: unknown }>; required?: unknown } | null;
-  const injected =
-    skips.injectedProjectPath !== undefined &&
-    input?.properties?.projectPath?.description === skips.injectedProjectPath.description;
   const walk = (value: unknown, path: string): void => {
     if (typeof value === "string") {
-      if (injected && path.startsWith("inputSchema.required[") && value === "projectPath") return;
       check(value, path);
     } else if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[${i}]`));
     else if (value !== null && typeof value === "object") {
       for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-        if (injected && path === "inputSchema.properties" && k === "projectPath") continue;
         check(k, `${path}.${k}<name>`);
         walk(v, `${path}.${k}`);
       }
     }
   };
-  walk(input, "inputSchema");
+  walk(schema.inputSchema, "inputSchema");
   return hits;
 }
 

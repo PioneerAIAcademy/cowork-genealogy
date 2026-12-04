@@ -1,16 +1,12 @@
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import * as toolSchemasModule from "../../src/tool-schemas.js";
 import { allToolSchemas } from "../../src/tool-schemas.js";
 import { moduleFacts, tsFiles } from "../helpers/import-graph.js";
 import { connectedClient } from "../helpers/list-tools.js";
 import {
-  AGENT_NAMES,
-  DROPPED_TOOLS,
-  SKILL_NAMES,
   bannedMatches,
   judge,
   pkgRel,
@@ -20,7 +16,6 @@ import {
   walkImports,
   type Hit,
   type Known,
-  type SchemaSkips,
 } from "../helpers/tool-text-scan.js";
 
 /**
@@ -29,20 +24,18 @@ import {
  * name an agent or a skill, use the project's vocabulary (assertions, plan items, log entries, `research.json`),
  * or name a tool the server no longer serves. This lint reads what the model reads:
  *
- *  - every kept tool's BUILT schema from `allToolSchemas`: its name, its description, every string inside
+ *  - every tool's BUILT schema from `allToolSchemas`: its name, its description, every string inside
  *    `inputSchema` and every property name;
  *  - the string literals (comments excluded) of every source file that can show text to a caller: the files
- *    that define the kept tools, `src/server.ts`, `src/tool-result.ts`, `src/auth/`, and what they import at
+ *    that define the tools, `src/server.ts`, `src/tool-result.ts`, `src/auth/`, and what they import at
  *    runtime. A literal with a space in it is prose; a no-space literal counts only for a file name or a
  *    hyphenated agent or skill name, so a field name used as a key does not.
  *
  * A hit is a failure unless `KNOWN_HITS` lists it, and a listed entry that matches nothing is a failure too,
  * so the list only shrinks. Whoever cleans a hit deletes its entry.
  *
- * Merge order: #4960 first (it deletes 22 tools, the plugin, the project gate and the `projectPath` injection),
- * then #4961 and #4962 in either order. Until #4960 lands, the `AWAITING_4960` block carries the parts of the
- * scan its deletions will make unnecessary. When it lands, the block's first test fails: delete the block and
- * the `#4960` entries, and clean what is left. Whichever of #4961 and #4962 merges second leaves no `#4961`
+ * The text left in a tool's own files belongs to whoever owns the tool: #4961 strips the project state from
+ * its tools, and #4995 rebuilds `source_screen`. Whichever of #4961 and #4962 merges second leaves no `#4961`
  * entry.
  */
 
@@ -74,17 +67,11 @@ const TOOLS_OWNED_BY_4961: ReadonlySet<string> = new Set([
 /** The kept tool #4995 rebuilds to take a person ID with no project. Its text is theirs to clean. */
 const TOOLS_OWNED_BY_4995: ReadonlySet<string> = new Set(["source_screen"]);
 
-/** Files #4960 edits whose text is left once its tools are gone, so their hits are listed for it. */
-const FILES_OWNED_BY_4960: ReadonlySet<string> = new Set([
-  "src/utils/tool-hint-messages.ts",
-  "src/utils/unknown-args.ts",
-]);
-
 /**
  * Imports the walk does not follow, each one a file that imports project state for a reason that is not this PR's.
- * The text behind the import is still scanned, through #4961's tools, which reach it too: only its owner changes. The
- * importer never calls the I/O behind it. Each edge expires when the import is gone or when it hides nothing
- * (the tests below), and carries its reason in a comment.
+ * The text behind the import is still scanned, through the tools of #4961 and #4995, which reach it too: only its
+ * owner changes. Each edge expires when the import is gone or when it hides nothing (the tests below), and carries
+ * its reason in a comment.
  */
 const UNFOLLOWED_EDGES: ReadonlyArray<{ from: string; to: string }> = [
   // external_links_search takes two pure helpers (dedupeCollections, yearNum) from the store module and never calls
@@ -94,6 +81,12 @@ const UNFOLLOWED_EDGES: ReadonlyArray<{ from: string; to: string }> = [
   // server.ts imports project-links.ts only for the dispatch arm of #4961's build_external_search_url, which hands
   // the tool the project's links. #4961 retires both. Behind it sits the file store.
   { from: "src/server.ts", to: "src/utils/project-links.ts" },
+  // The gate in server.ts refuses a call whose projectPath holds no project, and a call can only carry a projectPath
+  // to a tool that still declares one: #4961's tools, until it strips them (a key no schema declares is refused
+  // before the gate). So the words of that refusal, in project-io.ts, and the file store behind project-store.ts are
+  // theirs, and #4995's for source_screen. The gate's own text stays in the scan.
+  { from: "src/utils/project-gate.ts", to: "src/utils/project-io.ts" },
+  { from: "src/utils/project-gate.ts", to: "src/store/project-store.ts" },
 ];
 
 /**
@@ -209,10 +202,30 @@ const OWNED_BY_4961: Known[] = [
   { owner: "#4961", where: "src/utils/index-readings.ts", term: "research.json" },
   { owner: "#4961", where: "src/utils/record-extract.ts", term: "assertion" },
   { owner: "#4961", where: "src/utils/record-extract.ts", term: "convert-dates" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "assertion" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "log entry" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "plan item" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "projectPath" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "question id" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "research-plan" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "research.json" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "research_log_append" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "research_query" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "resultsRef" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "search-external-sites" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "search-images" },
+  { owner: "#4961", where: "src/utils/research-log-write.ts", term: "tree.gedcomx.json" },
+  { owner: "#4961", where: "src/utils/search-ranking.ts", term: "assertion" },
+  { owner: "#4961", where: "src/utils/search-ranking.ts", term: "rank_search_matches" },
+  { owner: "#4961", where: "src/utils/search-ranking.ts", term: "research.json" },
+  { owner: "#4961", where: "src/utils/search-ranking.ts", term: "subjectId" },
+  { owner: "#4961", where: "src/utils/search-ranking.ts", term: "tree.gedcomx.json" },
   { owner: "#4961", where: "src/utils/staged-compaction.ts", term: "projectPath" },
   { owner: "#4961", where: "src/utils/staged-compaction.ts", term: "sidecar_read" },
   { owner: "#4961", where: "src/utils/starting-tree.ts", term: "tree.gedcomx.json" },
   { owner: "#4961", where: "src/utils/tree-person.ts", term: "tree.gedcomx.json" },
+  { owner: "#4961", where: "src/validation/introduced-errors.ts", term: "tree.gedcomx.json" },
+  { owner: "#4961", where: "src/validation/introduced-errors.ts", term: "validate_research_schema" },
 ];
 
 /**
@@ -238,10 +251,7 @@ const OWNED_BY_4995: Known[] = [
   { owner: "#4995", where: "src/utils/plan-item-plausibility.ts", term: "plan item" },
   { owner: "#4995", where: "src/utils/plan-item-plausibility.ts", term: "search-external-sites" },
   { owner: "#4995", where: "src/utils/prior-image-read.ts", term: "research.json" },
-  { owner: "#4995", where: "src/utils/project-io.ts", term: "init-project" },
   { owner: "#4995", where: "src/utils/project-io.ts", term: "projectPath" },
-  { owner: "#4995", where: "src/utils/project-io.ts", term: "project_create" },
-  { owner: "#4995", where: "src/utils/project-io.ts", term: "research.json" },
   { owner: "#4995", where: "src/utils/question-state.ts", term: "assertion" },
   { owner: "#4995", where: "src/utils/question-state.ts", term: "conflict-resolution" },
   { owner: "#4995", where: "src/utils/question-state.ts", term: "extraction_append" },
@@ -279,42 +289,14 @@ const OWNED_BY_4995: Known[] = [
   { owner: "#4995", where: "src/validation/validator.ts", term: "tree.gedcomx.json" },
 ];
 
-/** Banned hits in files #4960 deletes or edits. Deleted with `AWAITING_4960`. */
-const OWNED_BY_4960: Known[] = [
-  { owner: "#4960", where: "src/utils/tool-hint-messages.ts", term: "assertion" },
-  { owner: "#4960", where: "src/utils/tool-hint-messages.ts", term: "extraction_append" },
-  { owner: "#4960", where: "src/utils/tool-hint-messages.ts", term: "project_create" },
-  { owner: "#4960", where: "src/utils/tool-hint-messages.ts", term: "record-structurer" },
-  { owner: "#4960", where: "src/utils/tool-hint-messages.ts", term: "tree-edit" },
-  { owner: "#4960", where: "src/utils/tool-hint-messages.ts", term: "tree_correct" },
-  { owner: "#4960", where: "src/utils/tool-hint-messages.ts", term: "tree_edit" },
-  { owner: "#4960", where: "src/utils/unknown-args.ts", term: "research_query" },
-];
-
-const KNOWN_HITS: readonly Known[] = [...OWNED_BY_4960, ...OWNED_BY_4961, ...OWNED_BY_4995];
-
-/** What `tool-schemas.ts` adds to every kept schema until #4960 deletes it. */
-const INJECTED_PROJECT_PATH = { description: "Absolute path of the project directory. Required." };
-const agentOnlyNote = (toolSchemasModule as { AGENT_ONLY_NOTE?: string }).AGENT_ONLY_NOTE;
-
-/**
- * Files #4960 deletes besides the dropped tools' own (the connector-only tools are in no `allToolSchemas`, and the
- * project gate holds the refusal text). A module only they reach goes with them, so the walk does not enter them.
- */
-const FILES_DELETED_BY_4960 = ["src/tools/project-view.ts", "src/utils/project-gate.ts"];
-
-const SCHEMA_SKIPS: SchemaSkips = {
-  descriptionPrefix: agentOnlyNote,
-  injectedProjectPath: INJECTED_PROJECT_PATH,
-};
+const KNOWN_HITS: readonly Known[] = [...OWNED_BY_4961, ...OWNED_BY_4995];
 
 // ─── The real tree ──────────────────────────────────────────────────────────
 
 interface World {
-  /** Kept tool name → the file that exports its schema (`src/tools/x.ts`). */
+  /** Tool name → the file that exports its schema (`src/tools/x.ts`). */
   toolFile: Map<string, string>;
-  droppedFiles: Set<string>;
-  keptSchemas: typeof allToolSchemas;
+  schemas: typeof allToolSchemas;
   /** Files that can show text to a caller (this PR's and #4961's), each as `src/…`. */
   full: Set<string>;
   /** The part of `full` this PR owns: no tool file but its own roots. */
@@ -328,8 +310,6 @@ interface World {
   reach4995: Set<string>;
   hits: Hit[];
 }
-
-const dropped: ReadonlySet<string> = new Set(DROPPED_TOOLS);
 
 async function loadWorld(): Promise<World> {
   // Which file exports which schema, by object identity: 41 tools sit in fewer files, and a hand count goes stale.
@@ -346,20 +326,9 @@ async function loadWorld(): Promise<World> {
   expect(twice, "each tool's schema is exported by exactly one file under src/tools/").toEqual([]);
   expect([...byObject.values()].filter((n) => !fileOf.has(n)), "a schema no file under src/tools/ exports").toEqual([]);
 
-  const toolFile = new Map<string, string>();
-  const droppedFiles = new Set<string>(FILES_DELETED_BY_4960.filter((f) => existsSync(join(pkgRoot, f))));
-  for (const [name, [file]] of fileOf) {
-    if (dropped.has(name)) droppedFiles.add(file);
-    else toolFile.set(name, file);
-  }
-  // A file that exports a dropped tool and a kept one would be skipped whole, hiding the kept tool's text.
-  expect(
-    [...toolFile].filter(([, file]) => droppedFiles.has(file)),
-    "a file that exports a kept tool and a dropped one",
-  ).toEqual([]);
+  const toolFile = new Map<string, string>([...fileOf].map(([name, [file]]) => [name, file]));
 
   const abs = (file: string): string => join(pkgRoot, file);
-  const keptSchemas = allToolSchemas.filter((s) => !dropped.has(s.name));
   const ownRoots = [...toolFile]
     .filter(([name]) => !TOOLS_OWNED_BY_4961.has(name) && !TOOLS_OWNED_BY_4995.has(name))
     .map(([, file]) => file);
@@ -373,7 +342,6 @@ async function loadWorld(): Promise<World> {
       const r = rel(to);
       if (r === "src/tool-schemas.ts") return false; // its output is scanned through `allToolSchemas`, and it imports every tool
       if (rel(from) === "src/server.ts" && r.startsWith("src/tools/")) return false; // server.ts imports every tool
-      if (droppedFiles.has(r)) return false; // a module only a dropped tool reaches is not scanned
       if (UNFOLLOWED_EDGES.some((e) => e.from === rel(from) && e.to === r)) return false;
       return !r.startsWith("src/tools/") || tools(r);
     };
@@ -389,12 +357,11 @@ async function loadWorld(): Promise<World> {
   const reach4995 = new Set([...walkImports(filesOf(TOOLS_OWNED_BY_4995).map(abs), enter(() => true))].map(rel));
 
   const hits: Hit[] = [];
-  for (const schema of keptSchemas) hits.push(...scanSchema(schema, SCHEMA_SKIPS));
+  for (const schema of allToolSchemas) hits.push(...scanSchema(schema));
   for (const file of [...full].sort()) hits.push(...scanSource(readSource(abs(file)), file));
   return {
     toolFile,
-    droppedFiles,
-    keptSchemas,
+    schemas: allToolSchemas,
     full,
     own,
     ownRootFiles: [...ownToolFiles, ...shared],
@@ -433,12 +400,6 @@ function ownerProblems(
     const id = `{ owner: "${k.owner}", where: "${k.where}", term: "${k.term}" }`;
     if (seen.has(`${k.where}\n${k.term}`)) problems.push(`${id} is listed twice`);
     seen.add(`${k.where}\n${k.term}`);
-    if (k.owner === "#4960") {
-      if (k.where.startsWith("schema:") || !FILES_OWNED_BY_4960.has(k.where)) {
-        problems.push(`${id}: #4960 owns only ${[...FILES_OWNED_BY_4960].join(", ")} (its schema leftovers are in AWAITING_4960)`);
-      }
-      continue;
-    }
     const { tools, reach } = owners[k.owner];
     if (k.where.startsWith("schema:")) {
       if (!tools.has(k.where.slice("schema:".length))) {
@@ -456,9 +417,9 @@ function ownerProblems(
 // ─── The lint, over the real tree ───────────────────────────────────────────
 
 describe("tool text: what the model reads names no agent, no skill, no project vocabulary and no dropped tool", () => {
-  it("scans the kept tools' schemas and the source files that can show them text", () => {
+  it("scans the tools' schemas and the source files that can show them text", () => {
     // A scan that reached nothing passes silently, so name what it must have reached.
-    expect(world.keptSchemas.length, "no kept schema was scanned").toBeGreaterThan(30);
+    expect(world.schemas.length, "no schema was scanned").toBeGreaterThan(30);
     for (const file of [
       "src/server.ts",
       "src/tool-result.ts",
@@ -471,15 +432,14 @@ describe("tool text: what the model reads names no agent, no skill, no project v
       expect(world.full.has(file), `${file} is in the scan`).toBe(true);
     }
     expect(world.full.has("src/tool-schemas.ts"), "tool-schemas.ts is scanned through allToolSchemas, not read").toBe(false);
-    expect([...world.full].filter((f) => world.droppedFiles.has(f)), "a dropped tool's file is in the scan").toEqual([]);
     expect(world.own.size).toBeLessThan(world.full.size);
   });
 
-  it("a kept schema carries no text the scan does not read: only name, description, inputSchema and two flags", () => {
+  it("a schema carries no text the scan does not read: only name, description, inputSchema and two flags", () => {
     const read = new Set(["name", "description", "inputSchema", "annotations", "_meta"]);
-    const unread = world.keptSchemas.flatMap((s) => Object.keys(s).filter((k) => !read.has(k)).map((k) => `${s.name}.${k}`));
+    const unread = world.schemas.flatMap((s) => Object.keys(s).filter((k) => !read.has(k)).map((k) => `${s.name}.${k}`));
     expect(unread, "a schema field a client shows the model that scanSchema does not read: teach it").toEqual([]);
-    const strings = world.keptSchemas.flatMap((s) =>
+    const strings = world.schemas.flatMap((s) =>
       Object.entries({ ...(s as { annotations?: object }).annotations, ...metaOf(s) })
         .filter(([, v]) => typeof v !== "boolean")
         .map(([k]) => `${s.name}.${k}`),
@@ -491,7 +451,7 @@ describe("tool text: what the model reads names no agent, no skill, no project v
     expect(
       judge(world.hits, KNOWN_HITS),
       "tool text a model reads names an agent or skill, uses project vocabulary, or names a dropped tool. " +
-        "Delete the sentence (do not reword it); if the text is #4961's or #4960's to clean, list it in OWNED_BY_4961 / OWNED_BY_4960.",
+        "Delete the sentence (do not reword it); if the text is #4961's or #4995's to clean, list it in OWNED_BY_4961 / OWNED_BY_4995.",
     ).toEqual([]);
   });
 
@@ -512,7 +472,6 @@ describe("UNFOLLOWED_EDGES: imports the walk leaves alone", () => {
       return (
         r !== "src/tool-schemas.ts" &&
         !(f === "src/server.ts" && r.startsWith("src/tools/")) &&
-        !world.droppedFiles.has(r) &&
         !world.theirToolFiles.has(r) &&
         !others.some((e) => e.from === f && e.to === r)
       );
@@ -520,60 +479,6 @@ describe("UNFOLLOWED_EDGES: imports the walk leaves alone", () => {
     const extra = [...ownWithout].map(rel).filter((f) => !world.own.has(f));
     const hidden = extra.flatMap((f) => scanSource(readSource(join(pkgRoot, f)), f));
     expect(hidden, `no banned text is hidden behind ${edge.from} -> ${edge.to}: delete the entry`).not.toEqual([]);
-  });
-});
-
-// ─── What the lint leaves out until #4960 lands ─────────────────────────────
-
-describe("AWAITING_4960: delete this block, and the OWNED_BY_4960 entries, once #4960 has landed", () => {
-  it("#4960 has not landed: a dropped tool is still advertised", () => {
-    const advertised = allToolSchemas.filter((s) => dropped.has(s.name)).map((s) => s.name);
-    expect(
-      advertised,
-      "#4960 has landed (no dropped tool is in allToolSchemas): delete this describe block and the OWNED_BY_4960 entries, " +
-        "stop skipping AGENT_ONLY_NOTE, the injected projectPath and the dropped tools' files, and clean every hit that is left",
-    ).not.toEqual([]);
-  });
-
-  it("the AGENT_ONLY_NOTE prefix is still on a description and still holds a banned term", () => {
-    expect(agentOnlyNote, "AGENT_ONLY_NOTE is gone: stop skipping it (SCHEMA_SKIPS.descriptionPrefix)").toBeTypeOf("string");
-    const note = agentOnlyNote as string;
-    expect(
-      allToolSchemas.some((s) => s.description.startsWith(note)),
-      "no description opens with AGENT_ONLY_NOTE: stop skipping it",
-    ).toBe(true);
-    expect(bannedMatches(note).length, "AGENT_ONLY_NOTE holds no banned term, so skipping it excludes nothing").toBeGreaterThan(0);
-  });
-
-  it("the injected projectPath is still on a kept schema", () => {
-    const carriers = world.keptSchemas.filter(
-      (s) =>
-        (s.inputSchema as { properties?: Record<string, { description?: unknown }> }).properties?.projectPath?.description ===
-        INJECTED_PROJECT_PATH.description,
-    );
-    expect(carriers, "no kept schema carries the injected projectPath: stop skipping it (SCHEMA_SKIPS.injectedProjectPath)").not.toEqual([]);
-  });
-
-  it("the dropped tools' files are still there to skip", () => {
-    expect(world.droppedFiles.size, "no dropped tool's file is left: stop skipping them").toBeGreaterThan(0);
-    for (const file of FILES_DELETED_BY_4960) {
-      expect(existsSync(join(pkgRoot, file)), `${file} is gone: delete it from FILES_DELETED_BY_4960`).toBe(true);
-    }
-  });
-
-  it("every listed dropped tool is a schema in allToolSchemas or one of the connector-only tools", () => {
-    const connectorOnly = ["show_project", "read_project_view"];
-    const known = new Set([...allToolSchemas.map((s) => s.name), ...connectorOnly]);
-    expect(DROPPED_TOOLS.filter((n) => !known.has(n)), "a dropped tool name that is no tool").toEqual([]);
-  });
-
-  it("the frozen agent and skill names are the plugin's, while the plugin folder is there to check", () => {
-    const plugin = join(pkgRoot, "..", "plugin");
-    if (!existsSync(plugin)) return; // #4960 deleted it; the frozen list is all there is
-    const agents = readdirSync(join(plugin, "agents")).map((f) => f.replace(/\.md$/, ""));
-    const skills = readdirSync(join(plugin, "skills"));
-    expect(agents.sort(), "the plugin's agents are not the frozen list: update AGENT_NAMES").toEqual([...AGENT_NAMES].sort());
-    expect(skills.sort(), "the plugin's skills are not the frozen list: update SKILL_NAMES").toEqual([...SKILL_NAMES].sort());
   });
 });
 
@@ -745,30 +650,21 @@ describe("the pipeline", () => {
     expect(judge(hits, [])[0]).toContain("schema:planted_tool description: dropped-tool term");
   });
 
-  it("skips only the injected projectPath and the note prefix, not a tool's own text", () => {
-    const note = "Agents only: hand the request to the plugin agent. ";
-    const skips: SchemaSkips = { descriptionPrefix: note, injectedProjectPath: INJECTED_PROJECT_PATH };
-    const injected = {
-      name: "t",
-      description: note + "Searches.",
+  it("skips nothing: the opening of a description, a projectPath property and its `required` entry are all read", () => {
+    const hits = scanSchema({
+      name: "planted_tool",
+      description: "Agents only: hand the request to the plugin agent. Searches.",
       inputSchema: {
         type: "object",
-        properties: { q: { type: "string" }, projectPath: { type: "string", ...INJECTED_PROJECT_PATH } },
+        properties: { q: { type: "string" }, projectPath: { type: "string", description: "The project folder" } },
         required: ["q", "projectPath"],
       },
-    };
-    expect(scanSchema(injected, skips)).toEqual([]);
-    expect(scanSchema(injected).map((h) => h.term).sort()).toEqual(["plugin agent", "projectPath", "projectPath"]);
-    const own = {
-      ...injected,
-      inputSchema: {
-        ...injected.inputSchema,
-        properties: { q: { type: "string" }, projectPath: { type: "string", description: "The project folder" } },
-      },
-    };
-    expect(scanSchema(own, skips).map((h) => h.term)).toEqual(["projectPath", "projectPath"]);
-    // a note in the middle of a description is not a prefix
-    expect(scanSchema({ ...injected, description: "Searches. " + note }, skips).map((h) => h.term)).toContain("plugin agent");
+    });
+    expect(hits.map((h) => `${h.path}:${h.term}`)).toEqual([
+      "description:plugin agent",
+      "inputSchema.properties.projectPath<name>:projectPath",
+      "inputSchema.required[1]:projectPath",
+    ]);
   });
 
   it("walks runtime imports only, and leaves out what `enter` refuses", () => {
@@ -784,7 +680,7 @@ describe("the pipeline", () => {
     expect(names(walkImports([root], (_from, to) => !to.endsWith("skip.ts")))).toEqual(["src/a.ts", "src/b.ts", "src/c.ts"]);
   });
 
-  it("refuses an entry on this PR's own text, under a card that does not reach it, or under #4960 outside its two files", () => {
+  it("refuses an entry on this PR's own text, or under a card that does not reach it", () => {
     const ctx = {
       full: new Set([
         "src/tools/record-search.ts",
@@ -810,7 +706,6 @@ describe("the pipeline", () => {
           // a module both reach may carry either owner
           { owner: "#4961", where: "src/utils/shared-by-both.ts", term: "assertion" },
           { owner: "#4995", where: "src/utils/shared-by-both.ts", term: "plan item" },
-          { owner: "#4960", where: "src/utils/unknown-args.ts", term: "research_query" },
         ],
         ctx,
       ),
@@ -823,21 +718,19 @@ describe("the pipeline", () => {
         { owner: "#4995", where: "src/utils/theirs-only.ts", term: "assertion" },
         { owner: "#4961", where: "src/utils/screen-only.ts", term: "assertion" },
         { owner: "#4995", where: "schema:record_search", term: "assertion" },
-        { owner: "#4960", where: "src/utils/mine.ts", term: "projectPath" },
-        { owner: "#4960", where: "schema:record_search", term: "projectPath" },
         { owner: "#4961", where: "src/tools/record-search.ts", term: "assertion" },
         { owner: "#4961", where: "src/tools/record-search.ts", term: "assertion" },
       ],
       ctx,
     );
-    expect(problems).toHaveLength(9);
+    expect(problems).toHaveLength(7);
     expect(problems[0]).toContain("is in this PR's own closure");
     expect(problems[1]).toContain("not one of #4961's tools");
     expect(problems[2]).toContain("#4961's tools do not reach src/utils/not-scanned.ts");
     expect(problems[3]).toContain("#4995's tools do not reach src/utils/theirs-only.ts");
     expect(problems[4]).toContain("#4961's tools do not reach src/utils/screen-only.ts");
     expect(problems[5]).toContain("not one of #4995's tools");
-    expect(problems[8]).toContain("is listed twice");
+    expect(problems[6]).toContain("is listed twice");
   });
 });
 
