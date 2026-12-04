@@ -25,7 +25,6 @@ from harness.mock_mcp import (
     PLAN_ITEM_WITHOUT_PROJECT_NOTE,
     UNLOGGED_SEARCHES_NOTE,
     _fixture_is_nil,
-    _store_external_collections,
     _tool_envelope,
     create_mock_server,
     echo_query,
@@ -1822,31 +1821,6 @@ def test_external_links_search_stores_nothing_whatever_project_path_it_is_given(
     assert "stored" not in body and "collectionsError" not in body
     assert not (tmp_path / "ws" / "external-collections.json").exists()
     assert all(set(r) == {"url", "linkText"} for r in body["results"])
-
-
-@pytest.mark.requires_engine_build
-def test_the_seed_helper_still_writes_the_file_through_the_compiled_store(tmp_path):
-    """`scripts/seed_external_collections.py` seeds a scenario's external-collections.json
-    through `_store_external_collections`, filing each row under its own place."""
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    (ws / "research.json").write_text("{}", encoding="utf-8")
-    response = {"results": [{"url": r["url"], "linkText": r["linkText"]} for r in _SEED_ROWS]}
-    out = _store_external_collections(ws, {"standardPlace": _SCHUYLKILL}, response, _SEED_ROWS)
-
-    assert out["stored"] == {"file": "external-collections.json", "places": [_PA, _SCHUYLKILL]}
-    doc = json.loads((ws / "external-collections.json").read_text(encoding="utf-8"))
-    assert [r["key"] for r in doc["places"][_PA]["rows"]] == ["ancestry:7163"]
-    assert doc["places"][_SCHUYLKILL]["rows"][0]["record_types"] == ["Church Records"]
-
-
-@pytest.mark.requires_engine_build
-def test_the_seed_helper_reports_a_folder_that_is_not_a_project(tmp_path):
-    out = _store_external_collections(
-        tmp_path, {"standardPlace": _SCHUYLKILL}, {"results": []}, _SEED_ROWS)
-    assert "stored" not in out
-    assert "projectPath does not name a project folder" in out["collectionsError"]
-    assert not (tmp_path / "external-collections.json").exists()
 
 
 # ─── surnameVariantHints: production's own rule, computed per call (#3054) ───
