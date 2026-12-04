@@ -21,6 +21,8 @@ export async function populationTool(
     throw ambiguousPlaceError(input.standardPlace, resolution.candidates);
   }
   if (resolution.kind === "unresolved") {
+    // A Places API failure is a fault; only a name that matches nothing is an answer.
+    if (resolution.fault !== undefined) throw resolution.fault;
     throw new Error(
       `Could not resolve "${input.standardPlace}" to a single FamilySearch place. ` +
         "Use place_search to get a standard place name first."

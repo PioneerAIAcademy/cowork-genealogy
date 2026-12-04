@@ -369,6 +369,23 @@ describe("externalLinksSearchTool — handler-level guards", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it("reports a Places API failure as that failure, not as an unknown place", async () => {
+    mockResolveStandardPlaceToPlaceId.mockResolvedValueOnce({
+      kind: "unresolved",
+      fault: new Error("Places API 503"),
+    });
+    const err = await externalLinksSearchTool({
+      standardPlace: "England, United Kingdom",
+    }).then(
+      () => null,
+      (e: unknown) => e as Error
+    );
+    expect(err, "a failed Places lookup must still throw").toBeInstanceOf(Error);
+    expect(err?.message).toBe("Places API 503");
+    expect(err?.message).not.toMatch(/Could not resolve/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("passes a (Type)-suffixed standardPlace through verbatim and searches its placeId", async () => {
     mockResolveStandardPlaceToPlaceId.mockResolvedValueOnce({ kind: "resolved", placeId: "3172" });
     mockFetch.mockResolvedValueOnce(singlePage([]));

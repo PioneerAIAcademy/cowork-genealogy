@@ -62,7 +62,7 @@ served rows for the searched type (see "Ranking").
 
 Validation:
 
-- `standardPlace` must be a non-empty string; the tool resolves it to a place ID via `resolveStandardPlaceToPlaceId` and throws a discriminated error: `Could not resolve "<name>" ...` when unresolvable, or a candidate-naming error when ambiguous (see Error Handling).
+- `standardPlace` must be a non-empty string; the tool resolves it to a place ID via `resolveStandardPlaceToPlaceId` and throws a discriminated error: `Could not resolve "<name>" ...` when nothing matches, a candidate-naming error when ambiguous, or the Places API's own failure when the lookup itself fails (see Error Handling).
 - `startYear` and `endYear` are optional integers in `[1500, 2100]`.
 - When both years are provided, `endYear >= startYear` is enforced
   inside the handler — the JSON Schema reports the range constraints,
@@ -400,6 +400,7 @@ project convention:
 | `startYear`/`endYear` provided but non-numeric | Throw: `"startYear and endYear must be numeric when provided. Re-read the tool's input schema and retry with corrected arguments."` |
 | `endYear < startYear` (both provided) | Throw: `"endYear must be greater than or equal to startYear. Re-read the tool's input schema and retry with corrected arguments."` |
 | `standardPlace` resolves to NOTHING | Throw: `"Could not resolve \"<name>\" to a FamilySearch place. Use place_search to get a standard place name first."` |
+| The Places lookup itself fails (the Places API errors or times out) | Throw that failure as it came. It is not reported as an unknown place: the `Could not resolve` text is only for a name that matches nothing. |
 | `standardPlace` resolves to SEVERAL distinct places | Throw, naming them: `"\"<name>\" matches more than one place: <candidate>; <candidate>. Pass one of these exactly as listed, including the parenthesised type, as standardPlace, or call place_search to see the full list."` Each candidate is `fullName (type)`, one per distinct placeId, capped at 8. The parenthesised `(Type)` suffix is the disambiguation grammar: passing `"Baltimore, Maryland, United States (Independent City)"` resolves to the city's placeId. |
 | HTTP 403 with the firewall's body (JSON `errorCode: "15"`, `readForbidden`) | Throw: `"FamilySearch's firewall blocked the request (403). This is NOT an empty result — which outside sites cover the place is unknown. (status 403; body: ${snippet})"`. No User-Agent or build wording. |
 | Any other HTTP 403 | Throw: `"FamilySearch refused this external-links request (403). This is NOT an empty result — which outside sites cover the place is unknown. The same request may be answered if tried again later. (status 403; body: ${snippet})"` — the body's first 120 characters. No User-Agent or build wording. |
