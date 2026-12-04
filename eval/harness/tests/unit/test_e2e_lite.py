@@ -6,6 +6,9 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import os
+import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -21,6 +24,21 @@ from claude_agent_sdk import (
 
 from e2e import lite, orchestrator, run_lite
 from e2e.orchestrator import load_fixture
+
+
+@pytest.fixture(autouse=True)
+def _settings_dir(tmp_path, monkeypatch):
+    """Every test's FamilySearch settings folder is its own, signed in: no test reads or
+    copies the operator's real sign-in."""
+    d = tmp_path / "fs-settings"
+    d.mkdir()
+    (d / "tokens.json").write_text('{"access_token": "test"}', encoding="utf-8")
+    monkeypatch.setattr(run_lite, "REAL_SETTINGS_DIR", d)
+    # The run's settings folders, and the sweep of stale ones, stay in the test's own temp.
+    systemp = tmp_path / "systemp"
+    systemp.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(systemp))
+    return d
 
 
 def _stub_auth(monkeypatch):
@@ -94,7 +112,7 @@ def _init(tools=None):
     return SystemMessage(subtype="init", data=data)
 
 
-def _turn(tmp_path, monkeypatch, *, inputs=(), messages=None, caps=None, blocked=None, deny=()):
+def _turn(tmp_path, monkeypatch, *, inputs=(), messages=None, caps=None, blocked=None, deny=(), tree_ids=None):
     """Run `run_lite_turn` against a fake stream. Returns (record, hook returns, options)."""
     _stub_auth(monkeypatch)
     sink: dict = {}
@@ -111,7 +129,7 @@ def _turn(tmp_path, monkeypatch, *, inputs=(), messages=None, caps=None, blocked
     ws.mkdir()
     record = asyncio.run(run_lite.run_lite_turn(
         fixture=fixture, prompt="Q", workspace=ws, mcp_server_entry=Path("dummy"),
-        denied=lite.denied_tools(deny),
+        denied=lite.denied_tools(deny), tree_ids=tree_ids,
     ))
     return record, sink, seen["options"]
 
@@ -130,11 +148,13 @@ def test_the_answer_hiding_denials_are_the_leads_seven():
     }
 
 
-def test_the_starting_tree_tools_are_refused_until_the_engine_serves_them():
-    """`person_warnings` reads through `person_read`'s fetch code once #4961 lands, and a
-    warning on a relative names the relative, so it waits for the same switch."""
-    assert set(lite.STARTING_TREE_TOOLS) == {"person_read", "person_ancestors", "person_warnings"}
-    assert set(lite.STARTING_TREE_TOOLS) <= set(lite.denied_tools())
+@pytest.mark.parametrize("tool", ["person_read", "person_ancestors", "person_warnings"])
+def test_the_person_tools_are_served_from_the_starting_tree_not_refused(tmp_path, monkeypatch, tool):
+    """The engine answers them from the run's `treeFixture`, so the run lets them through."""
+    assert tool not in lite.denied_tools()
+    record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("c", _call(lite.MCP_PREFIX + tool, personId="KNS4-P6W"))])
+    assert sink["c"] == {}
+    assert record["blocked_tree_reads"] == []
 
 
 def test_the_runner_adds_no_path_to_the_orchestrator():
@@ -273,7 +293,7 @@ def test_a_run_uses_the_lite_options(tmp_path, monkeypatch):
     assert set(options.hooks) == {"PreToolUse"}
 
 
-@pytest.mark.parametrize("tool", [*lite.ANSWER_HIDING_DENIALS, *lite.STARTING_TREE_TOOLS])
+@pytest.mark.parametrize("tool", lite.ANSWER_HIDING_DENIALS)
 def test_every_denied_tool_is_refused_and_recorded(tmp_path, monkeypatch, tool):
     record, sink, _ = _turn(tmp_path, monkeypatch, inputs=[("c", _call(lite.MCP_PREFIX + tool, personId="KNS4-P6W"))])
     out = sink["c"]["hookSpecificOutput"]
@@ -467,6 +487,7 @@ def test_a_run_with_no_reply_is_kept_ungraded(tmp_path, monkeypatch):
     [
         ({"aborted_reason": "mcp_unavailable", "error": "boom"}, "boom"),
         ({"aborted_reason": "lite_tool_surface", "error": "Bash offered"}, "Bash"),
+        ({"aborted_reason": "tree_fixture_ignored", "error": "person_read answered with LXYZ-123"}, "LXYZ-123"),
         ({"tool_calls": [{"tool": "mcp__genealogy__record_search", "args": {}, "is_error": True}]}, "every call"),
     ],
 )
@@ -610,12 +631,12 @@ def test_main_exits_0_graded_1_ungraded_2_never_happened(tmp_path, monkeypatch, 
     assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures)]) == code
 
 
-def _live_main_ready(monkeypatch, *, key="sk-test", rejected=None, old_stack=False):
+def _live_main_ready(monkeypatch, *, key="sk-test", rejected=None, old_stack=False, stale_build=False):
     """Everything a live `main` checks before it spends, stubbed to pass unless told not to."""
     _stub_auth(monkeypatch)
     monkeypatch.setattr(run_lite, "load_env_file", lambda: None)
-    monkeypatch.setattr(run_lite, "stage_openrouter_key", lambda: None)
     monkeypatch.setattr(run_lite, "old_stack_server", lambda: old_stack)
+    monkeypatch.setattr(run_lite, "server_lacks_tree_fixture", lambda _entry: stale_build)
     monkeypatch.setattr(run_lite, "verify_judge_key", lambda _key, _model: rejected)
     if key is None:
         monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
@@ -736,6 +757,7 @@ def _must_not_run(*_a, **_kw):
     "ready, says",
     [
         ({"old_stack": True}, "old stack"),
+        ({"stale_build": True}, "no starting-tree switch"),
         ({"key": None}, "no ANTHROPIC_API_KEY"),
         ({"key": "   "}, "no ANTHROPIC_API_KEY"),
         ({"rejected": 401}, "rejected ANTHROPIC_API_KEY (401)"),
@@ -1136,3 +1158,422 @@ def test_a_committed_old_stack_run_is_graded_from_its_reply(tmp_path, monkeypatc
     graded = json.loads(out.read_text(encoding="utf-8"))
     assert graded["source_run"] == "eval/runlogs/e2e/spriggs-parents-1898/run-2026-11-23_15-18-10.json"
     assert len(calls) == 1 and len(graded["final_reply"]) > 500
+
+
+# ── the run's own settings folder: the person tools answer from the starting tree ──
+
+
+def _tree_fixture_dir(tmp_path):
+    d = _fixture_dir(tmp_path)
+    tree = {"persons": [{"id": "KNS4-P6W", "gender": "Male", "names": [{"given": "Kenneth", "surname": "Quass"}]}],
+            "relationships": [], "sources": []}
+    (d / "starting-tree.gedcomx.json").write_text(json.dumps(tree), encoding="utf-8")
+    return d, tree
+
+
+def _settings_of(env):
+    return Path(env["HOME"]) / ".familysearch-mcp"
+
+
+def test_the_run_settings_hold_the_operators_keys_and_the_starting_tree(tmp_path, monkeypatch, _settings_dir):
+    (_settings_dir / "config.json").write_text(json.dumps({"wikiApiUrl": "http://w"}), encoding="utf-8")
+    before = (_settings_dir / "config.json").read_bytes()
+    monkeypatch.setenv("OPENROUTER_API_KEY", "or-key")
+    fixture_dir, tree = _tree_fixture_dir(tmp_path)
+    with run_lite.run_settings(fixture_dir) as env:
+        assert env["HOME"] == env["USERPROFILE"]
+        config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+        assert config == {"wikiApiUrl": "http://w", "openRouterApiKey": "or-key", "treeFixture": tree}
+        assert (_settings_of(env) / "tokens.json").read_bytes() == (_settings_dir / "tokens.json").read_bytes()
+        home = Path(env["HOME"])
+    assert (_settings_dir / "config.json").read_bytes() == before
+    assert sorted(x.name for x in _settings_dir.iterdir()) == ["config.json", "tokens.json"]
+    assert not home.exists()
+
+
+def test_the_run_settings_folder_is_removed_after_a_run_that_raised(tmp_path):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    with pytest.raises(RuntimeError, match="boom"):
+        with run_lite.run_settings(fixture_dir) as env:
+            home = Path(env["HOME"])
+            raise RuntimeError("boom")
+    assert not home.exists()
+
+
+def test_a_sign_in_refreshed_in_the_run_is_copied_back(tmp_path, _settings_dir):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    with run_lite.run_settings(fixture_dir) as env:
+        (_settings_of(env) / "tokens.json").write_text('{"access_token": "refreshed"}', encoding="utf-8")
+    assert json.loads((_settings_dir / "tokens.json").read_text(encoding="utf-8")) == {"access_token": "refreshed"}
+    assert not (_settings_dir / "tokens.json.lite-run").exists()
+
+
+def test_a_sign_in_the_operator_refreshed_meanwhile_is_kept(tmp_path, _settings_dir):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    with run_lite.run_settings(fixture_dir) as env:
+        (_settings_of(env) / "tokens.json").write_text('{"access_token": "run"}', encoding="utf-8")
+        (_settings_dir / "tokens.json").write_text('{"access_token": "desktop"}', encoding="utf-8")
+    assert json.loads((_settings_dir / "tokens.json").read_text(encoding="utf-8")) == {"access_token": "desktop"}
+
+
+def test_a_sign_in_the_run_deleted_deletes_nothing_of_the_operators(tmp_path, _settings_dir):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    before = (_settings_dir / "tokens.json").read_bytes()
+    with run_lite.run_settings(fixture_dir) as env:
+        (_settings_of(env) / "tokens.json").unlink()
+    assert (_settings_dir / "tokens.json").read_bytes() == before
+
+
+def test_an_unchanged_sign_in_is_not_written_back(tmp_path, _settings_dir):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    tokens = _settings_dir / "tokens.json"
+    stamp = tokens.stat().st_mtime_ns
+    with run_lite.run_settings(fixture_dir):
+        pass
+    assert tokens.stat().st_mtime_ns == stamp
+
+
+def test_no_sign_in_refuses_the_run_settings_and_a_live_main(tmp_path, monkeypatch, _settings_dir, capsys):
+    (_settings_dir / "tokens.json").unlink()
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    with pytest.raises(RuntimeError, match="no FamilySearch sign-in"):
+        with run_lite.run_settings(fixture_dir):
+            pass
+    _live_main_ready(monkeypatch)
+    monkeypatch.setattr(run_lite, "run_one", lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("ran")))
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixture_dir.parent)]) == 2
+    assert "no FamilySearch sign-in" in capsys.readouterr().err
+
+
+def test_the_server_is_pointed_at_the_run_settings(tmp_path, monkeypatch):
+    _stub_auth(monkeypatch)
+    seen = {}
+
+    async def fake_turn(**kw):
+        env = kw["server_env"]
+        seen["env"] = env
+        seen["tree_ids"] = kw["tree_ids"]
+        seen["config"] = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+        return _record()
+
+    monkeypatch.setattr(run_lite, "run_lite_turn", fake_turn)
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", lambda **_kw: {"verdict": "pass", "per_finding": []})
+    fixture_dir, tree = _tree_fixture_dir(tmp_path)
+    path, _ = asyncio.run(run_lite.run_one(
+        fixture_dir, runlog_root=tmp_path / "out", mcp_server_entry=Path("dummy"),
+        agent_model="m", effort=None, max_budget_usd=None, judge_model=None,
+    ))
+    assert seen["config"]["treeFixture"] == tree
+    assert seen["tree_ids"] == frozenset({"KNS4-P6W"})
+    assert not Path(seen["env"]["HOME"]).exists()
+    log = json.loads(path.read_text(encoding="utf-8"))
+    assert log["tree_fixture"] == "eval/tests/e2e/fx/starting-tree.gedcomx.json"
+
+
+def test_the_options_hand_the_server_its_environment(tmp_path, monkeypatch):
+    _stub_auth(monkeypatch)
+    options = run_lite.build_lite_options(
+        workspace=tmp_path, mcp_server_entry=Path("dummy"), model="m", effort=None,
+        max_turns=1, max_budget_usd=None, server_env={"HOME": "h", "USERPROFILE": "h"},
+    )
+    assert options.mcp_servers["genealogy"]["env"] == {"HOME": "h", "USERPROFILE": "h"}
+    assert "env" not in run_lite.genealogy_mcp_config(Path("dummy"))["genealogy"]
+
+
+def test_a_dry_run_says_the_person_tools_answer_from_the_starting_tree(tmp_path, monkeypatch, capsys):
+    _stub_auth(monkeypatch)
+    fixtures = _fixture_dir(tmp_path).parent
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["tree_tools_answer_from"] == "eval/tests/e2e/fx/starting-tree.gedcomx.json"
+    assert report["server_env"] == {"HOME": run_lite.DRY_RUN_HOME, "USERPROFILE": run_lite.DRY_RUN_HOME}
+
+
+# ── a server that ignores the starting tree never grades ────────────────────
+
+
+def _text(obj):
+    return [{"type": "text", "text": json.dumps(obj)}]
+
+
+def test_a_person_tool_naming_someone_outside_the_starting_tree_is_found():
+    tree = frozenset({"P1", "P2"})
+    read = {"persons": [{"id": "P1", "names": [{"id": "N9"}]}, {"id": "LIVE-1"}], "relationships": [{"parent": "LIVE-2"}]}
+    assert lite.foreign_person_ids(_text(read), tree) == ["LIVE-1"]
+    warnings = {"personId": "P1", "warnings": [{"relatedPersonId": "LIVE-3"}, {"relatedPersonId": "P2"}]}
+    assert lite.foreign_person_ids(_text(warnings), tree) == ["LIVE-3"]
+    assert lite.foreign_person_ids(json.dumps({"persons": [{"id": "LIVE-4"}]}), tree) == ["LIVE-4"]
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        _text({"persons": [{"id": "P1"}, {"id": "P2"}]}),
+        "Person 'LIVE-1' not found.",
+        [{"type": "text", "text": "{not json"}],
+        [{"type": "image", "data": "x"}],
+        None,
+    ],
+)
+def test_an_answer_naming_only_tree_persons_or_no_json_names_no_one(content):
+    assert lite.foreign_person_ids(content, frozenset({"P1", "P2"})) == []
+
+
+def _person_result(tool, body):
+    return [
+        _init(),
+        AssistantMessage(content=[ToolUseBlock(id="t1", name=f"mcp__genealogy__{tool}", input={"personId": "P1"})], model="m"),
+        UserMessage(content=[ToolResultBlock(tool_use_id="t1", content=_text(body), is_error=False)]),
+        AssistantMessage(content=[TextBlock(text="Father: LIVE-1.")], model="m"),
+        _result(),
+    ]
+
+
+@pytest.mark.parametrize("tool", lite.TREE_TOOLS)
+def test_a_person_tool_answering_from_live_family_tree_ends_the_run(tmp_path, monkeypatch, tool):
+    body = {"persons": [{"id": "P1"}, {"id": "LIVE-1"}]}
+    record, _, _ = _turn(tmp_path, monkeypatch, messages=_person_result(tool, body), tree_ids=frozenset({"P1"}))
+    assert record["aborted_reason"] == "tree_fixture_ignored"
+    assert "LIVE-1" in record["error"] and tool in record["error"]
+    assert "tree_fixture_ignored" in run_lite.NEVER_HAPPENED
+
+
+@pytest.mark.parametrize(
+    "tool, body",
+    [
+        ("person_read", {"persons": [{"id": "P1"}]}),
+        ("record_read", {"persons": [{"id": "RECORD-PERSONA"}]}),
+    ],
+)
+def test_a_tree_answer_and_a_record_answer_run_on(tmp_path, monkeypatch, tool, body):
+    record, _, _ = _turn(tmp_path, monkeypatch, messages=_person_result(tool, body), tree_ids=frozenset({"P1"}))
+    assert record["aborted_reason"] is None
+
+
+def _build(tmp_path, *, switch=True, importers=("person-read.js", "person-ancestors.js")):
+    entry = tmp_path / "build" / "index.js"
+    (entry.parent / "utils").mkdir(parents=True)
+    (entry.parent / "tools").mkdir()
+    if switch:
+        (entry.parent / "utils" / "tree-fixture.js").write_text("export {}", encoding="utf-8")
+    for tool in ("person-read.js", "person-ancestors.js"):
+        body = 'import { loadTreeFixture } from "../utils/tree-fixture.js";' if tool in importers else "export {}"
+        (entry.parent / "tools" / tool).write_text(body, encoding="utf-8")
+    return entry
+
+
+def test_the_build_check_looks_for_the_switch_beside_the_server_entry(tmp_path):
+    assert lite.server_lacks_tree_fixture(_build(tmp_path / "a")) is False
+    assert lite.server_lacks_tree_fixture(_build(tmp_path / "b", switch=False)) is True
+
+
+@pytest.mark.parametrize("importers", [("person-ancestors.js",), ("person-read.js",), ()])
+def test_a_switch_file_left_beside_tools_built_without_it_is_refused(tmp_path, importers):
+    assert lite.server_lacks_tree_fixture(_build(tmp_path, importers=importers)) is True
+
+
+def test_the_real_build_passes_the_build_check():
+    entry = REPO / "packages" / "engine" / "mcp-server" / "build" / "index.js"
+    if not entry.is_file():
+        pytest.skip("compiled MCP build absent")
+    assert lite.server_lacks_tree_fixture(entry) is False
+
+
+def test_a_dry_run_on_a_build_without_the_switch_is_still_allowed(tmp_path, monkeypatch):
+    _stub_auth(monkeypatch)
+    monkeypatch.setattr(run_lite, "server_lacks_tree_fixture", lambda _entry: True)
+    monkeypatch.setattr(run_lite, "open_query", _must_not_run)
+    fixtures = _fixture_dir(tmp_path).parent
+    assert run_lite.main(["--test", "fx", "--fixtures-root", str(fixtures), "--dry-run"]) == 0
+
+
+# ── the copied sign-in: owner-only, never left behind ───────────────────────
+
+
+def test_a_copied_back_sign_in_is_owner_only(tmp_path, monkeypatch, _settings_dir):
+    modes = []
+    real_chmod = os.chmod
+
+    def spy(path, mode, *a, **kw):
+        modes.append((Path(path).name, mode))
+        return real_chmod(path, mode, *a, **kw)
+
+    monkeypatch.setattr(run_lite.os, "chmod", spy)
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    with run_lite.run_settings(fixture_dir) as env:
+        (_settings_of(env) / "tokens.json").write_text('{"access_token": "refreshed"}', encoding="utf-8")
+    assert ("tokens.json.lite-run", 0o600) in modes
+
+
+def test_a_failed_copy_back_leaves_no_staged_sign_in(tmp_path, monkeypatch, _settings_dir, capsys):
+    def refuse(*_a, **_kw):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(run_lite.os, "replace", refuse)
+    before = (_settings_dir / "tokens.json").read_bytes()
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    with run_lite.run_settings(fixture_dir) as env:
+        (_settings_of(env) / "tokens.json").write_text('{"access_token": "refreshed"}', encoding="utf-8")
+        home = Path(env["HOME"])
+    assert (_settings_dir / "tokens.json").read_bytes() == before
+    assert sorted(x.name for x in _settings_dir.iterdir()) == ["tokens.json"]
+    assert not home.exists()
+    assert "disk full" in capsys.readouterr().err
+
+
+def test_a_killed_runs_settings_folder_is_swept_and_a_fresh_one_kept(tmp_path, capsys):
+    systemp = Path(tempfile.gettempdir())
+    old = systemp / "lite-home-killed"
+    (old / ".familysearch-mcp").mkdir(parents=True)
+    (old / ".familysearch-mcp" / "tokens.json").write_text("{}", encoding="utf-8")
+    day_ago = time.time() - run_lite.STALE_SETTINGS_SECONDS - 60
+    os.utime(old, (day_ago, day_ago))
+    running = systemp / "lite-home-running"
+    running.mkdir()
+    other = systemp / "unrelated-old"
+    other.mkdir()
+    os.utime(other, (day_ago, day_ago))
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    with run_lite.run_settings(fixture_dir):
+        assert not old.exists()
+    assert running.exists() and other.exists()
+    assert "lite-home-killed" in capsys.readouterr().err
+
+
+# ── second review: false aborts, oversized answers, the run's own tree, live folders ──
+
+
+def test_an_id_person_warnings_could_not_read_names_no_one():
+    listed = {"results": [
+        {"personId": "P1", "warningCount": 0, "warnings": []},
+        {"personId": "LIVE-X", "error": "Person LIVE-X not found in the FamilySearch Family Tree."},
+        {"personId": " P2", "warningCount": 0, "warnings": []},
+    ]}
+    assert lite.foreign_person_ids(_text(listed), frozenset({"P1", "P2"})) == []
+    listed["results"][0]["warnings"] = [{"relatedPersonId": "LIVE-3"}]
+    assert lite.foreign_person_ids(_text(listed), frozenset({"P1", "P2"})) == ["LIVE-3"]
+
+
+def _pointer(saved_to, preview):
+    return (
+        f"<persisted-output>\nOutput too large (61.2KB). Full output saved to: {saved_to}\n\n"
+        f"Preview (first 2KB):\n{preview}\n...\n</persisted-output>"
+    )
+
+
+def test_an_answer_the_cli_saved_to_a_file_is_checked_from_the_file(tmp_path):
+    tree = frozenset({"P1", "N1"})
+    saved = tmp_path / "toolu_1.txt"
+    saved.write_text(json.dumps({"persons": [{"id": "P1"}, {"id": "LIVE-5"}]}), encoding="utf-8")
+    assert lite.foreign_person_ids(_pointer(saved, '{"persons": [{"id": "P1"'), tree) == ["LIVE-5"]
+    saved.write_text(json.dumps([{"type": "text", "text": json.dumps({"persons": [{"id": "LIVE-6"}]})}]), encoding="utf-8")
+    assert lite.foreign_person_ids(_text_block(_pointer(saved, "{")), tree) == ["LIVE-6"]
+    saved.write_text(json.dumps({"persons": [{"id": "P1", "names": [{"id": "N9"}]}]}), encoding="utf-8")
+    assert lite.foreign_person_ids(_pointer(saved, '{"persons": [{"id": "P1"'), tree) == []
+
+
+def _text_block(text):
+    return [{"type": "text", "text": text}]
+
+
+@pytest.mark.parametrize(
+    "text, want",
+    [
+        (_pointer("C:/gone/toolu_2.txt", '{"persons": [{"id": "P1", "names": [{"id": "N1"}]}, {"id": "LIVE-7"'), ["LIVE-7"]),
+        (_pointer("C:/gone/toolu_2.txt", '{"persons": [{"id": "P1", "names": [{"id": "N1"}]}'), []),
+        ('Error: result (130,000 characters) exceeds maximum allowed tokens. Failed to save output to file: disk full. '
+         '{\\"personId\\":\\"LIVE-8\\"}', ["LIVE-8"]),
+        ('Output too large (90KB). It could not be saved, so only the first 2KB are shown; the rest was dropped.\n'
+         '{"warnings": [{"relatedPersonId": "P1"}]}', []),
+    ],
+)
+def test_an_answer_the_cli_cut_short_is_checked_from_what_it_shows(text, want):
+    assert lite.foreign_person_ids(_text_block(text), frozenset({"P1", "N1"})) == want
+
+
+def _local_id_fixture(tmp_path, *, subjects=("I1",)):
+    d = _fixture_dir(tmp_path, pid="G7JB-Y46")
+    tree = {
+        "persons": [
+            {"id": "I1", "gender": "Male", "names": [{"id": "N1", "given": "Charles"}]},
+            {"id": "I2", "gender": "Male", "names": [{"id": "N2", "given": "William"}]},
+        ],
+        "relationships": [{"id": "R1", "type": "ParentChild", "parent": "I2", "child": "I1"}],
+        "sources": [{"id": "S1", "title": "t"}],
+    }
+    (d / "starting-tree.gedcomx.json").write_text(json.dumps(tree), encoding="utf-8")
+    (d / "starting-research.json").write_text(
+        json.dumps({"project": {"subject_person_ids": list(subjects)}}), encoding="utf-8",
+    )
+    return d
+
+
+def test_a_tree_keyed_by_local_ids_gives_its_subject_the_prompts_familysearch_id(tmp_path):
+    d = _local_id_fixture(tmp_path)
+    tree, changes = run_lite.run_tree(d)
+    assert [p["id"] for p in tree["persons"]] == ["G7JB-Y46", "I2"]
+    assert tree["relationships"][0]["child"] == "G7JB-Y46"
+    assert changes == ["I1 is G7JB-Y46, the prompt's FamilySearch ID"]
+    assert run_lite.starting_tree_ids(d) == frozenset({"G7JB-Y46", "I2", "N1", "N2", "R1", "S1"})
+
+
+def test_the_person_the_tree_was_snapshotted_from_goes_first(tmp_path):
+    d = _fixture_dir(tmp_path, pid="KNS4-P6W")
+    tree = {"persons": [{"id": "FATHER-1", "names": []}, {"id": "KNS4-P6W", "names": []}], "relationships": [], "sources": []}
+    (d / "starting-tree.gedcomx.json").write_text(json.dumps(tree), encoding="utf-8")
+    run, changes = run_lite.run_tree(d)
+    assert [p["id"] for p in run["persons"]] == ["KNS4-P6W", "FATHER-1"]
+    assert changes == ["KNS4-P6W, the person the tree was snapshotted from, first"]
+    with run_lite.run_settings(d) as env:
+        config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
+    assert [p["id"] for p in config["treeFixture"]["persons"]] == ["KNS4-P6W", "FATHER-1"]
+
+
+def test_every_fixtures_prompt_names_a_person_its_run_tree_holds_first_or_not():
+    """The prompt's FamilySearch ID is a person the run's tree holds, and the person the tree
+    was snapshotted from is its first person, in every e2e fixture."""
+    checked = 0
+    for d in sorted((REPO / "eval" / "tests" / "e2e").iterdir()):
+        if not (d / "fixture.json").is_file() or not (d / run_lite.STARTING_TREE).is_file():
+            continue
+        tree, _ = run_lite.run_tree(d)
+        persons = [p["id"] for p in tree.get("persons") or []]
+        pid = run_lite.fixture_pid(d)
+        assert pid is None or pid in persons, d.name
+        source = lite.real_pid(json.loads((d / "fixture.json").read_text(encoding="utf-8")).get("source_pid"))
+        assert source is None or not persons or persons[0] == source, d.name
+        checked += 1
+    assert checked > 150
+
+
+def test_the_log_names_what_the_run_changed_in_the_tree(tmp_path, monkeypatch):
+    _stub_auth(monkeypatch)
+    monkeypatch.setattr(run_lite, "run_lite_turn", _fake_turn(_record()))
+    monkeypatch.setattr(run_lite.judge_module, "run_reply_judge", lambda **_kw: {"verdict": "pass", "per_finding": []})
+    d = _local_id_fixture(tmp_path)
+    path, _ = asyncio.run(run_lite.run_one(
+        d, runlog_root=tmp_path / "out", mcp_server_entry=Path("dummy"),
+        agent_model="m", effort=None, max_budget_usd=None, judge_model=None,
+    ))
+    log = json.loads(path.read_text(encoding="utf-8"))
+    assert log["tree_fixture_changes"] == ["I1 is G7JB-Y46, the prompt's FamilySearch ID"]
+
+
+def test_a_run_still_going_keeps_its_folder_however_old(tmp_path):
+    fixture_dir, _ = _tree_fixture_dir(tmp_path)
+    with run_lite.run_settings(fixture_dir) as env:
+        home = Path(env["HOME"])
+        run_lite.remove_stale_settings(now=time.time() + 10 * run_lite.STALE_SETTINGS_SECONDS)
+        assert (_settings_of(env) / "tokens.json").is_file()
+    assert not home.exists()
+
+
+def test_a_killed_runs_folder_whose_lock_no_one_holds_is_swept(tmp_path, capsys):
+    old = Path(tempfile.gettempdir()) / "lite-home-dead"
+    (old / ".familysearch-mcp").mkdir(parents=True)
+    (old / run_lite.LOCK_FILE).write_bytes(b"\0")
+    day_ago = time.time() - run_lite.STALE_SETTINGS_SECONDS - 60
+    os.utime(old, (day_ago, day_ago))
+    run_lite.remove_stale_settings()
+    assert not old.exists()
+    assert "lite-home-dead" in capsys.readouterr().err
