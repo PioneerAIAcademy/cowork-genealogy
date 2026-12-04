@@ -110,7 +110,7 @@ async function fetchAll(placeId: string): Promise<FSPlaceExternalResponse> {
 
 /**
  * A place's whole curated list, deduplicated, with each row's record types and place: what
- * `external_links_search` stores and what `locality_survey` ranks. `tooLarge` (the link count)
+ * `external_links_search` lists and what `locality_survey` ranks. `tooLarge` (the link count)
  * when the place has more than one request can return. Throws on an unresolved or ambiguous
  * place, on a failed Places lookup (as the failure itself) and on a partial list.
  */
