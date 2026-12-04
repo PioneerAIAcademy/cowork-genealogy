@@ -425,8 +425,7 @@ def test_logpersist_fired_when_the_capture_is_cut_after_the_note(tmp_path, as_te
 
 
 @pytest.mark.parametrize("rel, marker", [
-    ("packages/engine/mcp-server/src/tools/research-append.ts", SRC_NO_ASSERT_MARKER),
-    ("packages/engine/mcp-server/src/tools/research-log-append.ts", LOG_NO_PERSIST_MARKER),
+    ("packages/engine/mcp-server/src/utils/research-log-write.ts", LOG_NO_PERSIST_MARKER),
 ])
 def test_validation_marker_is_what_the_producer_writes(rel, marker):
     assert marker in (REPO_ROOT / rel).read_text(encoding="utf-8"), rel

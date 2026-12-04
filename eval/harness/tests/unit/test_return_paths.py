@@ -32,11 +32,6 @@ MODULE_DIRS = [
     HARNESS / "harness",
     HARNESS / "scripts",
     HARNESS / "e2e",
-    # `validators/` is harness production code, not tests. A validator helper
-    # that falls off the end raises inside validator_runner._run_module's broad
-    # `except Exception`, which records passed=False against the SKILL — so the
-    # defect reads as a skill regression on a paid run.
-    HARNESS / "validators",
 ]
 
 
@@ -45,11 +40,6 @@ def _python_files() -> list[Path]:
     for d in MODULE_DIRS:
         assert d.is_dir(), f"{d} is missing — MODULE_DIRS is stale and the scan is silently smaller"
         out.extend(sorted(p for p in d.rglob("*.py") if "__pycache__" not in p.parts))
-    # `eval/harness/` itself, non-recursively: run_tests.py, skill_gate.py and
-    # skill_latency_report.py are production modules full of value-returning
-    # functions, and scanning only the subdirectories leaves all three out —
-    # while run_tests.py is where this class of defect does the most damage.
-    out.extend(sorted(p for p in HARNESS.glob("*.py") if "__pycache__" not in p.parts))
     return out
 
 
@@ -141,14 +131,6 @@ def test_the_check_actually_scans_something():
             and not _is_stub(node)
         )
     assert n > 50, f"only {n} value-returning functions found — check the paths"
-
-
-def test_it_scans_the_harness_root_not_only_subdirectories():
-    """`run_tests.py` and its siblings sit directly in `eval/harness/`, and a
-    dirs-only scan silently skips them — the check would look like coverage
-    while missing the largest module in the tree."""
-    scanned = {p.name for p in _python_files()}
-    assert "run_tests.py" in scanned
 
 
 @pytest.mark.parametrize(

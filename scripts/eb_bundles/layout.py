@@ -61,7 +61,7 @@ REQUIREMENTS = {
     "worker": "apps/server/proto/worker/requirements.txt",
 }
 ENGINE_DIR = "packages/engine/mcp-server"
-PLUGIN_DIR = "packages/engine/plugin"
+PLUGIN_DIR = "packages/engine/old-stack-runtime"
 
 # Bundle-relative names.
 REQUIREMENTS_IN_BUNDLE = "requirements.txt"

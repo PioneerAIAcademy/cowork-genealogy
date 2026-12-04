@@ -216,22 +216,26 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // `planItemId` and `note` parameters and the `inProject` sentence, and `count`
   // no longer describes a subject-coupled default, and `recordType` no longer
   // calls its extra types a plan item's (2810 tool-level + 12171 params,
-  // measured independently). The `projectPath` that `tool-schemas.ts` injects is
-  // still counted until #4960 deletes that injection.
+  // measured independently, with the `projectPath` tool-schemas.ts then injected).
   // 14981 -> 13499: #4962 deletes the research-method sentences (call place_search /
   // collections_search / volume_search first, how to read a county total or a nil,
   // when to set a toggle) from the description and parameters, rewording nothing
   // (2433 tool-level + 11066 params, measured independently).
   // 13499 -> 13494: the five stray periods those deletions left on the place
   // parameters ("Death place name..") go (2433 tool-level + 11061 params).
-  ["record_search", 13494],
+  // 13494 -> 13330: the lite cut (#4960) dropped the AGENT_ONLY_NOTE that opened the
+  // tool-level description (115 chars) and the injected `projectPath` (49), measured
+  // independently (2318 tool-level + 11012 params).
+  ["record_search", 13330],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured
   // independently (1230 tool-level + 4051 params), not copied from the failure
   // message. 5281 -> 5330: it gained the required `projectPath` (49 chars), which every tool
   // outside the six project-free ones now carries (utils/project-gate.ts).
-  ["person_search", 5330],
+  // 5330 -> 5281: the lite cut dropped the project gate and the `projectPath` it
+  // injected (49 chars).
+  ["person_search", 5281],
 ];
 
 /**

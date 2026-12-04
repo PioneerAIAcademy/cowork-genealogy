@@ -249,7 +249,7 @@ before quoting any total.
   generation and everything else, and the two image-reader latency modes.
 - `docs/diagnoses/` — per-run failure write-ups.
 
-**The annotation corpus.** `eval/runlogs/e2e/` and `eval/runlogs/unit/` carry
+**The annotation corpus.** `eval/runlogs/e2e/` carries
 the blind human `.ann.json` annotations alongside the machine grades. That pair
 — what the judge said and what a genealogist said — is the only place in the
 repo where the *instrument* is measurable rather than the system.

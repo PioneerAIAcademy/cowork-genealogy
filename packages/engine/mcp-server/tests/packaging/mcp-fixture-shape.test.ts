@@ -1033,7 +1033,6 @@ describe("eval/fixtures/mcp response shapes match the tools' return types", () =
 // them teaches the eval a field neither matcher returns.
 
 const RETIRED_MATCHER_FIELDS: Record<string, readonly string[]> = {
-  rank_search_matches: ["matchConfidence"],
   record_search: ["matchConfidence"],
   same_person: ["matched", "confidence"],
 };
@@ -1065,7 +1064,7 @@ describe("no fixture serves a field the matcher shim removed", () => {
     }
   });
 
-  it("finds none in a ranking stub, a record_search row or a relatives triple", () => {
+  it("finds none in a record_search row (or its ranked block) or a relatives triple", () => {
     const bad = fixtures.flatMap((f) =>
       retiredMatcherFields(f.tool, f.response).map((path) => `${f.name}: ${path}`),
     );
@@ -1073,8 +1072,6 @@ describe("no fixture serves a field the matcher shim removed", () => {
   });
 
   it("rejects each one at any depth, and accepts what the tools still return", () => {
-    expect(retiredMatcherFields("rank_search_matches", { matches: [{ matchScore: 0.9, matchConfidence: 5 }] }))
-      .toEqual(["response.matches[0].matchConfidence"]);
     expect(retiredMatcherFields("record_search", { results: [{ recordId: "r", matchConfidence: 5 }] }))
       .toEqual(["response.results[0].matchConfidence"]);
     expect(retiredMatcherFields("record_search", { ranked: { matches: [{ matchConfidence: 5 }] } }))
@@ -1088,8 +1085,6 @@ describe("no fixture serves a field the matcher shim removed", () => {
 
     // FamilySearch's own search confidence on a record_search row is not the matcher's
     expect(retiredMatcherFields("record_search", { results: [{ recordId: "r", score: 1.2, confidence: 4, matchScore: 0.9 }] }))
-      .toEqual([]);
-    expect(retiredMatcherFields("rank_search_matches", { matches: [{ matchScore: null, relativeTerms: {} }] }))
       .toEqual([]);
     expect(retiredMatcherFields("same_person", { matchRelatives: true, matches: [{ score: 0.9, preScore: 0.5 }] }))
       .toEqual([]);

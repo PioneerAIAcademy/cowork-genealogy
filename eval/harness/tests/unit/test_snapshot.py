@@ -482,18 +482,6 @@ def test_the_vectors_cover_what_the_spec_names():
         assert required in names
 
 
-def test_every_real_agent_has_well_formed_frontmatter():
-    """No staged agent falls back to whole-file fingerprinting, which would
-    quietly make a body edit stale research again."""
-    agents = sorted((REPO_ROOT / AGENTS_REL).glob("*.md"))
-    assert agents
-    for path in agents:
-        text = normalize(f"{AGENTS_REL}/{path.name}", path.read_bytes())
-        reduced = frontmatter_fingerprint_text(text)
-        assert reduced != text, f"{path.name}: no well-formed frontmatter"
-        assert reduced.startswith("name: "), path.name
-
-
 def test_build_snapshot_ignores_missing_referenced_agent(tmp_path: Path):
     """A dangling @plugin: reference (agent file absent) is skipped, not an
     error — the frontmatter lint owns dangling-reference detection."""
@@ -714,7 +702,7 @@ def test_build_snapshot_skill_with_no_same_named_agent_embeds_nothing_extra(tmp_
 def _tagged_repo(tmp_path: Path, tags: list[str]) -> Path:
     (tmp_path / "packages/engine/plugin/skills/research").mkdir(parents=True)
     (tmp_path / "packages/engine/plugin/skills/research/SKILL.md").write_text("# research\n", encoding="utf-8")
-    hook = tmp_path / "packages/engine/plugin/hooks/no_project_route.py"
+    hook = tmp_path / "packages/engine/old-stack-runtime/hooks/no_project_route.py"
     hook.parent.mkdir(parents=True)
     hook.write_text('SOURCES_NOTE = "one"\n', encoding="utf-8")
     tests_dir = tmp_path / "eval/tests/unit/research"
@@ -731,15 +719,31 @@ def test_a_tagged_suite_fingerprints_the_hook_it_grades(tmp_path: Path):
     `names-collections-only-from-search` validators grade it, so a rewording must
     stale that suite's log."""
     hook = _tagged_repo(tmp_path, ["names-collections-only-from-search"])
-    rel = "packages/engine/plugin/hooks/no_project_route.py"
+    rel = "packages/engine/old-stack-runtime/hooks/no_project_route.py"
     snap = build_snapshot(skill="research", repo_root=tmp_path)
     assert rel in snap
     hook.write_text('SOURCES_NOTE = "two"\n', encoding="utf-8")
     assert rel in diff_snapshot_vs_disk(snap, tmp_path)
 
 
+def test_a_relays_each_suite_fingerprints_the_relay_note(tmp_path: Path):
+    """`relays-each:<agent>` grades the relay note's text, so a rewording of
+    `agent_relay_note.py` must stale that suite's log; `relays-only:` alone does not."""
+    _tagged_repo(tmp_path, ["relays-each:search-full-text"])
+    rel = "packages/engine/old-stack-runtime/hooks/agent_relay_note.py"
+    note = tmp_path / rel
+    note.write_text('RELAY_NOTE = "one"\n', encoding="utf-8")
+    snap = build_snapshot(skill="research", repo_root=tmp_path)
+    assert rel in snap
+    note.write_text('RELAY_NOTE = "two"\n', encoding="utf-8")
+    assert rel in diff_snapshot_vs_disk(snap, tmp_path)
+    _tagged_repo(tmp_path / "other", ["relays-only:proof-conclusion"])
+    (tmp_path / "other" / rel).write_text('RELAY_NOTE = "one"\n', encoding="utf-8")
+    assert rel not in build_snapshot(skill="research", repo_root=tmp_path / "other")
+
+
 def test_an_untagged_suite_does_not_fingerprint_the_hook(tmp_path: Path):
     _tagged_repo(tmp_path, ["routing"])
-    assert "packages/engine/plugin/hooks/no_project_route.py" not in build_snapshot(
+    assert "packages/engine/old-stack-runtime/hooks/no_project_route.py" not in build_snapshot(
         skill="research", repo_root=tmp_path
     )

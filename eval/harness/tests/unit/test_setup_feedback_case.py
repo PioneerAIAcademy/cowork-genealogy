@@ -19,7 +19,13 @@ import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SCRIPT = REPO_ROOT / "scripts" / "setup-feedback-case.sh"
+REAL_SCRIPT = REPO_ROOT / "scripts" / "setup-feedback-case.sh"
+#: The script under test. The real tree holds no plugin skills (they are at the
+#: old-server tag), and the script refuses such a checkout, so every case but the
+#: refusal's own runs a copy from a stand-in checkout that holds one
+#: (`_stand_in_checkout`).
+SCRIPT = REAL_SCRIPT
+STAND_IN_SKILL = "demo-skill"
 
 def _find_bash() -> str | None:
     """Locate a bash interpreter, including a PATH-invisible Git for Windows one.
@@ -64,6 +70,22 @@ pytestmark = pytest.mark.skipif(
     BASH is None,
     reason="setup-feedback-case.sh is bash; no bash interpreter found",
 )
+
+@pytest.fixture(scope="module", autouse=True)
+def _stand_in_checkout(tmp_path_factory):
+    global SCRIPT
+    root = tmp_path_factory.mktemp("checkout")
+    subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
+    (root / "scripts").mkdir()
+    for name in ("setup-feedback-case.sh", "extract_feedback_zip.py"):
+        shutil.copy2(REPO_ROOT / "scripts" / name, root / "scripts" / name)
+    skill = root / "packages" / "engine" / "plugin" / "skills" / STAND_IN_SKILL
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(f"---\nname: {STAND_IN_SKILL}\n---\n", encoding="utf-8")
+    SCRIPT = root / "scripts" / "setup-feedback-case.sh"
+    yield root
+    SCRIPT = REAL_SCRIPT
+
 
 # Tests that run the full script and expect exit 0 require real symlinks.
 # On Windows, `ln -s` copies instead of linking and the script now fails by
@@ -208,7 +230,7 @@ def test_writes_feedback_repo_root_marker(tmp_path, monkeypatch):
     # Compare as paths, not strings: the script runs under bash, so on Windows
     # it writes the root with forward slashes ("C:/Users/...") while
     # `str(REPO_ROOT)` uses backslashes. Both name the same directory.
-    assert Path(marker.read_text(encoding="utf-8").strip()) == REPO_ROOT
+    assert Path(marker.read_text(encoding="utf-8").strip()).resolve() == SCRIPT.parents[1].resolve()
 
 
 @_needs_symlinks
@@ -281,42 +303,6 @@ def test_gitignore_created_when_absent(tmp_path, monkeypatch):
 
     dest = tmp_path / "home" / "feedback" / slug
     assert (dest / ".gitignore").read_text(encoding="utf-8") == ".claude/\n"
-
-
-@pytest.mark.skipif(
-    os.name == "nt",
-    reason=(
-        "Git Bash's `ln -s` copies instead of symlinking on Windows unless "
-        "MSYS=winsymlinks:nativestrict AND the user holds SeCreateSymbolicLink "
-        "(admin or Developer Mode). The script's real behavior cannot be "
-        "exercised here, so asserting on it would only encode the platform's "
-        "limitation as a failure."
-    ),
-)
-def test_claude_skills_dir_is_real_with_symlinks(tmp_path, monkeypatch):
-    slug = "feedback-symlinks"
-    zip_path = tmp_path / f"{slug}.zip"
-    _build_minimal_zip(zip_path, slug)
-    monkeypatch.setenv("HOME", str(tmp_path / "home"))
-
-    result = _run_script(str(zip_path))
-    assert result.returncode == 0, result.stderr
-
-    dest = tmp_path / "home" / "feedback" / slug
-    skills_dir = dest / ".claude" / "skills"
-    assert skills_dir.is_dir()
-    assert not skills_dir.is_symlink(), ".claude/skills/ itself must be a real dir"
-
-    # Every plugin skill has a symlink. Spot-check by walking sources.
-    plugin_skills_src = REPO_ROOT / "packages" / "engine" / "plugin" / "skills"
-    plugin_skill_names = sorted(p.name for p in plugin_skills_src.iterdir() if p.is_dir())
-    assert plugin_skill_names, "expected plugin skills in packages/engine/plugin/skills/"
-
-    for name in plugin_skill_names:
-        link = skills_dir / name
-        assert link.is_symlink(), f"missing symlink for {name}"
-        # Resolved target is the plugin skill dir.
-        assert link.resolve() == (plugin_skills_src / name).resolve()
 
 
 @_needs_symlinks
@@ -1049,3 +1035,31 @@ def test_bundle_python_files_are_never_imported(tmp_path, monkeypatch):
     assert jq_ran.is_file(), "the jq shim never ran, so the python reader was not exercised"
     assert not ran.exists(), "a json.py from the bundle ran on import"
     assert "Find a marriage record for John Smith" in result.stdout, result.stdout
+
+
+def test_a_checkout_with_no_plugin_skills_is_refused_before_anything_is_written(tmp_path, monkeypatch):
+    """This tree's plugin is at the old-server tag: the script must say so and stop,
+    not build a case with no skills linked."""
+    slug = "feedback-no-plugin"
+    zip_path = tmp_path / f"{slug}.zip"
+    _build_minimal_zip(zip_path, slug)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(sys.modules[__name__], "SCRIPT", REAL_SCRIPT)
+    result = _run_script(str(zip_path))
+    assert result.returncode != 0, result.stdout
+    assert "old-server" in result.stderr, result.stderr
+    assert not (tmp_path / "home" / "feedback" / slug).exists()
+
+
+@_needs_symlinks
+def test_links_each_plugin_skill_of_the_checkout(tmp_path, monkeypatch, _stand_in_checkout):
+    slug = "feedback-links"
+    zip_path = tmp_path / f"{slug}.zip"
+    _build_minimal_zip(zip_path, slug)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    result = _run_script(str(zip_path))
+    assert result.returncode == 0, result.stderr
+    link = tmp_path / "home" / "feedback" / slug / ".claude" / "skills" / STAND_IN_SKILL
+    assert link.is_symlink()
+    plugin_skill = _stand_in_checkout / "packages" / "engine" / "plugin" / "skills" / STAND_IN_SKILL
+    assert link.resolve() == plugin_skill.resolve()

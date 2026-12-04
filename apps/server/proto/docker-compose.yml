@@ -123,7 +123,7 @@ services:
         condition: service_healthy
 
   # D9-10 worker: one patron turn per message through the Agent SDK. Context is the
-  # repo root (the image carries packages/engine/plugin and apps/server); the root
+  # repo root (the image carries packages/engine/old-stack-runtime and apps/server); the root
   # .dockerignore drops node_modules, .git, .venv and eval. Its tools are the D16 `tools`
   # service below (TOOL_SERVER_URL, which the worker requires), ONE
   # process for every turn and every patron -- bearer as Authorization, the turn's

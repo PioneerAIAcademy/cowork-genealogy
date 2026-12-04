@@ -1569,7 +1569,7 @@ describe("record_read compacts its answer at the MCP boundary only (#4415)", () 
 
   it("the record_read tool call answers with the compacted shape", async () => {
     mockOk(RECORD_WITH_SOURCES);
-    const { isError, text } = await callTool("record_read", { recordId: "QVS9-DHDB", projectPath: dir });
+    const { isError, text } = await callTool("record_read", { recordId: "QVS9-DHDB" });
     expect(isError).toBe(false);
     const answer = JSON.parse(text);
     expect(answer.sources).toBeUndefined();
@@ -1699,12 +1699,12 @@ describe("recordReadTool — film number and external image url of a record with
 
   it("the compacted record_read answer keeps both fields", async () => {
     mockOk(peru({ image: false }));
-    const film = await callTool("record_read", { recordId: PERSONA, projectPath: dir });
+    const film = await callTool("record_read", { recordId: PERSONA });
     expect(film.isError).toBe(false);
     expect(JSON.parse(film.text).imageGroupNumber).toBe("005155907");
 
     mockOk(withSource("http://gedcomx.org/DigitalArtifact", CHURCH_HISTORY));
-    const ext = await callTool("record_read", { recordId: "QVS9-DHDB", projectPath: dir });
+    const ext = await callTool("record_read", { recordId: "QVS9-DHDB" });
     expect(ext.isError).toBe(false);
     expect(JSON.parse(ext.text).externalImageUrl).toBe(CHURCH_HISTORY);
   });
@@ -1759,12 +1759,7 @@ describe("record_read holds no project state at the MCP boundary (#4961)", () =>
 
   it("declares no project inputs of its own", () => {
     const props = recordReadSchema.inputSchema.properties as Record<string, { description?: string }>;
-    expect(Object.keys(props).filter((k) => k !== "projectPath")).toEqual(["recordId"]);
-    // Until #4960, tool-schemas.ts injects a generic projectPath into every tool;
-    // the tool itself must not declare one.
-    if (props.projectPath) {
-      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
-    }
+    expect(Object.keys(props)).toEqual(["recordId"]);
   });
 });
 

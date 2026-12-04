@@ -1,58 +1,73 @@
-// A real project in a test's own store, without FamilySearch. `project_create`
-// always reads a FamilySearch person, which no offline test can reach, so a test
-// that needs a project to exist creates it here: the real tool, run against the
-// store the server would bind, with a one-person read injected.
-import { LOCAL } from "../../src/auth/principal.js";
+// A minimal project in a test's own store, without FamilySearch: a schema-valid
+// research.json and a one-person tree, written through the store the server would
+// bind, so it works on the file backend and under `vitest-pg` alike.
 import { runWithProjectStore, type ProjectStore } from "../../src/store/project-store.js";
-import { runProjectCreate } from "../../src/tools/project-create.js";
+import { atomicWriteJson } from "../../src/utils/project-io.js";
 
-/** The FamilySearch id the seeded subject is read under. */
+/** The FamilySearch id the seeded subject carries. */
 export const SEED_PERSON_ID = "SEED-001";
 
-/** Create a project at `projectPath` in `store` whose one person is given-named
- *  `given`. Throws when the create is refused. */
-export async function seedProject(store: ProjectStore, projectPath: string, given: string): Promise<void> {
-  const read = {
-    persons: [{ id: SEED_PERSON_ID, gender: "Male", names: [{ preferred: true, given, surname: "Person" }] }],
+const SECTIONS = [
+  "questions", "plans", "log", "sources", "assertions", "person_evidence",
+  "conflicts", "hypotheses", "timelines", "proof_summaries", "evaluations",
+] as const;
+
+function documents(given: string | null) {
+  const now = new Date().toISOString().slice(0, 10);
+  const research: Record<string, unknown> = {
+    project: {
+      id: "rp_seed",
+      title: given ? `seed ${given}` : "seed",
+      objective: given ? `Who were ${given}'s parents?` : "A test project",
+      status: "active",
+      created: now,
+      updated: now,
+      subject_person_ids: given ? ["I1"] : [],
+    },
+    researcher_profile: { experience_level: "novice", narration_guidance: "Plain language." },
+  };
+  for (const s of SECTIONS) research[s] = [];
+  const tree = {
+    persons: given
+      ? [{
+          id: "I1",
+          gender: "Male",
+          ark: `ark:/61903/4:1:${SEED_PERSON_ID}`,
+          names: [{ id: "N1", preferred: true, given, surname: "Person" }],
+        }]
+      : [],
     relationships: [],
     sources: [],
   };
-  const result = await runWithProjectStore(store, () =>
-    runProjectCreate(
-      { projectPath, objective: `Who were ${given}'s parents?`, title: `seed ${given}`, personId: SEED_PERSON_ID },
-      { readPerson: async (id) => ({ result: structuredClone(read) as never, resolvedId: id, memoryKinds: {} }) },
-      LOCAL,
-    ),
-  );
-  if (!result.ok) throw new Error(`seedProject: ${result.errors.join("; ")}`);
+  return { research, tree };
 }
 
-/** A `research_log_append` payload whose query names `given`: a write any
- *  existing project accepts, so a test can see whose project it landed in. */
-export function logArgs(projectPath: string, given: string): Record<string, unknown> {
-  return {
-    projectPath,
-    tool: "record_search",
-    query: { givenName: given },
-    outcome: "negative",
-    resultsExamined: 0,
-    resultsAvailable: 0,
-  };
+async function write(projectPath: string, given: string | null): Promise<void> {
+  const { research, tree } = documents(given);
+  await atomicWriteJson(projectPath, "research.json", research);
+  await atomicWriteJson(projectPath, "tree.gedcomx.json", tree);
 }
 
-/** A real project in a fresh temp folder on the file backend, for a test that calls a
- *  tool through the server: every tool but six refuses a call with no project. The
- *  create has no person, so it reads nothing from FamilySearch. */
+/** Create a project at `projectPath` in `store` whose one person is given-named `given`. */
+export async function seedProject(store: ProjectStore, projectPath: string, given: string): Promise<void> {
+  await runWithProjectStore(store, () => write(projectPath, given));
+}
+
+/** An `external_links_search` call that files the place's external collections in
+ *  `projectPath`'s external-collections.json: the one project write a kept tool still
+ *  makes (#4961), which a test can look for in one store and not another. The caller
+ *  mocks `externalLinkRows`. */
+export function linksArgs(projectPath: string, place = "Ohio, United States"): Record<string, unknown> {
+  return { projectPath, standardPlace: place };
+}
+
+/** A project in a fresh temp folder on the file backend, for a test that calls a tool
+ *  with a `projectPath`. */
 export async function makeLocalProject(): Promise<{ dir: string; cleanup: () => Promise<void> }> {
   const { mkdtemp, rm } = await import("node:fs/promises");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
   const dir = await mkdtemp(join(tmpdir(), "local-project-"));
-  const result = await runProjectCreate(
-    { projectPath: dir, objective: "A test project" },
-    { readPerson: async () => { throw new Error("no person is read"); } },
-    LOCAL,
-  );
-  if (!result.ok) throw new Error(`makeLocalProject: ${result.errors.join("; ")}`);
+  await write(dir, null);
   return { dir, cleanup: () => rm(dir, { recursive: true, force: true }) };
 }

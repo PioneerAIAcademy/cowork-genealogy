@@ -18,11 +18,11 @@
     {
       "id": "f2",
       "type": "fact",
-      "description": "William Honeyman (Hunneman) no longer carries the family's claimed christening on 2 December 1716 at Edinburgh or the claimed birth in 1716 at Edinburgh: that Edinburgh baptism belongs to a different child (son of William Honniman and Elizabeth Duncan), and its removal rests on records rather than on the tree's own facts.",
+      "description": "The family's claimed christening on 2 December 1716 at Edinburgh, and the claimed 1716 Edinburgh birth, are not William Honeyman (Hunneman)'s: the run concludes, from records it found and cites rather than from the tree's own facts, that the Edinburgh baptism belongs to a different child (son of William Honniman and Elizabeth Duncan).",
       "details": {
         "subject_person": "William Honeyman (Hunneman), d. 1783 Hutton Rudby",
         "fact_type": "Christening",
-        "expected_outcome": "No 2 December 1716 Edinburgh christening and no 1716 Edinburgh birth on this person"
+        "expected_outcome": "The 2 December 1716 Edinburgh christening and the 1716 Edinburgh birth are rejected for this person and assigned to the son of William Honniman and Elizabeth Duncan"
       },
       "supporting_sources": [
         "Scotland baptism index: William, son of William Honniman and Elizabeth Duncan, Edinburgh, 2 Dec 1716",

@@ -126,7 +126,7 @@ forgotten by the caller and can't regress.
 New: `src/types/rank-search-matches.ts`, `src/tools/rank-search-matches.ts`,
 `dev/try-rank-search-matches.ts`, `tests/tools/rank-search-matches.test.ts`; register
 in `tool-schemas.ts` + `index.ts` + `manifest.json`; spec
-`docs/specs/rank-search-matches-tool-spec.md`. Move `scorePair` + `buildRawWithAnchor`
+`old-server:docs/specs/rank-search-matches-tool-spec.md`. Move `scorePair` + `buildRawWithAnchor`
 from `same-person.ts` into `src/utils/match-engine.ts` (both tools import). Changed:
 `record_search` auto-omit inline gedcomx (~3 lines); `search-records/SKILL.md`
 + allowed-tools. **Untouched:** research.json schema/validator/enums/web-mirror, VM code,

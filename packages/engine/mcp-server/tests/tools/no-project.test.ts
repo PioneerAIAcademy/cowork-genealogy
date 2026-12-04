@@ -5,7 +5,7 @@
  * fine for the user to see an error merely because they are not in a project.
  *
  * The verdict is decided by the DIRECTORY and which files are in it, never by
- * which file the current read wanted — six of these twelve tools read
+ * which file the current read wanted — some of these tools read
  * `tree.gedcomx.json` first, so a filename-derived verdict would hand them the
  * wrong message. Five states:
  *
@@ -24,40 +24,15 @@ import { mkdtemp, writeFile, rm, chmod } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
 
-// Stub place resolver so research_append and tree_edit don't hit the network.
+// Stub place resolver so no call here hits the network.
 vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
   return { ...actual, resolveStandardPlace: vi.fn(async () => null) };
 });
 
 import { LOCAL } from "../../src/auth/principal.js";
-import { researchAppend } from "../../src/tools/research-append.js";
-import { extractionAppend } from "../../src/tools/extraction-append.js";
-import { evaluationAppend } from "../../src/tools/evaluation-append.js";
-import { timelineBuild } from "../../src/tools/timeline-build.js";
-import { researchLogAppend } from "../../src/tools/research-log-append.js";
-import { treeEdit } from "../../src/tools/tree-edit.js";
-import { treeCorrect } from "../../src/tools/tree-correct.js";
-import { materializeFacts } from "../../src/tools/materialize-facts.js";
-import { treeForget } from "../../src/tools/tree-forget.js";
-import { projectContext } from "../../src/tools/project-context.js";
-import { treeQuery } from "../../src/tools/tree-query.js";
-import { researchQuery } from "../../src/tools/research-query.js";
-import { sidecarRead } from "../../src/tools/sidecar-read.js";
-import { imageTranscribeMcpTool } from "../../src/tools/image-transcribe-mcp.js";
-import { mergeTreePersons } from "../../src/tools/merge-tree-persons.js";
-import { mergeWarnings } from "../../src/tools/merge-warnings.js";
 import { sourceScreenTool } from "../../src/tools/source-screen.js";
-import { censusChildrenGapTool } from "../../src/tools/census-children-gap.js";
-import { buildExternalSearchUrlTool } from "../../src/tools/build-external-search-url.js";
-import { validateResearchSchema } from "../../src/tools/validate-research-schema.js";
-import { NO_PROJECT_MESSAGE_CONTEXT, NO_PROJECT_REFUSAL } from "../../src/utils/project-io.js";
-
-/** Tools that signal the two loud path states by THROWING rather than
- *  returning `{ ok: false, errors }` — the dispatch arm's catch turns the throw
- *  into `isError`. `sidecar_read` reads no project document, so it has no `readProjectJson`
- *  error to flatten into a result and mirrors the thrown messages instead. */
-const THROWERS = new Set(["sidecar_read", "validate_research_schema"]);
+import { NO_PROJECT_REFUSAL } from "../../src/utils/project-io.js";
 
 const minimalResearch = {
   project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
@@ -85,117 +60,21 @@ const writeTree = () =>
  * project read. Each call is otherwise valid — a tool that rejected its own
  * arguments before reading would prove nothing here.
  */
+// image_transcribe, person_warnings and census_children_gap left this list with
+// their project modes (#4961); source_screen's goes with #4995.
 const CALLS: Array<{ tool: string; call: (projectPath: any) => Promise<any> }> = [
-  {
-    tool: "research_append",
-    call: (projectPath) =>
-      researchAppend({ projectPath, section: "sources", op: "append", entry: { id: "src_001" } } as any),
-  },
-  {
-    tool: "evaluation_append",
-    call: (projectPath) =>
-      evaluationAppend({ projectPath, section: "evaluations", op: "append", entry: { id: "ev_001" } } as any),
-  },
-  {
-    tool: "extraction_append",
-    call: (projectPath) =>
-      extractionAppend({
-        projectPath,
-        documents: [{
-          recordId: "capture:no-project",
-          document: {
-            recordType: "obituary",
-            documentForm: "verbatim_transcript",
-            source: { title: "An obituary", repository: "A newspaper" },
-            persons: [{ id: "p1", principal: true, names: [{ given: "Ann", surname: "Lee" }], facts: [] }],
-          },
-        }],
-      }, LOCAL),
-  },
-  {
-    tool: "research_log_append",
-    call: (projectPath) =>
-      researchLogAppend({
-        projectPath,
-        ops: [{
-          op: "append",
-          entry: {
-            id: "log_001", plan_item_id: null, performed: "2026-01-01T00:00:00.000Z",
-            tool: "record_search", query: {}, outcome: "negative",
-            results_examined: 0, external_site: null, results_ref: null,
-          },
-        }],
-      } as any),
-  },
-  {
-    tool: "tree_edit",
-    call: (projectPath) =>
-      treeEdit({ projectPath, ops: [{ operation: "add_person", person: { id: "I1" } }] } as any),
-  },
-  {
-    tool: "tree_correct",
-    call: (projectPath) =>
-      treeCorrect({ projectPath, ops: [{ operation: "remove", personId: "I1" }] } as any),
-  },
-  {
-    tool: "materialize_facts",
-    call: (projectPath) =>
-      materializeFacts({ projectPath, ops: [{ personId: "I1", assertionId: "a_001" }] } as any),
-  },
-  {
-    tool: "tree_forget",
-    call: (projectPath) => treeForget({ projectPath, forget: [{ personId: "I1" }] } as any),
-  },
-  { tool: "project_context", call: (projectPath) => projectContext({ projectPath } as any, LOCAL) },
-  { tool: "tree_query", call: (projectPath) => treeQuery({ projectPath } as any) },
-  {
-    tool: "research_query",
-    call: (projectPath) => researchQuery({ projectPath, section: "sources" } as any),
-  },
-  {
-    tool: "sidecar_read",
-    call: (projectPath) => sidecarRead({ projectPath, ref: "uploads/notes.txt" } as any),
-  },
-  {
-    tool: "merge_tree_persons",
-    call: (projectPath) => mergeTreePersons({ projectPath, merges: [["I1", "I2"]] } as any),
-  },
-  {
-    tool: "merge_warnings",
-    call: (projectPath) => mergeWarnings({ projectPath, merges: [["I1", "I2"]] } as any),
-  },
   {
     tool: "source_screen",
     call: (projectPath) => sourceScreenTool({ projectPath, personId: "I1" } as any, LOCAL),
-  },
-  {
-    tool: "validate_research_schema",
-    call: (projectPath) => validateResearchSchema({ projectPath }),
-  },
-  {
-    tool: "timeline_build",
-    call: (projectPath) => timelineBuild({ projectPath, personId: "I1" }),
   },
 ];
 
 // ── no project ────────────────────────────────────────────────────────────────
 
 describe("an existing directory holding neither project file", () => {
-  it("project_context, the one tool that runs with no project, answers reason: no_project", async () => {
-    const r: any = await projectContext({ projectPath: dir } as any, LOCAL);
-    expect(r.reason).toBe("no_project");
-    expect(r.ok).toBe(false);
-    expect(r.errors).toEqual([NO_PROJECT_MESSAGE_CONTEXT]);
-  });
-
-  // Every other tool is refused by server.ts's gate (tests/packaging/project-gate.test.ts).
-  // Called directly, it still fails loudly with the same words and no reason to branch on.
-  for (const { tool, call } of CALLS.filter((c) => c.tool !== "project_context")) {
+  // Called directly, each fails loudly with the refusal's words and no reason to branch on.
+  for (const { tool, call } of CALLS) {
     it(`${tool} fails with the refusal that names project_create and init-project`, async () => {
-      if (THROWERS.has(tool)) {
-        await expect(call(dir)).rejects.toThrow(NO_PROJECT_REFUSAL);
-        return;
-      }
       const r = await call(dir);
       expect(r.ok).toBe(false);
       expect(r.reason, `${tool} must not carry a no_project discriminator`).toBeUndefined();
@@ -206,18 +85,13 @@ describe("an existing directory holding neither project file", () => {
 
 // ── the four loud states ──────────────────────────────────────────────────────
 
-/** Loud = a real failure: `errors`, and NO `reason` for a caller to branch on.
- *  The THROWERS signal failure by throwing rather than returning. */
+/** Loud = a real failure: `errors`, and NO `reason` for a caller to branch on. */
 async function expectLoud(
   tool: string,
   call: (p: any) => Promise<any>,
   projectPath: any,
   pattern: RegExp,
 ) {
-  if (THROWERS.has(tool)) {
-    await expect(call(projectPath)).rejects.toThrow(pattern);
-    return;
-  }
   const r = await call(projectPath);
   expect(r.ok, `${tool} must still fail`).toBe(false);
   expect(r.reason, `${tool} must NOT claim no_project here`).toBeUndefined();
@@ -245,11 +119,7 @@ describe("half a project — tree.gedcomx.json present, research.json missing", 
   // The regression this suite exists for. Under a file-derived verdict these
   // become "no_project" and the write is silently dropped against what is a
   // real, if damaged, project.
-  const READS_RESEARCH = CALLS.filter(({ tool }) =>
-    ["research_append", "extraction_append", "research_log_append", "tree_edit",
-     "materialize_facts", "project_context", "research_query",
-     "merge_tree_persons", "timeline_build"].includes(tool),
-  );
+  const READS_RESEARCH = CALLS.filter(({ tool }) => ["source_screen"].includes(tool));
   for (const { tool, call } of READS_RESEARCH) {
     it(`${tool} stays loud`, async () => {
       await writeTree();
@@ -259,11 +129,7 @@ describe("half a project — tree.gedcomx.json present, research.json missing", 
 });
 
 describe("half a project — research.json present, tree.gedcomx.json missing", () => {
-  const READS_TREE = CALLS.filter(({ tool }) =>
-    ["research_append", "extraction_append", "research_log_append", "tree_edit",
-     "tree_correct", "materialize_facts", "tree_forget", "project_context",
-     "merge_tree_persons", "merge_warnings", "timeline_build"].includes(tool),
-  );
+  const READS_TREE = CALLS.filter(({ tool }) => ["source_screen"].includes(tool));
   for (const { tool, call } of READS_TREE) {
     it(`${tool} stays loud`, async () => {
       await writeResearch();
@@ -288,9 +154,7 @@ describe("a real project directory that cannot be read", () => {
     await writeTree();
     await chmod(dir, 0o600);
     try {
-      const r: any = await researchAppend({
-        projectPath: dir, section: "sources", op: "append", entry: { id: "src_001" },
-      } as any);
+      const r: any = await CALLS.find((c) => c.tool === "source_screen")!.call(dir);
       expect(r.ok).toBe(false);
       expect(r.reason, "an unreadable project must not be reported as no_project").toBeUndefined();
     } finally {
@@ -300,18 +164,18 @@ describe("a real project directory that cannot be read", () => {
 });
 
 describe("a project file that is present but unparseable", () => {
-  it("research_query stays loud on invalid research.json", async () => {
+  it("source_screen stays loud on invalid research.json", async () => {
     fileStoreOnly("a document that is not JSON cannot exist in the Postgres store");
     await writeFile(join(dir, "research.json"), "{not json");
-    await expectLoud("research_query", CALLS.find((c) => c.tool === "research_query")!.call, dir,
+    await expectLoud("source_screen", CALLS.find((c) => c.tool === "source_screen")!.call, dir,
       /research\.json is not valid JSON/);
   });
 
-  it("tree_edit stays loud on invalid tree.gedcomx.json", async () => {
+  it("source_screen stays loud on invalid tree.gedcomx.json", async () => {
     fileStoreOnly("a document that is not JSON cannot exist in the Postgres store");
     await writeResearch();
     await writeFile(join(dir, "tree.gedcomx.json"), "{not json");
-    await expectLoud("tree_edit", CALLS.find((c) => c.tool === "tree_edit")!.call, dir,
+    await expectLoud("source_screen", CALLS.find((c) => c.tool === "source_screen")!.call, dir,
       /tree\.gedcomx\.json is not valid JSON/);
   });
 });
@@ -341,31 +205,21 @@ const PROJECT_MODULES = new Set([
  * Tools that transitively reach a project module but are deliberately NOT in
  * CALLS.  Each entry explains why it is exempt:
  *
- * - `person_warnings`: reads FamilySearch with no project (#4961), through
- *   person_read's `readPerson`, whose memory leg keeps a project for project_create.
- * - `image_transcribe`: its MCP entry passes no project on (#4961); the read it
- *   wraps keeps project legs for in-process callers until #4960 removes them.
- * - `person_read`: stages the read when inside a project; the read works
- *   without one.
- * - `record_read`: stages the read when inside a project; the read works
- *   without one.
+ * - `image_transcribe` and `person_warnings`: the tool entries take no project
+ *   (#4961), but `imageTranscribeTool` and `readPerson` still carry the project
+ *   legs their removed in-process callers used.
+ * - `person_read`: the same `readPerson` leg.
+ * - `record_read`: `recordReadTool` still carries its staging leg.
  * - `external_links_search`: stores external-collections.json optionally.
  * - `locality_survey`: stores nothing since #4961; it still imports two pure
  *   helpers (`yearNum`, a row type) from the external-collections store module.
- * - `rank_search_matches`: reads project context optionally for scoring.
  * - `image_read`: saves source image optionally when inside a project.
  * - `image_search`: reads research.json only to add browseNeedsLog; the
  *   listing works without a project.
- * - `project_create`: writes project files, but it creates them rather than
- *   reading existing ones.
- * - `volume_bisect`: imports browse-budget which classifies the project path
- *   for cap tracking; the bisect itself works without a project.
+ * - `volume_bisect`: imports browse-budget, which classifies a projectPath
+ *   when one is given; the bisect itself works without a project.
  * - `wiki_place_page`: imports the validator for enum checks, whose module
  *   imports `isInsideProject`; the page fetch works without a project.
- * - `project_list`: takes no projectPath; it reports which projects exist,
- *   and an empty answer is its no-project case.
- * - `project_exists`: answers whether a folder holds a project, so a folder
- *   with none is its `projectExists: false` case, not a refusal.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "image_transcribe",
@@ -374,14 +228,10 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "record_read",
   "external_links_search",
   "locality_survey",
-  "rank_search_matches",
   "image_read",
   "image_search",
-  "project_create",
   "volume_bisect",
   "wiki_place_page",
-  "project_list",
-  "project_exists",
 ]);
 
 const SRC_ROOT = resolve(__dirname, "../../src");
@@ -507,26 +357,15 @@ describe("CALLS roster derivation (issue #2480)", () => {
     ).toEqual([]);
   });
 
-  // Break proof: extraction_append reaches project-io through research-append,
-  // and tree_correct reaches it through tree-edit.
-  it("extraction_append is derived through research-append", () => {
-    const file = toolFileMap.get("extraction_append")!;
-    expect(file).toBeDefined();
-    expect(reachesProjectModule(file)).toBe(true);
-  });
-
-  // #4961: these tools declare no projectPath of their own. Until #4960 deletes the
-  // injection, tool-schemas.ts adds a generic one; any other description is the
-  // tool's own declaration.
+  // #4961: these tools take no projectPath.
   it.each([
     "record_search", "record_read", "person_read", "fulltext_search", "image_transcribe",
     "image_read", "same_person", "person_quality", "tree_gaps", "volume_bisect",
     "census_children_gap", "build_external_search_url", "person_warnings", "locality_survey",
-  ])("%s declares no projectPath of its own", (tool) => {
+  ])("%s declares no projectPath", (tool) => {
     const schema = allToolSchemas.find((s) => (s as any).name === tool) as any;
     expect(schema).toBeDefined();
-    const own = schema.inputSchema.properties?.projectPath;
-    if (own) expect(own.description).toBe("Absolute path of the project directory. Required.");
+    expect(schema.inputSchema.properties?.projectPath).toBeUndefined();
   });
 
   // #4961: these hold no project state, so no import may reach one.
@@ -534,11 +373,5 @@ describe("CALLS roster derivation (issue #2480)", () => {
     const file = toolFileMap.get(tool)!;
     expect(file).toBeDefined();
     expect(reachesProjectModule(file)).toBe(false);
-  });
-
-  it("tree_correct is derived through tree-edit", () => {
-    const file = toolFileMap.get("tree_correct")!;
-    expect(file).toBeDefined();
-    expect(reachesProjectModule(file)).toBe(true);
   });
 });

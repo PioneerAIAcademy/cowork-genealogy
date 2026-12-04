@@ -7,7 +7,7 @@ catches a different class of bug.
 The agent is specified in
 [`docs/specs/gps-mentor-agent-spec.md`](../specs/gps-mentor-agent-spec.md).
 The agent file itself lives at
-[`packages/engine/plugin/agents/gps-mentor.md`](../../packages/engine/plugin/agents/gps-mentor.md).
+`old-server:packages/engine/plugin/agents/gps-mentor.md`.
 
 ## What the agent does (30 seconds)
 
@@ -431,7 +431,7 @@ audit trail.
 
 ### Verify the narrative-craft path (spec §6.4)
 
-An automated suite now covers part of this: `eval/tests/unit/gps-mentor/`
+An automated suite now covers part of this: `old-server:eval/tests/unit/gps-mentor/`
 reaches the agent through the direct-agent arm, so the harness no longer
 requires a skill directory. It exercises the craft refusal and craft
 supersession; the rest of this guide is still the verification for everything

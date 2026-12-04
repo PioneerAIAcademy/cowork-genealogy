@@ -1257,18 +1257,18 @@ def _check_main(module: Any, monkeypatch: pytest.MonkeyPatch, lines: list[tuple[
 
 
 def test_the_signed_in_check_prints_malachi_shs_lines_and_passes_when_every_call_did(check_module, monkeypatch, capsys):
-    status, calls = _check_main(check_module, monkeypatch, [(True, "signed in: project_list (2 projects)"),
-                                                           (True, "signed in: auth_status (FamilySearch session live)")])
+    status, calls = _check_main(check_module, monkeypatch, [(True, "signed in: auth_status (FamilySearch session live)"),
+                                                           (True, "signed in: convert_calendar (a tool runs with no FamilySearch call)")])
     assert status == 0 and calls == [("unused", "http://tools:8787/mcp", "a@example.test", "abc1234567")]
-    assert capsys.readouterr().out == ("  ok    signed in: project_list (2 projects)\n"
-                                       "  ok    signed in: auth_status (FamilySearch session live)\n")
+    assert capsys.readouterr().out == ("  ok    signed in: auth_status (FamilySearch session live)\n"
+                                       "  ok    signed in: convert_calendar (a tool runs with no FamilySearch call)\n")
 
 
 def test_one_failed_signed_in_call_fails_the_check_and_is_named(check_module, monkeypatch, capsys):
-    status, _calls = _check_main(check_module, monkeypatch, [(True, "signed in: project_list (2 projects)"),
-                                                            (False, "signed in: auth_status answered an error: boom")])
+    status, _calls = _check_main(check_module, monkeypatch, [(True, "signed in: auth_status (FamilySearch session live)"),
+                                                            (False, "signed in: convert_calendar answered an error: boom")])
     assert status == 1
-    assert "  FAIL  signed in: auth_status answered an error: boom\n" in capsys.readouterr().out
+    assert "  FAIL  signed in: convert_calendar answered an error: boom\n" in capsys.readouterr().out
 
 
 def test_a_tool_error_fails_its_line_and_quotes_what_the_tool_said(check_module):
@@ -1280,18 +1280,18 @@ def test_a_tool_error_fails_its_line_and_quotes_what_the_tool_said(check_module)
         def __init__(self, text: str, is_error: bool) -> None:
             self.content, self.isError = [Block(text)], is_error
 
-    failed = check_module.line("project_context", Result('{"error":"The matcher setting must be ..."}', True), "(opens)")
-    assert failed == (False, 'signed in: project_context answered an error: {"error":"The matcher setting must be ..."}')
-    assert check_module.line("project_list", Result('{"projects":[]}', False), "(0 projects)") == \
-        (True, "signed in: project_list (0 projects)")
+    failed = check_module.line("convert_calendar", Result('{"error":"date.year must be an integer"}', True), "(converts)")
+    assert failed == (False, 'signed in: convert_calendar answered an error: {"error":"date.year must be an integer"}')
+    assert check_module.line("convert_calendar", Result('{"ok":true}', False), "(converts)") == \
+        (True, "signed in: convert_calendar (converts)")
     long = check_module.line("auth_status", Result("x" * 5000, True), "")
     assert len(long[1]) < 400, "an error is quoted, not dumped"
     # A connector caller's refusal has no error mark: a `refused` note over the body.
     refused = Result('{"refused":"Refused, and nothing was written or changed.","ok":false,"errors":["x"]}', False)
-    assert check_module.line("project_context", refused, "(opens)")[0] is False
+    assert check_module.line("convert_calendar", refused, "(converts)")[0] is False
     assert check_module.line("auth_status", Result('{"refused":"Refused.","error":"bogus is not a parameter"}', False), "")[0] is False
-    # And an unmarked ok:false is not a pass either: the no-project answer to a listed project.
-    assert check_module.line("project_context", Result('{"ok":false,"reason":"no_project"}', False), "(opens)")[0] is False
+    # And an unmarked ok:false is not a pass either.
+    assert check_module.line("convert_calendar", Result('{"ok":false,"errors":["x"]}', False), "(converts)")[0] is False
     assert check_module.line("auth_status", Result('{"loggedIn":false,"buildId":"0.1.0+dev"}', False), "(ended)")[0] is True
 
 

@@ -20,10 +20,10 @@ from e2e.turn_loop import next_reply
 from tests.unit.test_e2e_tool_search_switch import _argv, _record_run
 
 REPO = next(
-    q for q in Path(__file__).resolve().parents if (q / "packages/engine/plugin").is_dir()
+    q for q in Path(__file__).resolve().parents if (q / "packages/engine/old-stack-runtime").is_dir()
 )
 _spec = importlib.util.spec_from_file_location(
-    "_sb_for_tests", REPO / "packages/engine/plugin/hooks/step_boundary.py"
+    "_sb_for_tests", REPO / "packages/engine/old-stack-runtime/hooks/step_boundary.py"
 )
 sb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sb)

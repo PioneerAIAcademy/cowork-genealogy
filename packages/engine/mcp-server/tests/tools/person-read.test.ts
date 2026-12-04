@@ -1381,11 +1381,8 @@ describe("personReadTool — sibling fan-out", () => {
 
   it("declares no project input of its own (#4961)", () => {
     const props = personReadToolSchema.inputSchema.properties as Record<string, { description?: string }>;
-    // Until #4960, tool-schemas.ts may inject a generic projectPath; the tool must not declare one.
-    if (props.projectPath) {
-      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
-    }
-    expect(Object.keys(props).filter((k) => k !== "projectPath").sort()).toEqual(["personId", "relatives", "sourceDescriptions"]);
+    expect(props.projectPath).toBeUndefined();
+    expect(Object.keys(props).sort()).toEqual(["personId", "relatives", "sourceDescriptions"]);
   });
 
   it("omits notes[] entirely on a clean read", async () => {

@@ -743,14 +743,16 @@ often several siblings on one day and sometimes as adults. So:
   `similarChildren`, `similarChildrenConflictingDates`, `similarSpouses` and
   `similarSpousesConflictingDates` set a person's christening aside only when
   BOTH persons have such a Birth and none of that person's christenings falls
-  within a Birth of the other's, comparing only dates bounded at both ends (an
-  open-ended `Bef 1850` meets every date on its open side, so it cannot show that
-  one record was copied from the other): a son born 1818 and baptised 1850 no longer
-  overlaps a brother of a similar name born 1830, so the two are not reported as
-  one child recorded twice, while a duplicate built from the 1850 baptism, entered
-  from it alone or with `1850` as its Birth, still meets that baptism and is still
-  reported. One shape reads as main did: a younger son of a similar name born in
-  the year the elder was baptised reads as a duplicate. A pair of similarly named
+  within a Birth of the other's, comparing an open-ended date by the date it names
+  (`Bef 6 Jun 1850` by 6 Jun 1850, `Aft 1825` by 1825, with the Old Style year
+  before 1752 as for any other date), since its open side meets every date: a son
+  born 1818 and baptised 1850 no longer overlaps a brother of a similar name born
+  1830, so the two are not reported as one child recorded twice, while a duplicate
+  built from the 6 Jun 1850 baptism, entered from it alone or with `1850`,
+  `Bef 6 Jun 1850` or `Bef 1850` as its Birth, still meets that baptism and is still
+  reported. A `Bef 1851` Birth names a later year than the baptism and reads as a
+  different child. One shape reads as main did: a younger son of a similar name
+  born in the year the elder was baptised reads as a duplicate. A pair of similarly named
   spouses can move between the two spouse tags. Both gate, and a write that dates
   or narrows one spouse's Birth can move the pair to
   `similarSpousesConflictingDates` and be refused for it where it was allowed

@@ -1,0 +1,11 @@
+{
+  "per_finding": {
+    "f1": "false"
+  },
+  "notes": {
+    "f1": "Found, not extracted: log_005 found the 20 Jun 1880 El Carmen burial (NQ5N-RXJ, indexed \"Angela Charado Duran\", father Ygnacio Alvarado) and flagged it needs-review, but never extracted it. Tree unchanged."
+  },
+  "annotator": "benter-070",
+  "findings_hash": "ac3b662a4451d5898a97b0fd38649913201d91d6791ab897251aa6cf4c581f98",
+  "blind_bundle_digest": "0c2d0a95baf51aaba1bf462b3e3c2087b2d98aa6276774e4b92ebda5fd2a7e08"
+}

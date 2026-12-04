@@ -75,27 +75,3 @@ def test_unparseable_or_absent_source_is_empty():
     assert file_gate_tags(None) == set()
 
 
-def test_per_validator_view_covers_every_file_tag_but_report_only_ones():
-    """Rule 11 reads the per-validator view; the runnability gate reads the
-    file view. A gate shape the per-validator view cannot attribute must fail
-    here, not silently shrink what rule 11 checks."""
-    def sibling(name):
-        path = VALIDATORS_DIR / f"{name}.py"
-        return path.read_text(encoding="utf-8") if path.is_file() else None
-
-    files = sorted(VALIDATORS_DIR.glob("test_*.py"))
-    assert len(files) > 20
-    gaps = {}
-    for path in files:
-        source = path.read_text(encoding="utf-8")
-        tree = ast.parse(source)
-        report_only = set()
-        elsewhere = set()
-        for stmt in tree.body:
-            is_report = isinstance(stmt, ast.FunctionDef) and stmt.name.startswith("report_")
-            (report_only if is_report else elsewhere).update(_gate_tags_in(stmt))
-        expected = file_gate_tags(source) - (report_only - elsewhere)
-        mapped = set().union(*validator_gate_tags(source, sibling=sibling).values())
-        if expected - mapped:
-            gaps[path.name] = sorted(expected - mapped)
-    assert not gaps, gaps

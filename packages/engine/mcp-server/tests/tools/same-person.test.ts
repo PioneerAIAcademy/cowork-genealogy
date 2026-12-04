@@ -839,11 +839,8 @@ describe("samePerson — scored by the matcher service", () => {
 describe("samePersonSchema", () => {
   it("declares only the two-document form, with no project input of its own (#4961)", () => {
     const props = samePersonSchema.inputSchema.properties as Record<string, { description?: string }>;
-    // Until #4960, tool-schemas.ts may inject a generic projectPath; the tool must not declare one.
-    if (props.projectPath) {
-      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
-    }
-    expect(Object.keys(props).filter((k) => k !== "projectPath").sort()).toEqual(
+    expect(props.projectPath).toBeUndefined();
+    expect(Object.keys(props).sort()).toEqual(
       ["gedcomx1", "gedcomx2", "matchRelatives", "primaryId1", "primaryId2"],
     );
   });

@@ -5,7 +5,7 @@ What runs when, what each unit owns, and what it touches. If you want the resear
 mechanics underneath it.
 
 **Two files are authoritative and this one is not.** The order and the gates come from
-the routing table in `packages/engine/plugin/skills/research/SKILL.md` — the table whose
+the routing table in `old-server:packages/engine/plugin/skills/research/SKILL.md` — the table whose
 header row reads `| If research.json has... | Invoke |`. Who may write each section of
 persisted state comes from [`specs/schemas/ownership.json`](specs/schemas/ownership.json).
 This file maps the two onto each other so you can see a whole run at once; where it
@@ -247,7 +247,7 @@ Three consequences worth holding onto:
   `Read`, which is the thing the orchestrator forbids for itself because `research.json`
   reaches 100+ assertions by late run.
 - **The hook is the only plane that discriminates by caller**, in
-  `packages/engine/plugin/hooks/guard_project_files.py`. On `research_append` it carries
+  `old-server:packages/engine/plugin/hooks/guard_project_files.py`. On `research_append` it carries
   six maps: `OWNED_SECTIONS` gives `proof_summaries` to proof-conclusion,
   `person_evidence` and `rejected_links` to person-evidence, `namesakes` to
   search-records, `evaluations` to gps-mentor, `hit_verdicts` to

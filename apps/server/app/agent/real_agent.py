@@ -74,6 +74,7 @@ from .mcp_health import (
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _MCP_BUILD = os.environ.get("ENGINE_MCP_BUILD", str(_REPO_ROOT / "packages" / "engine" / "mcp-server" / "build" / "index.js"))
 _PLUGIN_DIR = os.environ.get("ENGINE_PLUGIN_DIR", str(_REPO_ROOT / "packages" / "engine" / "plugin"))
+_RUNTIME_DIR = os.environ.get("ENGINE_PLUGIN_DIR", str(_REPO_ROOT / "packages" / "engine" / "old-stack-runtime"))
 # Per-connect secrets, rewritten by the control plane on every connect (see
 # app/agent_secrets.py). Must equal sandbox.base.SECRETS_PATH — asserted by
 # tests/test_agent_secrets.py, since this module cannot import from the control
@@ -706,7 +707,7 @@ def _new_step_gate(text: str, project_dir: Path | None):
     only a research-plan candidate reads research.json, and no file means no ctx, which
     denies that follower rather than running an unasked plan."""
     try:
-        boundary = load_step_boundary(Path(_PLUGIN_DIR) / "hooks" / "step_boundary.py")
+        boundary = load_step_boundary(Path(_RUNTIME_DIR) / "hooks" / "step_boundary.py")
         gate = boundary.StepGate(
             boundary=boundary,
             mode=boundary.step_mode(text),
@@ -927,10 +928,10 @@ RESEARCHER_VIEW_NOTE = (
     "in the header). A conclusion written to proof_summaries is shown to them "
     "under Findings; if they ask for a report or document, point them there "
     "when one exists, and otherwise give the text in your reply. To upload "
-    "files, the researcher uses the 📎 button below the message box and "
-    "selects all the files at once; dragging a file in or pasting it does not "
-    "work. The 📎 button is off while you are working and comes back "
-    "when you end your turn and wait for their reply, so say so when you ask for files."
+    "files, the researcher clicks the 📎 button below the message box, drags "
+    "the files onto the chat, or pastes them into the message box. They can do "
+    "this while you are working, and you receive their message about the files "
+    "at your next step."
 )
 
 
@@ -960,7 +961,7 @@ def build_options(project_dir: Path, resume: str | None = None, api_key: str | N
         "search-images agent with no projectPath, even when it names no images; relay "
         "everything after its final --- verbatim."
     )
-    main = load_main_thread(_PLUGIN_DIR)
+    main = load_main_thread(_RUNTIME_DIR)
     kwargs = dict(
         cwd=str(project_dir),
         add_dirs=[str(project_dir)],
@@ -1692,7 +1693,7 @@ class RealAgent:
         try:
             boundary = getattr(self, "_step_boundary", None)
             if boundary is None:
-                boundary = load_step_boundary(Path(_PLUGIN_DIR) / "hooks" / "step_boundary.py")
+                boundary = load_step_boundary(Path(_RUNTIME_DIR) / "hooks" / "step_boundary.py")
                 self._step_boundary = boundary
             research = read_research_json(self.dir)
             if research is None:
@@ -1898,7 +1899,7 @@ class RealAgent:
                         asyncio.get_running_loop().run_in_executor(
                             None, _post_turn_cost, url, current_api_key(), {
                                 "cost_usd": d_cost,
-                                "model": load_main_thread(_PLUGIN_DIR).model,
+                                "model": load_main_thread(_RUNTIME_DIR).model,
                                 "input_tokens": d_in,
                                 "output_tokens": d_out,
                                 "build": _sandbox_build(),

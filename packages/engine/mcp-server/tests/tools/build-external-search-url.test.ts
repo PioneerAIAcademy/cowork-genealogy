@@ -2106,10 +2106,7 @@ describe("build_external_search_url", () => {
 
     it("declares no project input of its own", () => {
       const props = buildExternalSearchUrlSchema.inputSchema.properties as Record<string, { description?: string }>;
-      // Until #4960, tool-schemas.ts may inject a generic projectPath; the tool must not declare one.
-      if (props.projectPath) {
-        expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
-      }
+      expect(props.projectPath).toBeUndefined();
       for (const key of ["planItemId", "standardPlace", "awaitingCapture", "notAwaitedBecause"]) {
         expect(props).not.toHaveProperty(key);
       }

@@ -762,10 +762,7 @@ describe("fulltextSearchTool holds no project state, and compacts every answer (
 
   it("declares no project input of its own", () => {
     const props = fulltextSearchToolSchema.inputSchema.properties as Record<string, { description?: string }>;
-    // Until #4960, tool-schemas.ts may inject a generic projectPath; the tool must not declare one.
-    if (props.projectPath) {
-      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
-    }
+    expect(props.projectPath).toBeUndefined();
   });
 
   it("34b. strips inline textDocument, keeping triage stubs", async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,19 +16,13 @@ import { INSTALL_OPENROUTER_KEY_ENV } from "../../src/auth/config.js";
 const INDEX_JS = resolve(dirname(fileURLToPath(import.meta.url)), "../../build/index.js");
 
 let home: string;
-let project: string;
 
-// Until #4960 lifts the project gate, the server refuses a call naming no project;
-// image_transcribe itself ignores it.
 beforeAll(async () => {
   home = await mkdtemp(join(tmpdir(), "install-key-home-"));
-  project = await mkdtemp(join(tmpdir(), "install-key-project-"));
-  await writeFile(join(project, "research.json"), "{}");
 });
 
 afterAll(async () => {
   await rm(home, { recursive: true, force: true });
-  await rm(project, { recursive: true, force: true });
 });
 
 async function transcribeSignedOut(key?: string): Promise<string> {
@@ -44,7 +38,7 @@ async function transcribeSignedOut(key?: string): Promise<string> {
   try {
     const result = await client.callTool({
       name: "image_transcribe",
-      arguments: { imageId: "004884748_02613", projectPath: project },
+      arguments: { imageId: "004884748_02613" },
     });
     return (result.content as Array<{ text?: string }>).map((c) => c.text ?? "").join("\n");
   } finally {

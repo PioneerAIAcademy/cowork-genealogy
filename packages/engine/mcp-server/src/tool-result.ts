@@ -4,9 +4,9 @@
 // `createServer` in `src/server.ts` sets `isError: true` only in its catch arms, so a tool that
 // returns `{ ok: false, errors }` emitted a normal MCP success: a rejected write
 // read as a successful call to the model in Cowork and the hosted path, and to
-// the eval harness's guardrail detectors. Measured over the committed e2e corpus,
-// roughly one in seven `research_append` calls and one in four
-// `extraction_append` calls were invisible that way.
+// the eval harness's guardrail detectors. Measured over the committed e2e corpus
+// before the project writers left, roughly one in seven `research_append` calls
+// and one in four `extraction_append` calls were invisible that way.
 //
 // This lives in its own module rather than in `server.ts`: tool files import
 // it too, and `server.ts` imports every tool file, so sharing it from there
@@ -32,9 +32,8 @@ export type McpToolResult = {
  * Tools whose `{ ok: false }` means **the call could not do what was asked**.
  *
  * The rule is that, not "the tool writes" — which is why the constant is named
- * for the rule. Six non-writers qualify (`convert_calendar`,
- * `census_children_gap`, `research_query`, `project_context`, `sidecar_read`,
- * `source_screen`): each returns
+ * for the rule. Three non-writers qualify (`convert_calendar`,
+ * `census_children_gap`, `source_screen`): each returns
  * `errors[]` and no payload, and each one's own spec calls the case a failure.
  * `build_external_search_url` qualifies on the same grounds; it writes nothing
  * since #4961, hence also in `NOT_A_DOCUMENT_WRITER`.
@@ -43,31 +42,12 @@ export type McpToolResult = {
  * failure by throwing, so today membership only routes its arm through
  * `writerToolResult`.
  *
- * `merge_warnings` is deliberately ABSENT. Its `{ ok: false }` is the tool's
- * *answer about its subject* — a dry run reporting that a merge would be
- * rejected — not its own failure. It is the highest-`ok:false` tool in the
- * corpus, so marking those results `isError` would tell the agent its preview
- * crashed and push it to retry a call that already worked.
- *
- * `validate_research_schema` never enters: it answers with `valid`, not `ok`,
- * and `valid: false` is its answer.
- *
  * Keep in sync with the mirror in `eval/harness/harness/mock_mcp.py`, which
  * bypasses this dispatch entirely; a drift lint there pins the two together.
  */
 export const OK_FALSE_IS_FAILURE = [
-  "research_append",
-  "extraction_append",
-  "evaluation_append",
-  "research_log_append",
-  "tree_edit",
-  "tree_correct",
-  "materialize_facts",
-  "merge_tree_persons",
-  "tree_forget",
   "convert_calendar",
   "census_children_gap",
-  "timeline_build",
   "build_external_search_url",
   // Routed through `writerToolResult` so an `ok: false` would surface, though it
   // has none; it writes no project document (#4961), hence also listed below.
@@ -75,12 +55,7 @@ export const OK_FALSE_IS_FAILURE = [
   // Writes no project document since #4961 (its MCP entry logs nothing), hence
   // also listed below.
   "image_transcribe",
-  "research_query",
-  "project_context",
-  "tree_query",
   "external_links_search",
-  "project_create",
-  "sidecar_read",
   "source_screen",
 ] as const;
 
@@ -96,10 +71,6 @@ export const OK_FALSE_IS_FAILURE = [
 export const NOT_A_DOCUMENT_WRITER = [
   "convert_calendar",
   "census_children_gap",
-  "research_query",
-  "project_context",
-  "tree_query",
-  "sidecar_read",
   "external_links_search",
   "source_screen",
   "record_search",
@@ -115,10 +86,9 @@ export const NOT_A_DOCUMENT_WRITER = [
  * byte-identical to what the un-wrapped arms returned before — nothing that
  * reads a successful result changes shape.
  *
- * ONE `ok: false` is exempt: `project_context`'s `reason: "no_project"`. It is
- * the one tool that answers a folder with no project (every other tool is
- * refused by the gate in `server.ts`), and the router reads that answer to pick
- * the next step, so it is an answer, not a failure.
+ * ONE `ok: false` is exempt: `reason: "no_project"`, an answer that a folder
+ * holds no project rather than a failure. It was `project_context`'s, which left
+ * with the project tools; no kept tool returns it today.
  *
  * Mirrored by `_tool_envelope` in `eval/harness/harness/mock_mcp.py`, which
  * bypasses this dispatch entirely.

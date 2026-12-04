@@ -81,10 +81,7 @@ describe("person_warnings reads from FamilySearch, holding no project state (#49
 
   it("declares no project input of its own", () => {
     const props = personWarningsToolSchema.inputSchema.properties as Record<string, { description?: string }>;
-    // Until #4960, tool-schemas.ts may inject a generic projectPath; the tool must not declare one.
-    if (props.projectPath) {
-      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
-    }
-    expect(Object.keys(props).filter((k) => k !== "projectPath")).toEqual(["personId"]);
+    expect(props.projectPath).toBeUndefined();
+    expect(Object.keys(props)).toEqual(["personId"]);
   });
 });

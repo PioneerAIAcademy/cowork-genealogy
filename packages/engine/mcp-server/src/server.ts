@@ -13,9 +13,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import {
   CallToolRequestSchema,
   type CallToolRequest,
-  ListResourcesRequestSchema,
   ListToolsRequestSchema,
-  ReadResourceRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { wikipediaSearch, type WikipediaSearchInput } from "./tools/wikipedia.js";
 import {
@@ -28,7 +26,6 @@ import { loginTool, type LoginToolInput } from "./tools/login.js";
 import { logoutTool, type LogoutToolInput } from "./tools/logout.js";
 import { authStatusTool, type AuthStatusToolInput } from "./tools/auth-status.js";
 import { collectionCatalogLoader, collectionsSearchTool, type CollectionsSearchInput } from "./tools/collections-search.js";
-import { fulltextSearchableLoader } from "./utils/fulltext-searchable.js";
 import { wikiSearch, type WikiSearchInput } from "./tools/wiki-search.js";
 import { placeDistanceTool, type PlaceDistanceInput } from "./tools/distance.js";
 import { populationTool, type PopulationToolInput } from "./tools/place-population.js";
@@ -63,10 +60,6 @@ import {
   type WikiPlacePageInput,
 } from "./tools/wiki-place-page.js";
 import {
-  validateResearchSchema,
-  type ValidateResearchSchemaInput,
-} from "./tools/validate-research-schema.js";
-import {
   personRecordMatches,
   recordPersonMatches,
   personPersonMatches,
@@ -84,18 +77,8 @@ import { sourceScreenTool, type SourceScreenInput } from "./tools/source-screen.
 import type { PersonWarningsInput } from "./types/person-warnings.js";
 import { personQualityTool } from "./tools/person-quality.js";
 import type { PersonQualityInput } from "./types/person-quality.js";
-import { mergeWarnings } from "./tools/merge-warnings.js";
-import type { MergeWarningsInput } from "./types/merge-warnings.js";
 import { volumeSearchTool } from "./tools/volume-search.js";
 import type { VolumeSearchInput } from "./types/volume-search.js";
-import {
-  mergeTreePersons,
-  type MergeTreePersonsInput,
-} from "./tools/merge-tree-persons.js";
-import {
-  researchLogAppend,
-  type ResearchLogAppendInput,
-} from "./tools/research-log-append.js";
 import {
   convertCalendar,
   type ConvertCalendarInput,
@@ -106,50 +89,6 @@ import {
   buildExternalSearchUrlTool,
   type BuildExternalSearchUrlToolInput,
 } from "./tools/build-external-search-url.js";
-import { treeEdit, type TreeEditInput } from "./tools/tree-edit.js";
-import { treeCorrect, type TreeCorrectInput } from "./tools/tree-correct.js";
-import { treeForgetTool, type TreeForgetInput } from "./tools/tree-forget.js";
-import {
-  researchAppendFromCaller,
-  type ResearchAppendInput,
-} from "./tools/research-append.js";
-import { rankSearchMatches } from "./tools/rank-search-matches.js";
-import type { RankSearchMatchesInput } from "./types/rank-search-matches.js";
-import {
-  projectContext,
-  type ProjectContextInput,
-} from "./tools/project-context.js";
-import { projectList } from "./tools/project-list.js";
-import { projectExists, type ProjectExistsInput } from "./tools/project-exists.js";
-import { treeQuery, type TreeQueryInput } from "./tools/tree-query.js";
-import { extractionAppend } from "./tools/extraction-append.js";
-import { evaluationAppend } from "./tools/evaluation-append.js";
-import { timelineBuild } from "./tools/timeline-build.js";
-import type { TimelineBuildInput } from "./types/timeline-build.js";
-import { materializeFacts } from "./tools/materialize-facts.js";
-import type { MaterializeFactsInput } from "./types/materialize-facts.js";
-import {
-  researchQuery,
-  type ResearchQueryInput,
-} from "./tools/research-query.js";
-import {
-  projectCreate,
-  type ProjectCreateInput,
-} from "./tools/project-create.js";
-import {
-  callProjectView,
-  connectorPageRead,
-  connectorProjectView,
-  connectorPageUri,
-  connectorProjectViewSchemas,
-  connectorViewFailure,
-  isProjectViewTool,
-  PAGE_MIME_TYPE,
-  pageResourceList,
-  pointAtPage,
-  UI_EXTENSION,
-} from "./tools/project-view.js";
-import { sidecarRead, type SidecarReadInput } from "./tools/sidecar-read.js";
 import { getNameVariants, type GetNameVariantsInput } from "./tools/name-variants.js";
 import { allToolSchemas } from "./tool-schemas.js";
 // Tools that report failure by RETURNING `{ ok: false }` rather than throwing
@@ -161,36 +100,26 @@ import { projectGateRefusal } from "./utils/project-gate.js";
 
 const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => t.name));
 
+
 export function createServer(principal: Principal): Server {
-  // The two view tools and their page exist on this surface alone. The list never
-  // varies by what a client declares: a host may share one `tools/list` per login.
+  // A connector caller's refusals reach it as ordinary results (below).
   const connector = principal.kind === "bearer" && principal.surface === "connector";
-  const view = connector ? connectorProjectView(principal.config) : null;
 
   const server = new Server(
     // The stamped build (base+date.sha, or base+dev) — issue #2126. The same
-    // string is the `buildId` project_context and auth_status return.
+    // string is the `buildId` auth_status returns.
     { name: "genealogy-mcp", version: readBuildInfo().version },
     {
       capabilities: {
         tools: {},
-        ...(connector ? { resources: {}, extensions: { [UI_EXTENSION]: { mimeTypes: [PAGE_MIME_TYPE] } } } : {}),
       },
     }
   );
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: connector ? [...allToolSchemas, ...pointAtPage(connectorProjectViewSchemas, connectorPageUri())] : allToolSchemas,
+    tools: allToolSchemas,
   }));
 
-  // Only here: the SDK throws on a resources handler with no resources capability.
-  if (connector) {
-    const { config } = principal;
-    server.setRequestHandler(ListResourcesRequestSchema, async () => pageResourceList(connectorPageUri()));
-    server.setRequestHandler(ReadResourceRequestSchema, async (request) =>
-      connectorPageRead(request.params.uri, config),
-    );
-  }
 
   // Tool results are serialized COMPACT — `JSON.stringify(result)`, never
   // `(result, null, 2)`. The sole consumer is the model, and pretty-print
@@ -203,17 +132,6 @@ export function createServer(principal: Principal): Server {
   // Nothing downstream parses the formatting; a human debugging a transcript can
   // pipe it through `jq`. See docs/plan/research-performance-2026-07-27.md §C6.
   const callTool = async (request: CallToolRequest) => {
-    // `rejectUnknownArgs` skips a tool outside `allToolSchemas`, so these two check
-    // their own arguments. Every other surface falls through to `Unknown tool`.
-    if (view && isProjectViewTool(request.params.name)) {
-      try {
-        return await callProjectView(view, request.params.name, request.params.arguments ?? {});
-      } catch (error) {
-        // Plain text, not the `{"error":...}` JSON below: a card shows it.
-        return connectorViewFailure(error);
-      }
-    }
-
     // Argument NAMES only (`unknown-args.ts`): a key that is not a parameter is
     // refused here, before any arm, instead of being dropped by the handler.
     const unknownArgs = rejectUnknownArgs(request.params.name, request.params.arguments);
@@ -224,11 +142,9 @@ export function createServer(principal: Principal): Server {
       });
     }
 
-    // The one project gate (utils/project-gate.ts): every tool but the six that manage projects or sign-in, and tree_gaps, that
-    // manage projects or sign-in refuses a call with no project and names the two
-    // calls that start one. The two connector-only view tools were dispatched
-    // above, outside this gate on purpose: they resolve the project themselves.
-    // A store that fails while the gate classifies is a fault, not "no project" (#4865).
+    // A call that names a project must name one that exists (utils/project-gate.ts);
+    // a call with no projectPath runs. A store that fails while the gate classifies
+    // is a fault, not "no project".
     let noProject: string | null;
     try {
       noProject = ADVERTISED_TOOLS.has(request.params.name)
@@ -569,15 +485,6 @@ export function createServer(principal: Principal): Server {
         return thrownToolResult(error);
       }
     }
-    if (request.params.name === "validate_research_schema") {
-      try {
-        const args = request.params.arguments as unknown as ValidateResearchSchemaInput;
-        const result = await validateResearchSchema(args);
-        return { content: [{ type: "text", text: JSON.stringify(result) }] };
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
     if (request.params.name === "source_attachments") {
       try {
         const args = request.params.arguments as unknown as SourceAttachmentsInput;
@@ -632,47 +539,11 @@ export function createServer(principal: Principal): Server {
         return thrownToolResult(error);
       }
     }
-    if (request.params.name === "merge_warnings") {
-      try {
-        const args = request.params.arguments as unknown as MergeWarningsInput;
-        const result = await mergeWarnings(args);
-        return { content: [{ type: "text", text: JSON.stringify(result) }] };
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
     if (request.params.name === "volume_search") {
       try {
         const args = request.params.arguments as unknown as VolumeSearchInput;
         const result = await volumeSearchTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "merge_tree_persons") {
-      try {
-        const args = request.params.arguments as unknown as MergeTreePersonsInput;
-        const result = await mergeTreePersons(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "materialize_facts") {
-      try {
-        const args = request.params.arguments as unknown as MaterializeFactsInput;
-        const result = await materializeFacts(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "research_log_append") {
-      try {
-        const args = request.params.arguments as unknown as ResearchLogAppendInput;
-        const result = await researchLogAppend(args, { loadCatalog: collectionCatalogLoader(principal) });
-        return writerToolResult(result);
       } catch (error) {
         return thrownToolResult(error);
       }
@@ -695,150 +566,10 @@ export function createServer(principal: Principal): Server {
         return thrownToolResult(error);
       }
     }
-    if (request.params.name === "timeline_build") {
-      try {
-        const args = request.params.arguments as unknown as TimelineBuildInput;
-        const result = await timelineBuild(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
     if (request.params.name === "build_external_search_url") {
       try {
         const args = request.params.arguments as unknown as BuildExternalSearchUrlToolInput;
         const result = await buildExternalSearchUrlTool(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "tree_edit") {
-      try {
-        const args = request.params.arguments as unknown as TreeEditInput;
-        const result = await treeEdit(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "tree_correct") {
-      try {
-        const args = request.params.arguments as unknown as TreeCorrectInput;
-        const result = await treeCorrect(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "tree_forget") {
-      try {
-        const args = request.params.arguments as unknown as TreeForgetInput;
-        const result = await treeForgetTool(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "extraction_append") {
-      try {
-        // Lane scoping lives inside extractionAppend, not here — see
-        // ResearchAppendOptions. Dispatch passes only the tool arguments.
-        const args = request.params.arguments as unknown as Parameters<typeof extractionAppend>[0];
-        const result = await extractionAppend(args, principal);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "research_append") {
-      try {
-        const args = request.params.arguments as unknown as ResearchAppendInput;
-        const result = await researchAppendFromCaller(
-          args,
-          collectionCatalogLoader(principal),
-          fulltextSearchableLoader(principal),
-        );
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "evaluation_append") {
-      try {
-        const args = request.params.arguments as unknown as ResearchAppendInput;
-        const result = await evaluationAppend(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "rank_search_matches") {
-      try {
-        const args = request.params.arguments as unknown as RankSearchMatchesInput;
-        const result = await rankSearchMatches(args, principal);
-        return { content: [{ type: "text", text: JSON.stringify(result) }] };
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "project_context") {
-      try {
-        const args = request.params.arguments as unknown as ProjectContextInput;
-        const result = await projectContext(args, principal);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "tree_query") {
-      try {
-        const args = request.params.arguments as unknown as TreeQueryInput;
-        const result = await treeQuery(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "project_exists") {
-      try {
-        const args = request.params.arguments as unknown as ProjectExistsInput;
-        const result = await projectExists(args);
-        return { content: [{ type: "text", text: JSON.stringify(result) }] };
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "project_list") {
-      try {
-        const result = await projectList();
-        return { content: [{ type: "text", text: JSON.stringify(result) }] };
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "research_query") {
-      try {
-        const args = request.params.arguments as unknown as ResearchQueryInput;
-        const result = await researchQuery(args);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "project_create") {
-      try {
-        const args = request.params.arguments as unknown as ProjectCreateInput;
-        const result = await projectCreate(args, principal);
-        return writerToolResult(result);
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "sidecar_read") {
-      try {
-        const args = request.params.arguments as unknown as SidecarReadInput;
-        const result = await sidecarRead(args);
         return writerToolResult(result);
       } catch (error) {
         return thrownToolResult(error);

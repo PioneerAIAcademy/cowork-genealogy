@@ -65,7 +65,7 @@ import {
   sniffContentType,
 } from "../../src/tools/image-transcribe.js";
 import { imageTranscribeMcpTool, imageTranscribeToolSchema } from "../../src/tools/image-transcribe-mcp.js";
-import { researchLogAppend } from "../../src/tools/research-log-append.js";
+import { researchLogAppend } from "../../src/utils/research-log-write.js";
 import {
   gcUnreferencedImages,
   sourceImageCapState,
@@ -1685,11 +1685,8 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
 
   it("declares no project input of its own (#4961)", () => {
     const props = imageTranscribeToolSchema.inputSchema.properties as Record<string, { description?: string }>;
-    // Until #4960, tool-schemas.ts may inject a generic projectPath; the tool must not declare one.
-    if (props.projectPath) {
-      expect(props.projectPath.description).toBe("Absolute path of the project directory. Required.");
-    }
-    expect(Object.keys(props).filter((k) => k !== "projectPath").sort()).toEqual(["ark", "imageId", "lookingFor", "memoryArtifactUrl"]);
+    expect(props.projectPath).toBeUndefined();
+    expect(Object.keys(props).sort()).toEqual(["ark", "imageId", "lookingFor", "memoryArtifactUrl"]);
   });
 
   it("never calls the store, given a stale projectPath, planItemId and file (#4961)", async () => {

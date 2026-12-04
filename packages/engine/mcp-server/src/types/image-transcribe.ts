@@ -110,7 +110,8 @@ export interface ImageTranscribeToolResponse {
   };
   /** In a project, the indexed names of every held record whose source's
    *  `image_ark` is the page read (`attachIndexReadings`, issue #4578); a reading
-   *  of the page (`disputes_assertion_id`) is left out. Absent when no held source
+   *  of the page (`isPageReading`: it disputes the index, or adds a fact the index
+   *  lacks) is left out. Absent when no held source
    *  names that page, and for a `file`. */
   indexReadings?: IndexReading[];
   /** In a project, always: the transcription is one machine reading, to be

@@ -27,7 +27,7 @@ vi.mock("../../src/auth/config.js", async (orig) => ({
   getMatcherSettings: vi.fn(async () => ({ backend: "familysearch" })),
 }));
 
-import { rankSearchMatches } from "../../src/tools/rank-search-matches.js";
+import { rankSearchMatches } from "../../src/utils/search-ranking.js";
 import { samePerson } from "../../src/tools/same-person.js";
 import { stageSearchResults } from "../../src/utils/results-staging.js";
 
