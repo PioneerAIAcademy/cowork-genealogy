@@ -71,6 +71,7 @@ from harness.sdk_query import close_query, open_query
 from harness.skill_stubs import (
     fill_stub_fields,
     stub_denial,
+    stub_resume_denial,
     stub_return_output,
     stub_return_text,
     stub_spawn_rewrite,
@@ -1197,9 +1198,17 @@ async def run_skill(
     _stub_returns: dict[str, str] = {}
     # A stubbed spawn runs as STUB_RUNNER_AGENT; the relay note reads the agent the model named.
     _stub_inputs: dict[str, dict] = {}
+    # agentId of a stubbed spawn's no-op runner -> the text that spawn returned,
+    # so a later SendMessage to it can be answered the same way.
+    _stub_agent_ids: dict[str, str] = {}
 
     async def posttool_hook(input_data, tool_use_id, ctx):
         text = _stub_returns.pop(tool_use_id, None)
+        if text is not None:
+            _resp = input_data.get("tool_response")
+            _agent_id = _resp.get("agentId") if isinstance(_resp, dict) else None
+            if isinstance(_agent_id, str) and _agent_id:
+                _stub_agent_ids[_agent_id] = text
         out = (
             stub_return_output(input_data.get("tool_response"), text, str(tool_use_id))
             if text is not None
@@ -1252,6 +1261,15 @@ async def run_skill(
                     out["continue_"] = False
                     out["stopReason"] = _step_reason
                 return out
+        # A resumed stub would run for real (a no-op agent given a real prompt), so
+        # deny and hand back the stub's text. Deny, not rewrite: the resumed
+        # agent's reply seems to land after the tool result, outside PostToolUse.
+        if (
+            tool_name == "SendMessage"
+            and not input_data.get("agent_id")
+            and (_to := (input_data.get("tool_input") or {}).get("to")) in _stub_agent_ids
+        ):
+            return stub_resume_denial(_stub_agent_ids[_to])
         # Track skill invocations so we can populate skills_invoked.
         if tool_name == "Skill":
             tool_input = input_data.get("tool_input", {}) or {}
