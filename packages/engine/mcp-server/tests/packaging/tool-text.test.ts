@@ -39,7 +39,7 @@ import {
  * A hit is a failure unless `KNOWN_HITS` lists it, and a listed entry that matches nothing is a failure too,
  * so the list only shrinks. Whoever cleans a hit deletes its entry.
  *
- * Merge order: #4960 first (it deletes 23 tools, the plugin, the project gate and the `projectPath` injection),
+ * Merge order: #4960 first (it deletes 22 tools, the plugin, the project gate and the `projectPath` injection),
  * then #4961 and #4962 in either order. Until #4960 lands, the `AWAITING_4960` block carries the parts of the
  * scan its deletions will make unnecessary. When it lands, the block's first test fails: delete the block and
  * the `#4960` entries, and clean what is left. Whichever of #4961 and #4962 merges second leaves no `#4961`
@@ -60,6 +60,7 @@ const TOOLS_OWNED_BY_4961: ReadonlySet<string> = new Set([
   "fulltext_search",
   "image_read",
   "image_transcribe",
+  "locality_survey",
   "person_quality",
   "person_read",
   "person_warnings",
@@ -119,6 +120,9 @@ const OWNED_BY_4961: Known[] = [
   { owner: "#4961", where: "schema:image_transcribe", term: "research_log_append" },
   { owner: "#4961", where: "schema:image_transcribe", term: "resultsRef" },
   { owner: "#4961", where: "schema:image_transcribe", term: "sidecar_read" },
+  { owner: "#4961", where: "schema:locality_survey", term: "projectPath" },
+  { owner: "#4961", where: "schema:locality_survey", term: "research_append" },
+  { owner: "#4961", where: "schema:locality_survey", term: "resultsRef" },
   { owner: "#4961", where: "schema:person_quality", term: "projectPath" },
   { owner: "#4961", where: "schema:person_read", term: "projectPath" },
   { owner: "#4961", where: "schema:person_read", term: "tree.gedcomx.json" },
@@ -168,6 +172,9 @@ const OWNED_BY_4961: Known[] = [
   { owner: "#4961", where: "src/tools/image-transcribe-mcp.ts", term: "sidecar_read" },
   { owner: "#4961", where: "src/tools/image-transcribe.ts", term: "projectPath" },
   { owner: "#4961", where: "src/tools/image-transcribe.ts", term: "sidecar_read" },
+  { owner: "#4961", where: "src/tools/locality-survey.ts", term: "projectPath" },
+  { owner: "#4961", where: "src/tools/locality-survey.ts", term: "research_append" },
+  { owner: "#4961", where: "src/tools/locality-survey.ts", term: "resultsRef" },
   { owner: "#4961", where: "src/tools/person-quality.ts", term: "projectPath" },
   { owner: "#4961", where: "src/tools/person-quality.ts", term: "tree.gedcomx.json" },
   { owner: "#4961", where: "src/tools/person-read.ts", term: "projectPath" },
@@ -325,7 +332,7 @@ interface World {
 const dropped: ReadonlySet<string> = new Set(DROPPED_TOOLS);
 
 async function loadWorld(): Promise<World> {
-  // Which file exports which schema, by object identity: 39 tools sit in fewer files, and a hand count goes stale.
+  // Which file exports which schema, by object identity: 41 tools sit in fewer files, and a hand count goes stale.
   const byObject = new Map<unknown, string>(allToolSchemas.map((s) => [s, s.name]));
   const fileOf = new Map<string, string[]>();
   for (const f of tsFiles(join(src, "tools"))) {
