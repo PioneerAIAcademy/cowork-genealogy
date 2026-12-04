@@ -14,7 +14,7 @@ MinIO and an nginx edge. There is no worker, queue or shim.
 | `openrouter_seed.py` | `make malachi-openrouter`. Runs in the web image. |
 | `signed_in_check.py` | The signed-in tool calls at the end of `make malachi-check`. Runs in the web image. |
 | `user_admin.py` | `make beta-block-user` and `make beta-delete-user`. Runs in the web image. |
-| `rehearsal.sh` | `make malachi-rehearsal`: all of this on a Mac, under its own name. |
+| `rehearsal.sh` | `make malachi-rehearsal`: all of this on a Mac or on Linux, under its own name. |
 
 `tests/test_malachi_stack.py`, `tests/test_malachi_role_pg.py` and
 `tests/test_malachi_user_admin_pg.py` pin the rules.
@@ -158,7 +158,7 @@ make malachi-check
 
 ## Rehearsing
 
-`make malachi-rehearsal` runs on a developer's Mac from a clean tree. It clones the branch, runs
+`make malachi-rehearsal` runs on a developer's Mac or Linux machine from a clean tree. It clones the branch, runs
 every target but `malachi-prune` against a real stack on port 18006, and removes everything. No CI job brings the stack
-up, so this is the only end-to-end proof. It reaches nothing outside the Mac, so `PUBLIC=1` and a
+up, so this is the only end-to-end proof. It reaches nothing outside the machine, so `PUBLIC=1` and a
 successful `REACH=1` are proved only on `malachi`.

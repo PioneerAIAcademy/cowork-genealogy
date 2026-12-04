@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# `make malachi-rehearsal`: every malachi-* target but malachi-prune against a real stack, on a developer's Mac,
-# from a temporary plain clone of this branch. Its own compose project, its own loopback port
+# `make malachi-rehearsal`: every malachi-* target but malachi-prune against a real stack, on a developer's
+# Mac or Linux machine, from a temporary plain clone of this branch. Its own compose project, its own loopback port
 # and a temporary DATA_DIR, so it touches nothing else: no request leaves this machine, and
 # the FamilySearch token it seeds is a fake. It tears everything down, and exits 0 only if
 # every step passed. KEEP_REHEARSAL=1 leaves the stack and the folder up after a failure.
@@ -95,7 +95,7 @@ teardown() {
   fi
   if [ -n "$WORK" ] && [ -d "$WORK" ]; then
     # On Linux, root and uid 70 own what the containers wrote under data/, so rm cannot delete it.
-    # malachi-wipe deletes it as root in a container. On a Mac every file is the user's own, and this is skipped.
+    # malachi-wipe deletes it as root in a container. When every file there is the user's own, this is skipped.
     if [ -n "$(find "$DATA" ! -user "$(id -u)" 2>/dev/null | head -n 1)" ]; then
       host_make malachi-wipe CONFIRM=yes >/dev/null 2>&1 || true
     fi
