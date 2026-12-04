@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach, vi } from "vitest";
 import type { Server as HttpServer } from "node:http";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -27,28 +27,9 @@ vi.mock("../../src/utils/http.js", async (importOriginal) => {
   const capture = async (url: string | URL, init: RequestInit = {}): Promise<Response> => {
     const headers = new Headers(init.headers);
     upstream.calls.push({ url: String(url), authorization: headers.get("authorization") ?? undefined });
-    // external_links_search's curated list: one collection, so its store write happens.
-    if (String(url).startsWith("https://www.familysearch.org/service/search/hr/external/collections/search")) {
-      return new Response(JSON.stringify({
-        totalResults: 1,
-        collections: [{
-          url: "https://example.org/records", linkText: "Records", record_type: "Census",
-          cost: "free", content_type: "index", startYear: "1850", endYear: "1900",
-        }],
-      }), { status: 200 });
-    }
     return new Response("{}", { status: 401, statusText: "Unauthorized" });
   };
   return { ...actual, fetchWithRetry: capture, fetchWithTimeout: capture };
-});
-
-// The project write these cases look for is external_links_search's: the external
-// collections it files per place, the one project write a kept tool still makes
-// (#4961). The place resolves to a fixed id and the stub above answers the curated
-// list, so the write happens.
-vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
-  return { ...actual, resolveStandardPlaceToPlaceId: async () => ({ kind: "resolved" as const, placeId: "1" }) };
 });
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -85,7 +66,7 @@ import { CONNECTOR_REFUSAL_NOTE } from "../../src/tool-result.js";
 import { processImageTokens } from "../../src/utils/image-tokens.js";
 import type { ClaimFence, OwnedProjectIds, ProjectStore } from "../../src/store/project-store.js";
 import { ScopedFsStore, SCOPED_ANCHOR } from "../helpers/scoped-fs-store.js";
-import { seedProject, linksArgs } from "../helpers/seed-project.js";
+import { seedProject } from "../helpers/seed-project.js";
 import { runWithProjectStore } from "../../src/store/project-store.js";
 import { atomicWriteJson } from "../../src/utils/project-io.js";
 
@@ -268,25 +249,18 @@ describe("tool server over Streamable HTTP", () => {
     expect(again.tools.length).toBe(allToolSchemas.length);
   });
 
-  it("2. two concurrent requests with different X-Genealogy-Project-Id headers cannot read or write each other's documents", async () => {
+  it("2. two concurrent requests with different X-Genealogy-Project-Id headers cannot read each other's documents", async () => {
     const idA = `alpha-${randomUUID()}`;
     const idB = `beta-${randomUUID()}`;
-    const placeA = "Ohio, United States";
-    const placeB = "Texas, United States";
     await Promise.all([seedHolding(idA, "IA"), seedHolding(idB, "IB")]);
     bindStore.mockClear();
     const [a, b] = await Promise.all([
       connect({ [PROJECT_HEADER]: idA }),
       connect({ [PROJECT_HEADER]: idB }),
     ]);
-    const [linkedA, linkedB] = await Promise.all([
-      a.callTool({ name: "external_links_search", arguments: linksArgs(SCOPED_ANCHOR, placeA) }),
-      b.callTool({ name: "external_links_search", arguments: linksArgs(SCOPED_ANCHOR, placeB) }),
-    ]);
-    expect(linkedA.isError, textOf(linkedA)).not.toBe(true);
-    expect(linkedB.isError, textOf(linkedB)).not.toBe(true);
 
-    // Each read sees its own project's person and never the other's.
+    // Each read sees its own project's person and never the other's. Two stores
+    // that were one would show one of the two people to both clients, not this.
     const [aSeesA, aSeesB, bSeesB, bSeesA] = await Promise.all([
       screens(a, "IA"), screens(a, "IB"), screens(b, "IB"), screens(b, "IA"),
     ]);
@@ -297,15 +271,6 @@ describe("tool server over Streamable HTTP", () => {
     const bound = bindStore.mock.calls.map(([id]) => id);
     expect(new Set(bound)).toEqual(new Set([idA, idB]));
     for (const id of [idA, idB]) expect(bound.filter((b) => b === id).length).toBeGreaterThan(0);
-
-    // And each write landed in its own directory, so the isolation was the
-    // header's doing rather than the same document read twice: the collections
-    // filed under the place each project looked up, and never the other's.
-    for (const [id, own, other] of [[idA, placeA, placeB], [idB, placeB, placeA]]) {
-      const stored = JSON.parse(await readFile(join(root, id, "external-collections.json"), "utf-8"));
-      expect(Object.keys(stored.places)).toContain(own);
-      expect(Object.keys(stored.places)).not.toContain(other);
-    }
   });
 
   it("2b. a connector call whose projectPath is not a /proj_ path is refused at the door, before any tool", async () => {

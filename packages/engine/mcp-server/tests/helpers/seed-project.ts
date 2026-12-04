@@ -53,14 +53,6 @@ export async function seedProject(store: ProjectStore, projectPath: string, give
   await runWithProjectStore(store, () => write(projectPath, given));
 }
 
-/** An `external_links_search` call that files the place's external collections in
- *  `projectPath`'s external-collections.json: the one project write a kept tool still
- *  makes (#4961), which a test can look for in one store and not another. The caller
- *  mocks `externalLinkRows`. */
-export function linksArgs(projectPath: string, place = "Ohio, United States"): Record<string, unknown> {
-  return { projectPath, standardPlace: place };
-}
-
 /** A project in a fresh temp folder on the file backend, for a test that calls a tool
  *  with a `projectPath`. */
 export async function makeLocalProject(): Promise<{ dir: string; cleanup: () => Promise<void> }> {
