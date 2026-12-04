@@ -166,7 +166,7 @@ export interface Hit {
 
 /** A banned hit still allowed, because another card owns the text. */
 export interface Known {
-  owner: "#4961" | "#4995";
+  owner: "#4995";
   where: string;
   term: string;
 }

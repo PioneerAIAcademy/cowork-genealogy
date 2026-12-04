@@ -34,9 +34,8 @@ import {
  * A hit is a failure unless `KNOWN_HITS` lists it, and a listed entry that matches nothing is a failure too,
  * so the list only shrinks. Whoever cleans a hit deletes its entry.
  *
- * The text left in a tool's own files belongs to whoever owns the tool: #4961 strips the project state from
- * its tools, and #4995 rebuilds `source_screen`. Whichever of #4961 and #4962 merges second leaves no `#4961`
- * entry.
+ * The text left in `source_screen`'s own files belongs to #4995, which rebuilds the tool. Every other tool's text
+ * is this PR's to clean, so no entry may sit on it.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -46,58 +45,44 @@ const rel = (file: string): string => pkgRel(pkgRoot, file);
 
 // ─── Who owns what ──────────────────────────────────────────────────────────
 
-/** The kept tools #4961 strips the project state from. Their text is theirs to clean. */
-const TOOLS_OWNED_BY_4961: ReadonlySet<string> = new Set([
-  "build_external_search_url",
-  "census_children_gap",
-  "fulltext_search",
-  "image_read",
-  "image_transcribe",
-  "locality_survey",
-  "person_quality",
-  "person_read",
-  "person_warnings",
-  "record_read",
-  "record_search",
-  "same_person",
-  "tree_gaps",
-  "volume_bisect",
-]);
-
 /** The kept tool #4995 rebuilds to take a person ID with no project. Its text is theirs to clean. */
 const TOOLS_OWNED_BY_4995: ReadonlySet<string> = new Set(["source_screen"]);
 
 /**
  * Imports the walk does not follow, each one a file that imports project state for a reason that is not this PR's.
- * The text behind the import is still scanned, through the tools of #4961 and #4995, which reach it too: only its
- * owner changes. Each edge expires when the import is gone or when it hides nothing (the tests below), and carries
- * its reason in a comment.
+ * The text behind the import is still scanned, through `source_screen`, which reaches it too: only its owner
+ * changes. Each edge expires when the import is gone or when it hides nothing (the tests below), and carries its
+ * reason in a comment.
  */
 const UNFOLLOWED_EDGES: ReadonlyArray<{ from: string; to: string }> = [
-  // external_links_search takes two pure helpers (dedupeCollections, yearNum) from the store module and never calls
-  // its project I/O: its no-project tests record every store call and see none. The module stays as it is for
-  // #4961's build_external_search_url. Behind it sit project-io.ts and the file store.
-  { from: "src/tools/external-links-search.ts", to: "src/utils/external-collections-store.ts" },
+  // The external-collections store module reads and writes a project's file, and no kept tool calls those functions:
+  // external_links_search and locality_survey take pure helpers (dedupeCollections, yearNum) from it, and
+  // external_links_search's no-project tests record every store call and see none. The module's own text stays in
+  // the scan; behind the imports sit project-io.ts and the file store.
+  { from: "src/utils/external-collections-store.ts", to: "src/utils/project-io.ts" },
+  { from: "src/utils/external-collections-store.ts", to: "src/store/project-store.ts" },
+  // locality_survey takes one constant (VALIDATOR_ENUMS) from the validator and calls none of its checks. Behind the
+  // import sit the validator's own text, results-staging.ts, person-id-refs.ts and project-io.ts.
+  { from: "src/tools/locality-survey.ts", to: "src/validation/validator.ts" },
+  // The image cap counts against the bound store's project when there is one: browse-budget.ts classifies a
+  // projectPath and reads and appends the project's log through the store, and catches every error from either, so
+  // nothing they say reaches a caller; image-store.ts reads the store's projectId, the key of the cap, and calls
+  // nothing else. Behind the imports sit project-io.ts and the file store.
+  { from: "src/utils/browse-budget.ts", to: "src/utils/project-io.ts" },
+  { from: "src/utils/browse-budget.ts", to: "src/store/project-store.ts" },
+  { from: "src/utils/image-store.ts", to: "src/store/project-store.ts" },
   // The gate in server.ts refuses a call whose projectPath holds no project, and a call can only carry a projectPath
-  // to a tool that still declares one: #4961's tools, until it strips them (a key no schema declares is refused
+  // to a tool that still declares one: source_screen, until #4995 rebuilds it (a key no schema declares is refused
   // before the gate). So the words of that refusal, in project-io.ts, and the file store behind project-store.ts are
-  // theirs, and #4995's for source_screen. The gate's own text stays in the scan.
+  // #4995's. The gate's own text stays in the scan.
   { from: "src/utils/project-gate.ts", to: "src/utils/project-io.ts" },
   { from: "src/utils/project-gate.ts", to: "src/store/project-store.ts" },
 ];
 
 /**
- * Banned hits #4961 removes. Its PR deletes an entry when it cleans the hit (a stale entry fails the lint).
- * An entry may sit only on one of #4961's tools' schemas or files, or on a module one of its tools reaches that
- * this PR's own closure does not, so this PR cannot park its own text here.
- */
-const OWNED_BY_4961: Known[] = [
-];
-
-/**
- * Banned hits #4995 removes when it rebuilds `source_screen`: the same rule as #4961's, rooted at
- * `src/tools/source-screen.ts`. A module both #4961's tools and `source_screen` reach may carry either owner; one
- * whose text #4961 leaves in place is listed here, since `source_screen` reaches it after #4961 too.
+ * Banned hits #4995 removes when it rebuilds `source_screen`. Its PR deletes an entry when it cleans the hit (a
+ * stale entry fails the lint). An entry may sit only on `source_screen`'s schema or file, or on a module the tool
+ * reaches that this PR's own closure does not, so this PR cannot park its own text here.
  */
 const OWNED_BY_4995: Known[] = [
   { owner: "#4995", where: "schema:source_screen", term: "extraction_append" },
@@ -154,7 +139,7 @@ const OWNED_BY_4995: Known[] = [
   { owner: "#4995", where: "src/validation/validator.ts", term: "tree.gedcomx.json" },
 ];
 
-const KNOWN_HITS: readonly Known[] = [...OWNED_BY_4961, ...OWNED_BY_4995];
+const KNOWN_HITS: readonly Known[] = OWNED_BY_4995;
 
 // ─── The real tree ──────────────────────────────────────────────────────────
 
@@ -162,16 +147,15 @@ interface World {
   /** Tool name → the file that exports its schema (`src/tools/x.ts`). */
   toolFile: Map<string, string>;
   schemas: typeof allToolSchemas;
-  /** Files that can show text to a caller (this PR's and #4961's), each as `src/…`. */
+  /** Files that can show text to a caller (this PR's and #4995's), each as `src/…`. */
   full: Set<string>;
   /** The part of `full` this PR owns: no tool file but its own roots. */
   own: Set<string>;
   /** Where the own walk starts: this PR's tool files, `server.ts`, `tool-result.ts` and `src/auth/`. */
   ownRootFiles: string[];
-  /** #4961's and #4995's tool files, which the own walk does not enter. */
+  /** #4995's tool file, which the own walk does not enter. */
   theirToolFiles: Set<string>;
-  /** What #4961's tool files reach, and what `source-screen.ts` reaches, by runtime imports. */
-  reach4961: Set<string>;
+  /** What `source-screen.ts` reaches, by runtime imports. */
   reach4995: Set<string>;
   hits: Hit[];
 }
@@ -194,9 +178,7 @@ async function loadWorld(): Promise<World> {
   const toolFile = new Map<string, string>([...fileOf].map(([name, [file]]) => [name, file]));
 
   const abs = (file: string): string => join(pkgRoot, file);
-  const ownRoots = [...toolFile]
-    .filter(([name]) => !TOOLS_OWNED_BY_4961.has(name) && !TOOLS_OWNED_BY_4995.has(name))
-    .map(([, file]) => file);
+  const ownRoots = [...toolFile].filter(([name]) => !TOOLS_OWNED_BY_4995.has(name)).map(([, file]) => file);
   const filesOf = (names: ReadonlySet<string>): string[] => [...toolFile].filter(([n]) => names.has(n)).map(([, f]) => f);
   const authFiles = tsFiles(join(src, "auth")).map(rel);
   const shared = ["src/server.ts", "src/tool-result.ts", ...authFiles];
@@ -214,11 +196,10 @@ async function loadWorld(): Promise<World> {
   const ownToolFiles = new Set(ownRoots);
   const theirToolFiles = new Set([...everyToolFile].filter((f) => !ownToolFiles.has(f)));
   const full = new Set([...walkImports([...everyToolFile, ...shared].map(abs), enter(() => true))].map(rel));
-  // This PR's own walk enters no tool file of #4961's or #4995's: a tool file is a root of its owner and nobody else's.
+  // This PR's own walk enters no tool file of #4995's: a tool file is a root of its owner and nobody else's.
   const own = new Set(
     [...walkImports([...ownToolFiles, ...shared].map(abs), enter((r) => !theirToolFiles.has(r)))].map(rel),
   );
-  const reach4961 = new Set([...walkImports(filesOf(TOOLS_OWNED_BY_4961).map(abs), enter(() => true))].map(rel));
   const reach4995 = new Set([...walkImports(filesOf(TOOLS_OWNED_BY_4995).map(abs), enter(() => true))].map(rel));
 
   const hits: Hit[] = [];
@@ -231,7 +212,6 @@ async function loadWorld(): Promise<World> {
     own,
     ownRootFiles: [...ownToolFiles, ...shared],
     theirToolFiles,
-    reach4961,
     reach4995,
     hits,
   };
@@ -250,7 +230,6 @@ function ownerProblems(
   ctx: {
     full: ReadonlySet<string>;
     own: ReadonlySet<string>;
-    reach4961: ReadonlySet<string>;
     reach4995: ReadonlySet<string>;
   },
 ): string[] {
@@ -258,7 +237,6 @@ function ownerProblems(
   const seen = new Set<string>();
   /** Tools whose schema, and files and modules (outside this PR's closure) whose text, an owner may list. */
   const owners = {
-    "#4961": { tools: TOOLS_OWNED_BY_4961, reach: ctx.reach4961 },
     "#4995": { tools: TOOLS_OWNED_BY_4995, reach: ctx.reach4995 },
   } as const;
   for (const k of known) {
@@ -268,7 +246,7 @@ function ownerProblems(
     const { tools, reach } = owners[k.owner];
     if (k.where.startsWith("schema:")) {
       if (!tools.has(k.where.slice("schema:".length))) {
-        problems.push(`${id}: that is not one of ${k.owner}'s tools, so the text is this PR's (or another card's) to clean`);
+        problems.push(`${id}: that is not one of ${k.owner}'s tools, so the text is this PR's to clean`);
       }
     } else if (ctx.own.has(k.where)) {
       problems.push(`${id}: ${k.where} is in this PR's own closure, so its text is this PR's to clean`);
@@ -316,7 +294,7 @@ describe("tool text: what the model reads names no agent, no skill, no project v
     expect(
       judge(world.hits, KNOWN_HITS),
       "tool text a model reads names an agent or skill, uses project vocabulary, or names a dropped tool. " +
-        "Delete the sentence (do not reword it); if the text is #4961's or #4995's to clean, list it in OWNED_BY_4961 / OWNED_BY_4995.",
+        "Delete the sentence (do not reword it); if the text is #4995's to clean (source_screen's), list it in OWNED_BY_4995.",
     ).toEqual([]);
   });
 
@@ -481,11 +459,11 @@ describe("the pipeline", () => {
 
   it("passes a listed hit, and fails a listed hit that is gone", () => {
     const hits = scanSource('export const m = "the plan item is closed";', "src/tools/planted.ts");
-    const listed: Known = { owner: "#4961", where: "src/tools/planted.ts", term: "plan item" };
+    const listed: Known = { owner: "#4995", where: "src/tools/planted.ts", term: "plan item" };
     expect(judge(hits, [listed])).toEqual([]);
     const cleaned = scanSource('export const m = "the item is closed";', "src/tools/planted.ts");
     expect(judge(cleaned, [listed])).toEqual([
-      'KNOWN_HITS entry { owner: "#4961", where: "src/tools/planted.ts", term: "plan item" } matches nothing now: delete it',
+      'KNOWN_HITS entry { owner: "#4995", where: "src/tools/planted.ts", term: "plan item" } matches nothing now: delete it',
     ]);
     // another term in the same file is not covered by the entry
     const other = scanSource('export const m = "the assertion is closed";', "src/tools/planted.ts");
@@ -545,57 +523,46 @@ describe("the pipeline", () => {
     expect(names(walkImports([root], (_from, to) => !to.endsWith("skip.ts")))).toEqual(["src/a.ts", "src/b.ts", "src/c.ts"]);
   });
 
-  it("refuses an entry on this PR's own text, or under a card that does not reach it", () => {
+  it("refuses an entry on this PR's own text, or on text source_screen does not reach", () => {
     const ctx = {
       full: new Set([
-        "src/tools/record-search.ts",
         "src/tools/source-screen.ts",
         "src/utils/mine.ts",
-        "src/utils/theirs-only.ts",
         "src/utils/screen-only.ts",
-        "src/utils/shared-by-both.ts",
+        "src/utils/shared-with-mine.ts",
       ]),
-      own: new Set(["src/utils/mine.ts"]),
-      reach4961: new Set(["src/tools/record-search.ts", "src/utils/theirs-only.ts", "src/utils/shared-by-both.ts"]),
-      reach4995: new Set(["src/tools/source-screen.ts", "src/utils/screen-only.ts", "src/utils/shared-by-both.ts"]),
+      own: new Set(["src/utils/mine.ts", "src/utils/shared-with-mine.ts"]),
+      reach4995: new Set(["src/tools/source-screen.ts", "src/utils/screen-only.ts", "src/utils/shared-with-mine.ts"]),
     };
     expect(
       ownerProblems(
         [
-          { owner: "#4961", where: "src/tools/record-search.ts", term: "assertion" },
-          { owner: "#4961", where: "schema:record_search", term: "assertion" },
-          { owner: "#4961", where: "src/utils/theirs-only.ts", term: "assertion" },
           { owner: "#4995", where: "src/tools/source-screen.ts", term: "assertion" },
           { owner: "#4995", where: "schema:source_screen", term: "assertion" },
           { owner: "#4995", where: "src/utils/screen-only.ts", term: "assertion" },
-          // a module both reach may carry either owner
-          { owner: "#4961", where: "src/utils/shared-by-both.ts", term: "assertion" },
-          { owner: "#4995", where: "src/utils/shared-by-both.ts", term: "plan item" },
+          { owner: "#4995", where: "src/utils/screen-only.ts", term: "plan item" },
         ],
         ctx,
       ),
     ).toEqual([]);
     const problems = ownerProblems(
       [
-        { owner: "#4961", where: "src/utils/mine.ts", term: "assertion" },
-        { owner: "#4961", where: "schema:person_search", term: "assertion" },
-        { owner: "#4961", where: "src/utils/not-scanned.ts", term: "assertion" },
-        { owner: "#4995", where: "src/utils/theirs-only.ts", term: "assertion" },
-        { owner: "#4961", where: "src/utils/screen-only.ts", term: "assertion" },
-        { owner: "#4995", where: "schema:record_search", term: "assertion" },
-        { owner: "#4961", where: "src/tools/record-search.ts", term: "assertion" },
-        { owner: "#4961", where: "src/tools/record-search.ts", term: "assertion" },
+        { owner: "#4995", where: "src/utils/mine.ts", term: "assertion" },
+        // source_screen reaches this one too, but this PR's own walk does, so the text is this PR's
+        { owner: "#4995", where: "src/utils/shared-with-mine.ts", term: "assertion" },
+        { owner: "#4995", where: "schema:person_search", term: "assertion" },
+        { owner: "#4995", where: "src/utils/not-scanned.ts", term: "assertion" },
+        { owner: "#4995", where: "src/tools/source-screen.ts", term: "assertion" },
+        { owner: "#4995", where: "src/tools/source-screen.ts", term: "assertion" },
       ],
       ctx,
     );
-    expect(problems).toHaveLength(7);
-    expect(problems[0]).toContain("is in this PR's own closure");
-    expect(problems[1]).toContain("not one of #4961's tools");
-    expect(problems[2]).toContain("#4961's tools do not reach src/utils/not-scanned.ts");
-    expect(problems[3]).toContain("#4995's tools do not reach src/utils/theirs-only.ts");
-    expect(problems[4]).toContain("#4961's tools do not reach src/utils/screen-only.ts");
-    expect(problems[5]).toContain("not one of #4995's tools");
-    expect(problems[6]).toContain("is listed twice");
+    expect(problems).toHaveLength(5);
+    expect(problems[0]).toContain("src/utils/mine.ts is in this PR's own closure");
+    expect(problems[1]).toContain("src/utils/shared-with-mine.ts is in this PR's own closure");
+    expect(problems[2]).toContain("not one of #4995's tools");
+    expect(problems[3]).toContain("#4995's tools do not reach src/utils/not-scanned.ts");
+    expect(problems[4]).toContain("is listed twice");
   });
 });
 
