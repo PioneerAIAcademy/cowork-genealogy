@@ -75,7 +75,7 @@ def _parsed(result: Any) -> dict[str, Any]:
 
 
 def line(name: str, result: Any, detail: str) -> tuple[bool, str]:
-    """One call's verdict. A tool error fails the check whatever it says: these three tools
+    """One call's verdict. A tool error fails the check whatever it says: these two tools
     answer a signed-in user without FamilySearch, so none has a refusal that is normal.
     A refusal fails it too. A connector caller's refusal carries no error mark
     (`connectorToolResult`, src/tool-result.ts): it is a `refused` note over the body, so
