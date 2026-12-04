@@ -226,7 +226,9 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 13494 -> 13330: the lite cut (#4960) dropped the AGENT_ONLY_NOTE that opened the
   // tool-level description (115 chars) and the injected `projectPath` (49), measured
   // independently (2318 tool-level + 11012 params).
-  ["record_search", 13330],
+  // 13330 -> 13299: `batchNumber` no longer says `ranked[]` stubs carry it; there
+  // is no `ranked` since #4961 (2318 tool-level + 10981 params, measured independently).
+  ["record_search", 13299],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

@@ -5339,7 +5339,8 @@ export interface PersonWarningsOptions {
   /** How the person and family are read. Default: FamilySearch, through
    *  person_read's code. A function parameter, so no model can reach it. */
   readPerson?: (personId: string, principal: Principal) => Promise<PersonWarningsRead>;
-  /** The list form's read budget (LIST_READ_BUDGET_MS unless a test sets one). */
+  /** The read budget (LIST_READ_BUDGET_MS unless a test sets one): the list
+   *  form's one budget for all its reads, and the single call's cap on its read. */
   listReadBudgetMs?: number;
 }
 
@@ -5509,7 +5510,13 @@ export async function personWarningsTool(
 
   if (isList) return listWarnings(ids, principal, read, opts);
 
-  const fetched = await read(ids[0], principal);
+  // The read is capped like each of the list form's reads, so the read and the
+  // place lookups below (PLACE_LOOKUP_BUDGET_MS) stay inside the 60 s per-call cap.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(LIST_READ_TIMED_OUT)), opts.listReadBudgetMs ?? LIST_READ_BUDGET_MS);
+  });
+  const fetched = await Promise.race([read(ids[0], principal), timedOut]).finally(() => clearTimeout(timer));
   const anchor = anchorIn(fetched, ids[0]);
   const tree = fetched.tree;
 

@@ -151,6 +151,13 @@ describe("person_warnings list form", () => {
       expect(r.results[0].error).toBeUndefined();
       expect(r.results[2].error).toBeUndefined();
     });
+
+    it("caps the single-id call's read at the same budget, so a hung read fails rather than outlasting the call", async () => {
+      const hangs = () => new Promise<never>(() => {});
+      await expect(
+        personWarningsTool({ personId: "I1" }, LOCAL, { ...noPlaces, readPerson: hangs, listReadBudgetMs: 50 }),
+      ).rejects.toThrow(LIST_READ_TIMED_OUT);
+    });
   });
 
   describe("protection 2: one shared place-lookup budget, reported per anchor", () => {

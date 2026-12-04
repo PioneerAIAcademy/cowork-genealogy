@@ -121,7 +121,9 @@ before it was read (`LIST_READ_TIMED_OUT`) — or:
 **The reads.** Each id is its own FamilySearch read. They run
 `LIST_READ_CONCURRENCY` (5) at a time inside one `LIST_READ_BUDGET_MS` (25 s)
 budget, so the reads and the place-lookup budget after them stay inside the 60 s
-per-call cap; an id the budget runs out before answers its own `error`.
+per-call cap; an id the budget runs out before answers its own `error`. A single-id
+call caps its one read at the same 25 s, so a read that hangs throws that error's
+message rather than outlasting the call; its checks are unchanged.
 
 Why a list needs more than a loop over the single call — these are the four
 protections, each pinned in `tests/tools/person-warnings-list.test.ts` and each
