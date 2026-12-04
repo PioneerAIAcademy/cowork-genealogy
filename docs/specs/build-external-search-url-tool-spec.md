@@ -922,14 +922,14 @@ correctly-named parameters to a caller-supplied `baseUrl` and cannot know that
 collection 9093 is Michigan marriages rather than New York deaths, so nothing
 in the tool relates a collection id to what it indexes.
 
-What the project now records is where a collection came from:
-`locality_survey` stores the list FamilySearch curates for a place in
+What the project once recorded is where a collection came from:
+`external_links_search` stored the list FamilySearch curates for a place in
 `external-collections.json` (`external-links-search-tool-spec.md`, "Stored
-list"), and a plan item's `collection_url` must be one of its rows
-(`research_append`). An Ancestry id on a generated URL is **backed** when its
+list"), and a plan item's `collection_url` had to be one of its rows
+(`research_append`). An Ancestry id on a generated URL was **backed** when its
 `ancestry:<id>` key — the same key for `/search/collections/<id>` and
-`?dbid=<id>` — is a stored row for any place in that project. No stored list
-means nothing is backed.
+`?dbid=<id>` — was a stored row for any place in that project. No stored list
+meant nothing was backed.
 
 **Not checked any more.** From the lead ruling of 2026-10-23 the tool refused,
 inside a project, a `baseUrl` naming a collection no place had stored. With no
