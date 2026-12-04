@@ -205,11 +205,9 @@ const PROJECT_MODULES = new Set([
  * Tools that transitively reach a project module but are deliberately NOT in
  * CALLS.  Each entry explains why it is exempt:
  *
- * - `image_transcribe` and `person_warnings`: the tool entries take no project
- *   (#4961), but `imageTranscribeTool` and `readPerson` still carry the project
- *   legs their removed in-process callers used.
- * - `person_read`: the same `readPerson` leg.
- * - `record_read`: `recordReadTool` still carries its staging leg.
+ * - `image_transcribe`, and `person_read` and `person_warnings` through its
+ *   memories leg: they take no project (#4961), but import browse-budget, whose
+ *   image cap counts against the bound store's project when there is one.
  * - `external_links_search`: stores external-collections.json optionally.
  * - `locality_survey`: stores nothing since #4961; it still imports two pure
  *   helpers (`yearNum`, a row type) from the external-collections store module.
@@ -225,7 +223,6 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "image_transcribe",
   "person_warnings",
   "person_read",
-  "record_read",
   "external_links_search",
   "locality_survey",
   "image_read",
@@ -369,7 +366,7 @@ describe("CALLS roster derivation (issue #2480)", () => {
   });
 
   // #4961: these hold no project state, so no import may reach one.
-  it.each(["record_search", "fulltext_search", "same_person", "person_quality", "census_children_gap", "build_external_search_url"])("%s reaches no project module", (tool) => {
+  it.each(["record_search", "record_read", "fulltext_search", "same_person", "person_quality", "census_children_gap", "build_external_search_url"])("%s reaches no project module", (tool) => {
     const file = toolFileMap.get(tool)!;
     expect(file).toBeDefined();
     expect(reachesProjectModule(file)).toBe(false);

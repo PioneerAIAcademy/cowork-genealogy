@@ -1,6 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import { makeLocalProject } from "../helpers/seed-project.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -23,8 +22,6 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 vi.mock("../../src/utils/place-api.js");
 
-import { mkdtemp, rm } from "fs/promises";
-import { tmpdir } from "os";
 import { dirname, join, sep } from "path";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -1392,66 +1389,6 @@ describe("recordReadTool — imageArk field", () => {
   });
 });
 
-describe("recordReadTool — staging on a live read (#2048 / #2489)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-read-stage-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("stages the live record when projectPath is given (in-process callers)", async () => {
-    mockOk(MINIMAL_RECORD);
-    const live = await recordReadTool({ recordId: "ark:/61903/1:1:QVS9-DHDB", projectPath: dir }, LOCAL);
-    expect(live.staged).not.toBeNull();
-    expect(live.staged!.returnedCount).toBe(1);
-    expect(live.stagingError).toBeUndefined();
-
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(await readFile(join(dir, live.staged!.resultsRef), "utf8"));
-    expect(envelope.tool).toBe("record_read");
-    expect(envelope.returned_count).toBe(1);
-    expect(envelope.payload.query).toEqual({ recordId: "ark:/61903/1:1:QVS9-DHDB" });
-    expect(envelope.payload.results[0].recordId).toBe("ark:/61903/1:1:QVS9-DHDB");
-    expect(envelope.payload.results[0].gedcomx.persons?.[0]?.id).toBe("QVS9-DHDB");
-  });
-
-  it("does not stage without projectPath", async () => {
-    mockOk(MINIMAL_RECORD);
-    const live = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
-    expect("staged" in live).toBe(false);
-  });
-
-  it("a staging failure is non-fatal: the record still returns, with staged: null and the reason", async () => {
-    const { writeFile } = await import("fs/promises");
-    await writeFile(join(dir, "results"), "not a directory");
-    mockOk(MINIMAL_RECORD);
-    const live = await recordReadTool({ recordId: "QVS9-DHDB", projectPath: dir }, LOCAL);
-    expect(live.persons?.[0]?.id).toBe("QVS9-DHDB");
-    expect(live.staged).toBeNull();
-    expect(live.stagingError).toMatch(/ENOTDIR|not a directory|EEXIST/i);
-  });
-
-  // imageArk and staging were built independently and met at a merge. They ride
-  // on the same return, so a record that has both a DigitalArtifact source and a
-  // projectPath must carry both — and what is STAGED stays the plain document,
-  // since the sidecar path re-derives imageArk on the way back out.
-  it("carries imageArk alongside staged, and stages the document without it", async () => {
-    mockOk(RECORD_WITH_IMAGE_SOURCE);
-    const live = await recordReadTool({ recordId: "P1", projectPath: dir }, LOCAL);
-
-    expect(live.imageArk).toBe("ark:/61903/3:1:9Q97-YSRZ-GWP");
-    expect(live.staged).not.toBeNull();
-
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(
-      await readFile(join(dir, live.staged!.resultsRef), "utf8"),
-    );
-    expect(envelope.payload.results[0].gedcomx.imageArk).toBeUndefined();
-  });
-});
-
 // ─── birthRanges (issue #4127) ─────────────────────────────────────────────
 
 describe("recordReadTool — birthRanges from the stated age", () => {
@@ -1546,25 +1483,12 @@ const RECORD_WITH_SOURCES: GedcomX = {
 } as unknown as GedcomX;
 
 describe("record_read compacts its answer at the MCP boundary only (#4415)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = (await makeLocalProject()).dir;
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("the handler keeps sources and ids for in-process readers, and stages the full document", async () => {
+  it("the handler keeps sources and ids for in-process readers", async () => {
     mockOk(RECORD_WITH_SOURCES);
-    const live = await recordReadTool({ recordId: "QVS9-DHDB", projectPath: dir }, LOCAL);
+    const live = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
     expect(live.sources?.length).toBeGreaterThan(0);
     expect(live.persons?.[0]?.names?.[0]?.id).toBeDefined();
     expect(live.persons?.[0]?.facts?.[0]?.id).toBeDefined();
-
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(await readFile(join(dir, live.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].gedcomx.sources?.length).toBeGreaterThan(0);
-    expect(envelope.payload.results[0].gedcomx.persons[0].names[0].id).toBeDefined();
   });
 
   it("the record_read tool call answers with the compacted shape", async () => {
@@ -1636,13 +1560,6 @@ describe("recordReadTool — film number and external image url of a record with
   });
   const CHURCH_HISTORY = "https://history.churchofjesuschrist.org/chd/individual/20437";
 
-  let dir: string;
-  beforeEach(async () => {
-    dir = (await makeLocalProject()).dir;
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
 
   it("gives the root FS_DIGITAL_FILM_NBR as imageGroupNumber when the record has no page image", async () => {
     mockOk(peru({ image: false }));
@@ -1707,16 +1624,6 @@ describe("recordReadTool — film number and external image url of a record with
     const ext = await callTool("record_read", { recordId: "QVS9-DHDB" });
     expect(ext.isError).toBe(false);
     expect(JSON.parse(ext.text).externalImageUrl).toBe(CHURCH_HISTORY);
-  });
-
-  it("rides on the live answer only, not in the staged record", async () => {
-    mockOk(peru({ image: false }));
-    const live = await recordReadTool({ recordId: PERSONA, projectPath: dir }, LOCAL);
-    expect(live.imageGroupNumber).toBe("005155907");
-
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(await readFile(join(dir, live.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].gedcomx.imageGroupNumber).toBeUndefined();
   });
 });
 

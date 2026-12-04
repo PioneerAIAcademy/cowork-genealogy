@@ -9,7 +9,6 @@ import {
   repIdToStandardPlace,
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
-import { readStagedResults, stageSearchResults } from "../utils/results-staging.js";
 import { recordIndexFields, rootFieldText } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
@@ -21,7 +20,6 @@ import type {
   CompactRecordReadAnswer,
   RecordReadInput,
   RecordReadResult,
-  StagedRecordReadElement,
 } from "../types/record-read.js";
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
 import { rejectedTokenMessage } from "../auth/config.js";
@@ -188,7 +186,7 @@ export async function recordReadTool(
   input: RecordReadInput,
   principal: Principal,
 ): Promise<RecordReadResult> {
-  const { recordId, projectPath } = input;
+  const { recordId } = input;
   if (typeof recordId !== "string" || recordId.trim() === "") {
     throw new Error(
       'The record_read tool requires a non-empty recordId string ' +
@@ -217,48 +215,6 @@ export async function recordReadTool(
     ...(externalImageUrl ? { externalImageUrl } : {}),
     ...(birthRanges ? { birthRanges } : {}),
   };
-
-  // Stage the fetched record when the caller named the project (issue #2048 /
-  // #2489): until now a record fetched by ARK was retained nowhere, so its full
-  // text crossed the conversation and was lost. The element carries the same
-  // `{ recordId, gedcomx }` shape record_search stages, so `readFromSidecar`
-  // above reads it back unchanged and `research_log_append` finalizes it with
-  // `tool: "record_read"`. Best-effort: a staging failure never fails the read.
-  if (typeof projectPath === "string" && projectPath.trim() !== "") {
-    let staged: RecordReadResult["staged"];
-    let stagingError: string | undefined;
-    try {
-      staged = await stageSearchResults({
-        projectPath,
-        tool: "record_read",
-        response: {
-          query: { recordId: recordId.trim() },
-          // `indexFields` rides beside `gedcomx`, not inside it. `toSimplified`
-          // drops the raw `fields[]`, and that is where a census keeps which
-          // person is the head and what order the household was enumerated in —
-          // the two things the code extractor's role rule needs. Putting them on
-          // a persona instead would be a tree-schema change (CLAUDE.md) for data
-          // no tree person should carry. Omitted entirely when no persona has
-          // any, so a record type with no index fields stages what it always did.
-          results: [
-            {
-              recordId: `ark:/61903/1:1:${entityId}`,
-              gedcomx: simplified,
-              ...(indexFields ? { indexFields } : {}),
-            },
-          ],
-        },
-      });
-    } catch (error) {
-      staged = null;
-      stagingError = error instanceof Error ? error.message : String(error);
-    }
-    return {
-      ...withImageArk,
-      staged,
-      ...(stagingError !== undefined ? { stagingError } : {}),
-    };
-  }
 
   return withImageArk;
 }

@@ -295,7 +295,6 @@ export interface PersonReadOutcome {
 export async function readPerson(
   personId: string,
   opts: {
-    projectPath?: string;
     deadline?: number;
     relativeSources?: boolean;
     /** `false`: memories come back as title and links, never transcribed. */
@@ -306,7 +305,6 @@ export async function readPerson(
   },
   principal: Principal,
 ): Promise<PersonReadOutcome> {
-  const { projectPath } = opts;
   const relativeSources = opts.relativeSources !== false;
   const memoryText = opts.memoryText !== false;
   // Anchored HERE, before the tree read, so the read and the memories paging
@@ -385,7 +383,6 @@ export async function readPerson(
       result.sources,
       principal,
       deadline,
-      projectPath,
       memoryText,
       opts.relativeSourcesFirst
         ? Promise.all([relativesPending, edgeDescriptionsPending])
@@ -503,7 +500,6 @@ async function transcribeMemories(
   kept: Memory[],
   sources: TreeSource[],
   principal: Principal,
-  projectPath: string | undefined,
   deadline: number,
 ): Promise<void> {
   const byId = new Map(sources.map((s) => [s.id, s]));
@@ -519,7 +515,7 @@ async function transcribeMemories(
    */
   const finished = new Map<
     string,
-    { text?: string; image_ref?: string; notes?: string[] }
+    { text?: string; notes?: string[] }
   >();
 
   const work = mapWithConcurrency(kept, OCR_CONCURRENCY, async (m) => {
@@ -540,27 +536,17 @@ async function transcribeMemories(
       // OCR leg cannot read. Recorded as done-with-nothing so it does not
       // later read as something the budget failed to reach.
       if (!isTranscribable(m) || !m.artifactUrl) return void finished.set(m.id, {});
-      // Retention is for SCANS only. imageFilenameFor hardcodes `.jpg` and
-      // gcUnreferencedImages sweeps `images/*.jpg`, so retaining a PDF here
-      // would write a PDF under a .jpg name -- unreadable to the viewer and
-      // mis-swept by the GC. A PDF is still transcribed; its text is the point,
-      // and `url` always leads back to the artifact.
-      const retain = projectPath && m.mediaType.toLowerCase().startsWith("image/");
       const out = await imageTranscribeTool(
-        {
-          memoryArtifactUrl: m.artifactUrl,
-          ...(retain ? { projectPath } : {}),
-        },
+        { memoryArtifactUrl: m.artifactUrl },
         principal,
         // Cap this call at what is left of the phase so a straggler aborts its
         // own OCR fetch rather than running on after the phase gave up on it.
         // This does NOT reach the artifact download leg, which carries its own
         // 90s budget -- which is why the phase-level stop below exists too.
-        { ocrTimeoutMs: remaining, imageKey: m.id },
+        { ocrTimeoutMs: remaining },
       );
       finished.set(m.id, {
         ...(out.transcription.trim() ? { text: out.transcription } : {}),
-        ...(out.imageRef ? { image_ref: out.imageRef } : {}),
         ...(out.truncated && out.truncationNotice
           ? { notes: [out.truncationNotice] }
           : {}),
@@ -609,7 +595,6 @@ async function transcribeMemories(
       continue;
     }
     if (result.text) source.text = result.text;
-    if (result.image_ref) source.image_ref = result.image_ref;
     if (result.notes) source.notes = [...(source.notes ?? []), ...result.notes];
   }
 }
@@ -619,7 +604,6 @@ async function mergeMemories(
   treeSources: TreeSource[],
   principal: Principal,
   deadline: number,
-  projectPath?: string,
   memoryText = true,
   /** Transcription waits for this to settle (`relativeSourcesFirst`). Never rejects. */
   transcribeAfter?: Promise<unknown>,
@@ -651,7 +635,7 @@ async function mergeMemories(
     const memorySources = kept.map(toTreeSource);
     if (memoryText) {
       if (transcribeAfter) await transcribeAfter;
-      await transcribeMemories(kept, memorySources, principal, projectPath, deadline);
+      await transcribeMemories(kept, memorySources, principal, deadline);
     }
     const kinds: Record<string, MemoryKind> = {};
     for (const m of kept) kinds[m.id] = isStoryText(m) ? "story" : "document";

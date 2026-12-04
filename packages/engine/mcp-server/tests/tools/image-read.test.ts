@@ -11,11 +11,6 @@ vi.mock("../../src/auth/refresh.js", () => ({
 import { imageReadTool, type ImageReadInput } from "../../src/tools/image-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
-import {
-  recordImageReadCap,
-  sourceImageCapState,
-  __clearTruncatedSourceImagesForTests,
-} from "../../src/utils/image-store.js";
 import { __clearImageBrowseMemoryForTests } from "../../src/utils/browse-budget.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
 import { countingStore } from "../helpers/counting-store.js";

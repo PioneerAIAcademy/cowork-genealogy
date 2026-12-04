@@ -52,7 +52,7 @@ etc.) and is out of scope for v1.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `personId` | string | **Yes** | FamilySearch person ID (e.g., `"KNDX-MKG"`), or, with `projectPath`, a tree person id from the project's `tree.gedcomx.json` (e.g., `"I1"`). See "A tree person id" below. |
+| `personId` | string | **Yes** | FamilySearch person ID (e.g., `"KNDX-MKG"`). |
 | `relatives` | boolean | No | Accepted and ignored: relatives are always read. |
 | `sourceDescriptions` | boolean | No | Accepted and ignored: attached sources, and a non-living subject's memories, are always read. |
 
@@ -63,27 +63,6 @@ Examples:
 ```
 
 ---
-
-### A tree person id
-
-A project's tree keys people `I1`, `I2`… and keeps each one's FamilySearch link in
-`ark`, so a caller inside a project often holds a tree id, not a FamilySearch id.
-When `projectPath` is set and `personId` is not shaped like a FamilySearch id
-(`XXXX-XXX` or `XXXX-XXXX`, any case), the tool reads `tree.gedcomx.json` and finds
-the person whose `id` is `personId`. It then reads the FamilySearch id their `ark`
-names (`treePidOfArk`, `src/utils/ark.ts`: a `4:1:` ark in any spelling, or a tree
-person URL) and reads that profile. Nothing else changes: staging keys
-`query.personId` by the id the caller passed, and the result by the id read.
-
-- A tree person with no `4:1:` ark (none, or a record ark) answers
-  `Tree person '<id>' has no FamilySearch link (no 4:1: ark in tree.gedcomx.json), so there is no FamilySearch profile to read.`
-- An id the tree does not hold answers
-  `Person '<id>' not found in tree.gedcomx.json. Pass a tree person id from this project, or a FamilySearch id.`
-- Both are routine answers, raised before FamilySearch is reached.
-- A FamilySearch-shaped id reads exactly as before, with or without `projectPath`,
-  whether or not the tree holds it. Any id with no `projectPath` goes to
-  FamilySearch as given, so a tree id there answers
-  `Person <id> not found in the FamilySearch Family Tree.`
 
 ## Output
 
@@ -112,9 +91,11 @@ relationship types only — ids would name persons that by definition are not in
 `persons[]` and cannot be looked up.
 
 **No project state.** The tool takes no `projectPath`, stages nothing and adds
-no note about starting a project. The behaviour it had before lives at the
-`old-server` tag. `readPerson`, which it shares with `project_create`, still
-takes a `projectPath` for that tool's memory scans.
+no note about starting a project. `readPerson`, the read it shares with
+`person_warnings`, takes no `projectPath` either, so no read saves a
+memory scan. A tree person id (`I1`) is not read through a project's tree: an id
+FamilySearch does not hold answers `Person <id> not found in the FamilySearch
+Family Tree.` The behaviour it had before lives at the `old-server` tag.
 
 - `persons[]` is always present (at minimum, the requested person)
 - `relationships[]` and `sources[]` are always present; an empty array means
@@ -195,7 +176,7 @@ Always present. Each source object:
 | `url` | string | no | URL to the source (ark URL or external URL) |
 | `notes` | string[] | no | User-attached notes. Each entry is the text of one note. Also carries the tool's own note when a memory was not transcribed (see below). Omit when empty. |
 | `text` | string | no | A memory's text: a story's own words, or OCR of a scan. **Never in `person_read`'s answer**; only `project_create`'s read carries it. Absent for an ordinary tree source, and absent for a memory that was not transcribed. |
-| `image_ref` | string | no | Project-relative path (`images/<key>.jpg`) of a retained memory scan. Present only in `project_create`'s read, when a project path was supplied and the save succeeded; never in `person_read`'s answer. |
+| `image_ref` | string | no | Never set: no read saves a memory scan. The field stays on the type; the save is at the `old-server` tag. |
 | `artifact_url` | string | no | The memory artifact's bytes URL, present on every memory source. This is the value `image_transcribe` accepts as `memoryArtifactUrl`, and it also accepts `url`, the human `/memories/<id>` page, resolving it to this value first. `image_read` takes neither: `server.ts`'s unknown-argument guard refuses `memoryArtifactUrl` there. Response-only — absent from `TREE_SOURCE_FIELDS`, so a caller copying a memory source into `tree.gedcomx.json` must drop it. |
 
 #### Memories are merged into `sources[]`
@@ -354,9 +335,7 @@ fetched for the id the redirect landed on, not the id the caller passed.
       personId: {
         type: "string",
         description:
-          'FamilySearch person ID (e.g., "KNDX-MKG"), or, with `projectPath`, a ' +
-          "tree person id from the project's tree.gedcomx.json (e.g., \"I1\"): the " +
-          "FamilySearch profile that person's `ark` links to is read. Required."
+          'FamilySearch person ID (e.g., "KNDX-MKG"). Required.'
       },
       relatives: {
         type: "boolean",
@@ -891,7 +870,7 @@ throws on the final hop. Each kept memory converts to the same source shape:
 | `titles[0].value` | `title` | Flatten; fall back to `artifactMetadata[0].filename`, then to `FamilySearch memory <id>`. Never empty — an empty title fails the downstream write. |
 | `links.memory.href` | `url` | The user-visible memory URL, **not** `about` (which is the bytes URL). |
 | story text / OCR | `text` | See the transcription paragraph above. Absent when not transcribed. |
-| — | `image_ref` | Set only when `projectPath` was given and the scan was retained. Retention covers `image/*` ONLY, and the file is keyed by the **memory id** (`images/<memory id>.jpg`). A PDF is transcribed but not retained: `imageFilenameFor` writes `.jpg` and `gcUnreferencedImages` sweeps `images/*.jpg`, so a retained PDF would sit under a name the viewer cannot render and the GC mis-handles. Its `url` always leads back to the artifact. |
+| — | `image_ref` | Never set: no read saves a memory scan. Its `url` always leads back to the artifact. |
 | — | `notes` | The tool's own note when a memory was not transcribed. |
 
 **Kept:** `application/pdf`; anything of media kind `Document`; and anything

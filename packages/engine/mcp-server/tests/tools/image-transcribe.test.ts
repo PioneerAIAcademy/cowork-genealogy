@@ -1,8 +1,5 @@
 import { LOCAL, connectorPrincipal } from "../../src/auth/principal.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { mkdtemp, rm, readFile, mkdir, writeFile, readdir, utimes } from "fs/promises";
-import { tmpdir } from "os";
-import { join } from "path";
 
 // Mock the config getters (key + model) and the shared FS-image fetch. The
 // real resolveFsImageInput is kept (partial mock) so input validation and
@@ -21,28 +18,6 @@ vi.mock("../../src/utils/fs-image-fetch.js", async (importOriginal) => {
   return { ...actual, fetchFsImageBytes: fetchFsImageBytesMock };
 });
 
-// The image-group lookup (the page's image name and its place) asks FamilySearch
-// over the stubbed fetch; it is stubbed itself so it never takes an OpenRouter
-// response. No name and no place by default.
-const imageGroupLookupMock = vi.hoisted(() => vi.fn());
-const imageNameMock = vi.hoisted(() => vi.fn());
-// A rejection a vi.fn returns is always marked handled (the spy records how it
-// settled), so the one test of an unhandled lookup rejection returns it from
-// this plain function instead.
-const lookupRejection = vi.hoisted(() => ({ next: null as Error | null }));
-vi.mock("../../src/utils/image-group.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/utils/image-group.js")>();
-  return {
-    ...actual,
-    imageGroupLookup: (...args: Parameters<typeof actual.imageGroupLookup>) => {
-      const rejection = lookupRejection.next;
-      lookupRejection.next = null;
-      return rejection ? Promise.reject(rejection) : imageGroupLookupMock(...args);
-    },
-    imageName: imageNameMock,
-  };
-});
-
 // A transparent spy on runOcr (issue #3996's connector time-budget tests):
 // forwards to the real implementation (so every existing test's OCR behavior
 // over the stubbed OpenRouter fetch is unchanged) while recording the
@@ -59,18 +34,8 @@ vi.mock("../../src/utils/ocr.js", async (importOriginal) => {
   };
 });
 
-import {
-  imageTranscribeTool,
-  MAX_OCR_INPUT_BYTES,
-  sniffContentType,
-} from "../../src/tools/image-transcribe.js";
+import { imageTranscribeTool, MAX_OCR_INPUT_BYTES } from "../../src/tools/image-transcribe.js";
 import { imageTranscribeMcpTool, imageTranscribeToolSchema } from "../../src/tools/image-transcribe-mcp.js";
-import { researchLogAppend } from "../../src/utils/research-log-write.js";
-import {
-  gcUnreferencedImages,
-  sourceImageCapState,
-  __clearTruncatedSourceImagesForTests,
-} from "../../src/utils/image-store.js";
 import {
   configureTranscriptionCap,
   withTranscriptionSlot,
@@ -86,7 +51,7 @@ import {
   type ProjectStore,
 } from "../../src/store/project-store.js";
 import type { ImageTranscribeInput, ImageTranscribeResult } from "../../src/types/image-transcribe.js";
-import { backingStore, fileStoreOnly } from "../helpers/store-backend.js";
+import { fileStoreOnly } from "../helpers/store-backend.js";
 
 /** The tool's return is `ImageTranscribeResult | NoProjectResult` (#2048); every
  *  test here expects a transcription, so the no-project arm is a failure. */
@@ -157,7 +122,6 @@ beforeEach(() => {
   // blocks; a vi mock reset does not clear it, so reset it explicitly or the cap
   // tests become order-dependent.
   __clearImageBrowseMemoryForTests();
-  __clearTruncatedSourceImagesForTests();
   mockFetch.mockReset();
   getOpenRouterApiKeyMock.mockReset();
   getOpenRouterModelMock.mockReset();
@@ -170,10 +134,6 @@ beforeEach(() => {
     contentType: "image/jpeg",
     sizeBytes: 3,
   });
-  imageGroupLookupMock.mockReset();
-  imageGroupLookupMock.mockResolvedValue({ imageId: null, place: null });
-  imageNameMock.mockReset();
-  imageNameMock.mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -216,61 +176,6 @@ describe("imageTranscribeTool — request + happy path", () => {
       sizeBytes: 3,
     });
     expect(result.found).toBeUndefined();
-  });
-
-  it("saves the scan under images/ and returns imageRef when projectPath is given", async () => {
-    mockOpenRouterOk("Johann Schreck");
-    const dir = await mkdtemp(join(tmpdir(), "imgt-"));
-    try {
-      const result = await transcribe({
-        imageId: "004884748_02613",
-        projectPath: dir,
-      }, LOCAL);
-      expect(result.imageRef).toBe("images/004884748_02613.jpg");
-      const saved = await readFile(join(dir, "images", "004884748_02613.jpg"));
-      expect(saved.length).toBe(3); // the 3 mocked fetch bytes
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("transcribes a PDF memory artifact but REFUSES to retain it", async () => {
-    // person_read's caller already refuses this (person-read.ts, `retain`), but
-    // this tool is reachable straight from the LLM -- projectPath is on its own
-    // schema and application/pdf is newly accepted for memoryShape -- and it is
-    // exactly the call a budget-skipped memory's note invites. Retaining would
-    // write PDF bytes to images/<key>.jpg: unreadable to the viewer, and
-    // mis-swept by a GC that globs *.jpg. The TEXT is still the point, so it
-    // must still come back.
-    fetchFsImageBytesMock.mockResolvedValue({
-      bytes: new Uint8Array([0x25, 0x50, 0x44, 0x46]), // %PDF
-      contentType: "application/pdf",
-      sizeBytes: 4,
-      resolvedUrl: "https://sg30p0.familysearch.org/x/dist.pdf",
-    });
-    mockOpenRouterOk("Last will and testament of Almon Clegg");
-    const dir = await mkdtemp(join(tmpdir(), "imgt-pdf-"));
-    try {
-      const result = await transcribe({
-        memoryArtifactUrl: "https://sg30p0.familysearch.org/x/dist.pdf",
-        projectPath: dir,
-      }, LOCAL);
-      expect(result.transcription).toContain("Last will and testament");
-      expect(result.imageRef).toBeUndefined();
-      await expect(readFile(join(dir, "images", "x.jpg"))).rejects.toThrow();
-      // The text is still staged, with no scan for extraction_append to cite.
-      const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-      expect(envelope.payload.results[0].transcription).toContain("Last will and testament");
-      expect(envelope.payload.results[0]).not.toHaveProperty("image_ref");
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("omits imageRef when projectPath is not given", async () => {
-    mockOpenRouterOk("Johann Schreck");
-    const result = await transcribe({ imageId: "004884748_02613" }, LOCAL);
-    expect(result.imageRef).toBeUndefined();
   });
 
   it("reports ark (not imageId) in metadata for ark input", async () => {
@@ -501,31 +406,6 @@ describe("imageTranscribeTool — output-cap truncation (#1974, spec §6.2)", ()
     expect(result.found).toBeUndefined();
   });
 
-  it("withholds found from the staged element too on a truncated read, and the digest never carries it (@yinkid28)", async () => {
-    // The NOT-FOUND suppression is the harm case, but the withhold must reach
-    // every surface a caller triages on — the staged element, not only the
-    // top-level field. The digest carries no markers at all.
-    mockOpenRouterOk("Row 1: Schreck family", "length");
-    const dir = await mkdtemp(join(tmpdir(), "imgt-trunc-found-"));
-    try {
-      const result = await transcribe({
-        imageId: "004884748_02613",
-        lookingFor: "Schreck",
-        projectPath: dir,
-      }, LOCAL);
-      expect(result.truncated).toBe(true);
-      expect(result.found).toBeUndefined();
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(result.digest).not.toHaveProperty("found");
-      expect(result.digest).not.toHaveProperty("truncated");
-      const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-      expect(envelope.payload.results[0]).not.toHaveProperty("found");
-      expect(envelope.payload.results[0].truncated).toBe(true);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
   it("throws an empty-cap-aware error when a cap binds with no content, never shipping truncated beside empty text (spec §5.6/§6.2)", async () => {
     // A reasoning-capable model can spend the whole budget before emitting
     // content: finish_reason "length" with empty content. This must throw (a
@@ -577,69 +457,6 @@ describe("imageTranscribeTool — output-cap truncation (#1974, spec §6.2)", ()
       const result = await transcribe({ imageId: "004884748_02613" }, LOCAL);
       expect(result.truncated).toBeUndefined();
       expect(result.transcription).toBe("Row 1: Anna");
-    }
-  });
-});
-
-describe("imageTranscribeTool — records the truncation cap at the call site (#2457)", () => {
-  // Pins the cross-tool link the feature rests on: image_transcribe must record
-  // the cap against the persisted image so research_append can derive
-  // transcription_truncated. Every other test of this feature calls
-  // recordImageReadCap directly; this one drives it through the tool, so deleting
-  // or inverting the call at image-transcribe.ts fails here rather than nowhere.
-  it("a capped read that persists an image records the cap under its imageRef", async () => {
-    mockOpenRouterOk("Row 1: Anna\nRow 2: partway down the pag", "length");
-    const dir = await mkdtemp(join(tmpdir(), "imgt-cap-"));
-    try {
-      const result = await transcribe({
-        imageId: "004884748_02613",
-        projectPath: dir,
-      }, LOCAL);
-      expect(result.truncated).toBe(true);
-      expect(result.imageRef).toBe("images/004884748_02613.jpg");
-      // The join research_append performs at the write boundary must now hit.
-      expect(sourceImageCapState(dir, result.imageRef!)).toBe(true);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("an uncapped read records nothing — the image is absent from the add-only cap set (#2457 rulings, C 2026-09-21)", async () => {
-    mockOpenRouterOk("Row 1: Anna\nRow 2: Schreck family");
-    const dir = await mkdtemp(join(tmpdir(), "imgt-nocap-"));
-    try {
-      const result = await transcribe({
-        imageId: "004884748_02613",
-        projectPath: dir,
-      }, LOCAL);
-      expect(result.truncated).toBeUndefined();
-      expect(result.imageRef).toBe("images/004884748_02613.jpg");
-      // Add-only: a whole read adds nothing, so the image is not in the set and
-      // sourceImageCapState reads false; the derivation persists no marker.
-      expect(sourceImageCapState(dir, result.imageRef!)).toBe(false);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("is sticky-true through the tool: a capped read then a narrower uncapped read of the same image stays partial (#2457 B1 ruling 2026-09-19)", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "imgt-sticky-"));
-    try {
-      // Read 1: capped.
-      mockOpenRouterOk("Row 1: Anna\nRow 2: partway down the pag", "length");
-      const r1 = await transcribe({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-      expect(r1.truncated).toBe(true);
-      expect(sourceImageCapState(dir, r1.imageRef!)).toBe(true);
-      // Read 2: same image, uncapped this time (the provider is not
-      // deterministic) — being add-only it records nothing, so it cannot clear
-      // read 1's partial. The lookingFor adds the text-only found check.
-      mockOpenRouterOk("Anna");
-      mockOpenRouterOk("FOUND");
-      const r2 = await transcribe({ imageId: "004884748_02613", lookingFor: "Anna", projectPath: dir }, LOCAL);
-      expect(r2.truncated).toBeUndefined();
-      expect(sourceImageCapState(dir, r2.imageRef!)).toBe(true); // sticky — still partial
-    } finally {
-      await rm(dir, { recursive: true, force: true });
     }
   });
 });
@@ -887,8 +704,6 @@ describe("imageTranscribeTool — imageArk (record_read's field) and query strin
 describe("imageTranscribeTool — hard image cap (#3010, spec §5.8)", () => {
   const GROUP = "004261111";
   const img = (seq: number) => `${GROUP}_${String(seq).padStart(5, "0")}`;
-  let project: string;
-
   // A persistent OK OCR response: each transcribe consumes one fetch, and these
   // tests make many calls where the exact text does not matter.
   function mockOcrAlwaysOk(content = "page text") {
@@ -901,26 +716,20 @@ describe("imageTranscribeTool — hard image cap (#3010, spec §5.8)", () => {
     });
   }
 
-  beforeEach(async () => {
-    project = await mkdtemp(join(tmpdir(), "imgt-cap-"));
-    await writeFile(join(project, "research.json"), "{}");
+  beforeEach(() => {
     mockOcrAlwaysOk();
   });
 
-  afterEach(async () => {
-    await rm(project, { recursive: true, force: true });
-  });
-
-  async function readTwenty(projectPath: string) {
-    for (let i = 1; i <= 20; i++) await transcribe({ imageId: img(i), projectPath }, LOCAL);
+  async function readTwenty() {
+    for (let i = 1; i <= 20; i++) await transcribe({ imageId: img(i) }, LOCAL);
   }
 
   it("refuses the 21st distinct image before fetching it, naming the group, the link and the actions", async () => {
-    await readTwenty(project);
+    await readTwenty();
     fetchFsImageBytesMock.mockClear();
     mockFetch.mockClear();
 
-    const err = await imageTranscribeTool({ imageId: img(21), projectPath: project }, LOCAL).catch((e) => e);
+    const err = await imageTranscribeTool({ imageId: img(21) }, LOCAL).catch((e) => e);
 
     expect(err).toBeInstanceOf(Error);
     const msg = (err as Error).message;
@@ -956,86 +765,18 @@ describe("imageTranscribeTool — hard image cap (#3010, spec §5.8)", () => {
     expect(again.transcription).toBe("page text");
   });
 
-  it("still refuses after a restart: the count is read back from the project's log", async () => {
-    await readTwenty(project);
-    __clearImageBrowseMemoryForTests();
-    await expect(imageTranscribeTool({ imageId: img(21), projectPath: project }, LOCAL)).rejects.toThrow(
-      /Image cap reached/,
-    );
-    const log = await readFile(join(project, "results", "image-browse.jsonl"), "utf-8");
-    const lines = log.trim().split("\n").map((l) => JSON.parse(l));
-    expect(lines).toHaveLength(20);
-    expect(lines[0]).toMatchObject({ image_group: GROUP, image_id: img(1), tool: "image_transcribe" });
-  });
-
-  it("a re-read writes no second log line", async () => {
-    await readTwenty(project);
-    await transcribe({ imageId: img(3), projectPath: project }, LOCAL);
-    const log = await readFile(join(project, "results", "image-browse.jsonl"), "utf-8");
-    expect(log.trim().split("\n")).toHaveLength(20);
-  });
-
-  it("a failed log write never fails the read, and the in-process count still refuses", async () => {
-    const real = backingStore();
-    const failingAppend = Object.assign(Object.create(Object.getPrototypeOf(real)), real, {
-      appendText: async () => {
-        throw new Error("S3 down");
-      },
-    }) as ProjectStore;
-    await runWithProjectStore(failingAppend, async () => {
-      await readTwenty(project);
-      await expect(imageTranscribeTool({ imageId: img(21), projectPath: project }, LOCAL)).rejects.toThrow(
-        /Image cap reached/,
-      );
-    });
-    await expect(readFile(join(project, "results", "image-browse.jsonl"), "utf-8")).rejects.toThrow();
-  });
-
   it("a failed fetch does not advance the count", async () => {
-    for (let i = 1; i <= 19; i++) await transcribe({ imageId: img(i), projectPath: project }, LOCAL);
+    for (let i = 1; i <= 19; i++) await transcribe({ imageId: img(i) }, LOCAL);
     fetchFsImageBytesMock.mockRejectedValueOnce(new Error("FamilySearch image fetch failed: 503"));
-    await expect(imageTranscribeTool({ imageId: img(20), projectPath: project }, LOCAL)).rejects.toThrow(/503/);
-    const r = await transcribe({ imageId: img(21), projectPath: project }, LOCAL);
+    await expect(imageTranscribeTool({ imageId: img(20) }, LOCAL)).rejects.toThrow(/503/);
+    const r = await transcribe({ imageId: img(21) }, LOCAL);
     expect(r.transcription).toBe("page text");
-  });
-
-  it("the same group under a different projectPath starts fresh", async () => {
-    await readTwenty(project);
-    const other = await mkdtemp(join(tmpdir(), "imgt-cap-other-"));
-    try {
-      await writeFile(join(other, "research.json"), "{}");
-      const r = await transcribe({ imageId: img(21), projectPath: other }, LOCAL);
-      expect(r.transcription).toBe("page text");
-    } finally {
-      await rm(other, { recursive: true, force: true });
-    }
   });
 
   it("does not carry the count to a different image group", async () => {
-    await readTwenty(project);
-    const r = await transcribe({ imageId: "999999999_00001", projectPath: project }, LOCAL);
+    await readTwenty();
+    const r = await transcribe({ imageId: "999999999_00001" }, LOCAL);
     expect(r.transcription).toBe("page text");
-  });
-
-  it("an unreadable log line is skipped, and a non-project folder counts in memory without writing the log", async () => {
-    await mkdir(join(project, "results"), { recursive: true });
-    await writeFile(join(project, "results", "image-browse.jsonl"), "{not json\n");
-    await readTwenty(project);
-    await expect(imageTranscribeTool({ imageId: img(21), projectPath: project }, LOCAL)).rejects.toThrow(
-      /Image cap reached/,
-    );
-
-    const notProject = await mkdtemp(join(tmpdir(), "imgt-cap-noproj-"));
-    try {
-      await readTwenty(notProject);
-      await expect(imageTranscribeTool({ imageId: img(21), projectPath: notProject }, LOCAL)).rejects.toThrow(
-        /Image cap reached/,
-      );
-      // results/.staging may exist (image_transcribe stages its text); the cap's log must not.
-      expect(await readdir(join(notProject, "results")).catch(() => [])).not.toContain("image-browse.jsonl");
-    } finally {
-      await rm(notProject, { recursive: true, force: true });
-    }
   });
 
   it("with no projectPath on the file backend, counts in memory and still refuses within the process", async () => {
@@ -1043,61 +784,43 @@ describe("imageTranscribeTool — hard image cap (#3010, spec §5.8)", () => {
     await expect(imageTranscribeTool({ imageId: img(21) }, LOCAL)).rejects.toThrow(/Image cap reached/);
   });
 
-  it("a read without projectPath does not get a second 20 on the file backend, in either order", async () => {
-    await readTwenty(project);
-    await expect(imageTranscribeTool({ imageId: img(21) }, LOCAL)).rejects.toThrow(/Image cap reached/);
-
-    __clearImageBrowseMemoryForTests();
-    const fresh = await mkdtemp(join(tmpdir(), "imgt-cap-fresh-"));
-    try {
-      await writeFile(join(fresh, "research.json"), "{}");
-      for (let i = 1; i <= 20; i++) await transcribe({ imageId: img(i) }, LOCAL);
-      await expect(imageTranscribeTool({ imageId: img(21), projectPath: fresh }, LOCAL)).rejects.toThrow(
-        /Image cap reached/,
-      );
-    } finally {
-      await rm(fresh, { recursive: true, force: true });
-    }
-  });
-
   it("counts a DGS distribution URL passed as ark, which embeds its imageId", async () => {
-    await readTwenty(project);
+    await readTwenty();
     const dgs = `https://familysearch.org/das/v2/dgs:${img(21)}/dist.jpg`;
-    await expect(imageTranscribeTool({ ark: dgs, projectPath: project }, LOCAL)).rejects.toThrow(/Image cap reached/);
-    const again = await transcribe({ ark: `https://familysearch.org/das/v2/dgs:${img(5)}/dist.jpg`, projectPath: project }, LOCAL);
+    await expect(imageTranscribeTool({ ark: dgs }, LOCAL)).rejects.toThrow(/Image cap reached/);
+    const again = await transcribe({ ark: `https://familysearch.org/das/v2/dgs:${img(5)}/dist.jpg` }, LOCAL);
     expect(again.transcription).toBe("page text");
   });
 
   it("does not count ark-only reads", async () => {
-    await readTwenty(project);
-    const r = await transcribe({ ark: "https://sg30p0.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/3:1:3QS7-L9S9-ABCD/$dist", projectPath: project }, LOCAL);
+    await readTwenty();
+    const r = await transcribe({ ark: "https://sg30p0.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/3:1:3QS7-L9S9-ABCD/$dist" }, LOCAL);
     expect(r.transcription).toBe("page text");
   });
 
   it("isolates patrons under a shared-process store binding — same anchor path, different projectId (#2771)", async () => {
-    // Under http.ts every request presents the SAME anchor projectPath (`/project`);
-    // the bound store's projectId is the real identity. This method-less store
-    // cannot classify, so the cap counts in memory keyed by projectId.
+    // Under http.ts the bound store's projectId is the patron's identity, and
+    // image_transcribe names no project (#4961), so the cap counts in memory keyed
+    // by that projectId.
     const store = (projectId: string) => ({ projectId }) as unknown as ProjectStore;
 
     await runWithProjectStore(store("proj-A"), async () => {
-      for (let i = 1; i <= 20; i++) await transcribe({ imageId: img(i), projectPath: "/project" }, LOCAL);
-      await expect(imageTranscribeTool({ imageId: img(21), projectPath: "/project" }, LOCAL)).rejects.toThrow(
+      for (let i = 1; i <= 20; i++) await transcribe({ imageId: img(i) }, LOCAL);
+      await expect(imageTranscribeTool({ imageId: img(21) }, LOCAL)).rejects.toThrow(
         /Image cap reached/,
       );
     });
 
     await runWithProjectStore(store("proj-B"), async () => {
-      const rB = await transcribe({ imageId: img(21), projectPath: "/project" }, LOCAL);
+      const rB = await transcribe({ imageId: img(21) }, LOCAL);
       expect(rB.transcription).toBe("page text");
-      // A bare call (no projectPath) under B must not see A's reads either: the
-      // no-path union is for the file backend only, never across bound projects.
+      // Another of B's images: B's count, never A's.
       const bare = await transcribe({ imageId: img(23) }, LOCAL);
       expect(bare.transcription).toBe("page text");
     });
 
     await runWithProjectStore(store("proj-A"), async () => {
-      await expect(imageTranscribeTool({ imageId: img(22), projectPath: "/project" }, LOCAL)).rejects.toThrow(
+      await expect(imageTranscribeTool({ imageId: img(22) }, LOCAL)).rejects.toThrow(
         /Image cap reached/,
       );
     });
@@ -1295,166 +1018,12 @@ describe("imageTranscribeTool — memory artifacts", () => {
   });
 });
 
-// ─── issue #2048: uploaded files, the payload cap, and the staging channel ───
-
-/** A directory that classifies as a project (both files), with `uploads/`. */
-// A research.json the tool's own log write (#4721) accepts.
-const EMPTY_RESEARCH = JSON.stringify({
-  project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
-  questions: [], plans: [], log: [], sources: [], assertions: [], person_evidence: [], conflicts: [],
-  hypotheses: [], timelines: [], proof_summaries: [], evaluations: [],
-});
-
-async function makeProject(): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), "imgt-file-"));
-  await writeFile(join(dir, "research.json"), EMPTY_RESEARCH);
-  await writeFile(join(dir, "tree.gedcomx.json"), "{}");
-  await mkdir(join(dir, "uploads"));
-  return dir;
-}
-const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
-const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
-const PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n");
-
-function sentDataUrl(): string {
-  const body = JSON.parse(mockFetch.mock.calls[0][1].body);
-  return body.messages[0].content.find((p: any) => p.type === "image_url").image_url.url;
-}
-
-describe("imageTranscribeTool — `file` input (#2048)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await makeProject();
-    getOpenRouterApiKeyMock.mockResolvedValue("sk-test");
-    getOpenRouterModelMock.mockResolvedValue(MODEL);
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("transcribes an uploaded JPEG by project-relative `file` with no FamilySearch fetch and no token", async () => {
-    await writeFile(join(dir, "uploads", "ancestry-scan.jpg"), JPEG);
-    mockOpenRouterOk("Mays, David Albert — father: William");
-    const result = await transcribe({ file: "uploads/ancestry-scan.jpg", projectPath: dir }, LOCAL);
-
-    expect(result.transcription).toBe("Mays, David Albert — father: William");
-    expect(fetchFsImageBytesMock).not.toHaveBeenCalled(); // the FS leg (and its getValidToken) never runs
-    expect(sentDataUrl()).toBe(`data:image/jpeg;base64,${JPEG.toString("base64")}`);
-    expect(result.metadata).toEqual({
-      file: "uploads/ancestry-scan.jpg",
-      contentType: "image/jpeg",
-      model: MODEL,
-      sizeBytes: JPEG.length,
-    });
-    // Already retained at its own path — no copy under images/, no imageRef.
-    expect(result.imageRef).toBeUndefined();
-    // No FamilySearch viewer URL for uploaded files (issue #2854).
-    expect(result.viewerUrl).toBeUndefined();
-    await expect(readdir(join(dir, "images"))).rejects.toThrow();
-  });
-
-  it("sends an uploaded PDF as application/pdf — the type is the file's bytes, not its name", async () => {
-    await writeFile(join(dir, "uploads", "record.jpg"), PDF); // misnamed on purpose
-    mockOpenRouterOk("Last will and testament of John Mays");
-    const result = await transcribe({ file: "uploads/record.jpg", projectPath: dir }, LOCAL);
-    expect(sentDataUrl().startsWith("data:application/pdf;base64,")).toBe(true);
-    expect(result.metadata.contentType).toBe("application/pdf");
-  });
-
-  it("reads PNG too, and refuses a file that is neither an image nor a PDF without calling OpenRouter", async () => {
-    await writeFile(join(dir, "uploads", "chart.png"), PNG);
-    mockOpenRouterOk("a chart");
-    expect((await transcribe({ file: "uploads/chart.png", projectPath: dir }, LOCAL)).metadata.contentType).toBe("image/png");
-
-    mockFetch.mockReset();
-    await writeFile(join(dir, "uploads", "notes.txt"), "just some notes");
-    await expect(transcribe({ file: "uploads/notes.txt", projectPath: dir }, LOCAL)).rejects.toThrow(
-      /not an image or a PDF \(by its content, not its name\)/,
-    );
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  it("names a missing file, and rejects a directory", async () => {
-    fileStoreOnly("a ref naming a directory has no Postgres meaning: refs name rows");
-    await expect(transcribe({ file: "uploads/nope.jpg", projectPath: dir }, LOCAL)).rejects.toThrow(
-      /'uploads\/nope.jpg' was not found under the project folder/,
-    );
-    await expect(transcribe({ file: "uploads", projectPath: dir }, LOCAL)).rejects.toThrow(/is a directory/);
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["/etc/passwd", /absolute path/],
-    ["C:/scans/x.jpg", /absolute path/],
-    ["uploads\\x.jpg", /backslash/],
-    ["uploads/../research.json", /'\.' or '\.\.' segment/],
-    ["uploads//x.jpg", /segment/],
-    ["", /requires one of imageId, ark or memoryArtifactUrl/], // empty = not provided
-  ])("rejects the ref shape %s before any I/O", async (file, pattern) => {
-    await expect(transcribe({ file, projectPath: dir }, LOCAL)).rejects.toThrow(pattern);
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  it("rejects a ref that escapes the project through a symlink (the store's containment guard)", async () => {
-    fileStoreOnly("a symlink has no Postgres meaning");
-    const outside = await mkdtemp(join(tmpdir(), "imgt-outside-"));
-    try {
-      await writeFile(join(outside, "secret.jpg"), JPEG);
-      const { symlink } = await import("fs/promises");
-      // A directory junction, not a file symlink: Windows creates one without Developer Mode.
-      await symlink(outside, join(dir, "uploads", "link"), "junction");
-      await expect(transcribe({ file: "uploads/link/secret.jpg", projectPath: dir }, LOCAL)).rejects.toThrow(
-        /escapes the project directory/,
-      );
-      expect(mockFetch).not.toHaveBeenCalled();
-    } finally {
-      await rm(outside, { recursive: true, force: true });
-    }
-  });
-
-  it("requires projectPath with `file`, using the shared loud messages", async () => {
-    await expect(transcribe({ file: "uploads/x.jpg" }, LOCAL)).rejects.toThrow(/projectPath is required/);
-    await expect(
-      transcribe({ file: "uploads/x.jpg", projectPath: join(dir, "no-such-folder") }, LOCAL),
-    ).rejects.toThrow(/projectPath does not exist/);
-  });
-
-  it("is refused for a folder holding neither project file", async () => {
-    const plain = await mkdtemp(join(tmpdir(), "imgt-plain-"));
-    try {
-      await expect(imageTranscribeTool({ file: "uploads/x.jpg", projectPath: plain }, LOCAL)).rejects.toThrow(/^No project:/);
-      expect(getOpenRouterApiKeyMock).not.toHaveBeenCalled();
-    } finally {
-      await rm(plain, { recursive: true, force: true });
-    }
-  });
-
-  it("rejects two input forms, `file` included", async () => {
-    await expect(
-      transcribe({ file: "uploads/x.jpg", imageId: "004884748_02613", projectPath: dir }, LOCAL),
-    ).rejects.toThrow(/exactly one of imageId, ark or memoryArtifactUrl — not imageId and file/);
-  });
-});
+// ─── issue #2048: the payload cap ───
 
 describe("imageTranscribeTool — payload cap (#2048, spec §7)", () => {
   beforeEach(() => {
     getOpenRouterApiKeyMock.mockResolvedValue("sk-test");
     getOpenRouterModelMock.mockResolvedValue(MODEL);
-  });
-
-  it("refuses an uploaded file over MAX_OCR_INPUT_BYTES before calling OpenRouter, naming the remedy", async () => {
-    const dir = await makeProject();
-    try {
-      const big = Buffer.alloc(MAX_OCR_INPUT_BYTES + 1, 0x00);
-      JPEG.copy(big, 0);
-      await writeFile(join(dir, "uploads", "huge.jpg"), big);
-      await expect(transcribe({ file: "uploads/huge.jpg", projectPath: dir }, LOCAL)).rejects.toThrow(
-        /14\.0 MiB, over the 14 MiB.*not sent.*lower quality/,
-      );
-      expect(mockFetch).not.toHaveBeenCalled();
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
   });
 
   it("applies the same cap to a FamilySearch scan (wiring — nothing in the corpus is that large)", async () => {
@@ -1473,212 +1042,7 @@ describe("imageTranscribeTool — payload cap (#2048, spec §7)", () => {
   });
 });
 
-describe("sniffContentType", () => {
-  it.each([
-    [JPEG, "image/jpeg"],
-    [PNG, "image/png"],
-    [Buffer.from("GIF89a......"), "image/gif"],
-    [Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBPVP8 ")]), "image/webp"],
-    [PDF, "application/pdf"],
-    [Buffer.from("plain text"), null],
-    [Buffer.alloc(0), null],
-  ])("classifies %o as %s", (bytes, expected) => {
-    expect(sniffContentType(new Uint8Array(bytes))).toBe(expected);
-  });
-});
-
-describe("imageTranscribeTool — staging producer (#2489 via #2048)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await makeProject();
-    getOpenRouterApiKeyMock.mockResolvedValue("sk-test");
-    getOpenRouterModelMock.mockResolvedValue(MODEL);
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("stages the transcription and returns a non-null staged.resultsRef with a one-element results[]", async () => {
-    await writeFile(join(dir, "uploads", "obit.jpg"), JPEG);
-    mockOpenRouterOk("Obituary text");
-    mockOpenRouterOk("FOUND"); // the text-only found check (issue #3718)
-    const result = await transcribe(
-      { file: "uploads/obit.jpg", projectPath: dir, lookingFor: "Mays" },
-      LOCAL,
-    );
-
-    expect(result.staged).not.toBeNull();
-    expect(result.staged!.resultsRef).toMatch(/^results\/\.staging\/[0-9a-f-]+\.json$/);
-    expect(result.staged!.returnedCount).toBe(1);
-    expect(result.stagingError).toBeUndefined();
-
-    const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-    expect(envelope.tool).toBe("image_transcribe");
-    expect(envelope.returned_count).toBe(1);
-    expect(envelope.payload.query).toEqual({ file: "uploads/obit.jpg", lookingFor: "Mays" });
-    expect(envelope.payload.results).toHaveLength(1);
-    // The staged element carries the second call's verdict — the transcription
-    // itself no longer ends in a FOUND/NOT FOUND line.
-    expect(envelope.payload.results[0]).toMatchObject({
-      id: "capture:obit",
-      source: { file: "uploads/obit.jpg" },
-      content_type: "image/jpeg",
-      size_bytes: JPEG.length,
-      model: MODEL,
-      transcription: "Obituary text",
-      found: "FOUND",
-    });
-    // A `file` input is never copied under images/, so there is no scan to cite.
-    expect(envelope.payload.results[0]).not.toHaveProperty("image_ref");
-
-    expect(result.digest).toEqual({
-      id: "capture:obit",
-      chars: "Obituary text".length,
-      excerpt: "Obituary text",
-    });
-    expect(result.found).toBe("FOUND");
-  });
-
-  it("stages a FamilySearch read too, keyed by its imageId, alongside the retained scan", async () => {
-    mockOpenRouterOk("Johann Schreck");
-    const result = await transcribe({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect(result.staged).not.toBeNull();
-    expect(result.imageRef).toBe("images/004884748_02613.jpg");
-    const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0]).toMatchObject({
-      id: "004884748_02613",
-      source: { imageId: "004884748_02613" },
-      image_ref: "images/004884748_02613.jpg",
-    });
-    expect(envelope.payload.results[0].image_ref).toBe(result.imageRef);
-    expect(result.digest?.id).toBe("004884748_02613");
-  });
-
-  it("bounds the digest excerpt; the truncation marker rides the top level and the staged element", async () => {
-    await writeFile(join(dir, "uploads", "long.jpg"), JPEG);
-    const long = "x".repeat(1_000);
-    mockOpenRouterOk(long, "length");
-    const result = await transcribe({ file: "uploads/long.jpg", projectPath: dir }, LOCAL);
-    expect(result.digest).toEqual({ id: "capture:long", chars: 1_000, excerpt: "x".repeat(300) });
-    expect(result.truncated).toBe(true);
-    const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].truncated).toBe(true);
-  });
-
-  it("does not stage or digest without projectPath", async () => {
-    mockOpenRouterOk("Johann Schreck");
-    const result = await transcribe({ imageId: "004884748_02613" }, LOCAL);
-    expect(result.staged).toBeUndefined();
-    expect(result.digest).toBeUndefined();
-    expect(imageGroupLookupMock, "no staged page, so no place to look up").not.toHaveBeenCalled();
-  });
-
-  it("saves a FamilySearch page's image-group place on the staged source, and keeps it out of the query", async () => {
-    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Trumbull, Ohio, United States" });
-    mockOpenRouterOk("Deed of sale");
-    mockOpenRouterOk("NOT FOUND"); // the found check for lookingFor
-    const result = await transcribe({ imageId: "004884748_02613", projectPath: dir, lookingFor: "Mays" }, LOCAL);
-    expect(imageGroupLookupMock).toHaveBeenCalledWith({ imageId: "004884748_02613", ark: undefined }, LOCAL);
-    const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].source).toEqual({
-      imageId: "004884748_02613",
-      place: "Trumbull, Ohio, United States",
-    });
-    expect(envelope.payload.query).toEqual({ imageId: "004884748_02613", lookingFor: "Mays" });
-  });
-
-  it("looks up an ark's image-group place by the ark it read", async () => {
-    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Trumbull, Ohio, United States" });
-    mockOpenRouterOk("Deed of sale");
-    const result = await transcribe(
-      { imageArk: "https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3P?i=4&cc=1", projectPath: dir },
-      LOCAL,
-    );
-    expect(imageGroupLookupMock).toHaveBeenCalledWith(
-      { imageId: undefined, ark: "https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3P?i=4&cc=1" },
-      LOCAL,
-    );
-    const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].source.place).toBe("Trumbull, Ohio, United States");
-  });
-
-  it("looks the place up beside the page fetch and the OCR, waiting for it only to stage the page", async () => {
-    // The lookup settles when the OCR request goes out, or after a second.
-    let settledBy: string | undefined;
-    let release: (by: string) => void = () => {};
-    imageGroupLookupMock.mockImplementation(
-      () =>
-        new Promise<{ imageId: null; place: string }>((resolve) => {
-          const timer = setTimeout(() => release("the timer"), 1_000);
-          release = (by) => {
-            clearTimeout(timer);
-            settledBy ??= by;
-            resolve({ imageId: null, place: "Trumbull, Ohio, United States" });
-          };
-        }),
-    );
-    mockFetch.mockImplementationOnce(async () => {
-      release("the OCR request");
-      return {
-        ok: true,
-        status: 200,
-        statusText: "OK",
-        json: async () => ({ choices: [{ message: { content: "Deed of sale" }, finish_reason: "stop" }] }),
-        text: async () => "",
-      };
-    });
-    const result = await transcribe({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect(settledBy).toBe("the OCR request");
-    const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].source.place).toBe("Trumbull, Ohio, United States");
-  });
-
-  it("stages no place when the lookup finds none", async () => {
-    mockOpenRouterOk("Deed of sale");
-    const result = await transcribe({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect(imageGroupLookupMock).toHaveBeenCalledTimes(1);
-    const envelope = JSON.parse(await readFile(join(dir, result.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].source).toEqual({ imageId: "004884748_02613" });
-  });
-
-  it("looks up no place for an uploaded file or a memory", async () => {
-    imageGroupLookupMock.mockResolvedValue({ imageId: null, place: "Trumbull, Ohio, United States" });
-    await writeFile(join(dir, "uploads", "scan.jpg"), JPEG);
-    mockOpenRouterOk("an upload");
-    const upload = await transcribe({ file: "uploads/scan.jpg", projectPath: dir }, LOCAL);
-    mockOpenRouterOk("a memory");
-    const memory = await transcribe(
-      { memoryArtifactUrl: "https://sg30p0.familysearch.org/ark:/61903/3:1:ABCD/v2/12345/dist.jpg?ctx=x", projectPath: dir },
-      LOCAL,
-    );
-    expect(imageGroupLookupMock).not.toHaveBeenCalled();
-    for (const r of [upload, memory]) {
-      const envelope = JSON.parse(await readFile(join(dir, r.staged!.resultsRef), "utf8"));
-      expect(envelope.payload.results[0].source).not.toHaveProperty("place");
-    }
-  });
-
-  it("a staging failure is non-fatal: the text still returns, with staged: null and the reason", async () => {
-    await writeFile(join(dir, "uploads", "scan.jpg"), JPEG);
-    await writeFile(join(dir, "results"), "not a directory"); // results/.staging cannot be created
-    mockOpenRouterOk("still read");
-    const result = await transcribe({ file: "uploads/scan.jpg", projectPath: dir }, LOCAL);
-    expect(result.transcription).toBe("still read");
-    expect(result.staged).toBeNull();
-    expect(result.stagingError).toMatch(/ENOTDIR|not a directory|EEXIST/i);
-    expect(result.digest?.id).toBe("capture:scan");
-  });
-});
-
-describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the page without one (#4136)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await makeProject();
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
+describe("imageTranscribeMcpTool — the page inline, with no project (#4136, #4961)", () => {
   it("does not require projectPath on the MCP schema", () => {
     expect(imageTranscribeToolSchema.inputSchema).not.toHaveProperty("required");
   });
@@ -1705,7 +1069,7 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
     });
     const r = await runWithProjectStore(store, () =>
       imageTranscribeMcpTool(
-        { imageId: "004884748_02613", projectPath: dir, planItemId: "pli_001", file: "uploads/x.jpg" } as never,
+        { imageId: "004884748_02613", projectPath: "/tmp/old-project", planItemId: "pli_001", file: "uploads/x.jpg" } as never,
         LOCAL,
       ),
     );
@@ -1740,13 +1104,6 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
     expect(fetchFsImageBytesMock).not.toHaveBeenCalled();
   });
 
-  it("leaves the shared function's text alone, which person_read's memories leg reads", async () => {
-    mockOpenRouterOk("Memory text");
-    const r = await transcribe({ imageId: "004884748_02613", projectPath: dir }, LOCAL);
-    expect(r.staged).not.toBeNull();
-    expect(r.transcription).toBe("Memory text");
-  });
-
   it("shapes the answer with the compactor: no metadata, no nameExpansion, and a stale projectPath changes nothing (#4961)", async () => {
     mockOpenRouterOk("Elizabeth Martin, spinster");
     mockOpenRouterOk("FOUND");
@@ -1757,7 +1114,7 @@ describe("imageTranscribeMcpTool — returns a ref in a project (#2490), the pag
     mockOpenRouterOk("Elizabeth Martin, spinster");
     mockOpenRouterOk("FOUND");
     const stale = await imageTranscribeMcpTool(
-      { imageId: "004884748_02613", lookingFor: "Elizabeth Martin", projectPath: dir, planItemId: "pli_001" },
+      { imageId: "004884748_02613", lookingFor: "Elizabeth Martin", projectPath: "/tmp/old-project", planItemId: "pli_001" } as never,
       LOCAL,
     );
     if ("ok" in inline || "ok" in stale) throw new Error("unexpected no-project answer");
@@ -1872,29 +1229,6 @@ describe("imageTranscribeTool — a Memories PAGE url (#2987)", () => {
     expect(fetchFsImageBytesMock).not.toHaveBeenCalled();
   });
 
-  it("7c. stages the PAGE url as the source, keyed by the RESOLVED url", async () => {
-    // The two §3 value choices, asserted on the persisted staging envelope —
-    // the only place they are observable. `source` records what the agent
-    // passed, so research_log_append cites the url the researcher will
-    // recognise; `id` is the resolved artifact url, so a page-url read and a
-    // direct-url read of one artifact dedupe to the same retained scan.
-    const dir = await makeProject();
-    try {
-      mockLookupThenOcr("1468 Anthony Amend with Mary Hales");
-      const result = await transcribe({ memoryArtifactUrl: PAGE, projectPath: dir }, LOCAL);
-
-      expect(result.staged).not.toBeNull();
-      const envelope = JSON.parse(
-        await readFile(join(dir, result.staged!.resultsRef), "utf8"),
-      );
-      const staged = envelope.payload.results[0];
-      expect(staged.source.memoryArtifactUrl, "staging records what the agent passed").toBe(PAGE);
-      expect(staged.id, "the scan is keyed by the resolved artifact url").toBe(ABOUT);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
   it("returns the resolved artifact url so a second read skips the lookup", async () => {
     // person_read's spec tells readers artifact_url "saves the lookup". Without
     // this the one caller that just performed the lookup is the only one who
@@ -1935,7 +1269,7 @@ describe("the transcription cap binds to image_transcribe", () => {
     let release!: () => void;
     const held = withTranscriptionSlot(() => new Promise<void>((r) => (release = r)));
 
-    await expect(imageTranscribeTool({ imageId: "004022578_00190", projectPath: "/nope" }, LOCAL)).rejects.toThrow(/already running 1 transcription, its limit/);
+    await expect(imageTranscribeTool({ imageId: "004022578_00190" }, LOCAL)).rejects.toThrow(/already running 1 transcription, its limit/);
 
     release();
     await held;
@@ -1950,7 +1284,7 @@ describe("the transcription cap binds to image_transcribe", () => {
 
     await expect(
       imageTranscribeTool(
-        { imageId: "004022578_00190", ark: "ark:/61903/3:1:ABC", projectPath: "/nope" },
+        { imageId: "004022578_00190", ark: "ark:/61903/3:1:ABC" },
         LOCAL,
       ),
     ).rejects.toThrow(/Provide exactly one of/);
@@ -1962,7 +1296,7 @@ describe("the transcription cap binds to image_transcribe", () => {
   it("is off when unconfigured, so the tool is reached as before", async () => {
     // No cap configured: the wrapper calls straight through and the tool fails
     // on its own input, not on a slot.
-    await expect(imageTranscribeTool({ imageId: "004022578_00190", projectPath: "/nope" }, LOCAL)).rejects.not.toThrow(/transcriptions, its limit/);
+    await expect(imageTranscribeTool({ imageId: "004022578_00190" }, LOCAL)).rejects.not.toThrow(/transcriptions, its limit/);
   });
 });
 
@@ -2057,33 +1391,5 @@ describe("imageTranscribeTool — connector time budget (self-hosted beta E5, #3
     const req = runOcrSpy.mock.calls[0][0];
     expect(req.timeoutMs).toBeGreaterThan(0);
     expect(req.timeoutMs).toBeLessThanOrEqual(6_000);
-  });
-});
-
-describe("imageTranscribeTool — a lookup that rejects while the page fetch fails", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await makeProject();
-  });
-  afterEach(async () => {
-    lookupRejection.next = null;
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("reports the fetch error and leaves no rejection unhandled", async () => {
-    const unhandled: unknown[] = [];
-    const onUnhandled = (reason: unknown) => unhandled.push(reason);
-    process.on("unhandledRejection", onUnhandled);
-    try {
-      lookupRejection.next = new Error("FamilySearch request budget spent");
-      fetchFsImageBytesMock.mockRejectedValue(new Error("Image not found (404)"));
-      await expect(
-        transcribe({ imageId: "004971593_01200", projectPath: dir }, LOCAL),
-      ).rejects.toThrow("Image not found (404)");
-      await new Promise((r) => setTimeout(r, 20));
-      expect(unhandled).toEqual([]);
-    } finally {
-      process.off("unhandledRejection", onUnhandled);
-    }
   });
 });

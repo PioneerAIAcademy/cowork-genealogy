@@ -77,7 +77,6 @@ import {
 } from "../../src/store/pg-s3-project-store.js";
 import { runWithProjectStore, type ClaimFence, type ProjectStore } from "../../src/store/project-store.js";
 import { stageSearchResults } from "../../src/utils/results-staging.js";
-import { saveSourceImage } from "../../src/utils/image-store.js";
 import { atomicWriteJson, missingProjectDirMessage, notAProjectRefusal } from "../../src/utils/project-io.js";
 import { processImageTokens } from "../../src/utils/image-tokens.js";
 import { protoBackendOptions } from "../store/pg-s3-test-env.js";
@@ -243,15 +242,6 @@ if (!DSN || !ENDPOINT) {
     return JSON.parse(textOf(result)).ok === true;
   }
 
-  /** The staged-result ids `projectId` holds in the `staging` table. */
-  async function stagedIds(projectId: string): Promise<string[]> {
-    const r = await backend.pool.query<{ staging_id: string }>(
-      "SELECT staging_id FROM staging WHERE project_id = $1",
-      [projectId],
-    );
-    return r.rows.map((row) => `results/.staging/${row.staging_id}`);
-  }
-
   /** The places `projectId`'s external-collections.json files collections under. */
   async function collectionPlaces(projectId: string): Promise<string[]> {
     const r = await backend.pool.query<{ doc: { places?: Record<string, unknown> } }>(
@@ -388,16 +378,12 @@ if (!DSN || !ENDPOINT) {
         connect({ projectId: idA, turnId: turnA, bearer: tokA }),
         connect({ projectId: idB, turnId: turnB, bearer: tokB }),
       ]);
-      const [surveyedA, surveyedB] = await Promise.all([
+      const [linkedA, linkedB] = await Promise.all([
         a.callTool({ name: "external_links_search", arguments: linksArgs(ANCHOR, placeA) }),
         b.callTool({ name: "external_links_search", arguments: linksArgs(ANCHOR, placeB) }),
       ]);
-      expect(surveyedA.isError, textOf(surveyedA)).not.toBe(true);
-      expect(surveyedB.isError, textOf(surveyedB)).not.toBe(true);
-      const refA: string = JSON.parse(textOf(surveyedA)).staged?.resultsRef;
-      const refB: string = JSON.parse(textOf(surveyedB)).staged?.resultsRef;
-      expect(refA, textOf(surveyedA)).toMatch(/^results\/\.staging\//);
-      expect(refB, textOf(surveyedB)).toMatch(/^results\/\.staging\//);
+      expect(linkedA.isError, textOf(linkedA)).not.toBe(true);
+      expect(linkedB.isError, textOf(linkedB)).not.toBe(true);
 
       // Each read sees its own project's person and never the other's.
       const [aSeesA, aSeesB, bSeesB, bSeesA] = await Promise.all([
@@ -407,13 +393,8 @@ if (!DSN || !ENDPOINT) {
 
       expect(new Set(bindStore.mock.calls.map(([id]) => id))).toEqual(new Set([idA, idB]));
 
-      // Both writes landed in rows keyed by their own id: the staged answer in
-      // `staging`, and the collections filed under the surveyed place in `documents`.
-      const [stagedA, stagedB] = await Promise.all([stagedIds(idA), stagedIds(idB)]);
-      expect(stagedA).toContain(refA);
-      expect(stagedA).not.toContain(refB);
-      expect(stagedB).toContain(refB);
-      expect(stagedB).not.toContain(refA);
+      // Each write landed in rows keyed by its own id: the collections filed under
+      // the place each project looked up, in `documents`, and never the other's.
       for (const [id, own, other] of [[idA, placeA, placeB], [idB, placeB, placeA]]) {
         const places = await collectionPlaces(id);
         expect(places, id).toContain(own);
@@ -421,7 +402,7 @@ if (!DSN || !ENDPOINT) {
       }
     });
 
-    it("a worker call on a project id that holds no project is refused, and stages nothing", async () => {
+    it("a worker call on a project id that holds no project is refused, and writes nothing", async () => {
       const id = newProject();
       const bearer = `tok-${randomUUID()}`;
       const turnId = await seedTurn(id, bearer);
@@ -430,12 +411,12 @@ if (!DSN || !ENDPOINT) {
       const { result } = JSON.parse(r.text);
       expect(result.isError, r.text).toBe(true);
       expect(JSON.parse(result.content[0].text)).toEqual({ error: missingProjectDirMessage(ANCHOR) });
-      expect(await stagedIds(id)).toEqual([]);
-      // The same call on a seeded project runs and stages.
+      expect(await collectionPlaces(id)).toEqual([]);
+      // The same call on a seeded project runs and writes.
       await seedHolding(id, "IW");
       const ran = await call({ projectId: id, turnId, bearer }, "external_links_search", linksArgs(ANCHOR));
       expect(JSON.parse(ran.text).result.isError, ran.text).not.toBe(true);
-      expect(await stagedIds(id)).toHaveLength(1);
+      expect(await collectionPlaces(id)).toContain("Ohio, United States");
     });
 
     // ── E1: the connector door, against real Postgres (issue #3984) ────────
@@ -615,19 +596,18 @@ if (!DSN || !ENDPOINT) {
           ).rows;
         const before = await versions();
         expect(before.length).toBeGreaterThan(0);
-        const stagedBefore = await stagedIds(projectId);
-        // A survey that stages its answer and files the place's collections, so
-        // both writes would land if the door admitted it.
+        // A lookup that files the place's collections in external-collections.json,
+        // so the write would land if the door admitted it.
         const r = await connCall(b.token, "external_links_search", linksArgs(projectPath));
         expect(r.status, r.text).toBe(200);
         expect(JSON.parse(r.text)).toEqual(NOT_YOURS);
         expect(await versions()).toEqual(before);
-        expect(await stagedIds(projectId)).toEqual(stagedBefore);
-        // The same survey as the owner does write, so the checks above can fail.
+        expect(await collectionPlaces(projectId)).toEqual([]);
+        // The same lookup as the owner does write, so the checks above can fail.
         const mine = await connCall(a.token, "external_links_search", linksArgs(projectPath));
-        expect(toolBody(mine).staged?.resultsRef, mine.text).toMatch(/^results\/\.staging\//);
+        expect(mine.status, mine.text).toBe(200);
         expect(await versions()).not.toEqual(before);
-        expect(await stagedIds(projectId)).not.toEqual(stagedBefore);
+        expect(await collectionPlaces(projectId)).toContain("Ohio, United States");
       });
 
       it("a project whose owner_id is NULL is refused: a connector never claims an ownerless project", async () => {
@@ -641,7 +621,7 @@ if (!DSN || !ENDPOINT) {
         expect(JSON.parse(r.text)).toEqual(NOT_YOURS);
       });
 
-      it("a call naming a fresh path that holds no project is refused, and claims and stages nothing", async () => {
+      it("a call naming a fresh path that holds no project is refused, and claims and writes nothing", async () => {
         const a = await seedConnector();
         const projectPath = freshPath();
         const r = await connCall(a.token, "external_links_search", linksArgs(projectPath));
@@ -650,14 +630,15 @@ if (!DSN || !ENDPOINT) {
         expect(result.isError, r.text).not.toBe(true);
         expect(JSON.parse(result.content[0].text)).toMatchObject({ error: notAProjectRefusal(projectPath) });
         expect(await ownerOf(projectPath)).toEqual([]);
-        expect(await stagedIds(projectPath.slice(1))).toEqual([]);
-        // Once the path holds the caller's project, the same call runs and stages there.
+        expect(await collectionPlaces(projectPath.slice(1))).toEqual([]);
+        // Once the path holds the caller's project, the same call runs and writes there.
         await seedAs(a.userId, projectPath, "Alpha");
         const mine = await connCall(a.token, "external_links_search", linksArgs(projectPath));
-        expect(toolBody(mine).staged?.resultsRef, mine.text).toMatch(/^results\/\.staging\//);
+        expect(mine.status, mine.text).toBe(200);
+        expect(await collectionPlaces(projectPath.slice(1))).toContain("Ohio, United States");
       });
 
-      it("staging and a scan on a fresh path land and claim it for the caller", async () => {
+      it("a staged write on a fresh path lands and claims it for the caller", async () => {
         const a = await seedConnector();
         const projectPath = freshPath();
         const store = new PgS3ProjectStore(backend, {
@@ -666,16 +647,14 @@ if (!DSN || !ENDPOINT) {
           ownerId: a.userId,
         });
         const read = { persons: [], relationships: [], sources: [] };
-        const { staged, imageRef } = await runWithProjectStore(store, async () => ({
-          staged: await stageSearchResults({
+        const staged = await runWithProjectStore(store, () =>
+          stageSearchResults({
             projectPath,
             tool: "person_read",
             response: { query: { personId: "KNDX-MKG" }, results: [{ personId: "KNDX-MKG", gedcomx: read }] },
           }),
-          imageRef: await saveSourceImage({ projectPath, imageKey: "scan_1", bytes: new Uint8Array([1, 2, 3]) }),
-        }));
+        );
         expect(staged?.resultsRef).toMatch(/^results\/\.staging\//);
-        expect(imageRef).toBe("images/scan_1.jpg");
         expect(await ownerOf(projectPath)).toEqual([a.userId]);
       });
 
@@ -852,13 +831,11 @@ if (!DSN || !ENDPOINT) {
       });
 
       it("A on A: 200, and the write lands", async () => {
-        expect(await stagedIds(idA)).toEqual([]);
+        expect(await collectionPlaces(idA)).toEqual([]);
         const r = await call({ projectId: idA, turnId: turnA, bearer: tokA }, "external_links_search", linksArgs(ANCHOR));
         expect(r.status, r.text).toBe(200);
         expect(r.text).not.toContain('"isError":true');
-        // Both of the survey's writes land in A's rows: the staged answer and the
-        // collections filed under the surveyed place.
-        expect(await stagedIds(idA)).toHaveLength(1);
+        // The lookup's write lands in A's rows: the collections filed under the place.
         expect(await collectionPlaces(idA)).toContain("Ohio, United States");
       });
 

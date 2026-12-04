@@ -10,15 +10,9 @@ import type { SimplifiedGedcomX } from "./gedcomx.js";
 
 export interface RecordReadInput {
   recordId: string;
-  // In-process callers only (extraction_append): never on the MCP schema, and
-  // `recordReadMcpTool` never passes it (#4961). A live read with it stages the
-  // record. It goes when that caller does.
-  projectPath?: string;
 }
 
-// The tool returns simplified GEDCOMX directly. A LIVE read given a
-// `projectPath` also stages the record (issue #2048 / #2489) and carries the
-// staging handle beside the document; a sidecar-mode read carries neither.
+// The tool returns simplified GEDCOMX directly, with the fields below beside it.
 export type RecordReadResult = SimplifiedGedcomX & RecordReadAnswerFields;
 
 /** What `record_read` adds beside the document, on the full and the compacted
@@ -63,13 +57,6 @@ export interface RecordReadAnswerFields {
    *  give no entry. Absent when no persona has one. Top level only, never
    *  inside the staged gedcomx. No verdict: it needs no profile date. */
   birthRanges?: Record<string, string>;
-  /** Present iff `projectPath` was given on a live read: the record retained
-   *  as a one-element `results[]` envelope under results/.staging/, readable
-   *  back with `record_read({ recordId, resultsRef })` and finalized by
-   *  `research_log_append({ stagedResultsRef })`. `null` when staging failed. */
-  staged?: { resultsRef: string; returnedCount: number } | null;
-  /** Why `staged` is null — staging is best-effort and never fails the read. */
-  stagingError?: string;
 }
 
 /** A persona cut to its names by `compactRecordReadAnswer`'s persona cap. */
@@ -97,21 +84,6 @@ export type CompactRecordReadAnswer = RecordReadAnswerFields & {
   /** How many personas the persona cap left out of `persons`. */
   personsOmitted?: number;
 };
-
-/** One staged `record_read` result element. Declared here rather than inline so
- *  the staging shape the spec pins has a name — `readFromSidecar` reads it back
- *  and `research_log_append` finalizes it.
- *
- *  `indexFields` is the per-persona index data the RAW body carries in
- *  `fields[]` and `toSimplified` drops, plus each persona's census place as
- *  FamilySearch sends it, keyed by `gedcomx.persons[].id`. It is
- *  `record_read`-only: a `record_search` response has `fields[]` for the
- *  searched persona alone, so its staged elements never carry this. */
-export interface StagedRecordReadElement {
-  recordId: string;
-  gedcomx: SimplifiedGedcomX;
-  indexFields?: Record<string, import("../utils/record-index-fields.js").PersonaIndexFields>;
-}
 
 // ─── FS recapi response (raw API) ─────────────────────────────────────────
 //

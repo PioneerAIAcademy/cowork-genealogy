@@ -28,26 +28,21 @@ Fetches the persona from FamilySearch's record API, converts it with
 and adds `imageArk`, `viewerUrl`, `imageGroupNumber`, `externalImageUrl` and
 `birthRanges` (§4).
 
-`recordReadTool` still takes `projectPath` for its in-process caller
-(`extraction_append`): a live read with it stages the record (§5).
-`recordReadMcpTool` never passes it, so the tool never stages.
+`recordReadTool`, the handler, takes `recordId` alone too and stages nothing (§5).
 
 ## 3. Errors
 
-The handler throws; the server returns `{ error }` with `isError: true`. A record
-not found in staged results, and a missing staged ref, are routine answers
-(`RoutineAnswer`): a connector caller gets them under an `answer` note with no
-`isError`.
+The handler throws; the server returns `{ error }` with `isError: true`.
 
 - An empty `recordId`.
 - A `1:2:` record ARK (record_search's `recordArk`, or a tree source's `url`)
-  or a `3:1:`/`3:2:` document-image ARK: refused by `extractEntityId`, on both
-  modes, never resolved to some persona.
+  or a `3:1:`/`3:2:` document-image ARK: refused by `extractEntityId`, never
+  resolved to some persona.
 - A scheme-prefixed id: one that is not an ARK once `toArk` has read it and
   still contains `:` (`legacy-nfs:MMVZ-Z9T`, `capture:…`, `ancestry:…`). It
   names a source outside FamilySearch's record-persona id space, and its suffix
   read as a bare id can name an unrelated persona. Refused by
-  `extractEntityId` on both modes, before any fetch.
+  `extractEntityId`, before any fetch.
 - FamilySearch 401 (the rejected-token message), 403 (restricted), 404 (not
   found), 429 (rate limit not cleared within the retry budget), any other
   non-2xx.
@@ -89,18 +84,11 @@ not found in staged results, and a missing staged ref, are routine answers
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
   level only.
-## 5. Staging (in-process callers only)
+## 5. Staging (removed)
 
-A `recordReadTool` live read given `projectPath` writes the record to `results/.staging/` as a
-one-element `record_read` envelope, `{ query: { recordId }, results: [{
-recordId, gedcomx, indexFields? }] }` (`StagedRecordReadElement`), and returns
-`staged: { resultsRef, returnedCount }`. `research_log_append` finalizes it
-(`stagedResultsRef`) and `extraction_append` reads it. Staging is best-effort:
-on failure the read still returns, with `staged: null` and `stagingError`. The
-tool call never stages.
-
-**The staged document is full.** It is written inside the handler, before the
-answer is compacted, and keeps every source, id and place.
+Nothing stages a record. The in-process staging leg `recordReadTool` kept for
+`extraction_append` went with that tool; it is at the `old-server`
+tag.
 
 ## 6. The answer
 
@@ -133,8 +121,7 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 - A fact's `place` goes when it equals its `standard_place`.
 
 Kept: `principal`, `gender`, names, facts, relationships, `imageArk`,
-`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `birthRanges`, `staged`,
-`stagingError`.
+`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `birthRanges`.
 
 ### 6.2 The persona cap
 
@@ -166,11 +153,9 @@ precede the stubs in each slot class. The eval harness depends on this
 
 ### 6.4 Who gets the full document
 
-Only the MCP answer is compacted. These keep the full document:
-
-- the staged sidecar of an in-process read (§5);
-- `extraction_append`, which calls `recordReadTool` in-process
-  (`DEFAULT_DEPS.readRecord`);
+Only the MCP answer is compacted. `recordReadTool`'s own result and
+`readRecordLive` (the live read with its raw `indexFields`, exported for in-process
+callers) keep the full document.
 
 `tests/tools/record-read.test.ts` pins that only `record-read.ts` imports
 `compactRecordReadAnswer` and only `server.ts` imports `recordReadMcpTool`. No read returns the full document to the caller;
@@ -225,7 +210,6 @@ whose result changed.
 
 `eval/harness/harness/mock_mcp.py` serves `record_read` from fixtures and runs
 the compiled `compactRecordReadAnswer` on every served answer, after
-`birthRanges`, staging and the `indexFields` strip, with the agent's call
+`birthRanges` and the `indexFields` strip, with the agent's call
 `recordId` (never the fixture's `~`-prefixed predicate). The fixtures stay in
-the full shape; the staged sidecar and the `extraction_append` records map stay
-full, as production's do.
+the full shape.
