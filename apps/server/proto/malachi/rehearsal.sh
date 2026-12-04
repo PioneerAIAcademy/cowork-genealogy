@@ -298,12 +298,23 @@ esac
 got=$(rcompose exec -T -e STORED="$STORED" web python -c "import os; from web import auth; print(auth.decrypt(os.environ['STORED']))")
 [ "$got" = "$SEED_KEY" ] || fail "the stored key does not decrypt to the seeded one"
 pass "the key is ciphertext on the row, and decrypts under the stack's key"
-for service in web tools; do
-  if docker inspect -f '{{json .Config.Env}}' "$(container_id "$service")" | grep -q "$SEED_KEY\|OPENROUTER_SEED_KEY"; then
-    fail "$service carries the seed key"
+# Only web holds the seed key, and only from the env file: compose gives web OPENROUTER_SEED_KEY so that a first
+# connect can seed a key. The stack came up with none in the env file, and malachi-openrouter passes the key on
+# stdin, so no container holds it now. Its value is in none of them, tools has no such variable at all, and
+# web's is blank. The name in web is no leak.
+ids=$(docker ps -aq --filter label=com.docker.compose.project="$STACK")
+[ -n "$ids" ] || fail "no container to look for the seed key in"
+for id in $ids; do
+  container_env=$(docker inspect -f '{{.Name}} {{json .Config.Env}}' "$id")
+  if grep -qF "$SEED_KEY" <<<"$container_env"; then
+    fail "${container_env%% *} carries the seed key"
   fi
 done
-pass "neither tier carries the seed key"
+tools_env=$(docker inspect -f '{{json .Config.Env}}' "$(container_id tools)")
+if grep -q 'OPENROUTER_SEED_KEY' <<<"$tools_env"; then fail "tools has an OPENROUTER_SEED_KEY variable"; fi
+web_env=$(docker inspect -f '{{json .Config.Env}}' "$(container_id web)")
+if grep -q '"OPENROUTER_SEED_KEY=[^"]' <<<"$web_env"; then fail "web's OPENROUTER_SEED_KEY is not blank"; fi
+pass "no container carries the seed key"
 
 say "10. uploads off, then on through the env file"
 {
