@@ -87,7 +87,6 @@ understands:
 | `imageGroupNumber` | string | **Yes** | An image group number from `volume_search` — either a split Natural Group `groupName` (`007621224_005_M99P-2TQ`) or a bare/unsplit number (`007621224`). |
 | `item` | integer ≥ 1 | No | Address one item of a bare film: the film's `item`-th image group, counted in film order among the groups that hold images. Requires a bare `imageGroupNumber`. |
 | `itemImage` | integer ≥ 1 | No | With `item`: the image counted within that item, image 1 being the item's first (its start card). Returned as `imageId`. Requires `item`. |
-| `projectPath` | string | **Yes** (the project gate) | The project the browse belongs to. `tool-schemas.ts` adds it to every tool outside `PROJECT_EXEMPT_TOOLS`, so a call that names no project is refused before the tool runs. The tool reads it only for `browseNeedsLog`. |
 
 `item` and `itemImage` take an integer or a numeric string (read through
 `coerceJsonArg`, so `"5"` is 5). Any other value — `0`, a negative, `1.5`,
@@ -122,10 +121,8 @@ group service holds more than one group per filmed item:
 
 Position is the only numbering an ordinary account can resolve without a
 place: the metadata that would map Catalog items is refused (403). So the
-result carries the item's `place` when its metadata is readable, and the
-caller checks it against the place in the citation. When place is null the
-item could not be checked: tell the user it was counted by image group and may
-not be the Catalog's item.
+result carries the item's `place` when its metadata is readable. When place is
+null the item could not be checked.
 
 **Misspelled parameters are errors, never ignored.** `server.ts` refuses
 every key other than the three above (`rejectUnknownArgs`,
@@ -249,9 +246,8 @@ ranges, to keep the token cost low whatever the group's size:
 | `imageGroupNumber` | string | With `item` only. The item's group: its own `groupName` when readable (and starting with this film's number), else `{dgs}_{NNN}_{id}`. Pass it back to `image_search` (only the last segment is read). |
 | `place` | string \| null | With `item` only. The item's coverage place, `null` when its metadata was refused. |
 | `imageId` | string | With `itemImage` only. The `itemImage`-th image of the item. |
-| `browseNeedsLog` | string | With `projectPath`, while no `log[]` entry's `query.imageGroupNumber` equals (trimmed) the group asked for or the item's resolved group. Names the group and says to log the browse with `research_log_append`, `tool: "image_search"` and no `stagedResultsRef`. An unreadable `research.json` keeps the note. |
 
-**Why a note, not staging.** Listing a volume is the browse search-images logs, and `image_search` stages nothing, so no later call can see a browse that went unlogged: 13 of the 45 e2e runs that called `image_search` (260 runs, measured 2026-11-30) left at least one listed group with no log entry, 18 of 92 groups. The lead decided on 2026-10-06 that the tool stays non-staging and answers a project's call with a reminder, because staging adds a persisted `results/` file kind and a staged-ref path in `research_log_append` for a browse search-images already logs without a sidecar. The decision's other half, an optional `projectPath`, came with the project gate (2026-11-19), which made it required on every tool. The tool does not log the browse itself, as `image_transcribe` logs a page read: the entry's outcome, pages read and notes are the agent's judgment.
+The tool keeps no project state: it reads no project file, stages nothing and logs nothing.
 
 ### Output example
 
@@ -284,14 +280,11 @@ internally — the caller no longer constructs the URL.
     "of ids, each id of the form '004884748_02613'. The image at offset k " +
     "within a run is firstId with its 5-digit suffix raised by k, zero-padded. " +
     "Past 500 runs the list is cut and truncated: true is set; imageCount stays " +
-    "the full count. To read an image, pass its id to image_transcribe or " +
-    "image_read. Use volume_search first to find which image groups cover a " +
-    "place and year range. " +
+    "the full count. " +
     "For a citation like 'DGS 004528134, Item 5, Image 10', pass the bare " +
     "film number with item and itemImage: you get that image's imageId " +
     "(and the item's imageCount, imageIdRanges, imageGroupNumber and place) " +
     "without paging through the film. " +
-    "While no log entry names the group, the answer carries browseNeedsLog: log the browse as it says. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -309,9 +302,8 @@ internally — the caller no longer constructs the URL.
         description:
           "Bare film only: the film's Nth item, counted as FamilySearch's image " +
           "groups in film order (1 = the first). This is not always the " +
-          "Catalog's item number; check the returned place against the citation. " +
-          "When place is null the item could not be checked: tell the user it was " +
-          "counted by image group and may not be the Catalog's item.",
+          "Catalog's item number. " +
+          "When place is null the item could not be checked.",
       },
       itemImage: {
         type: "integer",

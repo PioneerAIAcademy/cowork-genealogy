@@ -84,15 +84,12 @@ export interface CatalogHit {
   /** One entry per reel. When the answer is size-limited this is the entries of
    *  the item that fit, in the order the item has them (an entry that did not
    *  fit is skipped and the ones after it are still listed), and
-   *  `filmNotesTotal` and `filmNotesHint` say so. */
+   *  `filmNotesTotal` says so. */
   filmNotes?: CatalogFilmNote[];
   /** How many entries the item has, in the unit `filmNotes` is listed in (after
    *  merging). Present ONLY when `filmNotes` was cut short to keep the answer
    *  under the size budget; absent when every entry is listed. */
   filmNotesTotal?: number;
-  /** One line, present exactly when `filmNotesTotal` is: how many entries are
-   *  listed and a way to get the rest that can work for this hit. */
-  filmNotesHint?: string;
   availableOnline?: boolean;
   /** Present with `filmYear` when one of this hit's film notes covers that year. */
   filmForYear?: CatalogFilmForYear;
@@ -127,7 +124,4 @@ export interface CatalogSearchResult {
    *  over its size budget with every film-note list at its smallest. Present
    *  ONLY when some were; absent when every hit the Catalog sent is listed. */
   hitsOmitted?: number;
-  /** One line, present exactly when `hitsOmitted` is: how many were left off and
-   *  how to see them. */
-  hitsOmittedHint?: string;
 }

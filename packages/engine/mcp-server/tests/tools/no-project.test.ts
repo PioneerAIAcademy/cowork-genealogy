@@ -208,16 +208,13 @@ const PROJECT_MODULES = new Set([
  * - `image_transcribe`, and `person_read` and `person_warnings` through its
  *   memories leg: they take no project (#4961), but import browse-budget, whose
  *   image cap counts against the bound store's project when there is one.
- * - `external_links_search`: stores external-collections.json optionally.
+ * - `external_links_search`: imports the external-collections store, whose module
+ *   imports project-io; the list itself reads and writes no project file.
  * - `locality_survey`: stores nothing since #4961; it still imports two pure
  *   helpers (`yearNum`, a row type) from the external-collections store module.
  * - `image_read`: saves source image optionally when inside a project.
- * - `image_search`: reads research.json only to add browseNeedsLog; the
- *   listing works without a project.
  * - `volume_bisect`: imports browse-budget, which classifies a projectPath
  *   when one is given; the bisect itself works without a project.
- * - `wiki_place_page`: imports the validator for enum checks, whose module
- *   imports `isInsideProject`; the page fetch works without a project.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "image_transcribe",
@@ -226,9 +223,7 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "external_links_search",
   "locality_survey",
   "image_read",
-  "image_search",
   "volume_bisect",
-  "wiki_place_page",
 ]);
 
 const SRC_ROOT = resolve(__dirname, "../../src");

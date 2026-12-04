@@ -235,9 +235,15 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // independently (1230 tool-level + 4051 params), not copied from the failure
   // message. 5281 -> 5330: it gained the required `projectPath` (49 chars), which every tool
   // outside the six project-free ones now carries (utils/project-gate.ts).
-  // 5330 -> 5281: the lite cut dropped the project gate and the `projectPath` it
+  // 5330 -> 4852: the tool tells the model what it does and returns, nothing about
+  // method (#4962). Gone: the sentences that route to person_read and place_search
+  // (tool level and `birthPlace`), the `surnameAlt` clause and the "section K"
+  // measurement note on `surname`, and the "use only with a spelling you have
+  // confirmed" tail of `surnameExact`. Measured independently from the compiled
+  // allToolSchemas (1079 tool-level + 3773 params), not copied from the failure message.
+  // 4852 -> 4803: the lite cut dropped the project gate and the `projectPath` it
   // injected (49 chars).
-  ["person_search", 5281],
+  ["person_search", 4803],
 ];
 
 /**

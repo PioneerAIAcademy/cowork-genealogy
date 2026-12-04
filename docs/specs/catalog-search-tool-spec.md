@@ -283,12 +283,10 @@ an error; the flag tells the agent its place filter is looser than it asked for.
       text?: string,              // what the reel covers; several notes' texts joined with " | "
     }],
     filmNotesTotal?: number,      // only when filmNotes was cut short: how many entries the item has
-    filmNotesHint?: string,       // only with filmNotesTotal: how many are listed, how to get the rest
     availableOnline?: boolean,
     digitalLibraryUrl?: string,
   }],
   hitsOmitted?: number,         // only when hits were left off the end of hits: how many
-  hitsOmittedHint?: string,     // only with hitsOmitted: what to ask instead
 }
 ```
 
@@ -367,11 +365,11 @@ number in 2 of 2 runs of `ut_search_external_sites_mcc`. A hit with no covering 
 gets no field. Computed in the pure, exported `attachFilmForYear`, which the eval mock
 runs over its canned answers.
 
-### `filmNotesTotal` and `filmNotesHint`
+### `filmNotesTotal`
 
-A hit carries these two fields only when its `filmNotes` list was cut short to
+A hit carries this field only when its `filmNotes` list was cut short to
 keep the answer within its size budget (see **Answer size**). On a hit that
-lists every entry both are absent.
+lists every entry it is absent.
 
 `filmNotesTotal` is how many entries the item has, counted after merging and
 splitting, so it is in the same unit as the list. `filmNotes` then holds the
@@ -380,25 +378,12 @@ that did not fit is skipped, and the entries after it are still listed (see
 **Answer size**). `filmNotesTotal` is the item's entry count, whichever were
 listed.
 
-`filmNotesHint` is one line. It says how many entries are listed, out of how
-many, and the way to the rest that can work for this hit. `hydrate` is a prefix
-count over the hits that carry an `id` (the hits with a usable item URL), so a
-smaller value un-hydrates the hits below that position and leaves more room to
-the hits above it. The hint therefore says "call again with `hydrate: r`", where
-`r` is the position of this hit among the hits that carry an `id`, only when `r`
-is fewer than the `hydrate` the call used. At `hydrate: 1`, or for the last hit
-the call hydrated, a smaller `hydrate` would un-hydrate the hit itself, so the
-hint does not offer it. The other way, "search with keywords that name this item", is always offered: a
-search that matches the item alone hydrates it alone. The hint names no input the
-tool does not have, and not the Catalog's item record (see **Response**).
+### `hitsOmitted`
 
-### `hitsOmitted` and `hitsOmittedHint`
-
-An answer carries these two fields only when hits were left off the end of
+An answer carries this field only when hits were left off the end of
 `hits` to keep the answer within its size budget (see **Answer size**). On an
-answer that lists every hit the Catalog sent, both are absent. `hitsOmitted` is
-how many were left off, and `hitsOmittedHint` is one line that says so and says
-to ask with a smaller `count`, or a narrower query. `returned` is the number of
+answer that lists every hit the Catalog sent, it is absent. `hitsOmitted` is
+how many were left off. `returned` is the number of
 hits that are listed. The hits that are listed are the first ones, in the order
 the Catalog gave them.
 
@@ -464,8 +449,8 @@ Search hits are unchanged by all of this.
 tool throws `No Catalog entry <id>; check the ID, or search by title or film
 number.` An empty hit list would read as "the Catalog holds nothing". The lookup
 is one request, so it keeps `fsFetch`'s default retries, not hydration's
-`attempts: 1`. A very large item is fitted to the budget like any hydrated hit,
-and its hint offers the keyword search (see **What this does not cover**).
+`attempts: 1`. A very large item is fitted to the budget like any hydrated hit
+(see **What this does not cover**).
 
 ### The item URL needs no parsing — it is `identifier.value`
 
@@ -567,8 +552,8 @@ time budget under **Design**.
 
 It is measured on the serialized answer, `JSON.stringify(result)`, which is how
 the server sends it, compact. Every character counts: keys, quotes, braces,
-commas, and the two fields a cut hit adds (`filmNotesTotal` and
-`filmNotesHint`). Counting only the film-note text would leave the answer over.
+commas, and the field a cut hit adds (`filmNotesTotal`). Counting only the
+film-note text would leave the answer over.
 
 ### What gives way
 
@@ -594,9 +579,9 @@ over, leaves hits off the end. The fit:
    left under 40,000 is the room.
 2. A hit's **need** is what its whole list of entries costs, commas included. Its
    **floor** is the least it can cost: its need when that is no more than its
-   cheapest cut (one entry and the two fields a cut adds), else that cheapest
+   cheapest cut (one entry and the field a cut adds), else that cheapest
    cut. An item with a single entry has that entry as its floor, since a cut
-   would only add the two fields to it.
+   would only add the field to it.
 3. Every floor is reserved first. What is left of the room is the **surplus**. If
    the floors do not fit, no listing within the budget exists, there is no
    surplus, and every hit is listed at its floor.
@@ -609,7 +594,7 @@ over, leaves hits off the end. The fit:
    the first entry of every reel first and then the rest in order. An entry that
    does not fit is skipped and the ones after it are still tried, so one large
    entry does not end the list while room stays. The entries come out in the
-   order the item has them. The two fields a cut adds are paid for out of the
+   order the item has them. The field a cut adds is paid for out of the
    same offer, and what the hit leaves unused stays in the surplus.
 
 The first entry of every reel goes first because those carry the numbers the
@@ -621,7 +606,7 @@ entirely.
 
 A cut never costs as much as listing the hit whole. A hit is cut only when its
 need is more than its offer, and the cut stays within the offer. The floor is
-what keeps a hit of two small entries whole when one entry and the two fields
+what keeps a hit of two small entries whole when one entry and the field
 would cost more than both. A cut hit lists at least one entry, because its offer
 is never less than its floor.
 
@@ -641,11 +626,10 @@ hits are left off the END, one at a time, until it fits. One hit is always kept.
 Which hits stay is decided first, and the film notes of the hits that stay are
 then fitted into what is left of the budget, so the room a hit left off frees goes
 to them rather than unused.
-`hitsOmitted` says how many went, `hitsOmittedHint` says to ask with a smaller
-`count` or a narrower query, and `returned` is the number listed. The two fields
-are counted in the budget. An answer that fits loses no hit and carries neither
-field. An answer shaped again into a smaller budget adds to the count it already
-carries.
+`hitsOmitted` says how many went, and `returned` is the number listed.
+`hitsOmitted` is counted in the budget. An answer that fits loses no hit and
+carries no `hitsOmitted`. An answer shaped again into a smaller budget adds to
+the count it already carries.
 
 ### The bound
 
@@ -698,22 +682,20 @@ for the ones that were.
 ### How to get the rest
 
 A hit with `filmNotesTotal` lists only some of the entries of its item. There are
-two ways to the rest through this tool, the same two its `filmNotesHint` offers
-where they can work:
+two ways to the rest through this tool, where they can work:
 
 - **Call again with the `hydrate` that reaches the hit.** The room is shared among
   the hydrated hits, and `hydrate` is a prefix count over the hits that carry an
   `id`, so `hydrate: r`, with `r` the hit's position among them, leaves the hits
   below it unhydrated and the room to the ones above. It helps only when `r` is
   fewer than the `hydrate` the call used. At `hydrate: 1`, or for the last hit the
-  call hydrated, a smaller value would un-hydrate the hit itself, and the hint does
-  not offer it. With `hydrate: 1` the Ireland hit at rank 1 lists all 19 of its
+  call hydrated, a smaller value would un-hydrate the hit itself. With `hydrate: 1` the Ireland hit at rank 1 lists all 19 of its
   entries, where at the default it lists 16. A test pins that.
 - **Search with keywords that name the item.** A search that matches the item
   alone hydrates it alone, which is the same thing by another road.
 
-A caller with its own call budget may stop at what is listed. The hint says what
-was cut either way, so nothing is cut without saying so.
+A caller with its own call budget may stop at what is listed. `filmNotesTotal`
+says what was cut either way, so nothing is cut without saying so.
 
 ### What this does not cover
 
@@ -732,8 +714,9 @@ The recorded answers in `eval/fixtures/mcp/catalog-search-*.json` stand in for
 the tool in the eval runs, so they are held in the shape the tool returns. A
 test fails if shaping any of them would change it, if one carries a field the
 tool no longer returns (`shelf`, `imageStartNumber`, `url`, `authors`,
-`indexed`), or if one carries a total without its hint, a hint without its
-total, a total that is not more than the entries it lists, or the same slips in the two hit-list fields. An `{ error }`
+`indexed`, `filmNotesHint`, `hitsOmittedHint`), or if one carries a total that
+is not more than the entries it lists, or a count of left-off hits that is not a
+count or does not match `returned`. An `{ error }`
 envelope has no hits and is left as it is. Shaping a shaped answer changes
 nothing: a hit that carries `filmNotesTotal` is counted as it stands and is not
 merged again, and an answer that carries `hitsOmitted` keeps it.
@@ -883,12 +866,12 @@ readers and every access uses one of them:
 | a reel's text is split into entries of at most 2,000 characters, the figure this spec gives | the other dense-reel tests derive their notes from the constant, so a changed cap would keep them true; this one pins the value |
 | `mergeFilmNotes` is empty for no notes, leaves a lone note as it was, drops any field the answer does not carry, is idempotent (on a dense reel too) and leaves its input alone | it runs on saved answers as well as live ones, and a reel's runs must not join again |
 | on the saved Ireland answer, the 76 notes of one hit become entries one reel after another, every reel and every text survives in its order, and none passes the cap | the merge loses nothing on real data; the reels are counted independently of the code |
-| 720 notes on one reel, at the default `count`, come back within the budget, with a total and a hint, and whole notes only | the dense reel the merge used to turn into one entry nothing could cut |
+| 720 notes on one reel, at the default `count`, come back within the budget, with a total, and whole notes only | the dense reel the merge used to turn into one entry nothing could cut |
 | the saved Ireland answer rebuilds into upstream responses | `packages/engine/mcp-server/tests/fixtures/catalog-search/ireland-catholic-parish-registers.answer.json` is the tool's own answer of 2026-10-22 at the defaults, before the merge and the budget (433 hits, 25 returned, 10 hydrated, 55,803 characters); the tests that follow feed the tool responses rebuilt from it |
 | the answer budget is 40,000, at least 10,000 under the 50,000 spill line | every other budget test imports the constant, so a changed value would leave them true; this one pins the value |
 | the Ireland call at the defaults stays under the spill line and the budget, lists all 25 hits, changes nothing but the film notes and the item URL and `authors` it no longer carries, and keeps the DGS on a hydrated hit's first entry | the call that was 55,803 characters |
-| on that call only the giant at rank 1 is cut; it lists some of its entries, whole and in the item's order, with all seven reels' numbers (the last two DGS among them), a total that is the entry count, and a hint that says "call again with hydrate: 1" and the keywords; the other nine carry neither field | a list that ended at the first entry that did not fit lost two reels while a third of the budget stayed unused |
-| `hydrate: 1` on that call lists every entry of the giant, with no total and no hint | the way back that needs no new input |
+| on that call only the giant at rank 1 is cut; it lists some of its entries, whole and in the item's order, with all seven reels' numbers (the last two DGS among them), and a total that is the entry count; the other nine carry no total | a list that ended at the first entry that did not fit lost two reels while a third of the budget stayed unused |
+| `hydrate: 1` on that call lists every entry of the giant, with no total | more room for one hydrated hit |
 | a Norway-sized page (ten hydrated items of 3 to 1,804 entries) is within the budget at the defaults, lists all 25 hits, and cuts each giant to a prefix of its own entries (they are equal-sized, so skipping lists the same); 25 giants at `hydrate: 25` are within it too; one giant alone gets far more entries than when ten share the room | the 1,476,812-character case is bounded by the shaping, not by the default |
 | a hit that needs less than an equal share is listed whole and what it leaves goes to the giant; a giant at rank 1 does not starve the small hits behind it, and the room they leave is used; what a cut hit leaves unused goes on to the hits after it | smallest demand first with the hand-down. They bound the size above and below, so an equal share for every hit goes red, and so does charging a cut hit its whole offer |
 | a hit that fits its offer exactly is listed whole, and one a character short is cut | the edge is "no more than", not "less than" |
@@ -899,21 +882,20 @@ readers and every access uses one of them:
 | a `catalogId` 404 throws the not-found error; a 401, 403, other failure, non-JSON 200 and 200 with no entry each give their framed error | an empty hit list would read as "the Catalog holds nothing" |
 | a search hit's item call still uses `identifier.value` after `catalogId` exists | only the `catalogId` path builds a URL |
 | a first entry too big to fit beside another hit does not push the answer over the budget, and a lone 38,000-character entry beside a 15,000-character hit ends under the spill line by cutting the hit | the first entry of a hit was kept whatever it cost, and a second pass then cut the hit the first had listed whole |
-| the floor of a hit is its whole list when that costs no more than its cheapest cut, and the cheapest cut when it costs more | every floor is reserved, so the answer fits whenever any listing does |
-| ten hits of two entries of about 150 characters each, offered 250 each, are all listed whole; on saved answers padded to count 100, no cut hit is bigger than the same hit whole | a cut that adds two fields can cost more than the entries it removes |
+| the floor of a hit with several entries is its cheapest cut, one entry and the total | every floor is reserved, so the answer fits whenever any listing does |
+| ten hits of two entries of about 150 characters each, offered 250 each, are all listed whole; on saved answers padded to count 100, no cut hit is bigger than the same hit whole | a cut that adds a field can cost more than the entries it removes |
 | a cut skips an entry that does not fit and goes on listing the ones after it; it tries the first entry of every reel before a reel's later ones; it lists a reel by a later entry when its first does not fit; what it lists is whole and in the item's order | a large entry ended the list while room stayed, and a dense reel could take the room another reel's numbers needed |
-| the exact size of 10 entries lists them all and one character less lists one fewer, and the same at 100 | the two fields grow a character when the number listed gains a digit, and a cap measured for one digit count let the tenth entry in a character over the budget |
-| the hint names the hydrate value that reaches the hit only when one is given, and always the keywords; at `hydrate` 1 it never says to hydrate, a giant at rank 2 of a call that hydrated ten is told `hydrate: 2`, a giant at the last rank a call hydrated and a hit with no `id` are offered only the keywords, and an off-host hit above a giant does not move the value | `hydrate` is a prefix count over the hits that carry an `id`, so "hydrate fewer" at hydrate 1, or for a hit below rank 1, un-hydrates the hit |
+| the exact size of 10 entries lists them all and one character less lists one fewer, and the same at 100 | every character is counted, so the tenth and the hundredth entry go in only when they fit to the character |
 | a cut keeps at least one entry when the rest of the answer already exceeds the budget; a single huge entry is listed whole and is not called cut, and the hit beside it is listed at its floor; one hit whose fields other than the film notes pass the budget is listed whole with the rest left off | the two cases the bound allows to go over |
-| every character is counted, the two fields a cut hit adds included, at five budgets; over random answers the answer is its base plus what the lists cost | the serialized answer is at most the budget |
+| every character is counted, the field a cut hit adds included, at five budgets; over random answers the answer is its base plus what the lists cost | the serialized answer is at most the budget |
 | over random answers the answer ends within the budget whenever a brute-force search finds a listing within it, and otherwise hits are left off the end only as far as it takes with every hit at its floor, and the hits that stay are then fitted into the room the others freed; an answer that fits is left exactly as it came | the floors are reserved, nothing is left off that need not be, and the room a hit left off frees is not wasted |
 | over random answers shaping a shaped answer changes nothing, every cut is some of the item's entries whole and in order, never none and never all, and a cut hit costs less than the whole hit; shaping is also idempotent on the shapes the first version moved | cutting it again would count the entries it lists as the entries it has, and `filmNotesTotal` would understate the item |
-| a hit that was not cut carries neither `filmNotesTotal` nor `filmNotesHint`, and the hint never names the Catalog's item record | the two fields appear only when something was left out, and that record is an API endpoint nobody can open |
-| counts 120 and 200 at the defaults come back within the budget with the hits left off their end counted (`returned`, `hitsOmitted`, `hitsOmittedHint`); count 200 with no hydration is bounded by the hits alone; count 25 is unchanged and carries neither field | the film notes were fitted, yet the hits alone passed the spill line |
-| hits are left off the end until the answer fits and exactly as many as it takes; an answer that fits loses none and carries neither field; an answer shaped again into a smaller budget adds to its count; one hit is kept however small the budget; `1 more hit was` for one | the bound on the hit list |
+| a hit that was not cut carries no `filmNotesTotal` | the field appears only when something was left out |
+| counts 140 and 200 at the defaults come back within the budget with the hits left off their end counted (`returned`, `hitsOmitted`); count 200 with no hydration is bounded by the hits alone; count 25 is unchanged and carries no `hitsOmitted` | the film notes were fitted, yet the hits alone passed the spill line |
+| hits are left off the end until the answer fits and exactly as many as it takes; an answer that fits loses none and carries no `hitsOmitted`; an answer shaped again into a smaller budget adds to its count; one hit is kept however small the budget; a count of 1 for one | the bound on the hit list |
 | a hit beside a 39,000-character hit is listed whole once that hit is left off, not held at its floor | a fit made before hits are left off cuts the hits that stay for room nobody then uses |
 | an `{ error }` envelope comes back from `shapeAnswer` as it came | it has no hits, and a tool can return that envelope |
-| every `catalog-search-*.json` under `eval/fixtures/mcp/` is unchanged by shaping, carries none of `shelf`, `imageStartNumber`, `url`, `authors` and `indexed`, and has no cut field without its partner, and the glob finds the files it guards; the guard on the cut fields rejects a total without its hint, a hint without its total, a total that is not more than the entries listed, and the same slips in the two hit-list fields, and passes a cut answer, an uncut one and an error envelope | the recorded evals are graded on an answer the tool still gives. `mcp-fixture-shape.test.ts` reads keys one level below the response and does not see film notes |
+| every `catalog-search-*.json` under `eval/fixtures/mcp/` is unchanged by shaping, carries none of `shelf`, `imageStartNumber`, `url`, `authors`, `indexed`, `filmNotesHint` and `hitsOmittedHint`, and has no cut field with a bad value, and the glob finds the files it guards; the guard on the cut fields rejects a total that is not more than the entries listed, a count of left-off hits that is not a count and a `returned` that is not the hits listed, and passes a cut answer, an uncut one and an error envelope | the recorded evals are graded on an answer the tool still gives. `mcp-fixture-shape.test.ts` reads keys one level below the response and does not see film notes |
 
 ## Live check
 
@@ -943,10 +925,10 @@ output look for:
   the budget, with `OVER THE BUDGET` on stderr, so a run that exits 0 is one that
   is within it.
 - `every hit listed: true` on that same line. At a large `--count` it is `false`,
-  and a `hits left off the end` line then says how many and prints the hint.
+  and a `hits left off the end` line then says how many.
 - The `filmNotes` column of the per-hit table: `listed/total` on a hit that was
   cut, a plain count on the rest. The first three hits are printed in full, and
-  a cut one shows its hint.
+  a cut one shows how many of its entries are listed.
 - The reconciliation line: `0 unattributed`. The per-field table is counted from
   the answer's structure, every brace, bracket and comma from the keys and items
   it separates, and compared with `JSON.stringify` at every level, so a table that

@@ -89,7 +89,6 @@ export function describeDroppedEdges<T extends EndpointBearing>(
   return (
     `Dropped ${dropped.length} relationship(s) whose endpoints are not in ` +
     `persons[] (${breakdown}). FamilySearch names kin one hop beyond the ` +
-    `persons it returns; such an edge points at no person in this answer, ` +
-    `so it is not emitted.`
+    `persons it returns.`
   );
 }

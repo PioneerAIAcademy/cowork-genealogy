@@ -195,11 +195,9 @@ const LITE_TOOLS = [
   "volume_search", "wiki_place_page", "wiki_read", "wiki_search", "wikipedia_search",
 ];
 
-// The tools that still take a projectPath, and the two that still require one. Issue
-// #4961 removes them; the PR that does edits these sets.
-// #4961's fourteen tools take no projectPath; external_links_search's goes with
-// #4962 and source_screen's with #4995.
-const TAKES_PROJECT_PATH = ["external_links_search", "source_screen"];
+// The one tool that still takes a projectPath, and still requires it: source_screen's
+// goes with #4995. #4961's fourteen tools and external_links_search take none.
+const TAKES_PROJECT_PATH = ["source_screen"];
 const REQUIRES_PROJECT_PATH = ["source_screen"];
 
 async function listedTools(principal: Principal) {

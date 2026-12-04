@@ -252,7 +252,7 @@ async function main(): Promise<void> {
       `; film notes cut on ${cut.length} of ${r.hits.length} hits, every hit listed: ${r.hitsOmitted === undefined}`,
   );
   if (r.hitsOmitted !== undefined) {
-    console.log(`hits left off the end: ${fmt(r.hitsOmitted)} (${fmt(r.hits.length)} listed); hint: ${r.hitsOmittedHint}`);
+    console.log(`hits left off the end: ${fmt(r.hitsOmitted)} (${fmt(r.hits.length)} listed)`);
   }
   const group = (label: string, hs: CatalogHit[]): void => {
     if (hs.length === 0) return console.log(`${label}: none`);
@@ -351,7 +351,7 @@ async function main(): Promise<void> {
           (f.text ? ` "${f.text.slice(0, 44)}"` : ""),
       );
     }
-    if (h.filmNotesHint) console.log(`    hint: ${h.filmNotesHint}`);
+    if (h.filmNotesTotal !== undefined) console.log(`    film notes: ${h.filmNotes?.length ?? 0} of ${h.filmNotesTotal} listed`);
     if (h.digitalLibraryUrl) console.log(`    book: ${h.digitalLibraryUrl}`);
   }
 

@@ -1758,7 +1758,7 @@ def _store_fetched_place(ws, place: str) -> None:
     )
 
 
-# --- external_links_search stores the place's list (#2995) ---------------------
+# --- external_links_search keeps no project state -----------------------------
 
 _PA = "Pennsylvania, United States"
 _SCHUYLKILL = "Schuylkill, Pennsylvania, United States"
@@ -1794,64 +1794,50 @@ def _links_call(tmp_path: Path, fixtures: Path, args: dict) -> dict:
     return _extract_response_dict(_invoke(tools_by_name, "external_links_search", args))
 
 
-@pytest.mark.requires_engine_build
-def test_external_links_search_stores_stored_rows_by_each_rows_place(tmp_path):
-    """The mock writes external-collections.json through the compiled store, from the
-    fixture's never-served `stored_rows`, filing each row under its own place."""
-    rows = [
-        {"url": "https://www.ancestry.com/search/collections/7163/", "linkText": "1870 Census",
-         "place": _PA, "record_type": "Census", "cost": "paid", "content_type": "index",
-         "startYear": "1870", "endYear": "1870"},
-        {"url": "https://example.org/schuylkill-churches", "linkText": "Churches",
-         "place": _SCHUYLKILL, "record_type": "Church Records", "cost": "free",
-         "content_type": "index", "startYear": "", "endYear": ""},
-    ]
-    fixtures = _links_fixture_dir(tmp_path, rows)
-    ws = tmp_path / "ws"
-    ws.mkdir()
-    (ws / "research.json").write_text("{}", encoding="utf-8")
-    _server, _log, tools_by_name = create_mock_server(["links"], fixtures, workspace=ws)
-    body = _extract_response_dict(_invoke(
-        tools_by_name, "external_links_search", {"standardPlace": _SCHUYLKILL, "projectPath": str(ws)}))
+_SEED_ROWS = [
+    {"url": "https://www.ancestry.com/search/collections/7163/", "linkText": "1870 Census",
+     "place": _PA, "record_type": "Census", "cost": "paid", "content_type": "index",
+     "startYear": "1870", "endYear": "1870"},
+    {"url": "https://example.org/schuylkill-churches", "linkText": "Churches",
+     "place": _SCHUYLKILL, "record_type": "Church Records", "cost": "free",
+     "content_type": "index", "startYear": "", "endYear": ""},
+]
 
-    assert body["stored"] == {"file": "external-collections.json", "places": [_PA, _SCHUYLKILL]}
-    doc = json.loads((tmp_path / "ws" / "external-collections.json").read_text(encoding="utf-8"))
-    assert [r["key"] for r in doc["places"][_PA]["rows"]] == ["ancestry:7163"]
-    assert doc["places"][_SCHUYLKILL]["rows"][0]["record_types"] == ["Church Records"]
-    # The served rows stay production's inline shape.
+
+def test_external_links_search_stores_nothing_and_serves_the_inline_rows(tmp_path):
+    """The tool keeps no project state, so the mock writes no file and returns neither
+    `stored` nor `collectionsError`, even with fixture `stored_rows` and a project
+    folder in the workspace; the served rows stay the inline shape."""
+    fixtures = _links_fixture_dir(tmp_path, _SEED_ROWS)
+    (tmp_path / "ws").mkdir()
+    (tmp_path / "ws" / "research.json").write_text("{}", encoding="utf-8")
+    body = _links_call(tmp_path, fixtures, {"standardPlace": _SCHUYLKILL})
+    assert "stored" not in body and "collectionsError" not in body
+    assert not (tmp_path / "ws" / "external-collections.json").exists()
     assert all(set(r) == {"url", "linkText"} for r in body["results"])
 
 
 @pytest.mark.requires_engine_build
-def test_external_links_search_without_stored_rows_files_results_under_the_queried_place(tmp_path):
-    fixtures = _links_fixture_dir(tmp_path, None)
-    (tmp_path / "ws").mkdir()
-    (tmp_path / "ws" / "research.json").write_text("{}", encoding="utf-8")
-    body = _links_call(tmp_path, fixtures, {"standardPlace": _SCHUYLKILL, "projectPath": str(tmp_path / "ws")})
+@pytest.mark.parametrize("project_path", ["", "   ", "REAL"])
+def test_external_links_search_refuses_a_projectPath_and_stores_nothing(tmp_path, project_path):
+    """The tool takes no `projectPath`, so the compiled guard the mock runs before every call
+    refuses one, as `server.ts` does, whatever its value: no file is written, and the
+    refusal is neither `stored` nor `collectionsError`."""
+    fixtures = _links_fixture_dir(tmp_path, _SEED_ROWS)
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    (ws / "research.json").write_text("{}", encoding="utf-8")
+    path = str(ws) if project_path == "REAL" else project_path
+    _server, call_log, tools_by_name = create_mock_server(["links"], fixtures, workspace=ws)
 
-    assert body["stored"]["places"] == [_SCHUYLKILL]
-    doc = json.loads((tmp_path / "ws" / "external-collections.json").read_text(encoding="utf-8"))
-    assert len(doc["places"][_SCHUYLKILL]["rows"]) == 2
+    result = _invoke(tools_by_name, "external_links_search", {"standardPlace": _SCHUYLKILL, "projectPath": path})
 
-
-@pytest.mark.requires_engine_build
-def test_external_links_search_outside_a_project_reports_collections_error(tmp_path):
-    fixtures = _links_fixture_dir(tmp_path, None)
-    body = _links_call(tmp_path, fixtures, {"standardPlace": _SCHUYLKILL, "projectPath": str(tmp_path / "ws")})
-    assert "stored" not in body
-    assert "projectPath does not name a project folder" in body["collectionsError"]
-    assert not (tmp_path / "ws" / "external-collections.json").exists()
-
-
-@pytest.mark.parametrize("project_path", [None, "", "   "])
-def test_external_links_search_stores_nothing_without_project_path(tmp_path, project_path):
-    fixtures = _links_fixture_dir(tmp_path, None)
-    args: dict = {"standardPlace": _SCHUYLKILL}
-    if project_path is not None:
-        args["projectPath"] = project_path
-    body = _links_call(tmp_path, fixtures, args)
+    assert result["is_error"] is True
+    body = _extract_response_dict(result)
+    assert "external_links_search has no parameter `projectPath`" in body["error"]
     assert "stored" not in body and "collectionsError" not in body
-    assert not (tmp_path / "ws" / "external-collections.json").exists()
+    assert call_log[-1]["matched"]["kind"] == "unknown_args_refused"
+    assert not (ws / "external-collections.json").exists()
 
 
 # ─── surnameVariantHints: production's own rule, computed per call (#3054) ───

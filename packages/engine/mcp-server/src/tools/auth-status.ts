@@ -56,7 +56,7 @@ export const authStatusToolSchema = {
   description:
     "Report whether a valid FamilySearch session exists, when it expires (ISO 8601), " +
     "how many minutes remain, and whether a refresh token is available. Also returns " +
-    "buildId, the engine build (version+date.sha) — quote it when reporting a problem. " +
+    "buildId, the engine build (version+date.sha). " +
     "signInUrl, when present, is where the user signs in to FamilySearch again.",
   inputSchema: {
     type: "object",

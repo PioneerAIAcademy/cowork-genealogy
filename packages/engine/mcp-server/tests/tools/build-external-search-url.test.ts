@@ -8,7 +8,6 @@ import {
   buildExternalSearchUrlTool,
 } from "../../src/tools/build-external-search-url.js";
 import { VALIDATOR_ENUMS } from "../../src/validation/validator.js";
-import { recordExternalCollections } from "../../src/utils/external-collections-store.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
 import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 

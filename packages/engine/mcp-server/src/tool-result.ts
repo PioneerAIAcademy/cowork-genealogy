@@ -37,10 +37,9 @@ export type McpToolResult = {
  * `errors[]` and no payload, and each one's own spec calls the case a failure.
  * `build_external_search_url` qualifies on the same grounds; it writes nothing
  * since #4961, hence also in `NOT_A_DOCUMENT_WRITER`.
- * `external_links_search` is listed too: it writes `external-collections.json`
- * (neither project document, hence also in `NOT_A_DOCUMENT_WRITER`) and reports
- * failure by throwing, so today membership only routes its arm through
- * `writerToolResult`.
+ * `external_links_search` is listed too: it writes no project document (hence
+ * also in `NOT_A_DOCUMENT_WRITER`) and reports failure by throwing, so today
+ * membership only routes its arm through `writerToolResult`.
  *
  * Keep in sync with the mirror in `eval/harness/harness/mock_mcp.py`, which
  * bypasses this dispatch entirely; a drift lint there pins the two together.
