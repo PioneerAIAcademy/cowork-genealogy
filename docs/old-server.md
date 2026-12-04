@@ -16,6 +16,25 @@ git show old-server:packages/engine/mcp-server/src/tools/research-append.ts
 git show 08749e7a0:packages/engine/mcp-server/src/tools/project-exists.ts
 ```
 
+## The newest old-stack code
+
+The tag holds the old stack as of `fbcacea44`. After it, and before the old stack was removed,
+52 commits changed the plugin or the tools: for example #4796, which changed the research skill,
+the main-thread model and the no-project routing hook, and #5012, whose graded e2e runs ran on
+that code. That later work is on `main` at the removing PR's merge base, `be7de3a93`.
+
+Once that PR is merged, the newest old-stack tree is the first parent of its merge commit on
+`main`:
+
+```bash
+git log --format=%H -1 <merge-commit>^1
+```
+
+For a squash merge, pass the squash commit instead: its first parent is `main` just before the
+merge.
+
+## Capabilities
+
 The e2e run logs below are committed on `main`; each one called the tool or agent named in its
 row.
 
