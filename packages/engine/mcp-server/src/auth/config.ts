@@ -295,6 +295,13 @@ export async function getOpenRouterModel(principal: Principal): Promise<string> 
   return config.openRouterModel?.trim() || DEFAULT_OPENROUTER_MODEL;
 }
 
+/** The `treeFixture` setting, or undefined. A bearer never has one: only the lite e2e
+ *  runner writes it, into a local per-run settings folder (src/utils/tree-fixture.ts). */
+export async function getTreeFixtureSetting(principal: Principal): Promise<unknown> {
+  if (principal.kind === "bearer") return undefined;
+  return (await loadConfig(principal)).treeFixture ?? undefined;
+}
+
 /** Which matcher scores a pair (`utils/matcher.ts`), and how to reach the service. */
 export type MatcherSettings =
   | { backend: "familysearch" }

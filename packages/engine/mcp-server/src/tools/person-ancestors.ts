@@ -13,6 +13,7 @@ import type {
   PersonAncestorsResult,
 } from "../types/person-ancestors.js";
 import { rejectedTokenMessage } from "../auth/config.js";
+import { fixtureAncestors, loadTreeFixture } from "../utils/tree-fixture.js";
 
 const API_BASE = "https://api.familysearch.org/platform/tree/ancestry";
 const FS_CURRENT_USER_URL =
@@ -22,6 +23,8 @@ const MAX_REDIRECTS = 1;
 const DEFAULT_GENERATIONS = 3;
 const MIN_GENERATIONS = 1;
 const MAX_GENERATIONS = 8;
+export const FIXTURE_NEEDS_PERSON_ID =
+  "person_ancestors needs a personId here: pass the tree-person ID to start from.";
 
 // ─── MCP schema ───────────────────────────────────────────────────────────
 
@@ -92,6 +95,11 @@ export async function personAncestorsTool(
   // tree person when it's omitted/empty.
   const provided =
     typeof input.personId === "string" ? input.personId.trim() : "";
+  const fixture = await loadTreeFixture(principal);
+  if (fixture) {
+    if (provided === "") throw new Error(FIXTURE_NEEDS_PERSON_ID);
+    return fixtureAncestors(fixture, provided, input, input.generations ?? DEFAULT_GENERATIONS);
+  }
   const pid = provided !== "" ? provided : await getCurrentUserPersonId(principal);
   return fetchAndMap(principal, input, pid, 0);
 }

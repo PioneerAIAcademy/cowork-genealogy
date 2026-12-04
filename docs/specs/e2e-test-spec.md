@@ -3030,19 +3030,31 @@ not the same directory. Old-stack runs are made from a worktree at the
   listed at session start or called later: a stale build, or a server entry pointed
   at the old stack, still serves `project_create`. A server that is unavailable ends
   `mcp_unavailable`, as in §6.
+- **In the run**, a `person_read`, `person_ancestors` or `person_warnings` answer that
+  names an id the run's starting tree does not hold (a `persons` entry's `id`, or a
+  `personId` or `relatedPersonId` outside an entry carrying `error`, which is an id
+  `person_warnings` could not read, echoed as asked) ends `tree_fixture_ignored`: the
+  server read live Family Tree, which still holds the stripped answer. An answer the CLI
+  replaced as too large is checked from the file it saved, or failing that from every
+  id in the part it shows.
 - **Never happened** (exit 2, nothing written): `lite_tool_surface`,
-  `mcp_unavailable`, or a run whose every call to an allowed tool failed, since its
-  reply is the model's memory, not research. The sign-in tools (`auth_status`,
+  `mcp_unavailable`, `tree_fixture_ignored`, or a run whose every call to an allowed
+  tool failed, since its reply is the model's memory, not research. The sign-in tools (`auth_status`,
   `login`, `logout`) count neither way: a FamilySearch sign-in error sends the model
   to `login`. A run that called no allowed tool is graded: the model chose not to.
 - **Refused before it starts** (exit 2, nothing spent): a missing fixture, no Claude
-  sign-in, no `ANTHROPIC_API_KEY` or one the API rejects (the judge's, checked as
-  `run_e2e` checks it), and a server that is still the old stack. While the server
+  sign-in, no FamilySearch sign-in (`~/.familysearch-mcp/tokens.json`), no
+  `ANTHROPIC_API_KEY` or one the API rejects (the judge's, checked as `run_e2e` checks
+  it), a server that is still the old stack, and a server build with no starting-tree
+  switch (no `utils/tree-fixture.js` beside its entry, or a `tools/person-read.js` or
+  `tools/person-ancestors.js` that does not import it). While the server
   serves `project_create` (the lite server drops it), a run could create a project from
-  live Family Tree, with the stripped answer in it, so only `DRY_RUN=1` runs. A dry
+  live Family Tree, with the stripped answer in it, and a build with no switch answers
+  the person tools from live Family Tree, so on either only `DRY_RUN=1` runs. A dry
   run still needs a Claude sign-in, since it builds the session's options.
 - **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
-  `denied_tools`, `fixture_blocked_tools`, the prompt, the engine commit, the final
+  `denied_tools`, `fixture_blocked_tools`, `tree_fixture`, `tree_fixture_changes`, the
+  prompt, the engine commit, the final
   reply and the judge's output, beside the usual `tool_calls`, `narration`, `usage`,
   `aborted_reason`, `blocked_tree_reads` and `blocked_context_calls`. Time is
   `usage.duration_ms` (and `usage.wall_clock_seconds`, with §6's other clock
@@ -3067,10 +3079,25 @@ matches or is attached to, which for a parent's record are the real parents.
 
 `person_read` and `person_ancestors` are what a session starts from, so they answer
 from the fixture's `starting-tree.gedcomx.json` instead of live Family Tree, in the
-shape the live tool returns. `person_warnings` reads the person and family through
-the same fetch code once kept tools run with no project, and a warning on a relative
-names the relative, so it goes with them. Until the engine serves the three that
-way, the hook refuses them too, so no run reads them from live Family Tree.
+shape the live tool returns, and the hook lets them through. So does every other tool
+that reads a tree person through `readPerson`, `person_read`'s read: `person_warnings`
+today. The runner starts the genealogy server with `HOME` and `USERPROFILE` set to a
+settings folder of the run's own, holding a copy of the operator's `config.json` and
+`tokens.json` with `treeFixture` set to the starting tree; the engine reads that key
+(`person-read-tool-spec.md` and `person-ancestors-tool-spec.md`, "Test-fixture mode").
+Two changes make the tree the one the prompt names. The person it was snapshotted from
+(`source_pid`) goes first, since the engine gives the first person the sources nothing
+in the tree cites. A tree keyed by local ids (`I1`) that does not hold the prompt's
+FamilySearch ID gives that ID to the question's subject, in its persons and
+relationships. The log lists either change in `tree_fixture_changes`.
+The operator's own `~/.familysearch-mcp`, which their Claude Desktop also reads, is
+never written, except that a sign-in FamilySearch refreshed during the run is copied
+back, owner-only, when the operator's file has not changed meanwhile. The folder is
+removed when the run ends. A run holds a lock in its folder while it runs, and the next
+run removes any folder over a day old whose lock no run holds, which a killed run left
+behind. The log names the tree in `tree_fixture`. A build without the
+switch is refused before the run, and a person tool answering with someone outside the
+starting tree ends the run unwritten (§17.2).
 
 `DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
 a name that is not a bare tool name, or one the server does not serve, is refused

@@ -1140,6 +1140,15 @@ spouses, so a relative form could never fire.
 
 ---
 
+## Test-fixture mode
+
+The person and family are read through `readPerson`, so when the local config carries
+`treeFixture` they come from that tree and no Family Tree endpoint is reached
+(`person-read-tool-spec.md`, "Test-fixture mode"). Place coordinates are still looked up
+in the FamilySearch Places API, which is not Family Tree.
+
+---
+
 ## Error Handling
 
 ### Why data-level conditions now throw
