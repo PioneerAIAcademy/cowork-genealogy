@@ -1272,7 +1272,8 @@ e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealo
 	# Override: AGENT_MODEL (default claude-opus-5-5), EFFORT_LEVEL (default: the CLI's own),
 	# MAX_BUDGET_USD (a hard stop; default none: the fixture's max_cost_usd only labels the
 	# run cost_cap, as e2e-test-spec.md §6). The judge is the fixture's own. Live runs are
-	# refused while the server is still the old stack (issue #4960); DRY_RUN=1 runs then too,
+	# refused while the server is still the old stack (issue #4960) or its build has no
+	# starting-tree switch; DRY_RUN=1 runs then too,
 	# needing only a Claude sign-in.
 	@test -n "$(TEST)" || (echo "TEST=<slug> is required" >&2; exit 2)
 	cd eval/harness && uv run python -m e2e.run_lite --test $(TEST) $(if $(DENY),--deny $(DENY),) $(if $(DRY_RUN),--dry-run,) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(MAX_BUDGET_USD),--max-budget-usd $(MAX_BUDGET_USD),)

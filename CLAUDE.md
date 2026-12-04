@@ -694,6 +694,7 @@ Currently recognized fields in `~/.familysearch-mcp/config.json` (per-user):
 | `matcher` | `same_person`, `rank_search_matches`, `record_search` when it ranks | Optional | `"familysearch"` (the default) or `"service"`. Read by `getMatcherSettings(principal)` in `src/auth/config.ts`. Any other value throws. No fallback between them. The alpha's control plane, and the beta's tool server, set it from `MATCHER_URL` and `MATCHER_API_KEY`; a developer sets it by hand. |
 | `matcherUrl` | as `matcher` | When `matcher` is `"service"` | Base URL of the matcher service (`POST /v1/score`). Trailing slash stripped. No default. |
 | `matcherApiKey` | as `matcher` | When `matcher` is `"service"` | This caller's bearer key. Never echoed; the run-log and feedback redactors drop its value. |
+| `treeFixture` | `person_ancestors` and every `readPerson` caller (`person_read`, `person_warnings`) | Set by the lite e2e runner only | A starting tree, inline, that those tools answer from instead of Family Tree. Read by `getTreeFixtureSetting(principal)` in `src/auth/config.ts`, shaped by `src/utils/tree-fixture.ts`. The runner writes it into a settings folder of the run's own, never the operator's (`e2e-test-spec.md` §17.3). Ignored for a bearer. |
 
 Each `get*` helper throws an LLM-instruction error when its required
 field is missing — the error message tells Claude what to put in the
