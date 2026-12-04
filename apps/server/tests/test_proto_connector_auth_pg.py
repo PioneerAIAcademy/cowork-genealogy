@@ -350,18 +350,27 @@ async def test_a_seed_key_goes_on_the_row_the_call_inserts_and_on_no_other(pg_ds
 async def test_a_call_that_names_no_project_writes_nothing_and_leaves_the_token_alone(pg_dsn, tools, connector_on):
     """The lite server takes no project. A token from the real flow makes calls that name none,
     through the real door, and nothing they do writes to Postgres or touches the token's row.
-    `login` and `logout` are the tools: they need no network and no store, and a connector's
-    `logout` is a message, since the web tier's sign-out is what ends the token."""
+    `login`, `logout` and `convert_calendar` are the tools: they need no network and no store, and
+    a connector's `logout` is a message, since the web tier's sign-out is what ends the token. The
+    old project gate refused `convert_calendar` for want of a project, so its answer is what shows
+    that gate is gone."""
     _fake_fs(connector_on, email=EMAIL, fs_id="PAT-2")
     async with _web(pg_dsn) as c:
         token = await _connect(c)
     before = sql(pg_dsn, "SELECT * FROM connector_tokens")
     assert len(before) == 1, "the flow made one token; an empty list would compare equal to anything"
-    for name in ("login", "logout"):
-        result = await call_tool(tools, _bearer(token), name, {})
+    calls = (
+        ("login", {}),
+        ("logout", {}),
+        ("convert_calendar", {"date": {"year": 1750, "month": 2, "day": 10}, "corrections": {"osNsYear": True}}),
+    )
+    for name, args in calls:
+        result = await call_tool(tools, _bearer(token), name, args)
         text = result_text(result)
         assert not result.isError, text
         assert "refused" not in json.loads(text) and "No project" not in text, text
+        if name == "convert_calendar":
+            assert json.loads(text).get("ok") is True, text
     for table in ("projects", "documents", "blobs", "staging", "turns"):
         assert sql(pg_dsn, f"SELECT count(*) FROM {table}") == [(0,)], table
     assert sql(pg_dsn, "SELECT * FROM connector_tokens") == before

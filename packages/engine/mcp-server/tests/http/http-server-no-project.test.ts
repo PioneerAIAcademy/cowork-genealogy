@@ -9,9 +9,10 @@ import type { Server as HttpServer } from "node:http";
 //
 // Kept apart from http-server.test.ts, which pins the sign-in side with calls that also name no
 // project (the 401 for no token or an unknown one, and a lookup that throws: its E1 tests).
-// These cases use tools the project gate lets through (`auth_status`, `login`, `logout`), so they
-// hold with the gate or without it; a tool the gate refuses is admitted by the door all the same,
-// and is tested once the gate is gone.
+// The project gate keeps only its safety half (utils/project-gate.ts): a call that names a project
+// must name one that exists, and a call that names none runs. So any tool takes these calls. The
+// first group (`auth_status`, `login`, `logout`) needs no store. The second is three tools the old
+// gate refused for want of a projectPath: one with no network, two that reach the mocked upstream.
 
 // What reaches upstream, to see which token a tool's FamilySearch request carries. Every tool's
 // external call goes through utils/http.ts (tests/packaging/no-bare-fetch.test.ts), so mocking its
@@ -35,6 +36,7 @@ import {
   type AuthorizeRequest,
   type AuthorizeResult,
 } from "../../src/http-server.js";
+import { allToolSchemas } from "../../src/tool-schemas.js";
 import {
   setProjectStore,
   unboundProjectStore,
@@ -158,6 +160,39 @@ describe("the connector door with no project", () => {
     },
   );
 
+  // Tools the old gate refused for want of a projectPath. The first needs no network, so its own answer
+  // shows it ran. The other two reach the mocked upstream, which answers 401 to everything: they fail
+  // with their own words, and that they asked at all is what shows the gate let them through (a refusal
+  // at the gate reaches nothing). Their answer text is not pinned.
+  it.each([
+    {
+      tool: "convert_calendar",
+      args: { date: { year: 1750, month: 2, day: 10 }, corrections: { osNsYear: true } },
+      reachesUpstream: false,
+    },
+    { tool: "record_search", args: { surname: "Smoke" }, reachesUpstream: true },
+    { tool: "place_search", args: { placeName: "Orwigsburg" }, reachesUpstream: true },
+  ])("$tool, with no projectPath, runs: the gate does not refuse it", async ({ tool, args, reachesUpstream }) => {
+    const res = await rpc(call(tool, args), TOKEN);
+    expect(res.status).toBe(200);
+    const reply = (await res.json()) as ToolReply;
+    expect(reply.result, JSON.stringify(reply)).toBeDefined();
+    const text = reply.result!.content[0]!.text;
+    // A connector caller's refusal is an ordinary result under a `refused` note, in the gate's words.
+    expect(JSON.parse(text)).not.toHaveProperty("refused");
+    expect(text).not.toContain("No project");
+    if (reachesUpstream) {
+      // At least one call first: "no call carries the connector token" is true of an empty list.
+      expect(upstream.calls.length).toBeGreaterThanOrEqual(1);
+      for (const { authorization } of upstream.calls) expect(authorization ?? "").not.toContain(TOKEN);
+    } else {
+      expect(reply.result!.isError ?? false).toBe(false);
+      expect(JSON.parse(text)).toHaveProperty("ok", true);
+    }
+    expect(lookupConnector).toHaveBeenCalledExactlyOnceWith(sha256(TOKEN));
+    expectNoProjectTouched();
+  });
+
   it("the tool runs as the user: its FamilySearch request carries the user's token, never the connector token", async () => {
     const res = await rpc(call("auth_status", {}), TOKEN_FOR_UPSTREAM);
     expect(res.status).toBe(200);
@@ -188,7 +223,22 @@ describe("the connector door with no project", () => {
     const names = ((await list.json()) as { result: { tools: Array<{ name: string }> } }).result.tools.map(
       (tool) => tool.name,
     );
-    expect(names).toEqual(expect.arrayContaining(["auth_status", "record_search"]));
+    // The connector lists what every surface lists, so the list is allToolSchemas and no count is
+    // written here.
+    const advertised = allToolSchemas.map((tool) => tool.name);
+    expect(advertised.length, "an empty list would equal an empty list").toBeGreaterThan(0);
+    expect([...names].sort()).toEqual([...advertised].sort());
+    // And the tools a lite session cannot do without, so the list cannot shrink on both sides at once.
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "auth_status",
+        "convert_calendar",
+        "record_search",
+        "record_read",
+        "place_search",
+        "image_transcribe",
+      ]),
+    );
     expect(lookupConnector).toHaveBeenCalledTimes(2);
     expectNoProjectTouched();
   });
