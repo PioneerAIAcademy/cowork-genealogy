@@ -47,10 +47,10 @@ def _run(tmp_path: Path, slug: str, name: str, payload: dict) -> Path:
 # ── the manifest side ────────────────────────────────────────────────────────
 
 
-def test_writer_tools_are_read_from_the_engine_and_non_empty():
+def test_writer_tools_are_the_old_server_writers_and_non_empty():
     tools = writer_tools()
-    # Non-emptiness first: every way this reading can break returns a clean
-    # empty set, which would make `classify` drop every pair and report nothing.
+    # Non-emptiness first: an empty set would make `classify` drop every pair
+    # and report nothing.
     assert tools
     assert "research_log_append" in tools
     assert "extraction_append" in tools
@@ -68,54 +68,7 @@ def test_listed_writers_reads_all_three_caller_fields():
     assert "agent:proof-conclusion" in listed["research_append"]
 
 
-def test_shipped_units_carries_both_kinds():
-    units = shipped_units()
-    assert "agent:search-images" in units
-    assert "agent:search-records" in units
-    assert "agent:general-purpose" not in units
-    assert "skill:general-purpose" not in units
-
-
-def test_identifier_for_strips_a_namespaced_agent_type():
-    units = shipped_units()
-    assert identifier_for("search-images", units) == "agent:search-images"
-    assert (
-        identifier_for("genealogy-research:search-images", units)
-        == "agent:search-images"
-    )
-    assert identifier_for("general-purpose", units) is None
-
-
 # ── the three verdicts ───────────────────────────────────────────────────────
-
-
-def test_a_listed_caller_is_classified_listed(tmp_path: Path):
-    p = _run(tmp_path, "ferber-death", "run-1.json", {
-        "subagents": [_capture("search-images", ["research_log_append"])],
-    })
-    pairs = classify(scan([p]), listed_writers(), shipped_units())
-    assert [(x.identifier, x.tool, x.verdict) for x in pairs] == [
-        ("agent:search-images", "research_log_append", "listed")
-    ]
-    assert pairs[0].calls == 1 and pairs[0].runs == 1
-
-
-def test_an_unlisted_caller_is_classified_unlisted(tmp_path: Path):
-    """The gap #2575 is about, forced with a listed set that omits the caller.
-
-    Stubbing the manifest side rather than the plugin side is deliberate: the
-    live manifest has no unlisted writer after this PR, so a test reading it
-    could only ever assert the empty case — which passes just as well when
-    `classify` is broken.
-    """
-    p = _run(tmp_path, "ferber-death", "run-1.json", {
-        "subagents": [_capture("search-images", ["research_log_append"])],
-    })
-    narrowed = {"research_log_append": {"agent:search-records"}}
-    pairs = classify(scan([p]), narrowed, shipped_units())
-    assert [(x.identifier, x.verdict) for x in pairs] == [
-        ("agent:search-images", "unlisted")
-    ]
 
 
 def test_general_purpose_is_its_own_finding_not_a_manifest_gap(tmp_path: Path):
@@ -197,23 +150,6 @@ def test_a_toolcalls_only_pair_has_runs_and_no_calls(tmp_path: Path):
 # ── output + CLI ─────────────────────────────────────────────────────────────
 
 
-def test_format_report_names_each_pair_and_says_when_there_are_none(tmp_path: Path):
-    p = _run(tmp_path, "antonio-lucas-spouse", "run-1.json", {
-        "subagents": [
-            _capture("search-images", ["research_log_append"]),
-            _capture("general-purpose", ["extraction_append"]),
-        ],
-    })
-    s = scan([p])
-    out = format_report(classify(s, listed_writers(), shipped_units()), s)
-    assert "UNLISTED" in out and "(none)" in out
-    assert "general-purpose -> extraction_append" in out
-    assert "agent:search-images -> research_log_append" in out
-    # The unbound note has to say it is not waivable, or the next reader files a
-    # manifest row for `general-purpose` that can never resolve.
-    assert "cannot be listed in any row" in out
-
-
 def test_main_returns_1_and_names_the_branch_scope_on_an_empty_corpus(capsys):
     assert main(["--test", "no-such-fixture-slug-exists"]) == 1
     assert "No committed runs found" in capsys.readouterr().err
@@ -281,45 +217,6 @@ def test_a_hook_caller_counts_only_for_research_append():
     listed = listed_writers()
     assert "agent:person-evidence" in listed["research_append"]
     assert "agent:person-evidence" not in listed["merge_tree_persons"]
-
-
-def test_two_spellings_of_one_agent_are_one_pair(tmp_path: Path):
-    """Production reports `genealogy-research:<name>` beside the bare name."""
-    p = _run(tmp_path, "ferber-death", "run-1.json", {
-        "subagents": [
-            _capture("search-images", ["research_log_append"]),
-            _capture("genealogy-research:search-images", ["research_log_append"]),
-        ],
-    })
-    pairs = [
-        pr for pr in classify(scan([p]), listed_writers(), shipped_units())
-        if pr.tool == "research_log_append"
-    ]
-    assert len(pairs) == 1
-    assert pairs[0].identifier == "agent:search-images"
-    assert pairs[0].calls == 2
-    assert pairs[0].runs == 1
-
-
-def test_writer_tools_come_from_the_engine_not_the_manifest(tmp_path: Path, monkeypatch):
-    # A writer the engine ships but no row lists must still be a writer here,
-    # or its calls are filtered out and the report prints a confident zero.
-    import e2e.writer_attribution_report as report
-
-    real_rows = report.rows()
-    stripped = [
-        {**r, "writerTools": [t for t in r.get("writerTools") or [] if t != "tree_forget"]}
-        for r in real_rows
-    ]
-    monkeypatch.setattr(report, "rows", lambda: stripped)
-    assert "tree_forget" in writer_tools()
-    p = _run(tmp_path, "ferber-death", "run-1.json", {
-        "subagents": [_capture("search-images", ["tree_forget"])],
-    })
-    pairs = classify(scan([p]), listed_writers(), shipped_units())
-    assert [(pr.identifier, pr.tool, pr.verdict) for pr in pairs] == [
-        ("agent:search-images", "tree_forget", "unlisted")
-    ]
 
 
 def test_an_agent_caller_tool_its_row_does_not_list_counts_for_nothing(monkeypatch):

@@ -697,13 +697,13 @@ def make_pretool_hook(
 # instruction (auth/refresh.ts's "Call the login tool", the hosted "Reconnect FamilySearch").
 # The same pattern as turn.py's REAUTH_ENTRY, which this image does not ship (a test pins
 # the two). Only tools whose code reaches the token (a test derives the set from the
-# engine's imports), so a research_query or Read result quoting the text is no reauth.
+# engine's imports), so a Read result quoting the text is no reauth.
 REAUTH_ENTRY = re.compile(r"call the login tool|Reconnect FamilySearch", re.I)
 FS_TOOLS = frozenset({
-    "build_external_search_url", "catalog_search", "collections_search", "extraction_append", "fulltext_search",
+    "build_external_search_url", "catalog_search", "collections_search", "fulltext_search",
     "image_index",
     "image_read", "image_search", "image_transcribe", "locality_survey", "person_ancestors", "person_quality", "person_read",
-    "person_person_matches", "person_record_matches", "person_search", "project_create", "rank_search_matches",
+    "person_person_matches", "person_record_matches", "person_search",
     "record_read",
     "record_person_matches", "record_record_matches", "record_search", "same_person", "source_attachments",
     "source_screen",

@@ -34,7 +34,7 @@ import {
 import {
   relationshipCategory,
   subjectRoleInValue,
-} from "../../src/tools/research-append.js";
+} from "../../src/utils/relationship-category.js";
 
 const FIXTURES = join(
   dirname(fileURLToPath(import.meta.url)),

@@ -48,5 +48,5 @@ def test_missing_and_empty_declarations_raise(tmp_path):
 def test_the_real_engine_lists_read():
     ok_false = ts_string_list("OK_FALSE_IS_FAILURE")
     readers = ts_string_list("NOT_A_DOCUMENT_WRITER")
-    assert "research_append" in ok_false
+    assert "record_search" in ok_false
     assert set(readers) < set(ok_false)

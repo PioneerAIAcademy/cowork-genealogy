@@ -65,7 +65,7 @@ import {
   sniffContentType,
 } from "../../src/tools/image-transcribe.js";
 import { imageTranscribeMcpTool, imageTranscribeToolSchema } from "../../src/tools/image-transcribe-mcp.js";
-import { researchLogAppend } from "../../src/tools/research-log-append.js";
+import { researchLogAppend } from "../../src/utils/research-log-write.js";
 import {
   gcUnreferencedImages,
   sourceImageCapState,

@@ -13,7 +13,7 @@
 - **Deciders:** Dallan Quass
 - **Supersedes:** —
 - **Superseded by:** —
-- **Applies to:** `docs/specs/schemas`, `packages/schema/scripts/gen-enums.mjs`, `packages/engine/mcp-server/tests/packaging/enum-drift.test.ts`, `packages/engine/mcp-server/tests/packaging/tool-schema-enums.test.ts`, `packages/engine/mcp-server/tests/packaging/research-append-examples.test.ts`, `packages/engine/mcp-server/tests/validation/tree-shape-drift.test.ts`, `packages/viewer-ui/src/__tests__/schema-interface-drift.test.ts`, `packages/viewer-ui/src/__tests__/dev-scripts-generate.test.ts`, `eval/harness/tests/unit/test_schema_mirrors.py`
+- **Applies to:** `docs/specs/schemas`, `packages/schema/scripts/gen-enums.mjs`, `packages/engine/mcp-server/tests/packaging/enum-drift.test.ts`, `packages/engine/mcp-server/tests/packaging/tool-schema-enums.test.ts`, `old-server:packages/engine/mcp-server/tests/packaging/research-append-examples.test.ts`, `packages/engine/mcp-server/tests/validation/tree-shape-drift.test.ts`, `packages/viewer-ui/src/__tests__/schema-interface-drift.test.ts`, `packages/viewer-ui/src/__tests__/dev-scripts-generate.test.ts`, `eval/harness/tests/unit/test_schema_mirrors.py`
 - **Related:** issues #1087, #1015, #1014, #1165, #1166, #1268; `docs/architecture.md` §6
 
 ## Context
@@ -184,7 +184,7 @@ will be re-argued; the test is "can a human forget it," not "is it convenient."
 > **names and optionality**, both directions, for the `$defs` and the two
 > document roots; objects defined inline (an array's `items`) are not
 > reached by either check.
-> `packages/engine/mcp-server/tests/packaging/research-append-examples.test.ts` —
+> `old-server:packages/engine/mcp-server/tests/packaging/research-append-examples.test.ts` —
 > the worked payloads the model is shown on a rejection: field names against
 > the `$def`, enum **values** against the enum each field is bound to, and one
 > example per writable section.

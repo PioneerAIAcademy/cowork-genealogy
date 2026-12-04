@@ -15,13 +15,13 @@
  * --project is required: this runs the MCP entry point, which stages the page
  * and returns its ref, not the text (issue #2490). --file reads an uploaded
  * image or PDF already inside the project folder (issue #2048). The staged
- * handle and digest are printed, then the page is read back through
- * sidecar_read, which is the round-trip a caller makes.
+ * handle and digest are printed, then the staged page is read back from the
+ * project store.
  */
 
 import { LOCAL } from "../src/auth/principal.js";
 import { imageTranscribeMcpTool } from "../src/tools/image-transcribe-mcp.js";
-import { sidecarRead } from "../src/tools/sidecar-read.js";
+import { getProjectStore } from "../src/store/project-store.js";
 import { isMemoryArtifactUrl } from "../src/utils/fs-image-fetch.js";
 import { memoryPageId } from "../src/utils/memories.js";
 
@@ -78,7 +78,7 @@ if (result.transcription !== undefined) {
   console.log("\n--- Transcription (inline: staging failed) ---\n");
   console.log(result.transcription);
 } else if (result.staged) {
-  const page = await sidecarRead({ projectPath, ref: result.staged.resultsRef });
-  console.log("\n--- Transcription (sidecar_read of staged.resultsRef) ---\n");
-  console.log(page.ok ? page.content : JSON.stringify(page));
+  const page = await getProjectStore().readText(projectPath, result.staged.resultsRef);
+  console.log("\n--- Transcription (staged.resultsRef, read from the store) ---\n");
+  console.log(page);
 }

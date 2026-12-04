@@ -420,60 +420,6 @@ def test_real_record_extraction_does_not_declare_image_read():
 EXTRACTION_APPEND_SKILLS = {"research"}
 
 
-def test_exactly_the_direct_callers_declare_extraction_append():
-    """The declaration is required rather than forbidden: `allowed-tools` is a
-    GRANT, so a skill whose body calls the tool without declaring it cannot make
-    the call. Pinned as an exact set, because a skill declaring it that nobody
-    listed here is a new main-thread writer nobody reviewed.
-    """
-    from harness.allowed_tools import declared_skill_tools
-
-    declaring = {
-        d.name
-        for d in sorted(_skills_dir().iterdir())
-        if (d / "SKILL.md").exists() and "extraction_append" in declared_skill_tools(d.name, _skills_dir())
-    }
-    assert declaring == EXTRACTION_APPEND_SKILLS, (
-        "the skills declaring extraction_append in allowed-tools changed: "
-        f"added {sorted(declaring - EXTRACTION_APPEND_SKILLS)}, "
-        f"dropped {sorted(EXTRACTION_APPEND_SKILLS - declaring)}. A dropped one "
-        "can no longer make the call its body prescribes; an added one is a new writer."
-    )
-
-
-def test_record_structurer_agent_declares_extraction_append():
-    """The agent half: the tool must live on the record-structurer agent's
-    `tools:` frontmatter under all three server spellings (CLAUDE.md
-    "Dual-spelled tool names"), or the agent cannot make the one call it exists
-    to make.
-
-    Checks the qualified `mcp__…` spellings inside the YAML frontmatter — NOT the
-    bare `extraction_append`, which appears throughout the prose body. A
-    bare-substring check would still pass if someone deleted the tools: entries.
-    """
-    from pathlib import Path
-
-    agent = (
-        Path(__file__).resolve().parents[4]
-        / "packages/engine/plugin/agents/record-structurer.md"
-    )
-    text = agent.read_text(encoding="utf-8")
-    # Isolate the YAML frontmatter (between the first two `---` fences). maxsplit=2
-    # keeps any `---` thematic break in the body out of parts[1].
-    parts = text.split("---", 2)
-    assert len(parts) >= 3, "record-structurer.md must open with YAML frontmatter"
-    frontmatter = parts[1]
-    for spelling in (
-        "mcp__genealogy__extraction_append",
-        "mcp__remote-devices__Genealogy_Research__extraction_append",
-        "mcp__Genealogy_Research__extraction_append",
-    ):
-        assert spelling in frontmatter, (
-            f"record-structurer.md frontmatter must declare {spelling}; "
-            "a prose mention of the bare name does not grant it."
-        )
-
-
 # ---------------------------------------------------------------------------
 # The protected-file lockdown is IMPORTED from the shipped plugin hook, not
 # copied (issue #1493). These pin that binding: the harness denies exactly what
@@ -488,7 +434,7 @@ def test_guard_is_bound_to_the_shipped_plugin_hook():
     # parents[4] is the repo root from eval/harness/tests/unit/.
     expected = (
         Path(__file__).resolve().parents[4]
-        / "packages/engine/plugin/hooks/guard_project_files.py"
+        / "packages/engine/old-stack-runtime/hooks/guard_project_files.py"
     )
     assert Path(context_policy._guard.__file__).resolve() == expected.resolve(), (
         "context_policy bound a guard module other than the shipped plugin hook "

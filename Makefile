@@ -288,12 +288,6 @@ mcp-viewer-sweep: $(JS_DEPS) $(ENGINE_DEPS) ## Render the MCP App page's cards a
 	pnpm --filter mcp-viewer exec vitest run --config vitest.sweep.config.ts
 
 # `cd … && pwd` rather than abspath: Cowork project folders often hold spaces.
-.PHONY: viewer
-viewer: mcp-viewer-build $(ENGINE_DEPS) ## Open the MCP App viewer in a browser tab: make viewer PROJECT=<folder> [PORT=8090]
-	@test -n "$(PROJECT)" || { echo "usage: make viewer PROJECT=<folder> [PORT=8090]"; exit 2; }
-	@test -d "$(PROJECT)" || { echo "make viewer: no such folder: $(PROJECT)"; exit 2; }
-	root="$$(cd "$(PROJECT)" && pwd)" && cd $(ENGINE_DIR) && \
-	  npx tsx viewer/cli.ts --local --root "$$root" $(if $(PORT),--port $(PORT))
 
 # ── Quality / tests ──────────────────────────────────────────────
 .PHONY: typecheck
@@ -821,7 +815,7 @@ proto-store-test: proto-up-store ## D6–8 store: PgS3ProjectStore conformance +
 
 # U15: the whole engine suite with every tool's project I/O on PgS3ProjectStore
 # (PROTO_STORE=pg: tests/setup/proto-store.ts installs tests/helpers/pg-routing-store.ts),
-# failing on any skipped test, then the harness's --store pg cases, then
+# failing on any skipped test, then
 # proto-store-test's keyless arm. CI's twin is engine-tests.yml's vitest-pg job.
 # Static keys, with exported AWS_* unset as above.
 .PHONY: engine-test-pg
@@ -830,10 +824,6 @@ engine-test-pg: proto-up-store $(ENGINE_DEPS) ## U15: engine vitest suite on the
 	  PROTO_PG_DSN=$(PROTO_PG_DSN) PROTO_S3_ENDPOINT=http://localhost:9000 \
 	  PROTO_S3_BUCKET=projects PROTO_S3_ACCESS_KEY=proto PROTO_S3_SECRET_KEY=protoproto \
 	  npm test
-	cd eval/harness && env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY \
-	  PROTO_PG_DSN=$(PROTO_PG_DSN) PROTO_S3_ENDPOINT=http://localhost:9000 \
-	  PROTO_S3_BUCKET=projects PROTO_S3_ACCESS_KEY=proto PROTO_S3_SECRET_KEY=protoproto \
-	  uv run --frozen pytest -q -rs tests/unit/test_pg_store_switch.py
 	$(MAKE) proto-store-test
 
 .PHONY: engine-test

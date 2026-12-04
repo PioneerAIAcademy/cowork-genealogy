@@ -14,6 +14,7 @@ compose Postgres.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import sys
 from urllib.parse import parse_qs, urlsplit
@@ -102,9 +103,10 @@ async def test_a_token_from_the_flow_calls_a_tool_through_the_real_door(pg_dsn, 
     _fake_fs(connector_on, email=EMAIL, fs_id="PAT-1")
     async with _web(pg_dsn) as c:
         token = await _connect(c)
-    result = await call_tool(tools, _bearer(token), "project_list", {})
+    result = await call_tool(tools, _bearer(token), "auth_status", {})
     assert not result.isError, result_text(result)
-    assert "proj_" in result_text(result), "the door bound the caller and listed a fresh project path"
+    (uid,) = sql(pg_dsn, "SELECT id::text FROM users WHERE email = %s", (EMAIL,))[0]
+    assert json.loads(result_text(result)).get("accountId") == uid, "the door bound the caller"
     # Only hashes at rest, and the terms recorded with the user the flow created.
     stored = sql(pg_dsn, "SELECT token_sha256, client_id, scopes, resource, ended_at IS NULL, "
                          "expires_at - now() > interval '29 days' FROM connector_tokens")
@@ -173,7 +175,7 @@ async def test_a_plain_sign_in_replaces_the_familysearch_token_the_door_reads(pg
     (after,) = _door_row(pg_dsn, token)
     assert auth.decrypt(after[2]) == "access-2", "the same connector token now carries the new FamilySearch token"
     assert sql(pg_dsn, "SELECT * FROM connector_tokens") == before
-    result = await call_tool(tools, _bearer(token), "project_list", {})
+    result = await call_tool(tools, _bearer(token), "auth_status", {})
     assert not result.isError, result_text(result)
 
 

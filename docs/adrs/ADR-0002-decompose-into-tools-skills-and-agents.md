@@ -14,7 +14,7 @@
 - **Deciders:** Dallan Quass
 - **Supersedes:** —
 - **Superseded by:** —
-- **Applies to:** `packages/engine/mcp-server/src/tools`, `packages/engine/plugin/skills`, `packages/engine/plugin/agents`
+- **Applies to:** `packages/engine/mcp-server/src/tools`, `old-server:packages/engine/plugin/skills`, `old-server:packages/engine/plugin/agents`
 - **Related:** ADR-0001, ADR-0003, ADR-0006, `docs/architecture.md` §3
 
 ## Context
@@ -150,9 +150,9 @@ can be correctly declared, pass every check, and run without the capability.
 
 > `packages/engine/mcp-server/tests/packaging/manifest.test.ts` — the advertised
 > tool list matches `allToolSchemas`.
-> `packages/engine/mcp-server/tests/packaging/agent-tool-names.test.ts` — agent
+> `old-server:packages/engine/mcp-server/tests/packaging/agent-tool-names.test.ts` — agent
 > capability declarations resolve in every environment.
-> `packages/engine/mcp-server/tests/packaging/skill-description-length.test.ts` —
+> `old-server:packages/engine/mcp-server/tests/packaging/skill-description-length.test.ts` —
 > the description budget that keeps skill count affordable.
 
 **Nothing checks that a capability was put in the right layer.** A judgment rule

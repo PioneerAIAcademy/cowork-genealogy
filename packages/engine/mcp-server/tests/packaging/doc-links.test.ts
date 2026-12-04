@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { RETIRED_BY_LITE_CUT, isRetiredByLiteCut } from "./retired-by-lite-cut.js";
 import {
   citedLineNumbers,
   citedMakeTargets,
@@ -135,16 +136,6 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
     why: "named because nothing may be put there; the directory does not exist",
   },
   {
-    file: "docs/historical-context-invocation-audit.md",
-    path: "packages/engine/plugin/skills/research-exhaustiveness/SKILL.md",
-    why: "a measurement write-up citing the file AT `3cccc28d`, where its §\"3. Relay\" is the counterexample the audit turns on; the skill was deleted when its agent became the direct entry point, and repointing the citation at the agent would attribute the measured 116 invocations to a body that did not produce them",
-  },
-  {
-    file: "docs/specs/tree-materialization-spec.md",
-    path: "packages/engine/plugin/agents/record-extractor.md",
-    why: "a change list written when the agent existed; the agent was deleted when extraction moved into code (issues #2937, #2939), and rewriting the list would falsify the record of what that change touched",
-  },
-  {
     file: "docs/specs/image-transcribe-tool-spec.md",
     path: "packages/engine/plugin/agents/image-reader.md",
     why: "change lists naming the agent as it stood when `image_transcribe` shipped; the agent was retired when the tool began returning a staged ref (issue #2490), and §5.5 says so",
@@ -181,11 +172,6 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
   },
   {
     file: "docs/specs/image-transcribe-tool-spec.md",
-    path: "eval/.env",
-    why: "per-developer secrets file; gitignored, so it is absent at rest",
-  },
-  {
-    file: "docs/specs/unit-test-spec-v2.md",
     path: "eval/.env",
     why: "per-developer secrets file; gitignored, so it is absent at rest",
   },
@@ -233,21 +219,6 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
     file: "docs/specs/record-search-tool-spec-v2.md",
     path: "docs/specs/search-tool-spec.md",
     why: "named as the retired v1 spec this one is compared against",
-  },
-  {
-    file: "docs/specs/tree-forget-tool-spec.md",
-    path: "scripts/forget.py",
-    why: "the skill's bundled script, named because it was deleted when the tool replaced it",
-  },
-  {
-    file: "docs/specs/tree-forget-tool-spec.md",
-    path: "packages/engine/plugin/skills/forget-and-rederive/scripts/forget.py",
-    why: "named because it was deleted when the tool replaced it",
-  },
-  {
-    file: "docs/specs/tree-materialization-spec.md",
-    path: "packages/engine/mcp-server/src/tools/merge-record-into-tree.ts",
-    why: "named in the removal list of the retired merge_record_into_tree tool",
   },
   {
     file: "docs/adrs/ADR-0009-refuted-agent-design-claims.md",
@@ -325,36 +296,6 @@ const KNOWN_ABSENT: { file: string; path: string; why: string }[] = [
     why: "created at runtime by `make e2e-project`; gitignored, so it is absent at rest",
   },
   {
-    file: "docs/historical-context-invocation-audit.md",
-    path: "packages/engine/plugin/skills/historical-context/SKILL.md",
-    why: "dated audit citing the skill as it stood at commit 3cccc28d; the skill has since become an agent",
-  },
-  {
-    file: "docs/historical-context-invocation-audit.md",
-    path: "packages/engine/plugin/skills/proof-conclusion/SKILL.md",
-    why: "dated audit citing the skill as it stood at commit 3cccc28d; the skill has since become an agent",
-  },
-  {
-    file: "docs/historical-context-invocation-audit.md",
-    path: "packages/engine/plugin/skills/locality-guide/SKILL.md",
-    why: "dated audit citing the skill as it stood at commit 3cccc28d; the skill has since become an agent",
-  },
-  {
-    file: "docs/historical-context-invocation-audit.md",
-    path: "packages/engine/plugin/skills/person-evidence/SKILL.md",
-    why: "dated audit citing the skill as it stood at commit 3cccc28d; the skill has since become an agent",
-  },
-  {
-    file: "docs/per-pr-review-workflow.md",
-    path: "eval/runlogs/unit/<skill>/<model>/<timestamp>.json",
-    why: "superseded design doc; it records the run-log layout decided then",
-  },
-  {
-    file: "docs/per-pr-review-workflow.md",
-    path: "eval/runlogs/optimizer/<skill>/<model>/<timestamp>.json",
-    why: "superseded design doc; it records the run-log layout decided then",
-  },
-  {
     file: "docs/specs/e2e-test-spec.md",
     path: "eval/runlogs/e2e-single-ask/<slug>/run-<timestamp>.json",
     why: "single-ask run logs are written by `make e2e-single-ask` and never committed; gitignored, so absent at rest",
@@ -424,7 +365,6 @@ const BUILT_INS: Record<string, string> = {
 const COMMAND_ROOTS = [
   (name: string) => `.claude/commands/${name}.md`,
   (name: string) => `.claude/skills/${name}/SKILL.md`,
-  (name: string) => `packages/engine/plugin/skills/${name}/SKILL.md`,
 ];
 
 /**
@@ -518,7 +458,7 @@ describe("doc and .claude/ tooling links", () => {
   it.each(allFiles)("%s cites only paths that still exist", (file) => {
     const body = readFileSync(join(projectRoot, file), "utf8");
     const missing = citedPaths(body).filter(
-      (p) => !pathResolvesIn(visible, p) && !isExempt(file, p),
+      (p) => !pathResolvesIn(visible, p) && !isExempt(file, p) && !isRetiredByLiteCut(file, "path", p),
     );
 
     expect(
@@ -528,6 +468,17 @@ describe("doc and .claude/ tooling links", () => {
         `*because* it was retired, add it to KNOWN_ABSENT in this test with the reason.`,
     ).toEqual([]);
   });
+
+  /** Whether a relative (non-URL, non-anchor) link target in `file` resolves. */
+  const linkResolves = (file: string, target: string): boolean => {
+    const abs = join(projectRoot, file);
+    const [pathPart] = target.split("#");
+    if (!pathPart) return true;
+    const rel = relative(projectRoot, resolve(dirname(abs), decodeURIComponent(pathPart)));
+    return rel.startsWith("..")
+      ? pathResolves(dirname(abs), decodeURIComponent(pathPart))
+      : pathResolvesIn(visible, rel.replace(/\\/g, "/"));
+  };
 
   it.each(allFiles)("%s links only to files that still exist", (file) => {
     const abs = join(projectRoot, file);
@@ -542,13 +493,7 @@ describe("doc and .claude/ tooling links", () => {
         if (!anchors.has(target.slice(1).toLowerCase())) broken.push(target);
         continue;
       }
-      const [pathPart] = target.split("#");
-      if (!pathPart) continue;
-      const rel = relative(projectRoot, resolve(dirname(abs), decodeURIComponent(pathPart)));
-      const ok = rel.startsWith("..")
-        ? pathResolves(dirname(abs), decodeURIComponent(pathPart))
-        : pathResolvesIn(visible, rel.replace(/\\/g, "/"));
-      if (!ok) broken.push(target);
+      if (!linkResolves(file, target) && !isRetiredByLiteCut(file, "link", target)) broken.push(target);
     }
 
     expect(
@@ -573,14 +518,16 @@ describe("doc and .claude/ tooling links", () => {
 
   it.each(files)("%s names only slash commands that still exist", (file) => {
     const body = readFileSync(join(projectRoot, file), "utf8");
-    const missing = citedSlashCommands(body).filter((c) => !slashCommandResolves(c));
+    const missing = citedSlashCommands(body).filter(
+      (c) => !slashCommandResolves(c) && !isRetiredByLiteCut(file, "slash", c),
+    );
 
     expect(
       missing,
       `${file} tells the reader to run slash commands that resolve to nothing: ` +
         `${missing.map((c) => `/${c}`).join(", ")}\n` +
-        `A repo command is .claude/commands/<name>.md, .claude/skills/<name>/SKILL.md, ` +
-        `or packages/engine/plugin/skills/<name>/SKILL.md. If it ships with Claude Code, ` +
+        `A repo command is .claude/commands/<name>.md or .claude/skills/<name>/SKILL.md. ` +
+        `If it ships with Claude Code, ` +
         `add it to BUILT_INS in this test with the reason.`,
     ).toEqual([]);
   });
@@ -593,6 +540,24 @@ describe("doc and .claude/ tooling links", () => {
       `these BUILT_INS entries are no longer cited anywhere, so they are exemptions ` +
         `nobody can see: ${stale.map((c) => `/${c}`).join(", ")}\n` +
         `Delete them from ${relative(projectRoot, fileURLToPath(import.meta.url))}.`,
+    ).toEqual([]);
+  });
+
+  it("keeps no RETIRED_BY_LITE_CUT entry the prose has stopped needing", () => {
+    const stale = RETIRED_BY_LITE_CUT.filter((e) => {
+      const abs = join(projectRoot, e.file);
+      if (!existsSync(abs)) return true;
+      const body = readFileSync(abs, "utf8");
+      if (e.kind === "path") return !citedPaths(body).includes(e.cited) || pathResolvesIn(visible, e.cited);
+      if (e.kind === "link") return !markdownLinkTargets(body).includes(e.cited) || linkResolves(e.file, e.cited);
+      return !citedSlashCommands(body).includes(e.cited) || slashCommandResolves(e.cited);
+    });
+
+    expect(
+      stale.map((e) => `${e.file} -> ${e.kind} ${e.cited}`),
+      `these RETIRED_BY_LITE_CUT entries are no longer cited by their file, or resolve again, ` +
+        `so they are now blanket exemptions nobody can see. Delete them from ` +
+        `tests/packaging/retired-by-lite-cut.ts — the list only shrinks.`,
     ).toEqual([]);
   });
 

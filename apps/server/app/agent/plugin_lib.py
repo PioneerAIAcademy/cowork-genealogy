@@ -26,6 +26,13 @@ def default_plugin_dir() -> Path:
     return Path(__file__).resolve().parents[4] / "packages" / "engine" / "plugin"
 
 
+def default_runtime_dir() -> Path:
+    env = os.environ.get("ENGINE_PLUGIN_DIR")
+    if env:
+        return Path(env)
+    return Path(__file__).resolve().parents[4] / "packages" / "engine" / "old-stack-runtime"
+
+
 def load_step_boundary(path: Path | None = None):
     """Import the plugin's step boundary. Raises if it is missing.
 
@@ -33,7 +40,7 @@ def load_step_boundary(path: Path | None = None):
     broken in a way that must be LOUD -- the alternative is a turn that silently enforces
     no boundary, which looks exactly like the feature working.
     """
-    target = Path(path) if path is not None else default_plugin_dir() / "hooks" / "step_boundary.py"
+    target = Path(path) if path is not None else default_runtime_dir() / "hooks" / "step_boundary.py"
     spec = importlib.util.spec_from_file_location("_genealogy_step_boundary", target)
     if spec is None or spec.loader is None:
         raise ImportError(f"cannot load the step boundary at {target}")

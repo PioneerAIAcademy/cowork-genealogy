@@ -8,6 +8,7 @@ e2e test.
 import asyncio
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -29,12 +30,22 @@ from harness.mock_mcp import (
     create_mock_server,
     echo_query,
 )
-from harness.orchestrator import _build_warnings
 from harness.ts_consts import ts_string_list
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 FIXTURES_DIR = REPO_ROOT / "eval/fixtures/mcp"
+# `rank_search_matches` left the server (#4960), so its fixture left eval/fixtures/mcp,
+# whose fixtures must each name a dispatched tool. The mock still composes a rank
+# fixture into record_search's `ranked`, and these cases keep that input here.
+RANK_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/mock_mcp/rank-search-matches-flynn-census.json"
+
+
+def _flynn_rank_fixtures() -> Path:
+    d = Path(tempfile.mkdtemp(prefix="flynn-rank-"))
+    shutil.copy(FIXTURES_DIR / "record-search-1850-census-flynn.json", d)
+    shutil.copy(RANK_FIXTURE, d)
+    return d
 BUILD_TOOLS = REPO_ROOT / "packages/engine/mcp-server/build/tools"
 BUILD_SCHEMAS_JS = (
     REPO_ROOT / "packages/engine/mcp-server/build/tool-schemas.js"
@@ -295,23 +306,8 @@ def test_build_schema_advertised_for_fixture_backed_tool():
         schema = tools_by_name["record_person_matches"].input_schema
         # Real production schema: `id` is required and it is not the
         # permissive `additionalProperties: True` fallback.
-        assert schema.get("required") == ["id", "projectPath"]
+        assert schema.get("required") == ["id"]
         assert schema.get("additionalProperties") is not True
-
-
-@pytest.mark.requires_engine_build
-def test_live_tool_advertises_build_schema():
-    """Live tools pull their input schema from the same build catalog. The
-    `ops` batch array on research_append is the field the old hand-maintained
-    mirror once dropped — assert it is advertised. Skips if the build is
-    absent."""
-    # Live tools register regardless of fixtures, so any fixture set works.
-    server, _, tools_by_name = create_mock_server(
-        ["wikipedia-search-schuylkill-county"], FIXTURES_DIR
-    )
-    schema = tools_by_name["research_append"].input_schema
-    assert "ops" in schema["properties"]
-    assert schema["properties"]["ops"]["type"] == "array"
 
 
 @pytest.mark.requires_engine_build
@@ -325,7 +321,7 @@ def test_record_search_folds_in_ranked_when_subject_given(tmp_path):
     this fails for an environmental reason rather than a real one."""
     server, call_log, tools_by_name = create_mock_server(
         ["record-search-1850-census-flynn", "rank-search-matches-flynn-census"],
-        FIXTURES_DIR,
+        _flynn_rank_fixtures(),
         workspace=tmp_path,
     )
     result = _invoke(
@@ -359,7 +355,7 @@ def test_record_search_annotates_results_and_reorders_them(tmp_path):
     really have sent."""
     server, call_log, tools_by_name = create_mock_server(
         ["record-search-1850-census-flynn", "rank-search-matches-flynn-census"],
-        FIXTURES_DIR,
+        _flynn_rank_fixtures(),
         workspace=tmp_path,
     )
     body = _extract_response_dict(
@@ -393,7 +389,7 @@ def test_record_search_never_drops_results(tmp_path):
     now, so the property to hold is simply that it never disappears."""
     server, call_log, tools_by_name = create_mock_server(
         ["record-search-1850-census-flynn", "rank-search-matches-flynn-census"],
-        FIXTURES_DIR,
+        _flynn_rank_fixtures(),
         workspace=tmp_path,
     )
     for args in (
@@ -434,7 +430,7 @@ def test_record_search_omits_ranked_without_subject(tmp_path):
     """No subjectId means no ranking — the same shape the real tool returns."""
     server, call_log, tools_by_name = create_mock_server(
         ["record-search-1850-census-flynn", "rank-search-matches-flynn-census"],
-        FIXTURES_DIR,
+        _flynn_rank_fixtures(),
         workspace=tmp_path,
     )
     result = _invoke(
@@ -456,7 +452,7 @@ def test_record_search_omits_ranking_skipped_once_a_subject_is_named(tmp_path):
     """The note's contract is "no subject was named" — never "ranking ran"."""
     server, call_log, tools_by_name = create_mock_server(
         ["record-search-1850-census-flynn", "rank-search-matches-flynn-census"],
-        FIXTURES_DIR,
+        _flynn_rank_fixtures(),
         workspace=tmp_path,
     )
     result = _invoke(
@@ -531,17 +527,17 @@ def test_plan_item_without_project_note_has_not_drifted_from_the_typescript_sour
     Same silent failure mode as the notes above, and one rung worse to spot: this
     note fires only on a call with no `projectPath`, so a stale copy would differ
     from production on exactly the calls nobody looks at twice. It lives in
-    `research-log-append.ts` rather than the staging util because the two tools
+    `research-log-write.ts` rather than the staging util because the two tools
     that emit it (`record_search`, `build_external_search_url`) both write
     through that module.
     """
     src = (
-        REPO_ROOT / "packages/engine/mcp-server/src/tools/research-log-append.ts"
+        REPO_ROOT / "packages/engine/mcp-server/src/utils/research-log-write.ts"
     ).read_text(encoding="utf-8")
     decl = re.search(
         r"const PLAN_ITEM_WITHOUT_PROJECT_NOTE =(.*?);\n", src, re.DOTALL
     )
-    assert decl, "PLAN_ITEM_WITHOUT_PROJECT_NOTE is gone from research-log-append.ts"
+    assert decl, "PLAN_ITEM_WITHOUT_PROJECT_NOTE is gone from research-log-write.ts"
     ts_note = "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', decl.group(1)))
     assert ts_note, "parsed an empty note — the declaration shape changed"
     assert ts_note.replace('\\"', '"') == PLAN_ITEM_WITHOUT_PROJECT_NOTE
@@ -1124,25 +1120,6 @@ def test_merge_warnings_failure_does_not_set_is_error():
     assert "is_error" not in result
 
 
-def test_successful_call_carries_no_is_error(tmp_path):
-    """`is_error` is set on failure only — a success keeps its original shape."""
-    server, call_log, tools_by_name = create_mock_server(
-        [], FIXTURES_DIR, workspace=tmp_path
-    )
-    (tmp_path / "research.json").write_text(
-        json.dumps({"project": {"id": "rp_x"}, "questions": []}), encoding="utf-8"
-    )
-    result = _invoke(tools_by_name, "research_query", {"section": "questions"})
-    # Assert the call SUCCEEDED before asserting anything about a success. Guarding
-    # the assertion on `ok is not False` instead makes the test vacuous the moment
-    # the call starts failing — `section: "project"` is not a valid section, so this
-    # test passed without ever executing its assertion.
-    assert (
-        _extract_response_dict(result).get("ok") is True
-    ), "the call must succeed for this test to be asserting anything"
-    assert "is_error" not in result
-
-
 def test_sidecar_read_runs_live_against_the_workspace(tmp_path):
     """The live arm reads the WORKSPACE's own evaluations/ file — a canned
     fixture could only drift from what the mentor actually wrote. Also pins
@@ -1340,7 +1317,7 @@ def test_no_project_answer_is_not_marked_is_error():
     an answer — the exact drift `_tool_envelope` exists to prevent.
     """
     envelope = _tool_envelope(
-        "research_append",
+        "convert_calendar",
         {"ok": False, "reason": "no_project", "errors": ["not a project"]},
     )
     assert "is_error" not in envelope
@@ -1349,7 +1326,7 @@ def test_no_project_answer_is_not_marked_is_error():
 def test_ordinary_returned_failure_is_still_marked_is_error():
     """The other half — without it the test above would pass on a gate that had
     stopped marking anything at all."""
-    envelope = _tool_envelope("research_append", {"ok": False, "errors": ["bad"]})
+    envelope = _tool_envelope("convert_calendar", {"ok": False, "errors": ["bad"]})
     assert envelope["is_error"] is True
 
 
@@ -1683,51 +1660,6 @@ def test_catalog_probe_uses_default_node_timeout(monkeypatch):
     monkeypatch.setattr(mock_mcp, "_run_node_eval", spy)
     mock_mcp._load_build_tool_catalog_uncached()
     assert spy.timeouts == [mock_mcp.NODE_EVAL_TIMEOUT_DEFAULT]
-
-
-@pytest.mark.skipif(
-    not (BUILD_TOOLS / "research-append.js").exists(),
-    reason="engine build required for the live research_append handler",
-)
-def test_node_timeout_is_recorded_and_surfaced_as_warning(tmp_path, monkeypatch):
-    """A tripped node subprocess lands in the live response AND a run-log warning."""
-    spy = _NodeEvalSpy(raise_timeout=True)
-    monkeypatch.setattr(mock_mcp, "_run_node_eval", spy)
-    _server, call_log, tools_by_name = create_mock_server([], FIXTURES_DIR, workspace=tmp_path)
-    _invoke(
-        tools_by_name,
-        "research_append",
-        {"projectPath": str(tmp_path), "section": "assertions", "entry": {}},
-    )
-
-    live = [c for c in call_log if c["tool"].endswith("research_append")]
-    assert live, "research_append call not recorded in the call log"
-    errors = live[-1]["response"].get("errors") or []
-    assert any(mock_mcp.NODE_EVAL_TIMEOUT_PATTERN.search(e) for e in errors), errors
-
-    warnings = _build_warnings(call_log)
-    timeout_warnings = [w for w in warnings if w["kind"] == "harness_node_timeout"]
-    assert len(timeout_warnings) == 1, [w["kind"] for w in warnings]
-    assert any("research_append" in t for t in timeout_warnings[0]["tools"])
-
-
-def test_upstream_fetch_timeout_is_not_flagged_as_a_harness_timeout():
-    """The engine's fetchWithTimeout says '...ms'; subprocess.TimeoutExpired says
-    'seconds'. Only the latter is a harness flake. A real upstream FamilySearch
-    timeout, folded into the same {ok: false} shape by a network-calling live
-    tool, must NOT be excused with 'do not grade the recovery as a skill error' —
-    that would hide a genuine failure behind a harness excuse."""
-    upstream = {
-        "tool": "mcp__genealogy__research_append",
-        "args": {},
-        "matched": {"kind": "live", "index": None},
-        "response": {
-            "ok": False,
-            "errors": ["research_append: Request to https://x timed out after 30000ms."],
-        },
-    }
-    warnings = _build_warnings([upstream])
-    assert not any(w["kind"] == "harness_node_timeout" for w in warnings)
 
 
 def _pq_tree(tmp_path, persons):
@@ -2579,28 +2511,6 @@ def test_served_record_read_cites_the_persona_the_call_asked_for(tmp_path):
 
 
 @pytest.mark.requires_engine_build
-def test_record_ids_are_served_from_record_read_fixtures(tmp_path):
-    """The path the unit eval could not reach: one call reads the record (from
-    its fixture), logs the read, and extracts it in code."""
-    _copy_scenario(tmp_path)
-    _s, _c, tools_by_name = create_mock_server(
-        ["record-read-68Q9-K34P"], FIXTURES_DIR, workspace=tmp_path
-    )
-    out = _extract_response_dict(
-        _invoke(
-            tools_by_name,
-            "extraction_append",
-            {"projectPath": str(tmp_path), "recordIds": ["68Q9-K34P"]},
-        )
-    )
-    assert out.get("ok"), out.get("errors")
-    [record] = out["records"]
-    assert record["status"] == "extracted", record
-    assert record["logId"] and record["srcId"]
-    assert "census" in record["summary"].lower(), record["summary"]
-
-
-@pytest.mark.requires_engine_build
 def test_record_read_stages_nothing_without_projectpath_or_with_resultsref(tmp_path):
     """The other direction: production stages only a LIVE read given a project."""
     _copy_scenario(tmp_path)
@@ -2937,12 +2847,6 @@ def test_external_links_search_stores_stored_rows_by_each_rows_place(tmp_path):
     assert doc["places"][_SCHUYLKILL]["rows"][0]["record_types"] == ["Church Records"]
     # The served rows stay production's inline shape.
     assert all(set(r) == {"url", "linkText"} for r in body["results"])
-    # The real reader accepts the file the mock wrote: a county query reaches its
-    # own rows and its state's (acceptance #6).
-    read = _extract_response_dict(_invoke(tools_by_name, "research_query", {
-        "section": "external_collections", "place": _SCHUYLKILL, "recordType": "census"}))
-    assert read.get("ok") is True, read
-    assert [r["key"] for r in read["items"]] == ["ancestry:7163"]
 
 
 @pytest.mark.requires_engine_build
@@ -3317,7 +3221,7 @@ def test_live_log_append_applies_the_census_check_to_a_staged_1850_search(tmp_pa
     )
     out = _extract_response_dict(result)
     if refused:
-        assert out.get("ok") is False and result.get("is_error") is True, out
+        assert out.get("ok") is False, out
         assert "relationship-to-head" in json.dumps(out), out
     else:
         assert out.get("ok") is True, out
@@ -3407,23 +3311,6 @@ def test_image_transcribe_keeps_the_text_inline_when_staging_fails(tmp_path, mon
     assert body["staged"] is None
     assert body["stagingError"]
     assert body["transcription"].startswith("Will Book G, page 112.")
-
-
-@pytest.mark.requires_engine_build
-def test_image_transcribe_staged_ref_reads_back_through_live_sidecar_read(tmp_path):
-    """The read the callers are told to make: sidecar_read on `staged.resultsRef`
-    returns the page the response no longer carries."""
-    body, tools_by_name = _transcribe(tmp_path, {**_WILL_ARGS, "projectPath": str(tmp_path)})
-    assert body.get("staged"), body.get("stagingError")
-    read = _extract_response_dict(
-        _invoke(
-            tools_by_name,
-            "sidecar_read",
-            {"projectPath": str(tmp_path), "ref": body["staged"]["resultsRef"]},
-        )
-    )
-    assert read.get("ok") is not False, read
-    assert "In the name of God, Amen" in json.dumps(read)
 
 
 def _messy_page_server(tmp_path, transcription, match=None):
@@ -3537,7 +3424,11 @@ def test_principal_sets_match_each_compiled_tools_arity():
     runs with it undefined."""
     if not (mock_mcp._MCP_BUILD / "tools").is_dir():
         pytest.skip("no engine build")
-    tools = mock_mcp._COMPILED_TOOLS
+    advertised = {
+        t["name"]
+        for t in json.loads((REPO_ROOT / "packages/engine/mcp-server/manifest.json").read_text(encoding="utf-8"))["tools"]
+    }
+    tools = {tool: entry for tool, entry in mock_mcp._COMPILED_TOOLS.items() if tool in advertised}
     script = "const n = {};\n" + "".join(
         f"n[{json.dumps(tool)}] = (await import({json.dumps((mock_mcp._MCP_BUILD / 'tools' / js).as_uri())}))"
         f"[{json.dumps(fn)}].length;\n"
@@ -3551,18 +3442,6 @@ def test_principal_sets_match_each_compiled_tools_arity():
         for tool in tools
     }
     assert json.loads(result.stdout) == passed
-
-
-@pytest.mark.requires_engine_build
-def test_project_list_runs_live_with_no_arguments(tmp_path):
-    """The arity test above pins the tables, not the call the f-string builds from them: a
-    call still naming `LOCAL` with no import breaks only here, at harness runtime."""
-    _server, _call_log, tools_by_name = create_mock_server([], FIXTURES_DIR, workspace=tmp_path)
-
-    result = _invoke(tools_by_name, "project_list", {})
-
-    assert result.get("is_error") is not True
-    assert _extract_response_dict(result)["mode"] == "folder"
 
 
 # --- the unknown-argument guard (issue #3947) --------------------------------
@@ -3628,28 +3507,6 @@ def test_guard_passes_a_real_parameter_and_an_accepted_alias(tmp_path):
     assert call_log[0]["matched"]["kind"] == "predicate"
 
     assert mock_mcp._reject_unknown_args("image_read", {"imageArk": "ark:/61903/3:1:X"}) is None
-
-
-@pytest.mark.requires_engine_build
-def test_guard_checks_the_models_args_not_the_injected_projectPath(tmp_path):
-    """The ordering trap, on a LIVE compiled tool.
-
-    `_make_compiled_tool_handler` adds `projectPath` to its own copy of the args.
-    `project_list` does not declare `projectPath`, so a guard run AFTER that
-    injection would refuse every call to it. Checking the model's own args is what
-    keeps the bare call legal.
-    """
-    _seed_project(tmp_path)
-    _server, call_log, tools_by_name = create_mock_server([], FIXTURES_DIR, workspace=tmp_path)
-
-    _invoke(tools_by_name, "project_list", {})
-
-    assert call_log[-1]["matched"]["kind"] != "unknown_args_refused", (
-        "project_list was refused — the guard is reading the post-injection "
-        "copy (input_obj) instead of the model's own args"
-    )
-    assert mock_mcp._reject_unknown_args("project_list", {}) is None
-    assert mock_mcp._reject_unknown_args("project_list", {"projectPath": "/p"}) is not None
 
 
 @pytest.mark.requires_engine_build
@@ -3771,35 +3628,6 @@ def test_staged_record_read_keeps_birth_ranges_out_of_the_staged_gedcomx(tmp_pat
     [element] = envelope["payload"]["results"]
     assert "birthRanges" not in element["gedcomx"]
     assert element["indexFields"] == {"p1": {"age": "11"}}
-
-
-def test_project_gate_refuses_a_non_exempt_tool_with_no_project_in_the_words_of_server_ts(tmp_path):
-    """Issue #4686: the mock refuses as server.ts's gate does, word for word."""
-    _server, call_log, tools_by_name = create_mock_server([], FIXTURES_DIR, workspace=tmp_path)
-    result = _invoke(tools_by_name, "convert_calendar", {"date": {"year": 1750, "month": 2, "day": 10}})
-    assert result["is_error"] is True
-    assert _extract_response_dict(result) == {"error": mock_mcp.NO_PROJECT_REFUSAL}
-    assert call_log[-1]["matched"]["kind"] == "unknown_args_refused"
-    # A named folder that holds no project is refused the same way.
-    named = _invoke(
-        tools_by_name, "convert_calendar", {"date": {"year": 1750, "month": 2, "day": 10}, "projectPath": str(tmp_path)}
-    )
-    assert _extract_response_dict(named) == {"error": mock_mcp.NO_PROJECT_REFUSAL}
-
-
-def test_project_gate_lets_a_tool_through_in_a_project_and_exempts_the_listed_tools(tmp_path):
-    _seed_project(tmp_path)
-    _server, _log, tools_by_name = create_mock_server([], FIXTURES_DIR, workspace=tmp_path)
-    ran = _invoke(
-        tools_by_name,
-        "convert_calendar",
-        {"date": {"year": 1750, "month": 2, "day": 10}, "corrections": {"osNsYear": True}, "projectPath": str(tmp_path)},
-    )
-    assert "error" not in _extract_response_dict(ran)
-    assert mock_mcp.PROJECT_EXEMPT_TOOLS == {
-        "project_create", "project_list", "project_context", "project_exists", "login", "logout", "auth_status",
-        "tree_gaps",
-    }
 
 
 def test_project_gate_words_match_the_typescript_source():

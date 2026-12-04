@@ -90,17 +90,15 @@ jobs:
       - name: Smoke the built engine over stdio (offline rows)
         run: make engine-smoke-stdio
 
-      # Build both shipped artifacts here, not in a workflow of their own: this
-      # job is already a required check and already carries every prerequisite
-      # (Node 22, the pinned npm, the engine `npm ci`), so the step is required
-      # without a ruleset edit. Before this, no workflow built either artifact,
-      # and a packaging break surfaced at release time rather than in a red PR.
-      # verify-mcpb.sh is the part that counts: it unpacks the bundle, checks
-      # the required and forbidden files, and boots the packed server to diff
-      # tools/list against the manifest — "it packs" alone proves little, and
-      # the plugin's frontmatter gate already runs under the runlogs check.
-      - name: Build both shipped artifacts (.mcpb + plugin zip) and verify the bundle
-        run: make mcpb && ./scripts/verify-mcpb.sh && make plugin
+      # Build the shipped artifact here, not in a workflow of its own: this job is
+      # already a required check and already carries every prerequisite (Node 22,
+      # the pinned npm, the engine `npm ci`), so the step is required without a
+      # ruleset edit. verify-mcpb.sh is the part that counts: it unpacks the
+      # bundle, checks the required and forbidden files, and boots the packed
+      # server to diff tools/list against the manifest — "it packs" alone proves
+      # little.
+      - name: Build the .mcpb and verify the bundle
+        run: make mcpb && ./scripts/verify-mcpb.sh
 
   # U15: the same suite with every tool's project I/O on PgS3ProjectStore —
   # `PROTO_STORE=pg` installs tests/helpers/pg-routing-store.ts as the process
@@ -130,7 +128,7 @@ jobs:
           docker run -d --name minio -e MINIO_ROOT_USER=proto -e MINIO_ROOT_PASSWORD=protoproto -p 9000:9000 \
             pgsty/minio:RELEASE.2026-08-04T00-00-00Z server /data
 
-      - name: Set up uv (Python 3.12, for the migrations runner and the harness)
+      - name: Set up uv (Python 3.12, for the migrations runner)
         uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.12'
@@ -172,15 +170,6 @@ jobs:
         env:
           PROTO_STORE: pg
         run: npm test
-
-      # The harness's `--store pg` cases (eval/harness/harness/pg_store_prelude.mjs).
-      # They skip without a stack, so on this job's stack a skip fails the step.
-      - name: Run the harness's --store pg cases
-        working-directory: eval/harness
-        run: |
-          set -euo pipefail
-          uv run --frozen pytest -q -rs tests/unit/test_pg_store_switch.py | tee "$RUNNER_TEMP/pg-switch.txt"
-          if grep -qi skipped "$RUNNER_TEMP/pg-switch.txt"; then echo "::error::a --store pg case skipped"; exit 1; fi
 
       # The keyless arm of `make proto-store-test` (U8): the MinIO keys only as
       # AWS_*, everything else that could sign isolated, so the SDK default
@@ -302,8 +291,10 @@ jobs:
             exit 1
           fi
           # And it ran SOMETHING: a filter that matched nothing also prints no
-          # network rows.
+          # network rows. The plan's 9 offline rows run on both the worker and
+          # the connector surface (18 calls), so 10 also fails a run that
+          # reached only one of them.
           calls="$(sed -n 's/^\([0-9][0-9]*\) call(s),.*/\1/p' "$log" | tail -1)"
-          [ -n "$calls" ] && [ "$calls" -ge 20 ] \
-            || { echo "::error::expected the smoke to report at least 20 calls, got '${calls:-<none>}'"; exit 1; }
+          [ -n "$calls" ] && [ "$calls" -ge 10 ] \
+            || { echo "::error::expected the smoke to report at least 10 calls, got '${calls:-<none>}'"; exit 1; }
           echo "offline filter applied: $calls call(s), no network rows"
