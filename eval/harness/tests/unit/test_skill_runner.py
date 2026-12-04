@@ -805,6 +805,29 @@ def test_a_send_message_to_an_unknown_id_is_allowed(tmp_path, monkeypatch):
     assert returns[2] == {}
 
 
+def test_a_send_message_to_a_live_agent_is_allowed(tmp_path, monkeypatch):
+    """Only a stubbed spawn's agentId is recorded, so resuming a live agent runs (#4835)."""
+    live = {**_AGENT_OUTPUT, "agentId": "b7"}
+    _, returns = _drive_hook(
+        tmp_path, monkeypatch,
+        [_spawn_input("locality-guide"), _post_input(), _spawn_input("research-plan"),
+         _post_input(tool_response=live), _send("b7"), _send("a9")],
+        stub_agents={"locality-guide": "CANNED"}, live_agents=["research-plan"],
+    )
+    assert returns[4] == {}
+    assert returns[5]["hookSpecificOutput"]["permissionDecisionReason"] == "CANNED"
+
+
+def test_a_stubbed_spawn_with_a_plain_text_return_records_no_id(tmp_path, monkeypatch):
+    _, returns = _drive_hook(
+        tmp_path, monkeypatch,
+        [_spawn_input("locality-guide"), _post_input(tool_response="done"), _send("a9")],
+        stub_agents={"locality-guide": "CANNED"},
+    )
+    assert returns[1]["hookSpecificOutput"]["updatedToolOutput"] == "CANNED"
+    assert returns[2] == {}
+
+
 def test_a_send_message_from_inside_a_subagent_is_allowed(tmp_path, monkeypatch):
     _, returns = _drive_hook(
         tmp_path, monkeypatch, [_spawn_input("locality-guide"), _post_input(), _send("a9", agent_id="sub1")],
