@@ -272,7 +272,6 @@ def test_since_and_test_are_refused_when_they_would_do_nothing():
             capture_output=True, text=True, encoding="utf-8",
         ).returncode
 
-    assert run() == 0, "the bare unit arm must still work"
     for argv in (
         ("--since", "14"),
         ("--since=14"),

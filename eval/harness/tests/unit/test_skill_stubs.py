@@ -260,21 +260,3 @@ def test_hand_back_carries_no_harness_vocabulary():
             assert leaky not in hand_back.lower(), f"{leaky!r} is harness vocabulary"
 
 
-def test_every_committed_stub_fits_the_cli_hook_output_limit():
-    """CLI 2.1.294 caps `permissionDecisionReason` at 2000 characters. A canned
-    response is authored in test JSON, so the margin moves with the corpus; a
-    fixed-size sample would not see a longer one land."""
-    lengths = {}
-    for path in sorted(UNIT_TESTS.glob("*/*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            continue
-        for name, response in parse_stub_skills(data.get("execution")).items():
-            out = stub_denial(name, response)["hookSpecificOutput"]
-            size = len(out["permissionDecisionReason"]) + len(
-                out.get("additionalContext") or ""
-            )
-            lengths[f"{path.parent.name}/{path.name}:{name}"] = size
-    assert lengths, f"no stub_skills found under {UNIT_TESTS}"
-    longest = max(lengths, key=lengths.get)
-    assert lengths[longest] <= 2000, f"{longest} is {lengths[longest]} characters"

@@ -236,7 +236,7 @@ different personas of one record). Accepted gaps:
 - (d) A tree source on the record's `1:2:` ark is skipped whoever it is paired
   with, so a wrong pairing there stays silent.
 
-`packages/engine/mcp-server/dev/replay-same-census.ts` replays every committed
+`old-server:packages/engine/mcp-server/dev/replay-same-census.ts` replays every committed
 e2e `merge_warnings` call under the old and the current rule and prints each pair
 whose result changed.
 

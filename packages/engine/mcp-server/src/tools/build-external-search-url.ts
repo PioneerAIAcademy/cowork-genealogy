@@ -8,7 +8,7 @@
 
 import { coerceJsonArg } from "../utils/coerce-json-arg.js";
 import { isFourDigitYear, isHttpUrl, isNonNegativeInteger } from "../utils/search-helpers.js";
-import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "./research-log-append.js";
+import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "../utils/research-log-write.js";
 import { classifyProjectPath, readProjectJson } from "../utils/project-io.js";
 import type { ProjectLinks } from "../utils/project-links.js";
 import {

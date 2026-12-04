@@ -1266,8 +1266,8 @@ images are digitized, indexed, or full-text processed.
 | `docs/catalog.md` | Name `omitSearchable` in the `volume_search` row |
 | `eval/harness/harness/mock_mcp.py` | A post-processing branch (beside the `includeFacets` gate) that calls the compiled `filterSearchableVolumes` on a canned fixture when the call's own `args.omitSearchable` is true |
 | `eval/harness/tests/unit/test_mock_mcp.py` | A test serving a `volume_search` fixture with `omitSearchable: true`, asserting the searchable volumes left `results`, and that the same fixture without the flag is unchanged |
-| `packages/engine/plugin/agents/search-images.md` | Pass `omitSearchable: true` in step 2 and in "No project"; a target in `searchableOmitted` is declined like one found in `results`; the nil check requires both lists empty and no `nextPageToken`; page again on an empty `results` with `nextPageToken` set |
-| `eval/tests/unit/search-images/direct-boundary-indexed-volume.json` | Reword `judge_context` to grade the decline on the `searchableOmitted` line rather than citing `recordSearchablePercent` directly |
+| `old-server:packages/engine/plugin/agents/search-images.md` | Pass `omitSearchable: true` in step 2 and in "No project"; a target in `searchableOmitted` is declined like one found in `results`; the nil check requires both lists empty and no `nextPageToken`; page again on an empty `results` with `nextPageToken` set |
+| `old-server:eval/tests/unit/search-images/direct-boundary-indexed-volume.json` | Reword `judge_context` to grade the decline on the `searchableOmitted` line rather than citing `recordSearchablePercent` directly |
 
 ---
 

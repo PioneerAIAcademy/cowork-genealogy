@@ -211,14 +211,18 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 17995 -> 18009: that sentence now points at research_query (`sourceId`), which
   // returns a source's assertions, instead of project_context, which returns only
   // their count (+14 chars; 2970 tool-level + 15039 params, measured independently).
-  ["record_search", 18009],
+  // 18009 -> 17894: the lite cut dropped the project gate, and with it the
+  // AGENT_ONLY_NOTE that opened the tool-level description (115 chars).
+  ["record_search", 17894],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured
   // independently (1230 tool-level + 4051 params), not copied from the failure
   // message. 5281 -> 5330: it gained the required `projectPath` (49 chars), which every tool
   // outside the six project-free ones now carries (utils/project-gate.ts).
-  ["person_search", 5330],
+  // 5330 -> 5281: the lite cut dropped the project gate and the `projectPath` it
+  // injected (49 chars).
+  ["person_search", 5281],
 ];
 
 /**

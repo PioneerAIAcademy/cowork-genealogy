@@ -195,7 +195,7 @@ Context, not gaps. None of these appears among the 58 templates:
 
 ## What this measurement turned up in check-warnings' tag catalogue
 
-Appendix A of `packages/engine/plugin/agents/check-warnings.md` (formerly
+Appendix A of `old-server:packages/engine/plugin/agents/check-warnings.md` (formerly
 `skills/check-warnings/references/warning-checks.md`) is check-warnings' tag catalogue.
 PR #2994 corrects it, with the check-warnings run that needs:
 

@@ -38,10 +38,11 @@
 // notifications never wait, and the worker path is not capped.
 //
 // IMAGE route: `GET /img?t=<token>` serves one page image on the token alone,
-// with no bearer. The connector's `read_project_view` signs it and this door
-// verifies it with the same process key (utils/image-tokens.ts), then reads
-// through a store bound from the token's project id. A token that fails answers
-// the door's ordinary 404, and the door never logs a token.
+// with no bearer. No tool signs one since the connector's project view went
+// (#4960); the door stays for #4984. It verifies a token with the same
+// process key (utils/image-tokens.ts), then reads through a store bound from
+// the token's project id. A token that fails answers the door's ordinary 404,
+// and the door never logs a token.
 //
 // The body is read ONCE for both paths, under `MAX_BODY_BYTES`, because a
 // JSON-RPC batch has to be refused before any tool runs; the parsed value is
@@ -327,7 +328,7 @@ const NOT_YOUR_PROJECT = {
  */
 export const NOT_YOUR_PROJECT_MESSAGE =
   "This project is not yours, so this call did not run. " +
-  "Use a projectPath that project_list returns.";
+  "Name a project you own, or send the call again without projectPath.";
 export const AUTHORIZATION_UNAVAILABLE_MESSAGE =
   "The server could not check this call just now, so it did not run. " +
   "This is a temporary problem on the server, not a missing project and not a sign-in problem. " +
@@ -337,9 +338,9 @@ export const AUTHORIZATION_UNAVAILABLE_MESSAGE =
  *  The dispatcher turns the thrown Error into an `isError` result, so this
  *  reaches the model as an instruction; it names the argument, not a header. */
 const NO_CONNECTOR_PROJECT_MESSAGE =
-  "This call named no project, so no project is bound: project tools cannot run. " +
-  "Pass projectPath: \"/proj_<16 lowercase hex>\" — one of the paths project_list " +
-  "returns. Tools that take no projectPath still work.";
+  "This call named no project, so no project is bound and this tool could not read one. " +
+  "Name one of your projects as projectPath: \"/proj_<16 lowercase hex>\". " +
+  "Tools that take no projectPath, or take it optionally, still work without one.";
 
 /** What `lookupConnector` returns for an admitted connector token. */
 export interface ConnectorCaller {

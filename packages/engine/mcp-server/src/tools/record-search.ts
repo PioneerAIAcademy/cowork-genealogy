@@ -47,7 +47,7 @@ import {
   stripQueryPlumbing,
 } from "../utils/results-staging.js";
 import { markSearchResultsInProject } from "../utils/in-project.js";
-import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "./research-log-append.js";
+import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "../utils/research-log-write.js";
 import {
   compactStagedRecordSearch,
   annotateResultsWithRanking,
@@ -63,7 +63,7 @@ import {
 } from "../utils/marriage-jurisdictions.js";
 import { searchFoundNobody, surnameVariantHints } from "../utils/surname-variant-hints.js";
 import { searchAdvice, SEARCH_ADVICE_KEYS } from "../utils/search-advice.js";
-import { rankSearchMatches, buildRelativeTermNote, PAGE_DEEPER_ADVICE } from "./rank-search-matches.js";
+import { rankSearchMatches, buildRelativeTermNote, PAGE_DEEPER_ADVICE } from "../utils/search-ranking.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { mapWithConcurrency, placeSearchNames } from "../utils/place-resolver.js";
 import { RoutineAnswer } from "../tool-result.js";

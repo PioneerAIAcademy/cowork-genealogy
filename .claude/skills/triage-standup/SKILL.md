@@ -155,14 +155,6 @@ git diff --numstat  origin/main...origin/<branch>           # size, run-logs sep
 git log origin/main --oneline --not origin/<branch> | wc -l # how far behind main
 ```
 
-For any PR touching `packages/engine/plugin/skills/*/SKILL.md` or
-`packages/engine/plugin/agents/*.md`, measure the prose growth in bytes — these
-are the product, and their size is budgeted:
-
-```sh
-git show origin/main:<path> | wc -c ; git show origin/<branch>:<path> | wc -c
-```
-
 Before proposing anything, check it is not **already an open issue** — including
 one in the icebox pool, which is deliberately filed out of the way rather than
 dropped:

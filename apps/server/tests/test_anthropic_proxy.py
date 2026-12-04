@@ -668,15 +668,10 @@ def test_the_agent_is_named_in_the_writer_thread_not_in_the_route(send, monkeypa
     assert threads and all(t.startswith("api-usage") for t in threads), threads
 
 
-def test_the_main_marker_opens_the_hosted_prompt_and_no_agent_body(tmp_path):
+def test_the_main_marker_opens_the_hosted_prompt(tmp_path):
     """Reworded in `real_agent.build_options`, the marker would stop matching and every
     main-thread call would be named after the preset's first heading."""
-    from pathlib import Path
-
     from app.agent import real_agent
 
     appended = real_agent.build_options(tmp_path).system_prompt["append"]
     assert appended.startswith(anthropic_proxy._MAIN_MARKER)
-    bodies = sorted((Path(real_agent._PLUGIN_DIR) / "agents").glob("*.md"))
-    assert bodies
-    assert [b.name for b in bodies if anthropic_proxy._MAIN_MARKER in b.read_text(encoding="utf-8")] == []

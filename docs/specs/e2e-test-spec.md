@@ -142,7 +142,7 @@ Test metadata.
 | `captured` | string (YYYY-MM-DD) | yes | Date the snapshot was taken |
 | `researcher_question` | string | yes | Natural-language question that becomes the `/research` user message |
 | `tags` | object | yes | See §4 |
-| `model.agent` | string | no | Not read. The main thread runs `packages/engine/plugin/main-thread.json`'s model and effort, and each agent its own. Older fixtures keep the field because `fixture.json` is part of the grading digest; new fixtures omit it |
+| `model.agent` | string | no | Not read. The main thread runs `packages/engine/old-stack-runtime/main-thread.json`'s model and effort, and each agent its own. Older fixtures keep the field because `fixture.json` is part of the grading digest; new fixtures omit it |
 | `model.judge` | string | yes | Pinned judge model |
 | `difficulty` | string | no | `easy` / `medium` / `hard` — author's estimate |
 | `notes` | string | no | Free-form authoring notes |
@@ -743,9 +743,9 @@ simulated researcher sends no reply (section F of
 and still load.
 
 **Only the router reads the flag.** No other plugin body contains `--autonomous`:
-`grep -rln -- '--autonomous' packages/engine/plugin/` lists only the router. These
+`git grep -ln -- '--autonomous' old-server -- packages/engine/plugin/` lists only the router. These
 rules in `research/SKILL.md` branch on it; find them with
-`grep -n -E -- '--autonomous|autonomous run' packages/engine/plugin/skills/research/SKILL.md`:
+`git show old-server:packages/engine/plugin/skills/research/SKILL.md | grep -n -E -- '--autonomous|autonomous run'`:
 
 - **A trigger.** The description's trigger list names "any message with `--autonomous`".
 - **Always a job.** §"Bounded request or job" says "`--autonomous` is always a job":
@@ -832,7 +832,7 @@ the `max_cost_usd` note in §6 step 5.
 
 1. Harness loads fixture, builds a fresh temp project directory.
 2. Copies `starting-research.json` and `starting-tree.gedcomx.json`
-   into the temp dir. Mirrors `packages/engine/plugin/skills/` into
+   into the temp dir. Mirrors `old-server:packages/engine/plugin/skills/` into
    `.claude/skills/` so the agent can invoke them.
 3. Invokes the Claude Agent SDK with:
    - `cwd` = temp dir
@@ -842,7 +842,7 @@ the `max_cost_usd` note in §6 step 5.
      by §6.1.**
    - Real MCP server (not the mock used by unit evals). FS auth
      comes from `~/.familysearch-mcp/tokens.json` on the host.
-   - The main thread runs `packages/engine/plugin/main-thread.json`'s model and
+   - The main thread runs `packages/engine/old-stack-runtime/main-thread.json`'s model and
      effort (`--agent-model` / `--effort-level` override them); each agent runs
      its own file's.
 4. Harness monitors the SDK message stream and periodically reads
@@ -975,7 +975,7 @@ the `max_cost_usd` note in §6 step 5.
    load-bearing.** Effort is per-agent too, since agent `effort:` was verified to
    bind on 2026-08-25 — but only `search-wikipedia` pins one (`effort: low`), so in practice nearly every step runs
    at the session effort and `model:` is the lever that has been used (each
-   `packages/engine/plugin/agents/*.md`). So when one agent misbehaves at the
+   `old-server:packages/engine/plugin/agents/*.md`). So when one agent misbehaves at the
    run's effort level, repinning that agent — its model, its effort, or both —
    is the change that does not move every other step too. **When the repin below
    was made, effort was believed to be session-wide, so the model was the only
@@ -1319,7 +1319,7 @@ hosted path — **measured**, by `make hook-smoke` — and binds in Cowork, prob
 live on 2026-07-30 (ADR-0005) for `Write`/`Bash` under a broader matcher. The
 `.*research_append` arm entered the matcher 2026-08-21 and is unmeasured there;
 Cowork is a different loader and has no instrument but a live
-session (`packages/engine/plugin/hooks/hooks.json`; a deny binds even under
+session (`old-server:packages/engine/plugin/hooks/hooks.json`; a deny binds even under
 `bypassPermissions`). Its matcher is
 `Write|Edit|NotebookEdit|.*device_commit_files|.*research_append|Agent|Task|.*(…)`: the raw
 file-write tools, the device bridge's `device_commit_files`, `research_append`
@@ -1932,7 +1932,7 @@ conclusion exists — and this is what would catch it breaking.
 companion check measures it there.** `find_citation_nulling_in_tree_sources` reads
 the final `tree.gedcomx.json` and flags a `sources[]` entry with a null or empty
 `citation` that an *uploaded* conclusion rests on. Its gate is both clauses of
-one sentence in `packages/engine/plugin/agents/proof-conclusion.md` step 3 — the
+one sentence in `old-server:packages/engine/plugin/agents/proof-conclusion.md` step 3 — the
 run wrote a `proof_summaries` entry, **and** the source is referenced by a
 `primary` fact or a relationship, i.e. by content that actually uploads. The
 second clause is load-bearing: the working tree carries every sourced evidence
@@ -2347,7 +2347,7 @@ whenever the tree was clean. So the identity, not the content, is what is stored
 
 It hashes **exactly what `build_workspace` stages** — every non-dot subdirectory
 of the skills dir, recursively, plus the top-level agent `.md` files — and
-nothing else. The fixture, `eval/tests/unit/**`, MCP fixtures, and the compiled
+nothing else. The fixture, `old-server:eval/tests/unit/**`, MCP fixtures, and the compiled
 engine are deliberately out of scope: folding any of them in would flip the hash
 on every record-hint-resolution PR and destroy the signal. (`__pycache__` and
 dotfiles a `copytree` would carry are excluded as gitignored non-prompt noise.)

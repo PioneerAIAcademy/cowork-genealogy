@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { VALIDATOR_ENUMS } from "../../src/validation/validator.js";
@@ -7,20 +7,10 @@ import { VALIDATOR_ENUMS } from "../../src/validation/validator.js";
 /**
  * Enum-drift lint (issue #694).
  *
- * Plugin agents, skill bodies, and eval rubrics sometimes reproduce the
- * full value-list of a closed enum from enums.schema.json inline in prose
- * (marked by the ∈ symbol). When a schema enum gains or loses a value,
- * those prose copies must be updated in lockstep — this test catches drift.
- *
- * The approach:
- * 1. Load canonical closed-enum definitions from enums.schema.json.
- * 2. Verify both schema copies (docs/specs/ and packages/schema/) are
- *    byte-identical.
- * 3. Auto-discover every ∈ declaration in plugin files and rubrics whose
- *    left-hand side names a closed enum.
- * 4. Extract the prose value set and diff it against the schema.
- * 5. A minimum-coverage registry ensures declarations aren't silently
- *    removed without updating this test.
+ * Verifies both enums.schema.json copies (docs/specs/ and packages/schema/)
+ * are byte-identical, and that the spec enum tables match the schema. The scan
+ * of ∈ declarations in plugin agents, skill bodies and unit-eval rubrics went
+ * with the plugin and the unit eval; the matcher's own cases stay below.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -184,114 +174,9 @@ function extractDeclarationsFromContent(
   return decls;
 }
 
-function extractDeclarationsFromFile(
-  absPath: string,
-  relPath: string,
-  closedNames: Set<string>,
-  unparsed: UnparsedDecl[],
-): ProseDecl[] {
-  const content = readFileSync(absPath, "utf8");
-  return extractDeclarationsFromContent(content, relPath, closedNames, unparsed);
-}
-
-// ─── File discovery ────────────────────────────────────────────────
-
-function discoverPluginFiles(): { abs: string; rel: string }[] {
-  const pluginRoot = join(engineRoot, "plugin");
-  const files: { abs: string; rel: string }[] = [];
-
-  const agentsDir = join(pluginRoot, "agents");
-  if (existsSync(agentsDir)) {
-    for (const f of readdirSync(agentsDir)) {
-      if (f.endsWith(".md")) {
-        files.push({ abs: join(agentsDir, f), rel: `agents/${f}` });
-      }
-    }
-  }
-
-  const skillsDir = join(pluginRoot, "skills");
-  if (existsSync(skillsDir)) {
-    for (const d of readdirSync(skillsDir)) {
-      const p = join(skillsDir, d, "SKILL.md");
-      if (existsSync(p)) {
-        files.push({ abs: p, rel: `skills/${d}/SKILL.md` });
-      }
-
-      // A skill's references/ hold much of its detailed doctrine — 75 files,
-      // ~3x the SKILL.md count. None carries an ∈ declaration today, so this
-      // adds no assertions; it is here so that one written tomorrow is linted
-      // the day it lands rather than whenever someone remembers this test.
-      const refsDir = join(skillsDir, d, "references");
-      if (existsSync(refsDir)) {
-        for (const f of readdirSync(refsDir)) {
-          if (f.endsWith(".md")) {
-            files.push({
-              abs: join(refsDir, f),
-              rel: `skills/${d}/references/${f}`,
-            });
-          }
-        }
-      }
-    }
-  }
-
-  return files;
-}
-
-function discoverRubricFiles(): { abs: string; rel: string }[] {
-  const dir = join(projectRoot, "eval", "tests", "unit");
-  const files: { abs: string; rel: string }[] = [];
-  if (existsSync(dir)) {
-    for (const d of readdirSync(dir)) {
-      const p = join(dir, d, "rubric.md");
-      if (existsSync(p)) {
-        files.push({ abs: p, rel: `eval/tests/unit/${d}/rubric.md` });
-      }
-    }
-  }
-  return files;
-}
-
-// ─── Build the full declaration list ───────────────────────────────
 
 const canonical = loadClosedEnums(SCHEMA_PATHS[0]);
 const closedNames = new Set(canonical.keys());
-
-const allFiles = [...discoverPluginFiles(), ...discoverRubricFiles()];
-const allDecls: ProseDecl[] = [];
-const unparsedDecls: UnparsedDecl[] = [];
-for (const { abs, rel } of allFiles) {
-  allDecls.push(
-    ...extractDeclarationsFromFile(abs, rel, closedNames, unparsedDecls),
-  );
-}
-
-// Minimum-coverage registry: these (file, enum) pairs must be present.
-// Add entries here when a new ∈ declaration is introduced in a plugin
-// file — this prevents silent removal.
-const EXPECTED: Array<{ relPath: string; enums: string[] }> = [
-  {
-    relPath: "skills/research/SKILL.md",
-    enums: [
-      "record_basis",
-      "information_quality",
-      "informant_proximity",
-      "date_certainty",
-      "source_classification",
-    ],
-  },
-  // question-selection states the legal question statuses in order to say it
-  // writes none of them (#1135). Declared with ∈ rather than as prose so this
-  // lint owns the copy — the instruction it replaced named two values that were
-  // never in the enum at all, and nothing noticed.
-  // Re-pointed by issue #2115: the declaration moved to the agent with the
-  // verbatim fold. The router writes nothing, so the statuses it must not write
-  // are stated where the writing is decided.
-  {
-    relPath: "agents/question-selection.md",
-    enums: ["question_status"],
-  },
-];
 
 // ─── Tests ─────────────────────────────────────────────────────────
 
@@ -300,110 +185,6 @@ describe("enum-drift lint", () => {
     const a = readFileSync(SCHEMA_PATHS[0], "utf8");
     const b = readFileSync(SCHEMA_PATHS[1], "utf8");
     expect(a).toBe(b);
-  });
-
-  it("discovers at least the expected number of ∈ declarations", () => {
-    const expectedCount = EXPECTED.reduce((n, e) => n + e.enums.length, 0);
-    expect(allDecls.length).toBeGreaterThanOrEqual(expectedCount);
-  });
-
-  // No reference file declares an enum today, so nothing above would fail if
-  // this directory stopped being walked — a mistyped path would be a silent
-  // no-op that reads as coverage. Assert the walk itself instead of its
-  // (currently empty) yield.
-  it("scans agents, SKILL.md bodies, skill references, and rubrics", () => {
-    const count = (prefix: string, suffix: string) =>
-      allFiles.filter((f) => f.rel.startsWith(prefix) && f.rel.endsWith(suffix))
-        .length;
-
-    expect(count("agents/", ".md"), "agent bodies").toBeGreaterThan(0);
-    expect(count("skills/", "/SKILL.md"), "skill bodies").toBeGreaterThan(0);
-    // No skill carries a references/ folder today, so a `> 0` floor cannot
-    // hold; require the walk to find exactly what is on disk instead.
-    const onDisk = readdirSync(join(engineRoot, "plugin", "skills"), {
-      withFileTypes: true,
-    })
-      .filter((d) => d.isDirectory())
-      .reduce((n, d) => {
-        const refs = join(engineRoot, "plugin", "skills", d.name, "references");
-        return (
-          n +
-          (existsSync(refs)
-            ? readdirSync(refs).filter((f) => f.endsWith(".md")).length
-            : 0)
-        );
-      }, 0);
-    expect(
-      allFiles.filter((f) => /^skills\/[^/]+\/references\/.+\.md$/.test(f.rel))
-        .length,
-      "skill reference files",
-    ).toBe(onDisk);
-    expect(count("eval/tests/unit/", "/rubric.md"), "rubrics").toBeGreaterThan(
-      0,
-    );
-  });
-
-  // The EXPECTED registry only protects the files listed in it. Everywhere
-  // else — the 75 references/ files and the rubrics — a declaration this scan
-  // can't parse would otherwise vanish without a trace, which is exactly the
-  // surface the registry does not cover. Fail on the parse instead of on the
-  // absence, so the author who wrote the line is the one who hears about it.
-  it("every ∈ declaration naming a closed enum parses into values", () => {
-    expect(
-      unparsedDecls.map((d) => `${d.relPath}:${d.lineNo} (${d.enumName})`),
-      "declaration found but no values extracted — write the values in " +
-        "backticks: `v1` | `v2` | `v3`, or `v1|v2|v3`",
-    ).toEqual([]);
-  });
-
-  describe("expected ∈ declarations are present", () => {
-    for (const { relPath, enums } of EXPECTED) {
-      for (const enumName of enums) {
-        it(`${relPath} declares ${enumName}`, () => {
-          const found = allDecls.some(
-            (d) => d.relPath === relPath && d.enumName === enumName,
-          );
-          expect(
-            found,
-            `no ∈ declaration for ${enumName} found in ${relPath}`,
-          ).toBe(true);
-        });
-      }
-    }
-  });
-
-  describe("prose values match schema", () => {
-    for (const decl of allDecls) {
-      it(`${decl.relPath}:${decl.lineNo} — ${decl.enumName}`, () => {
-        const schemaValues = canonical.get(decl.enumName);
-        expect(
-          schemaValues,
-          `${decl.enumName} is not a closed enum in enums.schema.json`,
-        ).toBeDefined();
-
-        const stale = [...decl.values]
-          .filter((v) => !schemaValues!.has(v))
-          .sort();
-        const missing = [...schemaValues!]
-          .filter((v) => !decl.values.has(v))
-          .sort();
-
-        if (stale.length > 0 || missing.length > 0) {
-          const parts: string[] = [];
-          if (stale.length > 0) {
-            parts.push(`stale (in prose, not in schema): ${stale.join(", ")}`);
-          }
-          if (missing.length > 0) {
-            parts.push(
-              `missing (in schema, not in prose): ${missing.join(", ")}`,
-            );
-          }
-          expect.fail(
-            `${decl.enumName} drift at ${decl.relPath}:${decl.lineNo}\n${parts.join("\n")}`,
-          );
-        }
-      });
-    }
   });
 
   describe("anchored matcher rejects loose matches", () => {

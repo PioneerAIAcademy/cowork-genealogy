@@ -4,11 +4,8 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { externalLinksSearchTool } from "../../src/tools/external-links-search.js";
 import { collectionKey, dedupeCollections } from "../../src/utils/external-collections-store.js";
-import { researchQuery } from "../../src/tools/research-query.js";
 import { runWithProjectStore, type ProjectStore } from "../../src/store/project-store.js";
-import { projectContext } from "../../src/tools/project-context.js";
 import { ON_PG, backingStore, fileStoreOnly } from "../helpers/store-backend.js";
-import { LOCAL } from "../../src/auth/principal.js";
 
 // The stored list (external-collections.json) through the real file store, on a
 // real temp project. Only the network and the place resolver are mocked.
@@ -173,16 +170,12 @@ describe("external_links_search stores the full list in external-collections.jso
     expect(r.stored).toEqual({ file: "external-collections.json", places: [PA, SCHUYLKILL] });
   });
 
-  it("writes an empty entry for a county with nothing of its own, and research_query reaches its state's rows", async () => {
+  it("writes an empty entry for a county with nothing of its own", async () => {
     mockFetch.mockResolvedValueOnce(response(paRows));
     await externalLinksSearchTool({ standardPlace: VENANGO, projectPath: project });
     const doc = await stored();
     expect(doc.places[VENANGO]).toEqual({ rows: [] });
     expect(doc.places[PA].rows).toHaveLength(3);
-
-    const q = await researchQuery({ projectPath: project, section: "external_collections", place: VENANGO });
-    expect(q.ok && q.count).toBe(3);
-    expect(q.ok && q.items.every((i: { place: string }) => i.place === PA)).toBe(true);
   });
 
   it("keeps one copy of the state's list across two counties", async () => {
@@ -315,138 +308,7 @@ describe("a stored list that cannot be read", () => {
   });
 });
 
-describe("research_query section external_collections", () => {
-  it("answers count 0 when nothing has been stored yet", async () => {
-    const q = await researchQuery({ projectPath: project, section: "external_collections" });
-    expect(q).toEqual({ ok: true, section: "external_collections", count: 0, items: [], truncated: false });
-  });
-
-  it("filters by record type, case-insensitive substring over the merged types", async () => {
-    mockFetch.mockResolvedValueOnce(response([...paRows, ...schuylkillOnly]));
-    await externalLinksSearchTool({ standardPlace: SCHUYLKILL, projectPath: project });
-    const deaths = await researchQuery({ projectPath: project, section: "external_collections", recordType: "DEATH" });
-    expect(deaths.ok && deaths.items.map((i: { key: string }) => i.key)).toEqual([
-      "https://www.myheritage.com/research/collection-10724/pa-deaths",
-      "https://example.org/schuylkill-mines",
-    ]);
-    const wills = await researchQuery({ projectPath: project, section: "external_collections", recordType: "will" });
-    expect(wills.ok && wills.count).toBe(1);
-  });
-
-  it("does not let a place filter reach a sibling county", async () => {
-    mockFetch.mockResolvedValueOnce(response([...paRows, ...schuylkillOnly]));
-    await externalLinksSearchTool({ standardPlace: SCHUYLKILL, projectPath: project });
-    const q = await researchQuery({ projectPath: project, section: "external_collections", place: VENANGO });
-    expect(q.ok && q.items.some((i: { place: string }) => i.place === SCHUYLKILL)).toBe(false);
-    expect(q.ok && q.count).toBe(3);
-  });
-
-  it("is an error, not an empty answer, when the file is not this shape", async () => {
-    await writeFile(join(project, "external-collections.json"), "[]");
-    const q = await researchQuery({ projectPath: project, section: "external_collections" });
-    expect(q.ok).toBe(false);
-  });
-
-  it("is refused for a folder that is not a project", async () => {
-    const plain = await mkdtemp(join(tmpdir(), "ext-coll-plain-"));
-    try {
-      const q = await researchQuery({ projectPath: plain, section: "external_collections" });
-      expect(q.ok).toBe(false);
-      expect(JSON.stringify(q)).toContain("No project:");
-    } finally {
-      await rm(plain, { recursive: true, force: true });
-    }
-  });
-
-  it("rejects a place or recordType that is not a string", async () => {
-    for (const bad of [{ place: 5 }, { recordType: ["Probate"] }]) {
-      const q = await researchQuery({ projectPath: project, section: "external_collections", ...bad } as never);
-      expect(q.ok).toBe(false);
-      expect(!q.ok && q.errors.join(" ")).toMatch(/must be a string/);
-    }
-  });
-
-  it("rejects its filters on other sections", async () => {
-    const q = await researchQuery({ projectPath: project, section: "sources", place: PA });
-    expect(q.ok).toBe(false);
-  });
-});
-
-describe("project_context counts the stored lists", () => {
-  beforeEach(async () => {
-    await writeFile(join(project, "tree.gedcomx.json"), JSON.stringify({ persons: [], relationships: [], sources: [] }));
-  });
-
-  it("reports per-place counts by record type, never rows", async () => {
-    mockFetch.mockResolvedValueOnce(response([...paRows, ...schuylkillOnly]));
-    await externalLinksSearchTool({ standardPlace: SCHUYLKILL, projectPath: project });
-    const ctx = await projectContext({ projectPath: project }, LOCAL);
-    expect(ctx.ok && ctx.externalCollections).toEqual({
-      [PA]: { total: 3, byRecordType: { Death: 1, Guides: 1, Probate: 1, Societies: 1, Wills: 1 } },
-      [SCHUYLKILL]: { total: 2, byRecordType: { "Church Records": 1, Death: 1 } },
-    });
-  });
-
-  it("reports a place too large to list as tooLarge, never as total 0 (#4410)", async () => {
-    mockFetch.mockResolvedValueOnce(response(paRows, 1998));
-    await externalLinksSearchTool({ standardPlace: "United States", projectPath: project }).catch(() => undefined);
-    const ctx = await projectContext({ projectPath: project }, LOCAL);
-    expect(ctx.ok && ctx.externalCollections).toEqual({ "United States": { tooLarge: true } });
-  });
-
-  it("omits the field when nothing is stored, and never fails on an unreadable file", async () => {
-    fileStoreOnly("a document that is not JSON cannot exist in the Postgres store");
-    const none = await projectContext({ projectPath: project }, LOCAL);
-    expect(none.ok && "externalCollections" in none).toBe(false);
-    await writeFile(join(project, "external-collections.json"), "{not json");
-    const bad = await projectContext({ projectPath: project }, LOCAL);
-    expect(bad.ok).toBe(true);
-    expect(bad.ok && "externalCollections" in bad).toBe(false);
-  });
-});
-
 describe("stored-list edges", () => {
-  const row = (key: string, place: string, extra: Record<string, unknown> = {}) => ({
-    key, url: key, link_text: key, record_types: ["Census"], place, cost: "free",
-    content_type: "index", start_year: "", end_year: "", ...extra,
-  });
-
-  it("research_query sorts places and rows itself, whatever order the file holds them in", async () => {
-    await writeFile(join(project, "external-collections.json"), JSON.stringify({
-      places: {
-        [VENANGO]: { rows: [row("z", VENANGO), row("a", VENANGO)] },
-        [PA]: { rows: [row("m", PA), row("b", PA)] },
-      },
-    }));
-    const q = await researchQuery({ projectPath: project, section: "external_collections" });
-    expect(q.ok && q.items.map((i: { place: string; key: string }) => `${i.place}|${i.key}`)).toEqual([
-      `${PA}|b`, `${PA}|m`, `${VENANGO}|a`, `${VENANGO}|z`,
-    ]);
-  });
-
-  it("pages the section 50 at a time", async () => {
-    const rows = Array.from({ length: 60 }, (_, i) => row(`k${String(i).padStart(2, "0")}`, PA));
-    await writeFile(join(project, "external-collections.json"), JSON.stringify({ places: { [PA]: { rows } } }));
-    const p1 = await researchQuery({ projectPath: project, section: "external_collections" });
-    expect(p1.ok && [p1.count, p1.items.length, p1.truncated]).toEqual([60, 50, true]);
-    const p2 = await researchQuery({ projectPath: project, section: "external_collections", offset: 50 });
-    expect(p2.ok && p2.items.map((i: { key: string }) => i.key)).toEqual(rows.slice(50).map((r) => r.key));
-    expect(p2.ok && p2.truncated).toBe(false);
-  });
-
-  it("a state query does not return its counties' rows", async () => {
-    mockFetch.mockResolvedValueOnce(response([...paRows, ...schuylkillOnly]));
-    await externalLinksSearchTool({ standardPlace: SCHUYLKILL, projectPath: project });
-    const q = await researchQuery({ projectPath: project, section: "external_collections", place: PA });
-    expect(q.ok && q.items.every((i: { place: string }) => i.place === PA)).toBe(true);
-  });
-
-  it("rejects a file whose places is an array", async () => {
-    await writeFile(join(project, "external-collections.json"), JSON.stringify({ places: [] }));
-    const q = await researchQuery({ projectPath: project, section: "external_collections" });
-    expect(q.ok).toBe(false);
-  });
-
   it("keeps the search when the store write fails, and says why", async () => {
     await mkdir(join(project, "external-collections.json"));
     mockFetch.mockResolvedValueOnce(response(paRows));
@@ -501,21 +363,6 @@ describe("stored-list edges", () => {
     const r = await externalLinksSearchTool({ standardPlace: PA });
     expect(r.results[0].url).toBe("https://example.com/c000");
     expect(r.results[199].url).toBe("https://example.com/c199");
-  });
-
-  it("project_context sorts places and record types", async () => {
-    await writeFile(join(project, "tree.gedcomx.json"), JSON.stringify({ persons: [], relationships: [], sources: [] }));
-    await writeFile(join(project, "external-collections.json"), JSON.stringify({
-      places: {
-        [VENANGO]: { rows: [] },
-        [PA]: { rows: [row("a", PA, { record_types: ["Wills", "Census"] })] },
-      },
-    }));
-    const ctx = await projectContext({ projectPath: project }, LOCAL);
-    const ec = ctx.ok ? ctx.externalCollections! : {};
-    expect(Object.keys(ec)).toEqual([PA, VENANGO]);
-    const pa = ec[PA];
-    expect("byRecordType" in pa && Object.keys(pa.byRecordType)).toEqual(["Census", "Wills"]);
   });
 });
 

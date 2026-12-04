@@ -552,7 +552,7 @@ left off the end.
 
 Claude Code saves any tool result longer than 50,000 characters to a file and
 hands the agent a preview. The agent has to read that file back to see the rest,
-and the plugin cannot count on that (see `docs/specs/sidecar-read-tool-spec.md`,
+and the plugin cannot count on that (see `old-server:docs/specs/sidecar-read-tool-spec.md`,
 section 4). `locality-guide` has `Read` but no `Bash`. So an answer over the line
 loses the hits past the preview, and this tool has to stay under it.
 

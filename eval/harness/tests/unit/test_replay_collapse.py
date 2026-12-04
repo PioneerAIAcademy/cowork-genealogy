@@ -291,16 +291,6 @@ def test_no_walk_groups_in_the_selection_is_a_usage_error(monkeypatch):
     assert rc.main(["--rule", "plan-log", "--base-build", "/tmp", "--candidate-build", "/tmp"]) == 2
 
 
-@pytest.mark.requires_engine_build
-def test_the_real_engine_collapses_one_fixtures_walks(capsys):
-    build = Path(__file__).resolve().parents[4] / "packages/engine/mcp-server/build"
-    code = rc.main(["--rule", "plan-log", "--test", "anders-monsen-ancestry", "--tracked-only",
-                    "--base-build", str(build), "--candidate-build", str(build)])
-    out = capsys.readouterr().out
-    assert code == 0, out
-    assert "collapsed" in out
-
-
 # ==========================================================================
 # Rule plural-id (T2.3)
 # ==========================================================================
@@ -730,30 +720,6 @@ def test_the_plan_log_rule_alone_still_reports_no_walk_groups_as_usage(monkeypat
     assert rc.main(["--rule", "plural-id", "--base-build", "/tmp", "--candidate-build", "/tmp"]) == 2
 
 
-@pytest.mark.requires_engine_build
-def test_the_real_engine_collapses_plural_walks(capsys):
-    """Lower bounds pinned on 395f56677's dry run (5 tracked anders runs): runs
-    only accrue, so the figures may grow. At a9d57123d (6 runs) they read
-    collapsed 11 (26 -> 11), collapsed-empty 16 (40 -> 16), unfaithful 1. A new
-    anders run with a LEDGER gap fails here on purpose: that is a capture
-    regression to diagnose, not a figure to re-pin."""
-    build = Path(__file__).resolve().parents[4] / "packages/engine/mcp-server/build"
-    code = rc.main(["--rule", "plural-id", "--test", "anders-monsen-ancestry", "--tracked-only",
-                    "--base-build", str(build), "--candidate-build", str(build)])
-    out = capsys.readouterr().out
-    assert code == 0, out
-    statuses = dict(re.findall(r"(collapsed-empty|collapsed|unfaithful|wrong|spill) (\d+)",
-                               re.search(r"groups found: .*", out).group(0)))
-    assert int(statuses.get("collapsed", 0)) >= 8, out
-    assert int(statuses.get("collapsed-empty", 0)) >= 14, out
-    assert "wrong" not in statuses and "spill" not in statuses, out
-    n, m = map(int, re.search(r"total: +N -> M = (\d+) -> (\d+)", out).groups())
-    assert n >= 54 and m < n, out
-    assert re.search(r"unfaithful: (?:.*, )?source-id-unstamped [1-9]\d*", out), out
-    assert "ledger-missing-writes" not in out, out
-    assert re.search(r"calls removed: +\d+", out) and re.search(r"turns removed: +-?\d+", out), out
-
-
 # --- #4412: research_query returns assertions grouped by persona --------------------
 
 
@@ -801,11 +767,3 @@ def test_flatten_without_a_question_id_adds_no_echo():
     assert rc._flatten_items("assertions", groups, {}) == G_STATE["assertions"][:1]
 
 
-def test_the_hoisted_keys_match_the_engines():
-    """`_flatten_items` restates research_query's HOISTED_KEYS; a key the engine
-    hoists and this list lacks would vanish from every flattened assertion."""
-    src = (Path(__file__).resolve().parents[4] / "packages/engine/mcp-server/src/tools/research-query.ts"
-           ).read_text(encoding="utf-8")
-    m = re.search(r"const HOISTED_KEYS = \[([^\]]*)\] as const", src)
-    assert m, "HOISTED_KEYS not found in research-query.ts"
-    assert tuple(re.findall(r'"([a-z_]+)"', m.group(1))) == rc.ASSERTION_HEAD_KEYS

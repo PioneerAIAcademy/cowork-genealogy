@@ -70,7 +70,7 @@ REQUIRED = {
                                  "app/agent/real_agent.py", "proto/enqueue.py", "proto/grants.py",
                                    "proto/turn_message.py", "proto/migrate.py", "proto/pg_credentials.py",
                                  "proto/worker/worker.py", "proto/worker/options.py",
-                                 "plugin/.claude-plugin/plugin.json", "plugin/hooks/hooks.json",
+                                 "plugin/main-thread.json",
                                  # The step boundary. Missing, the worker logs one
                                  # `step_gate_unavailable` line and runs unbounded
                                  # turns -- a degradation nothing else would catch.
@@ -81,8 +81,7 @@ REQUIRED = {
 }
 REQUIRED_PREFIXES = {
     "web": (".ebextensions/", "wheels/", "sql/", "web-dist/assets/"),
-    "worker": (".ebextensions/", ".platform/hooks/predeploy/", "wheels/", "proto/sql/", "plugin/agents/",
-               "plugin/skills/"),
+    "worker": (".ebextensions/", ".platform/hooks/predeploy/", "wheels/", "proto/sql/"),
     "tools": (".ebextensions/", "node_modules/@modelcontextprotocol/sdk/"),
 }
 

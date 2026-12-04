@@ -1981,7 +1981,7 @@ Record the passing scored run + `.ann.json` per the usual e2e gate.
 - `src/tools/person-read.ts` — narrows the widened return; `src/tools/sidecar-read.ts` — `not_text` points at `image_transcribe({ file })`
 - `tests/tools/{image-transcribe,record-read,no-project,research-log-append,sidecar-read}.test.ts`, `tests/utils/results-staging.test.ts`
 - `eval/harness/tests/unit/test_mock_mcp.py` (parity lint compares the SEARCH sets), `eval/CLAUDE.md` (parity list)
-- `docs/specs/search-result-staging-spec.md` §2 / §5 / §11, `docs/specs/sidecar-read-tool-spec.md` §7, `docs/catalog.md`
+- `docs/specs/search-result-staging-spec.md` §2 / §5 / §11, `old-server:docs/specs/sidecar-read-tool-spec.md` §7, `docs/catalog.md`
 
 *Extracted for `volume_bisect` — behaviour unchanged, 88/88 of this tool's tests
 passed unedited across the move:*

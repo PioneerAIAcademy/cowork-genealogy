@@ -18,104 +18,15 @@ plain deny, found the turn did not end, and recorded "a halt cannot end a Cowork
 turn" -- a false negative about the one question the probe exists to answer, and
 the exact shape its own VOID gate was built to prevent.
 
-Pins the rule in both directions, since a guard that only checks one is half a
-guard: no command hook may emit `continue_`, and the callback that legitimately
-uses it must keep it.
+The command-hook direction went with the plugin's hooks.json, which left main
+with the plugin; the callback that legitimately uses `continue_` must keep it.
 """
 from __future__ import annotations
 
-import ast
-import json
-import shlex
 from pathlib import Path
 
-import pytest
 
 SERVER = Path(__file__).resolve().parents[1]
-REPO = SERVER.parent.parent
-PLUGIN_HOOKS = REPO / "packages" / "engine" / "plugin" / "hooks"
-
-# Every command hook in the repo: a script a `hooks.json` shells, whose stdout
-# the CLI parses. Discovered from the hooks.json files rather than hardcoded, so
-# a new command hook is covered without editing this list.
-HOOK_MANIFESTS = (PLUGIN_HOOKS / "hooks.json",)
-
-
-unresolved: list[str] = []
-
-
-def _command_hook_scripts() -> list[Path]:
-    out: list[Path] = []
-    for manifest in HOOK_MANIFESTS:
-        if not manifest.exists():
-            continue
-        spec = json.loads(manifest.read_text(encoding="utf-8"))
-        for matchers in (spec.get("hooks") or {}).values():
-            for m in matchers:
-                for h in m.get("hooks") or []:
-                    if h.get("type") != "command":
-                        continue
-                    # `python3 "${CLAUDE_PLUGIN_ROOT}/hooks/x.py" --flag` -> x.py.
-                    # Take the first .py token, not the last path segment: a
-                    # trailing argument made `rsplit("/")` yield `x.py" --flag`,
-                    # which resolves to nothing and was skipped IN SILENCE.
-                    cmd = h.get("command", "")
-                    name = ""
-                    for tok in shlex.split(cmd, posix=True):
-                        if tok.endswith(".py"):
-                            name = tok.rsplit("/", 1)[-1]
-                            break
-                    resolved = manifest.parent / name if name else None
-                    if resolved is not None and resolved.exists():
-                        out.append(resolved)
-                    else:
-                        # Never skip quietly. An unresolvable command is a hook
-                        # this guard would otherwise not check at all.
-                        unresolved.append(cmd)
-    return out
-
-
-def test_every_command_hook_resolves_to_a_file():
-    """A command whose script cannot be resolved is a hook nobody checks."""
-    unresolved.clear()
-    _command_hook_scripts()
-    assert not unresolved, (
-        "these hooks.json commands did not resolve to a file on disk, so the "
-        f"spelling guard below never ran on them: {unresolved}"
-    )
-
-
-def test_there_are_command_hooks_to_check():
-    """Premise. If the discovery breaks, every test below passes vacuously."""
-    found = _command_hook_scripts()
-    assert found, f"no command hooks discovered from {[str(m) for m in HOOK_MANIFESTS]}"
-
-
-@pytest.mark.parametrize("script", _command_hook_scripts(), ids=lambda p: p.name)
-def test_no_command_hook_emits_the_callback_spelling(script: Path):
-    """`continue_` in a command hook is a stop the CLI will never see.
-
-    Parsed, not grepped. The substring check this replaced matched only the
-    double-quoted key: `{'continue_': False}` and `dict(continue_=False)` both
-    sailed past it, which is two of the three ways to write the bug. An
-    `ast.Constant` equal to `"continue_"` catches every quoting style, and a
-    keyword named `continue_` catches the `dict(...)` form. Equality is what
-    keeps a comment or docstring EXPLAINING the trap legal: prose mentioning
-    the spelling contains it, and is never equal to it.
-    """
-    src = script.read_text(encoding="utf-8")
-    offenders: list[str] = []
-    for node in ast.walk(ast.parse(src, filename=str(script))):
-        if isinstance(node, ast.Constant) and node.value == "continue_":
-            offenders.append(f"string literal at line {node.lineno}")
-        elif isinstance(node, ast.keyword) and node.arg == "continue_":
-            offenders.append(f"keyword argument at line {getattr(node, 'lineno', '?')}")
-    assert not offenders, (
-        f"{script.name} emits the key `continue_` ({'; '.join(offenders)}). A "
-        "command hook's stdout reaches the CLI unrenamed, so the stop is "
-        'silently dropped. Use "continue". The SDK-callback spelling is '
-        "correct only in a callback (see proto/worker/options.py:392)."
-    )
 
 
 def test_the_prototype_callback_keeps_the_callback_spelling():

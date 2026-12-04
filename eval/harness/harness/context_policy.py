@@ -249,7 +249,7 @@ _GUARD_HOOK_PATH = (
     Path(__file__).resolve().parents[3]
     / "packages"
     / "engine"
-    / "plugin"
+    / "old-stack-runtime"
     / "hooks"
     / "guard_project_files.py"
 )
