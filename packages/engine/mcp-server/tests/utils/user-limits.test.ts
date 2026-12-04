@@ -9,9 +9,15 @@ import {
   USER_CALL_CAP,
   __resetUserLimitsForTests,
   __userLimitsStateForTests,
+  RECORD_SEARCH_BUDGET,
+  __recordSearchBudgetForTests,
   awaitFsPause,
+  awaitRecordSearchSlot,
+  budgetKey,
   connectorUserId,
   recordFsPause,
+  recordSearchCost,
+  recordSearchSlotsFreeAt,
   runWithUserCallSlot,
 } from "../../src/utils/user-limits.js";
 import type { SimplifiedGedcomX } from "../../src/types/gedcomx.js";
@@ -377,5 +383,145 @@ describe("the 429 pause", () => {
     expect((err as Error).message).toMatch(/^FamilySearch asked this account to wait; try again in about 60 seconds\.$/);
     expect(tries).toBe(1);
     expect(wire).not.toHaveBeenCalled();
+  });
+});
+
+describe("the record-search budget (#4707)", () => {
+  /** A fake clock whose `sleep` advances it, recording each sleep. */
+  function fakeTime(start = 1_000_000) {
+    let now = start;
+    const sleeps: number[] = [];
+    return {
+      clock: () => now,
+      sleep: async (ms: number) => {
+        sleeps.push(ms);
+        now += ms;
+      },
+      advance: (ms: number) => {
+        now += ms;
+      },
+      sleeps,
+    };
+  }
+  const fill = async (key: string, n: number, t: ReturnType<typeof fakeTime>) => {
+    for (let i = 0; i < n; i++) await awaitRecordSearchSlot(key, 1, 0, t.clock, t.sleep);
+  };
+
+  it("lets 25 through; the 26th waits when a slot frees in time, and is refused when not", async () => {
+    expect(RECORD_SEARCH_BUDGET).toBe(25);
+    const t = fakeTime();
+    await fill("local", 25, t);
+    expect(__recordSearchBudgetForTests("local").sent).toBe(25);
+
+    // Refused: the first slot frees 60 s after it was taken, past a 10 s wait.
+    t.advance(1_000);
+    const refused = await awaitRecordSearchSlot("local", 1, 10_000, t.clock, t.sleep).catch((e: unknown) => e);
+    expect((refused as Error).message).toMatch(/try again in about 59 seconds\.$/);
+    expect(isFsBudgetExhausted(refused)).toBe(true);
+    expect(t.sleeps).toEqual([]);
+
+    // Waits: 55 s in, the first slot frees 4 s later, inside a 10 s wait.
+    t.advance(55_000);
+    await awaitRecordSearchSlot("local", 1, 10_000, t.clock, t.sleep);
+    expect(t.sleeps).toEqual([4_000]);
+    // The 25 were all taken at the same instant, so they expired together.
+    expect(__recordSearchBudgetForTests("local")).toEqual({ sent: 1, queued: 0 });
+  });
+
+  it("frees a slot exactly 60 s after the request that took it", async () => {
+    const t = fakeTime();
+    await fill("local", 25, t);
+    t.advance(59_999);
+    await expect(awaitRecordSearchSlot("local", 1, 0, t.clock, t.sleep)).rejects.toThrow(/about 1 second\.$/);
+    t.advance(1);
+    await awaitRecordSearchSlot("local", 1, 0, t.clock, t.sleep);
+  });
+
+  it("costs a deep page 3, any other record search 1, and anything else 0", () => {
+    const base = "https://www.familysearch.org/service/search/hr/v2/personas?q.surname=Flynn";
+    expect(recordSearchCost(`${base}&count=100&offset=1000`)).toBe(3);
+    expect(recordSearchCost(`${base}&count=100&offset=999`)).toBe(1);
+    expect(recordSearchCost(`${base}&count=50&offset=2000`)).toBe(1);
+    expect(recordSearchCost(base)).toBe(1);
+    expect(recordSearchCost("https://www.familysearch.org/platform/tree/persons/KWQ7-ABC")).toBe(0);
+    expect(recordSearchCost("https://www.familysearch.org/service/search/fulltext/v1/search?q=x")).toBe(0);
+    expect(recordSearchCost("https://evil.example/service/search/hr/v2/personas")).toBe(0);
+    expect(recordSearchCost("not a url")).toBe(0);
+  });
+
+  it("a deep page takes 3 slots", async () => {
+    const t = fakeTime();
+    await fill("local", 22, t);
+    await awaitRecordSearchSlot("local", 3, 0, t.clock, t.sleep);
+    expect(__recordSearchBudgetForTests("local").sent).toBe(25);
+    await expect(awaitRecordSearchSlot("local", 1, 0, t.clock, t.sleep)).rejects.toThrow(/try again/);
+  });
+
+  it("keys connector users apart, LOCAL and worker bearers too, and holds no raw token", async () => {
+    const a = budgetKey(connectorPrincipal({ accessToken: "fs-A", userId: "u_A" }));
+    const b = budgetKey(connectorPrincipal({ accessToken: "fs-B", userId: "u_B" }));
+    const w1 = budgetKey(bearerPrincipal("worker-secret-1"));
+    const w2 = budgetKey(bearerPrincipal("worker-secret-2"));
+    expect(new Set([a, b, w1, w2, budgetKey(LOCAL)]).size).toBe(5);
+    expect(budgetKey(LOCAL)).toBe("local");
+    expect(w1).not.toContain("worker-secret-1");
+
+    const t = fakeTime();
+    await fill(a, 25, t);
+    await expect(awaitRecordSearchSlot(a, 1, 0, t.clock, t.sleep)).rejects.toThrow(/try again/);
+    await awaitRecordSearchSlot(b, 1, 0, t.clock, t.sleep);
+    await fill(w1, 25, t);
+    await awaitRecordSearchSlot(w2, 1, 0, t.clock, t.sleep);
+    expect(__userLimitsStateForTests().budgetKeys.some((k) => k.includes("worker-secret"))).toBe(false);
+  });
+
+  it("serves waiters in arrival order: a deep page is not overtaken by a later single request", async () => {
+    const t = fakeTime();
+    await fill("local", 25, t);
+    const order: string[] = [];
+    // Both wait; real timers are not involved, so let each sleep yield.
+    const sleep = async (ms: number) => {
+      t.sleeps.push(ms);
+      t.advance(ms);
+      await Promise.resolve();
+    };
+    const deep = awaitRecordSearchSlot("local", 3, 70_000, t.clock, sleep).then(() => order.push("deep"));
+    const single = awaitRecordSearchSlot("local", 1, 70_000, t.clock, sleep).then(() => order.push("single"));
+    await Promise.all([deep, single]);
+    expect(order).toEqual(["deep", "single"]);
+    // Neither spun: a handful of sleeps, not one per millisecond.
+    expect(t.sleeps.length).toBeLessThan(10);
+  });
+
+  it("serves the request behind a head that is refused", async () => {
+    const t = fakeTime();
+    await fill("local", 25, t);
+    const sleep = async (ms: number) => {
+      t.advance(ms);
+      await Promise.resolve();
+    };
+    // The head (cost 3) only waits 1 s, so it leaves the queue refused; the
+    // single request behind it then gets the first slot to free.
+    const head = awaitRecordSearchSlot("local", 3, 1_000, t.clock, sleep).catch((e: Error) => e.message);
+    const behind = awaitRecordSearchSlot("local", 1, 70_000, t.clock, sleep);
+    expect(await head).toMatch(/try again/);
+    await behind;
+    expect(__recordSearchBudgetForTests("local").queued).toBe(0);
+  });
+
+  it("the non-reserving peek counts requests already waiting", async () => {
+    const t = fakeTime();
+    await fill("local", 24, t);
+    expect(recordSearchSlotsFreeAt("local", 1, t.clock)).toBe(t.clock());
+    expect(recordSearchSlotsFreeAt("local", 2, t.clock)).toBe(t.clock() + 60_000);
+    expect(__recordSearchBudgetForTests("local").sent).toBe(24);
+  });
+
+  it("sweeps another key's expired requests on the next call", async () => {
+    const t = fakeTime();
+    await fill("worker:old", 3, t);
+    t.advance(60_000);
+    await awaitRecordSearchSlot("local", 1, 0, t.clock, t.sleep);
+    expect(__userLimitsStateForTests().budgetKeys).toEqual(["local"]);
   });
 });

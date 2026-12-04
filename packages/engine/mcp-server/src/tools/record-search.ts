@@ -56,7 +56,12 @@ import { readProjectJson } from "../utils/project-io.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { readForbidden } from "../utils/fs-forbidden.js";
 import { DEFAULT_RETRY_BUDGET_MS, isFetchTimeout } from "../utils/http.js";
-import { isFsBudgetExhausted } from "../utils/fs-budget.js";
+import { isFsBudgetExhausted, monotonicNow } from "../utils/fs-budget.js";
+import {
+  budgetKey,
+  recordSearchBudgetRefusal,
+  recordSearchSlotsFreeAt,
+} from "../utils/user-limits.js";
 import {
   isSubCountryPlace,
   marriageJurisdictionCandidates,
@@ -967,6 +972,15 @@ export function mapEntry(
  *  expansion fails the call on it from any name, not just the typed one. */
 class SearchSessionRejected extends Error {}
 
+/** The retry options for one search request: a retry span that never
+ *  outlasts `timeoutMs`, so a wait for the user's record-search budget comes
+ *  out of the request's time rather than on top of it, and a further name of
+ *  an expansion keeps its deadline (#4707). For the default 25 s timeout it is
+ *  the ordinary 10 s budget. */
+export function searchRetryOptions(timeoutMs: number): { budgetMs: number } {
+  return { budgetMs: Math.min(timeoutMs, DEFAULT_RETRY_BUDGET_MS) };
+}
+
 /** One upstream search request, with every error mapped to the message the
  *  agent reads. Shared by the single search and each search of a place
  *  expansion (issue #4067). */
@@ -991,9 +1005,11 @@ async function fetchSearchPage(
         },
       },
       timeoutMs,
+      searchRetryOptions(timeoutMs),
     );
   } catch (err) {
-    // A local refusal (the shared budget, or this user's 429 pause) is not a
+    // A local refusal (the shared budget, this user's 429 pause, or the
+    // user's record-search budget) is not a
     // network failure: rethrown marked, so the agent reads "try again in about
     // N seconds" rather than a transient error that was never retried.
     if (isFsBudgetExhausted(err)) throw err;
@@ -1091,10 +1107,12 @@ export interface RecordSearchOptions {
 export const NIL_LOG_CATALOG_BUDGET_MS = 10_000;
 
 const PLACE_FIELDS: readonly PlaceField[] = EVENT_GROUPS.map((g) => `${g.prefix}Place` as PlaceField);
-/** Most searches one call fans out to (the product over its place fields). */
-const MAX_PLACE_SEARCHES = 12;
+/** Most searches one call fans out to (the product over its place fields).
+ *  Sized with MAX_EXPANSION_REQUESTS so one call cannot spend most of the
+ *  user's record-search minute (`user-limits.ts`, issue #4707). */
+const MAX_PLACE_SEARCHES = 8;
 /** Most upstream requests an expansion may make; a deeper page is refused. */
-const MAX_EXPANSION_REQUESTS = 24;
+const MAX_EXPANSION_REQUESTS = 8;
 /** Most merged rows staged and ranked under a subject. Ranking costs one
  *  FamilySearch match call per row plus an attachment check; an 81-row Rieti
  *  pool ranked in about 6 seconds live, so this stays well inside Cowork's 60s
@@ -1239,11 +1257,30 @@ export async function recordSearchTool(
   // Refused, not narrowed to the typed place: switching orderings mid-paging
   // would silently skip every record between the two.
   if (plan !== null && plan.combos.length * requestsPerSearch > MAX_EXPANSION_REQUESTS) {
-    throw new Error(
+    const tooDeep =
       `This page is too deep to search every name of the place: ${plan.combos.length} names, ` +
-        `each read from the start to offset + count = ${depth}, would take more than ` +
-        `${MAX_EXPANSION_REQUESTS} requests. Narrow the query (a surname, a year range, ` +
-        "a collectionId) so the records fit in fewer pages, rather than paging deeper.",
+      `each read from the start to offset + count = ${depth}, would take more than ` +
+      `${MAX_EXPANSION_REQUESTS} requests. `;
+    // A search already confined to one year (a census year) cannot be narrowed
+    // by year, so that advice would send the agent round in circles.
+    const oneYear = EVENT_GROUPS.find((g) => {
+      const from = paired[`${g.prefix}YearFrom` as keyof RecordSearchInput];
+      return from !== undefined && from === paired[`${g.prefix}YearTo` as keyof RecordSearchInput];
+    });
+    if (oneYear) {
+      const year = paired[`${oneYear.prefix}YearFrom` as keyof RecordSearchInput];
+      const places = PLACE_FIELDS.map((field) => paired[field]).filter(Boolean).join("; ");
+      throw new Error(
+        tooDeep +
+          `This search is already confined to one year (${year}), so narrowing it will not help. ` +
+          `Report ${year} as partial, with the rows read so far (those before offset ${offset}), ` +
+          `and name the place (${places}) so it can be searched further another way.`,
+      );
+    }
+    throw new Error(
+      tooDeep +
+        "Narrow the query (a surname, a year range, a collectionId) so the records fit in " +
+        "fewer pages, rather than paging deeper.",
     );
   }
 
@@ -1256,6 +1293,20 @@ export async function recordSearchTool(
         "so a later page could skip a record that outranks the ones already shown. Raise `count` " +
         "(up to 100) instead of setting `offset`, or narrow the query.",
     );
+  }
+
+  // An expansion that will not fit the user's record-search budget is refused
+  // here, once, before it sends anything: refused partway, it would have spent
+  // the requests it sent and return nothing. This only looks; each request
+  // still takes its own slot (and may wait for it) when it is sent. A deep page
+  // never occurs here (an expansion has at least two searches, so each reads at
+  // most MAX_EXPANSION_REQUESTS / 2 pages and never reaches offset 1000),
+  // so every request costs 1.
+  if (plan !== null) {
+    const cost = plan.combos.length * requestsPerSearch;
+    const now = monotonicNow();
+    const freeAt = recordSearchSlotsFreeAt(budgetKey(principal), cost);
+    if (freeAt - now > DEFAULT_RETRY_BUDGET_MS) throw recordSearchBudgetRefusal(freeAt - now);
   }
 
   let entries: FSSearchEntry[];
