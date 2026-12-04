@@ -281,7 +281,7 @@ async def create_project(
     import uuid
 
     settings = get_settings()
-    model = load_main_thread(REPO_ROOT / "packages" / "engine" / "plugin").model
+    model = load_main_thread(REPO_ROOT / "packages" / "engine" / "old-stack-runtime").model
     sandbox = await provider.create(
         SandboxSpec(template=settings.e2b_template, labels={"user_id": user.id}, model=model)
     )

@@ -57,7 +57,10 @@ told only to reply `done`, and its `PostToolUse` output is replaced with the
 canned text (`updatedToolOutput`, claude-agent-sdk 0.2.172). The main thread
 reads an ordinary subagent hand-back, as in production. A bare stub returns
 `BARE_STUB_RETURN`. The `Skill`-call stub and a `stop_at_stub` hand-off keep the
-deny: one has no agent return to replace, the other ends the run.
+deny: one has no agent return to replace, the other ends the run. So does a
+main-thread `SendMessage` to a stubbed spawn's no-op agent (`stub_resume_denial`,
+#4835): resumed, it would run for real, and its reply seems to land after the
+tool result, outside `PostToolUse`.
 
 What this deliberately does NOT cover: `skills_invoked` records the skill NAME
 only, not the `args` string the caller composed. So no validator can assert
@@ -222,6 +225,21 @@ def stub_return_output(tool_response: Any, text: str, seed: str = "") -> dict[st
     else:
         output = text
     return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": output}}
+
+
+def stub_resume_denial(text: str) -> dict[str, Any]:
+    """The PreToolUse output for a SendMessage to a stubbed spawn's no-op agent.
+
+    Denies without `continue_`, carrying the text the spawn returned
+    (`stub_return_text`), so the resumed stub never runs.
+    """
+    return {
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": text,
+        }
+    }
 
 
 def stub_denial(skill_name: str, response: str | None) -> dict[str, Any]:

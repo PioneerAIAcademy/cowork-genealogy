@@ -53,8 +53,8 @@ None: an empty folder. init-project creates the project from LTQD-HM6.
 
 ## Caps
 
-`wall_clock_seconds: 1800`, `tool_calls: 80`, `max_turns: 80`: a completeness ask over four censuses, as
-`children-skip-router-aleksiy-ivanov`. `max_cost_usd: 4` only labels a run (spec §6).
+`wall_clock_seconds: 1800`, `tool_calls: 80`, `max_turns: 80`: a completeness ask over four censuses.
+`max_cost_usd: 4` only labels a run (spec §6).
 
 ## Cost
 

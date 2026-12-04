@@ -34,7 +34,6 @@ const repoRoot = join(here, "..", "..", "..", "..", "..");
 
 /** Surfaces a model reads, or that a person would copy the claim out of. */
 const GATED_ROOTS = [
-  "packages/engine/plugin",
   "eval/tests",
   "eval/fixtures",
   "docs/specs",

@@ -40,18 +40,11 @@ _WRITERS: dict[str, tuple[str, str]] = {
     "merge_tree_persons":   ("tree",        "merge"),
     "materialize_facts":    ("tree",        "materialize"),
     "project_create":       ("project",     "create"),
-    # Found by review: the engine's own writer list carries three more
-    # (`tool-result.ts`, OK_FALSE_IS_FAILURE minus NOT_A_DOCUMENT_WRITER), and all
-    # three recorded `wrote = NULL`. `test_every_engine_document_writer_is_characterised`
-    # reads that list rather than restating it, so the next one cannot slip.
+    # `test_every_engine_document_writer_is_characterised` reads the engine's own
+    # writer list (`tool-result.ts`, OK_FALSE_IS_FAILURE minus NOT_A_DOCUMENT_WRITER)
+    # rather than restating it, so the next one cannot slip.
     "tree_forget":          ("tree",        "forget"),
     "timeline_build":       ("timelines",   "append"),
-    "build_external_search_url": ("log",    "append"),
-    # A nil `record_search` writes the search's own log entry (issue #4527), the
-    # same shape `build_external_search_url` writes, so it records the same way.
-    "record_search":        ("log",         "append"),
-    # `image_transcribe` logs its own page read in a project (issue #4721).
-    "image_transcribe":     ("log",         "append"),
 }
 
 # Fields that name something a diff should be able to reach back to.

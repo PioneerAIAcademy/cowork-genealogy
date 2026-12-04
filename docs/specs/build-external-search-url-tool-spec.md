@@ -14,10 +14,10 @@
 An offline tool that builds a pre-filled search URL for one of nineteen
 supported external genealogy sites from structured search attributes, either
 as a fresh site-wide search or by appending parameters onto a FamilySearch-
-curated collection link. It also logs the hand-off (§6), unless the call carries `awaitingCapture: false`.
+curated collection link. It writes nothing (§6).
 
 ```
-build_external_search_url({ site, baseUrl?, locale?, attributes }) -> { ok: true, url, handoffLine, summaryStart, notes, access, logId? } | { ok: false, reason, errors, supportedSites? }
+build_external_search_url({ site, baseUrl?, locale?, attributes }) -> { ok: true, url, handoffLine, summaryStart, notes, access } | { ok: false, reason, errors, supportedSites? }
 ```
 
 ---
@@ -72,11 +72,11 @@ Facts still verifiable in the current tree, cited at their current location:
 | Fact | Source |
 |------|--------|
 | `conflicts[]` c_001 rejects Pennsylvania in favor of Ireland | `eval/fixtures/scenarios/mid-research-flynn/research.json` |
-| The "check `conflicts[]` before encoding" rule | `packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" |
-| The two worked examples now encoding Ireland | `packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" (Case A and Case B) |
+| The "check `conflicts[]` before encoding" rule | `old-server:packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" |
+| The two worked examples now encoding Ireland | `old-server:packages/engine/plugin/agents/search-external-sites.md` §"3. Build the URL" (Case A and Case B) |
 | `digital_newspaper_archive` is an open bucket identified by `url_generated`, not a fixed per-state URL | `docs/specs/schemas/enums.schema.json` (`$defs.external_site`), [`research-schema-spec.md` §5.4 `log`](research-schema-spec.md#54-log) |
 | `convert_calendar` — the architectural precedent for a pure, no-network, no-project-files tool | `packages/engine/mcp-server/src/tools/convert-calendar.ts` |
-| `research-log-append.ts` derives its MCP schema enum from `VALIDATOR_ENUMS`; this tool deliberately does **not** (§8) — `SUPPORTED_SITES` is the keys of its own `SITE_BASE_URL`, since the shared enum also names `familysearch_web`, which the tool has no template for | `packages/engine/mcp-server/src/tools/research-log-append.ts`, `EXTERNAL_SITE_VALUES` |
+| `research-log-append.ts` derives its MCP schema enum from `VALIDATOR_ENUMS`; this tool deliberately does **not** (§8) — `SUPPORTED_SITES` is the keys of its own `SITE_BASE_URL`, since the shared enum also names `familysearch_web`, which the tool has no template for | `old-server:packages/engine/mcp-server/src/tools/research-log-append.ts`, `EXTERNAL_SITE_VALUES` |
 
 Facts about SKILL.md prose that **this same PR deletes** — cited without a
 line number, since one would be wrong the moment the PR merges and the file
@@ -106,24 +106,6 @@ build_external_search_url({
 
   // Country-domain variant for `ancestry`/`findmypast` only (§3.9).
   locale?: "us" | "uk",
-
-  // MCP tool only (§6): the project to log the hand-off in, and the plan item.
-  projectPath?: string,
-  planItemId?: string | null,
-
-  // MCP tool only (§6): `false` when nothing is awaiting a capture. The tool
-  // then builds and checks but writes no in-flight entry. Default `true`.
-  awaitingCapture?: boolean,
-  notAwaitedBecause?: "results_in_hand" | "researcher_reports_result" | "no_user_present",  // required with awaitingCapture: false
-  // not advertised: "no" (or false) reads as awaitingCapture false, no_user_present
-  userPresent?: unknown,
-
-  // MCP tool only: the place the search is about, as `external_links_search`
-  // takes it. REQUIRED for a site-wide build (no `baseUrl`) when `projectPath`
-  // is a project, which is refused until that place or one containing it is
-  // stored (§3.12). Not in the schema's `required` list: every call without a
-  // project, and every build with a `baseUrl`, omits it.
-  standardPlace?: string,
 
   attributes: {
     givenName?: string,
@@ -177,9 +159,6 @@ build_external_search_url({
 | { ok: false, reason: "invalid_base_url", errors: string[] }
 | { ok: false, reason: "outside_coverage", errors: string[] }
 | { ok: false, reason: "no_attributes", errors: string[] }
-// MCP tool only (buildExternalSearchUrlTool, §6): the build above, plus
-| { ok: true, url, handoffLine, summaryStart, alsoInSummary, notes, access, logId?: string, captureSteps?: string }   // logId when the in-flight entry was written; captureSteps inside a project
-| { ok: false, reason: "log_write_failed", errors: string[] }
 ```
 
 `handoffLine` is the hand-off as the researcher reads it — `Open this search:`, a
@@ -195,13 +174,6 @@ the part of search-external-sites' reply the researcher reads. That agent pastes
 it whole and draws no dividing line itself, so the link cannot sit above the
 line. `where-else-to-search`, the tool's other caller, writes `url` into its own
 entries and ignores this field.
-
-`alsoInSummary` tells the agent what else belongs in the researcher's part: the
-sentence saying FamilySearch holds the same collection, when `collections_search`
-returned it, and on `archion` and `matricula` the sentence for a film
-`catalog_search` kept, with its film number. On Haiku both were told to the
-caller and left out of what the researcher reads (the film in about 3 of 23
-runs, the same-collection sentence in 2 of 3 tries of one committed test).
 
 `notes` carries non-fatal observations the caller should narrate:
 
@@ -240,14 +212,12 @@ runs, the same-collection sentence in 2 of 3 tries of one committed test).
   being blocked, not evidence the record is missing; measured 2026-10-22),
   `blm_glo` (federal land only — the public-land states; patents only, other
   GLO record types via the site's Document Category filter; and a free-text
-  name search that can miss a patent indexed under initials, so re-run
-  surname-only before reading a nil as absence; §10.1),
+  name search that can miss a patent indexed under initials; §10.1),
   and the two browse sites
   `archion` and `matricula` (the path through the site — parish → register
   type → volume → image — and, for Archion, that viewing needs a pass; §3.11).
 - **A browse site called without `baseUrl`** returns the site root with a note
-  leading through the site's own place search to the parish, or asking for the
-  parish page (§3.11).
+  leading through the site's own place search to the parish (§3.11).
 
 `access` classifies the target site's own barrier to entry — `"free"` (no
 barrier), `"free_bot_protected"` (free, but bot protection blocks an
@@ -335,8 +305,7 @@ Matricula take the parish URL from the caller's `baseUrl`, not from a
 place-to-parish table in the tool. It beat that table because the
 FamilySearch Wiki pages the agent already reads carry Archion and Matricula
 parish links, while nothing in the repo sources such a table. That ruling still
-holds. The tool did not then take a `standardPlace`; it does now (§3.12), but
-only to check that the place was looked up, and it maps no place to a parish.
+holds. The tool maps no place to a parish.
 The full behaviour is in §3.11.
 
 ### 3.3 `digital_newspaper_archive` requires `baseUrl`
@@ -505,8 +474,7 @@ sites**:
   of them.
 - Without `baseUrl`, the site root (`https://www.archion.de/de/`,
   `https://data.matricula-online.eu/de/`) and a note that starts from the
-  site's own place search, then confirms the jurisdiction, or else asks for
-  the parish page. Matricula: Suchen → Ortssuche (`/de/suchen/`), the town as
+  site's own place search, then confirms the jurisdiction. Matricula: Suchen → Ortssuche (`/de/suchen/`), the town as
   *Ort*, then confirm the diocese, which each parish result carries in its
   path. Archion: the home page's *Ortsname eingeben…* box, then confirm the
   parish from the archive / Dekanat / parish path under each register. Both
@@ -550,52 +518,6 @@ diocese of Passau, on Matricula. Nothing proves that a returned URL opens
 the right parish; the URL is the caller's own.
 
 ---
-
-### 3.12 A site-wide build inside a project needs a looked-up place
-
-**Decided by the lead 2026-11-10.** The search-external-sites
-agent's step 2 says to look up any place missing from `project_context`'s
-`externalCollections` with `external_links_search` before building a URL. It
-often skipped that: on `ut_search_external_sites_002`, `_004`, `_uhh` and
-`_fhk`, which annotators scored a pass. On `_uhh` the lookup would have returned
-MyHeritage's 1855 Massachusetts State Census collection, and the researcher got
-a site-wide search instead. ADR-0011 holds that a precondition beats an advisory,
-so the MCP tool now refuses the build:
-
-- **When.** `projectPath` is given, `classifyProjectPath(projectPath)` is
-  `"project"`, and the build is site-wide: `baseUrl` is absent or blank after
-  trimming, on every site. The archion/matricula site-root fallback counts as
-  site-wide.
-- **What it needs.** `standardPlace`, the place the search is about. Missing,
-  blank or not a string is refused, since an optional input would let an agent
-  that skips the lookup skip the input too.
-- **Match.** A key of `external-collections.json`'s `places` matches when it
-  equals `standardPlace`, or the last 1..n comma-separated segments of it, each
-  segment trimmed and compared case-insensitively. "Massachusetts, United
-  States" covers "Hampshire, Massachusetts, United States"; "Pennsylvania,
-  United States" does not cover "New Pennsylvania, United States". No place
-  resolution and no network.
-- **Always satisfiable in one call.** `recordExternalCollections` stores the
-  queried place with `rows: []` when nothing matched, so a place like Ireland is
-  looked up once and never refused again. There is no second write path.
-- **A place too large to list.** `external_links_search` refuses a place with
-  more than 1,000 links (the United States has 1,998). Decided 2026-11-11 by
-  chesworthrm on the PR: that refusal counts as the lookup. It stores the place
-  as `too_large` with no rows (`external-links-search-tool-spec.md`, "Stored
-  list"), and a `too_large` entry matches **only its exact place**, never a place
-  inside it. So "United States" passes for a nationwide or surname-only search,
-  and "Hampshire, Massachusetts, United States" still needs its own lookup. An
-  explicit "no place" and dropping `projectPath` were both rejected: either one
-  becomes the agent's way past every refusal.
-- **Refusal.** `{ ok: false, reason: "place_not_fetched" }`, before the log
-  write, beside the `baseUrl` collection check (§9.1). The error names
-  `external_links_search({ standardPlace, projectPath })` as the next call. An
-  unreadable `external-collections.json` refuses too, as the `baseUrl` check
-  does. A project store that fails while reading it is not a refusal: the call
-  fails as an error naming the file and the store's error code.
-- **What it leaves alone.** The agent still chooses between a curated link and
-  a site-wide search. A build with a `baseUrl` is not checked by this gate.
-  Every build now has a project (§9.2).
 
 ## 4. Per-site parameter tables (the ported prose)
 
@@ -709,7 +631,7 @@ nil.
 | `baseUrl`'s host does not belong to `site` (a MyHeritage link with `site: "ancestry"`), or is a host the site retired (`chroniclingamerica.loc.gov`) | `{ ok: false, reason: "invalid_base_url" }` naming both hosts (§3.2) |
 | `chronicling_america` with `searchStartYear` after `searchEndYear` | no `dates` window; `notes` says the start is after the end |
 | `chronicling_america` window entirely outside 1798–1963 | `{ ok: false, reason: "outside_coverage" }` — a URL for it could only log a nil as evidence of absence; a window that only partly overlaps succeeds, with a note |
-| `blm_glo` with a `usState` outside the 30 public-land states (the 13 original states, TX, KY, TN, VT, ME, WV, HI, and DC) | `{ ok: false, reason: "outside_coverage" }` — BLM GLO holds no federal patent there, so a URL could only log a nil as evidence of absence; the error routes to the state's own land office and county deed records |
+| `blm_glo` with a `usState` outside the 30 public-land states (the 13 original states, TX, KY, TN, VT, ME, WV, HI, and DC) | `{ ok: false, reason: "outside_coverage" }` — BLM GLO holds no federal patent there, so a URL could only log a nil as evidence of absence |
 | `blm_glo` `baseUrl` on any path but `/s/advanced-search` (the legacy `/search/default.aspx` and `/results/default.aspx`, or the portal root) | `{ ok: false, reason: "invalid_base_url" }` — the legacy paths 301 to `/s/` and drop every parameter, and no other portal path reads `searchTerm`, so the search would run unscoped (§10.1) |
 | `findmypast` call carrying only a tuning knob (`birthYearOffset` / `placeProximityMiles`) | `{ ok: false, reason: "no_attributes" }` — a knob without its slot searches nothing |
 | `attributes` is a JSON string | coerced to the object first; if the result is still not an object, `no_attributes` with an error naming the type |
@@ -728,53 +650,18 @@ nil.
 | A supplied attribute the target site doesn't read (e.g. `keywords` on `ancestry`) | succeeds; `notes` flags the attribute as unused |
 | Any relative-name field given with only given-name or only surname (e.g. `fatherGivenName` but no `fatherSurname`) | the joined value uses whichever half is present — not an error |
 | `archion`/`matricula` with `attributes: {}` | succeeds — a browse site appends nothing, so it is exempt from `no_attributes` (§3.11) |
-| `archion`/`matricula` with no `baseUrl` | succeeds with the site root; `notes` leads through the site's place search to the parish, or asks for the parish page |
-| MCP tool, `projectPath` is a project, and `baseUrl` names a collection (an Ancestry collection id, a MyHeritage collection page) that `external-collections.json` does not hold, compared by collection key (`ancestry:<id>`) | `{ ok: false, reason: "invalid_base_url" }`, and nothing is logged. The message offers both ways forward: omit `baseUrl` for a site-wide search, or use a stored url from `research_query({section: "external_collections"})`; with nothing stored, it names `external_links_search` first. A `baseUrl` that names no collection is not checked (§9.1) |
-| MCP tool, `projectPath` is a project, no `baseUrl` (or a blank one), and `standardPlace` missing, blank or not a string | `{ ok: false, reason: "place_not_fetched" }`, and nothing is logged. The message says `standardPlace` is required and names `external_links_search` (§3.12) |
-| MCP tool, `projectPath` is a project, no `baseUrl`, and `external-collections.json` has no entry for `standardPlace` or a place containing it (or no file at all) | `{ ok: false, reason: "place_not_fetched" }`, and nothing is logged. The message names `external_links_search({standardPlace, projectPath})` as the next call. A stored `rows: []` entry counts as looked up (§3.12) |
-| MCP tool, `projectPath` is a project, no `baseUrl`, and `external-collections.json` cannot be read | `{ ok: false, reason: "place_not_fetched" }` naming the read error, as the `baseUrl` check does. A project store that fails while reading it (either check) is thrown instead: `isError`, naming the file and the store's error code |
-| MCP tool, `projectPath` given, folder holds neither project file | refused: `server.ts`'s gate refuses the call first, naming `project_create` and init-project (`guardrail-enforcement-spec.md` §5); called directly the tool fails with `NO_PROJECT_REFUSAL`, marked `isError`, with no `reason`. |
-| MCP tool, `projectPath` given, the log write refused (a `planItemId` that is not a `pli_` id, a missing folder, half a project) | `{ ok: false, reason: "log_write_failed", errors }` with the log tool's own errors and **no URL**: a hand-off nobody logged is the failure §6 exists to remove |
-| MCP tool, `planItemId` given without `projectPath` | succeeds; nothing is logged and `notes` says `planItemId` had no effect. Reachable only by a direct call: `server.ts`'s gate refuses a tool call that names no project |
-| MCP tool, `awaitingCapture: false` | the build and §3.12's checks run as usual; nothing is logged, no `logId` is returned, and `notes` says to log the search with `research_log_append`. A `planItemId` sent with it is not recorded, and `notes` says so |
-| MCP tool, `awaitingCapture` not a boolean (`"false"`, `0`) | `{ ok: false, reason: "invalid_awaiting_capture" }`, and nothing is logged |
-| MCP tool, `awaitingCapture: false` with no `notAwaitedBecause`, or one outside its three values | `{ ok: false, reason: "not_awaited_reason_required" }`, naming the three cases and saying a link the researcher will open and capture leaves `awaitingCapture` out; nothing is logged. On Haiku the bare flag was passed on real hand-offs (2 of 10 on a browse site), which left them unlogged |
-| MCP tool, `planItemId` a `pli_` id that no plan in the project holds | `{ ok: false, reason: "unknown_plan_item" }`, saying to pass null for an ad-hoc search; nothing is logged. An invented id (`pli_none`) was written to the log as a reference to nothing. `planItemId` may be null, and the text `"null"` is read as null, as `research_log_append` reads it |
-| MCP tool, `userPresent: "no"` (or `false`), not advertised | read as `awaitingCapture: false, notAwaitedBecause: "no_user_present"` unless `awaitingCapture: true` is sent; any other `userPresent` value changes nothing. search-external-sites' delegation carries the field and Haiku passed it on; refusing it as an unknown argument cost a retry. Listed in `unknown-args.ts`'s `ACCEPTED_ALIASES` |
-| MCP tool, `projectPath` is a project, the build succeeds | `captureSteps` is the researcher's capture steps (scroll, Cmd+P or Ctrl+P, Save as PDF, upload, log in if asked), naming the project's upload page from `projectLinks` when the web tier serves one and "here" otherwise. A caller pastes it word for word: search-external-sites, composing the steps itself, dropped them or the link line in runs of `ut_search_external_sites_mcc` |
+| `archion`/`matricula` with no `baseUrl` | succeeds with the site root; `notes` leads through the site's place search to the parish |
 
 ---
 
 ## 6. Non-goals / persistence
 
-- **Writes one log entry, unless told nothing is awaited.** Decided by
-  the lead 2026-09-30, after an alpha-feedback session re-raised one Fold3
-  petition seven times over eight turns. The URL build itself
-  (`buildExternalSearchUrl`) stays pure and synchronous. The MCP tool
-  (`buildExternalSearchUrlTool`) builds the URL and then, given a
-  `projectPath` and an optional `planItemId`, appends the in-flight
-  hand-off: `tool: "external_site"`, `outcome: "partial"`,
-  `results_examined: 0`, `capture_received: false`, `url_generated` = the
-  returned URL, `query` = the call's attributes (flat, the shape the skill
-  wrote by hand), with `baseUrl`/`locale` in `notes`. It calls
-  `researchLogAppend` itself, not a copy, and returns the assigned `logId`.
-  `project_context` lists every such entry still open as `awaitingUser`
-  (`project-context-tool-spec.md` §2.3). The log write's warnings and its
-  nil-escalation note are merged into `notes`. Writes nothing to
-  `tree.gedcomx.json`.
-- **`awaitingCapture: false` writes nothing.** Three paths in
-  `search-external-sites` build a URL that no one is waiting to capture: results
-  already in the delegation, a result the researcher reports, and a run with no
-  user present. They used to omit `projectPath`. Since the project gate
-  (`guardrail-enforcement-spec.md` §5) a call that names no project is refused, so
-  the caller says it outright with this argument and logs the search itself. A
-  value that is not a boolean is refused: read loosely, a string `"false"` would
-  write the entry the caller asked not to have.
-- **`projectPath` and `planItemId` are advertised** in the MCP `inputSchema`, in
-  the same change that removed the in-flight `research_log_append` call from the
-  search-external-sites agent, so a hand-off is logged once. The description
-  tells the caller not to log it again, and to pass `awaitingCapture: false` when
-  nothing is awaiting a capture.
+- **Writes nothing and reads no project.** The MCP tool
+  (`buildExternalSearchUrlTool`) is the pure build (`buildExternalSearchUrl`): no
+  in-flight log entry, no stored-place or stored-collection check, no plan-item
+  check, no `captureSteps`. `projectPath`, `planItemId`, `standardPlace`,
+  `awaitingCapture` and `notAwaitedBecause` are gone from the schema. The
+  behaviour it had before lives at the `old-server` tag.
 - **Does not decide which event a search targets, or resolve `conflicts[]`.**
   Those are the skill's judgments (SKILL.md `:314-333`) — the tool receives
   already-decided attribute values and templates them.
@@ -828,26 +715,10 @@ nil.
   never carries; supplied attributes are noted unused; a `baseUrl` on the
   other site's host (or ancestry.com) is `invalid_base_url`; a search site
   with `attributes: {}` is still `no_attributes`.
-- **The hand-off write** — with `projectPath`, exactly one `partial`
-  `external_site` entry whose id is the returned `logId` and whose
-  `url_generated` is the returned URL; without it, or with
-  `awaitingCapture: false`, no write and no `logId` (and a non-boolean
-  `awaitingCapture` is refused);
-  a failed build writes nothing; a bad `planItemId` is `log_write_failed`
-  with the log untouched. `tests/tools/no-project.test.ts` carries the three
-  path states: no project (URL, no `logId`), a missing folder and half a
-  project (loud: a site `baseUrl` gets the log write's error, and a site-wide
-  build is refused by §3.12's gate, which counts half a project as a project).
-- **The looked-up-place gate (§3.12), both directions.** Refused, logging
-  nothing: an unfetched place; nothing stored at all; a missing, blank or
-  non-string `standardPlace`; a blank `baseUrl` and the archion root fallback
-  (both site-wide); an unreadable `external-collections.json`; a place that
-  only shares a tail with a stored one. Allowed: a fetched place (trimmed, any
-  case), a place inside a fetched one, a `rows: []` entry written by
-  `recordExternalCollections` itself, a build with `baseUrl`, a folder that is
-  not a project, and a direct call with no `projectPath`. An `awaitingCapture: false`
-  build is checked like any other. A build error still wins
-  over the gate, and `standardPlace` stays out of the schema's `required`.
+- **No project state** — given stale `projectPath`, `planItemId` and
+  `standardPlace`, the tool writes nothing, refuses nothing, returns no `logId`
+  or `captureSteps`, and makes no project-store call; the schema declares none
+  of the project inputs.
 - **`no_attributes`** — a site with every one of its own parameters absent
   (or present only as empty strings) is rejected rather than returning a
   bare site URL.
@@ -914,13 +785,7 @@ compiled `build/**` output directly, same as `convert_calendar`) rather than
 fixture-mocked — a canned fixture would supply the exact URL string the eval
 exists to measure. **Updated 2026-10-12:** `check_tool_coverage.py` no longer
 carries either entry by hand — both were deleted when the exemption became derived
-from `mock_mcp.LIVE_TOOLS`, which covers every live tool and cannot drift from it. The harness rebases a `projectPath` the
-agent sent onto the workspace and never adds one (`_OPTIONAL_PROJECT_PATH_TOOLS`
-in `mock_mcp.py`): production does not supply it on the model's behalf, and an
-injected one would write a hand-off entry the agent never asked for. `replay.py`
-models a call that carried `projectPath` and returned a `logId` as that one log
-append, and the universal hand-edit detector counts the tool as a writer only
-then.
+from `mock_mcp.LIVE_TOOLS`, which covers every live tool and cannot drift from it.
 
 ---
 
@@ -1066,20 +931,17 @@ list"), and a plan item's `collection_url` must be one of its rows
 `?dbid=<id>` — is a stored row for any place in that project. No stored list
 means nothing is backed.
 
-**Enforced since the lead ruling of 2026-10-23.** Given a `projectPath` that is
-a project, the tool refuses a `baseUrl` naming a collection whose key is not
-stored for any place (§5); `research_append` refuses the same on a plan item's
-`collection_url`, and `research_log_append` on an `external_site` entry's
-`urlGenerated` (decided 2026-10-28: Richard's call, the lead agreeing), except a url already in the log on an
-entry that opens no new hand-off, so a hand-off stays closable. The ruling replaced "measure first" (2026-09-24): ids are now
-traceable from the project files, so the check is an exact lookup.
+**Not checked any more.** From the lead ruling of 2026-10-23 the tool refused,
+inside a project, a `baseUrl` naming a collection no place had stored. With no
+project state there is no stored list to check against, so a `baseUrl` naming the
+wrong collection is built as given. The check lives at the `old-server` tag.
 
 The eval check `report_collection_scoped_url_with_no_backed_collection_id`
-(`eval/harness/validators/test_search_external_sites.py`) stays **tier 2,
+(`old-server:eval/harness/validators/test_search_external_sites.py`) stays **tier 2,
 reporting-only**. It reads
 the run's `external-collections.json` from the after-state, judges only the
 entries the run appended, and gates nothing. Its both-direction cases live in
-`eval/harness/tests/unit/test_search_external_sites_validator.py`.
+`old-server:eval/harness/tests/unit/test_search_external_sites_validator.py`.
 
 An e2e run records its stored keys on the result (`external_collection_keys`,
 place to sorted `ancestry:<id>` keys), because the file itself is not
@@ -1115,15 +977,6 @@ id in a run recorded after 2026-10-28 is either a write path the guards miss or 
 url the log already held, which the guard lets through so its hand-off can still
 be closed and its capture logged. On
 2026-10-28 one run carried the field, with one collection-scoped entry, backed.
-
-### 9.2 The looked-up-place gate and builds nobody is awaiting
-
-§3.12's gate fires "inside a project": a build with a `projectPath` that is a
-project. `search-external-sites` has three builds no capture is awaited for:
-triage with no matching hand-off, a reported result, and the no-user deferral.
-They pass `projectPath` with `awaitingCapture: false`, so the gate checks them
-like any other build. `where-else-to-search` passes `projectPath` and always a `baseUrl`, so only the
-`baseUrl` check applies to it.
 
 ## 10. Live checks for the eight launch-scope sites and the FindAGrave fix (2026-09-11)
 

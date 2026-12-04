@@ -19,8 +19,6 @@ import {
   annotateResultsWithRanking,
   compactImageTranscribeAnswer,
   normalizeTranscription,
-  transcriptionDigest,
-  DIGEST_EXCERPT_CHARS,
   INLINE_TRANSCRIPTION_MAX_CHARS,
   compactRecordReadAnswer,
   RECORD_READ_FULL_PERSONAS,
@@ -812,33 +810,6 @@ describe("normalizeTranscription", () => {
   });
 });
 
-describe("transcriptionDigest", () => {
-  it("counts the text it was given and shows the page's words, not its padding, fences or rules", () => {
-    const text = normalizeTranscription(PADDED_PAGE);
-    const d = transcriptionDigest("004884748_02613", text);
-    expect(d.id).toBe("004884748_02613");
-    expect(d.chars).toBe(text.length);
-    expect(d.excerpt.startsWith(
-      "Register of Births, 1853\nNo. Name Father Born\n1 Anna Weber Peter Weber 3 Jan\n",
-    )).toBe(true);
-    expect(d.excerpt).not.toMatch(/ {2}|```|===|:---/);
-    expect(Object.keys(d).sort()).toEqual(["chars", "excerpt", "id"]);
-  });
-
-  it("bounds the excerpt at DIGEST_EXCERPT_CHARS", () => {
-    const d = transcriptionDigest("x", "Weber Anna farmer\n".repeat(100));
-    expect(DIGEST_EXCERPT_CHARS).toBe(300);
-    expect(d.excerpt.length).toBe(300);
-  });
-
-  it("never ends the excerpt on half of a surrogate pair", () => {
-    const d = transcriptionDigest("x", "a" + "\u{1F600}".repeat(200));
-    expect(d.excerpt.length).toBe(299);
-    const last = d.excerpt.charCodeAt(d.excerpt.length - 1);
-    expect(last >= 0xdc00 && last <= 0xdfff).toBe(true);
-  });
-});
-
 /** A page of `chars` or more characters: register rows, one per line. */
 function longPage(chars: number): string {
   const rows: string[] = [];
@@ -862,16 +833,6 @@ function inlineAnswer(transcription: string, extra: Partial<ImageTranscribeResul
 }
 
 describe("compactImageTranscribeAnswer", () => {
-  it("staged: drops the text, nameExpansion and metadata; keeps the ref, digest, found, imageRef and viewerUrl", () => {
-    const out = compactImageTranscribeAnswer(inlineAnswer("Anna Weber", {
-      found: "FOUND",
-      imageRef: "images/004884748_02613.jpg",
-      staged: { resultsRef: "results/.staging/abc.json", returnedCount: 1 },
-      digest: transcriptionDigest("004884748_02613", "Anna Weber"),
-    }));
-    expect(Object.keys(out).sort()).toEqual(["digest", "found", "imageRef", "staged", "viewerUrl"]);
-  });
-
   it("keeps only a resolved Memories artifact url from metadata", () => {
     const url = "https://sg30p0.familysearch.org/service/records/storage/deepzoomcloud/dz/v1/x/dist.jpg";
     const answer = inlineAnswer("a memory");
@@ -880,7 +841,7 @@ describe("compactImageTranscribeAnswer", () => {
   });
 
   it("inline under the bound: the text is returned whole, with no notice", () => {
-    const out = compactImageTranscribeAnswer(inlineAnswer("Anna Weber", { staged: null, stagingError: "EACCES" }));
+    const out = compactImageTranscribeAnswer(inlineAnswer("Anna Weber"));
     expect(out.transcription).toBe("Anna Weber");
     expect(out).not.toHaveProperty("truncationNotice");
     expect(out).not.toHaveProperty("metadata");
@@ -902,7 +863,8 @@ describe("compactImageTranscribeAnswer", () => {
       `Only the first ${text.length.toLocaleString("en-US")} of the page's ${page.length.toLocaleString("en-US")} characters`,
     );
     expect(out.truncationNotice).toContain("`found` covers the whole page");
-    expect(out.truncationNotice).toContain("projectPath");
+    expect(out.truncationNotice).not.toContain("projectPath");
+    expect(out.truncationNotice).not.toContain("sidecar_read");
     expect(JSON.stringify(out).length).toBeLessThanOrEqual(37_000);
   });
 
@@ -920,8 +882,7 @@ describe("compactImageTranscribeAnswer", () => {
   it("is idempotent on every leg", () => {
     const legs = [
       inlineAnswer(longPage(40_000), { found: "NOT FOUND" }),
-      inlineAnswer("short", { staged: null, stagingError: "EACCES" }),
-      inlineAnswer("staged", { staged: { resultsRef: "results/.staging/a.json", returnedCount: 1 } }),
+      inlineAnswer("short"),
     ];
     for (const leg of legs) {
       const once = compactImageTranscribeAnswer(leg);

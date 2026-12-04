@@ -414,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--platform", default="linux/amd64", choices=("linux/amd64", "linux/arm64"))
     ap.add_argument("--dir", default="releases")
-    ap.add_argument("--tiers", default=",".join(layout.TIERS))
+    ap.add_argument("--tiers", default=",".join(layout.DEFAULT_TIERS))
     ap.add_argument("--keep", action="store_true", help="leave the containers running for inspection")
     # A host workaround, never a bundle fix: under an Apple M4's Linux VM, cryptography's
     # OpenSSL dies with SIGILL probing SME unless OPENSSL_armcap=0 (arm64 runs only).

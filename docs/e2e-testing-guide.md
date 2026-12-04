@@ -78,7 +78,7 @@ nothing stops a run at $15, so a single run can cost well past this section's
 median on its own.**
 
 This is a capability benchmark, not a regression suite — per-PR regression
-coverage is the unit tests in `eval/tests/unit/`. The verdict measures *fact
+coverage is the unit tests in `old-server:eval/tests/unit/`. The verdict measures *fact
 recovery, not sound reasoning*, so don't quote it outside the team as proof that
 the agent does sound, verifiable GPS research. Full framing: spec §1.
 

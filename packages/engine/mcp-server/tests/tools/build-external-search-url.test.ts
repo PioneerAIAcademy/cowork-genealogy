@@ -10,6 +10,7 @@ import {
 import { VALIDATOR_ENUMS } from "../../src/validation/validator.js";
 import { recordExternalCollections } from "../../src/utils/external-collections-store.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
+import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 
 describe("build_external_search_url", () => {
   describe("one passing case per site", () => {
@@ -1980,7 +1981,7 @@ describe("build_external_search_url", () => {
         expect(r.url).toBe(root);
         const note = r.notes.find((n) => n.startsWith("no parish URL supplied"));
         expect(note, site).toMatch(placeSearch);
-        expect(note, site).toMatch(/as baseUrl/);
+        expect(note, site).not.toMatch(/as baseUrl|locality guide/);
         expect(note, site).not.toMatch(/undefined/);
       }
     });
@@ -2045,310 +2046,23 @@ describe("build_external_search_url", () => {
     });
   });
 
-  describe("the tool writes the in-flight hand-off when given projectPath (spec §6)", () => {
-    let dir: string;
-    beforeEach(async () => {
-      dir = await mkdtemp(join(tmpdir(), "build-url-log-test-"));
-    });
-    afterEach(async () => {
-      await rm(dir, { recursive: true, force: true });
-    });
-
-    const research = () => ({
-      project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
-      questions: [{ id: "q_001" }],
-      plans: [
-        {
-          id: "pl_001",
-          question_id: "q_001",
-          status: "active",
-          items: [
-            { id: "pli_001", status: "planned" },
-            { id: "pli_003", status: "planned" },
-          ],
-        },
-      ],
-      log: [],
-      sources: [],
-      assertions: [],
-      person_evidence: [],
-      conflicts: [],
-      hypotheses: [],
-      timelines: [],
-      proof_summaries: [],
-      evaluations: [],
-    });
-    const TREE = { persons: [], relationships: [], sources: [] };
-    async function writeProject() {
-      await writeFile(join(dir, "research.json"), JSON.stringify(research(), null, 2));
-      await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(TREE));
-    }
-    const readLog = async () => JSON.parse(await readFile(join(dir, "research.json"), "utf-8")).log;
-
-    const STORED = "https://www.ancestry.com/search/collections/7163/";
-    async function storeCollections(urls: string[]) {
-      const rows = urls.map((url, i) => ({
-        key: `k${i}`, url, link_text: "x", record_types: ["Census"], place: "Pennsylvania, United States",
-        cost: "paid", content_type: "index", start_year: "", end_year: "",
-      }));
-      await writeFile(join(dir, "external-collections.json"), JSON.stringify({ places: { "Pennsylvania, United States": { rows } } }));
-    }
-    const ancestry = (baseUrl: string) =>
-      buildExternalSearchUrlTool({ site: "ancestry", attributes: { surname: "Flynn" }, baseUrl, projectPath: dir });
-    // The place every site-wide in-project build below names, stored as fetched.
-    const PA = "Pennsylvania, United States";
-    async function writeFetchedProject() {
-      await writeProject();
-      await storeCollections([STORED]);
-    }
-
-    describe("a site-wide build inside a project needs a fetched place (lead ruling 2026-11-10, issue #4410)", () => {
-      const siteWide = (extra: Record<string, unknown> = {}) =>
-        buildExternalSearchUrlTool({ site: "myheritage", attributes: { surname: "Flynn" }, projectPath: dir, ...extra });
-
-      it("refuses a place never looked up, names external_links_search, and logs nothing", async () => {
-        await writeFetchedProject();
-        const r = await siteWide({ standardPlace: "Hampshire, Massachusetts, United States" });
-        expect(r.ok).toBe(false);
-        if (r.ok) return;
-        expect(r.reason).toBe("place_not_fetched");
-        expect(r.errors.join(" ")).toContain(
-          `external_links_search(${JSON.stringify({ standardPlace: "Hampshire, Massachusetts, United States", projectPath: dir })})`,
-        );
-        expect(await readLog()).toEqual([]);
-      });
-
-      it("refuses when nothing is stored at all", async () => {
-        await writeProject();
-        const r = await siteWide({ standardPlace: PA });
-        expect(r.ok).toBe(false);
-        if (r.ok) return;
-        expect(r.reason).toBe("place_not_fetched");
-      });
-
-      it("refuses a missing or blank standardPlace inside a project", async () => {
-        await writeFetchedProject();
-        for (const extra of [{}, { standardPlace: "   " }, { standardPlace: 42 }]) {
-          const r = await siteWide(extra);
-          expect(r.ok, JSON.stringify(extra)).toBe(false);
-          if (r.ok) continue;
-          expect(r.reason).toBe("place_not_fetched");
-          expect(r.errors.join(" ")).toMatch(/standardPlace is required.*external_links_search/);
-        }
-        expect(await readLog()).toEqual([]);
-      });
-
-      it("treats a blank baseUrl and the archion/matricula root fallback as site-wide", async () => {
-        await writeProject();
-        const blank = await siteWide({ baseUrl: "  ", standardPlace: PA });
-        expect(!blank.ok && blank.reason).toBe("place_not_fetched");
-        const root = await buildExternalSearchUrlTool({ site: "archion", attributes: {}, projectPath: dir, standardPlace: "Germany" });
-        expect(!root.ok && root.reason).toBe("place_not_fetched");
-      });
-
-      it("refuses when external-collections.json cannot be read", async () => {
-        fileStoreOnly("a document that is not JSON cannot exist in the Postgres store");
-        await writeProject();
-        await writeFile(join(dir, "external-collections.json"), "{ not json");
-        const r = await siteWide({ standardPlace: PA });
-        expect(r.ok).toBe(false);
-        if (r.ok) return;
-        expect(r.reason).toBe("place_not_fetched");
-        expect(r.errors.join(" ")).toMatch(/could not be read.*external_links_search/);
-      });
-
-      it("allows a fetched place, trimmed and in any case", async () => {
-        await writeFetchedProject();
-        for (const standardPlace of [PA, "  pennsylvania,united states "]) {
-          const r = await siteWide({ standardPlace });
-          expect(r.ok, `${standardPlace}: ${JSON.stringify(r)}`).toBe(true);
-        }
-        expect(await readLog()).toHaveLength(2);
-      });
-
-      it("allows a place inside a fetched one, but not a place that only shares a tail word", async () => {
-        await writeFetchedProject();
-        const inside = await siteWide({ standardPlace: "Philadelphia, Pennsylvania, United States" });
-        expect(inside.ok, JSON.stringify(inside)).toBe(true);
-        const country = await siteWide({ standardPlace: "United States" });
-        expect(!country.ok && country.reason).toBe("place_not_fetched");
-        const lookalike = await siteWide({ standardPlace: "New Pennsylvania, United States" });
-        expect(!lookalike.ok && lookalike.reason).toBe("place_not_fetched");
-      });
-
-      it("allows a place whose lookup found nothing, stored as rows: [] by recordExternalCollections", async () => {
-        await writeProject();
-        expect(await recordExternalCollections(dir, "Ireland", [])).toEqual(["Ireland"]);
-        const r = await siteWide({ standardPlace: "Cork, Munster, Ireland" });
-        expect(r.ok, JSON.stringify(r)).toBe(true);
-      });
-
-      it("allows a too_large place for exactly itself, and never for a place inside it", async () => {
-        await writeProject();
-        expect(await recordExternalCollections(dir, "United States", [], { tooLarge: true })).toEqual(["United States"]);
-        const nationwide = await siteWide({ standardPlace: " united states " });
-        expect(nationwide.ok, JSON.stringify(nationwide)).toBe(true);
-        for (const inside of ["Hampshire, Massachusetts, United States", "Massachusetts, United States"]) {
-          const r = await siteWide({ standardPlace: inside });
-          expect(!r.ok && r.reason, inside).toBe("place_not_fetched");
-        }
-      });
-
-      it("does not check a build with baseUrl", async () => {
-        await writeProject();
-        const curated = await buildExternalSearchUrlTool({
-          site: "digital_newspaper_archive",
-          attributes: { keywords: "Flynn" },
-          baseUrl: "https://example-archive.org/search",
-          projectPath: dir,
-        });
-        expect(curated.ok, JSON.stringify(curated)).toBe(true);
-      });
-
-      it("a build error still wins over the gate", async () => {
-        await writeProject();
-        const r = await buildExternalSearchUrlTool({ site: "findagrave", attributes: {}, projectPath: dir });
-        expect(!r.ok && r.reason).toBe("no_attributes");
-      });
-
-      it("keeps standardPlace out of the schema's required list", () => {
-        expect(buildExternalSearchUrlSchema.inputSchema.required).toEqual(["site", "attributes"]);
-        expect(buildExternalSearchUrlSchema.inputSchema.properties).toHaveProperty("standardPlace");
-      });
-    });
-
-    describe("a collection baseUrl must be a stored collection (lead ruling 2026-10-23)", () => {
-      it("refuses a collection the project has not stored, and logs nothing", async () => {
-        await writeProject();
-        await storeCollections([STORED]);
-        const r = await ancestry("https://www.ancestry.com/search/collections/9093/");
-        expect(r.ok).toBe(false);
-        if (r.ok) return;
-        expect(r.reason).toBe("invalid_base_url");
-        expect(r.errors.join(" ")).toMatch(/not in external-collections\.json.*Omit baseUrl.*external_collections/);
-        expect(await readLog()).toHaveLength(0);
-      });
-
-      it("refuses any collection when nothing is stored yet", async () => {
-        await writeProject();
-        const r = await ancestry(STORED);
-        expect(r.ok).toBe(false);
-        if (r.ok) return;
-        expect(r.errors.join(" ")).toMatch(/nothing is stored.*external_links_search/);
-      });
-
-      it("accepts a stored collection, in another spelling too, and logs the hand-off", async () => {
-        await writeProject();
-        await storeCollections([STORED]);
-        for (const spelling of [STORED, "https://search.ancestry.com/search/db.aspx?dbid=7163"]) {
-          const r = await ancestry(spelling);
-          expect(r.ok, `${spelling}: ${JSON.stringify(r)}`).toBe(true);
-        }
-        expect(await readLog()).toHaveLength(2);
-      });
-
-      it("does not check a baseUrl that names no collection", async () => {
-        await writeProject();
-        const site = await buildExternalSearchUrlTool({
-          site: "digital_newspaper_archive",
-          attributes: { keywords: "Flynn" },
-          baseUrl: "https://example-archive.org/search",
-          projectPath: dir,
-        });
-        expect(site.ok, JSON.stringify(site)).toBe(true);
-      });
-    });
-
-    it("appends one partial external_site entry and returns its logId", async () => {
-      await writeFetchedProject();
-      const r = await buildExternalSearchUrlTool({
-        site: "ancestry",
-        attributes: { givenName: "Patrick", surname: "Flynn", birthYear: 1845 },
-        projectPath: dir,
-        planItemId: "pli_003",
-        standardPlace: PA,
-      });
-      expect(r.ok).toBe(true);
-      if (!r.ok) return;
-      const log = await readLog();
-      expect(log).toHaveLength(1);
-      expect(r.logId).toBe(log[0].id);
-      expect(log[0]).toMatchObject({
-        tool: "external_site",
-        outcome: "partial",
-        results_examined: 0,
-        plan_item_id: "pli_003",
-        query: { givenName: "Patrick", surname: "Flynn", birthYear: 1845 },
-        external_site: { site: "ancestry", url_generated: r.url, capture_received: false },
-      });
-    });
-
-    it("refuses a pli_ id no plan holds, and treats the text \"null\" as no plan item", async () => {
-      await writeFetchedProject();
-      const call = (planItemId: string) =>
-        buildExternalSearchUrlTool({
-          site: "ancestry",
-          attributes: { givenName: "Patrick", surname: "Flynn" },
-          projectPath: dir,
-          planItemId,
-          standardPlace: PA,
-        });
-      const invented = await call("pli_none");
-      expect(invented.ok).toBe(false);
-      if (invented.ok) return;
-      expect(invented.reason).toBe("unknown_plan_item");
-      expect(invented.errors.join(" ")).toMatch(/Leave planItemId out/);
-      expect(await readLog()).toEqual([]);
-      const textNull = await call("null");
-      expect(textNull.ok, JSON.stringify(textNull)).toBe(true);
-      expect((await readLog())[0].plan_item_id).toBeNull();
-    });
-
-    it("returns a handoffLine carrying exactly the URL it logged", async () => {
-      await writeFetchedProject();
+  describe("the tool holds no project state (#4961)", () => {
+    it("returns a handoffLine carrying exactly the URL", async () => {
       const r = await buildExternalSearchUrlTool({
         site: "myheritage",
         attributes: { givenName: "Patrick", surname: "Flynn", marriagePlace: "Pennsylvania" },
-        projectPath: dir,
-        standardPlace: PA,
       });
       expect(r.ok).toBe(true);
       if (!r.ok) return;
-      const log = await readLog();
-      expect(r.handoffLine).toBe(`Open this search:\n${log[0].external_site.url_generated}`);
-      expect(r.handoffLine.split("\n")[1]).toBe(r.url);
-      const plain = buildExternalSearchUrl({ site: "findagrave", attributes: { surname: "Flynn" } });
-      expect(plain.ok && plain.handoffLine).toBe(plain.ok && `Open this search:\n${plain.url}`);
+      expect(r.handoffLine).toBe(`Open this search:\n${r.url}`);
     });
 
     it("returns summaryStart: the dividing line with the handoffLine under it", async () => {
-      await writeFetchedProject();
-      const logged = await buildExternalSearchUrlTool({
+      const r = await buildExternalSearchUrlTool({
         site: "myheritage",
         attributes: { givenName: "Patrick", surname: "Flynn" },
-        projectPath: dir,
-        standardPlace: PA,
       });
-      expect(logged.ok && logged.summaryStart).toBe(logged.ok && `---\n${logged.handoffLine}`);
-      const notAwaited = await buildExternalSearchUrlTool({
-        site: "ancestry",
-        attributes: { givenName: "Patrick", surname: "Flynn" },
-        projectPath: dir,
-        standardPlace: PA,
-        awaitingCapture: false,
-          notAwaitedBecause: "results_in_hand",
-      });
-      expect(notAwaited.ok && notAwaited.summaryStart).toBe(notAwaited.ok && `---\n${notAwaited.handoffLine}`);
-      const root = buildExternalSearchUrl({ site: "matricula", attributes: { surname: "Kuhlmann" } });
-      expect(root.ok && root.summaryStart.split("\n")).toEqual(root.ok && ["---", ...root.handoffLine.split("\n")]);
-      expect(root.ok && root.summaryStart).toMatch(/From there, /);
-      expect(root.ok && root.alsoInSummary).toMatch(/FamilySearch holds it too.*researcher's part.*film number/);
-      const plainSite = buildExternalSearchUrl({ site: "findagrave", attributes: { surname: "Flynn" } });
-      expect(plainSite.ok && plainSite.alsoInSummary).toMatch(/FamilySearch holds it too.*researcher's part/);
-      expect(plainSite.ok && plainSite.alsoInSummary).not.toMatch(/film/);
-      const refused = buildExternalSearchUrl({ site: "nope" as any, attributes: { surname: "Flynn" } });
-      expect(refused.ok).toBe(false);
-      expect("summaryStart" in refused).toBe(false);
+      expect(r.ok && r.summaryStart).toBe(r.ok && `---\n${r.handoffLine}`);
     });
 
     it("a browse site's root carries the route to the parish in handoffLine; a parish page does not", () => {
@@ -2359,7 +2073,7 @@ describe("build_external_search_url", () => {
       expect(lines.slice(0, 2)).toEqual(["Open this search:", root.url]);
       expect(lines[2]).toMatch(/^From there, open the place search \(Suchen → Ortssuche, https:\/\/data\.matricula-online\.eu\/de\/suchen\/\)/);
       expect(root.handoffLine).not.toMatch(/baseUrl/);
-      expect(root.notes.join(" ")).toMatch(/pass the parish page .* as baseUrl/);
+      expect(root.notes.join(" ")).not.toMatch(/as baseUrl/);
       const archionRoot = buildExternalSearchUrl({ site: "archion", attributes: {} });
       expect(archionRoot.ok && archionRoot.handoffLine).toMatch(/From there, type the town into the place search/);
       const parish = "https://data.matricula-online.eu/de/deutschland/muenster/ochtrup/";
@@ -2367,202 +2081,35 @@ describe("build_external_search_url", () => {
       expect(page.ok && page.handoffLine).toBe(`Open this search:\n${parish}`);
     });
 
-    it("records a browse site's baseUrl in notes", async () => {
-      await writeProject();
-      const baseUrl = "https://www.archion.de/de/alle-archive/baden-wuerttemberg/x/baiersbronn";
-      const r = await buildExternalSearchUrlTool({ site: "archion", baseUrl, attributes: {}, projectPath: dir });
+    it("given stale project arguments, writes nothing, refuses nothing and never calls the store", async () => {
+      const calls: string[] = [];
+      const inner = unboundProjectStore("build_external_search_url must not touch the project store");
+      const store = new Proxy(inner, {
+        get(target, prop, receiver) {
+          const value = Reflect.get(target, prop, receiver);
+          if (typeof value !== "function") return value;
+          return (...args: unknown[]) => {
+            calls.push(String(prop));
+            return (value as (...a: unknown[]) => unknown).apply(target, args);
+          };
+        },
+      });
+      const stale = { projectPath: "/tmp/old-project", planItemId: "pli_999", standardPlace: "Nowhere" } as object;
+      const r = await runWithProjectStore(store, () =>
+        buildExternalSearchUrlTool({ site: "ancestry", attributes: { surname: "Flynn" }, ...stale }),
+      );
+      expect(calls).toEqual([]);
       expect(r.ok).toBe(true);
-      const log = await readLog();
-      expect(log[0].external_site).toMatchObject({ site: "archion", url_generated: baseUrl });
-      expect(log[0].notes).toBe(`baseUrl: ${baseUrl}`);
+      expect(r).not.toHaveProperty("logId");
+      expect(r).not.toHaveProperty("captureSteps");
     });
 
-    it("writes nothing without projectPath, and says planItemId was ignored", async () => {
-      await writeProject();
-      const r = await buildExternalSearchUrlTool({
-        site: "findagrave",
-        attributes: { surname: "Flynn" },
-        planItemId: "pli_001",
-      });
-      expect(r.ok).toBe(true);
-      if (!r.ok) return;
-      expect(r.logId).toBeUndefined();
-      expect(r.notes.join(" ")).toMatch(/planItemId' has no effect without projectPath/);
-      expect(await readLog()).toEqual([]);
-    });
-
-    describe("awaitingCapture: false", () => {
-      it("is refused without a reason, naming the three cases and the hand-off default", async () => {
-        await writeFetchedProject();
-        for (const notAwaitedBecause of [undefined, "browse_site", ""]) {
-          const r = await buildExternalSearchUrlTool({
-            site: "ancestry",
-            attributes: { givenName: "Patrick", surname: "Flynn" },
-            projectPath: dir,
-            standardPlace: PA,
-            awaitingCapture: false,
-            notAwaitedBecause: notAwaitedBecause as any,
-          } as any);
-          expect(r.ok).toBe(false);
-          if (r.ok) return;
-          expect(r.reason).toBe("not_awaited_reason_required");
-          expect(r.errors.join(" ")).toMatch(/results_in_hand.*researcher_reports_result.*no_user_present/);
-          expect(r.errors.join(" ")).toMatch(/leave awaitingCapture out/);
-        }
-        expect(await readLog()).toEqual([]);
-        for (const notAwaitedBecause of ["results_in_hand", "researcher_reports_result", "no_user_present"] as const) {
-          const r = await buildExternalSearchUrlTool({
-            site: "ancestry",
-            attributes: { givenName: "Patrick", surname: "Flynn" },
-            projectPath: dir,
-            standardPlace: PA,
-            awaitingCapture: false,
-            notAwaitedBecause,
-          });
-          expect(r.ok, JSON.stringify(r)).toBe(true);
-        }
-        expect(await readLog()).toEqual([]);
-      });
-
-      it("builds and writes no entry, with no logId and a note saying so", async () => {
-        await writeFetchedProject();
-        const r = await buildExternalSearchUrlTool({
-          site: "ancestry",
-          attributes: { givenName: "Patrick", surname: "Flynn" },
-          projectPath: dir,
-          planItemId: "pli_003",
-          standardPlace: PA,
-          awaitingCapture: false,
-          notAwaitedBecause: "results_in_hand",
-        });
-        expect(r.ok, JSON.stringify(r)).toBe(true);
-        if (!r.ok) return;
-        expect(r.logId).toBeUndefined();
-        expect(r.notes.join(" ")).toMatch(/No in-flight entry written/);
-        expect(r.notes.join(" ")).toMatch(/planItemId was not recorded/);
-        expect(await readLog()).toEqual([]);
-      });
-
-      it("still refuses a place that was never looked up", async () => {
-        await writeProject();
-        const r = await buildExternalSearchUrlTool({
-          site: "ancestry",
-          attributes: { surname: "Flynn" },
-          projectPath: dir,
-          standardPlace: PA,
-          awaitingCapture: false,
-          notAwaitedBecause: "results_in_hand",
-        });
-        expect(r.ok).toBe(false);
-        if (r.ok) return;
-        expect(r.reason).toBe("place_not_fetched");
-      });
-
-      it("true, and absent, write the entry as before", async () => {
-        await writeFetchedProject();
-        for (const awaitingCapture of [true, undefined]) {
-          const r = await buildExternalSearchUrlTool({
-            site: "ancestry",
-            attributes: { surname: "Flynn" },
-            projectPath: dir,
-            standardPlace: PA,
-            awaitingCapture,
-          });
-          expect(r.ok && r.logId, JSON.stringify(r)).toBeTruthy();
-        }
-        expect(await readLog()).toHaveLength(2);
-      });
-
-      it.each(["false", "true", 0, "no"])("refuses the non-boolean %j and writes nothing", async (bad) => {
-        await writeFetchedProject();
-        const r = await buildExternalSearchUrlTool({
-          site: "ancestry",
-          attributes: { surname: "Flynn" },
-          projectPath: dir,
-          standardPlace: PA,
-          awaitingCapture: bad as unknown as boolean,
-        });
-        expect(r.ok).toBe(false);
-        if (r.ok) return;
-        expect(r.reason).toBe("invalid_awaiting_capture");
-        expect(r.errors.join(" ")).toMatch(/awaitingCapture must be true or false/);
-        expect(await readLog()).toEqual([]);
-      });
-
-      it("returns captureSteps naming the upload page when the project has one, else 'here'", async () => {
-        await writeFetchedProject();
-        const args = { site: "ancestry", attributes: { surname: "Flynn" }, projectPath: dir, standardPlace: PA } as const;
-        const here = await buildExternalSearchUrlTool({ ...args });
-        expect(here.ok && here.captureSteps).toBe(
-          "After the page loads, scroll to the bottom and back to the top, press Cmd+P (Mac) or " +
-            "Ctrl+P (Windows), choose Save as PDF, and upload it here. Log in first if the page asks.",
-        );
-        const hosted = await buildExternalSearchUrlTool(
-          { ...args, awaitingCapture: false, notAwaitedBecause: "researcher_reports_result" },
-          { uploadUrl: "https://web.example/upload/proj_0123456789abcdef" },
-        );
-        expect(hosted.ok && hosted.captureSteps).toMatch(
-          /and upload it at https:\/\/web\.example\/upload\/proj_0123456789abcdef\. Log in first/,
-        );
-        const outside = await buildExternalSearchUrlTool({ site: "findagrave", attributes: { surname: "Flynn" } });
-        expect(outside.ok && outside.captureSteps).toBeUndefined();
-      });
-
-      it.each(["no", false])("reads userPresent %j as no_user_present: no entry, no reason needed", async (userPresent) => {
-        await writeFetchedProject();
-        const r = await buildExternalSearchUrlTool({
-          site: "ancestry",
-          attributes: { surname: "Flynn" },
-          projectPath: dir,
-          standardPlace: PA,
-          userPresent,
-        });
-        expect(r.ok, JSON.stringify(r)).toBe(true);
-        if (!r.ok) return;
-        expect(r.logId).toBeUndefined();
-        expect(r.notes.join(" ")).toMatch(/No in-flight entry written/);
-        expect(await readLog()).toEqual([]);
-      });
-
-      it("leaves userPresent yes, and userPresent no with awaitingCapture true, logging the hand-off", async () => {
-        await writeFetchedProject();
-        for (const extra of [{ userPresent: "yes" }, { userPresent: "no", awaitingCapture: true }]) {
-          const r = await buildExternalSearchUrlTool({
-            site: "ancestry",
-            attributes: { surname: "Flynn" },
-            projectPath: dir,
-            standardPlace: PA,
-            ...extra,
-          });
-          expect(r.ok && r.logId, JSON.stringify(r)).toBeTruthy();
-        }
-        expect(await readLog()).toHaveLength(2);
-      });
-    });
-
-    it("writes nothing when the build fails", async () => {
-      await writeProject();
-      const r = await buildExternalSearchUrlTool({ site: "findagrave", attributes: {}, projectPath: dir });
-      expect(r.ok).toBe(false);
-      if (r.ok) return;
-      expect(r.reason).toBe("no_attributes");
-      expect(await readLog()).toEqual([]);
-    });
-
-    it("a bad planItemId fails the call as log_write_failed and leaves the log alone", async () => {
-      await writeFetchedProject();
-      const r = await buildExternalSearchUrlTool({
-        site: "findagrave",
-        attributes: { surname: "Flynn" },
-        projectPath: dir,
-        planItemId: "q_001",
-        standardPlace: PA,
-      });
-      expect(r.ok).toBe(false);
-      if (r.ok) return;
-      expect(r.reason).toBe("log_write_failed");
-      expect(r.errors.join(" ")).toMatch(/not a plan-item id/);
-      expect(await readLog()).toEqual([]);
+    it("declares no project input of its own", () => {
+      const props = buildExternalSearchUrlSchema.inputSchema.properties as Record<string, { description?: string }>;
+      expect(props.projectPath).toBeUndefined();
+      for (const key of ["planItemId", "standardPlace", "awaitingCapture", "notAwaitedBecause"]) {
+        expect(props).not.toHaveProperty(key);
+      }
     });
   });
 
@@ -2729,7 +2276,8 @@ describe("build_external_search_url", () => {
       if (!r.ok) return;
       const note = r.notes.find((n) => n.startsWith("federal land only")) ?? "";
       expect(note).toMatch(/limited to land patents/);
-      expect(note).toMatch(/surname alone/);
+      expect(note).toMatch(/may not match the full given name/);
+      expect(note).not.toMatch(/surname alone|deed records/);
     });
 
     it("newspapers still scopes region from a state after the shared helper refactor", () => {

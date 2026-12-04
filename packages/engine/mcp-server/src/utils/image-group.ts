@@ -263,20 +263,6 @@ export async function imageGroupLookup(
   }
 }
 
-/** The image an input names, with no group lookup; it shares
- *  `imageGroupLookup`'s cache. Null on any failure but a spent budget. */
-export async function imageName(
-  image: { imageId?: string; ark?: string },
-  principal: Principal,
-): Promise<string | null> {
-  try {
-    return await nameOf(image, principal);
-  } catch (err) {
-    if (isFsBudgetExhausted(err)) throw err;
-    return null;
-  }
-}
-
 /** `imageGroupLookup`'s place alone. */
 export async function imageGroupPlace(
   image: { imageId?: string; ark?: string },

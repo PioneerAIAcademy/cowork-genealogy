@@ -91,29 +91,25 @@ and why.
 
 ## Install
 
-You install two files in Claude Desktop, and one app beside it:
+Main ships one file for Claude Desktop, and one app beside it:
 
-- **The MCP server** (`genealogy-mcp.mcpb`), a desktop extension. It does the
-  searching and reading, so it runs on your computer, where it can reach the
-  internet.
-- **The plugin** (`genealogy-plugin.zip`). It teaches Claude the research
-  method and runs inside Cowork.
+- **The MCP server** (`genealogy-mcp.mcpb`), a desktop extension with 41
+  stateless tools. It does the searching and reading, so it runs on your
+  computer, where it can reach the internet. No release publishes it: build it
+  from source (below). The research plugin was removed from main; the old stack
+  is described in [docs/old-server.md](docs/old-server.md).
 - **The Research Viewer**, a separate app. It shows the research filling in as
   it happens, and it's where you send us feedback; Cowork has no way to.
 
-### 1. Download the files
+### 1. Download the Research Viewer
 
-- [genealogy-mcp.mcpb](https://github.com/PioneerAIAcademy/cowork-genealogy/releases/download/cowork-latest/genealogy-mcp.mcpb)
-- [genealogy-plugin.zip](https://github.com/PioneerAIAcademy/cowork-genealogy/releases/download/cowork-latest/genealogy-plugin.zip)
 - The Research Viewer for
   [Mac](https://github.com/PioneerAIAcademy/cowork-genealogy/releases/download/cowork-latest/research-viewer-mac.dmg)
   or
   [Windows](https://github.com/PioneerAIAcademy/cowork-genealogy/releases/download/cowork-latest/research-viewer-windows-setup.exe)
 
-They are rebuilt every time the code changes. On a Mac, Safari may unzip the
-plugin into a folder. You need the `.zip`, so if that happens, turn off Safari
-→ Settings → General → **Open "safe" files after downloading** and download it
-again.
+It is rebuilt every time the code changes. Build `genealogy-mcp.mcpb` as in
+"Building from source" below.
 
 ### 2. Install the MCP server
 
@@ -126,18 +122,13 @@ Then, on the Extensions page, click **Configure** next to Genealogy Research.
 Paste your OpenRouter key into **OpenRouter API key** and click **Save**, or
 leave it blank. To change the key later, come back to this page.
 
-### 3. Install the plugin
-
-Claude Desktop → **Customize** (in the sidebar) → **Plugins** → **+ Add** →
-**Upload plugin** → select `genealogy-plugin.zip` → **Upload**.
-
-### 4. Restart Claude Desktop
+### 3. Restart Claude Desktop
 
 Quit Claude Desktop completely and reopen it. Closing the window isn't enough. On
 Windows, right-click its icon in the system tray and choose **Exit**; on a Mac,
 press ⌘Q.
 
-### 5. Install the Research Viewer
+### 4. Install the Research Viewer
 
 The Viewer isn't signed yet, so your computer warns you about it the first time.
 
@@ -154,19 +145,18 @@ The Viewer isn't signed yet, so your computer warns you about it the first time.
 
 ### Updating
 
-Download the files again and install them. For the MCP server, follow step 2.
+Build the MCP server again and install it as in step 2.
 While the old copy is installed, Claude Desktop offers only **Uninstall**:
 click it, confirm, then click **Install**. Uninstalling also removes an
 OpenRouter key saved under **Configure**, so paste it in again there; a key in
-`~/.familysearch-mcp/config.json` stays. For the plugin,
-remove the old one first (Customize → Plugins → **Yours** → **…** next to it → **Remove**),
-then upload the new zip; uploading on top of the old one can leave old skills
-behind. Then restart Claude Desktop. Install the new Research Viewer over the
+`~/.familysearch-mcp/config.json` stays. A plugin installed from an older
+release is no longer published; remove it (Customize → Plugins → **Yours** →
+**…** next to it → **Remove**). Then restart Claude Desktop. Install the new Research Viewer over the
 old one; on a Mac, run the Terminal command again.
 
 ### Building from source
 
-To install a branch or your own changes, build the two files yourself. You need
+To install the MCP server, or a branch, build it yourself. You need
 Git (on Windows, [GitHub Desktop](https://desktop.github.com/)) and Node.js 22.9
 or later from <https://nodejs.org>.
 
@@ -193,13 +183,12 @@ or later from <https://nodejs.org>.
 
    ```bash
    node scripts/build-mcpb.mjs       # MCP server → releases/genealogy-mcp.mcpb
-   node scripts/package-plugin.mjs   # plugin     → releases/genealogy-plugin.zip
    ```
 
-   Windows: double-click `eval\CoworkInstall.bat` in the repo folder. It runs
-   the same two commands.
+   Windows: double-click `eval\BuildMcpb.bat` in the repo folder. It runs the
+   same command.
 
-Then install the two files from the `releases` folder as in steps 2–4.
+Then install `releases/genealogy-mcp.mcpb` as in steps 2–3.
 
 The downloaded Research Viewer works with files built from any branch. To run
 the Viewer from your checkout instead you need a newer Node.js: 22.22.2 or

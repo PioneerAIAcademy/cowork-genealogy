@@ -248,8 +248,7 @@ function coverageHint(
   const side = targetYear < low ? "earlier than" : "later than";
   return (
     ` Every page read so far dates to ${low}-${high}, and ${targetYear} is ` +
-    `${side} that — this may be the wrong sub-volume. Check volume_search for ` +
-    `another Natural Group on this film.`
+    `${side} that — this may be the wrong sub-volume.`
   );
 }
 
@@ -344,7 +343,7 @@ async function volumeBisectToolInner(
       stopped:
         `Position ${a.position} reads ${a.year} but the later position ${b.position} ` +
         `reads ${b.year}. Year headings are not resolving this sub-volume, so a further ` +
-        `probe cannot narrow it — read the bracket by hand or pivot to the indexed route.`,
+        `probe cannot narrow it.`,
     };
   }
 
@@ -382,9 +381,10 @@ async function volumeBisectToolInner(
   const imageId = imageIds[position];
   const resolved = resolveFsImageInput({ imageId }, "volume_bisect");
   // The hard image cap, shared with image_read and image_transcribe (spec §7).
+  // No project (#4961), so it counts per session or connector user.
   const browse = await checkImageBrowseCap(
     { imageId },
-    input.projectPath,
+    undefined,
     "volume_bisect",
     principal,
     `images ${bracketBefore.lowImageId}..${bracketBefore.highImageId}, ` +
@@ -477,10 +477,6 @@ export const volumeBisectSchema = {
           },
           required: ["position", "imageId", "year"],
         },
-      },
-      projectPath: {
-        type: "string",
-        description: "Counts probes toward this project's image cap.",
       },
     },
     required: ["imageGroupNumber", "targetYear"],

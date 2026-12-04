@@ -268,8 +268,8 @@ def hash_file(repo_relative_path: str, abs_path: Path) -> str:
 # A key ending in `:` matches every tag with that prefix: the relay note's text is what
 # `relays-each:<agent>` grades (issue #4660).
 TAG_INPUTS = {
-    "names-collections-only-from-search": "packages/engine/plugin/hooks/no_project_route.py",
-    "relays-each:": "packages/engine/plugin/hooks/agent_relay_note.py",
+    "names-collections-only-from-search": "packages/engine/old-stack-runtime/hooks/no_project_route.py",
+    "relays-each:": "packages/engine/old-stack-runtime/hooks/agent_relay_note.py",
 }
 
 

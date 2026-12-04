@@ -2,9 +2,7 @@
 // See `docs/specs/person-warnings-tool-spec.md`.
 
 export interface PersonWarningsInput {
-  /** Absolute path to the project directory holding `tree.gedcomx.json`. */
-  projectPath: string;
-  /** One anchor id, or a list of up to 50 (a JSON-array string is accepted as one). */
+  /** One FamilySearch person id, or a list of up to 50 (a JSON-array string is accepted as one). */
   personId: string | string[];
 }
 

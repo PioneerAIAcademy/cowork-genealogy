@@ -253,19 +253,6 @@ def test_override_agent_model_inserts_pin_when_absent():
     assert _override_agent_model("no frontmatter", "claude-sonnet-4-6") == "no frontmatter"
 
 
-def test_build_workspace_default_agents_dir_includes_gps_mentor(tmp_path: Path):
-    """The default agents_dir points at the real plugin agents/, so the
-    shipped gps-mentor agent lands in the workspace with no extra wiring."""
-    fixture_dir = _make_fixture_dir(tmp_path)
-    fixture = load_fixture(fixture_dir)
-    skills_dir = tmp_path / "skills"
-    skills_dir.mkdir()
-    workspace = tmp_path / "ws"
-    workspace.mkdir()
-    build_workspace(fixture, workspace, skills_dir)
-    assert (workspace / ".claude" / "agents" / "gps-mentor.md").exists()
-
-
 def test_build_workspace_renames_starting_files(tmp_path: Path):
     """starting-research.json → research.json (so the agent sees the
     name it expects)."""

@@ -57,8 +57,6 @@
  * `recordSearchTool` re-checks it on every call regardless.
  */
 
-import { mkdtemp } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { LOCAL } from "../src/auth/principal.js";
 import { getValidToken } from "../src/auth/refresh.js";
@@ -135,17 +133,7 @@ interface Cell {
   note?: string;
 }
 
-// No project context needed — issue #2554 is about the raw upstream count.
-// We only ever read `totalMatches`, never anything staged. `projectPath` still
-// has to point somewhere real: passing "." (measured while writing this probe)
-// makes `recordSearchTool` stage a live `results/.staging/*.json` file per
-// call straight into the mcp-server source tree, since staging treats ANY
-// existing directory as a project root rather than declining to write when
-// one "looks like" a project. A fresh OS temp directory gets the same
-// best-effort-safe behavior (record-search.ts: "a staging failure never fails
-// a successful search") without leaving clutter in the repo. Set once in
-// main(), before any call.
-let PROJECT_PATH = "";
+// Issue #2554 is about the raw upstream count; only `totalMatches` is read.
 
 async function search(leg: Leg, flags: FlagSetting): Promise<Cell> {
   const input: RecordSearchInput = {
@@ -155,7 +143,6 @@ async function search(leg: Leg, flags: FlagSetting): Promise<Cell> {
     birthYearFrom: leg.birthYearFrom,
     birthYearTo: leg.birthYearTo,
     count: 1,
-    projectPath: PROJECT_PATH,
     ...(flags.surnameExact ? { surnameExact: true } : {}),
     ...(flags.givenNameExact ? { givenNameExact: true } : {}),
     ...(flags.birthPlaceExact ? { birthPlaceExact: true } : {}),
@@ -263,8 +250,6 @@ async function main(): Promise<void> {
   // re-checks this per call regardless (defense in depth, not redundant dead
   // code — see the header comment).
   await getValidToken(LOCAL);
-
-  PROJECT_PATH = await mkdtemp(join(tmpdir(), "probe-name-commonality-"));
 
   const commonRow = await runLeg(COMMON);
   const rareRow = await runLeg(RARE);

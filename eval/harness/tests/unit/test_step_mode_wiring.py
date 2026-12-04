@@ -22,7 +22,6 @@ import pytest
 REPO = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO / "eval" / "harness"))
 
-from harness import orchestrator  # noqa: E402
 from harness import skill_runner  # noqa: E402
 
 
@@ -33,7 +32,7 @@ def test_the_harness_loads_the_same_file_the_worker_does():
     """One copy, three planes. A second copy would drift exactly as the
     write-lockdown's did (#1228)."""
     assert skill_runner._STEP_BOUNDARY == (
-        REPO / "packages" / "engine" / "plugin" / "hooks" / "step_boundary.py"
+        REPO / "packages" / "engine" / "old-stack-runtime" / "hooks" / "step_boundary.py"
     )
     assert skill_runner._STEP_BOUNDARY.is_file()
 
@@ -51,61 +50,6 @@ def test_a_missing_boundary_raises_rather_than_enforcing_nothing(monkeypatch, tm
     monkeypatch.setattr(skill_runner, "_STEP_BOUNDARY", tmp_path / "absent.py")
     with pytest.raises((ImportError, FileNotFoundError)):
         skill_runner.load_step_boundary()
-
-
-# ── the per-test mode ───────────────────────────────────────────────────────────
-
-
-class _Spec:
-    def __init__(self, execution):
-        self.execution = execution
-
-
-@pytest.mark.parametrize(
-    "execution,expected",
-    [
-        (None, None),
-        ({}, None),
-        ({"stop_at_stub": True}, None),
-        ({"step_mode": "step"}, "step"),
-        ({"step_mode": "wrapup"}, "wrapup"),
-        ({"step_mode": ""}, None),
-        ({"step_mode": "   "}, None),
-        ({"step_mode": 3}, None),
-    ],
-)
-def test_the_mode_is_read_off_the_test(execution, expected):
-    assert orchestrator._step_mode(_Spec(execution)) is expected or \
-        orchestrator._step_mode(_Spec(execution)) == expected
-
-
-# The tests that declare a mode, each a deliberate choice. ut_research_b4w measures
-# the prototype's gate on a turn init-project opens (issue #2813). ut_research_rb1
-# ends its turn at the search step, as production does, so its reply is the one a
-# search batch's relay is read from (issue #4660).
-DECLARING_TESTS = [
-    "eval/tests/unit/research/bounded-first-message-runs-in-the-setup-turn-step-gate.json",
-    "eval/tests/unit/research/relays-search-batch-summaries.json",
-]
-
-
-def test_only_the_listed_tests_declare_a_mode():
-    """Every other committed test omits it, so none of them changes behaviour."""
-    corpus = sorted((REPO / "eval" / "tests" / "unit").glob("*/*.json"))
-    assert corpus, "no tests found; this assertion would pass vacuously"
-    declaring = [
-        p.relative_to(REPO).as_posix()
-        for p in corpus
-        if isinstance(
-            (json.loads(p.read_text(encoding="utf-8")).get("execution") or {}).get("step_mode"),
-            str,
-        )
-    ]
-    assert declaring == DECLARING_TESTS, (
-        f"these tests declare execution.step_mode: {declaring}. That is allowed, but each one "
-        "changes what that test measures and owes a paid run, so it must be a deliberate choice "
-        "rather than something that arrived with a refactor."
-    )
 
 
 # ── the schema admits it, and only the two modes ────────────────────────────────
@@ -133,14 +77,14 @@ def test_all_three_planes_load_the_same_boundary_file():
     copies did, one of which was a silent no-op on Windows for two releases (#1228).
     """
     sys.path.insert(0, str(REPO / "apps" / "server"))
+    from app.agent import plugin_lib
     from e2e import orchestrator
-    from proto.worker import options
 
-    expected = REPO / "packages" / "engine" / "plugin" / "hooks" / "step_boundary.py"
+    expected = REPO / "packages" / "engine" / "old-stack-runtime" / "hooks" / "step_boundary.py"
     assert skill_runner._STEP_BOUNDARY == expected
     assert orchestrator.load_step_boundary is skill_runner.load_step_boundary
     # The worker resolves its path through ENGINE_PLUGIN_DIR, so compare what it loads.
-    assert options._default_plugin_dir() / "hooks" / "step_boundary.py" == expected
+    assert plugin_lib.default_runtime_dir() / "hooks" / "step_boundary.py" == expected
 
 
 def test_each_plane_gets_a_module_carrying_the_gate():

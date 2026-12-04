@@ -164,10 +164,9 @@ check(
 // with no message.
 //
 // So this part extracts the two `run:` blocks from the YAML and executes them
-// against a throwaway repo, in both directions. The sibling tests do the same
-// thing — `check-runlogs-post-gate-lints.test.mjs` parses the workflow text,
-// `codeowners-routing.test.mjs` lifts the real parser — rather than testing a
-// copy (#2204 review).
+// against a throwaway repo, in both directions. The sibling test does the same
+// thing — `codeowners-routing.test.mjs` lifts the real parser — rather than
+// testing a copy (#2204 review).
 // ---------------------------------------------------------------------------
 // Two preconditions the extracted shell cannot observe, because they live in
 // the checkout step rather than in a `run:` block. `fetch-depth: 0` is what

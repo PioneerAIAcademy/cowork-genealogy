@@ -662,7 +662,7 @@ def _live_fs_search(entry: Path | str) -> tuple[bool, str]:
                             c.text for c in created.content if hasattr(c, "text")
                         ))
                     result = await session.call_tool(
-                        "record_search", {"surname": "Smith", "projectPath": project}
+                        "record_search", {"surname": "Smith"}
                     )
                     text = ("\n").join(
                         c.text for c in result.content if hasattr(c, "text")

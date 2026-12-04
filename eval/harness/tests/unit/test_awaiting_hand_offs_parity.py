@@ -3,7 +3,7 @@
 One rule, two implementations, in packages that cannot import each other:
 
     packages/engine/mcp-server/src/utils/awaiting-hand-offs.ts   the engine
-    packages/engine/plugin/hooks/step_boundary.py                ships in the plugin
+    packages/engine/old-stack-runtime/hooks/step_boundary.py                ships in the plugin
 
 An external-site search is an errand: we hand out a URL, the researcher brings
 back a capture. Between those the plan item is open but is NOT work the agent
@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 
 _REPO = Path(__file__).resolve().parents[4]
-_PY_PATH = _REPO / "packages" / "engine" / "plugin" / "hooks" / "step_boundary.py"
+_PY_PATH = _REPO / "packages" / "engine" / "old-stack-runtime" / "hooks" / "step_boundary.py"
 _TS_BUILD = _REPO / "packages" / "engine" / "mcp-server" / "build" / "utils" / "awaiting-hand-offs.js"
 
 
@@ -254,11 +254,10 @@ def test_no_unregistered_copy_of_the_hand_off_rule_exists():
     allowed = {
         # The two registered copies.
         "packages/engine/mcp-server/src/utils/awaiting-hand-offs.ts",
-        "packages/engine/plugin/hooks/step_boundary.py",
+        "packages/engine/old-stack-runtime/hooks/step_boundary.py",
         # Writers and validators of the field, not readers of this rule.
-        "packages/engine/mcp-server/src/tools/research-log-append.ts",
+        "packages/engine/mcp-server/src/utils/research-log-write.ts",
         "packages/engine/mcp-server/src/tools/build-external-search-url.ts",
-        "packages/engine/mcp-server/src/tools/research-append.ts",
         "packages/engine/mcp-server/src/validation/validator.ts",
         "packages/engine/mcp-server/src/utils/question-state.ts",
     }

@@ -65,8 +65,8 @@ async def test_the_calls_pass_through_the_real_door_and_leave_no_token(pg_dsn, t
                 "VALUES ('theirs', %s, 'claude', ARRAY['genealogy'], now() + interval '30 days')", (uid,))
     lines = await _run(pg_dsn, tools.url)
     assert [passed for passed, _ in lines] == [True, True], lines
-    assert "project_list (0 projects)" in lines[0][1]
-    assert "auth_status (FamilySearch session" in lines[1][1]
+    assert "auth_status (FamilySearch session" in lines[0][1]
+    assert "convert_calendar (a tool runs" in lines[1][1]
     assert _check_tokens(pg_dsn) == []
     assert sql(pg_dsn, "SELECT token_sha256 FROM connector_tokens") == [("theirs",)]
 

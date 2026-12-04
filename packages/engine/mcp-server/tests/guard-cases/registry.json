@@ -6,45 +6,14 @@
       "status": "enforcing",
       "case_file": "unpersisted-conflict-resolution.json",
       "harness_detector": "find_unpersisted_conflict_resolutions",
-      "kind": "CONFLICT_UNPERSISTED_KIND",
-      "writer_guard": {
-        "file": "packages/engine/mcp-server/src/tools/research-append.ts",
-        "function": "unpersistedConflictResolutionInvariants"
-      }
-    },
-    {
-      "name": "competing-parent-sets",
-      "status": "enforcing",
-      "case_file": "competing-parent-sets.json",
-      "writer_guard": {
-        "file": "packages/engine/mcp-server/src/tools/research-append.ts",
-        "function": "competingParentSetsInvariants"
-      }
-    },
-    {
-      "name": "namesake-tie",
-      "status": "enforcing",
-      "case_file": "namesake-tie.json",
-      "writer_guard": {
-        "file": "packages/engine/mcp-server/src/tools/research-append.ts",
-        "function": "namesakeTieInvariants"
-      }
-    },
-    {
-      "name": "plan-item-completion-record-type",
-      "status": "enforcing",
-      "case_file": "plan-item-completion-record-type.json",
-      "writer_guard": {
-        "file": "packages/engine/mcp-server/src/tools/research-append.ts",
-        "function": "planItemCompletionRecordTypeInvariants"
-      }
+      "kind": "CONFLICT_UNPERSISTED_KIND"
     },
     {
       "name": "filtered-nil-no-unfiltered-retry",
       "status": "enforcing",
       "case_file": "filtered-nil-no-unfiltered-retry.json",
       "writer_guard": {
-        "file": "packages/engine/mcp-server/src/tools/research-log-append.ts",
+        "file": "packages/engine/mcp-server/src/utils/research-log-write.ts",
         "function": "filteredNilRetryInvariants"
       }
     },
@@ -53,26 +22,8 @@
       "status": "enforcing",
       "case_file": "pinned-nil-no-unpinned-retry.json",
       "writer_guard": {
-        "file": "packages/engine/mcp-server/src/tools/research-log-append.ts",
+        "file": "packages/engine/mcp-server/src/utils/research-log-write.ts",
         "function": "pinnedNilRetryInvariants"
-      }
-    },
-    {
-      "name": "plan-item-void-search",
-      "status": "enforcing",
-      "case_file": "plan-item-void-search.json",
-      "writer_guard": {
-        "file": "packages/engine/mcp-server/src/tools/research-append.ts",
-        "function": "planItemVoidSearchInvariants"
-      }
-    },
-    {
-      "name": "core-identifier-contradiction",
-      "status": "enforcing",
-      "case_file": "core-identifier-contradiction.json",
-      "writer_guard": {
-        "file": "packages/engine/mcp-server/src/tools/research-append.ts",
-        "function": "coreIdentifierContradictionInvariants"
       }
     }
   ],

@@ -16,18 +16,6 @@
     "returned": 0,
     "offset": 0,
     "hasMore": false,
-    "results": [],
-    "jurisdictionHints": {
-      "searchedPlace": "Union County, South Carolina",
-      "candidates": [
-        {
-          "place": "Yell County, Arkansas",
-          "earliestYear": 1857,
-          "whose": "I1",
-          "fromFact": "Birth"
-        }
-      ],
-      "note": "This marriage search did not find the subject in the place searched. A marriage is filed where the wedding happened, not where the couple later lived, and a couple usually married BEFORE they migrated. Listed below are other places these people are on record as having been. Search these before concluding no marriage record exists. These are places to LOOK, not evidence of anything."
-    }
+    "results": []
   }
 }

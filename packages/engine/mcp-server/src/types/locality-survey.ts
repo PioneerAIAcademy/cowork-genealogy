@@ -48,10 +48,9 @@ export interface SurveyDeps {
   page(url: string, noticesBy: number): Promise<SurveyPage | null>;
   /** The wiki's sections for a query, with their text. */
   search?(query: string): Promise<{ results: { page_title: string; section_heading: string; source_url: string; chunk_text?: string }[] }>;
-  /** Stores one level's rows in the project, as `external_links_search` does. */
-  recordLinks?(queriedPlace: string, rows: StoredCollectionRow[], tooLarge: boolean): Promise<void>;
-  /** Stages the whole answer; returns its ref. */
-  stage?(answer: Record<string, unknown>): Promise<string | null>;
+  /** Dev capture only (dev/try-locality-survey-capture.ts): sees the whole answer
+   *  before it is cut to the tool-result budget. Stores nothing (#4961). */
+  observeFull?(answer: Record<string, unknown>): void;
   now?(): number;
   /** Test seam: the survey clock's length (default `SURVEY_DEADLINE_MS`). */
   deadlineMs?: number;

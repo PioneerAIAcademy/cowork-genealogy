@@ -392,59 +392,6 @@ def test_no_owner_was_dropped_except_the_declared_ones():
 # ── Invariants the loader depends on ───────────────────────────────────────
 
 
-def test_a_unit_plane_agent_caller_is_a_suite_subject():
-    """A unit-plane row may name an agent caller ONLY if that agent owns a suite.
-
-    Reverses the pre-#2799 rule that no unit-plane row could name an agent at
-    all. The reason that rule held was that the check reads one frontmatter
-    `name` and has no view of which agent made a call. That is still true of
-    every agent except one: the suite's own subject, whose `name` is exactly
-    what `load_suite_frontmatter` reads off `agents/<n>.md`. So the exception
-    is one name wide, and this test is what keeps it one name wide.
-
-    Both halves are load-bearing:
-
-    - `agents/<n>.md` must exist, or the name resolves to nothing and the row
-      authorizes an agent that does not ship.
-    - `eval/tests/unit/<n>/` must exist, or nothing ever passes `<n>` as the
-      subject, and the row silently authorizes no one while looking like it
-      authorizes someone.
-
-    `evaluations` (`agent:gps-mentor`) stays off the unit plane and is untouched
-    by this: it claims no unit plane (its plane is the hook, issue #3191), so it
-    never reaches the filter below.
-
-    Checked across `callers`, `hookCallers`, and `unitCallers` — all three
-    fields resolve agent callers through the same `writer_sets` path, so
-    all must satisfy the same structural invariant.
-    """
-    repo_root = REPO_ROOT
-    agents_dir = repo_root / "packages" / "engine" / "plugin" / "agents"
-    suites_dir = repo_root / "eval" / "tests" / "unit"
-
-    offending = []
-    for r in rows():
-        if UNIT_PLANE not in (r.get("enforceableAt") or []):
-            continue
-        agent_callers = (
-            list(r.get("callers") or [])
-            + list(r.get("hookCallers") or [])
-            + list(r.get("unitCallers") or [])
-        )
-        for c in agent_callers:
-            if not c.startswith("agent:"):
-                continue
-            name = c[len("agent:") :]
-            if not (agents_dir / f"{name}.md").is_file():
-                offending.append(f"{r['artifact']}.{r['section']}: {c} ships no agent file")
-            elif not (suites_dir / name).is_dir():
-                offending.append(
-                    f"{r['artifact']}.{r['section']}: {c} has no eval/tests/unit/{name}/ "
-                    f"suite, so it is never the subject and this row authorizes no one"
-                )
-    assert offending == []
-
-
 def test_the_loader_resolves_an_agent_caller_only_for_its_own_subject(monkeypatch):
     """The structural guard above is only worth having if resolution matches it.
 

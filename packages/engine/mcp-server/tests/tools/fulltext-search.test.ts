@@ -20,7 +20,7 @@ vi.mock("../../src/utils/results-staging.js", async (importOriginal) => {
   };
 });
 
-import { fulltextSearchTool } from "../../src/tools/fulltext-search.js";
+import { fulltextSearchTool, fulltextSearchToolSchema } from "../../src/tools/fulltext-search.js";
 import { NAME_FIELD_RETRY_NOTE, TOO_MANY_RESULTS_NOTE, WORD_LIST_READ_NOTE } from "../../src/utils/fulltext-advice.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import {
@@ -207,7 +207,7 @@ describe("fulltextSearchTool not-full-text-searchable note", () => {
   // The compounding failure: with projectPath, both notes fire and contradict.
   // `nilSearchNeedsLog` says record the negative; `notFulltextSearchable` says
   // do not. The more specific one wins and a real finding is discarded.
-  it("does not contradict nilSearchNeedsLog on an unscoped projectPath nil", async () => {
+  it("does not call an unscoped nil (an empty imageGroupNumber) unsearchable", async () => {
     // The searchability response IS mocked, so that under the old `!== undefined`
     // gate the lookup succeeds and the note really does fire. Without it the
     // lookup would fail, return UNKNOWN, and this test would pass on the bug.
@@ -216,10 +216,9 @@ describe("fulltextSearchTool not-full-text-searchable note", () => {
       .mockResolvedValueOnce(makeOk({ ids: [] } as never));
 
     const out = await fulltextSearchTool(
-      { keywords: "+Dixon", imageGroupNumber: "", projectPath: "/p" },
+      { keywords: "+Dixon", imageGroupNumber: "" },
       LOCAL
     );
-    expect(out.nilSearchNeedsLog).toBeDefined();
     expect(out.notFulltextSearchable).toBeUndefined();
   });
 
@@ -747,43 +746,30 @@ describe("fulltextSearchTool facets", () => {
   });
 });
 
-describe("fulltextSearchTool result staging", () => {
-  it("34. attaches the staged handle when projectPath is supplied", async () => {
-    mockFetch.mockResolvedValueOnce(
-      makeOk({ results: 1, index: 0, entries: [flynnEntry()] })
+describe("fulltextSearchTool holds no project state, and compacts every answer (#4961)", () => {
+  it("never stages or reads the staged backlog, even given a stale projectPath", async () => {
+    mockFetch.mockResolvedValueOnce(makeOk(emptyBody()));
+    const result = await fulltextSearchTool(
+      { keywords: "+Flynn", ...({ projectPath: "/tmp/old-project" } as object) },
+      LOCAL,
     );
-    mockedStage.mockResolvedValueOnce({
-      resultsRef: "results/abc123.json",
-      returnedCount: 1,
-    });
-    const result = await fulltextSearchTool({
-      keywords: "Flynn",
-      projectPath: "/tmp/project",
-    }, LOCAL);
-    expect(mockedStage).toHaveBeenCalledTimes(1);
-    expect(mockedStage.mock.calls[0][0]).toMatchObject({
-      projectPath: "/tmp/project",
-      tool: "fulltext_search",
-    });
-    expect(result.staged).toEqual({
-      resultsRef: "results/abc123.json",
-      returnedCount: 1,
-    });
-    expect(result.stagingError).toBeUndefined();
+    expect(mockedStage).not.toHaveBeenCalled();
+    expect(mockedUnlogged).not.toHaveBeenCalled();
+    for (const key of ["staged", "stagingError", "unloggedSearches", "nilSearchNeedsLog"]) {
+      expect(result).not.toHaveProperty(key);
+    }
   });
 
-  it("34b. strips inline textDocument once staged, keeping triage stubs", async () => {
+  it("declares no project input of its own", () => {
+    const props = fulltextSearchToolSchema.inputSchema.properties as Record<string, { description?: string }>;
+    expect(props.projectPath).toBeUndefined();
+  });
+
+  it("34b. strips inline textDocument, keeping triage stubs", async () => {
     mockFetch.mockResolvedValueOnce(
       makeOk({ results: 1, index: 0, entries: [flynnEntry()] })
     );
-    mockedStage.mockResolvedValueOnce({
-      resultsRef: "results/abc123.json",
-      returnedCount: 1,
-    });
-    const result = await fulltextSearchTool({
-      keywords: "Flynn",
-      projectPath: "/tmp/project",
-    }, LOCAL);
+    const result = await fulltextSearchTool({ keywords: "Flynn" }, LOCAL);
     // The 79–136 KB overflow driver is gone from the inline copy...
     expect(result.results[0]?.textDocument).toBeUndefined();
     // ...but the light triage fields survive for in-context ranking.
@@ -794,7 +780,7 @@ describe("fulltextSearchTool result staging", () => {
     expect(result.results[0]?.recordType).toBe("Probate");
   });
 
-  it("34c. compacts the answer when no projectPath was given", async () => {
+  it("34c. compacts a page of long transcripts", async () => {
     // Two long deed transcripts with no project came to 51k live.
     const entries = [0, 1].map((i) => {
       const e = flynnEntry();
@@ -818,22 +804,6 @@ describe("fulltextSearchTool result staging", () => {
     expect(JSON.stringify(result).length).toBeLessThan(10_000);
   });
 
-  it("35. never fails the search when staging throws", async () => {
-    mockFetch.mockResolvedValueOnce(
-      makeOk({ results: 1, index: 0, entries: [flynnEntry()] })
-    );
-    mockedStage.mockRejectedValueOnce(new Error("disk full"));
-    const result = await fulltextSearchTool({
-      keywords: "Flynn",
-      projectPath: "/tmp/project",
-    }, LOCAL);
-    expect(result.staged).toBeNull();
-    expect(result.stagingError).toBe("disk full");
-    expect(result.results).toHaveLength(1); // search result is intact
-    expect(result.results[0].textDocument).toBeUndefined();
-    expect(result.results[0].names).toEqual(["Patrick Flynn", "Mary Flynn"]);
-  });
-
   it("36. does not stage when projectPath is omitted", async () => {
     mockFetch.mockResolvedValueOnce(
       makeOk({ results: 1, index: 0, entries: [flynnEntry()] })
@@ -845,46 +815,7 @@ describe("fulltextSearchTool result staging", () => {
 });
 
 describe("fulltextSearchTool request headers", () => {
-  it("38. carries the unlogged-search note, ordered before results", async () => {
-    mockedUnlogged.mockResolvedValue([
-      { ref: "results/.staging/stale0.json", tool: "fulltext_search", retrieved: new Date().toISOString() },
-      { ref: "results/.staging/stale1.json", tool: "fulltext_search", retrieved: new Date().toISOString() },
-      { ref: "results/.staging/stale2.json", tool: "fulltext_search", retrieved: new Date().toISOString() },
-    ]);
-    mockFetch.mockResolvedValueOnce(
-      makeOk({ results: 1, index: 0, entries: [flynnEntry()] })
-    );
-    mockedStage.mockResolvedValueOnce({
-      resultsRef: "results/.staging/abc123.json",
-      returnedCount: 1,
-    });
-
-    const result = await fulltextSearchTool({
-      keywords: "Flynn",
-      projectPath: "/tmp/project",
-    }, LOCAL);
-
-    expect(result.unloggedSearches).toContain("3 earlier staged search");
-    const keys = Object.keys(result);
-    expect(keys.indexOf("unloggedSearches")).toBeLessThan(keys.indexOf("results"));
-  });
-
-  it("39. asks for a negative log entry on a nil projectPath search", async () => {
-    mockFetch.mockResolvedValueOnce(makeOk({ results: 0, index: 0, entries: [] }));
-
-    const result = await fulltextSearchTool({
-      keywords: "Nonesuch",
-      projectPath: "/tmp/project",
-    }, LOCAL);
-
-    expect(result.nilSearchNeedsLog).toBe(NIL_SEARCH_NEEDS_LOG_NOTE);
-    // …and says nothing when there is no project to log into.
-    mockFetch.mockResolvedValueOnce(makeOk({ results: 0, index: 0, entries: [] }));
-    const noProject = await fulltextSearchTool({ keywords: "Nonesuch" }, LOCAL);
-    expect(noProject.nilSearchNeedsLog).toBeUndefined();
-  });
-
-  it("41. no negative-log note when entries failed mapping but matches exist", async () => {
+  it("41. entries that fail mapping leave results empty while totalResults keeps the matches", async () => {
     // `mapEntry` returns null on a missing `entry.id`. An empty `results` then
     // means nothing survived mapping, not that the search found nothing —
     // `totalResults` is independent and non-zero here.
@@ -892,38 +823,10 @@ describe("fulltextSearchTool request headers", () => {
       makeOk({ results: 812, index: 0, entries: [{} as FSFulltextEntry] })
     );
 
-    const result = await fulltextSearchTool({
-      keywords: "Flynn",
-      projectPath: "/tmp/project",
-    }, LOCAL);
+    const result = await fulltextSearchTool({ keywords: "Flynn" }, LOCAL);
 
     expect(result.results).toHaveLength(0);
     expect(result.totalResults).toBe(812);
-    expect(result.nilSearchNeedsLog).toBeUndefined();
-  });
-
-  it("40. withholds both notes from the staged payload", async () => {
-    mockedUnlogged.mockResolvedValue([
-      { ref: "results/.staging/stale0.json", tool: "fulltext_search", retrieved: new Date().toISOString() },
-    ]);
-    mockFetch.mockResolvedValueOnce(
-      makeOk({ results: 1, index: 0, entries: [flynnEntry()] })
-    );
-    mockedStage.mockResolvedValueOnce({
-      resultsRef: "results/.staging/abc123.json",
-      returnedCount: 1,
-    });
-
-    const result = await fulltextSearchTool({
-      keywords: "Flynn",
-      projectPath: "/tmp/project",
-    }, LOCAL);
-
-    expect(result.unloggedSearches).toBeTruthy();
-    // The sidecar records what the search RETURNED, not instructions to the model.
-    const staged = mockedStage.mock.calls[0][0].response as Record<string, unknown>;
-    expect(staged.unloggedSearches).toBeUndefined();
-    expect(staged.nilSearchNeedsLog).toBeUndefined();
   });
 
   it("42. a filter-free keywords nil carries nameFieldRetry; a filtered one does not", async () => {
@@ -937,51 +840,29 @@ describe("fulltextSearchTool request headers", () => {
     expect(filtered.nameFieldRetry).toBeUndefined();
   });
 
-  it("43. over 500 results carries tooManyResults before results, and not in the staged payload", async () => {
-    mockedUnlogged.mockResolvedValue([]);
+  it("43. over 500 results carries tooManyResults before results", async () => {
     mockFetch.mockResolvedValueOnce(
       makeOk({ results: 847, index: 0, entries: [flynnEntry()] })
     );
-    mockedStage.mockResolvedValueOnce({
-      resultsRef: "results/.staging/abc124.json",
-      returnedCount: 1,
-    });
 
-    const result = await fulltextSearchTool({
-      keywords: "+Flynn",
-      projectPath: "/tmp/project",
-    }, LOCAL);
+    const result = await fulltextSearchTool({ keywords: "+Flynn" }, LOCAL);
 
     expect(result.tooManyResults).toBe(TOO_MANY_RESULTS_NOTE);
     const keys = Object.keys(result);
     expect(keys.indexOf("tooManyResults")).toBeLessThan(keys.indexOf("results"));
-    const staged = mockedStage.mock.calls.at(-1)![0].response as Record<string, unknown>;
-    expect(staged.tooManyResults).toBeUndefined();
-    expect(staged.nameFieldRetry).toBeUndefined();
-    expect(staged.totalResults).toBe(847);
+    expect(result.totalResults).toBe(847);
   });
 
-  it("44. an accented query carries wordListRead before results, and not in the staged payload", async () => {
-    mockedUnlogged.mockResolvedValue([]);
+  it("44. an accented query carries wordListRead before results", async () => {
     mockFetch.mockResolvedValueOnce(
       makeOk({ results: 1, index: 0, entries: [flynnEntry()] })
     );
-    mockedStage.mockResolvedValueOnce({
-      resultsRef: "results/.staging/abc125.json",
-      returnedCount: 1,
-    });
 
-    const result = await fulltextSearchTool({
-      keywords: '+"José María García"',
-      projectPath: "/tmp/project",
-    }, LOCAL);
+    const result = await fulltextSearchTool({ keywords: '+"José María García"' }, LOCAL);
 
     expect(result.wordListRead).toBe(WORD_LIST_READ_NOTE);
     const keys = Object.keys(result);
     expect(keys.indexOf("wordListRead")).toBeLessThan(keys.indexOf("results"));
-    const staged = mockedStage.mock.calls.at(-1)![0].response as Record<string, unknown>;
-    expect(staged.wordListRead).toBeUndefined();
-    expect(staged.totalResults).toBe(1);
   });
 
   it("37. sends Bearer auth, JSON Accept, and the browser User-Agent", async () => {

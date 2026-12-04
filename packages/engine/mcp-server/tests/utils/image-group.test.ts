@@ -9,7 +9,6 @@ import { getValidToken } from "../../src/auth/refresh.js";
 import {
   imageGroupLookup,
   imageGroupPlace,
-  imageName,
   sharedCoveragePlace,
   __clearImageGroupCacheForTests,
 } from "../../src/utils/image-group.js";
@@ -277,7 +276,7 @@ describe("imageGroupPlace", () => {
 
 // Issue #4677: the image's name is kept, so image_transcribe can return it and
 // the page beside it can be read by that name plus or minus 1.
-describe("imageGroupLookup and imageName", () => {
+describe("imageGroupLookup", () => {
   const PLACE_ROUTES: Record<string, Reply> = {
     [`${GS}/group/007156564/apid`]: { status: 200, body: "TH-1951-32909-2914-67" },
     [`${GS}/group/TH-1951-32909-2914-67`]: { status: 200, body: TRUMBULL },
@@ -321,34 +320,31 @@ describe("imageGroupLookup and imageName", () => {
       mockFetch.mockReset();
       serve({ [ARK_URL]: reply });
       expect(await withoutSleeps(() => imageGroupLookup({ ark: ARK }, LOCAL)), label).toEqual({ imageId: null, place: null });
-      expect(await withoutSleeps(() => imageName({ ark: ARK }, LOCAL)), label).toBeNull();
     }
   });
 
   it("names the image of an imageId or a DGS distribution URL with no request to a resolver", async () => {
     serve({});
-    expect(await imageName({ imageId: "004971593_00933" }, LOCAL)).toBe("004971593_00933");
-    expect(
-      await imageName({ ark: "https://www.familysearch.org/das/v2/dgs:004971593_00934/dist.jpg" }, LOCAL),
-    ).toBe("004971593_00934");
-    expect(await imageName({}, LOCAL)).toBeNull();
-    expect(mockFetch).not.toHaveBeenCalled();
+    const named = async (image: { imageId?: string; ark?: string }) =>
+      (await withoutSleeps(() => imageGroupLookup(image, LOCAL))).imageId;
+    expect(await named({ imageId: "004971593_00933" })).toBe("004971593_00933");
+    expect(await named({ ark: "https://www.familysearch.org/das/v2/dgs:004971593_00934/dist.jpg" })).toBe(
+      "004971593_00934",
+    );
+    expect(await named({})).toBeNull();
+    // Only the group's place is asked for; no image ark goes to a resolver.
+    expect(asked().filter((u) => u.includes("/ark:/"))).toEqual([]);
   });
 
   it("asks the resolver for an unprefixed 4-4-4-1 image ark, and never for a shorter bare id", async () => {
     serve({ [ARK_URL]: { status: 200, body: { name: "007156564_00250" } } });
-    expect(await imageName({ ark: "3QSQ-G9WJ-M3P" }, LOCAL)).toBeNull();
+    expect(await imageGroupLookup({ ark: "3QSQ-G9WJ-M3P" }, LOCAL)).toEqual({ imageId: null, place: null });
     expect(mockFetch).not.toHaveBeenCalled();
-    serve({ ["https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3PX-Q"]: { status: 200, body: { name: "007156564_00251" } } });
-    expect(await imageName({ ark: "3QSQ-G9WJ-M3PX-Q" }, LOCAL)).toBe("007156564_00251");
-    expect(asked()).toEqual(["https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3PX-Q"]);
-  });
-
-  it("shares one cache: imageName after imageGroupLookup on the same ark asks nothing more", async () => {
-    serve({ [ARK_URL]: { status: 200, body: { name: "007156564_00250" } }, ...PLACE_ROUTES });
-    await imageGroupLookup({ ark: ARK }, LOCAL);
-    const before = asked().length;
-    expect(await imageName({ ark: ARK }, LOCAL)).toBe("007156564_00250");
-    expect(asked().length).toBe(before);
+    serve({
+      ["https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3PX-Q"]: { status: 200, body: { name: "007156564_00251" } },
+      ...PLACE_ROUTES,
+    });
+    expect((await imageGroupLookup({ ark: "3QSQ-G9WJ-M3PX-Q" }, LOCAL)).imageId).toBe("007156564_00251");
+    expect(asked().filter((u) => u.includes("/ark:/"))).toEqual(["https://www.familysearch.org/ark:/61903/3:1:3QSQ-G9WJ-M3PX-Q"]);
   });
 });
