@@ -1179,7 +1179,7 @@ malachi-wipe: ## Delete Postgres and MinIO data: CONFIRM=yes. Keeps backups and 
 	$(MALACHI) wipe
 
 .PHONY: malachi-rehearsal
-malachi-rehearsal: ## Bring the whole stack up, through every target but malachi-prune, on this Mac under its own name; cleans up after itself
+malachi-rehearsal: ## Bring the whole stack up, through every target but malachi-prune, on this machine under its own name; cleans up after itself
 	apps/server/proto/malachi/rehearsal.sh
 
 # ── Source screen (issue #3408) ──
@@ -1824,10 +1824,6 @@ mcpb: ## Build the .mcpb desktop extension
 .PHONY: plugin
 plugin: ## Build the Cowork plugin .zip
 	node scripts/package-plugin.mjs
-
-.PHONY: plugin-connector
-plugin-connector: ## Build the one-install connector plugin (its .mcp.json names the tool server) into releases/plugin-marketplace/ and releases/genealogy-plugin-connector.zip: make plugin-connector VERSION=x.y.z MARKETPLACE=<name> SERVER_URL=https://<host>/mcp
-	node scripts/package-plugin.mjs --connector --version '$(VERSION)' --marketplace '$(MARKETPLACE)' --server-url '$(SERVER_URL)'
 
 .PHONY: cowork-install
 cowork-install: mcpb plugin ## Build BOTH artifacts and print the install click-path (Windows: eval\CoworkInstall.bat)
