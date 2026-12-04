@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "false",
+    "f2": "partial"
+  },
+  "proof_quality_score": 3,
+  "notes": {
+    "f1": "25 June 1786 at Hamre is named only in ps_001's claim, held at tier possible; the Couple edge in the final tree carries no marriage date or place.",
+    "f2": "ps_001 cites Norway, Marriages, 1660-1926 at NW44-PM2; the tree's source S3 is from that collection but is attached only to names, not to a marriage fact."
+  },
+  "findings_hash": "bbedf735a335074de029068986ec084ff7cf9b5d997effee5c728690fec8618a",
+  "blind_bundle_digest": "7648a5c2a36b94234d1736743acfebaf734d860e4217bb142e31f5b20ed4db39"
+}
