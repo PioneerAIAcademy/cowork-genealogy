@@ -497,6 +497,24 @@ async def test_with_no_issuer_sign_out_is_the_handoffs_and_a_revoked_cookie_stil
     assert revoked == [USER_A.id, USER_A.id], "the second, already revoked, cookie revoked again"
 
 
+# ── the address the onboarding page gives ────────────────────────────────────────
+
+
+async def test_both_pages_give_the_connector_address_the_issuer_serves(connector_on):
+    """Step 1 tells a user what to enter in Claude's Add custom connector: the issuer plus the
+    connector's own path, the one this module registers. With no issuer the pages name none
+    (test_proto_pages.py)."""
+    store = _store()
+    async with _client(store) as c:
+        signed_out = await c.get("/")
+        c.cookies.set(auth.COOKIE_NAME, auth.session_cookie_value(USER_A.id))
+        signed_in = await c.get("/")
+    for page in (signed_out, signed_in):
+        assert page.status_code == 200
+        assert f"<code>{ISSUER}{connector_auth.MCP_PATH}</code>" in page.text
+        assert "The connector address is not configured" not in page.text
+
+
 # ── a plain browser sign-in with the chat off ────────────────────────────────────
 
 
@@ -512,7 +530,9 @@ async def test_a_new_users_plain_sign_in_is_refused_and_writes_no_row(connector_
     users = dict(store.users)
     async with _client(store) as c:
         r = await _plain_sign_in(c)
-    assert r.status_code == 403 and "no account here yet" in r.text and "from its Connectors tab" in r.text
+    assert r.status_code == 403 and "no account here yet" in r.text
+    # Where to go instead: the connector in Claude's Connectors, not a plugin to install.
+    assert "under Customize, then Connectors" in r.text and "plugin" not in r.text.lower()
     assert store.users == users and store.grants == {} and auth.COOKIE_NAME not in r.cookies
 
 

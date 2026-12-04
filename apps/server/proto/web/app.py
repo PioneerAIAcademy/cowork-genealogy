@@ -2544,8 +2544,8 @@ def create_app(
             )
         except NoAccount:
             # Only a tier that serves the connector's sign-in can point at it.
-            how = (f"Install the plugin in Claude and connect {html.escape(pages.CONNECTOR_NAME)} from its "
-                   "Connectors tab; that creates it." if app.state.connector is not None
+            how = (f"Add the {html.escape(pages.CONNECTOR_NAME)} connector in Claude, under Customize, then "
+                   "Connectors; connecting it creates your account." if app.state.connector is not None
                    else "This server is not creating accounts. Ask the administrator.")
             return HTMLResponse(
                 f"There is no account here yet for <strong>{html.escape(email)}</strong>. {how}", status_code=403,
@@ -3350,6 +3350,15 @@ def create_app(
         return HTMLResponse(pages.refused_page(message, temporary=exc.reason == "not_ready", up=up),
                             status_code=exc.status_code)
 
+    def connector_url() -> str | None:
+        """The address a user adds in Claude's Connectors (the pages' step 1): the issuer plus the
+        connector's MCP path, which is the one place that path is named. None with no issuer: the
+        tier serves no connector sign-in, and on the compose stack ``/mcp`` is on the tools port,
+        not this origin, so the pages say the address is not configured instead of guessing one."""
+        if oauth_issuer is None:
+            return None
+        return f"{oauth_issuer}{app.state.connector.MCP_PATH}"
+
     @beta.api_route("/", methods=["GET", "HEAD"])
     async def home(request: Request) -> HTMLResponse:
         """#4001: onboarding signed out, the account and projects signed in. Registered before
@@ -3366,7 +3375,7 @@ def create_app(
                 raise
             sign_in = ("familysearch" if auth.familysearch_configured()
                        else "dev" if auth.dev_login_enabled() else None)
-            return HTMLResponse(pages.signed_out_page(sign_in=sign_in))
+            return HTMLResponse(pages.signed_out_page(sign_in=sign_in, connector_url=connector_url()))
         linked = await _openrouter_linked(request, user.id) if app.state.openrouter else None
         projects = await _store(request).list_projects(user.id)
         # Upload links only where the page answers: uploads on and a minted id (a seeded
@@ -3376,7 +3385,7 @@ def create_app(
         return HTMLResponse(pages.signed_in_page(
             email=user.email, familysearch_id=user.familysearch_id, account_id=user.id,
             deletion_code=auth.deletion_code(user.id), projects=projects,
-            openrouter_linked=linked, uploadable=uploadable,
+            openrouter_linked=linked, connector_url=connector_url(), uploadable=uploadable,
         ))
 
     @beta.api_route("/upload/{project_id}", methods=["GET", "HEAD"])
