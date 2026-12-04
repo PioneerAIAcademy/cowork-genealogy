@@ -1804,23 +1804,40 @@ _SEED_ROWS = [
 ]
 
 
-@pytest.mark.parametrize("project_path", [None, "", "   ", "REAL"])
-def test_external_links_search_stores_nothing_whatever_project_path_it_is_given(tmp_path, project_path):
+def test_external_links_search_stores_nothing_and_serves_the_inline_rows(tmp_path):
     """The tool keeps no project state, so the mock writes no file and returns neither
-    `stored` nor `collectionsError`, even for a real project folder and fixture
-    `stored_rows`; the served rows stay the inline shape."""
+    `stored` nor `collectionsError`, even with fixture `stored_rows` and a project
+    folder in the workspace; the served rows stay the inline shape."""
     fixtures = _links_fixture_dir(tmp_path, _SEED_ROWS)
     (tmp_path / "ws").mkdir()
     (tmp_path / "ws" / "research.json").write_text("{}", encoding="utf-8")
-    args: dict = {"standardPlace": _SCHUYLKILL}
-    if project_path == "REAL":
-        args["projectPath"] = str(tmp_path / "ws")
-    elif project_path is not None:
-        args["projectPath"] = project_path
-    body = _links_call(tmp_path, fixtures, args)
+    body = _links_call(tmp_path, fixtures, {"standardPlace": _SCHUYLKILL})
     assert "stored" not in body and "collectionsError" not in body
     assert not (tmp_path / "ws" / "external-collections.json").exists()
     assert all(set(r) == {"url", "linkText"} for r in body["results"])
+
+
+@pytest.mark.requires_engine_build
+@pytest.mark.parametrize("project_path", ["", "   ", "REAL"])
+def test_external_links_search_refuses_a_projectPath_and_stores_nothing(tmp_path, project_path):
+    """The tool takes no `projectPath`, so the compiled guard the mock runs before every call
+    refuses one, as `server.ts` does, whatever its value: no file is written, and the
+    refusal is neither `stored` nor `collectionsError`."""
+    fixtures = _links_fixture_dir(tmp_path, _SEED_ROWS)
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    (ws / "research.json").write_text("{}", encoding="utf-8")
+    path = str(ws) if project_path == "REAL" else project_path
+    _server, call_log, tools_by_name = create_mock_server(["links"], fixtures, workspace=ws)
+
+    result = _invoke(tools_by_name, "external_links_search", {"standardPlace": _SCHUYLKILL, "projectPath": path})
+
+    assert result["is_error"] is True
+    body = _extract_response_dict(result)
+    assert "external_links_search has no parameter `projectPath`" in body["error"]
+    assert "stored" not in body and "collectionsError" not in body
+    assert call_log[-1]["matched"]["kind"] == "unknown_args_refused"
+    assert not (ws / "external-collections.json").exists()
 
 
 # ─── surnameVariantHints: production's own rule, computed per call (#3054) ───
