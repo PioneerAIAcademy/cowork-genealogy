@@ -14,7 +14,6 @@ STACK=genealogy-beta-rehearsal
 PORT=${REHEARSAL_PORT:-18006}
 BASE=http://127.0.0.1:$PORT
 SEED_EMAIL=rehearsal@example.test
-FIXTURE=eval/fixtures/scenarios/empty-project-just-created
 
 WORK=''
 OTHER_IMAGE=''
@@ -199,10 +198,9 @@ if grep -q "\*:$PORT" "$WORK/lsof.txt"; then fail "lsof shows $PORT on every int
 pass "one publish, 127.0.0.1:$PORT"
 
 say "7. seed a user, a project and a connector token as the DML role"
+# The project's two documents are written out here, so the rehearsal reads no fixture from the repo.
 cat >"$WORK/seed.py" <<'PY'
-import base64
 import hashlib
-import json
 import os
 import secrets
 
@@ -210,6 +208,27 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from web import auth
+
+RESEARCH = {
+    "project": {
+        "id": "rp_001",
+        "objective": ("Identify the parents of Patrick Flynn, born ca. 1845 in Pennsylvania, "
+                      "died 1908 in Schuylkill County, PA"),
+        "subject_person_ids": ["I1"],
+        "status": "active",
+        "created": "2026-05-13",
+        "updated": "2026-05-13",
+    },
+    "questions": [], "plans": [], "log": [], "sources": [], "assertions": [], "person_evidence": [],
+    "conflicts": [], "hypotheses": [], "timelines": [], "proof_summaries": [], "evaluations": [],
+}
+TREE = {
+    "persons": [
+        {"id": "I1", "gender": "Male", "names": [{"id": "N1", "preferred": True, "given": "Patrick", "surname": "Flynn"}]},
+    ],
+    "relationships": [],
+    "sources": [],
+}
 
 user = "rehearsal-user"
 project = "proj_" + secrets.token_hex(8)
@@ -222,17 +241,13 @@ with psycopg.connect(os.environ["PG_DSN"]) as conn:
                  "VALUES (%s, %s, 'rehearsal', '{}', now() + interval '1 day')",
                  (hashlib.sha256(token.encode("utf-8")).hexdigest(), user))
     conn.execute("INSERT INTO projects (project_id, owner_id) VALUES (%s, %s)", (project, user))
-    for name, var in (("research.json", "SEED_RESEARCH"), ("tree.gedcomx.json", "SEED_TREE")):
-        doc = json.loads(base64.b64decode(os.environ[var]))
+    for name, doc in (("research.json", RESEARCH), ("tree.gedcomx.json", TREE)):
         conn.execute("INSERT INTO documents (project_id, name, doc) VALUES (%s, %s, %s)", (project, name, Jsonb(doc)))
 print(f"PROJECT={project}")
 print(f"TOKEN={token}")
 print(f"COOKIE={auth.session_cookie_value(user)}")
 PY
-rcompose exec -T -e SEED_EMAIL="$SEED_EMAIL" \
-  -e SEED_RESEARCH="$(base64 <"$WORK/host/$FIXTURE/research.json" | tr -d '\n')" \
-  -e SEED_TREE="$(base64 <"$WORK/host/$FIXTURE/tree.gedcomx.json" | tr -d '\n')" \
-  web python - <"$WORK/seed.py" >"$WORK/seed.out"
+rcompose exec -T -e SEED_EMAIL="$SEED_EMAIL" web python - <"$WORK/seed.py" >"$WORK/seed.out"
 PROJECT=$(sed -n 's/^PROJECT=//p' "$WORK/seed.out")
 TOKEN=$(sed -n 's/^TOKEN=//p' "$WORK/seed.out")
 COOKIE=$(sed -n 's/^COOKIE=//p' "$WORK/seed.out")
@@ -245,7 +260,7 @@ grep -q '"record_search"' "$WORK/list.json" || fail "tools/list: $(head -c 300 "
 pass "tools/list answers through the edge"
 doc_version() { rcompose exec -T postgres psql -U postgres -d genealogy -Atc "SELECT version FROM documents WHERE project_id = '$PROJECT' AND name = 'research.json'"; }
 [ "$(doc_version)" = 1 ] || fail "the seeded document is not version 1: '$(doc_version)'"
-# The call names no project and the tool runs. No tool on this server writes, so the document stays at version 1.
+# The call names no project and the tool runs. A call that names no project can write nothing, so the document stays at version 1.
 mcp '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"convert_calendar","arguments":{"date":{"year":1750,"month":2,"day":10},"corrections":{"osNsYear":true}}}}' >"$WORK/convert.json"
 if grep -q '"isError":true' "$WORK/convert.json"; then fail "convert_calendar: $(head -c 400 "$WORK/convert.json")"; fi
 # The answer is JSON inside a JSON string, so its quotes arrive escaped.
