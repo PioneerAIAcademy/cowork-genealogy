@@ -3,7 +3,7 @@ import { applyRuleMode, RULE_MODES, summaryConcern, treeConcern, WILL_BE_REFUSED
 import { CLAIM_RULE_IDS } from "../../src/validation/claim-rules.js";
 
 describe("rule modes", () => {
-  it("a rule in warn mode warns and does not refuse; in refuse mode it refuses", () => {
+  it("a rule in warn mode warns and does not refuse; in refuse mode it refuses; both name the concern", () => {
     const messages = ["the claim names no tree object"];
     const warned = applyRuleMode("warn", summaryConcern("ps_001"), messages);
     expect(warned.errors).toEqual([]);
@@ -11,7 +11,7 @@ describe("rule modes", () => {
       `${WILL_BE_REFUSED} proof_summaries ps_001: the claim names no tree object`,
     ]);
     const refused = applyRuleMode("refuse", summaryConcern("ps_001"), messages);
-    expect(refused).toEqual({ errors: messages, warnings: [] });
+    expect(refused).toEqual({ errors: ["proof_summaries ps_001: the claim names no tree object"], warnings: [] });
   });
 
   it("names a tree object by its holder and id, so a shared fact id is not ambiguous", () => {
@@ -31,8 +31,8 @@ describe("the staged rule registry", () => {
     expect(() => ruleMode("claims-presnet")).toThrow(/no staged rule 'claims-presnet'/);
   });
 
-  it("stages exactly the claim rules and the primary rule, each in warn mode until Stage 1c", () => {
+  it("stages exactly the claim rules and the primary rule, each in refuse mode", () => {
     expect(Object.keys(RULE_MODES).sort()).toEqual([...CLAIM_RULE_IDS, "primary-claimed"].sort());
-    for (const id of [...CLAIM_RULE_IDS, "primary-claimed"]) expect(ruleMode(id)).toBe("warn");
+    for (const id of [...CLAIM_RULE_IDS, "primary-claimed"]) expect(ruleMode(id)).toBe("refuse");
   });
 });

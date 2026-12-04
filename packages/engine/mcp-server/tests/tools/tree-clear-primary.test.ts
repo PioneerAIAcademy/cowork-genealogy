@@ -95,8 +95,8 @@ describe("primary: false clears the flag", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  async function writeProject(tree: any) {
-    await writeFile(join(dir, "research.json"), JSON.stringify(minimalResearch, null, 2));
+  async function writeProject(tree: any, research: any = minimalResearch) {
+    await writeFile(join(dir, "research.json"), JSON.stringify(research, null, 2));
     await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(tree, null, 2));
   }
   const readTree = async () =>
@@ -183,7 +183,15 @@ describe("primary: false clears the flag", () => {
   // ── the other direction: nothing else moved ──────────────────────────────
 
   it("primary: true still moves the flag, as before", async () => {
-    await writeProject(onePrimaryBirth());
+    // A probable claim covers F2, so the primary rule admits the flag.
+    const covered = {
+      ...minimalResearch,
+      proof_summaries: [{
+        id: "ps_001", question_id: "q_001", tier: "probable",
+        claims: [{ claim: "birth", proof_tier: "probable", supporting_assertion_ids: [], fact: { subject: "I1", fact_type: "Birth", date: "1852" } }],
+      }],
+    };
+    await writeProject(onePrimaryBirth(), covered);
     await treeCorrect({
       projectPath: dir,
       operation: "update_fact",
@@ -308,7 +316,7 @@ describe("primary: false clears the flag", () => {
   });
 });
 
-describe("primary follows its claim (Decision 34): the tree writers warn", () => {
+describe("primary follows its claim (Decision 34): the tree writers refuse", () => {
   let dir: string;
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "primary-claimed-test-"));
@@ -333,6 +341,8 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
   }
   const primaryWarnings = (res: any) =>
     (res.validation?.warnings ?? []).filter((w: string) => w.startsWith("Will be refused:") && w.includes("`primary`"));
+  const primaryErrors = (res: any) => (res.errors ?? []).filter((e: string) => e.includes("`primary` marks a fact"));
+  const treeText = () => readFile(join(dir, "tree.gedcomx.json"), "utf-8");
   const addDeath = (primary: boolean) =>
     treeEdit({
       projectPath: dir,
@@ -341,13 +351,15 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
       fact: { type: "Death", date: "1900", primary, sources: [{ ref: "S1" }] },
     } as never);
 
-  it("primary on a fact no claim covers warns, naming the person and fact", async () => {
+  it("primary on a fact no claim covers refuses, naming the person and fact, and writes nothing", async () => {
     await writeProject(onePrimaryBirth());
+    const before = await treeText();
     const res: any = await addDeath(true);
-    expect(res.ok, JSON.stringify(res.errors)).toBe(true);
-    const warned = primaryWarnings(res);
-    expect(warned).toHaveLength(1);
-    expect(warned[0]).toMatch(/^Will be refused: personId I1, factId F\d+: /);
+    expect(res.ok).toBe(false);
+    const refused = primaryErrors(res);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toMatch(/^personId I1, factId F\d+: `primary` marks a fact/);
+    expect(await treeText()).toBe(before);
   });
 
   it("primary on a fact a probable claim covers passes", async () => {
@@ -357,9 +369,13 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
     expect(primaryWarnings(res)).toEqual([]);
   });
 
-  it("a possible claim does not cover it", async () => {
+  it("a possible claim does not cover it: refused, and nothing is written", async () => {
     await writeProject(onePrimaryBirth(), withClaims([factClaim("I1", "Death", "1900", "possible")]));
-    expect(primaryWarnings(await addDeath(true))).toHaveLength(1);
+    const before = await treeText();
+    const res: any = await addDeath(true);
+    expect(res.ok).toBe(false);
+    expect(primaryErrors(res)).toHaveLength(1);
+    expect(await treeText()).toBe(before);
   });
 
   it("a pre-existing primary the call does not set raises nothing", async () => {
@@ -369,8 +385,9 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
     expect(primaryWarnings(res)).toEqual([]);
   });
 
-  it("an add_relationship Couple Marriage marked primary with no covering claim warns", async () => {
+  it("an add_relationship Couple Marriage marked primary with no covering claim refuses, and writes nothing", async () => {
     await writeProject(twoPersons());
+    const before = await treeText();
     const res: any = await treeEdit({
       projectPath: dir,
       operation: "add_relationship",
@@ -382,13 +399,14 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
         facts: [{ type: "Marriage", date: "1870", primary: true, sources: [{ ref: "S1" }] }],
       },
     } as never);
-    expect(res.ok, JSON.stringify(res.errors)).toBe(true);
-    const warned = primaryWarnings(res);
-    expect(warned).toHaveLength(1);
-    expect(warned[0]).toMatch(/^Will be refused: relationshipId R\d+, factId /);
+    expect(res.ok).toBe(false);
+    const refused = primaryErrors(res);
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toMatch(/^relationshipId R\d+, factId F\d+: `primary` marks a fact/);
+    expect(await treeText()).toBe(before);
   });
 
-  it("an update_fact setting primary on a fact whose id two persons share warns, naming that person's id and the fact id", async () => {
+  it("an update_fact setting primary on a fact whose id two persons share refuses, naming that person's id and the fact id", async () => {
     const tree = onePrimaryBirth();
     tree.persons.push({
       id: "I2",
@@ -397,6 +415,7 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
       facts: [{ id: "F2", type: "Birth", date: "1860", sources: [{ ref: "S1" }] }],
     } as any);
     await writeProject(tree);
+    const before = await treeText();
     const res: any = await treeCorrect({
       projectPath: dir,
       operation: "update_fact",
@@ -404,8 +423,9 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
       factId: "F2",
       fact: { primary: true },
     } as never);
-    expect(res.ok, JSON.stringify(res.errors)).toBe(true);
-    expect(primaryWarnings(res)).toEqual([expect.stringMatching(/^Will be refused: personId I2, factId F2: /)]);
+    expect(res.ok).toBe(false);
+    expect(primaryErrors(res)).toEqual([expect.stringMatching(/^personId I2, factId F2: /)]);
+    expect(await treeText()).toBe(before);
   });
 
   it("an update_fact correcting the place of a primary fact no claim covered raises nothing", async () => {
@@ -421,8 +441,9 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
     expect(primaryWarnings(res)).toEqual([]);
   });
 
-  it("an update_fact that moves a primary fact's date off its claim warns", async () => {
+  it("an update_fact that moves a primary fact's date off its claim refuses, and writes nothing", async () => {
     await writeProject(onePrimaryBirth(), withClaims([factClaim("I1", "Birth", "1850")]));
+    const before = await treeText();
     const res: any = await treeCorrect({
       projectPath: dir,
       operation: "update_fact",
@@ -430,7 +451,8 @@ describe("primary follows its claim (Decision 34): the tree writers warn", () =>
       factId: "F1",
       fact: { date: "1851" },
     } as never);
-    expect(res.ok, JSON.stringify(res.errors)).toBe(true);
-    expect(primaryWarnings(res)).toEqual([expect.stringMatching(/^Will be refused: personId I1, factId F1: /)]);
+    expect(res.ok).toBe(false);
+    expect(primaryErrors(res)).toEqual([expect.stringMatching(/^personId I1, factId F1: /)]);
+    expect(await treeText()).toBe(before);
   });
 });

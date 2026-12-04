@@ -2,9 +2,9 @@
 // mode, and refuses only from its flip stage, a separate PR that changes its
 // line here.
 //
-// research_append, tree_edit and tree_correct each return one flat warning list
-// per call, so a warning names what it concerns: the summary id for
-// research_append; for the tree tools the object's holder and id. A fact id
+// research_append, tree_edit and tree_correct each return one flat error list
+// and one flat warning list per call, so a finding names what it concerns: the
+// summary id for research_append; for the tree tools the object's holder and id. A fact id
 // alone is ambiguous: 65 of the 136 e2e starting trees put one fact id on two or
 // more persons, up to 15.
 
@@ -12,22 +12,21 @@ export type RuleMode = "warn" | "refuse";
 
 /** Each staged rule's current mode, by rule id. A rule absent here is not staged. */
 export const RULE_MODES: Readonly<Record<string, RuleMode>> = Object.freeze({
-  // research_append's claim rules (issue #3032 Stage 1b, rules 1, 2, 4-12); they
-  // refuse from Stage 1c.
-  "claims-rival-verdicts": "warn",
-  "claims-one-per-slot": "warn",
-  "claims-no-empty-escape": "warn",
-  "claims-present": "warn",
-  "claims-cite": "warn",
-  "claims-grounding": "warn",
-  "claims-absence": "warn",
-  "claims-polarity": "warn",
-  "claims-couple-first": "warn",
-  "claims-capped-open": "warn",
-  "claims-proved-identity": "warn",
+  // research_append's claim rules (rules 1, 2, 4-12).
+  "claims-rival-verdicts": "refuse",
+  "claims-one-per-slot": "refuse",
+  "claims-no-empty-escape": "refuse",
+  "claims-present": "refuse",
+  "claims-cite": "refuse",
+  "claims-grounding": "refuse",
+  "claims-absence": "refuse",
+  "claims-polarity": "refuse",
+  "claims-couple-first": "refuse",
+  "claims-capped-open": "refuse",
+  "claims-proved-identity": "refuse",
   // tree_edit / tree_correct: `primary` only on a fact a probable claim covers
-  // (Decision 34); refuses from Stage 1c.
-  "primary-claimed": "warn",
+  // (Decision 34).
+  "primary-claimed": "refuse",
 });
 
 /** A staged rule's mode. Throws on an unknown id, so a misspelt rule id fails
@@ -42,13 +41,13 @@ export function ruleMode(id: string): RuleMode {
 export const WILL_BE_REFUSED = "Will be refused:";
 
 /** What a rule's findings become in `mode`: refusals in refuse mode; in warn
- *  mode, warnings that say they will be refused and name what they concern. */
+ *  mode, warnings that say they will be refused. Both name what they concern. */
 export function applyRuleMode(
   mode: RuleMode,
   concern: string,
   messages: readonly string[],
 ): { errors: string[]; warnings: string[] } {
-  if (mode === "refuse") return { errors: [...messages], warnings: [] };
+  if (mode === "refuse") return { errors: messages.map((m) => `${concern}: ${m}`), warnings: [] };
   return { errors: [], warnings: messages.map((m) => `${WILL_BE_REFUSED} ${concern}: ${m}`) };
 }
 

@@ -50,6 +50,22 @@ const minimalResearch = {
   evaluations: [],
 };
 
+/** research.json with one probable summary whose fact claims cover facts of the
+ *  given subject and type, so the `primary` rule (Decision 34) admits a flag set
+ *  on them. */
+const coveredResearch = (...facts: Array<{ subject: unknown; fact_type: string }>) => ({
+  ...minimalResearch,
+  proof_summaries: [
+    {
+      id: "ps_001",
+      question_id: "q_001",
+      tier: "probable",
+      claims: facts.map((fact) => ({ claim: fact.fact_type, proof_tier: "probable", supporting_assertion_ids: [], fact })),
+    },
+  ],
+});
+const COUPLE_I1_I2 = { person1: "I1", person2: "I2" };
+
 describe("tree_edit", () => {
   let dir: string;
   beforeEach(async () => {
@@ -129,7 +145,7 @@ describe("tree_edit", () => {
   };
 
   it("add_fact: assigns the next F id, resolves standard_place, swaps the primary, writes only the tree and no .bak", async () => {
-    await writeProject(onePersonSourced());
+    await writeProject(onePersonSourced(), coveredResearch({ subject: "I1", fact_type: "Birth" }));
     const researchBefore = await readFile(join(dir, "research.json"), "utf-8");
 
     const r = await treeEdit({
@@ -542,7 +558,7 @@ describe("tree_edit", () => {
     // (hannah-earnest-children e2e rerun, 2026-07-22): resolveStandardPlace
     // can return a country-contradicting match when its own search is fooled;
     // tree_edit must not silently commit it.
-    await writeProject(onePersonSourced());
+    await writeProject(onePersonSourced(), coveredResearch({ subject: "I1", fact_type: "Birth" }));
     vi.mocked(resolveStandardPlace).mockResolvedValueOnce("West, Cameroon");
 
     const r = await treeEdit({
@@ -1032,7 +1048,7 @@ describe("tree_edit", () => {
       const withResidences = async (...facts: Array<{ id: string; place: string; standard_place?: string }>) => {
         const tree = onePersonSourced();
         for (const f of facts) (tree.persons[0].facts as any[]).push({ type: "Residence", date: "1850", ...f, sources: [{ ref: "S1" }] });
-        await writeProject(tree);
+        await writeProject(tree, coveredResearch({ subject: "I1", fact_type: "Residence" }));
       };
       const update = (factId: string, fact: Record<string, unknown>) =>
         treeCorrect({ projectPath: dir, operation: "update_fact", personId: "I1", factId, fact });
@@ -1907,7 +1923,7 @@ describe("tree_edit", () => {
     // The plan scopes the primary swap to the MATCHED edge, and main never
     // swapped on a new one. Keeping both here is main's behaviour, and
     // `primary` is about to become load-bearing (Decision 34).
-    await writeProject(twoPersons());
+    await writeProject(twoPersons(), coveredResearch({ subject: COUPLE_I1_I2, fact_type: "Marriage" }));
     const r = await treeEdit({
       projectPath: dir,
       operation: "add_relationship",
@@ -2043,7 +2059,7 @@ describe("tree_edit", () => {
         facts: [{ id: "F1", type: "Marriage", date: "1850", primary: true, sources: [{ ref: "S1" }] }],
       },
     ];
-    await writeProject(t);
+    await writeProject(t, coveredResearch({ subject: COUPLE_I1_I2, fact_type: "Marriage" }));
     const r = await treeEdit({
       projectPath: dir,
       operation: "add_relationship",
@@ -2411,7 +2427,7 @@ describe("tree_edit", () => {
 
   // ── Facts on existing relationships (relationshipId targeting) ─────────────
   it("add_fact: relationshipId appends to the Couple's own facts with an F id and the primary swap", async () => {
-    await writeProject(twoPersonCoupleTree());
+    await writeProject(twoPersonCoupleTree(), coveredResearch({ subject: COUPLE_I1_I2, fact_type: "Marriage" }));
     const r = await treeEdit({
       projectPath: dir,
       operation: "add_fact",
