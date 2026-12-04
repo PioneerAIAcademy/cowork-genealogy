@@ -1179,7 +1179,7 @@ malachi-wipe: ## Delete Postgres and MinIO data: CONFIRM=yes. Keeps backups and 
 	$(MALACHI) wipe
 
 .PHONY: malachi-rehearsal
-malachi-rehearsal: ## Bring the whole stack up, through every target but malachi-prune, on this Mac under its own name; cleans up after itself
+malachi-rehearsal: ## Bring the whole stack up, through every target but malachi-prune, on this machine under its own name; cleans up after itself
 	apps/server/proto/malachi/rehearsal.sh
 
 # ── Source screen (issue #3408) ──
@@ -1272,7 +1272,8 @@ e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealo
 	# Override: AGENT_MODEL (default claude-opus-5-5), EFFORT_LEVEL (default: the CLI's own),
 	# MAX_BUDGET_USD (a hard stop; default none: the fixture's max_cost_usd only labels the
 	# run cost_cap, as e2e-test-spec.md §6). The judge is the fixture's own. Live runs are
-	# refused while the server is still the old stack (issue #4960); DRY_RUN=1 runs then too,
+	# refused while the server is still the old stack (issue #4960) or its build has no
+	# starting-tree switch; DRY_RUN=1 runs then too,
 	# needing only a Claude sign-in.
 	@test -n "$(TEST)" || (echo "TEST=<slug> is required" >&2; exit 2)
 	cd eval/harness && uv run python -m e2e.run_lite --test $(TEST) $(if $(DENY),--deny $(DENY),) $(if $(DRY_RUN),--dry-run,) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(MAX_BUDGET_USD),--max-budget-usd $(MAX_BUDGET_USD),)
@@ -1823,10 +1824,6 @@ mcpb: ## Build the .mcpb desktop extension
 .PHONY: plugin
 plugin: ## Build the Cowork plugin .zip
 	node scripts/package-plugin.mjs
-
-.PHONY: plugin-connector
-plugin-connector: ## Build the one-install connector plugin (its .mcp.json names the tool server) into releases/plugin-marketplace/ and releases/genealogy-plugin-connector.zip: make plugin-connector VERSION=x.y.z MARKETPLACE=<name> SERVER_URL=https://<host>/mcp
-	node scripts/package-plugin.mjs --connector --version '$(VERSION)' --marketplace '$(MARKETPLACE)' --server-url '$(SERVER_URL)'
 
 .PHONY: cowork-install
 cowork-install: mcpb plugin ## Build BOTH artifacts and print the install click-path (Windows: eval\CoworkInstall.bat)

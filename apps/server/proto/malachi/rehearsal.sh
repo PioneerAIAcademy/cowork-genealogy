@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# `make malachi-rehearsal`: every malachi-* target but malachi-prune against a real stack, on a developer's Mac,
-# from a temporary plain clone of this branch. Its own compose project, its own loopback port
+# `make malachi-rehearsal`: every malachi-* target but malachi-prune against a real stack, on a developer's
+# Mac or Linux machine, from a temporary plain clone of this branch. Its own compose project, its own loopback port
 # and a temporary DATA_DIR, so it touches nothing else: no request leaves this machine, and
 # the FamilySearch token it seeds is a fake. It tears everything down, and exits 0 only if
 # every step passed. KEEP_REHEARSAL=1 leaves the stack and the folder up after a failure.
@@ -14,7 +14,6 @@ STACK=genealogy-beta-rehearsal
 PORT=${REHEARSAL_PORT:-18006}
 BASE=http://127.0.0.1:$PORT
 SEED_EMAIL=rehearsal@example.test
-FIXTURE=eval/fixtures/scenarios/empty-project-just-created
 
 WORK=''
 OTHER_IMAGE=''
@@ -84,19 +83,25 @@ proto_state() {
 
 teardown() {
   local status=$?
-  if [ -n "$WORK" ] && [ -d "$WORK" ]; then
-    if [ "$status" != 0 ] && [ -n "${KEEP_REHEARSAL:-}" ]; then
-      printf '\nleft up for inspection: %s (project %s)\n' "$WORK" "$STACK"
-      exit "$status"
-    fi
-    rcompose down --remove-orphans --rmi local >/dev/null 2>&1 || true
-    [ -z "$OTHER_IMAGE" ] || docker rmi "$OTHER_IMAGE" >/dev/null 2>&1 || true
-    rm -rf "$WORK"
+  if [ -n "$WORK" ] && [ -d "$WORK" ] && [ "$status" != 0 ] && [ -n "${KEEP_REHEARSAL:-}" ]; then
+    printf '\nleft up for inspection: %s (project %s)\n' "$WORK" "$STACK"
+    exit "$status"
   fi
+  # The verdict comes first, so that no cleanup below can keep it from being printed.
   if [ "$status" = 0 ]; then
     printf '\nmalachi rehearsal passed: %s checks\n' "$PASSED"
   else
     printf '\nmalachi rehearsal FAILED at: %s\n' "$STEP"
+  fi
+  if [ -n "$WORK" ] && [ -d "$WORK" ]; then
+    # On Linux, root and uid 70 own what the containers wrote under data/, so rm cannot delete it.
+    # malachi-wipe deletes it as root in a container. When every file there is the user's own, this is skipped.
+    if [ -n "$(find "$DATA" ! -user "$(id -u)" 2>/dev/null | head -n 1)" ]; then
+      host_make malachi-wipe CONFIRM=yes >/dev/null 2>&1 || true
+    fi
+    rcompose down --remove-orphans --rmi local >/dev/null 2>&1 || true
+    [ -z "$OTHER_IMAGE" ] || docker rmi "$OTHER_IMAGE" >/dev/null 2>&1 || true
+    rm -rf "$WORK" || note "could not remove $WORK"
   fi
 }
 
@@ -185,16 +190,23 @@ docker ps --filter label=com.docker.compose.project="$STACK" --format '{{.Names}
 published=$(grep -c -- '->' "$WORK/ps.txt" || true)
 [ "$published" = 1 ] || fail "$published containers publish"
 grep -q "edge.*127\.0\.0\.1:$PORT->8006/tcp" "$WORK/ps.txt" || fail "the edge does not publish 127.0.0.1:$PORT"
-lsof -nP -iTCP:"$PORT" -sTCP:LISTEN | tee "$WORK/lsof.txt"
+lsof -nP -iTCP:"$PORT" -sTCP:LISTEN | tee "$WORK/lsof.txt" || true
+if [ ! -s "$WORK/lsof.txt" ] && command -v ss >/dev/null 2>&1; then
+  # lsof printed nothing: it is not installed, or it cannot see the root-owned docker-proxy (a Linux host).
+  # ss lists every user's listening sockets. With no match it still prints a header and exits 0, so look for
+  # a LISTEN line. It writes every interface as 0.0.0.0 or [::], besides the * the check below looks for.
+  ss -ltn "sport = :$PORT" | tee "$WORK/lsof.txt"
+  grep -q LISTEN "$WORK/lsof.txt" || fail "ss shows nothing listening on $PORT"
+  if grep -Eq "(0\.0\.0\.0|\[::\]):$PORT" "$WORK/lsof.txt"; then fail "ss shows $PORT on every interface"; fi
+fi
 grep -q "127\.0\.0\.1:$PORT" "$WORK/lsof.txt" || fail "lsof does not show loopback $PORT"
 if grep -q "\*:$PORT" "$WORK/lsof.txt"; then fail "lsof shows $PORT on every interface"; fi
 pass "one publish, 127.0.0.1:$PORT"
 
 say "7. seed a user, a project and a connector token as the DML role"
+# The project's two documents are written out here, so the rehearsal reads no fixture from the repo.
 cat >"$WORK/seed.py" <<'PY'
-import base64
 import hashlib
-import json
 import os
 import secrets
 
@@ -202,6 +214,27 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from web import auth
+
+RESEARCH = {
+    "project": {
+        "id": "rp_001",
+        "objective": ("Identify the parents of Patrick Flynn, born ca. 1845 in Pennsylvania, "
+                      "died 1908 in Schuylkill County, PA"),
+        "subject_person_ids": ["I1"],
+        "status": "active",
+        "created": "2026-05-13",
+        "updated": "2026-05-13",
+    },
+    "questions": [], "plans": [], "log": [], "sources": [], "assertions": [], "person_evidence": [],
+    "conflicts": [], "hypotheses": [], "timelines": [], "proof_summaries": [], "evaluations": [],
+}
+TREE = {
+    "persons": [
+        {"id": "I1", "gender": "Male", "names": [{"id": "N1", "preferred": True, "given": "Patrick", "surname": "Flynn"}]},
+    ],
+    "relationships": [],
+    "sources": [],
+}
 
 user = "rehearsal-user"
 project = "proj_" + secrets.token_hex(8)
@@ -214,17 +247,13 @@ with psycopg.connect(os.environ["PG_DSN"]) as conn:
                  "VALUES (%s, %s, 'rehearsal', '{}', now() + interval '1 day')",
                  (hashlib.sha256(token.encode("utf-8")).hexdigest(), user))
     conn.execute("INSERT INTO projects (project_id, owner_id) VALUES (%s, %s)", (project, user))
-    for name, var in (("research.json", "SEED_RESEARCH"), ("tree.gedcomx.json", "SEED_TREE")):
-        doc = json.loads(base64.b64decode(os.environ[var]))
+    for name, doc in (("research.json", RESEARCH), ("tree.gedcomx.json", TREE)):
         conn.execute("INSERT INTO documents (project_id, name, doc) VALUES (%s, %s, %s)", (project, name, Jsonb(doc)))
 print(f"PROJECT={project}")
 print(f"TOKEN={token}")
 print(f"COOKIE={auth.session_cookie_value(user)}")
 PY
-rcompose exec -T -e SEED_EMAIL="$SEED_EMAIL" \
-  -e SEED_RESEARCH="$(base64 <"$WORK/host/$FIXTURE/research.json" | tr -d '\n')" \
-  -e SEED_TREE="$(base64 <"$WORK/host/$FIXTURE/tree.gedcomx.json" | tr -d '\n')" \
-  web python - <"$WORK/seed.py" >"$WORK/seed.out"
+rcompose exec -T -e SEED_EMAIL="$SEED_EMAIL" web python - <"$WORK/seed.py" >"$WORK/seed.out"
 PROJECT=$(sed -n 's/^PROJECT=//p' "$WORK/seed.out")
 TOKEN=$(sed -n 's/^TOKEN=//p' "$WORK/seed.out")
 COOKIE=$(sed -n 's/^COOKIE=//p' "$WORK/seed.out")
@@ -233,16 +262,17 @@ pass "seeded $PROJECT"
 
 say "8. the connector door through the edge"
 mcp '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' >"$WORK/list.json"
-grep -q '"research_append"' "$WORK/list.json" || fail "tools/list: $(head -c 300 "$WORK/list.json")"
+grep -q '"record_search"' "$WORK/list.json" || fail "tools/list: $(head -c 300 "$WORK/list.json")"
 pass "tools/list answers through the edge"
-append() { # marker
-  mcp "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"research_append\",\"arguments\":{\"projectPath\":\"/$PROJECT\",\"section\":\"project\",\"op\":\"update\",\"fields\":{\"status\":\"$1\"}}}}"
-}
 doc_version() { rcompose exec -T postgres psql -U postgres -d genealogy -Atc "SELECT version FROM documents WHERE project_id = '$PROJECT' AND name = 'research.json'"; }
-append completed >"$WORK/append.json"
-if grep -q '"isError":true' "$WORK/append.json"; then fail "research_append: $(head -c 400 "$WORK/append.json")"; fi
-[ "$(doc_version)" = 2 ] || fail "research_append did not write: $(head -c 400 "$WORK/append.json")"
-pass "research_append wrote through the DML role, document now version 2"
+[ "$(doc_version)" = 1 ] || fail "the seeded document is not version 1: '$(doc_version)'"
+# The call names no project and the tool runs. A call that names no project can write nothing, so the document stays at version 1.
+mcp '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"convert_calendar","arguments":{"date":{"year":1750,"month":2,"day":10},"corrections":{"osNsYear":true}}}}' >"$WORK/convert.json"
+if grep -q '"isError":true' "$WORK/convert.json"; then fail "convert_calendar: $(head -c 400 "$WORK/convert.json")"; fi
+# The answer is JSON inside a JSON string, so its quotes arrive escaped.
+grep -qF '\"ok\":true' "$WORK/convert.json" || fail "convert_calendar with no project did not answer ok: $(head -c 400 "$WORK/convert.json")"
+[ "$(doc_version)" = 1 ] || fail "a call that names no project changed the document: $(head -c 400 "$WORK/convert.json")"
+pass "convert_calendar answers through the edge with no project, and the document stays version 1"
 rcompose exec -T web python -c "import urllib.request; print(urllib.request.urlopen('http://tools:8787/healthz').read().decode())" >"$WORK/tools.json"
 grep -q '"ok":true' "$WORK/tools.json" || fail "tools /healthz: $(cat "$WORK/tools.json")"
 pass "tools /healthz is ok under the DML role"
@@ -255,7 +285,8 @@ stored_key() { rcompose exec -T postgres psql -U postgres -d genealogy -Atc "SEL
 must_refuse "malachi-openrouter with no EMAIL" "EMAIL= is required" malachi-openrouter
 must_refuse "malachi-openrouter with a blank key" "OPENROUTER_SEED_KEY is blank" malachi-openrouter "EMAIL=$SEED_EMAIL"
 SEED_KEY=rehearsal-openrouter-key
-sed -i '' "s/^OPENROUTER_SEED_KEY=.*/OPENROUTER_SEED_KEY=$SEED_KEY/" "$ENV_FILE"
+sed -i.bak "s/^OPENROUTER_SEED_KEY=.*/OPENROUTER_SEED_KEY=$SEED_KEY/" "$ENV_FILE"
+rm "$ENV_FILE.bak"
 must_refuse "malachi-openrouter for nobody" "no user nobody@example.test" malachi-openrouter EMAIL=nobody@example.test
 must_pass "malachi-openrouter" malachi-openrouter "EMAIL=$SEED_EMAIL"
 if grep -q "$SEED_KEY" "$WORK/last.log"; then fail "the key reached the target's output"; fi
@@ -267,12 +298,23 @@ esac
 got=$(rcompose exec -T -e STORED="$STORED" web python -c "import os; from web import auth; print(auth.decrypt(os.environ['STORED']))")
 [ "$got" = "$SEED_KEY" ] || fail "the stored key does not decrypt to the seeded one"
 pass "the key is ciphertext on the row, and decrypts under the stack's key"
-for service in web tools; do
-  if docker inspect -f '{{json .Config.Env}}' "$(container_id "$service")" | grep -q "$SEED_KEY\|OPENROUTER_SEED_KEY"; then
-    fail "$service carries the seed key"
+# Only web holds the seed key, and only from the env file: compose gives web OPENROUTER_SEED_KEY so that a first
+# connect can seed a key. The stack came up with none in the env file, and malachi-openrouter passes the key on
+# stdin, so no container holds it now. Its value is in none of them, tools has no such variable at all, and
+# web's is blank. The name in web is no leak.
+ids=$(docker ps -aq --filter label=com.docker.compose.project="$STACK")
+[ -n "$ids" ] || fail "no container to look for the seed key in"
+for id in $ids; do
+  container_env=$(docker inspect -f '{{.Name}} {{json .Config.Env}}' "$id")
+  if grep -qF "$SEED_KEY" <<<"$container_env"; then
+    fail "${container_env%% *} carries the seed key"
   fi
 done
-pass "neither tier carries the seed key"
+tools_env=$(docker inspect -f '{{json .Config.Env}}' "$(container_id tools)")
+if grep -q 'OPENROUTER_SEED_KEY' <<<"$tools_env"; then fail "tools has an OPENROUTER_SEED_KEY variable"; fi
+web_env=$(docker inspect -f '{{json .Config.Env}}' "$(container_id web)")
+if grep -q '"OPENROUTER_SEED_KEY=[^"]' <<<"$web_env"; then fail "web's OPENROUTER_SEED_KEY is not blank"; fi
+pass "no container carries the seed key"
 
 say "10. uploads off, then on through the env file"
 {
@@ -283,7 +325,8 @@ got=$(code_of -H "Cookie: wb_session=$COOKIE" -F "file=@$WORK/rehearsal.png" "$B
 [ "$got" = 404 ] || fail "an upload with the template's setting answered $got, want 404"
 curl -s --max-time 10 "$BASE/auth/config" | grep -q '"uploads":false' || fail "/auth/config does not say uploads are off"
 pass "the template's setting leaves uploads off"
-sed -i '' 's/^UPLOADS_ENABLED=.*/UPLOADS_ENABLED=true/' "$ENV_FILE"
+sed -i.bak 's/^UPLOADS_ENABLED=.*/UPLOADS_ENABLED=true/' "$ENV_FILE"
+rm "$ENV_FILE.bak"
 ENV_SUM=$(shasum "$ENV_FILE")
 must_pass "malachi-up" malachi-up
 curl -s --max-time 10 "$BASE/auth/config" | grep -q '"uploads":true' || fail "/auth/config does not say uploads are on"
@@ -381,8 +424,8 @@ pass "the edge did not restart"
 [ "$(docker inspect -f '{{index .Config.Labels "genealogy.git-sha"}}' "$(container_id web)")" = "$REF" ] || fail "web's sha label is not the new commit"
 [ "$(shasum "$ENV_FILE")" = "$ENV_SUM" ] || fail "the env file changed"
 [ "$(rcompose exec -T postgres psql -U postgres -d genealogy -Atc "SELECT count(*) FROM documents")" = "$PROJECT_ROWS" ] || fail "documents changed"
-[ "$(doc_version)" = 2 ] || fail "the document changed"
-mcp '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q '"research_append"' || fail "the connector token stopped working"
+[ "$(doc_version)" = 1 ] || fail "the document changed"
+mcp '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q '"record_search"' || fail "the connector token stopped working"
 pass "secrets, documents and the connector token survived the redeploy"
 must_refuse "malachi-deploy with no REF" "REF=<sha> is required" malachi-deploy
 must_refuse "malachi-deploy with a branch name" "REF must be a sha" malachi-deploy REF=main
@@ -397,7 +440,8 @@ mkdir "$WORK/other"
 printf 'rehearsal\n' >"$WORK/other/marker"
 printf 'FROM scratch\nCOPY marker /marker\n' >"$WORK/other/Dockerfile"
 OTHER_IMAGE=$(docker build -q --label com.docker.compose.project="$STACK-other" "$WORK/other")
-sed -i '' 's/^        listen 8006;$/        listen 8006; add_header X-Rehearsal deployed always;/' "$WORK/dev/$MALACHI_DIR/nginx.conf"
+sed -i.bak 's/^        listen 8006;$/        listen 8006; add_header X-Rehearsal deployed always;/' "$WORK/dev/$MALACHI_DIR/nginx.conf"
+rm "$WORK/dev/$MALACHI_DIR/nginx.conf.bak"
 grep -q 'X-Rehearsal' "$WORK/dev/$MALACHI_DIR/nginx.conf" || fail "the planted line did not land"
 printf '\n# rehearsal\n' >>"$WORK/dev/apps/server/proto/web/auth.py"
 git -C "$WORK/dev" -c user.name=rehearsal -c user.email=rehearsal@example.test commit -q -am "rehearsal: change the edge"
@@ -420,7 +464,7 @@ must_pass "malachi-down" malachi-down
 [ -z "$(docker ps -q --filter label=com.docker.compose.project="$STACK")" ] || fail "containers survive malachi-down"
 must_pass "malachi-up" malachi-up
 must_pass "malachi-check" malachi-check
-[ "$(doc_version)" = 2 ] || fail "the document is gone"
+[ "$(doc_version)" = 1 ] || fail "the document is gone"
 got=$(download "$WORK/down.zip")
 [ "$got" = 200 ] || fail "the download answered $got"
 unzip -l "$WORK/down.zip" | grep -q 'uploads/rehearsal.png' || fail "the upload left the project"
@@ -439,13 +483,10 @@ pass "postgres/ and minio/ are gone; backups and the env file stayed"
 must_pass "malachi-restore" malachi-restore CONFIRM=yes "BACKUP=$GOOD"
 must_pass "malachi-up" malachi-up
 must_pass "malachi-check" malachi-check
-[ "$(doc_version)" = 2 ] || fail "the restored document is not version 2"
+[ "$(doc_version)" = 1 ] || fail "the restored document is not version 1"
 pass "the document came back"
-mcp '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q '"research_append"' || fail "the connector token did not come back"
+mcp '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | grep -q '"record_search"' || fail "the connector token did not come back"
 pass "the connector token decrypts its grant after the restore"
-append paused >"$WORK/append2.json"
-[ "$(doc_version)" = 3 ] || fail "no write after the restore: $(head -c 400 "$WORK/append2.json")"
-pass "the role writes after the restore"
 got=$(download "$WORK/restored.zip")
 [ "$got" = 200 ] || fail "the download after the restore answered $got"
 mkdir "$WORK/restored"

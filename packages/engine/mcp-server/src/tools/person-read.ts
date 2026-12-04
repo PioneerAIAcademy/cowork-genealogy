@@ -6,6 +6,7 @@ import {
   simplifySourceDescription,
 } from "../utils/gedcomx-convert.js";
 import { fsFetch } from "../utils/fs-fetch.js";
+import { fixturePersonRead, loadTreeFixture } from "../utils/tree-fixture.js";
 import {
   TREE_PERSONS_BASE,
   TREE_PERSON_ACCEPT,
@@ -311,6 +312,8 @@ export async function readPerson(
   // are spent inside the same budget the 60s bridge abort measures.
   const deadline = opts.deadline ?? Date.now() + OCR_PHASE_BUDGET_MS;
   const pid = personId.trim();
+  const fixture = await loadTreeFixture(principal);
+  if (fixture) return fixturePersonRead(fixture, pid);
   const { result, resolvedId } = await fetchAndConvert(principal, pid, 0, deadline);
 
   // The subject is `persons[0]`, GUARANTEED rather than inherited from whatever order

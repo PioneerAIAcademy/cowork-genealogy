@@ -893,6 +893,33 @@ is living.
 
 ---
 
+## Test-fixture mode
+
+When the local config carries `treeFixture` (a starting tree in simplified GedcomX),
+`readPerson` answers from it and reaches no FamilySearch endpoint, so `person_read` and
+every other caller of `readPerson` (`person_warnings` today) answer from that tree. Only
+the lite e2e runner writes the key, into a settings folder of the run's own
+(`e2e-test-spec.md` §17.3). A bearer principal never honours it: the hosted tool server
+reads only the live tree. The read lives in `src/utils/tree-fixture.ts`
+(`fixturePersonRead`); `person_read` then trims it with `trimPersonReadForModel` as
+always.
+
+- The person asked for comes first, then its parents, spouses, children and siblings
+  (its parents' other children), and every relationship whose two ends are among them,
+  with its `id` dropped.
+- A source the tree cites nowhere belongs to the tree's own subject, its first person,
+  since a starting tree keeps the subject's attached sources uncited; only a read of
+  that person carries them. A fact's own source refs move onto the person or
+  relationship holding the fact, the only refs the trim reads. Refs that do not resolve
+  in the tree's `sources` are dropped.
+- No memories, no relatives' sources and no merged-person redirect: the tree has none.
+- An id the tree does not hold is answered as a live 404 is (`RoutineAnswer`, "Person
+  <id> not found in the FamilySearch Family Tree."), never by a live read.
+- A `treeFixture` that is not a tree (no `persons` list, a person with no `id`) throws,
+  naming the key.
+
+---
+
 ## Error Handling
 
 | Condition | Behavior |
