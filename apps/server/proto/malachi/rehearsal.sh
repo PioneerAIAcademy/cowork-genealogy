@@ -83,19 +83,25 @@ proto_state() {
 
 teardown() {
   local status=$?
-  if [ -n "$WORK" ] && [ -d "$WORK" ]; then
-    if [ "$status" != 0 ] && [ -n "${KEEP_REHEARSAL:-}" ]; then
-      printf '\nleft up for inspection: %s (project %s)\n' "$WORK" "$STACK"
-      exit "$status"
-    fi
-    rcompose down --remove-orphans --rmi local >/dev/null 2>&1 || true
-    [ -z "$OTHER_IMAGE" ] || docker rmi "$OTHER_IMAGE" >/dev/null 2>&1 || true
-    rm -rf "$WORK"
+  if [ -n "$WORK" ] && [ -d "$WORK" ] && [ "$status" != 0 ] && [ -n "${KEEP_REHEARSAL:-}" ]; then
+    printf '\nleft up for inspection: %s (project %s)\n' "$WORK" "$STACK"
+    exit "$status"
   fi
+  # The verdict comes first, so that no cleanup below can keep it from being printed.
   if [ "$status" = 0 ]; then
     printf '\nmalachi rehearsal passed: %s checks\n' "$PASSED"
   else
     printf '\nmalachi rehearsal FAILED at: %s\n' "$STEP"
+  fi
+  if [ -n "$WORK" ] && [ -d "$WORK" ]; then
+    # On Linux, root and uid 70 own what the containers wrote under data/, so rm cannot delete it.
+    # malachi-wipe deletes it as root in a container. On a Mac every file is the user's own, and this is skipped.
+    if [ -n "$(find "$DATA" ! -user "$(id -u)" 2>/dev/null | head -n 1)" ]; then
+      host_make malachi-wipe CONFIRM=yes >/dev/null 2>&1 || true
+    fi
+    rcompose down --remove-orphans --rmi local >/dev/null 2>&1 || true
+    [ -z "$OTHER_IMAGE" ] || docker rmi "$OTHER_IMAGE" >/dev/null 2>&1 || true
+    rm -rf "$WORK" || note "could not remove $WORK"
   fi
 }
 
