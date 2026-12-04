@@ -65,7 +65,10 @@ async function call(name: string, args: Record<string, unknown>) {
   }
 }
 
-const read = (projectPath?: unknown) => call("record_read", { recordId: RECORD_ID, ...(projectPath === undefined ? {} : { projectPath }) });
+const read = () => call("record_read", { recordId: RECORD_ID });
+// source_screen is the one tool left whose projectPath names a project (#4961
+// took the others'), so it is what reaches the gate.
+const screen = (projectPath: unknown) => call("source_screen", { personId: "I1", projectPath });
 
 let dirs: string[] = [];
 const tempDir = (prefix: string) => {
@@ -102,18 +105,17 @@ describe("the project gate", () => {
     expect(r.body.staged).toBeUndefined();
   });
 
-  it("runs a call that names a real project, and stages there", async () => {
+  it("runs a call that names a real project: the tool answers, not the gate", async () => {
     const project = tempDir("gate-project-");
     writeFileSync(join(project, "research.json"), "{}");
     writeFileSync(join(project, "tree.gedcomx.json"), JSON.stringify({ persons: [], relationships: [], sources: [] }));
-    const r = await read(project);
-    expect(r.isError, r.text).toBe(false);
-    expect(r.body.staged?.resultsRef, r.text).toMatch(/^results\/\.staging\//);
+    const r = await screen(project);
+    expect(r.body, r.text).toEqual({ ok: false, errors: ["Person 'I1' not found."] });
   });
 
   it("refuses a folder that holds no project, and writes nothing into it", async () => {
     const plain = tempDir("gate-plain-");
-    const r = await read(plain);
+    const r = await screen(plain);
     expect(r.isError).toBe(true);
     expect(r.body).toEqual({ error: notAProjectRefusal(plain) });
     expect(filesUnder(plain)).toEqual([]);
@@ -121,20 +123,20 @@ describe("the project gate", () => {
 
   it("refuses a folder that does not exist, with the does-not-exist words", async () => {
     const missing = join(tmpdir(), `gate-missing-${randomBytes(4).toString("hex")}`);
-    const r = await read(missing);
+    const r = await screen(missing);
     expect(r.isError).toBe(true);
     expect(r.body).toEqual({ error: missingProjectDirMessage(missing) });
     expect(existsSync(missing)).toBe(false);
   });
 
   it.each([[""], ["   "], [7]])("refuses a projectPath of %j", async (projectPath) => {
-    const r = await read(projectPath);
+    const r = await screen(projectPath);
     expect(r.isError).toBe(true);
     expect(r.body).toEqual({ error: notAProjectRefusal(projectPath) });
   });
 
   it("refuses a named project when no project is bound", async () => {
-    const r = await runWithProjectStore(unboundProjectStore("no project bound"), () => read("/proj_0123456789abcdef"));
+    const r = await runWithProjectStore(unboundProjectStore("no project bound"), () => screen("/proj_0123456789abcdef"));
     expect(r.isError).toBe(true);
     expect(r.body).toEqual({ error: notAProjectRefusal("/proj_0123456789abcdef") });
   });
@@ -145,15 +147,25 @@ describe("the project gate", () => {
         throw Object.assign(new Error("disk on fire"), { code: "EIO" });
       },
     } as unknown as ProjectStore;
-    const r = await runWithProjectStore(failing, () => read("/anywhere"));
+    const r = await runWithProjectStore(failing, () => screen("/anywhere"));
     expect(r.isError).toBe(true);
     expect(r.body.error).toBe("the project could not be read from the project store (EIO).");
   });
 
-  it("lets tree_gaps take a folder that holds no project", async () => {
+  it("refuses a projectPath to a tool that takes none before the gate classifies it (#4961)", async () => {
     const plain = tempDir("gate-tree-gaps-");
-    const r = await call("tree_gaps", { projectPath: plain, personId: "LZJW-C31" });
-    expect(r.text).not.toContain("is not a research project");
+    const classified: string[] = [];
+    const store = {
+      classifyProject: async (p: string) => {
+        classified.push(p);
+        return "not_project";
+      },
+    } as unknown as ProjectStore;
+    const r = await runWithProjectStore(store, () => call("tree_gaps", { projectPath: plain, personId: "LZJW-C31" }));
+    expect(r.isError).toBe(true);
+    expect(r.body.error).toMatch(/^tree_gaps has no parameter `projectPath`/);
+    expect(classified).toEqual([]);
+    expect(filesUnder(plain)).toEqual([]);
   });
 
   it("never names a tool this server does not advertise, nor a skill", async () => {

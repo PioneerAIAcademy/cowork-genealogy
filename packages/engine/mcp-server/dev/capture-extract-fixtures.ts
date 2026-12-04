@@ -1,9 +1,9 @@
 /**
- * Capture real `record_read` sidecars as extractor test fixtures.
+ * Capture real `record_read` reads as extractor test fixtures.
  *
  * Live and one-shot; run `dev/try-login.ts` first. Writes
- * `tests/fixtures/record-extract/<name>.json`, each the staged element exactly
- * as `record_read` produces it — `{ recordId, gedcomx, indexFields? }`.
+ * `tests/fixtures/record-extract/<name>.json`, each the element `record_read`
+ * staged before #4961, built from `readRecordLive` — `{ recordId, gedcomx, indexFields? }`.
  *
  * Fixtures are CAPTURED, never hand-written. The extractor's whole warrant is
  * that it reads what FamilySearch actually returns, and a hand-built document
@@ -19,11 +19,10 @@
  * Run: `npx tsx dev/capture-extract-fixtures.ts` from
  * `packages/engine/mcp-server`.
  */
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, mkdirSync } from "fs";
-import { tmpdir } from "os";
+import { writeFileSync, mkdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
-import { recordReadTool } from "../src/tools/record-read.js";
+import { extractEntityId, readRecordLive } from "../src/tools/record-read.js";
 import { recordSearchTool } from "../src/tools/record-search.js";
 import { LOCAL } from "../src/auth/principal.js";
 
@@ -93,27 +92,6 @@ const FIXTURES: FixtureSpec[] = [
   },
 ];
 
-const EMPTY_RESEARCH = {
-  project: {
-    id: "rp_001",
-    objective: "fixture capture",
-    status: "active",
-    created: "2026-01-01",
-    updated: "2026-01-01",
-  },
-  questions: [],
-  plans: [],
-  log: [],
-  sources: [],
-  assertions: [],
-  person_evidence: [],
-  conflicts: [],
-  hypotheses: [],
-  timelines: [],
-  proof_summaries: [],
-  evaluations: [],
-};
-
 async function capture(spec: FixtureSpec): Promise<void> {
   const { name, why } = spec;
   let recordId = spec.recordId;
@@ -137,39 +115,23 @@ async function capture(spec: FixtureSpec): Promise<void> {
     console.log(`SKIP ${name}: no record id`);
     return;
   }
-  const dir = mkdtempSync(join(tmpdir(), "capture-"));
-  writeFileSync(join(dir, "research.json"), JSON.stringify(EMPTY_RESEARCH, null, 2), {
-    encoding: "utf8",
-  });
+  const live = await readRecordLive(recordId, LOCAL);
+  // The element record_read used to stage, which the fixtures hold.
+  const element: Record<string, any> = {
+    recordId: `ark:/61903/1:1:${extractEntityId(recordId)}`,
+    gedcomx: live.gedcomx,
+    ...(live.indexFields ? { indexFields: live.indexFields } : {}),
+  };
+  mkdirSync(OUT_DIR, { recursive: true });
+  const path = join(OUT_DIR, `${name}.json`);
   writeFileSync(
-    join(dir, "tree.gedcomx.json"),
-    JSON.stringify({ persons: [], relationships: [], sources: [] }, null, 2),
+    path,
+    JSON.stringify({ _why: why, _capturedFrom: recordId, element }, null, 2) + "\n",
     { encoding: "utf8" },
   );
-  try {
-    const res = (await recordReadTool(
-      { recordId, projectPath: dir },
-      LOCAL,
-    )) as Record<string, any>;
-    const ref: string | undefined = res.staged?.resultsRef;
-    if (!ref) {
-      console.log(`FAIL ${name}: no sidecar (${res.stagingError ?? "?"})`);
-      return;
-    }
-    const element = JSON.parse(readFileSync(join(dir, ref), "utf8")).payload.results[0];
-    mkdirSync(OUT_DIR, { recursive: true });
-    const path = join(OUT_DIR, `${name}.json`);
-    writeFileSync(
-      path,
-      JSON.stringify({ _why: why, _capturedFrom: recordId, element }, null, 2) + "\n",
-      { encoding: "utf8" },
-    );
-    const persons = element.gedcomx?.persons?.length ?? 0;
-    const withFields = Object.keys(element.indexFields ?? {}).length;
-    console.log(`OK   ${name}: ${persons} persons, ${withFields} with indexFields`);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  const persons = element.gedcomx?.persons?.length ?? 0;
+  const withFields = Object.keys(element.indexFields ?? {}).length;
+  console.log(`OK   ${name}: ${persons} persons, ${withFields} with indexFields`);
 }
 
 async function main(): Promise<void> {

@@ -10,7 +10,6 @@ import { connectorToolResult, writerToolResult, type OkFalseResult } from "../..
 import { getProjectStore, setProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { ProjectReadFault } from "../../src/utils/project-io.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
-import { buildExternalSearchUrlTool } from "../../src/tools/build-external-search-url.js";
 import { researchLogAppend } from "../../src/utils/research-log-write.js";
 
 const SCENARIOS = resolve(__dirname, "../../../../../eval/fixtures/scenarios");
@@ -83,29 +82,6 @@ const logOp = {
 };
 
 describe.each(storeFailures)("a store failure %s is a fault (#4865)", (_label, make) => {
-  it("build_external_search_url, with a collection baseUrl, throws it", async () => {
-    setProjectStore(await make());
-    const call = buildExternalSearchUrlTool({
-      site: "ancestry",
-      attributes: { surname: "Flynn" },
-      baseUrl: COLLECTION,
-      projectPath: dir,
-    } as never);
-    await expect(call).rejects.toBeInstanceOf(ProjectReadFault);
-    await expect(call).rejects.not.toThrow(/db\.internal/);
-  });
-
-  it("build_external_search_url, site-wide, throws it", async () => {
-    setProjectStore(await make());
-    const call = buildExternalSearchUrlTool({
-      site: "ancestry",
-      attributes: { surname: "Flynn" },
-      standardPlace: "Pennsylvania, United States",
-      projectPath: dir,
-    } as never);
-    await expect(call).rejects.toThrow(/external-collections\.json could not be read from the project store \(ECONNREFUSED\)/);
-  });
-
   it("research_log_append (single form) tags it", async () => {
     setProjectStore(await make());
     expectFault(await researchLogAppend({ projectPath: dir, ...logOp } as never));
@@ -121,17 +97,6 @@ describe("a corrupt external-collections.json stays a refusal", () => {
   beforeEach(async () => {
     fileStoreOnly("a document that is not JSON: Postgres jsonb cannot hold one");
     await writeFile(join(dir, FILE), "{ not json", "utf-8");
-  });
-
-  it("build_external_search_url refuses, naming the re-fetch", async () => {
-    const r = await buildExternalSearchUrlTool({
-      site: "ancestry",
-      attributes: { surname: "Flynn" },
-      baseUrl: COLLECTION,
-      projectPath: dir,
-    } as never);
-    expect(r.ok).toBe(false);
-    expect(asConnectorSees(r).body.refused).toBeTypeOf("string");
   });
 
   it.each([

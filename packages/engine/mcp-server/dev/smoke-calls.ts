@@ -204,17 +204,11 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   // Project readers, in fixture order. No tool creates a project, so the driver
   // seeds the one every later `projectPath` row works on (`ctx.seedProject`).
   {
-    tool: "person_warnings",
-    offline: true,
-    before: (ctx) => ctx.seedProject(),
-    args: (ctx) => ({ projectPath: ctx.projectPath, personId: "P1" }),
-    expect: noError,
-  },
-  {
     // P1 carries no indexed attachment, so this reaches an empty screen: the
     // transport and the reads, not the checks (Vitest covers those).
     tool: "source_screen",
     offline: true,
+    before: (ctx) => ctx.seedProject(),
     args: (ctx) => ({ projectPath: ctx.projectPath, personId: "P1" }),
     expect: okTrue,
   },
@@ -273,20 +267,10 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   // Every read now runs the sibling fan-out and the memories leg, so the smoke
   // reaches both with no flag (the tool ignores `relatives`).
   tokenStep("person_read", { personId: FS_PID }),
-  {
-    // A tree person id with projectPath is read from the project's tree before
-    // FamilySearch is reached (issue #2942); the seeded P1 has no ark.
-    tool: "person_read",
-    label: "person_read (tree person id with no FamilySearch link)",
-    offline: true,
-    args: (ctx) => ({ personId: "P1", projectPath: ctx.projectPath }),
-    expect: (res) => ({
-      ok: carries(res, "Tree person 'P1' has no FamilySearch link"),
-      detail: brief(res, 300),
-    }),
-  },
   tokenStep("person_ancestors", { personId: FS_PID }),
   tokenStep("tree_gaps", { personId: FS_PID }),
+  // Reads the person from FamilySearch through person_read's read (#4961).
+  tokenStep("person_warnings", { personId: FS_PID }),
   tokenStep("record_read", { recordId: "QVS9-DHDB" }),
   tokenStep("fulltext_search", { keywords: "smoke" }),
   tokenStep("collections_search", { standardPlace: "England" }),
@@ -295,17 +279,12 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   // The one shape measured to answer (issue #4632): the Peru page with its cc.
   tokenStep("image_index", { imageId: "ark:/61903/3:1:33SQ-GYY1-B2G", collectionId: "1803958" }),
   tokenStep("volume_search", { standardPlace: "England" }),
-  {
-    // Its inline mode still names the project the scores are recorded in.
-    ...tokenStep("same_person", {}),
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      gedcomx1: { persons: [{ id: "A" }] },
-      primaryId1: "A",
-      gedcomx2: { persons: [{ id: "B" }] },
-      primaryId2: "B",
-    }),
-  },
+  tokenStep("same_person", {
+    gedcomx1: { persons: [{ id: "A" }] },
+    primaryId1: "A",
+    gedcomx2: { persons: [{ id: "B" }] },
+    primaryId2: "B",
+  }),
   tokenStep("person_record_matches", { id: FS_PID }),
   tokenStep("record_person_matches", { id: FS_PID }),
   tokenStep("person_person_matches", { id: FS_PID }),
@@ -325,14 +304,12 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   },
   tokenStep("image_read", { imageId: REAL_IMAGE_ID }),
   {
-    // getOpenRouterApiKey runs before the FamilySearch fetch. projectPath is
-    // required (#2490): without it the call stops at the project check and
-    // never reaches the key or the token this row exists to smoke.
+    // getOpenRouterApiKey runs before the FamilySearch fetch.
     tool: "image_transcribe",
     // Reaches FamilySearch with the caller's token, like every tokenStep, but
     // carries its own expectation rather than `reauth`.
     familySearch: true,
-    args: (ctx) => ({ imageId: REAL_IMAGE_ID, projectPath: ctx.projectPath }),
+    args: () => ({ imageId: REAL_IMAGE_ID }),
     expect: (res, ctx) => {
       if (ctx.openRouterKeyConfigured === false) return keyMissing(res);
       if (ctx.openRouterKeyConfigured === null) {
@@ -416,13 +393,14 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   },
   {
     tool: "locality_survey",
-    args: (ctx) => ({ standardPlace: "Schuylkill, Pennsylvania, United States", startYear: 1850, endYear: 1880, projectPath: ctx.projectPath }),
+    // Inline, with no project and nothing staged (#4961).
+    args: () => ({ standardPlace: "Schuylkill, Pennsylvania, United States", startYear: 1850, endYear: 1880 }),
     expect: (res) => ({
       ok:
         !res.isError &&
         Array.isArray(res.body?.pagesRead) &&
         res.body.pagesRead.length === 4 &&
-        typeof res.body?.staged?.resultsRef === "string",
+        res.body?.staged === undefined,
       detail: brief(res),
     }),
   },

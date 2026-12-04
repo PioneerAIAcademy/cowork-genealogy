@@ -99,12 +99,12 @@ jobs:
           # `^scripts/` (issue #1776): test_setup_feedback_case.py shells out to
           # scripts/setup-feedback-case.sh. Without it a scripts/-only diff
           # reported success without running it.
-          PATTERNS: '^eval/harness/|^eval/runlogs/|^packages/engine/old-stack-runtime/|^apps/server/|^eval/triggering/|^eval/fixtures/|^eval/tests/|^docs/specs/schemas/|^packages/schema/schemas/|^packages/engine/mcp-server/|^scripts/|^\.claude/skills/lib/tests/|^\.github/workflows/eval-harness-tests\.yml$|\.py$'
+          PATTERNS: '^eval/harness/|^eval/runlogs/|^packages/engine/old-stack-runtime/|^apps/server/|^eval/triggering/|^eval/fixtures/|^eval/tests/|^docs/specs/schemas/|^packages/schema/schemas/|^packages/engine/mcp-server/|^scripts/|^\.claude/skills/lib/tests/|^\.github/workflows/|\.py$'
         run: |
           set -euo pipefail
           files="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \
                      --paginate --jq '.[].filename')"
-          if printf '%s\n' "$files" | grep -qE "$PATTERNS"; then
+          if grep -qE "$PATTERNS" <<<"$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"

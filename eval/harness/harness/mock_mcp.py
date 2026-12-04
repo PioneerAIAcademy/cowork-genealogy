@@ -553,7 +553,6 @@ _RESEARCH_LOG_APPEND_JS = _MCP_BUILD / "utils" / "research-log-write.js"
 # `inProject: "<src id>"` (issue #4815), after staging, from research.json and
 # the logged record_read sidecars. The mock marks a canned answer through the
 # same compiled functions, so a unit run sees the mark production would send.
-_IN_PROJECT_JS = _MCP_BUILD / "utils" / "in-project.js"
 
 _UNKNOWN_ARGS_JS = _MCP_BUILD / "utils" / "unknown-args.js"
 
@@ -746,52 +745,6 @@ def _surname_variant_hints(args: dict[str, Any], response: dict[str, Any]) -> di
 
 #: `FULLTEXT_ADVICE_KEYS` in `utils/fulltext-advice.ts`, in serialization order.
 FULLTEXT_ADVICE_KEYS: tuple[str, ...] = ("nameFieldRetry", "tooManyResults", "wordListRead")
-
-
-def _mark_in_project(tool_name: str, args: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]:
-    """Production's `inProject` mark (issue #4815) on a served `record_search`
-    or `record_read` answer, through the compiled `markSearchResultsInProject` /
-    `markRecordReadInProject`, with the call's own `projectPath` and `recordId`.
-
-    Called after staging, as production marks, so no sidecar carries it. `store=True` (the default) because it READS project state: under
-    `--store pg` the prelude binds the store the rest of the run uses. Returns
-    the answer unchanged, with a warning, when the build predates it or node
-    fails: a harness fault must not read as the record not being in the project.
-    """
-    if not _compiled_module_present(
-        _IN_PROJECT_JS, f"{tool_name} answers will carry no inProject mark"
-    ):
-        return response
-    call = (
-        "markSearchResultsInProject(input.projectPath, input.response)"
-        if tool_name == "record_search"
-        else "markRecordReadInProject(input.projectPath, input.response, input.recordId)"
-    )
-    script = (
-        "import { markSearchResultsInProject, markRecordReadInProject }"
-        f" from '{_node_module_url(_IN_PROJECT_JS)}';"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        f" process.stdout.write(JSON.stringify(await {call}));"
-    )
-    payload = {
-        "projectPath": args.get("projectPath"),
-        "response": response,
-        "recordId": args.get("recordId"),
-    }
-    try:
-        proc = _run_node_eval(script, json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG)
-        out = proc.stdout.strip()
-        if proc.returncode != 0 or not out:
-            raise RuntimeError(proc.stderr.strip()[:300] or f"exit {proc.returncode}")
-        marked = json.loads(out)
-        return marked if isinstance(marked, dict) else response
-    except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as e:
-        warnings.warn(
-            f"mock {tool_name} could not compute inProject ({e}); the answer carries no mark",
-            stacklevel=2,
-        )
-        return response
 
 
 def _write_nil_log(args: dict[str, Any]) -> dict[str, Any]:
@@ -1927,62 +1880,6 @@ def _warn_untrimmed(why: str) -> None:
     )
 
 
-def _stage_person_read(
-    workspace: Path, args: dict[str, Any], response: dict[str, Any]
-) -> dict[str, Any]:
-    """Stage a canned `person_read` response the way the real tool does (#2944).
-
-    Production stages every `person_read` given a `projectPath` and returns
-    `staged` (plus `stagingError` when staging failed). The envelope is built by
-    the COMPILED `stagePersonRead`, so its shape has one definition, in
-    person-read.ts. No `resolvedId` is passed: a fixture has no merge redirect,
-    and the export defaults it to the requested id.
-
-    Returns the response with the staging keys merged in, or the response
-    untouched when node is unavailable or fails: a harness fault is not a
-    production staging failure, so it must not surface as `stagingError`.
-    """
-    person_read_js = _MCP_BUILD / "tools" / "person-read.js"
-    if not person_read_js.exists():
-        _warn_unstaged(f"no engine build at {person_read_js}")
-        return response
-
-    url = _node_module_url(person_read_js)
-    script = (
-        f"import {{ stagePersonRead }} from '{url}';"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        " process.stdout.write(JSON.stringify(await stagePersonRead(input)));"
-    )
-    input_obj = {
-        "projectPath": str(workspace).replace("\\", "/"),
-        "input": {
-            k: args[k]
-            for k in ("personId", "relatives", "sourceDescriptions")
-            if k in args
-        },
-        "result": response,
-    }
-    try:
-        proc = _run_node_eval(
-            script, json.dumps(input_obj), timeout=NODE_EVAL_TIMEOUT_LONG
-        )
-        out = proc.stdout.strip()
-        if proc.returncode != 0 or not out:
-            _warn_unstaged(f"node exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-            return response
-        parsed = json.loads(out)
-        if not isinstance(parsed, dict) or "staged" not in parsed:
-            _warn_unstaged("the stager returned no `staged` key")
-            return response
-        # Staging keys first, as the real tool returns them (#3384): an
-        # over-limit result reaches the model as a preview of its head.
-        return {**parsed, **{k: v for k, v in response.items() if k not in parsed}}
-    except Exception as e:
-        _warn_unstaged(f"{type(e).__name__}: {e}")
-        return response
-
-
 def _store_external_collections(
     workspace: Path,
     args: dict[str, Any],
@@ -2046,17 +1943,6 @@ def _store_external_collections(
             ),
         }
     return {**response, "stored": stored}
-
-
-def _warn_unstaged(why: str) -> None:
-    """A canned person_read the mock could not stage. init-project now passes
-    the staged ref to project_create and stops when there is none, so this reads
-    as the skill stopping. Say it was the harness (#2944 Stage B)."""
-    warnings.warn(
-        f"mock person_read could not be staged ({why}); the response goes back with no "
-        "`staged`, so a skill that needs the ref will stop for a harness reason",
-        stacklevel=2,
-    )
 
 
 def create_mock_server(
@@ -2227,17 +2113,6 @@ def create_mock_server(
             ):
                 response = _trim_person_read(response)
 
-            # Production's person_read stages its result whenever it is given a
-            # projectPath (#2944), with the same trimmed gate.
-            if (
-                _name == "person_read"
-                and _workspace is not None
-                and "error" not in response
-                and isinstance(args.get("projectPath"), str)
-                and args["projectPath"].strip()
-            ):
-                response = _stage_person_read(_workspace, args, response)
-
             # Production's fulltext_search adds `facets` only when the call sent
             # `includeFacets` (`if (input.includeFacets && data.facets)`,
             # fulltext-search.ts), and stages after, so neither the reply nor the
@@ -2407,16 +2282,6 @@ def create_mock_server(
             # `_stage_record_read`, which both read them (#4127).
             if _name == "record_read" and isinstance(response, dict) and "indexFields" in response:
                 response = {k: v for k, v in response.items() if k != "indexFields"}
-
-            # The inProject mark (issue #4815), after staging, as production's
-            # `recordReadMcpTool` adds it.
-            if (
-                _name == "record_read"
-                and isinstance(response, dict)
-                and "error" not in response
-                and str(args.get("projectPath") or "").strip()
-            ):
-                response = _mark_in_project("record_read", dict(args), response)
 
             # Production's server compacts every record_read answer at the MCP
             # boundary (#4415): after staging, so the sidecar stays full, and with
@@ -2608,19 +2473,6 @@ def create_mock_server(
             # placed last so the order matches.
             if isinstance(response, dict) and SURNAME_VARIANT_HINTS_KEY in response:
                 response = _place_before_results(response, SURNAME_VARIANT_HINTS_KEY)
-
-            # The inProject mark (issue #4815): last, on the served rows, as
-            # production's record_search adds it after staging. A nil search
-            # has no rows and spawns no process.
-            if (
-                _name == "record_search"
-                and isinstance(response, dict)
-                and "error" not in response
-                and str(args.get("projectPath") or "").strip()
-                and isinstance(response.get("results"), list)
-                and response["results"]
-            ):
-                response = _mark_in_project("record_search", dict(args), response)
 
             entry["response"] = response
             entry["response_fixture"] = source_name
@@ -2824,7 +2676,7 @@ _OPTIONAL_PROJECT_PATH_TOOLS: frozenset[str] = frozenset({"build_external_search
 #: handler script below is built from a Python f-string, no typechecker catches
 #: the mismatch. A tool missing from this set calls with one argument and its
 #: `principal` arrives `undefined`.
-_COMPILED_TOOLS_WITH_PRINCIPAL: frozenset[str] = frozenset({"project_context"})
+_COMPILED_TOOLS_WITH_PRINCIPAL: frozenset[str] = frozenset({"project_context", "person_warnings"})
 
 #: Compiled tools that take no input, so a principal would be their only argument.
 _COMPILED_TOOLS_WITHOUT_INPUT: frozenset[str] = frozenset({"project_list"})

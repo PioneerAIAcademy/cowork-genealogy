@@ -27,33 +27,28 @@ vi.mock("../../src/utils/http.js", async (importOriginal) => {
   const capture = async (url: string | URL, init: RequestInit = {}): Promise<Response> => {
     const headers = new Headers(init.headers);
     upstream.calls.push({ url: String(url), authorization: headers.get("authorization") ?? undefined });
+    // external_links_search's curated list: one collection, so its store write happens.
+    if (String(url).startsWith("https://www.familysearch.org/service/search/hr/external/collections/search")) {
+      return new Response(JSON.stringify({
+        totalResults: 1,
+        collections: [{
+          url: "https://example.org/records", linkText: "Records", record_type: "Census",
+          cost: "free", content_type: "index", startYear: "1850", endYear: "1900",
+        }],
+      }), { status: 200 });
+    }
     return new Response("{}", { status: 401, statusText: "Unauthorized" });
   };
   return { ...actual, fetchWithRetry: capture, fetchWithTimeout: capture };
 });
 
-// The store writes of item 2 are locality_survey's: its staged answer and the
-// external collections it files per place. Every other leg of the survey meets
-// the 401 above; the external links answer with one curated collection per place,
-// so the collections write happens.
-vi.mock("../../src/tools/external-links-search.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/tools/external-links-search.js")>();
-  return {
-    ...actual,
-    externalLinkRows: async (place: string) => ({
-      rows: [{
-        key: `https://example.org/${encodeURIComponent(place)}`,
-        url: `https://example.org/${encodeURIComponent(place)}`,
-        link_text: `Records of ${place}`,
-        record_types: ["Census"],
-        place,
-        cost: "free",
-        content_type: "index",
-        start_year: "1850",
-        end_year: "1900",
-      }],
-    }),
-  };
+// The project write these cases look for is external_links_search's: the external
+// collections it files per place, the one project write a kept tool still makes
+// (#4961). The place resolves to a fixed id and the stub above answers the curated
+// list, so the write happens.
+vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
+  return { ...actual, resolveStandardPlaceToPlaceId: async () => ({ kind: "resolved" as const, placeId: "1" }) };
 });
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -90,7 +85,7 @@ import { CONNECTOR_REFUSAL_NOTE } from "../../src/tool-result.js";
 import { processImageTokens } from "../../src/utils/image-tokens.js";
 import type { ClaimFence, OwnedProjectIds, ProjectStore } from "../../src/store/project-store.js";
 import { ScopedFsStore, SCOPED_ANCHOR } from "../helpers/scoped-fs-store.js";
-import { seedProject, surveyArgs } from "../helpers/seed-project.js";
+import { seedProject, linksArgs } from "../helpers/seed-project.js";
 import { runWithProjectStore } from "../../src/store/project-store.js";
 import { atomicWriteJson } from "../../src/utils/project-io.js";
 
@@ -284,16 +279,12 @@ describe("tool server over Streamable HTTP", () => {
       connect({ [PROJECT_HEADER]: idA }),
       connect({ [PROJECT_HEADER]: idB }),
     ]);
-    const [surveyedA, surveyedB] = await Promise.all([
-      a.callTool({ name: "locality_survey", arguments: surveyArgs(SCOPED_ANCHOR, placeA) }),
-      b.callTool({ name: "locality_survey", arguments: surveyArgs(SCOPED_ANCHOR, placeB) }),
+    const [linkedA, linkedB] = await Promise.all([
+      a.callTool({ name: "external_links_search", arguments: linksArgs(SCOPED_ANCHOR, placeA) }),
+      b.callTool({ name: "external_links_search", arguments: linksArgs(SCOPED_ANCHOR, placeB) }),
     ]);
-    expect(surveyedA.isError, textOf(surveyedA)).not.toBe(true);
-    expect(surveyedB.isError, textOf(surveyedB)).not.toBe(true);
-    const refA: string = JSON.parse(textOf(surveyedA)).staged?.resultsRef;
-    const refB: string = JSON.parse(textOf(surveyedB)).staged?.resultsRef;
-    expect(refA, textOf(surveyedA)).toMatch(/^results\//);
-    expect(refB, textOf(surveyedB)).toMatch(/^results\//);
+    expect(linkedA.isError, textOf(linkedA)).not.toBe(true);
+    expect(linkedB.isError, textOf(linkedB)).not.toBe(true);
 
     // Each read sees its own project's person and never the other's.
     const [aSeesA, aSeesB, bSeesB, bSeesA] = await Promise.all([
@@ -307,14 +298,9 @@ describe("tool server over Streamable HTTP", () => {
     expect(new Set(bound)).toEqual(new Set([idA, idB]));
     for (const id of [idA, idB]) expect(bound.filter((b) => b === id).length).toBeGreaterThan(0);
 
-    // And both writes landed in their own directory, so the isolation was the
-    // header's doing rather than the same document read twice: the staged answer
-    // under results/, and the collections filed under the surveyed place.
-    const [filesA, filesB] = await Promise.all([filesUnder(join(root, idA)), filesUnder(join(root, idB))]);
-    expect(filesA).toContain(refA);
-    expect(filesA).not.toContain(refB);
-    expect(filesB).toContain(refB);
-    expect(filesB).not.toContain(refA);
+    // And each write landed in its own directory, so the isolation was the
+    // header's doing rather than the same document read twice: the collections
+    // filed under the place each project looked up, and never the other's.
     for (const [id, own, other] of [[idA, placeA, placeB], [idB, placeB, placeA]]) {
       const stored = JSON.parse(await readFile(join(root, id, "external-collections.json"), "utf-8"));
       expect(Object.keys(stored.places)).toContain(own);
@@ -340,7 +326,7 @@ describe("tool server over Streamable HTTP", () => {
         jsonrpc: "2.0",
         id: 1,
         method: "tools/call",
-        params: { name: "person_warnings", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
+        params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
       }),
     });
     expect(res.status).toBe(400);
@@ -356,9 +342,10 @@ describe("tool server over Streamable HTTP", () => {
     bindStore.mockClear();
     const client = await connect();
     // A store tool with no project fails: it reached no store, and says so.
-    const read = await client.callTool({ name: "person_warnings", arguments: { personId: "I1" } });
-    expect(read.isError).toBe(true);
-    expect(textOf(read)).toContain("projectPath is required");
+    // source_screen answers it as a refusal (`ok: false`), not a thrown error.
+    const read = await client.callTool({ name: "source_screen", arguments: { personId: "I1" } });
+    expect(JSON.parse(textOf(read)).ok, textOf(read)).toBe(false);
+    expect(textOf(read)).toContain("This call named no project, so no project is bound");
 
     const converted = await client.callTool({
       name: "convert_calendar",
@@ -386,7 +373,7 @@ describe("tool server over Streamable HTTP", () => {
         jsonrpc: "2.0",
         id: 1,
         method: "tools/call",
-        params: { name: "person_warnings", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
+        params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
       }),
     });
     expect(res.status).toBe(400);
@@ -425,7 +412,7 @@ describe("tool server over Streamable HTTP", () => {
           jsonrpc: "2.0",
           id: 1,
           method: "tools/call",
-          params: { name: "person_warnings", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
+          params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
         }),
       });
 
@@ -526,7 +513,7 @@ describe("tool server over Streamable HTTP", () => {
           jsonrpc: "2.0",
           id: 1,
           method: "tools/call",
-          params: { name: "person_warnings", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
+          params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
         }),
       });
 
@@ -702,7 +689,7 @@ describe("tool server over Streamable HTTP", () => {
     const client = await connect();
     const result = await client.callTool({
       name: "record_read",
-      arguments: { recordId: "QVS9-DHDB", projectPath: await ownedConnectorPath() },
+      arguments: { recordId: "QVS9-DHDB" },
     });
     expect(result.isError).toBe(true);
     const body = JSON.parse(textOf(result)) as { error: string };
@@ -732,7 +719,7 @@ describe("tool server over Streamable HTTP", () => {
       const client = await connect(undefined, `http://127.0.0.1:${address.port}`);
       const refused = await client.callTool({
         name: "record_read",
-        arguments: { recordId: "QVS9-DHDB", projectPath: await ownedConnectorPath() },
+        arguments: { recordId: "QVS9-DHDB" },
       });
       expect(refused.isError).toBe(true);
       expect((JSON.parse(textOf(refused)) as { error: string }).error).toBe(
@@ -767,11 +754,9 @@ describe("tool server over Streamable HTTP", () => {
       connect({ Authorization: "Bearer connector-token-A" }),
       connect({ Authorization: "Bearer connector-token-B" }),
     ]);
-    const pathA = await ownedConnectorPath("u_A");
-    const pathB = await ownedConnectorPath("u_B");
     const [ra, rb] = await Promise.all([
-      a.callTool({ name: "record_read", arguments: { recordId: "QVS9-DHDB", projectPath: pathA } }),
-      b.callTool({ name: "record_read", arguments: { recordId: "QVS9-DHDB", projectPath: pathB } }),
+      a.callTool({ name: "record_read", arguments: { recordId: "QVS9-DHDB" } }),
+      b.callTool({ name: "record_read", arguments: { recordId: "QVS9-DHDB" } }),
     ]);
     // The mocked upstream answers 401, which record_read reports as an error —
     // what matters is which token each request carried there.
@@ -806,16 +791,16 @@ describe("tool server over Streamable HTTP", () => {
 
     upstream.calls.length = 0;
     const next = `${group}_00021`;
-    const refusedA = await a.callTool({ name: "image_read", arguments: { imageId: next, projectPath: SCOPED_ANCHOR } });
+    const refusedA = await a.callTool({ name: "image_read", arguments: { imageId: next } });
     expect(refusedA.isError).toBe(true);
     expect(textOf(refusedA)).toMatch(/Image cap reached/);
     expect(upstream.calls.filter((c) => c.authorization === "Bearer tok-A")).toHaveLength(0);
 
-    const fetchedB = await b.callTool({ name: "image_read", arguments: { imageId: next, projectPath: SCOPED_ANCHOR } });
+    const fetchedB = await b.callTool({ name: "image_read", arguments: { imageId: next } });
     expect(textOf(fetchedB)).not.toMatch(/Image cap reached/);
     expect(upstream.calls.filter((c) => c.authorization === "Bearer tok-B").length).toBeGreaterThan(0);
     // B's next image: counted against B's own project, never A's full group.
-    const bareB = await b.callTool({ name: "image_read", arguments: { imageId: `${group}_00022`, projectPath: SCOPED_ANCHOR } });
+    const bareB = await b.callTool({ name: "image_read", arguments: { imageId: `${group}_00022` } });
     expect(textOf(bareB)).not.toMatch(/Image cap reached/);
   });
 
@@ -880,7 +865,7 @@ describe("tool server over Streamable HTTP", () => {
       ["a traversal", "/proj_0123456789abcdef/../other"],
     ])("refuses a projectPath that is %s, before bindStore", async (_label, projectPath) => {
       bindStore.mockClear();
-      const res = await rpc(call("person_warnings", { projectPath, personId: "I1" }), connectorHeaders());
+      const res = await rpc(call("source_screen", { projectPath, personId: "I1" }), connectorHeaders());
       expect(res.status).toBe(400);
       expect(bindStore).not.toHaveBeenCalled();
       await res.text();
@@ -892,7 +877,7 @@ describe("tool server over Streamable HTTP", () => {
       // every connector read read nothing and every write throw.
       bindStore.mockClear();
       const projectPath = "/proj_0123456789abcdef";
-      const res = await rpc(call("person_warnings", { projectPath, personId: "I1" }), connectorHeaders());
+      const res = await rpc(call("source_screen", { projectPath, personId: "I1" }), connectorHeaders());
       await res.text();
       expect(bindStore).toHaveBeenCalledTimes(1);
       const [projectId, , fence, opts] = bindStore.mock.calls[0]!;
@@ -906,7 +891,7 @@ describe("tool server over Streamable HTTP", () => {
         bindStore.mockClear();
         projectOwner.mockResolvedValueOnce({ exists: true, ownerId });
         const res = await rpc(
-          call("person_warnings", { projectPath: "/proj_00112233445566aa", personId: "I1" }),
+          call("source_screen", { projectPath: "/proj_00112233445566aa", personId: "I1" }),
           connectorHeaders(),
         );
         // A tool error, not a 403: Claude replaces a 403's body with its own
@@ -929,7 +914,7 @@ describe("tool server over Streamable HTTP", () => {
       const client = await connect();
       projectOwner.mockResolvedValueOnce({ exists: true, ownerId: "u_someone_else" });
       const refused = await client.callTool({
-        name: "person_warnings",
+        name: "source_screen",
         arguments: { projectPath: "/proj_00112233445566aa", personId: "I1" },
       });
       expect(refused.isError).toBe(true);
@@ -942,7 +927,7 @@ describe("tool server over Streamable HTTP", () => {
     it("answers a refused call under the call's own id, a string id included", async () => {
       projectOwner.mockResolvedValueOnce({ exists: true, ownerId: "u_someone_else" });
       const res = await rpc(
-        { ...call("person_warnings", { projectPath: "/proj_00112233445566aa", personId: "I1" }), id: "call-7" },
+        { ...call("source_screen", { projectPath: "/proj_00112233445566aa", personId: "I1" }), id: "call-7" },
         connectorHeaders(),
       );
       expect(res.status).toBe(200);
@@ -953,7 +938,7 @@ describe("tool server over Streamable HTTP", () => {
       bindStore.mockClear();
       projectOwner.mockRejectedValueOnce(new Error("pool is down"));
       const res = await rpc(
-        call("person_warnings", { projectPath: "/proj_00112233445566aa", personId: "I1" }),
+        call("source_screen", { projectPath: "/proj_00112233445566aa", personId: "I1" }),
         connectorHeaders(),
       );
       expect(res.status).toBe(200);
@@ -972,7 +957,7 @@ describe("tool server over Streamable HTTP", () => {
       bindStore.mockClear();
       projectOwner.mockResolvedValueOnce({ exists: true, ownerId: TEST_USER_ID });
       const res = await rpc(
-        call("person_warnings", { projectPath: "/proj_00112233445566bb", personId: "I1" }),
+        call("source_screen", { projectPath: "/proj_00112233445566bb", personId: "I1" }),
         connectorHeaders(),
       );
       expect(res.status).toBe(200);
@@ -1082,7 +1067,7 @@ describe("tool server over Streamable HTTP", () => {
       try {
         // record_read reaches FamilySearch; the mocked upstream answers 401.
         const res = await rpc(
-          call("record_read", { recordId: "QVS9-DHDB", projectPath: await ownedConnectorPath() }),
+          call("record_read", { recordId: "QVS9-DHDB" }),
           connectorHeaders(),
         );
         await res.text();
@@ -1236,7 +1221,7 @@ describe("tool server over Streamable HTTP", () => {
       ["an object", { path: "/proj_0123456789abcdef" }],
     ])("refuses a projectPath that is %s, rather than binding nothing", async (_label, projectPath) => {
       bindStore.mockClear();
-      const res = await rpc(call("person_warnings", { projectPath, personId: "I1" }), connectorHeaders());
+      const res = await rpc(call("source_screen", { projectPath, personId: "I1" }), connectorHeaders());
       // Was a 200 carrying "send X-Genealogy-Project-Id" — the caller told to
       // fix the wrong thing, on a door where that header cannot help.
       expect(res.status).toBe(400);
@@ -1245,7 +1230,7 @@ describe("tool server over Streamable HTTP", () => {
     });
 
     it("tells a connector naming no project to pass projectPath, never to send a header", async () => {
-      const res = await rpc(call("person_warnings", { personId: "I1" }), connectorHeaders());
+      const res = await rpc(call("source_screen", { personId: "I1" }), connectorHeaders());
       expect(res.status).toBe(200);
       const text = await res.text();
       expect(text).toMatch(/proj_<16 lowercase hex>|projectPath/);
@@ -1608,7 +1593,7 @@ describe("tool server over Streamable HTTP", () => {
           jsonrpc: "2.0",
           id: 1,
           method: "tools/call",
-          params: { name: "person_warnings", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
+          params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
         }),
       });
 
@@ -1714,7 +1699,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     lookupConnector.mockClear();
     const gated = gatedStores(12);
     const paths = Array.from({ length: 12 }, (_, i) => projPath("a", i));
-    const answers = paths.map((projectPath) => rpc(call("person_warnings", { projectPath, personId: "I1" }), userA));
+    const answers = paths.map((projectPath) => rpc(call("source_screen", { projectPath, personId: "I1" }), userA));
     await vi.waitFor(() => expect(bindStore).toHaveBeenCalledTimes(12));
     // Wait for the calls the door admits to reach the tool, however slow the
     // runner, then give any call it should NOT have admitted time to show up.
@@ -1765,7 +1750,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       // B's stores are the default, ungated ones: these answer while A is held.
       const fromB = await Promise.all(
         Array.from({ length: 4 }, (_, i) =>
-          rpc(call("person_warnings", { projectPath: projPath("b", i), personId: "I1" }), userB).then(async (res) => ({
+          rpc(call("source_screen", { projectPath: projPath("b", i), personId: "I1" }), userB).then(async (res) => ({
             status: res.status,
             body: await res.text(),
           })),
@@ -1802,7 +1787,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     bindStore.mockClear();
     const gated = gatedStores(5);
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("person_warnings", { projectPath: projPath("c", i), personId: "I1" }), userA),
+      rpc(call("source_screen", { projectPath: projPath("c", i), personId: "I1" }), userA),
     );
     await vi.waitFor(() => expect(bindStore).toHaveBeenCalledTimes(4));
     await settle();
@@ -1815,7 +1800,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     const goneId = projPath("c", 4).slice(1);
     const client = new AbortController();
     try {
-      const dropped = rpc(call("person_warnings", { projectPath: `/${goneId}`, personId: "I1" }), userA, {
+      const dropped = rpc(call("source_screen", { projectPath: `/${goneId}`, personId: "I1" }), userA, {
         signal: client.signal,
       }).catch(() => undefined);
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
@@ -1823,7 +1808,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       await dropped;
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 0 }));
       await vi.waitFor(() =>
-        expect(lines.join("")).toContain("ev=tool_abandoned surface=connector user_id=u_A tool=person_warnings"),
+        expect(lines.join("")).toContain("ev=tool_abandoned surface=connector user_id=u_A tool=source_screen"),
       );
     } finally {
       // Still capturing while the held calls finish, so a wrongly-run abandoned
@@ -1835,7 +1820,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     // The four held calls finished; the abandoned one never touched its store.
     expect(gated.entered.has(goneId)).toBe(false);
     expect(gated.entered.size).toBe(4);
-    const toolCalls = lines.join("").match(/ev=tool_call [^\n]*user_id=u_A tool=person_warnings/g) ?? [];
+    const toolCalls = lines.join("").match(/ev=tool_call [^\n]*user_id=u_A tool=source_screen/g) ?? [];
     expect(toolCalls).toHaveLength(4);
     await vi.waitFor(() => expect(__userLimitsStateForTests().users).toBe(0));
   });
@@ -1844,7 +1829,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     bindStore.mockClear();
     const gated = gatedStores(6);
     const answers = Array.from({ length: 6 }, () =>
-      rpc(call("person_warnings", { projectPath: SCOPED_ANCHOR, personId: "I1" }), {
+      rpc(call("source_screen", { projectPath: SCOPED_ANCHOR, personId: "I1" }), {
         Authorization: "Bearer worker-bearer",
         [PROJECT_HEADER]: `worker-${randomUUID()}`,
       }),
@@ -1863,10 +1848,10 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     bindStore.mockClear();
     const gated = gatedStores(5);
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("person_warnings", { projectPath: projPath("e", i), personId: "I1" }), userA),
+      rpc(call("source_screen", { projectPath: projPath("e", i), personId: "I1" }), userA),
     );
     const blockedId = projPath("e", 4).slice(1);
-    const waiting = rpc(call("person_warnings", { projectPath: `/${blockedId}`, personId: "I1" }), userA);
+    const waiting = rpc(call("source_screen", { projectPath: `/${blockedId}`, personId: "I1" }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
       // The user is blocked while the call waits: the next lookup, the waiter's
@@ -1897,7 +1882,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       fetch(`http://127.0.0.1:${addr.port}/mcp`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...userA },
-        body: JSON.stringify(call("person_warnings", { projectPath, personId: "I1" })),
+        body: JSON.stringify(call("source_screen", { projectPath, personId: "I1" })),
       });
     try {
       bindStore.mockClear();
@@ -1927,10 +1912,10 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     bindStore.mockClear();
     const gated = gatedStores(5);
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("person_warnings", { projectPath: projPath("9", i), personId: "I1" }), userA),
+      rpc(call("source_screen", { projectPath: projPath("9", i), personId: "I1" }), userA),
     );
     const waitingId = projPath("9", 4).slice(1);
-    const waiting = rpc(call("person_warnings", { projectPath: `/${waitingId}`, personId: "I1" }), userA);
+    const waiting = rpc(call("source_screen", { projectPath: `/${waitingId}`, personId: "I1" }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
       lookupConnector.mockRejectedValueOnce(new Error("pool is down"));
@@ -1952,18 +1937,14 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     bindStore.mockClear();
     const gated = gatedStores(4);
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("person_warnings", { projectPath: projPath("f", i), personId: "I1" }), userA),
+      rpc(call("source_screen", { projectPath: projPath("f", i), personId: "I1" }), userA),
     );
     let answer!: Promise<Response>;
-    // The waiting call names a project that exists (every tool but six needs one).
-    const waitPath = projPath("f", 4);
-    await seedProject(new ScopedFsStore(root, waitPath.slice(1), waitPath), waitPath, "Waiter");
-    OWNED_BY.set(waitPath.slice(1), "u_A");
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 0 }));
       // record_read reaches FamilySearch (the mocked upstream) with whatever
       // token the call's principal carries.
-      answer = rpc(call("record_read", { recordId: "QVS9-WAIT", projectPath: waitPath }), userA);
+      answer = rpc(call("record_read", { recordId: "QVS9-WAIT" }), userA);
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
       // The web tier replaced the user's FamilySearch token while the call waited.
       lookupConnector.mockImplementationOnce(async () => ({
@@ -1984,10 +1965,10 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     bindStore.mockClear();
     const gated = gatedStores(5);
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("person_warnings", { projectPath: projPath("9c", i), personId: "I1" }), userA),
+      rpc(call("source_screen", { projectPath: projPath("9c", i), personId: "I1" }), userA),
     );
     const otherId = projPath("9c", 4).slice(1);
-    const waiting = rpc(call("person_warnings", { projectPath: `/${otherId}`, personId: "I1" }), userA);
+    const waiting = rpc(call("source_screen", { projectPath: `/${otherId}`, personId: "I1" }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
       lookupConnector.mockImplementationOnce(async () => ({
@@ -2008,7 +1989,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     bindStore.mockClear();
     const gated = gatedStores(5);
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("person_warnings", { projectPath: projPath("9d", i), personId: "I1" }), userA),
+      rpc(call("source_screen", { projectPath: projPath("9d", i), personId: "I1" }), userA),
     );
     const goneId = projPath("9d", 4).slice(1);
     const client = new AbortController();
@@ -2020,7 +2001,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     let answerLookup!: () => void;
     let lookupStarted = false;
     try {
-      const dropped = rpc(call("person_warnings", { projectPath: `/${goneId}`, personId: "I1" }), userA, {
+      const dropped = rpc(call("source_screen", { projectPath: `/${goneId}`, personId: "I1" }), userA, {
         signal: client.signal,
       }).catch(() => undefined);
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
@@ -2038,7 +2019,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       await vi.waitFor(() => expect(gated.signals.get(goneId)?.aborted).toBe(true));
       answerLookup();
       await vi.waitFor(() =>
-        expect(lines.join("")).toContain("ev=tool_abandoned surface=connector user_id=u_A tool=person_warnings"),
+        expect(lines.join("")).toContain("ev=tool_abandoned surface=connector user_id=u_A tool=source_screen"),
       );
     } finally {
       spy.mockRestore();

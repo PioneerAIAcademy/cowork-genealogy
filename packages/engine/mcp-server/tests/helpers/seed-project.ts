@@ -53,10 +53,11 @@ export async function seedProject(store: ProjectStore, projectPath: string, give
   await runWithProjectStore(store, () => write(projectPath, given));
 }
 
-/** A `locality_survey` call that stages its answer into `projectPath` and records the
- *  survey's external collections there: two writes a test can look for in one store
- *  and not another. The caller mocks the wiki fetch. */
-export function surveyArgs(projectPath: string, place = "Ohio, United States"): Record<string, unknown> {
+/** An `external_links_search` call that files the place's external collections in
+ *  `projectPath`'s external-collections.json: the one project write a kept tool still
+ *  makes (#4961), which a test can look for in one store and not another. The caller
+ *  mocks `externalLinkRows`. */
+export function linksArgs(projectPath: string, place = "Ohio, United States"): Record<string, unknown> {
   return { projectPath, standardPlace: place };
 }
 

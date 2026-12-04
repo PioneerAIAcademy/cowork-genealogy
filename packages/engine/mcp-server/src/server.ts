@@ -89,7 +89,6 @@ import {
   buildExternalSearchUrlTool,
   type BuildExternalSearchUrlToolInput,
 } from "./tools/build-external-search-url.js";
-import { projectLinks } from "./utils/project-links.js";
 import { getNameVariants, type GetNameVariantsInput } from "./tools/name-variants.js";
 import { allToolSchemas } from "./tool-schemas.js";
 // Tools that report failure by RETURNING `{ ok: false }` rather than throwing
@@ -339,13 +338,7 @@ export function createServer(principal: Principal): Server {
     if (request.params.name === "record_search") {
       try {
         const args = request.params.arguments as unknown as RecordSearchInput;
-        // record_search became a document writer in issue #4527 — it writes a
-        // nil search's own log entry — so it routes through the writer envelope.
-        // Its response carries no `ok` today (a refused log write keeps the
-        // search result and reports `nilLogRefused`), so this never marks an
-        // error; the intersection is the same idiom external_links_search uses
-        // above, and it surfaces an `ok: false` correctly if one is ever added.
-        const result: RecordSearchToolResponse & OkFalseResult = await recordSearchTool(args, principal, { loadCatalog: collectionCatalogLoader(principal) });
+        const result: RecordSearchToolResponse & OkFalseResult = await recordSearchTool(args, principal);
         return writerToolResult(result);
       } catch (error) {
         return thrownToolResult(error);
@@ -522,7 +515,7 @@ export function createServer(principal: Principal): Server {
     if (request.params.name === "person_warnings") {
       try {
         const args = request.params.arguments as unknown as PersonWarningsInput;
-        const result = await personWarningsTool(args);
+        const result = await personWarningsTool(args, principal);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
         return thrownToolResult(error);
@@ -576,7 +569,7 @@ export function createServer(principal: Principal): Server {
     if (request.params.name === "build_external_search_url") {
       try {
         const args = request.params.arguments as unknown as BuildExternalSearchUrlToolInput;
-        const result = await buildExternalSearchUrlTool(args, await projectLinks(principal));
+        const result = await buildExternalSearchUrlTool(args);
         return writerToolResult(result);
       } catch (error) {
         return thrownToolResult(error);

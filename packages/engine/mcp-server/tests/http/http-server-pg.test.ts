@@ -36,35 +36,31 @@ const upstream = vi.hoisted(() => ({
 
 vi.mock("../../src/utils/http.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/utils/http.js")>();
-  const answer = async (url: string | URL): Promise<Response> =>
-    new URL(String(url)).pathname === `/platform/tree/persons/${upstream.personId}`
+  const answer = async (url: string | URL): Promise<Response> => {
+    // external_links_search's curated list: one collection, so its store write happens.
+    if (String(url).startsWith("https://www.familysearch.org/service/search/hr/external/collections/search")) {
+      return new Response(JSON.stringify({
+        totalResults: 1,
+        collections: [{
+          url: "https://example.org/records", linkText: "Records", record_type: "Census",
+          cost: "free", content_type: "index", startYear: "1850", endYear: "1900",
+        }],
+      }), { status: 200 });
+    }
+    return new URL(String(url)).pathname === `/platform/tree/persons/${upstream.personId}`
       ? new Response(JSON.stringify(upstream.person), { status: 200 })
       : new Response("{}", { status: 404 });
+  };
   return { ...actual, fetchWithRetry: answer, fetchWithTimeout: answer };
 });
 
-// The project writes these cases look for are locality_survey's: its staged answer
-// and the external collections it files per place. Every other leg of the survey
-// meets the 404 above; the external links answer with one curated collection per
-// place, so the collections write happens.
-vi.mock("../../src/tools/external-links-search.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/tools/external-links-search.js")>();
-  return {
-    ...actual,
-    externalLinkRows: async (place: string) => ({
-      rows: [{
-        key: `https://example.org/${encodeURIComponent(place)}`,
-        url: `https://example.org/${encodeURIComponent(place)}`,
-        link_text: `Records of ${place}`,
-        record_types: ["Census"],
-        place,
-        cost: "free",
-        content_type: "index",
-        start_year: "1850",
-        end_year: "1900",
-      }],
-    }),
-  };
+// The project write these cases look for is external_links_search's: the external
+// collections it files per place, the one project write a kept tool still makes
+// (#4961). The place resolves to a fixed id and the stub above answers the curated
+// list, so the write happens.
+vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
+  return { ...actual, resolveStandardPlaceToPlaceId: async () => ({ kind: "resolved" as const, placeId: "1" }) };
 });
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -80,12 +76,11 @@ import {
   projectOwnerOf,
 } from "../../src/store/pg-s3-project-store.js";
 import { runWithProjectStore, type ClaimFence, type ProjectStore } from "../../src/store/project-store.js";
-import { stagePersonRead } from "../../src/tools/person-read.js";
-import { saveSourceImage } from "../../src/utils/image-store.js";
+import { stageSearchResults } from "../../src/utils/results-staging.js";
 import { atomicWriteJson, missingProjectDirMessage, notAProjectRefusal } from "../../src/utils/project-io.js";
 import { processImageTokens } from "../../src/utils/image-tokens.js";
 import { protoBackendOptions } from "../store/pg-s3-test-env.js";
-import { seedProject, surveyArgs } from "../helpers/seed-project.js";
+import { seedProject, linksArgs } from "../helpers/seed-project.js";
 
 // The HTTP server with the real per-request store and the real project check —
 // the factories build/http.js installs — against the compose postgres + minio:
@@ -202,7 +197,7 @@ if (!DSN || !ENDPOINT) {
   }
 
   /** A read on the project: admitted is a 200, refused the 403 body. */
-  const contextOf = (a: Attempt) => call(a, "person_warnings", { projectPath: ANCHOR, personId: "I1" });
+  const contextOf = (a: Attempt) => call(a, "source_screen", { projectPath: ANCHOR, personId: "I1" });
 
   async function expectForbidden(a: Attempt, what: string): Promise<void> {
     const r = await contextOf(a);
@@ -245,15 +240,6 @@ if (!DSN || !ENDPOINT) {
   async function screens(client: Client, personId: string): Promise<boolean> {
     const result = await client.callTool({ name: "source_screen", arguments: { projectPath: ANCHOR, personId } });
     return JSON.parse(textOf(result)).ok === true;
-  }
-
-  /** The staged-result ids `projectId` holds in the `staging` table. */
-  async function stagedIds(projectId: string): Promise<string[]> {
-    const r = await backend.pool.query<{ staging_id: string }>(
-      "SELECT staging_id FROM staging WHERE project_id = $1",
-      [projectId],
-    );
-    return r.rows.map((row) => `results/.staging/${row.staging_id}`);
   }
 
   /** The places `projectId`'s external-collections.json files collections under. */
@@ -392,16 +378,12 @@ if (!DSN || !ENDPOINT) {
         connect({ projectId: idA, turnId: turnA, bearer: tokA }),
         connect({ projectId: idB, turnId: turnB, bearer: tokB }),
       ]);
-      const [surveyedA, surveyedB] = await Promise.all([
-        a.callTool({ name: "locality_survey", arguments: surveyArgs(ANCHOR, placeA) }),
-        b.callTool({ name: "locality_survey", arguments: surveyArgs(ANCHOR, placeB) }),
+      const [linkedA, linkedB] = await Promise.all([
+        a.callTool({ name: "external_links_search", arguments: linksArgs(ANCHOR, placeA) }),
+        b.callTool({ name: "external_links_search", arguments: linksArgs(ANCHOR, placeB) }),
       ]);
-      expect(surveyedA.isError, textOf(surveyedA)).not.toBe(true);
-      expect(surveyedB.isError, textOf(surveyedB)).not.toBe(true);
-      const refA: string = JSON.parse(textOf(surveyedA)).staged?.resultsRef;
-      const refB: string = JSON.parse(textOf(surveyedB)).staged?.resultsRef;
-      expect(refA, textOf(surveyedA)).toMatch(/^results\/\.staging\//);
-      expect(refB, textOf(surveyedB)).toMatch(/^results\/\.staging\//);
+      expect(linkedA.isError, textOf(linkedA)).not.toBe(true);
+      expect(linkedB.isError, textOf(linkedB)).not.toBe(true);
 
       // Each read sees its own project's person and never the other's.
       const [aSeesA, aSeesB, bSeesB, bSeesA] = await Promise.all([
@@ -411,13 +393,8 @@ if (!DSN || !ENDPOINT) {
 
       expect(new Set(bindStore.mock.calls.map(([id]) => id))).toEqual(new Set([idA, idB]));
 
-      // Both writes landed in rows keyed by their own id: the staged answer in
-      // `staging`, and the collections filed under the surveyed place in `documents`.
-      const [stagedA, stagedB] = await Promise.all([stagedIds(idA), stagedIds(idB)]);
-      expect(stagedA).toContain(refA);
-      expect(stagedA).not.toContain(refB);
-      expect(stagedB).toContain(refB);
-      expect(stagedB).not.toContain(refA);
+      // Each write landed in rows keyed by its own id: the collections filed under
+      // the place each project looked up, in `documents`, and never the other's.
       for (const [id, own, other] of [[idA, placeA, placeB], [idB, placeB, placeA]]) {
         const places = await collectionPlaces(id);
         expect(places, id).toContain(own);
@@ -425,21 +402,21 @@ if (!DSN || !ENDPOINT) {
       }
     });
 
-    it("a worker call on a project id that holds no project is refused, and stages nothing", async () => {
+    it("a worker call on a project id that holds no project is refused, and writes nothing", async () => {
       const id = newProject();
       const bearer = `tok-${randomUUID()}`;
       const turnId = await seedTurn(id, bearer);
-      const r = await call({ projectId: id, turnId, bearer }, "locality_survey", surveyArgs(ANCHOR));
+      const r = await call({ projectId: id, turnId, bearer }, "external_links_search", linksArgs(ANCHOR));
       expect(r.status, r.text).toBe(200);
       const { result } = JSON.parse(r.text);
       expect(result.isError, r.text).toBe(true);
       expect(JSON.parse(result.content[0].text)).toEqual({ error: missingProjectDirMessage(ANCHOR) });
-      expect(await stagedIds(id)).toEqual([]);
-      // The same call on a seeded project runs and stages.
+      expect(await collectionPlaces(id)).toEqual([]);
+      // The same call on a seeded project runs and writes.
       await seedHolding(id, "IW");
-      const ran = await call({ projectId: id, turnId, bearer }, "locality_survey", surveyArgs(ANCHOR));
+      const ran = await call({ projectId: id, turnId, bearer }, "external_links_search", linksArgs(ANCHOR));
       expect(JSON.parse(ran.text).result.isError, ran.text).not.toBe(true);
-      expect(await stagedIds(id)).toHaveLength(1);
+      expect(await collectionPlaces(id)).toContain("Ohio, United States");
     });
 
     // ── E1: the connector door, against real Postgres (issue #3984) ────────
@@ -619,19 +596,18 @@ if (!DSN || !ENDPOINT) {
           ).rows;
         const before = await versions();
         expect(before.length).toBeGreaterThan(0);
-        const stagedBefore = await stagedIds(projectId);
-        // A survey that stages its answer and files the place's collections, so
-        // both writes would land if the door admitted it.
-        const r = await connCall(b.token, "locality_survey", surveyArgs(projectPath));
+        // A lookup that files the place's collections in external-collections.json,
+        // so the write would land if the door admitted it.
+        const r = await connCall(b.token, "external_links_search", linksArgs(projectPath));
         expect(r.status, r.text).toBe(200);
         expect(JSON.parse(r.text)).toEqual(NOT_YOURS);
         expect(await versions()).toEqual(before);
-        expect(await stagedIds(projectId)).toEqual(stagedBefore);
-        // The same survey as the owner does write, so the checks above can fail.
-        const mine = await connCall(a.token, "locality_survey", surveyArgs(projectPath));
-        expect(toolBody(mine).staged?.resultsRef, mine.text).toMatch(/^results\/\.staging\//);
+        expect(await collectionPlaces(projectId)).toEqual([]);
+        // The same lookup as the owner does write, so the checks above can fail.
+        const mine = await connCall(a.token, "external_links_search", linksArgs(projectPath));
+        expect(mine.status, mine.text).toBe(200);
         expect(await versions()).not.toEqual(before);
-        expect(await stagedIds(projectId)).not.toEqual(stagedBefore);
+        expect(await collectionPlaces(projectId)).toContain("Ohio, United States");
       });
 
       it("a project whose owner_id is NULL is refused: a connector never claims an ownerless project", async () => {
@@ -640,28 +616,29 @@ if (!DSN || !ENDPOINT) {
         const projectId = projectPath.slice(1);
         // The engine's own ownerless project, exactly as the worker creates one.
         await backend.pool.query("INSERT INTO projects (project_id) VALUES ($1)", [projectId]);
-        const r = await connCall(a.token, "person_warnings", { projectPath, personId: "I1" });
+        const r = await connCall(a.token, "source_screen", { projectPath, personId: "I1" });
         expect(r.status, r.text).toBe(200);
         expect(JSON.parse(r.text)).toEqual(NOT_YOURS);
       });
 
-      it("a call naming a fresh path that holds no project is refused, and claims and stages nothing", async () => {
+      it("a call naming a fresh path that holds no project is refused, and claims and writes nothing", async () => {
         const a = await seedConnector();
         const projectPath = freshPath();
-        const r = await connCall(a.token, "locality_survey", surveyArgs(projectPath));
+        const r = await connCall(a.token, "external_links_search", linksArgs(projectPath));
         expect(r.status, r.text).toBe(200);
         const { result } = JSON.parse(r.text);
         expect(result.isError, r.text).not.toBe(true);
         expect(JSON.parse(result.content[0].text)).toMatchObject({ error: notAProjectRefusal(projectPath) });
         expect(await ownerOf(projectPath)).toEqual([]);
-        expect(await stagedIds(projectPath.slice(1))).toEqual([]);
-        // Once the path holds the caller's project, the same call runs and stages there.
+        expect(await collectionPlaces(projectPath.slice(1))).toEqual([]);
+        // Once the path holds the caller's project, the same call runs and writes there.
         await seedAs(a.userId, projectPath, "Alpha");
-        const mine = await connCall(a.token, "locality_survey", surveyArgs(projectPath));
-        expect(toolBody(mine).staged?.resultsRef, mine.text).toMatch(/^results\/\.staging\//);
+        const mine = await connCall(a.token, "external_links_search", linksArgs(projectPath));
+        expect(mine.status, mine.text).toBe(200);
+        expect(await collectionPlaces(projectPath.slice(1))).toContain("Ohio, United States");
       });
 
-      it("staging and a scan on a fresh path land and claim it for the caller", async () => {
+      it("a staged write on a fresh path lands and claims it for the caller", async () => {
         const a = await seedConnector();
         const projectPath = freshPath();
         const store = new PgS3ProjectStore(backend, {
@@ -670,13 +647,14 @@ if (!DSN || !ENDPOINT) {
           ownerId: a.userId,
         });
         const read = { persons: [], relationships: [], sources: [] };
-        const { staged, imageRef } = await runWithProjectStore(store, async () => ({
-          staged: await stagePersonRead({ projectPath, input: { personId: "KNDX-MKG" }, result: read }),
-          imageRef: await saveSourceImage({ projectPath, imageKey: "scan_1", bytes: new Uint8Array([1, 2, 3]) }),
-        }));
-        expect(staged.stagingError).toBeUndefined();
-        expect(staged.staged).not.toBeNull();
-        expect(imageRef).toBe("images/scan_1.jpg");
+        const staged = await runWithProjectStore(store, () =>
+          stageSearchResults({
+            projectPath,
+            tool: "person_read",
+            response: { query: { personId: "KNDX-MKG" }, results: [{ personId: "KNDX-MKG", gedcomx: read }] },
+          }),
+        );
+        expect(staged?.resultsRef).toMatch(/^results\/\.staging\//);
         expect(await ownerOf(projectPath)).toEqual([a.userId]);
       });
 
@@ -724,7 +702,7 @@ if (!DSN || !ENDPOINT) {
         const turnId = await seedTurn(workerProject, null);
         const r = await call(
           { projectId: workerProject, turnId, bearer: a.token },
-          "person_warnings",
+          "source_screen",
           { projectPath: ANCHOR, personId: "I1" },
         );
         expect(r.status, r.text).toBe(403);
@@ -834,7 +812,7 @@ if (!DSN || !ENDPOINT) {
         const before = await rowCounts(idB);
         expect(before).toEqual({ documents: 1, blobs: 1, staging: 1 });
         bindStore.mockClear();
-        const r = await call({ projectId: idB, turnId: turnA, bearer: tokA }, "locality_survey", surveyArgs(ANCHOR));
+        const r = await call({ projectId: idB, turnId: turnA, bearer: tokA }, "external_links_search", linksArgs(ANCHOR));
         expect(r.status, r.text).toBe(403);
         expect(JSON.parse(r.text)).toEqual(FORBIDDEN_ATTEMPT);
         expect(r.text).not.toContain(tokA);
@@ -846,20 +824,18 @@ if (!DSN || !ENDPOINT) {
       // write and B's project.
       it("A's bearer on B's turn and B's project: 403, and nothing is written", async () => {
         const before = await rowCounts(idB);
-        const r = await call({ projectId: idB, turnId: turnB, bearer: tokA }, "locality_survey", surveyArgs(ANCHOR));
+        const r = await call({ projectId: idB, turnId: turnB, bearer: tokA }, "external_links_search", linksArgs(ANCHOR));
         expect(r.status, r.text).toBe(403);
         expect(JSON.parse(r.text)).toEqual(FORBIDDEN_ATTEMPT);
         expect(await rowCounts(idB)).toEqual(before);
       });
 
       it("A on A: 200, and the write lands", async () => {
-        expect(await stagedIds(idA)).toEqual([]);
-        const r = await call({ projectId: idA, turnId: turnA, bearer: tokA }, "locality_survey", surveyArgs(ANCHOR));
+        expect(await collectionPlaces(idA)).toEqual([]);
+        const r = await call({ projectId: idA, turnId: turnA, bearer: tokA }, "external_links_search", linksArgs(ANCHOR));
         expect(r.status, r.text).toBe(200);
         expect(r.text).not.toContain('"isError":true');
-        // Both of the survey's writes land in A's rows: the staged answer and the
-        // collections filed under the surveyed place.
-        expect(await stagedIds(idA)).toHaveLength(1);
+        // The lookup's write lands in A's rows: the collections filed under the place.
         expect(await collectionPlaces(idA)).toContain("Ohio, United States");
       });
 
@@ -942,9 +918,10 @@ if (!DSN || !ENDPOINT) {
         const client = await connect({ bearer: token });
         // A store tool with no project reached no store, and says so.
         bindStore.mockClear();
-        const read = await client.callTool({ name: "person_warnings", arguments: { personId: "I1" } });
-        expect(read.isError).toBe(true);
-        expect(textOf(read)).toContain("projectPath is required");
+        // source_screen answers it as a refusal (`ok: false`), not a thrown error.
+        const read = await client.callTool({ name: "source_screen", arguments: { personId: "I1" } });
+        expect(JSON.parse(textOf(read)).ok, textOf(read)).toBe(false);
+        expect(textOf(read)).toContain("This call named no project, so no project is bound");
         // A store-less tool answers with no project.
         const converted = await client.callTool({
           name: "convert_calendar",

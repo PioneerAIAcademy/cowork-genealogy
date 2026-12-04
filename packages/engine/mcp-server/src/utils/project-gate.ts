@@ -9,15 +9,9 @@
 import { classifyProjectPath, missingProjectDirMessage, notAProjectRefusal, toProjectReadFault } from "./project-io.js";
 import { NoBoundProjectError } from "../store/project-store.js";
 
-/** Tools whose projectPath may name a folder that holds no project. `tree_gaps`
- *  reads FamilySearch only and writes nothing, and a survey runs it on a folder
- *  before any project exists there. */
-export const PROJECT_GATE_EXEMPT_TOOLS: ReadonlySet<string> = new Set(["tree_gaps"]);
-
 /** The refusal for a call to `tool`, or `null` when the call may run. A store
  *  that fails while classifying throws a `ProjectReadFault`. */
 export async function projectGateRefusal(tool: string, args: unknown): Promise<string | null> {
-  if (PROJECT_GATE_EXEMPT_TOOLS.has(tool)) return null;
   const projectPath = (args as { projectPath?: unknown } | null | undefined)?.projectPath;
   if (projectPath === undefined || projectPath === null) return null;
   if (typeof projectPath !== "string" || projectPath.trim() === "") return notAProjectRefusal(projectPath);

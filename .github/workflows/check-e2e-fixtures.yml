@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           files="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \
                      --paginate --jq '.[].filename')"
-          if printf '%s\n' "$files" | grep -qE "$PATTERNS"; then
+          if grep -qE "$PATTERNS" <<<"$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"

@@ -700,9 +700,10 @@ def make_pretool_hook(
 # engine's imports), so a Read result quoting the text is no reauth.
 REAUTH_ENTRY = re.compile(r"call the login tool|Reconnect FamilySearch", re.I)
 FS_TOOLS = frozenset({
-    "build_external_search_url", "catalog_search", "collections_search", "fulltext_search",
+    "catalog_search", "collections_search", "fulltext_search",
     "image_index",
     "image_read", "image_search", "image_transcribe", "locality_survey", "person_ancestors", "person_quality", "person_read",
+    "person_warnings",
     "person_person_matches", "person_record_matches", "person_search",
     "record_read",
     "record_person_matches", "record_record_matches", "record_search", "same_person", "source_attachments",

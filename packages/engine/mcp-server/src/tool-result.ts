@@ -35,8 +35,8 @@ export type McpToolResult = {
  * for the rule. Three non-writers qualify (`convert_calendar`,
  * `census_children_gap`, `source_screen`): each returns
  * `errors[]` and no payload, and each one's own spec calls the case a failure.
- * `build_external_search_url` qualifies on the same grounds and also writes —
- * its in-flight log entry, when given a `projectPath`.
+ * `build_external_search_url` qualifies on the same grounds; it writes nothing
+ * since #4961, hence also in `NOT_A_DOCUMENT_WRITER`.
  * `external_links_search` is listed too: it writes `external-collections.json`
  * (neither project document, hence also in `NOT_A_DOCUMENT_WRITER`) and reports
  * failure by throwing, so today membership only routes its arm through
@@ -49,16 +49,11 @@ export const OK_FALSE_IS_FAILURE = [
   "convert_calendar",
   "census_children_gap",
   "build_external_search_url",
-  // Issue #4527: a search that finds NOTHING writes its own research-log entry
-  // through research_log_append's write path, so record_search is a document
-  // writer. It has no `ok: false` path of its own today — a refused log write
-  // keeps the search result and reports `nilLogRefused` — so routing it through
-  // `writerToolResult` changes nothing now and surfaces a failure correctly if
-  // it ever gains one. A search WITH results still stages and is agent-logged.
+  // Routed through `writerToolResult` so an `ok: false` would surface, though it
+  // has none; it writes no project document (#4961), hence also listed below.
   "record_search",
-  // Issue #4721: every staged read in a project writes its own log entry
-  // (`written_by: "image_transcribe"`), so the tool is a document writer. A
-  // refused write keeps the read and reports `logRefused`; no `ok: false` today.
+  // Writes no project document since #4961 (its MCP entry logs nothing), hence
+  // also listed below.
   "image_transcribe",
   "external_links_search",
   "source_screen",
@@ -78,6 +73,9 @@ export const NOT_A_DOCUMENT_WRITER = [
   "census_children_gap",
   "external_links_search",
   "source_screen",
+  "record_search",
+  "image_transcribe",
+  "build_external_search_url",
 ] as const satisfies readonly (typeof OK_FALSE_IS_FAILURE)[number][];
 
 /**

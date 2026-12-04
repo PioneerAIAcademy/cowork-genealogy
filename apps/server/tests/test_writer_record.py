@@ -287,6 +287,9 @@ def test_every_engine_document_writer_is_characterised():
     still characterises the calls of the old-stack engine it was built against
     (the `old-server` tag), so their rows stay.
     """
-    writers = _ts_list("OK_FALSE_IS_FAILURE") - _ts_list("NOT_A_DOCUMENT_WRITER")
-    assert writers, "no writer read out of tool-result.ts"
+    ok_false = _ts_list("OK_FALSE_IS_FAILURE")
+    assert ok_false, "nothing read out of tool-result.ts"
+    # Empty since #4961: no kept tool writes a project document. A writer added to
+    # the engine fails here until the worker characterises it.
+    writers = ok_false - _ts_list("NOT_A_DOCUMENT_WRITER")
     assert writers <= set(_WRITERS), {"missing": sorted(writers - set(_WRITERS))}

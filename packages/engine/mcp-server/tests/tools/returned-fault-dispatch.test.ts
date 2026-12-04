@@ -75,7 +75,9 @@ describe("a project store that fails (#4865)", () => {
     ["with no code", new Error("timeout exceeded when trying to connect")],
   ])("classifying the project (%s): a store tool is a fault, not 'no project', and leaks no host", async (_l, err) => {
     setProjectStore(failing("classifyProject", err));
-    const { isError, text, body } = await call(connector, "person_warnings", { projectPath, personId: "I1" });
+    // source_screen is the one tool left that takes a project (#4961 took
+    // person_warnings'); the gate classifies its projectPath before it runs.
+    const { isError, text, body } = await call(connector, "source_screen", { projectPath, personId: "I1" });
     expect(isError).toBe(true);
     expect(body.refused).toBeUndefined();
     expect(text).not.toMatch(/No project/);

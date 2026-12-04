@@ -11,40 +11,38 @@ simplified GedcomX (`simplified-gedcomx-spec.md`). One read returns every
 persona on the record, so reading a second persona of the same record adds
 nothing.
 
+**No project state.** The tool takes `recordId` alone. It reads and writes no
+project file: every call is a live read, nothing is staged, and no `inProject`
+mark is added. The behaviour it had before lives at the `old-server` tag.
+
 ## 1. Input
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
 | `recordId` | string | yes | A record-persona ARK (`ark:/61903/1:1:QVS9-DHDB`, `record_search`'s `recordId`) or its bare id (`QVS9-DHDB`). A scheme-prefixed id (`legacy-nfs:…`, `capture:…`, `ancestry:…`) is refused (§3). |
-| `resultsRef` | string | no | A `record_search` or `record_read` sidecar ref (`results/.staging/<uuid>.json` or `results/<log_id>.json`). Reads the record from that file, with no FamilySearch call. Requires `projectPath`. |
-| `projectPath` | string | no | The project directory. Required with `resultsRef`. On a live read it stages the record. |
 
-## 2. The two read modes
+## 2. The read
 
-- **Live read** (no `resultsRef`). Fetches the persona from FamilySearch's
-  record API, converts it with `recordReadDocument` (standard places named in
-  English for each fact's date), and adds `imageArk`, `viewerUrl`,
-  `imageGroupNumber`, `externalImageUrl` and `birthRanges` (§4).
-- **Sidecar read** (`resultsRef`). Finds the element whose `recordId` reduces,
-  by bare id, to the caller's, and returns its `gedcomx` as staged, with
-  `imageArk` and `viewerUrl` derived from it again. Stages nothing.
+Fetches the persona from FamilySearch's record API, converts it with
+`recordReadDocument` (standard places named in English for each fact's date),
+and adds `imageArk`, `viewerUrl`, `imageGroupNumber`, `externalImageUrl` and
+`birthRanges` (§4).
+
+`recordReadTool`, the handler, takes `recordId` alone too and stages nothing (§5).
 
 ## 3. Errors
 
-The handler throws; the server returns `{ error }` with `isError: true`. A record
-not found in staged results, and a missing staged ref, are routine answers
-(`RoutineAnswer`): a connector caller gets them under an `answer` note with no
-`isError`.
+The handler throws; the server returns `{ error }` with `isError: true`.
 
 - An empty `recordId`.
 - A `1:2:` record ARK (record_search's `recordArk`, or a tree source's `url`)
-  or a `3:1:`/`3:2:` document-image ARK: refused by `extractEntityId`, on both
-  modes, never resolved to some persona.
+  or a `3:1:`/`3:2:` document-image ARK: refused by `extractEntityId`, never
+  resolved to some persona.
 - A scheme-prefixed id: one that is not an ARK once `toArk` has read it and
   still contains `:` (`legacy-nfs:MMVZ-Z9T`, `capture:…`, `ancestry:…`). It
   names a source outside FamilySearch's record-persona id space, and its suffix
   read as a bare id can name an unrelated persona. Refused by
-  `extractEntityId` on both modes, before any fetch.
+  `extractEntityId`, before any fetch.
 - FamilySearch 401 (the rejected-token message), 403 (restricted), 404 (not
   found), 429 (rate limit not cleared within the retry budget), any other
   non-2xx.
@@ -55,7 +53,6 @@ not found in staged results, and a missing staged ref, are routine answers
   on 2026-11-16, losing three of the five records attached to its subject. A first
   attempt that times out spends the budget, so a read never retries past its own
   timeout.
-- Sidecar mode with no `projectPath`, or no element matching the id.
 
 ## 4. Fields the handler adds
 
@@ -81,44 +78,17 @@ not found in staged results, and a missing staged ref, are routine answers
   Database page that William Giles's pioneer overland record `QK9B-CXV4` points
   at. No image tool reads it, so it goes to the researcher to open.
 
-  Both come only on a live read whose record has no `imageArk`. With a page image,
-  the page itself is readable, and a film number beside it invites a browse of the
-  whole film. Neither is staged, so a sidecar read never carries them.
+  Both come only when the record has no `imageArk`. With a page image, the page
+  itself is readable, and a film number beside it invites a browse of the whole
+  film.
 - **`birthRanges`** — persona id → the birth years its stated age implies, from
   `birthRangesFor` (`record-extract.ts`). Absent when no persona has one. Top
-  level only, never staged.
-- **`staged`** / **`stagingError`** — §5.
-- **`inProject`**: the id of the project source that already covers this record,
-  so the agent reads its assertions (`research_query`, `sourceId`) rather than
-  extracting it again. Decided by `citingSources` (`src/utils/in-project.ts`),
-  the function `extraction_append` calls for `already_extracted`: an assertion's
-  `record_id` reduces (`arkToBareId`) to the bare id of `recordId`, or to another
-  persona ARK that a logged `record_read` sidecar lists in the same record
-  (`personaGroups`), so a read of the son finds the census source extracted
-  under the father's ARK. A record matched only through another persona and
-  owning an uncited pending entry (an accepted hint, an earlier read) is not
-  marked, since `extraction_append` extracts it. It matches `record_id`, never
-  `citation_detail.where_within`, which holds a film or page locator whenever the
-  source has one. The logged sidecars are read within `PERSONA_GROUPS_BUDGET_MS`
-  (3 s); past it, a record matches only on its own id. Both read modes carry it,
-  given `projectPath`; absent on a miss. `recordReadMcpTool` adds it after
-  staging. Best-effort: a missing or unreadable research.json marks nothing and
-  the read still returns.
+  level only.
+## 5. Staging (removed)
 
-## 5. Staging
-
-A live read given `projectPath` writes the record to `results/.staging/` as a
-one-element `record_read` envelope, `{ query: { recordId }, results: [{
-recordId, gedcomx, indexFields? }] }` (`StagedRecordReadElement`), and returns
-`staged: { resultsRef, returnedCount }`. `research_log_append` finalizes it
-(`stagedResultsRef`) and `extraction_append` reads it. Staging is best-effort:
-on failure the read still returns, with `staged: null` and `stagingError`.
-
-**The staged document is full.** It is written inside the handler, before the
-answer is compacted, and keeps every source, id and place.
-
-`inProject` (§4) is never staged. A sidecar records what FamilySearch returned,
-and the mark would go stale at the next extraction.
+Nothing stages a record. The in-process staging leg `recordReadTool` kept for
+`extraction_append` went with that tool; it is at the `old-server`
+tag.
 
 ## 6. The answer
 
@@ -151,8 +121,7 @@ which `server.ts`'s `record_read` arm calls. The type is `CompactRecordReadAnswe
 - A fact's `place` goes when it equals its `standard_place`.
 
 Kept: `principal`, `gender`, names, facts, relationships, `imageArk`,
-`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `birthRanges`, `staged`,
-`stagingError`.
+`viewerUrl`, `imageGroupNumber`, `externalImageUrl`, `birthRanges`.
 
 ### 6.2 The persona cap
 
@@ -184,12 +153,9 @@ precede the stubs in each slot class. The eval harness depends on this
 
 ### 6.4 Who gets the full document
 
-Only the MCP answer is compacted. These keep the full document:
-
-- the staged sidecar (§5);
-- `extraction_append`, which calls `recordReadTool` in-process
-  (`DEFAULT_DEPS.readRecord`);
-- `same_person`, which calls it in-process for a fetched record.
+Only the MCP answer is compacted. `recordReadTool`'s own result and
+`readRecordLive` (the live read with its raw `indexFields`, exported for in-process
+callers) keep the full document.
 
 `tests/tools/record-read.test.ts` pins that only `record-read.ts` imports
 `compactRecordReadAnswer` and only `server.ts` imports `recordReadMcpTool`. No read returns the full document to the caller;
@@ -244,12 +210,6 @@ whose result changed.
 
 `eval/harness/harness/mock_mcp.py` serves `record_read` from fixtures and runs
 the compiled `compactRecordReadAnswer` on every served answer, after
-`birthRanges`, staging and the `indexFields` strip, with the agent's call
+`birthRanges` and the `indexFields` strip, with the agent's call
 `recordId` (never the fixture's `~`-prefixed predicate). The fixtures stay in
-the full shape; the staged sidecar and the `extraction_append` records map stay
-full, as production's do.
-
-It adds `inProject` through the compiled
-`markRecordReadInProject` (`_mark_in_project`), with the call's own
-`projectPath` and `recordId`, so a unit run is marked from the scenario's
-research.json as production would mark it.
+the full shape.

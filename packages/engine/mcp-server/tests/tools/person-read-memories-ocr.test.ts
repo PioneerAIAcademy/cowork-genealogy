@@ -17,9 +17,6 @@ import { personReadTool, readPerson } from "../../src/tools/person-read.js";
 import { LOCAL } from "../../src/auth/principal.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { imageTranscribeTool } from "../../src/tools/image-transcribe.js";
-import { mkdtemp, rm } from "fs/promises";
-import { tmpdir } from "os";
-import { join } from "path";
 
 const PID = "KWCJ-RN4";
 const transcribe = vi.mocked(imageTranscribeTool);
@@ -90,18 +87,12 @@ function route(
 // The transcription phase belongs to `readPerson`, which `project_create` calls.
 // `person_read`'s own answer carries no transcribed text (issue #4420); the last
 // describe block below pins that.
-const read = async (extra: { projectPath?: string } = {}) =>
-  (await readPerson(PID, extra, LOCAL)).result;
+const read = async () => (await readPerson(PID, {}, LOCAL)).result;
 
 const readTool = (extra: Record<string, unknown> = {}) =>
   personReadTool({ personId: PID, ...extra }, LOCAL);
 
-// A real folder, not a literal path: a `projectPath` also stages the read
-// itself (#2944), which writes under it.
-let proj: string;
-
 beforeEach(async () => {
-  proj = await mkdtemp(join(tmpdir(), "person-read-ocr-"));
   vi.mocked(getValidToken).mockResolvedValue("tok");
   previousFetch = globalThis.fetch;
   globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
@@ -111,7 +102,6 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   globalThis.fetch = previousFetch;
-  await rm(proj, { recursive: true, force: true });
 });
 
 describe("readPerson — transcription phase (project_create)", () => {
@@ -156,7 +146,7 @@ describe("readPerson — transcription phase (project_create)", () => {
     const s = out.sources.find((x) => x.id === "d1");
     expect(out.persons[0].id).toBe(PID);
     expect(s?.text).toBeUndefined();
-    expect(s?.notes?.join(" ")).toMatch(/image_transcribe/);
+    expect(s?.notes?.join(" ")).toMatch(/^Not transcribed: the transcription attempt failed\.$/);
   });
 
   it("returns un-transcribed memories WITH a budget note when the budget expires", async () => {
@@ -206,45 +196,6 @@ describe("readPerson — transcription phase (project_create)", () => {
     expect(peak).toBeGreaterThan(1); // and it really is concurrent
   });
 
-  it("forwards projectPath so the scan is retained, and returns its ref", async () => {
-    transcribe.mockResolvedValue({
-      transcription: "OCR TEXT",
-      imageRef: "images/d1.jpg",
-    } as never);
-    route([mem("d1", "image/jpeg", "Document", "Will", "jpg")]);
-    const out = await read({ projectPath: proj });
-    expect(transcribe.mock.calls[0][0]).toMatchObject({ projectPath: proj });
-    expect(out.sources.find((s) => s.id === "d1")?.image_ref).toBe("images/d1.jpg");
-  });
-
-  it("keys the retained scan by memory id, not by the artifact URL", async () => {
-    transcribe.mockResolvedValue({
-      transcription: "OCR TEXT",
-      imageRef: "images/d1.jpg",
-    } as never);
-    route([mem("d1", "image/jpeg", "Document", "Will", "jpg")]);
-    await read({ projectPath: proj });
-    // Without this the key is the caller's input verbatim -- a whole URL, which
-    // sanitizes to a ~70-character filename carrying the host and ctx param.
-    expect(transcribe.mock.calls[0][2]).toMatchObject({ imageKey: "d1" });
-  });
-
-  it("does NOT retain a memory PDF, because the store writes .jpg only", async () => {
-    route([mem("p1", "application/pdf", "Document", "Probate file", "pdf")]);
-    const out = await read({ projectPath: proj });
-    // still transcribed -- the text is the point ...
-    expect(out.sources.find((s) => s.id === "p1")?.text).toBe("OCR TEXT");
-    // ... but not saved, or it would land under a .jpg name the viewer cannot
-    // render and gcUnreferencedImages would mis-sweep.
-    expect(transcribe.mock.calls[0][0]).not.toHaveProperty("projectPath");
-  });
-
-  it("omits projectPath entirely when the caller gave none", async () => {
-    route([mem("d1", "image/jpeg", "Document", "Will", "jpg")]);
-    await read();
-    expect(transcribe.mock.calls[0][0]).not.toHaveProperty("projectPath");
-  });
-
   it("transcribes in record-language rank order", async () => {
     route([
       mem("photo", "image/jpeg", "Document", "Family reunion", "jpg"),
@@ -264,7 +215,7 @@ describe("person_read — memories are title and links (#4420)", () => {
       mem("d1", "image/jpeg", "Document", "Will", "jpg"),
       mem("s1", "text/plain", "Story", "Obituary of Almon Clegg", "txt"),
     ]);
-    const out = await readTool({ projectPath: proj });
+    const out = await readTool();
     expect(transcribe).not.toHaveBeenCalled();
     const memories = out.sources.filter((s) => s.artifact_url !== undefined);
     expect(memories.map((s) => s.id).sort()).toEqual(["d1", "s1"]);
@@ -275,20 +226,5 @@ describe("person_read — memories are title and links (#4420)", () => {
       expect(m.image_ref).toBeUndefined();
       expect(m.notes).toBeUndefined();
     }
-  });
-});
-
-describe("person_read — the staged copy is the answer (#2944)", () => {
-  it("staged gedcomx equals the returned document when memories merged", async () => {
-    route([mem("d1", "image/jpeg", "Document", "Will", "jpg")]);
-    const out = await readTool({ projectPath: proj });
-    // The merge really ran, so the equality below is not equal by construction.
-    expect(out.sources.find((s) => s.id === "d1")?.artifact_url).toBeTruthy();
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(
-      await readFile(join(proj, out.staged!.resultsRef), "utf8"),
-    );
-    const { staged: _s, stagingError: _e, ...returned } = out;
-    expect(envelope.payload.results[0].gedcomx).toEqual(returned);
   });
 });

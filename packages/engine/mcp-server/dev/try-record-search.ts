@@ -21,7 +21,6 @@ function usage(): never {
   console.error("  --marriage-place <name> / --residence-place <name> / --any-place <name>");
   console.error("  --<birth|death|marriage|residence|any>-place-exact   *PlaceExact for that place");
   console.error("  --no-expand               Search the place as typed only (no place expansion, #4067)");
-  console.error("  --subject <id> --project <path>   Rank against a tree person (subjectId + projectPath)");
   console.error("  --summary                 Print totals, placeExpansion and record ids, not the full JSON");
   console.error("  --alt <surnameAlt>        Alternate surname (auto-pairs givenNameAlt)");
   console.error("  --sex <Male|Female|Unknown>");
@@ -88,12 +87,6 @@ function parseArgs(argv: string[]): { input: RecordSearchInput; termsOnly: boole
         break;
       case "--no-expand":
         expandPlaces = false;
-        break;
-      case "--subject":
-        input.subjectId = argv[++i];
-        break;
-      case "--project":
-        input.projectPath = argv[++i];
         break;
       case "--marriage-place":
         input.marriagePlace = argv[++i];
@@ -227,8 +220,8 @@ if (termsOnly) {
     console.log("  (no relative anchor supplied — pass --father/--mother/--parent/--spouse)");
   }
 } else if (summary) {
-  const { totalMatches, returned, offset, hasMore, placeExpansion, rankingError } = result;
-  console.log(JSON.stringify({ totalMatches, returned, offset, hasMore, placeExpansion, rankingError }, null, 2));
+  const { totalMatches, returned, offset, hasMore, placeExpansion } = result;
+  console.log(JSON.stringify({ totalMatches, returned, offset, hasMore, placeExpansion }, null, 2));
   for (const r of result.results ?? []) {
     const score = r.matchScore !== undefined ? `  match ${r.matchScore}` : "";
     console.log(`  ${r.recordId}  ${r.personName ?? ""}  ${r.deathPlace ?? r.birthPlace ?? ""}${score}`);

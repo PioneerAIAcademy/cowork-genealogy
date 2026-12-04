@@ -31,19 +31,8 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 });
 
 import { LOCAL } from "../../src/auth/principal.js";
-import { imageTranscribeMcpTool } from "../../src/tools/image-transcribe-mcp.js";
-import { personWarningsTool } from "../../src/tools/person-warnings.js";
 import { sourceScreenTool } from "../../src/tools/source-screen.js";
-import { censusChildrenGapTool } from "../../src/tools/census-children-gap.js";
-import { buildExternalSearchUrlTool } from "../../src/tools/build-external-search-url.js";
 import { NO_PROJECT_REFUSAL } from "../../src/utils/project-io.js";
-
-/** Tools that signal the two loud path states by THROWING rather than
- *  returning `{ ok: false, errors }` — the dispatch arm's catch turns the throw
- *  into `isError`. `person_warnings` classifies the directory itself. */
-// `image_transcribe` joined both sets with its `file` input (#2048): it classifies
-// the directory itself, throws the two loud states, and RETURNS the no-project answer.
-const THROWERS = new Set(["person_warnings", "image_transcribe"]);
 
 const minimalResearch = {
   project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
@@ -71,30 +60,12 @@ const writeTree = () =>
  * project read. Each call is otherwise valid — a tool that rejected its own
  * arguments before reading would prove nothing here.
  */
+// image_transcribe, person_warnings and census_children_gap left this list with
+// their project modes (#4961); source_screen's goes with #4995.
 const CALLS: Array<{ tool: string; call: (projectPath: any) => Promise<any> }> = [
-  {
-    tool: "image_transcribe",
-    // A `file`, not an imageId: a FamilySearch scan with no project is read and
-    // returned inline (#4136), but an upload's path is project-relative, so it
-    // still answers no-project.
-    call: (projectPath) => imageTranscribeMcpTool({ projectPath, file: "uploads/scan.jpg" } as any, LOCAL),
-  },
-  {
-    tool: "person_warnings",
-    call: (projectPath) => personWarningsTool({ projectPath, personId: "I1" } as any),
-  },
   {
     tool: "source_screen",
     call: (projectPath) => sourceScreenTool({ projectPath, personId: "I1" } as any, LOCAL),
-  },
-  {
-    tool: "census_children_gap",
-    call: (projectPath) =>
-      censusChildrenGapTool({
-        projectPath,
-        motherId: "I1",
-        censuses: [{ year: 1900, childrenBorn: 1, childrenLiving: 1 }],
-      } as any),
   },
 ];
 
@@ -104,10 +75,6 @@ describe("an existing directory holding neither project file", () => {
   // Called directly, each fails loudly with the refusal's words and no reason to branch on.
   for (const { tool, call } of CALLS) {
     it(`${tool} fails with the refusal that names project_create and init-project`, async () => {
-      if (THROWERS.has(tool)) {
-        await expect(call(dir)).rejects.toThrow(NO_PROJECT_REFUSAL);
-        return;
-      }
       const r = await call(dir);
       expect(r.ok).toBe(false);
       expect(r.reason, `${tool} must not carry a no_project discriminator`).toBeUndefined();
@@ -118,18 +85,13 @@ describe("an existing directory holding neither project file", () => {
 
 // ── the four loud states ──────────────────────────────────────────────────────
 
-/** Loud = a real failure: `errors`, and NO `reason` for a caller to branch on.
- *  The THROWERS signal failure by throwing rather than returning. */
+/** Loud = a real failure: `errors`, and NO `reason` for a caller to branch on. */
 async function expectLoud(
   tool: string,
   call: (p: any) => Promise<any>,
   projectPath: any,
   pattern: RegExp,
 ) {
-  if (THROWERS.has(tool)) {
-    await expect(call(projectPath)).rejects.toThrow(pattern);
-    return;
-  }
   const r = await call(projectPath);
   expect(r.ok, `${tool} must still fail`).toBe(false);
   expect(r.reason, `${tool} must NOT claim no_project here`).toBeUndefined();
@@ -167,7 +129,7 @@ describe("half a project — tree.gedcomx.json present, research.json missing", 
 });
 
 describe("half a project — research.json present, tree.gedcomx.json missing", () => {
-  const READS_TREE = CALLS.filter(({ tool }) => ["source_screen", "census_children_gap"].includes(tool));
+  const READS_TREE = CALLS.filter(({ tool }) => ["source_screen"].includes(tool));
   for (const { tool, call } of READS_TREE) {
     it(`${tool} stays loud`, async () => {
       await writeResearch();
@@ -192,7 +154,7 @@ describe("a real project directory that cannot be read", () => {
     await writeTree();
     await chmod(dir, 0o600);
     try {
-      const r: any = await CALLS.find((c) => c.tool === "census_children_gap")!.call(dir);
+      const r: any = await CALLS.find((c) => c.tool === "source_screen")!.call(dir);
       expect(r.ok).toBe(false);
       expect(r.reason, "an unreadable project must not be reported as no_project").toBeUndefined();
     } finally {
@@ -209,57 +171,12 @@ describe("a project file that is present but unparseable", () => {
       /research\.json is not valid JSON/);
   });
 
-  it("census_children_gap stays loud on invalid tree.gedcomx.json", async () => {
+  it("source_screen stays loud on invalid tree.gedcomx.json", async () => {
     fileStoreOnly("a document that is not JSON cannot exist in the Postgres store");
     await writeResearch();
     await writeFile(join(dir, "tree.gedcomx.json"), "{not json");
-    await expectLoud("census_children_gap", CALLS.find((c) => c.tool === "census_children_gap")!.call, dir,
+    await expectLoud("source_screen", CALLS.find((c) => c.tool === "source_screen")!.call, dir,
       /tree\.gedcomx\.json is not valid JSON/);
-  });
-});
-
-// Not a CALLS row: every CALLS row answers no_project with `ok: false`, and the
-// builder answers it with `ok: true` — the URL still serves a standalone search
-// outside a project; only the hand-off log entry is skipped (spec §6).
-describe("build_external_search_url with projectPath", () => {
-  const call = (projectPath: any) =>
-    buildExternalSearchUrlTool({ site: "findagrave", attributes: { surname: "Flynn" }, projectPath });
-
-  it("an empty directory is refused by the log write, with the refusal", async () => {
-    const r = await buildExternalSearchUrlTool({
-      site: "findagrave",
-      attributes: { surname: "Flynn" },
-      baseUrl: "https://www.findagrave.com/memorial/search",
-      projectPath: dir,
-    });
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors.join(" ")).toContain(NO_PROJECT_REFUSAL);
-  });
-
-  it("a directory that does not exist stays loud", async () => {
-    const r = await call(join(dir, "no-such-folder"));
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors.join(" ")).toMatch(/projectPath does not exist/);
-  });
-
-  it("half a project stays loud", async () => {
-    await writeTree();
-    // A site baseUrl skips the place gate (issue #4410), so the log write's own
-    // error is what comes back.
-    const r = await buildExternalSearchUrlTool({
-      site: "findagrave",
-      attributes: { surname: "Flynn" },
-      baseUrl: "https://www.findagrave.com/memorial/search",
-      projectPath: dir,
-    });
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors.join(" ")).toMatch(/research\.json not found in projectPath/);
-    // A site-wide build counts half a project as a project, and the gate refuses it.
-    const siteWide = await call(dir);
-    expect(!siteWide.ok && siteWide.reason).toBe("place_not_fetched");
   });
 });
 
@@ -288,40 +205,26 @@ const PROJECT_MODULES = new Set([
  * Tools that transitively reach a project module but are deliberately NOT in
  * CALLS.  Each entry explains why it is exempt:
  *
- * - `build_external_search_url`: returns `ok: true` with a note, not
- *   `noProjectResult()` — the URL is still useful without a project; tested
- *   separately above.
- * - `record_search`: optional enrichment from project context; primary search
- *   works without a project.
- * - `fulltext_search`: stages results when inside a project; the search itself
- *   works without one.
- * - `person_read`: stages the read when inside a project; the read works
- *   without one.
- * - `record_read`: stages the read when inside a project; the read works
- *   without one.
+ * - `image_transcribe`, and `person_read` and `person_warnings` through its
+ *   memories leg: they take no project (#4961), but import browse-budget, whose
+ *   image cap counts against the bound store's project when there is one.
  * - `external_links_search`: stores external-collections.json optionally.
- * - `locality_survey`: stages its answer and stores external-collections.json
- *   when given a project; the survey works without one.
- * - `same_person`: reads project context optionally for enrichment.
- * - `person_quality`: reads tree optionally for quality scoring.
+ * - `locality_survey`: stores nothing since #4961; it still imports two pure
+ *   helpers (`yearNum`, a row type) from the external-collections store module.
  * - `image_read`: saves source image optionally when inside a project.
  * - `image_search`: reads research.json only to add browseNeedsLog; the
  *   listing works without a project.
- * - `volume_bisect`: imports browse-budget which classifies the project path
- *   for cap tracking; the bisect itself works without a project.
+ * - `volume_bisect`: imports browse-budget, which classifies a projectPath
+ *   when one is given; the bisect itself works without a project.
  * - `wiki_place_page`: imports the validator for enum checks, whose module
  *   imports `isInsideProject`; the page fetch works without a project.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
-  "build_external_search_url",
-  "record_search",
-  "fulltext_search",
+  "image_transcribe",
+  "person_warnings",
   "person_read",
-  "record_read",
   "external_links_search",
   "locality_survey",
-  "same_person",
-  "person_quality",
   "image_read",
   "image_search",
   "volume_bisect",
@@ -449,5 +352,23 @@ describe("CALLS roster derivation (issue #2480)", () => {
       "these OPTIONAL_PROJECT_TOOLS entries do not transitively reach a " +
       "project module — remove them from the exclusion set",
     ).toEqual([]);
+  });
+
+  // #4961: these tools take no projectPath.
+  it.each([
+    "record_search", "record_read", "person_read", "fulltext_search", "image_transcribe",
+    "image_read", "same_person", "person_quality", "tree_gaps", "volume_bisect",
+    "census_children_gap", "build_external_search_url", "person_warnings", "locality_survey",
+  ])("%s declares no projectPath", (tool) => {
+    const schema = allToolSchemas.find((s) => (s as any).name === tool) as any;
+    expect(schema).toBeDefined();
+    expect(schema.inputSchema.properties?.projectPath).toBeUndefined();
+  });
+
+  // #4961: these hold no project state, so no import may reach one.
+  it.each(["record_search", "record_read", "fulltext_search", "same_person", "person_quality", "census_children_gap", "build_external_search_url"])("%s reaches no project module", (tool) => {
+    const file = toolFileMap.get(tool)!;
+    expect(file).toBeDefined();
+    expect(reachesProjectModule(file)).toBe(false);
   });
 });

@@ -8,15 +8,6 @@
   "response": {
     "score": 0.82,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "CP1",
-      "name": "Anders Pedersen",
-      "role": "principal"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "Anders Hansen"
-    }
+    "recorded": true
   }
 }

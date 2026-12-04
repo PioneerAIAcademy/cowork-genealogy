@@ -248,8 +248,9 @@ export function liveTools(principal: Principal = localPrincipal({ openRouterApiK
     recordRead: (ark) => recordReadTool({ recordId: ark }, principal),
     sourceAttachments: (uris) => sourceAttachmentsTool({ uris }, principal, { treeId: tree }),
     personQuality: (personId) => personQualityTool({ personId, detail: true }, principal),
-    personWarnings: (projectPath, personId) =>
-      personWarningsTool({ projectPath, personId }, { placeCoords: async () => null }),
+    // person_warnings reads the person from FamilySearch now (#4961); the folder is unused.
+    personWarnings: (_projectPath, personId) =>
+      personWarningsTool({ personId }, principal, { placeCoords: async () => null }),
     samePerson: (input) => samePerson(input, principal),
     compiledTreeRead: (ark) => fetchCompiledTree(ark, principal),
   };

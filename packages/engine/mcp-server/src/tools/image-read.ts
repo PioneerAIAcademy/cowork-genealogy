@@ -7,7 +7,6 @@ import {
   type FsImageInput,
 } from "../utils/fs-image-fetch.js";
 import { imageViewerUrl } from "../utils/ark.js";
-import { saveSourceImage } from "../utils/image-store.js";
 import { checkImageBrowseCap, recordImageBrowse } from "../utils/browse-budget.js";
 import { connectorUserId } from "../utils/user-limits.js";
 
@@ -23,10 +22,6 @@ export interface ImageReadInput extends FsImageInput {
   /** Another name for `ark`: record_read returns a page image under it.
    *  Folded into `ark` before anything else reads the input. */
   imageArk?: string;
-  /** Absolute project-folder path. When given, the fetched JPEG is saved
-   *  under images/<key>.jpg and its project-relative path returned as
-   *  `imageRef`, mirroring image_transcribe's save behavior. */
-  projectPath?: string;
 }
 
 export interface ImageReadResult {
@@ -36,9 +31,6 @@ export interface ImageReadResult {
   viewerUrl?: string;
   mimeType: string;
   sizeBytes: number;
-  /** Project-relative path of the saved scan (images/<key>.jpg), present only
-   *  when projectPath was supplied and the save succeeded. */
-  imageRef?: string;
 }
 
 export async function imageReadTool(input: ImageReadInput, principal: Principal): Promise<{
@@ -62,7 +54,8 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
   );
 
   // The hard image cap (spec image-transcribe §5.8): refuse before the fetch.
-  const browse = await checkImageBrowseCap(input, input.projectPath, "image_read", principal);
+  // No project (#4961), so it counts per session or connector user.
+  const browse = await checkImageBrowseCap(input, undefined, "image_read", principal);
 
   // `memoryShape` must be forwarded, not defaulted. `ImageReadInput extends
   // FsImageInput`, so a direct call can carry `memoryArtifactUrl` (server.ts
@@ -86,7 +79,7 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
         `The MCP transport caps a single response near 1 MB and base64 encoding inflates ` +
         `the image by ~33%, so returning it would crash the session. OCR it with ` +
         `image_transcribe instead (it reads the scan host-side and returns text, with no ` +
-        `size limit), or read the indexed record with record_read / record_search.`
+        `size limit).`
     );
   }
 
@@ -96,21 +89,6 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
     binary += String.fromCharCode(bytes[i]);
   }
   const imageData = btoa(binary);
-
-  // Persist the scan for a retained source, mirroring image_transcribe's save
-  // (best-effort: a save failure omits imageRef rather than losing the read).
-  let imageRef: string | undefined;
-  if (input.projectPath) {
-    try {
-      imageRef = await saveSourceImage({
-        projectPath: input.projectPath,
-        imageKey: label,
-        bytes,
-      });
-    } catch {
-      imageRef = undefined;
-    }
-  }
 
   const viewerUrl = imageViewerUrl(
     { imageId: input.imageId, ark: input.ark },
@@ -124,7 +102,6 @@ export async function imageReadTool(input: ImageReadInput, principal: Principal)
       ...(viewerUrl ? { viewerUrl } : {}),
       mimeType: contentType,
       sizeBytes,
-      ...(imageRef ? { imageRef } : {}),
     },
   };
 }
@@ -165,14 +142,6 @@ export const imageReadToolSchema = {
           "URL carrying i=/cc=/groupId= query parameters (e.g. from the browser or " +
           "a citation), pass the FULL URL including them, not just the bare ARK — " +
           "those parameters are preserved and select the correct image.",
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Optional absolute path to the project folder. When set, the fetched " +
-          "page scan is saved under images/ and its project-relative path is " +
-          "returned as imageRef, so a retained source can cite it (image_filename) " +
-          "for viewer display.",
       },
     },
   },

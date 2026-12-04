@@ -1853,7 +1853,8 @@ cowork-install: mcpb plugin ## Build BOTH artifacts and print the install click-
 	@ls -l releases/genealogy-mcp.mcpb releases/genealogy-plugin.zip 2>/dev/null || true
 
 # The prototype's three Elastic Beanstalk source bundles (U12, docs/plan/familysearch-handoff.md),
-# every dependency vendored: releases/eb-{web,worker,tools}.zip + releases/eb-bundles.json. The
+# every dependency vendored: releases/eb-{web,tools}.zip + releases/eb-bundles.json (eb-worker.zip
+# only with --tiers worker: it ships no plugin agents since #5041). The
 # builder stages outside the repo and needs node >= 22 with the engine's npm, the pnpm workspace
 # installed (which takes Node 22.22.2+ on 22, 24.15+ on 24, or 26+), and the network (PyPI, npm,
 # the RDS truststore). pip is the version the AL2023 Python 3.12 platform ships; pyyaml is
@@ -1863,10 +1864,10 @@ cowork-install: mcpb plugin ## Build BOTH artifacts and print the install click-
 EB_PIP    := 26.2.1
 EB_PYYAML := 6.0.3
 EB_PLATFORM ?= linux/amd64
-EB_ZIPS   := releases/eb-web.zip releases/eb-worker.zip releases/eb-tools.zip
+EB_ZIPS   := releases/eb-web.zip releases/eb-tools.zip
 
 .PHONY: eb-bundles
-eb-bundles: ## Build the three Beanstalk bundles (web, worker, tools) into releases/: make eb-bundles [ARGS="--arch x86_64"]
+eb-bundles: ## Build the web and tools Beanstalk bundles into releases/ (the worker only with ARGS="--tiers worker"): make eb-bundles [ARGS="--arch x86_64"]
 	EB_CALLER_PATH="$$PATH" uv run --no-project --python 3.12 --with pip==$(EB_PIP) python scripts/eb_bundles/build.py $(ARGS)
 
 .PHONY: eb-bundles-verify

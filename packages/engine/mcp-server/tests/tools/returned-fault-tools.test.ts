@@ -11,7 +11,6 @@ import { connectorToolResult, writerToolResult, type OkFalseResult } from "../..
 import { getProjectStore, setProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { seedProject } from "../helpers/seed-project.js";
 import { fileStoreOnly } from "../helpers/store-backend.js";
-import { censusChildrenGapTool } from "../../src/tools/census-children-gap.js";
 import { researchLogAppend } from "../../src/utils/research-log-write.js";
 
 let root: string;
@@ -51,15 +50,6 @@ function asConnectorSees(result: unknown): { isError: boolean; body: any } {
 }
 
 const tools: Array<[string, (p: string) => Promise<unknown>]> = [
-  [
-    "census_children_gap",
-    (p) =>
-      censusChildrenGapTool({
-        projectPath: p,
-        motherId: "I1",
-        censuses: [{ year: 1900, recordId: "MXYZ-123", childrenBorn: 3, childrenLiving: 2 }],
-      } as never),
-  ],
   ["research_log_append", (p) => researchLogAppend({ projectPath: p, ops: [{ tool: "record_search", query: { surname: "x" }, resultCount: 0 }] } as never)],
 ];
 

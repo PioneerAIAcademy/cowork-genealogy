@@ -3,7 +3,6 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
 import { ACCEPTED_ALIASES, nearestParameters, rejectUnknownArgs } from "../../src/utils/unknown-args.js";
 import { RECORD_TYPE_GROUP_NAMES } from "../../src/utils/record-type-groups.js";
 import { callTool } from "../helpers/call-tool.js";
-import { makeLocalProject } from "../helpers/seed-project.js";
 
 const LUXEMBOURG = { surname: "X", recordCountry: "Luxembourg" };
 
@@ -26,8 +25,7 @@ describe("rejectUnknownArgs through the server (#3736)", () => {
   it("lets imageArk through to image_read, whose handler folds it into ark", async () => {
     // Not an ARK, so the handler refuses it before any fetch, and the refusal
     // is the ark-format one: the value reached the resolver as `ark`.
-    const project = await makeLocalProject();
-    const r = await callTool("image_read", { imageArk: "not-an-ark", projectPath: project.dir }).finally(project.cleanup);
+    const r = await callTool("image_read", { imageArk: "not-an-ark" });
     expect(r.isError).toBe(true);
     expect(r.text).not.toContain("has no parameter");
     expect(r.text).not.toMatch(/Provide exactly one of|requires one of/);
@@ -146,7 +144,6 @@ describe("rejectUnknownArgs: what it lets through", () => {
   it("checks top-level names only, not nested objects", () => {
     expect(
       rejectUnknownArgs("build_external_search_url", {
-        projectPath: "/p",
         site: "ancestry",
         attributes: { recordType: "Marriage", collection: "PA marriages" },
       }),
@@ -157,13 +154,11 @@ describe("rejectUnknownArgs: what it lets through", () => {
     expect(ACCEPTED_ALIASES).toEqual({
       image_read: ["imageArk"],
       image_transcribe: ["imageArk"],
-      build_external_search_url: ["userPresent"],
     });
   });
 
-  it("accepts userPresent on build_external_search_url, and nowhere else", () => {
-    expect(rejectUnknownArgs("build_external_search_url", { site: "ancestry", userPresent: "no" })).toBeNull();
-    expect(rejectUnknownArgs("record_search", { surname: "Flynn", userPresent: "no" })).not.toBeNull();
+  it("refuses userPresent on build_external_search_url, which has no project to steer (#4961)", () => {
+    expect(rejectUnknownArgs("build_external_search_url", { site: "ancestry", userPresent: "no" })).not.toBeNull();
   });
 
   it("accepts imageArk on the two image tools, and nowhere else", () => {

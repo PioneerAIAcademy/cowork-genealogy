@@ -574,6 +574,7 @@ describe("fetchWithRetry's onRetryableResponse and beforeAttempt hooks", () => {
     const maxWait: number[] = [];
     let firstStart = 0;
     let firstEnd = 0;
+    let firstHook = 0;
     mockFetch
       .mockImplementationOnce(() => {
         firstStart = Date.now();
@@ -585,18 +586,23 @@ describe("fetchWithRetry's onRetryableResponse and beforeAttempt hooks", () => {
         );
       })
       .mockResolvedValueOnce(mockResponse(200));
+    const callStart = Date.now();
     const res = await fetchWithRetry("https://example.com", {}, 1000, {
       budgetMs: 5000,
       baseMs: 1,
       beforeAttempt: async (ms) => {
+        if (maxWait.length === 0) firstHook = Date.now();
         maxWait.push(ms);
       },
     });
     expect(res.status).toBe(200);
     expect(maxWait).toHaveLength(2);
     // With retries left, the first attempt's time runs to the 5 s deadline,
-    // which is later than its 1 s timeout; it keeps 2 s of that.
-    expect(maxWait[0]).toBe(3_000);
+    // which is later than its 1 s timeout; it keeps 2 s of that. The deadline is
+    // set when the call starts, so the clock may tick between that and the first
+    // hook: the wait is 3 s less exactly that time, measured by the same clock.
+    expect(maxWait[0]).toBeLessThanOrEqual(3_000);
+    expect(maxWait[0]).toBeGreaterThanOrEqual(3_000 - (firstHook - callStart));
     // A later one runs until the deadline, less the 2 s it keeps, so it loses at
     // least the time the first attempt took. Measured by the same clock rather
     // than assumed to be 100 ms: Node can fire a 100 ms timer a millisecond early.

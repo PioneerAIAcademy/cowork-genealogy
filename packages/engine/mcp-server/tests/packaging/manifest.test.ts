@@ -197,13 +197,10 @@ const LITE_TOOLS = [
 
 // The tools that still take a projectPath, and the two that still require one. Issue
 // #4961 removes them; the PR that does edits these sets.
-const TAKES_PROJECT_PATH = [
-  "build_external_search_url", "census_children_gap", "external_links_search", "fulltext_search",
-  "image_read", "image_transcribe", "locality_survey", "person_quality", "person_read",
-  "person_warnings", "record_read", "record_search", "same_person", "source_screen", "tree_gaps",
-  "volume_bisect",
-];
-const REQUIRES_PROJECT_PATH = ["person_warnings", "source_screen"];
+// #4961's fourteen tools take no projectPath; external_links_search's goes with
+// #4962 and source_screen's with #4995.
+const TAKES_PROJECT_PATH = ["external_links_search", "source_screen"];
+const REQUIRES_PROJECT_PATH = ["source_screen"];
 
 async function listedTools(principal: Principal) {
   const client = await connectedClient("lite-list", principal);

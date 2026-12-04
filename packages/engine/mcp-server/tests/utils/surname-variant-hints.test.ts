@@ -76,8 +76,7 @@ describe("surnameVariantHints", () => {
       },
     ]);
     expect(hint?.note).toMatch(/did not identify the subject/);
-    expect(hint?.note).toMatch(/SAME field/);
-    expect(hint?.note).toMatch(/not evidence/);
+    expect(hint?.note).not.toMatch(/SAME field|Retry|not evidence/);
   });
 
   it("reads every surname field, one entry each, in field order", () => {
