@@ -670,10 +670,9 @@ def _print_judge_warnings(rows: list[dict]) -> None:
 def _print_readme_fallbacks(rows: list[dict]) -> None:
     """Say how many tests the judge graded without a scenario judge brief.
 
-    The README fallback exists until every referenced scenario has a
-    judge-brief.md (#2478); a scenario with neither file is counted with it. A
-    fallback nobody can see becomes permanent, so every run names the tests and
-    scenarios still on it.
+    Every scenario a unit test references has a judge-brief.md (#2478), so this
+    is silent unless one goes missing; then every run names the tests and the
+    scenarios with no brief, so the gap cannot become permanent unseen.
     """
     tests = [r for r in rows if r.get("readme_fallback_scenarios")]
     if not tests:

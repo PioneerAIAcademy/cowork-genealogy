@@ -213,8 +213,8 @@ def collect_regradeable_logs(
 # produces the drift this PR exists to prevent: a full rubric on a negative
 # test, empty `skills_invoked` on a direct test, "name: error" validator
 # strings where production sends bare names. Disk reads here are limited to
-# the three slots the run log does not carry (rubric, scenario brief or its
-# README fallback, before-state) and the predicate-matched tool-response splice.
+# the three slots the run log does not carry (rubric, scenario brief (its
+# README only under --slot readme), before-state) and the predicate-matched tool-response splice.
 
 
 def _load_test_spec(skill: str, test_id: str) -> loader.TestSpec:

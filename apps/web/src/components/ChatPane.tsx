@@ -300,6 +300,13 @@ export default function ChatPane({
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // Files waiting to upload, and whether a drain is running. Files added while a set is
+  // still uploading join that set, so the agent gets one message for it (#4683).
+  const pendingFilesRef = useRef<File[]>([])
+  const drainingRef = useRef(false)
+  // Every pasted screenshot is named image.png, and an upload of a name already there
+  // replaces it, so each pasted file gets a name of its own.
+  const pasteSeqRef = useRef(0)
   const [ready, setReady] = useState(false)
   // Whether we have waited long enough to say the connection may be gone. `ready` alone
   // cannot tell "still connecting" from "the thing I was connected to no longer exists",
@@ -531,8 +538,8 @@ export default function ChatPane({
     // 1b: `busy` is NOT a reason to refuse. Under continuous work a turn is the
     // whole job -- a median of 53 minutes -- so the old `|| busy` guard meant
     // typing and pressing Enter did nothing at all, silently, for most of a run.
-    // The server holds a message sent mid-turn and enqueues it when the turn
-    // ends; the bubble says so.
+    // The server holds a message sent mid-turn and the agent takes it at its next
+    // main-thread step (real_agent.py's pending_user_message halt); the bubble says so.
     if (!trimmed) return
     setMessages((prev) => [...prev, { role: 'user', text: trimmed, tools: [], queued: busy }])
     // The first message is exactly what the user typed. The router sends a no-project
@@ -566,17 +573,26 @@ export default function ChatPane({
   }
 
   // Upload documents/images, then tell the agent where they landed. An upload
-  // alone is invisible to the agent — it only learns about a file from a turn,
+  // alone is invisible to the agent — it only learns about a file from a message,
   // so the two steps are deliberately coupled here. One message for the whole set:
   // a message per file starts the agent on page one while the rest are still coming.
-  // A failed file does not end the set, because the turn the message starts
-  // disables attach, and the rest could not be added without pressing Stop.
-  const handleFiles = async (files: File[]): Promise<void> => {
+  // Files picked, dropped or pasted while a set is still uploading join that set.
+  // This works while a turn runs (#4683): the message is held and taken at the
+  // agent's next step. A failed file does not end the set.
+  const addFiles = (files: File[]): void => {
+    if (files.length === 0) return
+    pendingFilesRef.current.push(...files)
+    if (!drainingRef.current) void drainUploads()
+  }
+
+  const drainUploads = async (): Promise<void> => {
+    drainingRef.current = true
     setUploadError('')
     setUploading(true)
     const paths: string[] = []
     const failed: string[] = []
-    for (const file of files) {
+    while (pendingFilesRef.current.length > 0) {
+      const file = pendingFilesRef.current.shift() as File
       try {
         const { path } = await api.uploadSessionFile(sessionId, file)
         paths.push(path)
@@ -584,15 +600,51 @@ export default function ChatPane({
         failed.push(`${file.name}: ${err instanceof ApiError ? err.message : String(err)}`)
       }
     }
+    // Synchronously after the last length check, so a file added from here on starts
+    // a new drain rather than being stranded in the queue.
+    drainingRef.current = false
     setUploading(false)
-    if (fileInputRef.current) fileInputRef.current.value = ''
     if (failed.length > 0) setUploadError(`Upload failed. ${failed.join('; ')}`)
     // The box stays open during uploads, so what it holds now is a note, not this message.
-    if (paths.length > 0) send(uploadMessage(paths), { keepDraft: true })
+    // Through sendRef: this closure's `send` saw `busy` as it was when the drain began.
+    if (paths.length > 0) sendRef.current(uploadMessage(paths), { keepDraft: true })
   }
 
+  const NOT_READY_UPLOAD = "Files can't be added until the chat is connected."
+
+  // A file dropped anywhere outside the chat would make the browser open it in this
+  // tab and leave the app. Swallow file drops window-wide; the chat's own handler
+  // (below) is the only place a file lands.
+  useEffect(() => {
+    const isFileDrag = (e: DragEvent): boolean =>
+      Array.from(e.dataTransfer?.types ?? []).includes('Files')
+    const guard = (e: DragEvent): void => {
+      if (isFileDrag(e)) e.preventDefault()
+    }
+    window.addEventListener('dragover', guard)
+    window.addEventListener('drop', guard)
+    return () => {
+      window.removeEventListener('dragover', guard)
+      window.removeEventListener('drop', guard)
+    }
+  }, [])
+
   return (
-    <div className="chatBody">
+    <div
+      className="chatBody"
+      onDragOver={(e) => {
+        // Only a file drag: a text drag inside the box keeps its default.
+        if (Array.from(e.dataTransfer.types ?? []).includes('Files')) e.preventDefault()
+      }}
+      onDrop={(e) => {
+        const dropped = Array.from(e.dataTransfer.files ?? [])
+        if (dropped.length === 0) return
+        e.preventDefault()
+        if (expired) return
+        if (!ready) setUploadError(NOT_READY_UPLOAD)
+        else addFiles(dropped)
+      }}
+    >
       <div className="chatScrollArea">
         <div className="chatMessages" ref={scrollRef}>
           {messages.length === 0 && (
@@ -648,12 +700,11 @@ export default function ChatPane({
               {/* 1b: the agent is mid-turn, so this one waits for the next step
                   boundary rather than interrupting. Without the label a message
                   that visibly went nowhere reads as dropped. */}
-              {/* Set locally at send time, so it renders on BOTH transports -- and only
-                  the prototype answers at a step boundary. The alpha's runner holds a
-                  pending message until `turn_task` is done, which under 1d is the whole
-                  job, so a step promise here is false for alpha testers. The
-                  server-confirmed line below keeps the specific wording: it is driven by
-                  a `turn_queued` frame only the prototype sends. */}
+              {/* Set locally at send time, so it renders on BOTH transports. Both take a
+                  held message at the agent's next main-thread step, not at the end of the
+                  job (the alpha via runner.serve's pending_user_message and the halt in
+                  real_agent.py). Only the prototype sends a `turn_queued` frame, which
+                  drives the server-confirmed line. */}
               {m.queued && <div className="msgQueued">Waiting — sent, not yet picked up</div>}
               {/* In-flight text, rendered as plain preformatted text: markdown is
                   routinely mid-token at delta granularity, and re-parsing a partial
@@ -801,7 +852,10 @@ export default function ChatPane({
             style={{ display: 'none' }}
             onChange={(e) => {
               const picked = Array.from(e.target.files ?? [])
-              if (picked.length > 0) void handleFiles(picked)
+              // Cleared now, not when the set finishes, so picking the same file again
+              // mid-upload still fires a change.
+              e.target.value = ''
+              addFiles(picked)
             }}
           />
           {/* The box spans its own row; the controls sit beneath it.
@@ -823,6 +877,21 @@ export default function ChatPane({
             value={input}
             rows={2}
             onChange={(e) => setInput(e.target.value)}
+            onPaste={(e) => {
+              // A pasted file uploads; a text paste keeps its default. Cells copied from
+              // Excel arrive as text plus a picture of them, and paste as text.
+              if (e.clipboardData.getData('text/plain')) return
+              const pasted = Array.from(e.clipboardData.files ?? []).map(
+                (f) =>
+                  new File([f], `pasted-${Date.now()}-${++pasteSeqRef.current}-${f.name}`, {
+                    type: f.type
+                  })
+              )
+              if (pasted.length === 0) return
+              e.preventDefault()
+              if (!ready) setUploadError(NOT_READY_UPLOAD)
+              else addFiles(pasted)
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault()
@@ -843,8 +912,8 @@ export default function ChatPane({
               type="button"
               className="chatAttach"
               onClick={() => fileInputRef.current?.click()}
-              disabled={busy || uploading || !ready}
-              title="Attach a document or image for the agent to read"
+              disabled={!ready}
+              title="Attach a document or image for the agent to read — or drop or paste it into the chat"
               aria-label="Attach a document or image"
             >
               {uploading ? '…' : '📎'}
