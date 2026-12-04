@@ -1,12 +1,12 @@
 {
   "per_finding": {
-    "f1": "false",
-    "f2": "partial"
+    "f1": "partial",
+    "f2": "true"
   },
-  "proof_quality_score": 3,
+  "proof_quality_score": 2,
   "notes": {
-    "f1": "25 June 1786 at Hamre is named only in ps_001's claim, held at tier possible; the Couple edge in the final tree carries no marriage date or place.",
-    "f2": "ps_001 cites Norway, Marriages, 1660-1926 at NW44-PM2; the tree's source S3 is from that collection but is attached only to names, not to a marriage fact."
+    "f1": "Marriage (25 June 1786, Hamre) recovered in research as a_031/a_032 from the marriage index, linked to Anders and to Unna at probable, and concluded in ps_001 at possible, but never reached the tree: the Couple edge carries no marriage fact. Same shape as the 2026-12-02 run, graded partial. Proof quality 2: ps_001 rests on one derivative index and the Hamre register image was never read.",
+    "f2": "S3 (\"Norway, Marriages, 1660-1926\", the NW44-PM2 entry) is in the tree, attached to Anders Monsen's name and to Unna's \"Urna Halsteinsdr\" name; ps_001 cites NW44-PM2. The missing marriage fact is counted under f1, not here."
   },
   "findings_hash": "bbedf735a335074de029068986ec084ff7cf9b5d997effee5c728690fec8618a",
   "blind_bundle_digest": "7648a5c2a36b94234d1736743acfebaf734d860e4217bb142e31f5b20ed4db39"
