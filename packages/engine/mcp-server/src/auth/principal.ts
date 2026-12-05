@@ -50,12 +50,17 @@ export type Principal =
       readonly userId?: string;
       /**
        * Called by `fsFetch`/`fsFetchWithTimeout` with each FamilySearch
-       * response status, so the door can name it in its one-line-per-call log
-       * (E1). Optional and per request: nothing in a tool reads it, and a
-       * principal built without one records nothing.
+       * response status, or `"timeout"` for a request that timed out, so the
+       * door can name it in its one-line-per-call log (E1). Optional and per
+       * request: nothing in a tool reads it, and a principal built without one
+       * records nothing.
        */
-      readonly recordFamilySearchStatus?: (status: number) => void;
+      readonly recordFamilySearchStatus?: (status: FamilySearchStatus) => void;
     };
+
+/** What a FamilySearch request got: its HTTP status, or `"timeout"` when it
+ *  timed out before answering or while its body was being read. */
+export type FamilySearchStatus = number | "timeout";
 
 /** Which front door a bearer came through. */
 export type BearerSurface = "connector" | "worker";
@@ -88,7 +93,7 @@ export function connectorPrincipal(opts: {
   accessToken: string;
   userId: string;
   config?: AppConfig;
-  recordFamilySearchStatus?: (status: number) => void;
+  recordFamilySearchStatus?: (status: FamilySearchStatus) => void;
 }): Principal {
   return {
     kind: "bearer",

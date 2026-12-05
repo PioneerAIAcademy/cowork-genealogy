@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import type { Principal } from "../../src/auth/principal.js";
+import type { FamilySearchStatus, Principal } from "../../src/auth/principal.js";
 import { LOCAL, bearerPrincipal, connectorPrincipal } from "../../src/auth/principal.js";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -158,7 +158,7 @@ describe("fs-fetch — structural guarantees", () => {
 
 describe("recordFamilySearchStatus", () => {
   it("hands the final status to a connector principal's recorder", async () => {
-    const seen: number[] = [];
+    const seen: FamilySearchStatus[] = [];
     const p = connectorPrincipal({
       accessToken: "fs-tok",
       userId: "u_1",
@@ -175,7 +175,7 @@ describe("recordFamilySearchStatus", () => {
     // A bearer never re-reads (handle401 returns at once for a non-local
     // principal), so the recorded status is that 401 -- which is the status the
     // call actually got, and the one the door's log line shows.
-    const seen: number[] = [];
+    const seen: FamilySearchStatus[] = [];
     const p = connectorPrincipal({
       accessToken: "fs-tok",
       userId: "u_1",
@@ -211,6 +211,74 @@ describe("recordFamilySearchStatus", () => {
 
     const res = await fsFetch(p, "https://api.familysearch.org/x");
     expect(res.status).toBe(200);
+  });
+});
+
+// ── a timed-out request is recorded as "timeout" ────────────────────────────
+//
+// Without it the door logs `fs_status=-` for a FamilySearch call that never
+// answered, the same as a call that never reached FamilySearch. These run the
+// real fetchers over a stubbed `fetch` that rejects the way an expired
+// `AbortSignal.timeout` does.
+
+describe("a timed-out FamilySearch request", () => {
+  const FS_URL = "https://www.familysearch.org/service/search/hr/v2/personas?q.surname=x";
+  const wire = vi.fn<(url: string | URL, init?: RequestInit) => Promise<Response>>();
+  const timedOut = () => Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+  let seen: FamilySearchStatus[];
+  let p: Principal;
+
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof import("../../src/utils/http.js")>("../../src/utils/http.js");
+    vi.mocked(fetchWithRetry).mockImplementation(actual.fetchWithRetry);
+    vi.mocked(fetchWithTimeout).mockImplementation(actual.fetchWithTimeout);
+    vi.mocked(getValidToken).mockResolvedValue("fs-tok");
+    seen = [];
+    p = connectorPrincipal({ accessToken: "fs-tok", userId: "u_t", recordFamilySearchStatus: (s) => seen.push(s) });
+    wire.mockReset();
+    vi.stubGlobal("fetch", wire);
+  });
+
+  afterEach(() => {
+    vi.mocked(fetchWithRetry).mockReset();
+    vi.mocked(fetchWithTimeout).mockReset();
+    vi.unstubAllGlobals();
+    __resetUserLimitsForTests();
+  });
+
+  it("fsFetch records a request that never answered", async () => {
+    wire.mockRejectedValue(timedOut());
+    await expect(fsFetch(p, FS_URL, {}, 25_000, { attempts: 1 })).rejects.toThrow(/timed out after 25000ms/);
+    expect(seen).toEqual(["timeout"]);
+  });
+
+  it("fsFetchWithTimeout records a request that never answered", async () => {
+    wire.mockRejectedValue(timedOut());
+    await expect(fsFetchWithTimeout(p, FS_URL, {}, 25_000)).rejects.toThrow(/timed out/);
+    expect(seen).toEqual(["timeout"]);
+  });
+
+  it("records a body that timed out after a 200 answered", async () => {
+    const answered = new Response("{}", { status: 200 });
+    Object.defineProperty(answered, "text", { configurable: true, writable: true, value: async () => Promise.reject(timedOut()) });
+    wire.mockResolvedValue(answered);
+    const res = await fsFetch(p, FS_URL);
+    await expect(res.text()).rejects.toThrow(/while reading the response body/);
+    expect(seen).toEqual([200, "timeout"]);
+  });
+
+  it("a caller's own onTimeout still runs", async () => {
+    wire.mockRejectedValue(timedOut());
+    const hook = vi.fn();
+    await expect(fsFetch(p, FS_URL, {}, 25_000, { attempts: 1, onTimeout: hook })).rejects.toThrow(/timed out/);
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual(["timeout"]);
+  });
+
+  it("a network failure that is not a timeout records nothing", async () => {
+    wire.mockRejectedValue(new TypeError("fetch failed"));
+    await expect(fsFetch(p, FS_URL, {}, 25_000, { budgetMs: 0 })).rejects.toThrow();
+    expect(seen).toEqual([]);
   });
 });
 
@@ -310,7 +378,7 @@ describe("the per-user 429 pause", () => {
   });
 
   it("a throttled call that ends in a throw still hands its 429 to the door's log line; a call refused before the wire hands nothing", async () => {
-    const seen: number[] = [];
+    const seen: FamilySearchStatus[] = [];
     const logged = connectorPrincipal({
       accessToken: "fs-A",
       userId: "u_A",
@@ -326,7 +394,7 @@ describe("the per-user 429 pause", () => {
 
     // A Retry-After past the budget makes the loop throw before any pause gate.
     __resetUserLimitsForTests();
-    const seenB: number[] = [];
+    const seenB: FamilySearchStatus[] = [];
     const loggedB = connectorPrincipal({
       accessToken: "fs-B",
       userId: "u_B",

@@ -114,6 +114,10 @@ call that ends in a throw after a 429 or 5xx answer records that status for the 
 story text) are not paused, and neither is switching a session's current tree back after
 a call that switched it (a 429 on it still pauses the user).
 
+A call's `fs_status` is its first failing FamilySearch status, or its first status when
+none failed. A request that timed out, waiting for the answer or reading its body, records
+`timeout`, which counts as a failure; `-` means no FamilySearch request was made.
+
 The door reads each request body once, capped at **1 MiB**, and answers 413 past
 it. The cap binds the worker's writes too, because the body must be read to
 refuse a JSON-RPC batch before any tool runs; it is sized from the largest

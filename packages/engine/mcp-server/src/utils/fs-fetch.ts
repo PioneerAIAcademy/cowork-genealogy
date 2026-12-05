@@ -20,7 +20,7 @@
  * after `withSessionTree`).
  */
 
-import type { Principal } from "../auth/principal.js";
+import type { FamilySearchStatus, Principal } from "../auth/principal.js";
 import { getValidToken } from "../auth/refresh.js";
 import {
   DEFAULT_FETCH_TIMEOUT_MS,
@@ -72,7 +72,7 @@ function recordFamilySearchStatus(principal: Principal, response: Response): Res
   return response;
 }
 
-function recordStatus(principal: Principal, status: number): void {
+function recordStatus(principal: Principal, status: FamilySearchStatus): void {
   if (principal.kind === "bearer" && principal.recordFamilySearchStatus) {
     try {
       principal.recordFamilySearchStatus(status);
@@ -120,6 +120,27 @@ function withUserPause(
   };
 }
 
+/**
+ * The retry options with a timed-out attempt recorded as `"timeout"` for the
+ * door's log line, which otherwise shows `fs_status=-` for a FamilySearch call
+ * that never answered: the same as a call that never reached FamilySearch. A
+ * timeout stands even when a retry then answers. Any hook the caller passed
+ * still runs.
+ */
+function withTimeoutRecord(
+  principal: Principal,
+  opts: RetryBudgetOptions | undefined,
+): RetryBudgetOptions {
+  const callerHook = opts?.onTimeout;
+  return {
+    ...opts,
+    onTimeout: () => {
+      recordStatus(principal, "timeout");
+      callerHook?.();
+    },
+  };
+}
+
 /** `fetchWithRetry`'s options, plus one that only `fsFetch` reads. */
 export interface FsFetchOptions extends RetryBudgetOptions {
   /**
@@ -147,9 +168,12 @@ export async function fsFetch(
   const token = await getValidToken(principal);
   const authedInit = mergeAuth(token, init);
   let lastRetryable: number | undefined;
-  const opts = withUserPause(principal, retryOpts, (status) => {
-    lastRetryable = status;
-  });
+  const opts = withTimeoutRecord(
+    principal,
+    withUserPause(principal, retryOpts, (status) => {
+      lastRetryable = status;
+    }),
+  );
 
   let response: Response;
   try {
@@ -198,13 +222,14 @@ export async function fsFetchWithTimeout(
   const token = await getValidToken(principal);
   const authedInit = mergeAuth(token, init);
 
-  const response = await fetchWithTimeout(url, authedInit, requestTimeoutMs);
+  const onTimeout = (): void => recordStatus(principal, "timeout");
+  const response = await fetchWithTimeout(url, authedInit, requestTimeoutMs, onTimeout);
   if (userId !== undefined && response.status === 429) recordFsPause(userId, retryAfterMs(response));
 
   return recordFamilySearchStatus(
     principal,
     await handle401(principal, token, response, url, init, (u, i) =>
-      fetchWithTimeout(u, i, timeoutMs),
+      fetchWithTimeout(u, i, timeoutMs, onTimeout),
     ),
   );
 }
