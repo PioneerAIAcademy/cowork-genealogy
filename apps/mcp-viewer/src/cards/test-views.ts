@@ -1,3 +1,4 @@
+import type { Conflict } from '@genealogy/schema'
 import type { Derived, DerivedQuestion, ProjectDocument, QuestionState } from '../contract'
 import { COMPOUND, FLYNN, MCANDREW, type Documents } from '../rules/test-data'
 
@@ -102,4 +103,40 @@ export function FLYNN_WITH_HYPOTHESES(): ProjectDocument {
     }
   ]
   return doc
+}
+
+export const RETIRED_VALUE = 'Born in Cork'
+
+/**
+ * FLYNN with q_001's one conflict, c_001 (Patrick's birthplace: two censuses against the death certificate), reset to
+ * `patch`, and a retired assertion from the death certificate added to its competitors. c_001 as committed is resolved
+ * with no `resolution_kind` and `a_002` preferred.
+ */
+export function FLYNN_WITH_CONFLICT(patch: Partial<Conflict> = {}): ProjectDocument {
+  const doc = FLYNN_DOC()
+  doc.derived!.questions = [status('q_001', 'evidence-gathered', { nextStep: 'conflict-resolution: c_001' }), status('q_002', 'critiqued')]
+  const research = doc.research!
+  // FLYNN's record ARKs are too short to resolve; real-shaped ones let FieldName name the records. src_002 has none.
+  for (const [id, ark] of [['src_001', 'MXYZ-111'], ['src_003', 'MABC-222'], ['src_004', 'MDEF-333']]) {
+    research.sources!.find((s) => s.id === id)!.url = `https://www.familysearch.org/ark:/61903/1:1:${ark}`
+  }
+  const death = research.assertions!.find((a) => a.id === 'a_012')!
+  research.assertions!.push({ ...death, id: 'a_091', value: RETIRED_VALUE, superseded_by: 'a_012' })
+  const conflict = research.conflicts!.find((c) => c.id === 'c_001')!
+  Object.assign(conflict, { competing_assertion_ids: ['a_002', 'a_009', 'a_012', 'a_091'] }, patch)
+  return doc
+}
+
+/** An identity conflict on q_001 that names one assertion: whether the 1860 census's Patrick is the subject. */
+export function identityConflict(patch: Partial<Conflict> = {}): Conflict {
+  return {
+    id: 'c_002',
+    conflict_type: 'identity',
+    description: 'The 1860 census Patrick may be a different man.',
+    identity_question: 'Is the Patrick Flynn in the 1860 census the same man as the one born about 1845?',
+    competing_assertion_ids: ['a_009'],
+    status: 'unresolved',
+    blocks_question_ids: ['q_001'],
+    ...patch
+  }
 }

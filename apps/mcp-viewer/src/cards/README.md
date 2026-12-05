@@ -45,3 +45,5 @@ make viewer PROJECT=releases/mcp-viewer-sweep/projects/<end state>
 - no retired row (`superseded_by` set) shows on it: plant one in its test; or, when the
   card reads none of the three sections that have `superseded_by` — `assertions`,
   `person_evidence`, `evaluations` — the PR says so.
+- a record it names by its source id still has a name when that source has no record link
+  (an upload, or a site with no ARK): plant one, and check no empty name shows.

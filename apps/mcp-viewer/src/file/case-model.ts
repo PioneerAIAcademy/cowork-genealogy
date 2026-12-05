@@ -3,18 +3,9 @@ import { statusLabel } from '@genealogy/viewer-ui/status-label'
 import { isLive, list, strings } from '../cards/kit/view'
 import type { DerivedQuestion, ResearchDocument } from '../contract'
 import { isPageImageArk, type RuleIndex } from '../rules/rule-index'
-import { assertionPerson, labelWords, sourceTitle } from './model'
+import { assertionPerson, dateWords, labelWords, sourceTitle } from './model'
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-/** One way to show a date: an ISO date in words, anything else as written. */
-export function dateWords(value: unknown): string {
-  if (typeof value !== 'string') return ''
-  const iso = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value.trim())
-  if (!iso) return value.trim()
-  const month = MONTHS[Number(iso[2]) - 1]
-  return month ? `${Number(iso[3])} ${month} ${iso[1]}` : value.trim()
-}
+export { dateWords }
 
 function yearOf(value: unknown): number | null {
   const match = typeof value === 'string' ? /\b(1[0-9]{3}|20[0-9]{2})\b/.exec(value) : null
