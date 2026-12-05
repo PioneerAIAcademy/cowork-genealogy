@@ -1,0 +1,4133 @@
+{
+  "project": {
+    "id": "rp_cruz_corona_ancestry",
+    "objective": "Who were the parents of Mauro Cruz Corona, born about 1910 in or near Nueva Italia, Michoac\u00e1n, Mexico?",
+    "subject_person_ids": [
+      "I1"
+    ],
+    "status": "active",
+    "created": "2026-06-19",
+    "updated": "2026-06-19"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "Who were the parents of Mauro Cruz Corona, born about 1910 near Nueva Italia, Michoac\u00e1n, Mexico, and died 21 April 1999 in Nueva Italia?",
+      "rationale": "The researcher asked to verify this. The objective is a single fact (parentage) and no question covers it yet. The project tree links no parents to Mauro and cites no sources for him. His siblings Miguel (born 1913), Liborio (born 1916) and Facundo (born 1918) are recorded with 1930 Nueva Italia residence, but no parent is linked to any of them. No premise is load-bearing enough to verify first, so the question asks directly for the parents.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "priority": "high",
+      "date_window": "1880-1930",
+      "status": "open",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": null,
+      "resolution_assertion_ids": [],
+      "search_stop": {
+        "stopped_because": null,
+        "justification": null,
+        "log_entry_ids": [],
+        "stop_criteria": null,
+        "not_reached": []
+      },
+      "created": "2026-12-04"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-04",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "vital_record",
+          "jurisdiction": "Par\u00e1cuaro municipality, Michoac\u00e1n, Mexico (Nueva Italia, pre-1942 holder per the tree's standard place)",
+          "date_range": "1907-1913",
+          "repository": "FamilySearch",
+          "rationale": "Mauro's civil birth entry, c.1910, would name both parents. Collection 1916243 (Michoac\u00e1n Civil Registration, 1859-1940) is name-searchable and the locality guide (loc_001) says civil birth entries list the parents. The tree gives the birth place as Nueva Italia, Par\u00e1cuaro, but the locality entry places Nueva Italia de Ruiz in M\u00fagica from 1942 and does not confirm which municipality registered births in 1910, so this item and item 2 are co-equal. Search the given name Mauro with the paternal surname Cruz (the Mexican naming customs page: a person's name is given name, father's surname, mother's surname), and the mother's surname Corona as a second key. Parents' names are the target, not the subject's own surname alone.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "vital_record",
+          "jurisdiction": "M\u00fagica municipality, Michoac\u00e1n, Mexico (Nueva Italia de Ruiz, from 1942 holder)",
+          "date_range": "1907-1913",
+          "repository": "FamilySearch",
+          "rationale": "Co-equal with item 1. Nueva Italia de Ruiz is a city inside M\u00fagica (place record from 1942; the city's own record from 1909), so a birth in the city around 1910 could sit in the registry filed under the M\u00fagica name. Collection 1916243 is name-searchable, and this item searches the same subject as item 1 under the other jurisdiction name. Keys: Mauro, paternal surname Cruz, maternal surname Corona.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "church",
+          "jurisdiction": "Nueva Italia, Par\u00e1cuaro or M\u00fagica, Michoac\u00e1n (parish not confirmed by any tool result)",
+          "date_range": "1907-1913",
+          "repository": "FamilySearch",
+          "rationale": "Fallback for item 1. If the civil birth entry is not indexed or not found, Mauro's baptism would name both parents. Collections 1473011 (Mexico, Baptisms, 1560-1950) and 1883388 (Michoac\u00e1n, Catholic Church Records) are name-searchable. The parish serving Nueva Italia is not confirmed, so search statewide and check any entry naming Nueva Italia; neither M\u00fagica parish named in the locality entry is confirmed as the research parish.",
+          "fallback_for": "pli_001",
+          "status": "planned"
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "vital_record",
+          "jurisdiction": "Par\u00e1cuaro municipality, Michoac\u00e1n, Mexico (pre-1942 holder)",
+          "date_range": "1880-1910",
+          "repository": "FamilySearch",
+          "rationale": "The parents' marriage, a dedicated parentage item. Collection 1916243 (civil marriages to 1940) names the parents of both spouses under the locality entry's wiki source, so it can give the grandparents as well as the mother's maiden name if this was her first marriage. It confirms the couple as a unit but does not by itself prove Mauro is their child; that requires a record placing him with them (items 1 to 3). Search the father's surname Cruz with the mother's surname Corona. Date window ends in 1910, the year of Mauro's birth.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "vital_record",
+          "jurisdiction": "M\u00fagica municipality, Michoac\u00e1n, Mexico (from 1942 holder)",
+          "date_range": "1880-1910",
+          "repository": "FamilySearch",
+          "rationale": "Co-equal with item 4 for the same marriage under the other jurisdiction name. A marriage of Cruz and Corona in Nueva Italia could be filed under the M\u00fagica registry. Collection 1916243 is name-searchable. No remarriage of the mother is suspected in the tree, so one marriage search per jurisdiction is enough; if a second marriage of the mother appears in later results, add an item for it.",
+          "fallback_for": null,
+          "status": "in_progress"
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "church",
+          "jurisdiction": "Michoac\u00e1n, Mexico (birthplace of the mother not confirmed)",
+          "date_range": "1875-1895",
+          "repository": "FamilySearch",
+          "rationale": "Mother's baptism under her surname Corona. Her baptism names her parents, which is a route to the maternal side that does not depend on the civil birth entry. It also tests the surname: the tree gives Corona as the second surname, and the naming-customs page says a woman keeps her maiden name, so a baptism under Corona would confirm it as her birth name. Collection 1883388 is name-searchable; Mexico Baptisms (1473011) is a parallel name-searchable collection. Her birthplace is not in the tree, so search statewide.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "vital_record",
+          "jurisdiction": "Michoac\u00e1n, Mexico (civil marriages, municipality of the marriage not known)",
+          "date_range": "1925-1940",
+          "repository": "FamilySearch",
+          "rationale": "Mauro's own marriage, as groom. The groom's parents are named in the civil marriage entry, so this is a second direct source for his parents, independent of the birth record. Collection 1916243 covers civil marriages to 1940 and is name-searchable; a search across the collection is not limited to one municipality. A marriage after 1940 would fall outside this collection and is not covered here. Search given name Mauro with surname Cruz.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "vital_record",
+          "jurisdiction": "Michoac\u00e1n, Mexico (civil marriages, municipality not known)",
+          "date_range": "1928-1940",
+          "repository": "FamilySearch",
+          "rationale": "FAN item required on a parentage question. The tree records Miguel (b. 1913), Liborio (b. 1916) and Facundo (b. 1918) Cruz as residents of Nueva Italia in 1930, and the project question names them as siblings. The tree holds no parent-child or sibling relationship for them, so their shared parentage is unverified. Each brother's civil marriage in Michoac\u00e1n, if any, would name the groom's parents, which tests the sibling claim and gives the parents' names independently of Mauro's records. Collection 1916243 is name-searchable. Search each brother's given name with surname Cruz; a brother who married outside Michoac\u00e1n or after 1940 is outside this item.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "census",
+          "jurisdiction": "Nueva Italia, Michoac\u00e1n, Mexico (Par\u00e1cuaro or M\u00fagica municipality; coverage not confirmed)",
+          "date_range": "1929-1931",
+          "repository": "FamilySearch",
+          "rationale": "The 1930 Mexico National Census, collection 1307314, is name-searchable. The tree holds Mauro and his three named brothers at Nueva Italia in 1930, a residence fact with no source. If Mauro (about 20) was still in his parents' household, the household schedule names the head, which may be his father, and the wife, which may be his mother. The catalog returned only a La Huacana municipality film, not Nueva Italia, so coverage for this place is not confirmed; search anyway and record a miss as a miss. Search Mauro Cruz and each brother, then read the household of any match.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_010",
+          "sequence": 10,
+          "record_type": "vital_record",
+          "jurisdiction": "Nueva Italia, Michoac\u00e1n, Mexico (civil death registry of the municipality, M\u00fagica or Par\u00e1cuaro as applicable)",
+          "date_range": "1999-1999",
+          "repository": "other",
+          "rationale": "The subject died 21 April 1999 in Nueva Italia (the tree's death fact, not yet checked). Collection 1916243 ends in 1940, and Mexico Deaths (1473013) ends in 1940, so neither covers this death. The 1999 death entry must be sought from the municipal civil registry itself; no tool result confirmed that a Michoac\u00e1n civil death series after 1940 is held anywhere searchable. Whether that entry names his parents is not confirmed by any tool result; write the request to the registry and check the entry when it is obtained. This is the subject's own death entry, required on a parentage question for a deceased subject.",
+          "fallback_for": null,
+          "status": "planned"
+        },
+        {
+          "id": "pli_011",
+          "sequence": 11,
+          "record_type": "cemetery",
+          "jurisdiction": "Nueva Italia, Michoac\u00e1n, Mexico (cemetery not confirmed)",
+          "date_range": "1999-1999",
+          "repository": "FamilySearch",
+          "rationale": "Burial record for the subject, death 21 April 1999. Find a Grave Index (2221801) and BillionGraves Index (2026973) are name-searchable and include Michoac\u00e1n tombstone transcriptions. Whether a cemetery in Nueva Italia is covered was not confirmed. A headstone can name parents, though it often names only a spouse or children; treat it as a lead to check against the birth and marriage entries.",
+          "fallback_for": null,
+          "status": "planned"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-04T08:54:06.078Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz",
+        "spouseSurname": "Corona",
+        "collectionId": "1916243",
+        "marriageYearFrom": 1880,
+        "marriageYearTo": 1910,
+        "marriagePlace": "Par\u00e1cuaro, Michoac\u00e1n, Mexico"
+      },
+      "outcome": "partial",
+      "results_examined": 20,
+      "external_site": null,
+      "results_ref": "results/log_001.json",
+      "results_available": 24836,
+      "notes": "Collection 1916243 (Mexico, Michoac\u00e1n, Civil Registration, 1859-1940). totalMatches 24,836; only the first 20 returned, unranked (no subjectId, so no match score). The 20 rows were read by name and role: none is a Cruz groom with a Corona bride in a Par\u00e1cuaro record. Several show a Cruz mother with a Corona spouse-in-law (Tobian/Fabian/Atilano/Emilio/Pablo Corona) and are parents-of-spouse entries for other couples, not the target couple. Par\u00e1cuaro is not visibly the place of any row, so the place filter's effect is unverified. Outcome partial: the pool is too broad to triage, and no row confirms the couple. Next step: rerun narrowed by a given name for the father or mother once known, or with a place check on each row, then page or rank. Two earlier staged searches (results/.staging/8922bb41-ab47-48f2-87e7-6b6c038ea303.json, results/.staging/f83492ca-bef7-4919-929e-4ee285c9a262.json) have no log entry and were not logged here because their queries are unknown to this run.",
+      "staged_ref": "results/.staging/95b01bf0-dbc2-4b9d-9727-6a017505dacc.json"
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_005",
+      "performed": "2026-12-04T08:54:10.399Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Cruz",
+        "spouseSurname": "Corona",
+        "collectionId": "1916243",
+        "marriagePlace": "M\u00fagica, Michoac\u00e1n, Mexico",
+        "marriageYearFrom": 1880,
+        "marriageYearTo": 1910
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 24836,
+      "notes": "Marriage search under the M\u00fagica jurisdiction name, 1880-1910, collection 1916243 (Mexico, Michoac\u00e1n, Civil Registration, 1859-1940). 24,836 total matches; top 50 ranked against subject I1 (Mauro Cruz Corona, b. about 1910). No candidate scored above the 0.01 floor; ranker reports subject not resolvable from this pool. Subject has no parents in the tree, so no parent-name check was possible. Pool is other Cruz/Corona couples, none linked to subject; none attached to subject. Jurisdiction hint: subject's birth fact places him at Nueva Italia, Par\u00e1cuaro, Michoac\u00e1n (earliest 1909); this is the pli_004 jurisdiction, not searched here. Nil for the subject under this jurisdiction, not a finding of absence.",
+      "staged_ref": "results/.staging/4ee044a8-0dc5-49ce-8ca0-3ae59e687e7a.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-04T08:54:12.074Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1916243",
+        "surname": "Cruz",
+        "givenName": "Mauro",
+        "birthYearFrom": 1907,
+        "birthYearTo": 1913,
+        "birthPlace": "Par\u00e1cuaro, Michoac\u00e1n, Mexico"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 87,
+      "notes": "Mauro Cruz, c.1907-1913, collection 1916243 (Michoacan Civil Registration 1859-1940), birthPlace filter Par\u00e1cuaro. 87 matches; pool spans Michoacan. No Par\u00e1cuaro birth found in the top 50. Top candidate Mauro Cruz born about 26 Nov 1913, Panindicuaro (different municipality, 3 years past subject's about 1910): needs-review, not the subject on this evidence. No mother named on it. Other Mauro Cruz hits are Principal births/deaths in other municipalities (Contepec 1909 death, Zinapecuaro, Tuxpan) or Father-role hits on other families; none linked to subject. Unlinked leads only. Subject not resolved: pool max score 0.01.",
+      "staged_ref": "results/.staging/8922bb41-ab47-48f2-87e7-6b6c038ea303.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-04T08:54:12.079Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "1916243",
+        "surname": "Cruz",
+        "givenName": "Mauro",
+        "birthYearFrom": 1907,
+        "birthYearTo": 1913,
+        "motherSurname": "Corona"
+      },
+      "outcome": "negative",
+      "results_examined": 46,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "results_available": 46,
+      "notes": "Second key per plan: Mauro Cruz 1907-1913, motherSurname Corona, collection 1916243. 46 matches, none naming a mother Corona (relativeTerms mother absent on all 46). Ranked tool diagnostic: no candidate above 0.01, treated as real negative for this query. Corona-linked key does not surface the subject's parents in this collection's index.",
+      "staged_ref": "results/.staging/18076d00-aaee-4726-a7a4-286500bf1ce9.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-04T08:54:16.266Z",
+      "tool": "record_search",
+      "query": {
+        "subjectId": "I1",
+        "collectionId": "1916243",
+        "givenName": "Mauro",
+        "surname": "Cruz",
+        "birthYearFrom": 1905,
+        "birthYearTo": 1915,
+        "birthPlace": "M\u00fagica, Michoac\u00e1n, Mexico"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "results_available": 108,
+      "notes": "Mauro Cruz, birth window 1905-1915, birthPlace M\u00fagica, collection 1916243 (Mexico, Michoac\u00e1n, Civil Registration, 1859-1940). 108 matches, all Michoac\u00e1n-wide; birthPlace did not narrow to M\u00fagica. Top 50 triaged: none born or registered in M\u00fagica or Nueva Italia. Closest: Mauro Cruz, birth 26 Nov 1913, Panind\u00edcuaro (ark QG3Q-96PW), different municipality and three years off the subject's c.1910; needs-review, not adopted. No row names Corona. Not the subject's record on the evidence so far.",
+      "staged_ref": "results/.staging/f83492ca-bef7-4919-929e-4ee285c9a262.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-04T08:54:16.277Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Mauro",
+        "surname": "Cruz",
+        "birthYearFrom": 1905,
+        "birthYearTo": 1915,
+        "anyPlace": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, Mexico",
+        "anyPlaceExact": true,
+        "collectionId": "1916243"
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Zero results pinned to collection 1916243 (Civil Registration). Pinned nil is not a finding that no record exists; see the unpinned retry logged alongside it."
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-04T08:54:16.277Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Mauro",
+        "surname": "Cruz",
+        "birthYearFrom": 1905,
+        "birthYearTo": 1915,
+        "anyPlace": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, Mexico",
+        "anyPlaceExact": true
+      },
+      "outcome": "positive",
+      "results_examined": 2,
+      "external_site": null,
+      "results_ref": "results/log_007.json",
+      "results_available": 2,
+      "notes": "Unpinned retry. Two hits, both 1930 national census (collection 1307314), both in Nueva Italia de Ruiz. Neither is a vital record and neither is the subject's birth: (1) Mauro Cruz, male, single, born 1914, birthplace Guerrero, household of Feliciano Anguiano (MP5H-ZCT); (2) Maurilio Cruz, male, single, born 1914, birthplace Michoac\u00e1n, household of Modesta Pacheco (MP5H-278). Cross-check: both born about four years after the subject's c.1910 and neither is the subject's surname form Corona; (1) names Guerrero, conflicting with near Nueva Italia. Both needs-review, unlinked to the subject; no record connects them to him. Subject not in a M\u00fagica registry result.",
+      "staged_ref": "results/.staging/5e7d61cd-b459-4b0a-8ae2-2f24f36a5f9e.json"
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": null,
+      "performed": "2026-12-04T08:54:37.098Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "MP5H-ZCT"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_008.json",
+      "staged_ref": "results/.staging/06504526-91e4-4a7f-94eb-8f53aa63bdca.json"
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": null,
+      "performed": "2026-12-04T08:54:37.103Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "MP5H-278"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "staged_ref": "results/.staging/f1e1d259-a01e-4a62-93c0-40fcd919eafa.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "\"M\u00e9xico censo nacional, 1930\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MP5H-ZC2 : Tue Jan 13 20:18:27 UTC 2026), Entry for Feliciano Anguiano and Senaida Ferrel, 1930.",
+      "citation_detail": {
+        "who": "the enumerated household",
+        "what": "La familia de Feliciano Anguiano, \"M\u00e9xico censo nacional, 1930\"",
+        "when_created": "1930",
+        "when_accessed": "2026-12-04",
+        "where": "Mexico, National Census, 1930",
+        "where_within": "ark:/61903/1:1:MP5H-ZCT"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-04",
+      "log_entry_id": "log_008",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:9JKD-KQ9",
+      "image_ark": "ark:/61903/3:1:S3HT-66R3-LH4",
+      "gedcomx_source_description_id": "S1"
+    },
+    {
+      "id": "src_002",
+      "citation": "\"M\u00e9xico censo nacional, 1930\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MP5H-27Z : Tue Jan 13 21:11:44 UTC 2026), Entry for Modesta Pacheco and Maurilio Cruz, 1930.",
+      "citation_detail": {
+        "who": "the enumerated household",
+        "what": "La familia de Modesta Pacheco, \"M\u00e9xico censo nacional, 1930\"",
+        "when_created": "1930",
+        "when_accessed": "2026-12-04",
+        "where": "Mexico, National Census, 1930",
+        "where_within": "ark:/61903/1:1:MP5H-278"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-04",
+      "log_entry_id": "log_009",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:9JKD-K9V",
+      "image_ark": "ark:/61903/3:1:S3HT-66R3-GD4",
+      "gedcomx_source_description_id": "S2"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "head_of_household",
+      "fact_type": "name",
+      "value": "Feliciano Anguiano",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Feliciano",
+        "surname": "Anguiano"
+      },
+      "record_persona_id": "p_578565290",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_002",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "head_of_household",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565290",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_003",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "head_of_household",
+      "fact_type": "age",
+      "value": "27",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565290",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_004",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n",
+      "record_persona_id": "p_578565290",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_005",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "Bet 1902 and 1903",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1902 and 1903",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565290",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_006",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "head_of_household",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565290",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "head_of_household",
+      "fact_type": "marital_status",
+      "value": "Married in the Church",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565290",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_008",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_1",
+      "fact_type": "name",
+      "value": "Senaida Ferrel",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Senaida",
+        "surname": "Ferrel"
+      },
+      "record_persona_id": "p_578565291",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_009",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_1",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565291",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_010",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_1",
+      "fact_type": "age",
+      "value": "24",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565291",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_011",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_1",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565291",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_012",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_1",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n",
+      "record_persona_id": "p_578565291",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_013",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_1",
+      "fact_type": "birth",
+      "value": "Bet 1905 and 1906",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1905 and 1906",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565291",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_014",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_1",
+      "fact_type": "marital_status",
+      "value": "Married in the Church",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565291",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_015",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_2",
+      "fact_type": "name",
+      "value": "Erculano Hern\u00e1ndez",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Erculano",
+        "surname": "Hern\u00e1ndez"
+      },
+      "record_persona_id": "p_578565292",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_016",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_2",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565292",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_017",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_2",
+      "fact_type": "age",
+      "value": "45",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565292",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_018",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_2",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n",
+      "record_persona_id": "p_578565292",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_019",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_2",
+      "fact_type": "birth",
+      "value": "Bet 1884 and 1885",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1884 and 1885",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565292",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_020",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_2",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565292",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_021",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_2",
+      "fact_type": "marital_status",
+      "value": "Divorced",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565292",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_022",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_3",
+      "fact_type": "name",
+      "value": "Primitivo Cruz",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Primitivo",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_578565293",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_023",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_3",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565293",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_024",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_3",
+      "fact_type": "age",
+      "value": "22",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565293",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_025",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_3",
+      "fact_type": "birth",
+      "value": "Gerrero",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Gerrero",
+      "record_persona_id": "p_578565293",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Guerrero, Mexico"
+    },
+    {
+      "id": "a_026",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_3",
+      "fact_type": "birth",
+      "value": "Bet 1907 and 1908",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1907 and 1908",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565293",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_027",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_3",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565293",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_028",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_3",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565293",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_029",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_4",
+      "fact_type": "name",
+      "value": "Apolinar Corona",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Apolinar",
+        "surname": "Corona"
+      },
+      "record_persona_id": "p_578565294",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_030",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_4",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565294",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_031",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_4",
+      "fact_type": "age",
+      "value": "49",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565294",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_032",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_4",
+      "fact_type": "birth",
+      "value": "Gerrero",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Gerrero",
+      "record_persona_id": "p_578565294",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Guerrero, Mexico"
+    },
+    {
+      "id": "a_033",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_4",
+      "fact_type": "birth",
+      "value": "Bet 1880 and 1881",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1880 and 1881",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565294",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_034",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_4",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565294",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_035",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_4",
+      "fact_type": "marital_status",
+      "value": "Widowed",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565294",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_036",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_5",
+      "fact_type": "name",
+      "value": "Maria Calder\u00f3n",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Maria",
+        "surname": "Calder\u00f3n"
+      },
+      "record_persona_id": "p_578565295",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_037",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_5",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565295",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_038",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_5",
+      "fact_type": "age",
+      "value": "16",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565295",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_039",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_5",
+      "fact_type": "birth",
+      "value": "Gerrero",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Gerrero",
+      "record_persona_id": "p_578565295",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Guerrero, Mexico"
+    },
+    {
+      "id": "a_040",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_5",
+      "fact_type": "birth",
+      "value": "Bet 1913 and 1914",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1913 and 1914",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565295",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_041",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_5",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565295",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_042",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_5",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565295",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_043",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_6",
+      "fact_type": "name",
+      "value": "Mauro Cruz",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Mauro",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_578565296",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_044",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_6",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565296",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_045",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_6",
+      "fact_type": "age",
+      "value": "16",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565296",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_046",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_6",
+      "fact_type": "birth",
+      "value": "Gerrero",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Gerrero",
+      "record_persona_id": "p_578565296",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Guerrero, Mexico"
+    },
+    {
+      "id": "a_047",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_6",
+      "fact_type": "birth",
+      "value": "Bet 1913 and 1914",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1913 and 1914",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565296",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_048",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_6",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565296",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_049",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_6",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565296",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_050",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_7",
+      "fact_type": "name",
+      "value": "Migel Cruz",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Migel",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_578565297",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_051",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_7",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565297",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_052",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_7",
+      "fact_type": "age",
+      "value": "14",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565297",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_053",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_7",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565297",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_054",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_7",
+      "fact_type": "birth",
+      "value": "Gerrero",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Gerrero",
+      "record_persona_id": "p_578565297",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Guerrero, Mexico"
+    },
+    {
+      "id": "a_055",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_7",
+      "fact_type": "birth",
+      "value": "Bet 1915 and 1916",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1915 and 1916",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565297",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_056",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_8",
+      "fact_type": "name",
+      "value": "Libario Cruz",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Libario",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_578565298",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_057",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_8",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565298",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_058",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_8",
+      "fact_type": "age",
+      "value": "12",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565298",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_059",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_8",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565298",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_060",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_8",
+      "fact_type": "birth",
+      "value": "Gerrero",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Gerrero",
+      "record_persona_id": "p_578565298",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Guerrero, Mexico"
+    },
+    {
+      "id": "a_061",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_8",
+      "fact_type": "birth",
+      "value": "Bet 1917 and 1918",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1917 and 1918",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565298",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_062",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_9",
+      "fact_type": "name",
+      "value": "Facundo Cruz",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Facundo",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_578565299",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_063",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_9",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565299",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_064",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_9",
+      "fact_type": "age",
+      "value": "10",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565299",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_065",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_9",
+      "fact_type": "birth",
+      "value": "Gerrero",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Gerrero",
+      "record_persona_id": "p_578565299",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Guerrero, Mexico"
+    },
+    {
+      "id": "a_066",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_9",
+      "fact_type": "birth",
+      "value": "Bet 1919 and 1920",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1919 and 1920",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565299",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_067",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_9",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565299",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_068",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_10",
+      "fact_type": "name",
+      "value": "Cebera Rivera",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Cebera",
+        "surname": "Rivera"
+      },
+      "record_persona_id": "p_578565300",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_069",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_10",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565300",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_070",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_10",
+      "fact_type": "age",
+      "value": "1",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565300",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_071",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_10",
+      "fact_type": "birth",
+      "value": "Gerrero",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Gerrero",
+      "record_persona_id": "p_578565300",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Guerrero, Mexico"
+    },
+    {
+      "id": "a_072",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_10",
+      "fact_type": "birth",
+      "value": "Bet 1928 and 1929",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1928 and 1929",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565300",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_073",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_10",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565300",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_074",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_11",
+      "fact_type": "name",
+      "value": "Juan Calvillo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Juan",
+        "surname": "Calvillo"
+      },
+      "record_persona_id": "p_578565301",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_075",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_11",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565301",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_076",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_11",
+      "fact_type": "age",
+      "value": "45",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565301",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_077",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_11",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n",
+      "record_persona_id": "p_578565301",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_078",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_11",
+      "fact_type": "birth",
+      "value": "Bet 1884 and 1885",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1884 and 1885",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578565301",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_079",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_11",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578565301",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_080",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_11",
+      "fact_type": "marital_status",
+      "value": "Divorced",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578565301",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_081",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_12",
+      "fact_type": "name",
+      "value": "Guadalupe N\u00fa\u00f1es",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Guadalupe",
+        "surname": "N\u00fa\u00f1es"
+      },
+      "record_persona_id": "p_578566202",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_082",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_12",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578566202",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_083",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_12",
+      "fact_type": "age",
+      "value": "27",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578566202",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_084",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_12",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n",
+      "record_persona_id": "p_578566202",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_085",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_12",
+      "fact_type": "birth",
+      "value": "Bet 1902 and 1903",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1902 and 1903",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578566202",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_086",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_12",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578566202",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_087",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_12",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578566202",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_088",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_13",
+      "fact_type": "name",
+      "value": "Tenidad N\u00fa\u00f1es",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Tenidad",
+        "surname": "N\u00fa\u00f1es"
+      },
+      "record_persona_id": "p_578566203",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_089",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_13",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578566203",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_090",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_13",
+      "fact_type": "age",
+      "value": "24",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578566203",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_091",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_13",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n",
+      "record_persona_id": "p_578566203",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_092",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_13",
+      "fact_type": "birth",
+      "value": "Bet 1905 and 1906",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1905 and 1906",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578566203",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_093",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_13",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578566203",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_094",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_13",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578566203",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_095",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_14",
+      "fact_type": "name",
+      "value": "Elo\u00edsa Calvillo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Elo\u00edsa",
+        "surname": "Calvillo"
+      },
+      "record_persona_id": "p_578566204",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_096",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_14",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578566204",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_097",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_14",
+      "fact_type": "age",
+      "value": "3",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578566204",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_098",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_14",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578566204",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_099",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_14",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n",
+      "record_persona_id": "p_578566204",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_100",
+      "record_id": "ark:/61903/1:1:MP5H-ZCT",
+      "record_role": "household_member_14",
+      "fact_type": "birth",
+      "value": "Bet 1926 and 1927",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_008",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1926 and 1927",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578566204",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_001",
+      "record_document_id": "ark:/61903/1:2:9JKD-KQ9"
+    },
+    {
+      "id": "a_101",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "head_of_household",
+      "fact_type": "name",
+      "value": "Modesta Pacheco",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Modesta",
+        "surname": "Pacheco"
+      },
+      "record_persona_id": "p_578574160",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_102",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "head_of_household",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574160",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_103",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "head_of_household",
+      "fact_type": "age",
+      "value": "60",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574160",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_104",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n De Ocampo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n De Ocampo",
+      "record_persona_id": "p_578574160",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_105",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "Bet 1869 and 1870",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1869 and 1870",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578574160",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_106",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "head_of_household",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578574160",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_107",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "head_of_household",
+      "fact_type": "marital_status",
+      "value": "Widowed",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574160",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_108",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_1",
+      "fact_type": "name",
+      "value": "Maurilio Cruz",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Maurilio",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_578574161",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_109",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_1",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574161",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_110",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_1",
+      "fact_type": "age",
+      "value": "16",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574161",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_111",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_1",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578574161",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_112",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_1",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n De Ocampo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n De Ocampo",
+      "record_persona_id": "p_578574161",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_113",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_1",
+      "fact_type": "birth",
+      "value": "Bet 1913 and 1914",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1913 and 1914",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578574161",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_114",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_1",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574161",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_115",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_2",
+      "fact_type": "name",
+      "value": "Anselmo Cruz",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Anselmo",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_578574162",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_116",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_2",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574162",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_117",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_2",
+      "fact_type": "age",
+      "value": "20",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574162",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_118",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_2",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n De Ocampo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n De Ocampo",
+      "record_persona_id": "p_578574162",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_119",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_2",
+      "fact_type": "birth",
+      "value": "Bet 1909 and 1910",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1909 and 1910",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578574162",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_120",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_2",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578574162",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_121",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_2",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574162",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_122",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_3",
+      "fact_type": "name",
+      "value": "Martina Cruz",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Martina",
+        "surname": "Cruz"
+      },
+      "record_persona_id": "p_578574163",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_123",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_3",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574163",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_124",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_3",
+      "fact_type": "age",
+      "value": "18",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574163",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_125",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_3",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578574163",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_126",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_3",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n De Ocampo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n De Ocampo",
+      "record_persona_id": "p_578574163",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_127",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_3",
+      "fact_type": "birth",
+      "value": "Bet 1911 and 1912",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1911 and 1912",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578574163",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_128",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_3",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574163",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_129",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_4",
+      "fact_type": "name",
+      "value": "Rosendo Castro",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Rosendo",
+        "surname": "Castro"
+      },
+      "record_persona_id": "p_578574164",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_130",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_4",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574164",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_131",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_4",
+      "fact_type": "age",
+      "value": "7",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574164",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_132",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_4",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578574164",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_133",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_4",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n De Ocampo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n De Ocampo",
+      "record_persona_id": "p_578574164",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_134",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_4",
+      "fact_type": "birth",
+      "value": "Bet 1922 and 1923",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1922 and 1923",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578574164",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_135",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_5",
+      "fact_type": "name",
+      "value": "Joaquin Rodriguez",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Joaquin",
+        "surname": "Rodriguez"
+      },
+      "record_persona_id": "p_578574165",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_136",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_5",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574165",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_137",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_5",
+      "fact_type": "age",
+      "value": "20",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574165",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_138",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_5",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578574165",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_139",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_5",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n De Ocampo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n De Ocampo",
+      "record_persona_id": "p_578574165",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_140",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_5",
+      "fact_type": "birth",
+      "value": "Bet 1909 and 1910",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1909 and 1910",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578574165",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_141",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_5",
+      "fact_type": "marital_status",
+      "value": "Married in the Church",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574165",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_142",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_6",
+      "fact_type": "name",
+      "value": "Rafaela Garcia",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Rafaela",
+        "surname": "Garcia"
+      },
+      "record_persona_id": "p_578574166",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_143",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_6",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574166",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_144",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_6",
+      "fact_type": "age",
+      "value": "16",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574166",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_145",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_6",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578574166",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    },
+    {
+      "id": "a_146",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_6",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n De Ocampo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n De Ocampo",
+      "record_persona_id": "p_578574166",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_147",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_6",
+      "fact_type": "birth",
+      "value": "Bet 1913 and 1914",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1913 and 1914",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578574166",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_148",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_6",
+      "fact_type": "marital_status",
+      "value": "Married in the Church",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574166",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_149",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_7",
+      "fact_type": "name",
+      "value": "Silvino Garcia",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Silvino",
+        "surname": "Garcia"
+      },
+      "record_persona_id": "p_578574167",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_150",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_7",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574167",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_151",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_7",
+      "fact_type": "age",
+      "value": "12",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_578574167",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_152",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_7",
+      "fact_type": "birth",
+      "value": "Michoac\u00e1n De Ocampo",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Michoac\u00e1n De Ocampo",
+      "record_persona_id": "p_578574167",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "Michoacan, Mexico"
+    },
+    {
+      "id": "a_153",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_7",
+      "fact_type": "birth",
+      "value": "Bet 1917 and 1918",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "inferred",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1917 and 1918",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_578574167",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V"
+    },
+    {
+      "id": "a_154",
+      "record_id": "ark:/61903/1:1:MP5H-278",
+      "record_role": "household_member_7",
+      "fact_type": "census",
+      "value": "1930",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_009",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1930",
+      "place": "Nueva Italia de Ruiz, M\u00fagica, Michoac\u00e1n, M\u00e9xico",
+      "record_persona_id": "p_578574167",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:9JKD-K9V",
+      "standard_place": "M\u00fagica, Michoacan, Mexico"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_050",
+      "person_id": "p-sibling-miguel",
+      "confidence": "probable",
+      "match_score": 0.13189974,
+      "rationale": "Date check: 1930 census age 14 gives birth about 1915-1916 vs tree birth 24 April 1913: gap about 2 years, compatible. Residence check: 1930 Nueva Italia de Ruiz, M\u00fagica vs tree Residence 1930 Nueva Italia, Par\u00e1cuaro: same. Agreements: given name Migel is a spelling variant of Miguel; surname Cruz; birthplace Guerrero in the census matches the tree's La Uni\u00f3n, Guerrero; the same household enumerates Mauro, Libario and Facundo, whose tree birthplaces are also in Guerrero. Score 0.13 is low but explained: the tree person is thin (one birth and one residence fact) and the name differs by spelling. Tier probable, not confident: one record only, and no tree edge yet establishes the sibling relationship or the household's parent. Relationship to the subject Mauro is not linked here (see the Mauro persona, unlinked for a birthplace conflict).",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_056",
+      "person_id": "p-sibling-liborio",
+      "confidence": "probable",
+      "match_score": 0.4335709,
+      "rationale": "Date check: 1930 census age 12 gives birth about 1917-1918 vs tree birth 23 July 1916: gap 1-2 years, compatible. Residence check: 1930 Nueva Italia de Ruiz, M\u00fagica vs tree Residence 1930 Nueva Italia, Par\u00e1cuaro: same. Agreements: given name Libario is a spelling variant of Liborio; surname Cruz; census birthplace Guerrero matches the tree's Coahuayutla, Guerrero; same household as the Migel, Facundo and Mauro personas. Score 0.43 (moderate). Tier probable: one record only, and no tree edge yet establishes sibling relationship or the household's parent.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_062",
+      "person_id": "p-sibling-facundo",
+      "confidence": "probable",
+      "match_score": 0.5409843,
+      "rationale": "Date check: 1930 census age 10 gives birth about 1919-1920 vs tree birth 27 November 1918: gap 1-2 years, compatible. Residence check: 1930 Nueva Italia de Ruiz, M\u00fagica vs tree Residence 1930 Nueva Italia, Par\u00e1cuaro: same. Agreements: exact given and surname; census birthplace Guerrero matches the tree's Coahuayutla, Guerrero; same household as the Migel, Libario and Mauro personas. Score 0.54 (moderate). Tier probable: one record only, and no tree edge yet establishes the sibling relationship or the household's parent.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_051",
+      "person_id": "p-sibling-miguel",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_050: the same record entry (MP5H-ZCT/p_578565297), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_052",
+      "person_id": "p-sibling-miguel",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_050: the same record entry (MP5H-ZCT/p_578565297), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_053",
+      "person_id": "p-sibling-miguel",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_050: the same record entry (MP5H-ZCT/p_578565297), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_054",
+      "person_id": "p-sibling-miguel",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_050: the same record entry (MP5H-ZCT/p_578565297), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_055",
+      "person_id": "p-sibling-miguel",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_050: the same record entry (MP5H-ZCT/p_578565297), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_009",
+      "assertion_id": "a_057",
+      "person_id": "p-sibling-liborio",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (MP5H-ZCT/p_578565298), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_010",
+      "assertion_id": "a_058",
+      "person_id": "p-sibling-liborio",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (MP5H-ZCT/p_578565298), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_011",
+      "assertion_id": "a_059",
+      "person_id": "p-sibling-liborio",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (MP5H-ZCT/p_578565298), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_012",
+      "assertion_id": "a_060",
+      "person_id": "p-sibling-liborio",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (MP5H-ZCT/p_578565298), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_013",
+      "assertion_id": "a_061",
+      "person_id": "p-sibling-liborio",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_056: the same record entry (MP5H-ZCT/p_578565298), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_014",
+      "assertion_id": "a_063",
+      "person_id": "p-sibling-facundo",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_062: the same record entry (MP5H-ZCT/p_578565299), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_015",
+      "assertion_id": "a_064",
+      "person_id": "p-sibling-facundo",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_062: the same record entry (MP5H-ZCT/p_578565299), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_016",
+      "assertion_id": "a_065",
+      "person_id": "p-sibling-facundo",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_062: the same record entry (MP5H-ZCT/p_578565299), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_017",
+      "assertion_id": "a_066",
+      "person_id": "p-sibling-facundo",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_062: the same record entry (MP5H-ZCT/p_578565299), which that link identified as this person.",
+      "created": "2026-12-04"
+    },
+    {
+      "id": "pe_018",
+      "assertion_id": "a_067",
+      "person_id": "p-sibling-facundo",
+      "confidence": "probable",
+      "match_score": null,
+      "rationale": "Derived from the link on a_062: the same record entry (MP5H-ZCT/p_578565299), which that link identified as this person.",
+      "created": "2026-12-04"
+    }
+  ],
+  "conflicts": [],
+  "hypotheses": [
+    {
+      "id": "h_001",
+      "claim": "Mauro Cruz Corona (born about 1910, Nueva Italia area) and his brothers Miguel Cruz (b. 1913), Liborio Cruz (b. 1916) and Facundo Cruz (b. 1918) were full siblings, children of Apolinar Corona (born about 1880-81 in Guerrero, widowed by 1930) and a Cruz father who had died before 1930.",
+      "status": "active",
+      "supporting_assertion_ids": [
+        "a_029",
+        "a_031",
+        "a_032",
+        "a_035",
+        "a_043",
+        "a_050",
+        "a_056",
+        "a_062"
+      ],
+      "contradicting_assertion_ids": [],
+      "ruled_out": false,
+      "ruled_out_reason": null,
+      "notes": "Origin: the project tree links Mauro, Miguel, Liborio and Facundo to one another only as unlinked kin; no parent is linked to any of them, and no tree source names the parents. Evidence so far is one 1930 census (src_001, household MP5H-ZCT, Nueva Italia de Ruiz) in which Mauro, Migel, Libario and Facundo appear with Cruz surnames, Guerrero birthplaces and ages consistent with the tree births. Apolinar Corona (age 49, widowed, born Guerrero) is the only older woman in the household with a surname that matches Mauro's tree surname Corona; that match comes from the tree name, not from any record, so it is a lead only. The census extraction records no relationship-to-head for any member, so co-residence (a_043, a_050, a_056, a_062) is indirect evidence and by itself rests on an unsound assumption that people in one household are kin. Primitivo Cruz (age 22, born Guerrero) is also in the household with a Cruz surname and is not yet assessed against this claim. Not yet done: no stated relationship, no civil or church record naming parents, no review of the other persons in the household against this claim. Mauro's tree birthplace (Nueva Italia) differs from the census birthplace (Guerrero); this is not evidence against the claim and is recorded here for the proof. Supported status would need a stated parent-child record, or two inferred records from distinct sources.",
+      "related_question_ids": [
+        "q_001"
+      ]
+    }
+  ],
+  "timelines": [],
+  "proof_summaries": [],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Michoac\u00e1n, Mexico",
+      "for_place": "M\u00fagica, Michoacan, Mexico",
+      "time_period": "1900-1999",
+      "jurisdictions": [
+        {
+          "name": "Michoac\u00e1n, Mexico",
+          "date_range": "1823/"
+        },
+        {
+          "name": "M\u00fagica, Michoacan, Mexico",
+          "date_range": "+1942/"
+        },
+        {
+          "name": "Nueva Italia de Ruiz, M\u00fagica, Michoacan, Mexico",
+          "date_range": "+1909/"
+        }
+      ],
+      "quirks": [
+        "Nueva Italia de Ruiz is a city inside the municipality of M\u00fagica; the municipality's place record begins in 1942 while the city's begins in 1909. The survey did not confirm which municipality or predecessor held civil and parish records of Nueva Italia before 1942, so search the municipal and parish series under both names.",
+        "Michoac\u00e1n civil registration on FamilySearch (collection 1916243) covers births, marriages and deaths 1859-1940 by municipality or district, index and images; the wiki says it covers about 90 to 95 percent of the population. Its span ends in 1940, so a death in 1999 is not in this collection, and the survey did not confirm any Michoac\u00e1n civil death series after 1940. Source: https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records",
+        "Civil registration was not strictly enforced until 1867, so for births and deaths before that year use church records alongside the civil series. Source: https://www.familysearch.org/en/wiki/Mexico_Getting_Started",
+        "The wiki lists parents' names in Michoac\u00e1n civil birth records and the groom's and bride's parents' names in civil marriage records, which makes these the main parentage sources if the record exists. Source: https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records",
+        "Mexican naming: a woman keeps her maiden surname after marriage, and records use both surnames. The FamilySearch search guidance advises searching with the first (paternal) surname only, since most indexed records carry one surname. Sources: https://www.familysearch.org/en/wiki/Mexico_Naming_Customs and https://www.familysearch.org/en/wiki/Improve_your_Search_Results_for_Hispanic_Ancestors_in_FamilySearch.org",
+        "The survey returned no digitized volumes and no FamilySearch collections for Nueva Italia or M\u00fagica (volume count 0 at both levels, marked complete). This is a digitization gap, not evidence that records do not exist.",
+        "The FamilySearch Catalog has 0 hits for Nueva Italia de Ruiz. For M\u00fagica the catalog returned 4 hits, of which 1 is shown and 3 were omitted; the shown hit is the 1930 census of La Huacana municipality (catalog entry koha:668329), a different municipality, so it is not evidence for Nueva Italia.",
+        "The parish that served Nueva Italia during 1900-1999 is not confirmed by any tool result. Two Catholic parishes in M\u00fagica appear as places (Nuestra Se\u00f1ora de Guadalupe and Sagrado Coraz\u00f3n de Jes\u00fas), but no tool result says which one served the city in any year, so neither is named as the research parish. Find the register for the place through the guidance at https://www.familysearch.org/en/wiki/Mexico_Church_Records.",
+        "The FamilySearch wiki pages for Mexico online records and research tips returned no text in this survey; their absence is not a finding.",
+        "Border crossings: the survey lists Ancestry's Border Crossings from Mexico to US, 1895-1964 (subscription) as an external link. If the family crossed to the United States, search the US side too. The survey did not list the adjoining US counties or towns, so neighbours are not listed here."
+      ],
+      "registration_start": [
+        {
+          "event": "birth",
+          "level": "municipality",
+          "year": 1859,
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records"
+        },
+        {
+          "event": "marriage",
+          "level": "municipality",
+          "year": 1859,
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records"
+        },
+        {
+          "event": "death",
+          "level": "municipality",
+          "year": 1859,
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": "national",
+          "held_at": "Archivo General de la Naci\u00f3n, Mexico City (microfilm copies at FamilySearch)",
+          "summary": "The survey returned one 1930 census catalog entry, for La Huacana municipality, Michoac\u00e1n (FamilySearch Catalog koha:668329), filmed from the Archivo General de la Naci\u00f3n as films 1507590 and 1507591. No census for Nueva Italia de Ruiz or M\u00fagica was confirmed. Ancestry lists a 1930 Mexico National Census as an external link; its coverage of this place was not confirmed.",
+          "source_url": "https://familysearch.org/search/collection/1307314",
+          "access": "unknown",
+          "collection_ids": [
+            "1307314"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "municipality",
+          "held_at": "Civil registry of Michoac\u00e1n, by municipality or district; FamilySearch holds images and an index",
+          "summary": "Michoac\u00e1n civil registration, births, marriages and deaths, 1859-1940 (FamilySearch collection 1916243, index and images, coverage may vary). Ancestry lists Michoac\u00e1n civil births 1859-1934, deaths 1859-1935 and marriages 1859-1940 (subscription). No Michoac\u00e1n civil series after 1940 was confirmed by the survey, so a 1999 death must be sought in the civil registry itself and is not in these collections.",
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1916243",
+            "1473013",
+            "1473012"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on probate records for Nueva Italia or M\u00fagica; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on land records for Nueva Italia or M\u00fagica; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": "Catholic parish registers; the parish serving Nueva Italia is not confirmed by any tool result",
+          "summary": "Catholic records in Spanish: Michoac\u00e1n, Catholic Church Records, 1555-1996 (FamilySearch collection 1883388, index, coverage may vary); Mexico Baptisms 1560-1950 (1473011); Mexico Marriages 1570-1950 (1473012); Mexico Deaths 1680-1940 (1473013). Parish affiliation for the place is unconfirmed and no parish is named here.",
+          "source_url": "https://www.familysearch.org/en/wiki/Mexico_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1883388",
+            "1473011",
+            "1837906"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on military records for Nueva Italia or M\u00fagica; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on newspapers for Nueva Italia or M\u00fagica; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": "Find a Grave and BillionGraves (online transcriptions)",
+          "summary": "Michoac\u00e1n tombstone transcriptions are listed at Find a Grave and BillionGraves, and also at FamilySearch (collections 2221801 and 2026973). Whether a cemetery in Nueva Italia is covered was not confirmed.",
+          "source_url": "https://www.familysearch.org/en/wiki/Michoac%C3%A1n,_Mexico_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "2221801"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on tax lists for Nueva Italia or M\u00fagica; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "immigration",
+          "level": null,
+          "held_at": "Ancestry (external, subscription)",
+          "summary": "Ancestry's Border Crossings from Mexico to US, 1895-1964 is listed as an external link. No Mexican emigration record for this place was confirmed by the survey.",
+          "source_url": "https://www.ancestry.com/search/collections/1082",
+          "access": "unknown",
+          "collection_ids": [
+            "1928310",
+            "1803932"
+          ]
+        },
+        {
+          "type": "court",
+          "level": null,
+          "held_at": null,
+          "summary": "This survey returned nothing on court records for Nueva Italia or M\u00fagica; not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "other",
+          "level": "state",
+          "held_at": "Michoac\u00e1n historical archives (63 archives in 55 municipalities, per the state list)",
+          "summary": "The survey points to the state's archive list (63 archives in 55 municipalities). No archive for Nueva Italia or M\u00fagica was named, and the holdings of the listed archives were not confirmed.",
+          "source_url": "https://sic.gob.mx/lista.php?table=archivo&disciplina=&estado_id=16",
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Archivo General de la Naci\u00f3n, Mexico City",
+          "holds": "Original manuscripts of the 1930 census, microfilmed (the catalog's creator for the La Huacana census)",
+          "access": null,
+          "url": "http://www.agn.gob.mx/"
+        },
+        {
+          "name": "FamilySearch Library / FamilySearch Catalog",
+          "holds": "Microfilm copies of the 1930 La Huacana census (films 1507590 and 1507591); FamilySearch copies, not originals",
+          "access": "free",
+          "url": "https://familysearch.org/search/collection/1307314"
+        },
+        {
+          "name": "Michoac\u00e1n historical archives (state list)",
+          "holds": "Not confirmed by any tool result for this place",
+          "access": null,
+          "url": "https://sic.gob.mx/lista.php?table=archivo&disciplina=&estado_id=16"
+        },
+        {
+          "name": "Ancestry",
+          "holds": "Indexes and images of Michoac\u00e1n civil registration 1859-1940 and Mexico Select Marriages index",
+          "access": "subscription",
+          "url": "https://www.ancestry.com/search/collections/60415/"
+        }
+      ],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Michoac\u00e1n,_Mexico_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Mexico_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Mexico_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Mexico_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1900,
+        "end_year": 1999,
+        "total_volumes": 0,
+        "complete": true,
+        "by_record_type": [],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:668329",
+          "title": "Censo de poblaci\u00f3n del municipio de La Huacana, Michoac\u00e1n, 1930",
+          "place": "M\u00fagica, Michoacan, Mexico",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 2
+        },
+        {
+          "id": "koha:196316",
+          "title": "Registros civiles del municipio de La Huacana, 1881-1933",
+          "place": "M\u00fagica, Michoacan, Mexico",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 29
+        },
+        {
+          "id": "koha:257378",
+          "title": "Registros parroquiales, 1786-1973",
+          "place": "M\u00fagica, Michoacan, Mexico",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 61
+        },
+        {
+          "id": "koha:208429",
+          "title": "Registros parroquiales, 1799-1964",
+          "place": "M\u00fagica, Michoacan, Mexico",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 31
+        }
+      ],
+      "collections": [
+        {
+          "id": "1883388",
+          "title": "Mexico, Michoac\u00e1n, Catholic Church Records, 1555-1996",
+          "date_range": "1554-1996",
+          "person_count": 35092464,
+          "record_count": 7178319,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1916243",
+          "title": "Mexico, Michoac\u00e1n, Civil Registration, 1859-1940",
+          "date_range": "1859-1940",
+          "person_count": 8737835,
+          "record_count": 2411756,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2221801",
+          "title": "Find a Grave Index",
+          "date_range": "1500-2013",
+          "person_count": 282858016,
+          "record_count": 274118434,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473011",
+          "title": "Mexico, Baptisms, 1560-1950",
+          "date_range": "1559-1950",
+          "person_count": 95235037,
+          "record_count": 29516010,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473013",
+          "title": "Mexico, Deaths, 1680-1940",
+          "date_range": "1680-1940",
+          "person_count": 623486,
+          "record_count": 257827,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473012",
+          "title": "Mexico, Marriages, 1570-1950",
+          "date_range": "1569-1950",
+          "person_count": 4654,
+          "record_count": 5262735,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1307314",
+          "title": "Mexico, National Census, 1930",
+          "date_range": "1929-1931",
+          "person_count": 12797584,
+          "record_count": 12797584,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1837906",
+          "title": "Mexico, Puebla, Catholic Church Records, 1545-2009",
+          "date_range": "1544-2009",
+          "person_count": 77078032,
+          "record_count": 7154548,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1928310",
+          "title": "Spain, Consular Records of Emigrants, 1808-1960",
+          "date_range": "1808-1960",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1803932",
+          "title": "United States, Border Crossings from Mexico to United States, 1903-1957",
+          "date_range": "1903-1957",
+          "person_count": 6555222,
+          "record_count": 3610754,
+          "availability": "name-searchable"
+        }
+      ],
+      "created": "2026-12-04",
+      "guide_markdown": "# Locality Guide: M\u00fagica, Michoacan, Mexico (1900-1999)\n\n## Jurisdiction overview\n- **Formed:** Michoac\u00e1n became a state on 22 December 1823 (per the FamilySearch wiki home page). The municipality of M\u00fagica dates from 1942 in the place authority; Nueva Italia de Ruiz, the city, dates from 1909.\n- **County seat / administrative center:** Not confirmed by this survey.\n- **Parent jurisdiction:** Michoac\u00e1n, Mexico.\n- **Population during period:** The survey returned only national population figures for Mexico (for example about 14.5 million in 1910 and 97 million in 1999); no figures for Nueva Italia or M\u00fagica were returned.\n- **Economy:** Not confirmed by this survey.\n- **Ethnic composition:** Not confirmed by this survey.\n- **Religious denominations:** Catholic is the primary church in Mexico per the FamilySearch wiki; no other denomination for this place was confirmed.\n- **Key historical events:** Not confirmed by this survey.\n- **Coverage of this survey:** The volume count is 0 at both the city and municipality levels, and the collections part is empty for the place. The catalog returned 0 hits for Nueva Italia de Ruiz and 4 hits for M\u00fagica (1 shown, 3 omitted).\n\n## Boundary changes\n- The state of Michoac\u00e1n has been stable in the sources this survey read since 1823 (FamilySearch wiki home page).\n- The municipality of M\u00fagica is dated from 1942 and the city of Nueva Italia de Ruiz from 1909. The survey did not confirm which jurisdiction held civil or parish records for Nueva Italia before 1942; treat that period as an open question and search under both the city and the municipality.\n- Civil registration in Michoac\u00e1n was kept by municipality or district from 1859 (FamilySearch collection page), so the registering authority for any 1900-1999 event in Nueva Italia is a municipal office, not a state one. Which office that was in each year is not confirmed.\n\n## Research tips\n- **Search order:** First, the FamilySearch Michoac\u00e1n civil registration collection 1916243 (1859-1940, index and images), because it is free and is the series most likely to name parents for a birth around 1910; search with the first surname of each parent. Second, the FamilySearch Catholic parish collections (1883388 for Michoac\u00e1n, and the baptism, marriage and death collections 1473011, 1473012 and 1473013), which are index-based and may miss parts of the state. Third, the browse-only or offline sources: the 1930 census microfilm (films 1507590 and 1507591, La Huacana, a different municipality) and the Archivo General de la Naci\u00f3n. A 1999 death is outside the 1916243 span, so it must be sought in the civil registry itself, not in this collection.\n- **Parentage:** The FamilySearch wiki says Michoac\u00e1n civil birth records list the parents' names and civil marriage records list the parents of both the groom and the bride ([Mexico, Michoac\u00e1n, Civil Registration](https://www.familysearch.org/en/wiki/Mexico,_Michoacan,_Civil_Registration_-_FamilySearch_Historical_Records)). Use these before church records where the civil series exists.\n- **Civil before 1867:** Civil registration was not strictly enforced until 1867, so for births and deaths before that year the church registers are the fallback ([Mexico Getting Started](https://www.familysearch.org/en/wiki/Mexico_Getting_Started)).\n- **Naming:** A woman keeps her maiden surname, and records use both surnames. FamilySearch search guidance says to search with the paternal surname only, because most indexed records carry one surname ([Mexico Naming Customs](https://www.familysearch.org/en/wiki/Mexico_Naming_Customs); [Improve your search results for Hispanic ancestors](https://www.familysearch.org/en/wiki/Improve_your_Search_Results_for_Hispanic_Ancestors_in_FamilySearch.org)).\n- **Alternative sources:** Where a series is missing, the survey returned no probate, land, tax, court or newspaper records for this place. Michoac\u00e1n tombstone transcriptions are listed at [Find a Grave and BillionGraves](https://www.familysearch.org/en/wiki/Michoac%C3%A1n,_Mexico_Genealogy). The Michoac\u00e1n historical archives list (63 archives in 55 municipalities) is at [sic.gob.mx](https://sic.gob.mx/lista.php?table=archivo&disciplina=&estado_id=16); the survey did not confirm any holding for Nueva Italia.\n- **Finding aids:** The FamilySearch wiki pages for Mexico online records and research tips returned no text in this survey, so no advice is taken from them."
+    }
+  ]
+}
