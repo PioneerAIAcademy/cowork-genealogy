@@ -4,6 +4,7 @@ import { ConclusionCard } from './ConclusionCard'
 import { HypothesisCard } from './HypothesisCard'
 import { latestKind, type CardKind, type CardView } from './kit/view'
 import { LinkCard } from './LinkCard'
+import { PlanCard } from './PlanCard'
 import { QuestionCard } from './QuestionCard'
 import { SearchCard } from './SearchCard'
 import { SetupCard } from './SetupCard'
@@ -22,6 +23,7 @@ export interface CardProps {
 export const CARDS: Partial<Record<CardKind, ComponentType<CardProps>>> = {
   setup: SetupCard,
   question: QuestionCard,
+  plan: PlanCard,
   search: SearchCard,
   link: LinkCard,
   hypothesis: HypothesisCard,

@@ -1,7 +1,7 @@
-import { statusLabel } from '@genealogy/viewer-ui/status-label'
 import type { Plan, PlanItem } from '@genealogy/schema'
 import { leadKindWords, leadsOf, needsResearcher, overturnRisk, stopCriteria } from '../file/case-model'
 import { Prose } from '../rules/Prose'
+import { PlanItemWords } from './kit/PlanItemWords'
 import { Shell, type Point } from './kit/Shell'
 import { list } from './kit/view'
 import { isDeclaredExhaustive, moreInFile, nextStepWords, stoppedBecauseWords } from './kit/words'
@@ -62,13 +62,6 @@ function openItems(plans: Plan[], questionId: string): PlanItem[] {
     .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
 }
 
-/** A plan item in words, as the case file names it (`file/CasePage.tsx:241`). */
-function itemWords(item: PlanItem): string {
-  return [statusLabel(item.record_type), item.jurisdiction, item.date_range, item.repository]
-    .filter(Boolean)
-    .join(', ')
-}
-
 /**
  * The stop after research-exhaustiveness: has the search gone far enough to
  * conclude? It ends four ways, and on a declined stop the researcher makes a
@@ -113,7 +106,7 @@ export function AssessCard({ view, heightLimit, actions = [] }: CardProps) {
               <ul className="open-searches">
                 {open.slice(0, ITEMS_NAMED).map((item) => (
                   <li key={item.id}>
-                    {itemWords(item)}
+                    <PlanItemWords item={item} index={index} />
                     {item.rationale && <Prose text={item.rationale} index={index} />}
                   </li>
                 ))}

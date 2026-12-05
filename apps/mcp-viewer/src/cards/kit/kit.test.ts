@@ -102,7 +102,7 @@ describe("the question's links", () => {
 describe('latest', () => {
   it.each([
     ['framed', 'question'],
-    ['planned', 'setup'],
+    ['planned', 'plan'],
     ['searching', 'search'],
     ['evidence-gathered', 'link'],
     ['concluded', 'conclusion'],

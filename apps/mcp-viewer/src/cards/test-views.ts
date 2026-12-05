@@ -1,3 +1,4 @@
+import type { PlanItem } from '@genealogy/schema'
 import type { Derived, DerivedQuestion, ProjectDocument, QuestionState } from '../contract'
 import { COMPOUND, FLYNN, MCANDREW, type Documents } from '../rules/test-data'
 
@@ -101,5 +102,48 @@ export function FLYNN_WITH_HYPOTHESES(): ProjectDocument {
       contradicting_assertion_ids: ['a_006']
     }
   ]
+  return doc
+}
+
+export const RETIRED_PLAN_PLACE = 'Carbon County, Pennsylvania'
+
+/**
+ * FLYNN with q_001 at the plan stop: its active plan keeps two completed searches and one in progress, and gains
+ * four planned searches across three places, two planned fallbacks and a completed one. A superseded plan for
+ * q_001 beside it searches a place no other item names. None of the committed fixtures holds an open plan like it.
+ */
+export function FLYNN_WITH_PLAN(): ProjectDocument {
+  const doc = FLYNN_DOC()
+  doc.derived!.questions = [status('q_001', 'planned', { nextStep: 'search-records: pli_006' }), status('q_002', 'critiqued')]
+  const research = doc.research!
+  const active = research.plans!.find((p) => p.id === 'pl_002')!
+  const item = (id: string, sequence: number, patch: Partial<PlanItem>): PlanItem => ({
+    id,
+    sequence,
+    record_type: 'church',
+    jurisdiction: 'Schuylkill County, Pennsylvania',
+    date_range: '1850-1870',
+    repository: 'FamilySearch',
+    rationale: 'Parish registers name the parents.',
+    fallback_for: null,
+    status: 'planned',
+    ...patch
+  })
+  active.items.push(
+    item('pli_010', 4, {}),
+    item('pli_011', 5, { record_type: 'land', jurisdiction: 'Luzerne County, Pennsylvania', date_range: '1860-1880', repository: 'county_courthouse' }),
+    item('pli_012', 6, { record_type: 'newspaper', jurisdiction: 'Pottsville, Schuylkill, Pennsylvania', date_range: '1908', repository: 'Ancestry' }),
+    item('pli_013', 7, { record_type: 'cemetery', jurisdiction: 'Pottsville, Schuylkill, Pennsylvania', date_range: '1908' }),
+    item('pli_014', 8, { record_type: 'church', fallback_for: 'pli_010', repository: 'state_archives' }),
+    item('pli_015', 9, { record_type: 'tax', fallback_for: 'pli_011', jurisdiction: 'Luzerne County, Pennsylvania' }),
+    item('pli_016', 10, { record_type: 'probate', fallback_for: 'pli_006', status: 'completed' })
+  )
+  research.plans!.push({
+    id: 'pl_090',
+    question_id: 'q_001',
+    status: 'superseded',
+    created: active.created,
+    items: [item('pli_090', 1, { jurisdiction: RETIRED_PLAN_PLACE, record_type: 'military' })]
+  })
   return doc
 }
