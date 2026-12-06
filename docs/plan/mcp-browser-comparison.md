@@ -251,7 +251,7 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 - [ ] Decide whether to turn the built-in browser off for the organization during the round (Organization settings, Capabilities). With it off, a closed Chrome stops a run. With it on, the run carries on in a browser that is signed in to nothing.
 - [ ] Check on a screen that a desktop extension can be turned off for one conversation, and where its tools are set to Always allow.
 - [ ] Decide what a tester's build does about page images until `image_transcribe` is removed. It needs an OpenRouter key, and the guide tells testers to leave the key blank.
-- [ ] Check on a screen that a plugin can be turned off in Customize without removing it, and that typing `/` in the message box lists a plugin's skills.
+- [ ] Check on a screen that a plugin can be turned off in Settings, Plugins without removing it, and that typing `/` in the message box lists a plugin's skills.
 - [ ] Where Claude Desktop shows plan usage, so the genealogists record it the same way.
 - [ ] That the conversation view in Claude Desktop shows enough of each tool call for a genealogist to diagnose a failure, and whether a shared conversation link carries the tool calls.
 

@@ -13,11 +13,11 @@ with Node installed. Allow 30 minutes.
 
 Skip any you never had.
 
-- **The plugin.** In Claude, open Customize, then Plugins, then Yours. Open the
-  Genealogy Research plugin's menu and choose Remove.
-- **The connector.** In Claude, open Customize, then Connectors. If Genealogy
-  Research is connected, open it and disconnect it. The tests run on your own
-  build, and the connector would give Claude a second copy of the same tools.
+- **The plugin.** In Claude Desktop, open Settings, then Plugins. Open the
+  Genealogy Research plugin and remove it.
+- **The connector.** In Settings, then Plugins, choose the Connectors filter. If
+  Genealogy Research is listed, open it and disconnect it. The tests run on your
+  own build, and the connector would give Claude a second copy of the same tools.
 - **The desktop extension.** Step 3 replaces it.
 
 ### 2. Update Claude Desktop
@@ -31,21 +31,23 @@ Every test runs on your own build of the server and of its skills, made from
 
 1. Update your copy of the repository: on `main`, run `git pull`.
 2. Build the server: `make mcpb`. On Windows, run `eval\BuildMcpb.bat`.
-3. Install it. In Claude Desktop open Settings, then Desktop app, then
-   Extensions: Manage, then Advanced settings, then Install extension. Pick
-   `releases/genealogy-mcp.mcpb` and click Install, then Install again. If an
-   older copy is installed the window offers only Uninstall: click it, confirm,
-   then install. Leave the OpenRouter key blank.
+3. Install it. In Claude Desktop open Settings, then Desktop app, and click
+   Manage next to Extensions. If an older Genealogy Research is listed there,
+   remove it. Drag `releases/genealogy-mcp.mcpb` onto the page, click Install, and
+   confirm. Double-clicking the file opens the same install screen. Leave the
+   OpenRouter key blank. If Desktop app has no Extensions row, tell the lead: the
+   organization has extensions turned off.
 4. Build the skills: `make plugin`. On Windows, run `eval\BuildPlugin.bat`. Read
    what it prints.
    - It says the plugin is empty: there is nothing to install.
-   - It lists skills: in Claude open Customize, then Plugins, then Yours. If a
-     Genealogy Skills plugin is there, open its menu and choose Remove. Click Add,
-     then Upload plugin, and pick `releases/genealogy-plugin.zip`.
+   - It lists skills: in Claude Desktop open Settings, then Plugins. If a
+     Genealogy Skills plugin is listed, open it and remove it. Click Browse
+     plugins, then Add, then Upload plugin, and pick
+     `releases/genealogy-plugin.zip`.
 5. Quit Claude Desktop completely and open it again.
 6. Sign in to FamilySearch. In a new chat send `Call the login tool.` and sign in
    when the browser opens.
-7. In Customize, then Connectors, open Genealogy Research and set each of its tool
+7. In Settings, then Plugins, open Genealogy Research and set each of its tool
    groups to **Always allow**. Chosen at a prompt in a chat it is not saved, and
    Claude then asks before every call.
 
@@ -63,7 +65,7 @@ every day, and each issue records which build its runs used.
 ### 5. Connect Claude in Chrome to Claude Desktop
 
 1. In Claude Desktop, click your initials at the lower left, then Settings.
-2. Open Customize, then Connectors.
+2. Open Plugins, and choose the Connectors filter.
 3. Find Claude in Chrome and click Configure.
 4. Turn the connector on.
 5. Open Settings, then Cowork. Under Preferred browser choose
@@ -110,7 +112,7 @@ The issue says which arm runs first. Keep Chrome open.
 3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
 4. In the Connectors menu turn Claude in Chrome **on**. Turn Genealogy Research
    **off** for the browser arm and **on** for the MCP arm.
-5. Set the skills. Open Customize, then Plugins.
+5. Set the skills. Open Settings, then Plugins.
    - **Browser arm:** turn the Genealogy Skills plugin **off**. Back in the new
      conversation, type `/` in the
      message box and read the list. It must show no genealogy skill. Do not start
