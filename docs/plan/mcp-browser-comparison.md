@@ -40,7 +40,9 @@ Rules that keep the comparison fair:
 - **Counterbalanced order.** Each issue says which arm runs first. Half the issues start with the MCP arm.
 - **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
-- **Nothing changes on FamilySearch.** The prompt says so. Both arms run on "Automatically approve", the default, where Claude checks each action against what it was asked. The genealogist watches, and stops Claude if it starts an edit to the Family Tree.
+- **Neither arm is handed the hint.** Each test was drawn from a record match FamilySearch scored 3, and the website shows a match as a hint only at 4 or 5. `person_record_matches` returns a pending match only at 4 or 5 too, so both arms have to find the record by searching.
+- **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened, and a run that opened github.com does not count.
+- **Nothing changes on FamilySearch.** The prompt says so. Both arms run on "Automatically approve", the default, where Claude checks each action against what it was asked. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything.
 - **Same ending.** Both runs end with Claude writing conclusion.md in its folder. Both files are attached to the issue, so the two results sit side by side.
 
@@ -53,13 +55,14 @@ The repo has 186 tests in eval/tests/e2e: 114 record-hint and 72 strip (29 marke
 1. **Only the record-hint tests.** Both arms research live FamilySearch: the browser sees the live tree, and so does the server. A strip test removed the answer from the starting tree, but the answer is still in the live tree.
 2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the live tree now holds the answer, or the wrong answer the hinted record suggests, on the person or on a duplicate record of the person.
 3. **Size each test for one sitting.** Each arm should finish in about 2 hours or less.
-4. **Every qualifying test gets an issue.** Issues are unassigned, and a genealogist takes one at a time.
+4. **Hold the tests that cite a page image.** In 23 of the 100 tests a finding the key counts cites a page image, and in 3 of those it cites nothing else. A tester's build cannot read a page image until `image_read` is rebuilt, so these issues are filed after that.
+5. **Every other qualifying test gets an issue.** Issues are unassigned, and a genealogist takes one at a time.
 
 The record-hint tests are 6 easy, 68 medium and 40 hard. Only 8 are in the United States, and in 40 the hinted record is a different person, so the right answer is "no". The strip tests cover the ground this pool does not, and they run on the lite runner (see "Adding things back").
 
 ### Hidden tests
 
-Fifteen of the strip tests are set aside as hidden tests. No one debugs against them, and no PR check runs them (see the developers section).
+Fifteen of the strip tests are set aside as hidden tests. No one debugs against them, and no PR check runs them (see the developers section). They are not chosen yet: choose them, and list them here, before the first nightly run.
 
 ### Issue template
 
@@ -179,7 +182,8 @@ The outcome labels give the four counts with one `gh issue list` each while the 
 - **The MCP arm is reported twice:** over all its runs, and over the runs where Claude never opened FamilySearch.org. The second number answers whether an agent can use the server in place of the website.
 - **By server build and skills.** Fixes merge during the round and each tester builds `main`, so each MCP run records the server's build and the skills Claude loaded. The roll-up reports three things separately: the browser arm, the MCP arm with the tools alone, and the MCP arm with skills. A fix is shown to help by the rerun on the build or plugin that carries it.
 - **The hosted connector is checked separately.** The round runs on desktop extensions built from `main`, so it does not exercise the connector's sign-in or its hosting. Before the results are used to speak for the connector, a sample of the tests is rerun on it.
-- **One run is one sample.** A test where the two arms disagree is run again by a second genealogist before anyone acts on it.
+- **First runs are the comparison.** The outcome label records the first run of each arm. A rerun after a fix shows that the fix works, and is reported with the fix.
+- **One run is one sample.** A test can come out differently on a second run, so one disagreement shows where to look, and the comparison is read over all the tests.
 - **The coverage checklist** is every FamilySearch feature Claude used in the browser, in either arm, set against the lite server's tools. Each feature is then covered, missing, or deliberately left out. That list is the direct answer to the coverage goal.
 
 ## Adding things back
@@ -198,7 +202,7 @@ The manual round names candidates. It does not decide them. What comes back is d
 - **An agent comes back last.** Only a Lost track failure, or independent searches that could run side by side, makes the case for one. Everything else is a skill or a tool.
 - **Watch the tool count.** The server has about 40 tools, and a model chooses worse as the list grows past 30 to 50. A new tool covers something a researcher wants to do, not one FamilySearch API.
 
-The lite runner loads no skill today. It needs to load the plugin's skills before the first skill decision.
+The lite runner loads no skill today. It needs to load the plugin's skills before the first skill decision. Until it does, tool changes merge and skill PRs stay open.
 
 ## Developers: PRs and overfitting
 
@@ -250,7 +254,9 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 - [ ] Remove the earlier plugin for the whole organization, if it was made available there.
 - [ ] Decide whether to turn the built-in browser off for the organization during the round (Organization settings, Capabilities). With it off, a closed Chrome stops a run. With it on, the run carries on in a browser that is signed in to nothing.
 - [ ] Check on a screen that a desktop extension can be turned off for one conversation, and where its tools are set to Always allow.
-- [ ] Decide what a tester's build does about page images until `image_transcribe` is removed. It needs an OpenRouter key, and the guide tells testers to leave the key blank.
+- [ ] File the 23 held page-image tests once `image_read` is rebuilt. Until then a tester's build cannot read a page image: `image_transcribe` needs an OpenRouter key, and the guide tells testers to leave the key blank.
+- [ ] Check that `main` holds `person_record_matches` to pending matches at 4 and 5 before the first test runs.
+- [ ] Check on a screen where a person's FamilySearch page shows Latest Changes.
 - [ ] Check on a screen that a plugin can be turned off in Settings, Plugins without removing it, and that typing `/` in the message box lists a plugin's skills.
 - [ ] Where Claude Desktop shows plan usage, so the genealogists record it the same way.
 - [ ] That the conversation view in Claude Desktop shows enough of each tool call for a genealogist to diagnose a failure, and whether a shared conversation link carries the tool calls.

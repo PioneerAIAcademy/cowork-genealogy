@@ -145,17 +145,24 @@ this arm.
 3. Check that `conclusion.md` is in the folder.
 4. **Browser arm**, after `conclusion.md` is written, send: `List every skill
    available to you whose name contains "genealogy", and every skill you loaded
-   in this conversation.` Copy the reply into the results table. It must say
-   there are none. If it names one, the run does not count: turn the plugin off
-   and run the browser arm again in a new conversation.
+   in this conversation. Then list every website you opened.` Copy the skills
+   into the results table. It must say there are none. If it names one, the run
+   does not count: turn the plugin off and run the browser arm again in a new
+   conversation.
 5. **MCP arm**, after `conclusion.md` is written, send: `List each time you
    opened familysearch.org in the browser in this conversation. For each, say
    what you needed and why you did not get it from the Genealogy Research tools.
-   Then name every skill you loaded. Then call auth_status and give me its
-   buildId exactly as returned.`
+   Then list every other website you opened. Then name every skill you loaded.
+   Then call auth_status and give me its buildId exactly as returned.`
    Copy the list into the issue, and the skills and the `buildId` into the
    results table. The server and the skills change as fixes go in, and these two
    rows say what this run tested.
+6. Read the websites in Claude's reply. If github.com is one of them, the run
+   does not count: the answer keys are public there.
+7. Check that nothing changed on FamilySearch. Open the person's page on
+   FamilySearch yourself and read Latest Changes. A change under your name from
+   today means Claude edited the tree. Undo it there and write what happened in
+   the issue. That run does not count.
 
 Keep both conversations. You need them in step 8.
 
@@ -171,7 +178,14 @@ Genealogy Research and the plugin switched. Use nothing you learned in the first
 3. Decide pass or fail for each arm. An arm **passes** when its conclusion states
    every finding the key counts and none of the key's wrong conclusions. Anything
    less is a fail.
-4. Put the outcome label on the issue:
+4. Give each conclusion its citation score: **3** when every source it relies on
+   has a citation that leads to the record, **2** when some do, **1** when a
+   source it relies on has none.
+5. If either run found the answer already on another Family Tree person, such as
+   a duplicate of this person, write that person's ID in the results table and
+   close the issue. The test is dropped.
+6. Put the outcome label on the issue. It records the first run of each arm, and
+   it stays as it is when a later rerun passes:
 
 | Browser arm | MCP arm | Label | Then |
 |---|---|---|---|
@@ -307,7 +321,8 @@ The instructions.
    and passes now, and name one question outside the tests that you tried it on.
 2. The lead runs every tool or skill PR with and without the change on a fixed set
    of tests before it merges. A change that fixes your test and breaks another
-   does not merge as it is.
+   does not merge as it is. A tool PR can merge now. A skill PR stays open until
+   the test runner can load skills.
 3. Go back to `main` and build and install again (setup step 3). Until you do,
    your next test runs on your branch.
 4. After your PR merges, update your build, run the MCP arm once more, record the
@@ -333,6 +348,8 @@ happened:
 - Your build was made from a branch, not from `main`. A rerun under "Trying a
   change" is the one run that is.
 - Claude ran a skill or agent whose name starts with `genealogy-research`.
+- Claude opened github.com. The answer keys are public there.
+- Claude changed something on FamilySearch. Undo the change before you run again.
 - You told Claude something that is not in the issue.
 
 These do not void a run. Record them and go on:
