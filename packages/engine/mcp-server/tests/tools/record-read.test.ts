@@ -205,7 +205,7 @@ describe("extractEntityId", () => {
 
   it("rejects a 3:1: document-image ARK and points at the image tools", () => {
     expect(() => extractEntityId("ark:/61903/3:1:3Q9M-CSNL-S98H-M")).toThrow(
-      /image_read|image_transcribe/,
+      /image_read/,
     );
   });
 
@@ -278,7 +278,7 @@ describe("recordReadTool", () => {
   it("refuses a 3:1: document-image ARK without fetching", async () => {
     await expect(
       recordReadTool({ recordId: "ark:/61903/3:1:3Q9M-CSNL-S98H-M" }, LOCAL),
-    ).rejects.toThrow(/image_read|image_transcribe/);
+    ).rejects.toThrow(/image_read/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -1211,8 +1211,8 @@ describe("extractImageArk", () => {
   // 22 of the 538 document-image source urls in the corpus carry a context
   // param (mostly cc=). toArk() strips the query, and a waypoint ark that
   // loses its context can resolve to a NEIGHBOURING page with no error — the
-  // agent then OCRs the wrong scan. image_read/image_transcribe accept the
-  // full URL and already fall back to the bare ark.
+  // agent then OCRs the wrong scan. image_read accepts the
+  // full URL and already falls back to the bare ark.
   it("preserves i=/cc=/groupId= context params from the source url", () => {
     expect(
       extractImageArk({

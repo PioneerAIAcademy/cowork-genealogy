@@ -50,7 +50,7 @@ export const recordReadSchema = {
     "document-image ARK are refused, not silently resolved. " +
     "When the record carries a page-image source, the response includes an " +
     "`imageArk` field (a 3:1:/3:2: document-image ARK) for use with " +
-    "image_read or image_transcribe — do not construct an image ARK from " +
+    "image_read — do not construct an image ARK from " +
     "the record ARK. " +
     "A record with no `imageArk` may instead carry `imageGroupNumber`, the " +
     "film its page is on (the page within it is not " +
@@ -83,8 +83,8 @@ export const recordReadSchema = {
           "Must be the 1:1: persona form. Do NOT pass `recordArk` — that is " +
           "the 1:2: household/record ARK, a different entity whose id suffix " +
           "is unrelated to any persona's; it is refused with an error. A " +
-          "3:1:/3:2: document-image ARK is refused too (use image_read or " +
-          "image_transcribe). Required.",
+          "3:1:/3:2: document-image ARK is refused too (use image_read). " +
+          "Required.",
       },
     },
     required: ["recordId"],
@@ -237,8 +237,7 @@ export async function recordReadTool(
 // The url is returned with its image-context params (i=/cc=/groupId=) intact
 // when it has any — 22 of the 538 document-image source urls in the corpus do.
 // Those disambiguate a waypoint ark into a multi-image film, and dropping them
-// can resolve to a neighbouring page with no error at all. image_read and
-// image_transcribe both accept the full URL and fall back to the bare ark.
+// can resolve to a neighbouring page with no error at all. image_read accepts the full URL and falls back to the bare ark.
 //
 // `personId`, when given, is the persona the caller asked for. A record can
 // carry several page-image sources — the corpus holds sd_da2/sd_da3/sd_da4 and
@@ -489,7 +488,7 @@ export function extractEntityId(recordId: string): string {
     throw new Error(
       `"${trimmed}" is a ${arkType}: document-image ARK, not a record persona. ` +
         "record_read returns indexed record data and cannot read an image. Use " +
-        "image_read to fetch the image, or image_transcribe to OCR it.",
+        "image_read to read the image.",
     );
   }
 

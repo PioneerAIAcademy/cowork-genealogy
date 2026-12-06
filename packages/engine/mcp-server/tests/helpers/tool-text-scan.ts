@@ -49,6 +49,7 @@ export const DROPPED_TOOLS = [
   "tree_edit", "tree_correct", "tree_forget", "tree_query", "merge_tree_persons", "merge_warnings",
   "validate_research_schema", "sidecar_read", "rank_search_matches",
   "show_project", "read_project_view", "project_exists",
+  "image_transcribe", "volume_bisect",
 ] as const;
 
 export type Rule = "agent" | "skill" | "vocabulary" | "dropped-tool" | "plugin-marker";

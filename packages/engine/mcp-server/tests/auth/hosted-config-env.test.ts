@@ -15,8 +15,6 @@ describe("configFromEnv", () => {
     const config = configFromEnv({
       WIKI_API_URL: "http://wiki:8000",
       POP_STATS_URL: "http://pop:9000",
-      OPENROUTER_API_KEY: "or-key",
-      OPENROUTER_MODEL: "a/model",
       WEB_PUBLIC_URL: "https://beta.example",
       UPLOADS_ENABLED: "true",
       MATCHER_URL: "http://matcher:8765",
@@ -25,8 +23,6 @@ describe("configFromEnv", () => {
     expect(config).toEqual({
       wikiApiUrl: "http://wiki:8000",
       popStatsUrl: "http://pop:9000",
-      openRouterApiKey: "or-key",
-      openRouterModel: "a/model",
       webPublicUrl: "https://beta.example",
       uploadsEnabled: true,
       matcher: "service",
@@ -95,13 +91,12 @@ describe("configFromEnv", () => {
   it("leaves the base's value where a variable is absent or empty, and never adds an empty key", () => {
     // compose emits "" for an unset interpolation, so the empty case is the common one.
     const base = { hosted: true, wikiApiUrl: "http://from-the-file:8000" };
-    const config = configFromEnv({ WIKI_API_URL: "", OPENROUTER_API_KEY: "or-key" }, base);
+    const config = configFromEnv({ WIKI_API_URL: "", POP_STATS_URL: "http://pop:9000" }, base);
     expect(config.wikiApiUrl).toBe("http://from-the-file:8000");
-    expect(config.openRouterApiKey).toBe("or-key");
+    expect(config.popStatsUrl).toBe("http://pop:9000");
     expect(config.hosted).toBe(true);
     // Absent stays absent, so each getter's own default still applies.
-    expect("popStatsUrl" in config).toBe(false);
-    expect("openRouterModel" in config).toBe(false);
+    expect("webPublicUrl" in config).toBe(false);
   });
 
   it.each([
@@ -127,8 +122,6 @@ describe("configFromEnv", () => {
     expect([...PER_USER_ENV]).toEqual([
       "WIKI_API_URL",
       "POP_STATS_URL",
-      "OPENROUTER_API_KEY",
-      "OPENROUTER_MODEL",
       "WEB_PUBLIC_URL",
       "UPLOADS_ENABLED",
       "MATCHER_URL",
@@ -141,8 +134,6 @@ describe("configFromEnv", () => {
       "matcher",
       "matcherApiKey",
       "matcherUrl",
-      "openRouterApiKey",
-      "openRouterModel",
       "popStatsUrl",
       "uploadsEnabled",
       "webPublicUrl",

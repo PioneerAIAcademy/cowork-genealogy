@@ -74,8 +74,7 @@ Current live tools:
 - sidecar_read: a paged read of one sidecar text file under the workspace's
   own `evaluations/`, `uploads/` or `results/` — deterministic in workspace
   state like research_query, so a fixture could only drift from what was
-  actually written. gps-mentor reads a prior verdict body through it, an
-  `image_transcribe` caller the page staged under `results/.staging/`, and a
+  actually written. gps-mentor reads a prior verdict body through it, and a
   full-text caller one hit's transcript from a `fulltext_search` sidecar via
   `results/<file>#<hit id>` (or the hit list via `results/<file>#hits`).
 - timeline_build: runs the compiled tool against the workspace, so the person
@@ -443,11 +442,6 @@ PROJECT_GATE_ENABLED = True
 PROJECT_EXEMPT_TOOLS = frozenset(
     {"project_create", "project_list", "project_context", "project_exists", "login", "logout", "auth_status", "tree_gaps"}
 )
-
-#: What production's no-project image_transcribe omits: it reads with projectPath
-#: removed, so nothing is staged or saved (#4136).
-_IMAGE_TRANSCRIBE_PROJECT_ONLY_KEYS = ("staged", "digest", "imageRef", "stagingError")
-
 
 def _is_project(workspace: Path | None) -> bool:
     """Production's `classifyProjectPath`: a folder holding either project file."""
@@ -1517,162 +1511,6 @@ def _stage_record_read(
     return {**inline, "staged": staged}
 
 
-#: The compiled functions that shape `image_transcribe`'s answer: the lossless
-#: layout cleanup production runs on the OCR text, the digest, and the compactor
-#: every leg goes through (the staged text dropped, an inline one bounded,
-#: `metadata` and `nameExpansion` dropped). Not in `_STAGED_COMPACTORS`: the
-#: compactor takes the whole response, where those take the `{results}` payload
-#: `_stage_and_compact_search_results` hands them.
-_IMAGE_TRANSCRIBE_COMPACTOR = "compactImageTranscribeAnswer"
-_IMAGE_TRANSCRIBE_NORMALIZER = "normalizeTranscription"
-_IMAGE_TRANSCRIBE_DIGEST = "transcriptionDigest"
-
-#: The `image_transcribe` arguments production stages as the element's `source`.
-_IMAGE_TRANSCRIBE_SOURCE_KEYS = ("imageId", "ark", "memoryArtifactUrl", "file")
-
-
-def _stage_image_transcribe(
-    workspace: Path, args: dict[str, Any], response: dict[str, Any]
-) -> dict[str, Any]:
-    """Stage a canned `image_transcribe` page the way `image-transcribe.ts` does
-    (#2490), and return the response production sends: `staged` and `digest`
-    beside it and the inline `transcription` dropped.
-
-    The payload is production's one-element `{ query, results }` under tool
-    `image_transcribe`; the element's `id` is the `capture:<basename>` of a
-    `file`, else the image the caller named. The layout cleanup, staging, the
-    digest and the strip all run in ONE node process, through the compiled
-    `normalizeTranscription`, `stageSearchResults`, `transcriptionDigest`,
-    `compactImageTranscribeAnswer` and `attachIndexReadings` (#4578), so each has
-    one definition. A staging throw
-    keeps the text inline with `staged: null` and `stagingError`, as production
-    does; a node failure returns the same shape, with a warning.
-    """
-    stager_js = _MCP_BUILD / "utils" / "results-staging.js"
-    compactor_js = _MCP_BUILD / "utils" / "staged-compaction.js"
-    readings_js = _MCP_BUILD / "utils" / "index-readings.js"
-    # Production folds record_read's `imageArk` into `ark` (foldImageArkInput):
-    # a blank `ark` counts as absent, and a blank alias is ignored.
-    alias, ark = args.get("imageArk"), args.get("ark")
-    if not (isinstance(ark, str) and ark.strip()) and isinstance(alias, str) and alias.strip():
-        args = {**{k: v for k, v in args.items() if k != "imageArk"}, "ark": alias}
-    source = {k: args[k] for k in _IMAGE_TRANSCRIBE_SOURCE_KEYS if args.get(k) is not None}
-    if isinstance(args.get("file"), str):
-        element_id = "capture:" + re.sub(r"\.[A-Za-z0-9]+$", "", args["file"].split("/")[-1])
-    else:
-        element_id = next((str(v) for v in source.values()), "")
-    metadata = response.get("metadata") if isinstance(response.get("metadata"), dict) else {}
-    transcription = str(response.get("transcription") or "")
-    element: dict[str, Any] = {
-        "id": element_id,
-        "source": source,
-        "content_type": metadata.get("contentType", "image/jpeg"),
-        "size_bytes": metadata.get("sizeBytes", 0),
-        "model": metadata.get("model", ""),
-        "transcription": transcription,
-    }
-    if response.get("truncated"):
-        element["truncated"] = True
-    if response.get("found"):
-        element["found"] = response["found"]
-    # Production stages the retained scan's imageRef beside the text, and
-    # extraction_append cites it as the source's image_filename.
-    if isinstance(response.get("imageRef"), str) and response["imageRef"]:
-        element["image_ref"] = response["imageRef"]
-    query = {**source, **({"lookingFor": args["lookingFor"]} if args.get("lookingFor") else {})}
-
-    def _unstaged(why: str) -> dict[str, Any]:
-        warnings.warn(f"mock image_transcribe could not be staged ({why})", stacklevel=3)
-        return {**response, "staged": None, "stagingError": f"mock: staging the canned page failed ({why})"}
-
-    if not (stager_js.exists() and compactor_js.exists() and readings_js.exists()):
-        return _unstaged(f"no engine build at {_MCP_BUILD}")
-
-    script = (
-        f"import {{ stageSearchResults }} from '{_node_module_url(stager_js)}';"
-        f" import {{ attachIndexReadings }} from '{_node_module_url(readings_js)}';"
-        f" import {{ {_IMAGE_TRANSCRIBE_COMPACTOR}, {_IMAGE_TRANSCRIBE_NORMALIZER},"
-        f" {_IMAGE_TRANSCRIBE_DIGEST} }} from '{_node_module_url(compactor_js)}';"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        " const el = { ...input.element,"
-        f" transcription: {_IMAGE_TRANSCRIBE_NORMALIZER}(input.element.transcription) }};"
-        " let staged; let stagingError;"
-        " try { staged = await stageSearchResults({ projectPath: input.projectPath,"
-        " tool: 'image_transcribe', response: { query: input.query, results: [el] } }); }"
-        " catch (e) { staged = null; stagingError = String(e?.message ?? e); }"
-        " const out = { ...input.response, transcription: el.transcription, staged,"
-        " ...(stagingError !== undefined ? { stagingError } : {}),"
-        f" digest: {_IMAGE_TRANSCRIBE_DIGEST}(el.id, el.transcription) }};"
-        f" {_IMAGE_TRANSCRIBE_COMPACTOR}(out);"
-        " await attachIndexReadings(input.projectPath, out, input.pageArk);"
-        " process.stdout.write(JSON.stringify(out));"
-    )
-    input_obj = {
-        "projectPath": str(workspace).replace("\\", "/"),
-        "element": element,
-        "query": query,
-        "response": response,
-        # Production joins the index on the ark it read; a `file` names no page.
-        "pageArk": None if isinstance(args.get("file"), str) else args.get("ark"),
-    }
-    try:
-        proc = _run_node_eval(script, json.dumps(input_obj), timeout=NODE_EVAL_TIMEOUT_LONG)
-        out = proc.stdout.strip()
-        if proc.returncode != 0 or not out:
-            return _unstaged(f"node exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-        parsed = json.loads(out)
-        if not isinstance(parsed, dict) or "staged" not in parsed:
-            return _unstaged("the node script returned no `staged` key")
-    except Exception as exc:  # noqa: BLE001 — a harness fault degrades, never fails the call
-        return _unstaged(f"{type(exc).__name__}: {exc}")
-    staged = parsed.get("staged")
-    if isinstance(staged, dict) and isinstance(staged.get("resultsRef"), str):
-        parsed.update(_write_page_log(input_obj["projectPath"], args, response, staged["resultsRef"]))
-    return parsed
-
-
-_IMAGE_TRANSCRIBE_JS = _MCP_BUILD / "tools" / "image-transcribe-mcp.js"
-
-
-def _write_page_log(project_path: str, args: dict[str, Any], response: dict[str, Any], ref: str) -> dict[str, Any]:
-    """The log entry `image_transcribe` writes for its own staged read (#4721),
-    through production's compiled `logOwnRead` (its outcome, its retry without a
-    refused plan item), so the entry is production's field for field. `{"logId"}` on success, `{"logRefused"}` when
-    the log tool refused; empty, with a warning, when the build is absent or node
-    fails — a harness fault must not read as the tool declining to log."""
-    if not (
-        _compiled_module_present(_RESEARCH_LOG_APPEND_JS, "an image_transcribe read will leave no log entry")
-        and _compiled_module_present(_IMAGE_TRANSCRIBE_JS, "an image_transcribe read will leave no log entry")
-    ):
-        return {}
-    script = (
-        f"import {{ logOwnRead }} from '{_node_module_url(_IMAGE_TRANSCRIBE_JS)}';"
-        " import { readFileSync } from 'node:fs';"
-        " const i = JSON.parse(readFileSync(0, 'utf-8'));"
-        " const r = await logOwnRead({ projectPath: i.projectPath, planItemId: i.planItemId ?? null,"
-        " ...(i.lookingFor ? { lookingFor: i.lookingFor } : {}) },"
-        " { staged: { resultsRef: i.ref, returnedCount: 1 }, ...i.read });"
-        " process.stdout.write(JSON.stringify(r));"
-    )
-    payload = {
-        "projectPath": project_path,
-        "ref": ref,
-        "planItemId": args.get("planItemId"),
-        "lookingFor": args.get("lookingFor") if isinstance(args.get("lookingFor"), str) else None,
-        "read": {k: response[k] for k in ("found", "truncated") if response.get(k) is not None},
-    }
-    try:
-        proc = _run_node_eval(script, json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG)
-        if proc.returncode != 0:
-            raise RuntimeError(proc.stderr.strip() or f"exit {proc.returncode}")
-        logged = json.loads(proc.stdout.strip())
-    except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as exc:
-        warnings.warn(f"mock image_transcribe could not write its log entry ({exc})", stacklevel=2)
-        return {}
-    return {k: logged[k] for k in ("logId", "logRefused") if logged.get(k) is not None}
-
-
 def _unlogged_staged_handles(
     workspace: Path,
     tool_name: str,
@@ -2216,19 +2054,6 @@ def create_mock_server(
                 and isinstance(response.get("persons"), list)
             ):
                 response = _compact_record_read(response, str(args.get("recordId") or ""))
-
-            # Production's image_transcribe stages the page and returns its ref,
-            # not the text (#2490): `staged` + `digest`, `transcription` dropped.
-            # The fixture keeps the full page; this is what production sends.
-            # Every read has a project (issue #4686), so there is no unsaved read.
-            if (
-                _name == "image_transcribe"
-                and _workspace is not None
-                and "error" not in response
-                and args.get("projectPath")
-                and isinstance(response.get("transcription"), str)
-            ):
-                response = _stage_image_transcribe(_workspace, args, response)
 
             # Fold in the ranking the real record_search performs when the
             # caller names a subject. Matched against the test's own

@@ -1102,9 +1102,6 @@ describe("screen", () => {
         return { score: low.includes(a) ? 0.1 : 0.95 };
       }),
     }));
-  const noOcr = vi.fn(async () => {
-    throw new Error("no OCR in this test");
-  });
 
   /** plantWorld with a host record id person mode reads as an indexed record (`XXXX-XXX`). */
   const screenWorld = (): World => {
@@ -1129,7 +1126,7 @@ describe("screen", () => {
     return out;
   }
   const screen = (out: string, low = [ark("DONR-111")]) =>
-    runScreen({ snapshot: out, principal: LOCAL, screen: { matchPairs: matcher(low) as any, imageTranscribe: noOcr as any } });
+    runScreen({ snapshot: out, principal: LOCAL, screen: { matchPairs: matcher(low) as any } });
 
   it("screens every copy from its snapshot after planting, writing no project: the donor is screened on the wrong-person copy", async () => {
     const out = await planted();
@@ -1156,7 +1153,7 @@ describe("screen", () => {
       false,
     );
     const low = [ark("DONR-ZZZ")];
-    await runScreen({ snapshot: out, principal: LOCAL, screen: { matchPairs: matcher(low) as any, imageTranscribe: noOcr as any } });
+    await runScreen({ snapshot: out, principal: LOCAL, screen: { matchPairs: matcher(low) as any } });
     const donorRow = (stem: string) =>
       readJson(join(out, stem, "fx_c.json")).attachments.find((a: Json) => a.recordId === ark("DONR-111"));
     expect(donorRow("screen").signals.a).toMatchObject({ band: "clear" });
@@ -1165,7 +1162,7 @@ describe("screen", () => {
     const S = spec([{ id: "fx_c", type: "wrong_family_cluster", host: "HOST-111", donor_ark: ark("DONR-111"), relatives: [{ person: "KIN1-111", donor_ark: ark("DONR-ZZZ") }] }]);
     const caught = (stem: string) => byTypeOf(scoreFindings(S, readFindings(join(out, `${stem}.jsonl`)))).wrong_family_cluster.caught;
     expect(caught("screen")).toBe(1);
-    await runScreen({ snapshot: out, without: ["g"], principal: LOCAL, screen: { matchPairs: matcher(low) as any, imageTranscribe: noOcr as any } });
+    await runScreen({ snapshot: out, without: ["g"], principal: LOCAL, screen: { matchPairs: matcher(low) as any } });
     expect(donorRow("screen-without-g").verdict).not.toBe("misattributed");
     expect(caught("screen-without-g")).toBe(0);
   });
@@ -1174,7 +1171,7 @@ describe("screen", () => {
     const out = await planted();
     const ledger = await screen(out);
     expect(ledger).toMatchObject({ stem: "screen", copies: 3, screened: 3, failed: 0 });
-    expect(ledger.checks).not.toContain("e");
+    expect(ledger.checks).toEqual(["a", "b", "c", "g", "h"]);
     expect(readJson(join(out, "screen", "fx_a.json")).ok).toBe(true);
     const rows: FindingRow[] = readFindings(join(out, "screen.jsonl")).rows;
     expect(rows.filter((r) => r.kind === "misattributed").map((r) => `${r.copy_key}|${r.ark}|${r.signal}`)).toEqual([`fx_a|${ark("DONR-111")}|screen`]);
@@ -1185,11 +1182,10 @@ describe("screen", () => {
     const att = (verdict: string, id: string) => ({ sourceId: `S_${id}`, recordId: ark(id), level: "person", verdict, reasons: [`${verdict} reason`], signals: {} });
     const rows = screenRows("c1", {
       ok: true, personId: "I1", counts: {},
-      attachments: [att("misattributed", "M1"), att("indexing_error", "X1"), att("contradicts", "C1"), att("weak", "W1"), att("fine", "F1"), att("not_scored", "N1")],
+      attachments: [att("misattributed", "M1"), att("contradicts", "C1"), att("weak", "W1"), att("fine", "F1"), att("not_scored", "N1")],
     } as any);
     expect(rows.map((r) => [r.ark, r.kind, r.signal])).toEqual([
       [ark("M1"), "misattributed", "screen"],
-      [ark("X1"), "indexing", "screen"],
       [ark("C1"), "source_conflict", "screen"],
     ]);
     expect(screenRows("c1", { ok: false, errors: ["x"] })).toEqual([]);
@@ -1247,8 +1243,8 @@ describe("screen", () => {
     expect(scr.caught).toBe(1);
   });
 
-  it("main: screen takes --image-read and --without; other subcommands refuse --image-read", async () => {
-    await expect(main(["baseline", "--snapshot", mkTmp(), "--image-read"])).rejects.toThrow(/does not take --image-read/);
+  it("main: screen takes --without, and refuses a flag it does not know", async () => {
+    await expect(main(["screen", "--snapshot", mkTmp(), "--image-read"])).rejects.toThrow(/--image-read needs a value/);
     await expect(main(["screen", "--snapshot", join(REPO_ROOT, "x")])).rejects.toThrow(/inside the repo/);
     await expect(main(["screen", "--snapshot", mkTmp(), "--without", "q"])).rejects.toThrow(/not a check/);
   });

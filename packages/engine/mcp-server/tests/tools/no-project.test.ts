@@ -13,36 +13,20 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
 const PROJECT_MODULES = new Set([
   "utils/project-io",
   "utils/results-staging",
-  "utils/image-store",
   "store/project-store",
 ]);
 
 /**
  * Tools that transitively reach a project module, each with why it is exempt:
  *
- * - `image_transcribe`, and `person_read` and `person_warnings` through its
- *   memories leg: they take no project (#4961), but import browse-budget, whose
- *   image cap counts against the bound store's project when there is one.
  * - `external_links_search`: imports the external-collections store, whose module
  *   imports project-io; the list itself reads and writes no project file.
  * - `locality_survey`: stores nothing since #4961; it still imports two pure
  *   helpers (`yearNum`, a row type) from the external-collections store module.
- * - `image_read`: saves source image optionally when inside a project.
- * - `volume_bisect`: imports browse-budget, which classifies a projectPath
- *   when one is given; the bisect itself works without a project.
- * - `source_screen`: takes no projectPath; it imports person_read's and
- *   record_read's code, whose staging reaches the store, but reads everything
- *   live and is pinned to touch no store by its own test.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
-  "image_transcribe",
-  "person_warnings",
-  "person_read",
   "external_links_search",
   "locality_survey",
-  "image_read",
-  "volume_bisect",
-  "source_screen",
 ]);
 
 const SRC_ROOT = resolve(__dirname, "../../src");
@@ -155,8 +139,8 @@ describe("project-module derivation (issue #2480)", () => {
 
   // #4961: these tools take no projectPath.
   it.each([
-    "record_search", "record_read", "person_read", "fulltext_search", "image_transcribe",
-    "image_read", "same_person", "person_quality", "tree_gaps", "volume_bisect",
+    "record_search", "record_read", "person_read", "fulltext_search",
+    "image_read", "same_person", "person_quality", "tree_gaps",
     "census_children_gap", "build_external_search_url", "person_warnings", "locality_survey",
     "source_screen",
   ])("%s declares no projectPath", (tool) => {

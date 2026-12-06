@@ -405,8 +405,8 @@ cold path is one `count=5000` request whose budget has to cover a large body
 streaming in full.
 Across the committed e2e run logs, 2 of 51 calls ran past 30s, at 33s and 36s —
 slow successes today, hard failures at the default. Re-measure rather than
-re-guess if the catalog grows; the method is in
-`image-transcribe-tool-spec.md`'s timeout-budget section.
+re-guess if the catalog grows, from the per-call durations in the committed e2e
+run logs.
 
 ---
 

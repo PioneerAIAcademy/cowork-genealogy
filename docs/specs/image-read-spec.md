@@ -2,30 +2,34 @@
 
 ## What it does
 
-Fetches a FamilySearch distribution image (≥200 DPI) by `imageId` or
-`ark` and returns the image data so Claude can display it or pass it
-to OCR models. Requires FamilySearch authentication.
+Fetches a FamilySearch page image (by `imageId` or `ark`) or a Memory (by
+`memoryArtifactUrl`) and returns it for the caller's own model to read. A page
+comes back shrunk to fit the model's image limits; an optional `crop` returns
+one part of the page at the highest resolution those limits allow. A PDF Memory
+comes back as the PDF. Any caller may use it: desktop, worker and connector.
+Requires FamilySearch authentication.
 
 ## Input
 
 ```typescript
 {
-  imageId?: string      // An Image Group Number of the form NUMBER_NUMBER
-  ark?: string          // A FamilySearch document-image ARK, resolver URL, or resolved distribution URL
-  imageArk?: string     // Another name for ark (not advertised); see below
+  imageId?: string           // An Image Group Number of the form NUMBER_NUMBER
+  ark?: string               // A FamilySearch document-image ARK, resolver URL, or resolved distribution URL
+  memoryArtifactUrl?: string // A Memory: its page URL or its file URL on sg30p0.familysearch.org
+  crop?: { left: number; top: number; right: number; bottom: number } // fractions of the page, 0–1
+  imageArk?: string          // Another name for ark (not advertised); see below
 }
 ```
 
-Exactly one of `imageId` or `ark` must be provided.
+Exactly one of `imageId`, `ark` and `memoryArtifactUrl` must be provided.
 
 **No project state.** The tool takes no `projectPath` and saves nothing: there is
 no `imageRef`. The behaviour it had before lives at the `old-server` tag.
 
 **`imageArk` is read as `ark`.** It is the field `record_read` returns a page
-image under and the key `research_log_append` logs an image entry by, so it is
-the name callers carry forward. `foldImageArkInput` (`src/utils/fs-image-fetch.ts`)
-folds it into `ark` before anything else reads the input — the resolver, the
-image cap and the viewer link both see `ark`. When both are
+image under, so it is the name callers carry forward. `foldImageArkInput`
+(`src/utils/fs-image-fetch.ts`) folds it into `ark` before anything else reads
+the input — the resolver and the viewer link both see `ark`. When both are
 given and would fetch the same URL (one image in another spelling), `ark` is
 used. When they are one ARK and only one side carries `i`/`cc`/`groupId` (a
 bare `ark` beside `record_read`'s `ark:/61903/3:1:…?cc=2363041`), the side
@@ -35,26 +39,22 @@ both carry those params and differ, and any other pair, are refused before any
 fetch, and so is an `ark` that is not a string. An empty `imageArk` is not
 folded, so the no-input error names it. It is accepted without being advertised
 on the schema: `server.ts`'s unknown-argument guard lists it as an accepted
-alias for this tool (`ACCEPTED_ALIASES`, `src/utils/unknown-args.ts`), unlike
-`memoryArtifactUrl`, which the guard refuses here.
+alias for this tool (`ACCEPTED_ALIASES`, `src/utils/unknown-args.ts`).
 
-**`memoryArtifactUrl` is not advertised, and over MCP it is refused.**
-`server.ts` refuses every argument key a tool's schema does not list
-(`rejectUnknownArgs`), so an MCP call to `image_read` carrying
-`memoryArtifactUrl` is refused before the handler runs, and the tool's own
-errors name only `imageId` and `ark`. Memories pages go to `image_transcribe`,
-as the description says (decided at review, 2026-10-26). `ImageReadInput
-extends FsImageInput`, so a direct call can still carry it, and the tool forwards
-`memoryShape` on purpose for that path. Advertising the parameter was declined
-(lead, 2026-09-29): it adds an MCP parameter to every conversation, and this tool
-refuses anything over `MAX_INLINE_IMAGE_BYTES` (700 KB raw), which turns away most
-register photos regardless.
+**`memoryArtifactUrl`** takes either a Memories page URL
+(`https://www.familysearch.org/photos/artifacts/<id>` or `/memories/<id>`, the
+form `person_read`'s memory sources give) or the artifact's file URL on
+`sg30p0.familysearch.org`. A page URL is looked up first
+(`resolveMemoryArtifactUrl`, `src/utils/memories.ts`) to the file it names; the
+host check (`MEMORY_ARTIFACT_PATTERN`) then runs on that file URL. The file is
+fetched with no bearer.
 
-A Memories **page** URL (`photos/artifacts/<id>` or `/memories/<id>`) is a
-different matter: it is not a bytes URL at all, and only `image_transcribe`
-resolves one. Passing a page URL here is refused by the host check.
-`image_transcribe` has no size cap because it returns text rather than bytes,
-so it remains the right home for the class.
+**`crop`** names the part of the page to return, each side a fraction of the
+page's width or height, read off the full-page image the caller was sent:
+`left < right`, `top < bottom`, all from 0 to 1. To zoom inside a crop, the
+caller maps its fractions through that crop's `region`; they are always of the
+whole page. A malformed crop is refused
+before any fetch. See "Shrinking and cropping" below.
 
 ### imageId format
 
@@ -167,7 +167,7 @@ bullet).**
   `{imageGroupNumber}_{sequence}` `imageId`, directly usable by `image_read`
   / `image_search`.
 - That `imageId` is the **correct** page, not an arbitrary one:
-  `image_transcribe 004707850_00113` returns the 1887 baptism-register
+  reading `004707850_00113` shows the 1887 baptism-register
   spread containing the target entry (#44, 19 Oct 1887). The `i=`/`cc=`/
   `groupId=` values a browser URL carries are a *different* ID system (image
   index and collection/group ids), not the DGS `{group}_{sequence}` that
@@ -203,36 +203,74 @@ grade it (`docs/architecture.md` §9.4).
 
 Fetching requires a valid FamilySearch bearer token.
 
-## Connector callers (self-hosted beta E5)
+## Shrinking and cropping
 
-`image_read` is refused for a connector caller (`principal.kind === "bearer" &&
-principal.surface === "connector"`), thrown before `foldImageArkInput`, the
-image cap check, or any fetch: "image_read is not available on this
-connection. Use image_transcribe instead — it reads the scan host-side and
-returns text, with no size limit." The tool stays advertised on the schema —
-only the implementation refuses, per-call — so a connector caller still learns
-of it and is pointed at the replacement. A LOCAL or worker-surface `bearer`
-principal is unaffected.
+The model reading the image shrinks anything past its limits itself, and the
+MCP transport caps a single response near 1 MiB. The tool does both fits
+before sending, in `src/utils/image-fit.ts`, synchronously:
+
+1. **Limits.** Opus 5.5 reads at most 2,576 px on the long edge
+   (`MAX_LONG_EDGE`) and 4,784 visual tokens (`MAX_VISUAL_TOKENS`), where a
+   token is a 28×28 patch: ⌈w/28⌉ × ⌈h/28⌉. `fitToLimits` returns the largest
+   size within both, never enlarging. A 4302×4556 census page fits to about
+   1858×1968; a full-width household strip fits to 2576 px wide.
+2. **Crop.** The crop is widened by 5% of its own width and height on each side
+   (`CROP_PAD`) and clamped to the page, then mapped to whole pixels. The
+   returned `region` is that widened box, so the caller knows exactly what part
+   of the page it holds.
+3. **Resample.** The region is area-averaged down to the fitted size; a
+   transparent PNG is flattened onto white.
+4. **Encode.** JPEG at quality 85, then 80, 75, 70 and 60, until the bytes are at
+   most `MAX_INLINE_IMAGE_BYTES` (700,000, ~933 KB of base64); if quality 60 is
+   still over, the image is scaled by 0.85 and the qualities tried again.
+
+A JPEG or PNG that already fits both limits and the byte cap, with no crop, is
+returned as fetched. JPEG is decoded with `jpeg-js` (at most 100 megapixels and
+1 GB of memory; a scan past either is refused) and PNG with `pngjs`; both are
+pure JavaScript, so the `.mcpb` stays cross-platform. Another image type
+(GIF, WebP) is returned as fetched when it fits the byte cap and no crop is
+asked, and refused otherwise.
+
+**Memory.** Decoding the 4302×4556 page holds about 300 MB. With no `await`
+between decode and encode, one process holds one decoded page at a time:
+8 concurrent calls on that page peaked at 312 MB rss, as one did
+(`dev/probe-image-read-memory.ts`, 2026-12-06). Each call blocks the event loop
+for about 1–2 s on a typical census page, and up to about 3 s on a very large,
+busy page (6000×7500 synthetic, 2026-12-06).
+
+**A PDF Memory** is returned whole as an embedded resource
+(`type: "resource"`, `blob` base64, `mimeType: "application/pdf"`) when it is
+at most `MAX_INLINE_IMAGE_BYTES`. A larger PDF, or a crop of one, is refused,
+naming the file's URL for the user to open.
+
+**Many images in one conversation.** Each image stays in the caller's
+conversation and is resent every turn. An e2e run once crashed after 17 reads
+(~5.4 MB of base64 in all) with no single image near the cap; the byte cap
+bounds one response, not the sum.
 
 ## Output
 
-The tool returns two content blocks:
+Two content blocks:
 
-1. **Image block** (`type: "image"`) — base64-encoded image bytes + MIME type.
-   The calling agent sees this as a real image via its own vision (used by
-   the retired `image-reader-opus` agent).
+1. **Image block** (`type: "image"`) — base64 bytes and MIME type
+   (`image/jpeg` whenever the tool re-encoded). For a PDF Memory, a
+   **resource block** instead (see above).
 
-2. **Metadata block** (`type: "text"`) — JSON with:
+2. **Metadata block** (`type: "text"`) — JSON:
 
 ```typescript
 {
-  url: string          // The distribution URL that was built and fetched
-  viewerUrl?: string   // FamilySearch viewer URL for the image.
-                        // Present for imageId and ark inputs; absent for memoryArtifactUrl.
-                        // DGS: https://www.familysearch.org/search/film/<dgs>?i=<n-1> (zero-indexed).
-                        // ARK: the resolver URL, preserving i=/cc=/groupId= context params.
-  mimeType: string     // e.g. "image/jpeg"
-  sizeBytes: number    // Size of the image in bytes
+  url: string          // The URL fetched (for a Memories page URL, the file it named)
+  viewerUrl?: string   // FamilySearch viewer URL. Present for imageId and ark; absent for a Memory.
+                       // DGS: https://www.familysearch.org/search/film/<dgs>?i=<n-1> (zero-indexed).
+                       // ARK: the resolver URL, preserving i=/cc=/groupId= context params.
+  mimeType: string     // Of the returned bytes
+  sizeBytes: number    // Of the returned bytes
+  pageWidth?: number   // The page's own pixel size (JPEG and PNG)
+  pageHeight?: number
+  width?: number       // The returned image's pixel size
+  height?: number
+  region?: { left, top, right, bottom } // The part of the page returned, as fractions (3 places)
 }
 ```
 
@@ -241,79 +279,32 @@ The tool returns two content blocks:
 | Condition | Message |
 |-----------|---------|
 | Not logged in | "Not authenticated. Call the login tool first." |
-| More than one of imageId, ark and memoryArtifactUrl provided (a direct call; over MCP `server.ts` refuses `memoryArtifactUrl` first) | "Provide exactly one of imageId or ark." (`imageArk` counts as `ark`) |
-| None of them provided | "image_read requires one of imageId or ark. Received keys: {each key passed, marked `(empty)` or `(not a string)` where so}." — or "Received no keys." |
+| More than one of imageId, ark and memoryArtifactUrl provided | "Provide exactly one of imageId, ark, or memoryArtifactUrl." (`imageArk` counts as `ark`) |
+| None of them provided | "image_read requires one of imageId, ark, or memoryArtifactUrl. Received keys: {each key passed, marked `(empty)` or `(not a string)` where so}." — or "Received no keys." |
 | `ark` and `imageArk` both given, and they do not name the same image (see Input) | "image_read was given both ark ('{ark}') and imageArk ('{imageArk}'), which do not name the same image. imageArk is another name for ark: pass only one." — thrown before any fetch |
 | `ark` is not a string | "image_read was given an ark that is not a string ({null, a number, an array, …}). Pass ark as a string: the ARK (ark:/61903/3:1:...) or page URL exactly as it was given." — thrown before any fetch, with or without `imageArk` |
 | Invalid imageId format | "Unrecognized imageId. Expected an Image Group Number of the form NUMBER_NUMBER (e.g. 004884748_02613)." |
 | Invalid ark format | "Unrecognized ark. Expected a FamilySearch document-image ARK (ark:/61903/3:1:... or 3:2:..., a bare 3:1:.../3:2:... id, an unprefixed XXXX-XXXX-XXXX-X id (treated as 3:1:), or a resolver URL for one), a DeepZoomCloud ARK URL (ending in /$dist), or a DGS distribution URL (dgs:.../dist.jpg). Pass the FamilySearch page URL or ARK exactly as the user gave it, including its 3:1:/3:2: prefix; do not build an imageId from a groupId or an i= index." |
-| FamilySearch returns **401** on a fetch that sent a bearer | `rejectedTokenMessage(principal)`: the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`), or `REJECTED_TOKEN_MESSAGE` (call `login`) on the desktop. A 401 here is a rejected token, not a restricted image: restricted images answer 403, and no committed image fetch has answered 401 — `grep -rhoE "image fetch failed: 40[0-9]" eval/runlogs | sort | uniq -c` gave 403 ×46, 400 ×10, 404 ×2, 401 ×0 (2026-10-27). A memory artifact's fetch sends no bearer, so its 401 takes the non-2xx row below. If the request fell back to the bare resolver URL and that also failed, this primary 401 is reported, not the fallback's status. |
-| FamilySearch returns **403** | `FamilySearch image fetch failed: 403 {statusText}. ` followed by one of two texts (`{statusText}` and its space are omitted when the response carries none). A page scan gets `RESTRICTED_IMAGE_GUIDANCE`: the image is **most likely** restricted for this account or location, many films are viewable only at a FamilySearch Center or affiliate library, this is not a sign-in problem that reconnecting or logging in again would change, and if other images in the same film open the refusal may be temporary, so try again later. It is hedged because FamilySearch's edge also answers 403 to a blocked or rate-limited request. A memory artifact (by flag or by URL shape) gets `RESTRICTED_MEMORY_GUIDANCE`: its file is not publicly readable and this tool cannot read it. That text names no account, because the artifact is fetched without one; memory 403s are unmeasured. Neither text may carry an anchor the prototype counts as an auth failure (`REAUTH_HITS` in `apps/server/proto/turn.py`). The bare status was read as a sign-in failure in two hosted runs: lucia-skora-parents called `login` on Center-only films and wrote that reason into its proof, and maria-stockburger-son told the researcher to log in. If the request fell back to the bare resolver URL and that also failed, this primary 403 is reported, not the fallback's status. |
-| FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}" (the `{statusText}` and its separating space are omitted when the response carries none). On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. It states that `image_search` returns image ids rather than arks. Every other status — including a memory artifact's 401 and 429 — keeps the bare message, because the ark is real and re-fetching it returns the same one. |
-| Response is not an image | "Expected an image response but got content-type: {type}" |
-| 21st distinct image in one image group in one project | "Image cap reached: 20 distinct images from image group {group} have already been read in this project, …" — thrown before the fetch. See §"Image cap" below. |
-| Image exceeds the inline size cap | "FamilySearch image {imageId or ark} is {N} MB — too large to return inline. The MCP transport caps a single response near 1 MB and base64 encoding inflates the image by ~33%, so returning it would crash the session. OCR it with image_transcribe instead (it reads the scan host-side and returns text, with no size limit), or read the indexed record with record_read / record_search." |
-
-## Image cap
-
-`image_read` shares the hard image cap with `image_transcribe` and `volume_bisect`:
-one count of distinct `imageId`s per image group, refused from the 21st, checked
-before the fetch and recorded after it succeeds. With no project the count is kept
-per server session, or per connector user on the connector. The contract is in
-`image-transcribe-tool-spec.md` §5.8. A `3:1:`/`3:2:` `ark` and a `memoryArtifactUrl` are not counted; a DGS
-distribution URL passed as `ark` embeds its `imageId` and is.
+| Malformed crop | "crop needs left, top, right and bottom, each a fraction of the page from 0 to 1, with left < right and top < bottom. Received {crop}." — before any fetch |
+| A Memories page lookup fails, or names no file | The `resolveMemoryArtifactUrl` messages (`src/utils/memories.ts`) |
+| FamilySearch returns **401** on a fetch that sent a bearer | `rejectedTokenMessage(principal)`: the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`), or `REJECTED_TOKEN_MESSAGE` (call `login`) on the desktop. A 401 here is a rejected token, not a restricted image: restricted images answer 403. A memory artifact's fetch sends no bearer, so its 401 takes the non-2xx row below. If the request fell back to the bare resolver URL and that also failed, this primary 401 is reported, not the fallback's status. |
+| FamilySearch returns **403** | `FamilySearch image fetch failed: 403 {statusText}. ` followed by one of two texts. A page scan gets `RESTRICTED_IMAGE_GUIDANCE`: the image is **most likely** restricted for this account or location, many films are viewable only at a FamilySearch Center or affiliate library, this is not a sign-in problem that reconnecting or logging in again would change, and if other images in the same film open the refusal may be temporary. A memory artifact gets `RESTRICTED_MEMORY_GUIDANCE`: its file is not publicly readable and this tool cannot read it. Neither text may carry an anchor the prototype counts as an auth failure (`REAUTH_HITS` in `apps/server/proto/turn.py`). |
+| FamilySearch returns non-2xx | "FamilySearch image fetch failed: {status} {statusText}". On a **400 or 404** for a `3:1:`/`3:2:` ark that is not a memory artifact, appends: the ark may not be a valid document-image identifier; directs to `record_read`'s `imageArk` field, and to passing the full page URL when the ark carries `i=`/`cc=`/`groupId=` context. |
+| Response is not an image (a PDF is accepted for a Memory) | "Expected an image response but got content-type: {type}" |
+| The image cannot be decoded, or is past the decode limits | "The image {label} could not be read ({w}×{h} pixels): {decoder message}" |
+| A type other than JPEG or PNG, over the byte cap | "The image {label} is {type} and {N} MB, too large to return: only JPEG and PNG images are shrunk, …" |
+| A crop of a PDF or of a type other than JPEG or PNG | "… which cannot be cropped. Ask without crop." |
+| A PDF over the byte cap | "{label} is a PDF of {N} MB, too large to return (the limit is 700 KB). Open it at {url}." |
 
 ## Auth
 
-Uses `getValidToken(principal)` from `src/auth/refresh.ts`. Passes the token as
-`Authorization: Bearer {token}`. Do not re-implement token logic.
-
-## Size cap (a transport floor, not the primary defense)
-
-The MCP stdio transport decodes one JSON message at a time behind a hard
-~1 MiB (1,048,576-byte) buffer. Base64 encoding inflates the image ~33%, so
-a raw `dist.jpg` much above ~780 KB yields a response message that overflows
-that buffer and crashes the **entire session** — an uncatchable transport
-error, not a per-tool failure.
-
-The tool refuses any image whose raw bytes exceed `MAX_INLINE_IMAGE_BYTES`
-(**700 KB** → ~933 KB of base64, under the cap with envelope headroom),
-throwing the "too large to return inline" error above instead of returning
-the bytes. The check runs **before** base64-encoding, so an oversized image
-is never materialized. This is a refuse-not-degrade guard for a **single**
-response.
-
-**The per-image ceiling is a floor, not the accumulation fix.** The failure
-that actually bites is base64 *accumulation*: blobs from successive
-`image_read` calls pile up in the calling agent's context and are re-sent
-every turn, so a later message overflows the 1 MiB buffer even when every
-individual image is well under the ceiling. (Observed: an e2e run made **17**
-`image_read` calls, each ≤458 KB raw, ~5.4 MB of base64 in total, then
-crashed — no single image was near the ceiling.) Lowering the ceiling does
-**not** fix this.
-
-The accumulation fix is **`image_transcribe`**
-(`docs/specs/image-transcribe-tool-spec.md`): callers that need a scan's text
-call it instead of `image_read`. It OCRs the scan host-side, stages the page and
-returns its ref (§5.5 there), so no base64 ever enters — or accumulates in — the
-caller's transcript. (An `image-reader` subagent once wrapped it to the same
-end; it was retired on 2026-10-16.) `image_read` itself is unchanged; it keeps the
-floor above.
-
-Making large scans **readable** (rather than refused) would mean
-downscaling/re-encoding to fit, which needs an image-processing dependency
-(e.g. `sharp`/`jimp`) bundled into the cross-platform `.mcpb`. That is a
-deliberate packaging decision deferred until reading large images is actually
-required — tracked as a follow-up.
+Uses `fsFetch(principal, …)` from `src/utils/fs-fetch.ts`, which takes the token
+from `getValidToken(principal)` and passes it as `Authorization: Bearer {token}`.
+A memory artifact's file is fetched with no bearer. Do not re-implement token
+logic.
 
 ## What NOT to return
 
 - Do not return the preservation image — those are multi-gigabyte TIFFs.
   The `dist.jpg` path is the distribution copy.
 - Do not cache images — they are per-user and potentially large.
-
-## Downstream use
-
-The primary downstream consumer is the Image OCR comparison task (Issue #28),
-which passes the image to Gemini Flash, Mistral, and Claude 3.5 Sonnet for
-OCR evaluation. The `image` content type is required for that pipeline.

@@ -185,7 +185,7 @@ export interface Source {
   log_entry_id?: string | null
   transcription?: string | null
   /** `true` = `transcription` is PARTIAL — image_transcribe hit its output-token
-   *  cap (its `truncated` output flag; image-transcribe-tool-spec §6.2) and the
+   *  cap (its `truncated` output flag) and the
    *  text below the cut was not read. Otherwise ABSENT. The persisted marker is
    *  `true` or absent, never `false` (#2457 B2 ruling): a verified-whole read is
    *  recorded only in the tool's in-process cap store, never here. Absence means

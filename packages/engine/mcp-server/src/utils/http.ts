@@ -1,6 +1,6 @@
 // Shared fetch wrapper with a bounded timeout. Node's global fetch has no
 // timeout of its own — if an upstream connection (FamilySearch behind
-// Imperva, the wiki-query-api sidecar, OpenRouter) stalls after accepting the
+// Imperva, the wiki-query-api sidecar) stalls after accepting the
 // TCP connection instead of erroring, a bare `fetch()` call hangs forever.
 // Every tool that talks to an external service should call this instead of
 // the global `fetch` directly.

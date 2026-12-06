@@ -27,7 +27,7 @@
  * ~7s an earlier draft claimed, which wrongly assumed the calls ran one at a time.
  *
  * BOUNDED TWICE, and the second bound is the one that matters. This phase shares
- * `person_read`'s single `OCR_PHASE_BUDGET_MS` deadline with the parent fan-out and
+ * `person_read`'s single `PERSON_READ_BUDGET_MS` deadline with the parent fan-out and
  * memories. The deadline gates whether a request STARTS; `fsFetch`'s timeout bounds one
  * already IN FLIGHT. Without the second, a read beginning just under the deadline runs on
  * `fsFetch`'s own 30s default plus its retry budget and can push the whole call past the
