@@ -110,8 +110,9 @@ The issue says which arm runs first. Keep Chrome open.
 1. Start a new conversation in Claude Desktop and attach a new, empty folder.
 2. Pick the model the issue names.
 3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
-4. In the Connectors menu turn Claude in Chrome **on**. Turn Genealogy Research
-   **off** for the browser arm and **on** for the MCP arm.
+4. Click the **+** button on the message box and open Connectors or Plugins. Turn
+   Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
+   and **on** for the MCP arm.
 5. Set the skills. Open Settings, then Plugins.
    - **Browser arm:** turn the Genealogy Skills plugin **off**. Back in the new
      conversation, type `/` in the
