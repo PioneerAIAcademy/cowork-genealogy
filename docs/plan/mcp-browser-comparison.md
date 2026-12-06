@@ -11,7 +11,7 @@ We will show that a researcher who adds the Genealogy Research MCP server and it
 2. **Quality.** Results with the MCP server are at least as good as results with the browser: correct people and records found, sound citations, no missed searches, comparable time and plan usage.
 3. **Failure analysis.** Find where each approach fails, and improve the MCP server in those cases.
 
-What is under test is the new lite server, plus each skill that earns a place beside it. The main model does all of the reasoning: there are no agents and no hooks. The browser arm is Claude with nothing of ours, so it has no connector and no skills. The round starts with no skills at all, so its first results compare the tools alone with the browser.
+What is under test is the new lite server, plus each skill that earns a place beside it. The main model does all of the reasoning: there are no agents and no hooks. The browser arm is Claude with nothing of ours, so it has no server and no skills. The round starts with no skills at all, so its first results compare the tools alone with the browser.
 
 This round is also the baseline for what comes back. A skill, a tool or an agent is added one at a time, and kept only if a comparison with and without it shows it helps (see "Adding things back").
 
@@ -22,10 +22,10 @@ Each genealogist runs the same e2e test twice, once in each arm. Both runs use C
 |  | Browser arm | MCP arm |
 | --- | --- | --- |
 | Where it runs | Claude Desktop, new conversation with a new empty folder attached | The same |
-| Genealogy Research connector | Off | On |
-| Genealogy Skills plugin | Off | On, once one is released |
+| Genealogy Research server (the tester's own build of `main`, installed as a desktop extension) | Off | On |
+| Genealogy Skills plugin (the tester's own build of `main`) | Off | On, once `main` has a skill |
 | Claude in Chrome | On | On |
-| FamilySearch | The website, with the genealogist's own login | The connector's tools. The website is not blocked, and each visit is recorded |
+| FamilySearch | The website, with the genealogist's own login | The server's tools. The website is not blocked, and each visit is recorded |
 | Other sites (Find a Grave, Ancestry, newspapers) | Claude in Chrome | Claude in Chrome |
 | Model | Opus 5.5 | Opus 5.5 |
 | Approval mode | Automatically approve | Automatically approve |
@@ -35,10 +35,10 @@ Rules that keep the comparison fair:
 
 - **Same question in both arms.** Claude does the research, so what matters is what Claude can see. One question per genealogist removes any difference in difficulty between two questions.
 - **Each arm is told its tools.** The prompts share everything but one line. A visit to FamilySearch.org in the MCP arm then means the tools did not serve, not that Claude preferred the website.
-- **The website is not blocked in the MCP arm.** A researcher who adds the connector still has the browser. Each time Claude opens FamilySearch.org with the connector on, the genealogist records the page and what Claude wanted there. Those visits are the coverage result.
+- **The website is not blocked in the MCP arm.** A researcher who adds the server still has the browser. Each time Claude opens FamilySearch.org with the server on, the genealogist records the page and what Claude wanted there. Those visits are the coverage result.
 - **The browser arm has none of our skills.** The tester turns the plugin off and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. A browser run that names one does not count, and the import script refuses it.
 - **Counterbalanced order.** Each issue says which arm runs first. Half the issues start with the MCP arm.
-- **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and desktop extension are removed, and each run gets its own new folder and conversation.
+- **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
 - **Nothing changes on FamilySearch.** The prompt says so. Both arms run on "Automatically approve", the default, where Claude checks each action against what it was asked. The genealogist watches, and stops Claude if it starts an edit to the Family Tree.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything.
@@ -50,7 +50,7 @@ The repo has 186 tests in eval/tests/e2e: 114 record-hint and 72 strip (29 marke
 
 ### Which tests qualify
 
-1. **Only the record-hint tests.** Both arms research live FamilySearch: the browser sees the live tree, and so does the connector. A strip test removed the answer from the starting tree, but the answer is still in the live tree.
+1. **Only the record-hint tests.** Both arms research live FamilySearch: the browser sees the live tree, and so does the server. A strip test removed the answer from the starting tree, but the answer is still in the live tree.
 2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the live tree now holds the answer, or the wrong answer the hinted record suggests, on the person or on a duplicate record of the person.
 3. **Size each test for one sitting.** Each arm should finish in about 2 hours or less.
 4. **Every qualifying test gets an issue.** Issues are unassigned, and a genealogist takes one at a time.
@@ -158,7 +158,7 @@ Sort every MCP-arm failure into one of eight kinds; each kind points to a differ
 
 A failed browser arm gets one of five kinds: Blocked, Too slow, Could not read a page, Did not find the record, Wrong conclusion.
 
-A fix is tried on the tester's own build. A tool change is the branch's desktop extension (`make mcpb`), run with the connector off. A skill is the branch's plugin (`make plugin`), uploaded to the tester's own account. The tester puts the shared setup back afterwards: an uploaded plugin is on in every later conversation, and would change the tester's next first run.
+Every run uses the tester's own build, so no run waits on a deploy. First runs are built from `main` (`make mcpb` and `make plugin`), updated at the start of each testing day. A fix is tried by building the branch instead: a tool change is the branch's desktop extension, and a skill is the branch's plugin. The tester goes back to `main` afterwards, or their next test runs on the branch.
 
 A visit to FamilySearch.org in the MCP arm is not a failure by itself. It goes in its own table in the issue. Whoever works the issue sorts each visit into Missing tool, Thin tool result or Misleading tool.
 
@@ -177,7 +177,8 @@ The outcome labels give the four counts with one `gh issue list` each while the 
 
 - **By test, not by total.** Each test lands in one of four boxes: both arms met its findings, only the MCP arm did, only the browser arm did, or neither did. "Only the browser arm" is the work list for the server. "Neither" is where skill candidates come from.
 - **The MCP arm is reported twice:** over all its runs, and over the runs where Claude never opened FamilySearch.org. The second number answers whether an agent can use the server in place of the website.
-- **By server build and skills.** Fixes are released during the round, so each MCP run records the server's build and the skills Claude loaded. The roll-up reports three things separately: the browser arm, the MCP arm with the tools alone, and the MCP arm with skills. A fix is shown to help by the rerun on the build or plugin that carries it.
+- **By server build and skills.** Fixes merge during the round and each tester builds `main`, so each MCP run records the server's build and the skills Claude loaded. The roll-up reports three things separately: the browser arm, the MCP arm with the tools alone, and the MCP arm with skills. A fix is shown to help by the rerun on the build or plugin that carries it.
+- **The hosted connector is checked separately.** The round runs on desktop extensions built from `main`, so it does not exercise the connector's sign-in or its hosting. Before the results are used to speak for the connector, a sample of the tests is rerun on it.
 - **One run is one sample.** A test where the two arms disagree is run again by a second genealogist before anyone acts on it.
 - **The coverage checklist** is every FamilySearch feature Claude used in the browser, in either arm, set against the lite server's tools. Each feature is then covered, missing, or deliberately left out. That list is the direct answer to the coverage goal.
 
@@ -248,6 +249,8 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 - [ ] Write the script that copies a closed issue into its run folder, and try it on the first finished test.
 - [ ] Remove the earlier plugin for the whole organization, if it was made available there.
 - [ ] Decide whether to turn the built-in browser off for the organization during the round (Organization settings, Capabilities). With it off, a closed Chrome stops a run. With it on, the run carries on in a browser that is signed in to nothing.
+- [ ] Check on a screen that a desktop extension can be turned off for one conversation, and where its tools are set to Always allow.
+- [ ] Decide what a tester's build does about page images until `image_transcribe` is removed. It needs an OpenRouter key, and the guide tells testers to leave the key blank.
 - [ ] Check on a screen that a plugin can be turned off in Customize without removing it, and that typing `/` in the message box lists a plugin's skills.
 - [ ] Where Claude Desktop shows plan usage, so the genealogists record it the same way.
 - [ ] That the conversation view in Claude Desktop shows enough of each tool call for a genealogist to diagnose a failure, and whether a shared conversation link carries the tool calls.

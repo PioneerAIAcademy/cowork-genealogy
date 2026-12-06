@@ -6,31 +6,51 @@ result.
 ## One-time setup
 
 You need Claude Desktop, Google Chrome (not Edge or Brave), your PioneerAIAcademy
-Claude account and your FamilySearch account. Allow 20 minutes.
+Claude account, your FamilySearch account, and the repository on your computer
+with Node installed. Allow 30 minutes.
 
 ### 1. Remove the earlier beta
 
-Skip either one you never installed.
+Skip any you never had.
 
 - **The plugin.** In Claude, open Customize, then Plugins, then Yours. Open the
   Genealogy Research plugin's menu and choose Remove.
-- **The desktop extension.** In Claude Desktop, open Settings, then Desktop app,
-  then Extensions, and turn Genealogy Research off.
+- **The connector.** In Claude, open Customize, then Connectors. If Genealogy
+  Research is connected, open it and disconnect it. The tests run on your own
+  build, and the connector would give Claude a second copy of the same tools.
+- **The desktop extension.** Step 3 replaces it.
 
 ### 2. Update Claude Desktop
 
 Install the latest version, then restart it.
 
-### 3. Connect Genealogy Research
+### 3. Build and install Genealogy Research
 
-1. In Claude, open Customize, then Connectors.
-2. Find **Genealogy Research** (tagged Custom) and choose Connect.
-3. Sign in with FamilySearch when the browser opens. If the sign-in is refused, the
-   email on your FamilySearch account is not on the server's list: tell the lead
-   which email it is.
-4. Back under Connectors, open Genealogy Research and set each of its tool groups
-   to **Always allow**. Chosen at a prompt in a chat it is not saved, and Claude
-   then asks before every call.
+Every test runs on your own build of the server and of its skills, made from
+`main`.
+
+1. Update your copy of the repository: on `main`, run `git pull`.
+2. Build the server: `make mcpb`. On Windows, run `eval\BuildMcpb.bat`.
+3. Install it. In Claude Desktop open Settings, then Desktop app, then
+   Extensions: Manage, then Advanced settings, then Install extension. Pick
+   `releases/genealogy-mcp.mcpb` and click Install, then Install again. If an
+   older copy is installed the window offers only Uninstall: click it, confirm,
+   then install. Leave the OpenRouter key blank.
+4. Build the skills: `make plugin`. On Windows, run `eval\BuildPlugin.bat`. Read
+   what it prints.
+   - It says the plugin is empty: there is nothing to install.
+   - It lists skills: in Claude open Customize, then Plugins, then Yours. If a
+     Genealogy Skills plugin is there, open its menu and choose Remove. Click Add,
+     then Upload plugin, and pick `releases/genealogy-plugin.zip`.
+5. Quit Claude Desktop completely and open it again.
+6. Sign in to FamilySearch. In a new chat send `Call the login tool.` and sign in
+   when the browser opens.
+7. In Customize, then Connectors, open Genealogy Research and set each of its tool
+   groups to **Always allow**. Chosen at a prompt in a chat it is not saved, and
+   Claude then asks before every call.
+
+Do items 1 to 5 again at the start of each day you test. Fixes merge into `main`
+every day, and each issue records which build its runs used.
 
 ### 4. Install Claude in Chrome
 
@@ -66,15 +86,15 @@ all three replies match "You are set up if". There is nothing to send to anyone.
 
 | Check | Do this | You are set up if | If not |
 |---|---|---|---|
-| The server | In the chat's Connectors menu turn Genealogy Research on. Send: `Call auth_status and show me what it returns. Then list the names of your Genealogy Research tools.` | The reply shows `loggedIn: true` and a `buildId`, and the list has `record_search` but no `project_create`. | `loggedIn: false`: do step 3 again. No tools listed: the connector is off in this chat. `project_create` is listed: tell the lead the server is the old one. |
+| The server | In the chat's Connectors menu turn Genealogy Research on. Send: `Call auth_status and show me what it returns. Then list the names of your Genealogy Research tools.` | The reply shows `loggedIn: true` and a `buildId`, and the list has `record_search` but no `project_create`. | `loggedIn: false`: do item 6 of step 3 again. No tools listed: Genealogy Research is off in this chat, or step 3 did not install it. `project_create` is listed: an old build is installed, so do step 3 again. |
 | The browser | In the Connectors menu turn Claude in Chrome on and Genealogy Research off. Send: `Use Claude in Chrome to open familysearch.org and tell me the name of the signed-in account.` When Claude asks to use the site, choose "Always allow actions on this site". | A tab opens in Chrome and the reply gives your name. | A browser opens inside Claude Desktop: do item 5 of step 5 again and check Chrome is open. The reply says nobody is signed in: do step 7. |
 | The old plugin | In either chat send: `List every skill and agent you have whose name starts with genealogy-research.` | The reply says there are none. | Any are listed: do step 1 again, then start a new chat. |
 
 ## Running a test
 
 Each test is one GitHub issue titled "Comparison test: `<test id>`". You run its
-question twice: once with the Genealogy Research connector off (the browser arm)
-and once with it on (the MCP arm). Claude does the research. You watch, record
+question twice: once with Genealogy Research off (the browser arm) and once with
+it on (the MCP arm). Claude does the research. You watch, record
 and score. Then you act on the result. Everything you record goes in the issue.
 
 ### 1. Take an issue
@@ -91,11 +111,11 @@ The issue says which arm runs first. Keep Chrome open.
 4. In the Connectors menu turn Claude in Chrome **on**. Turn Genealogy Research
    **off** for the browser arm and **on** for the MCP arm.
 5. Set the skills. Open Customize, then Plugins.
-   - **Browser arm:** turn **off** every Genealogy Skills plugin, the released one
-     and any build of your own. Back in the new conversation, type `/` in the
+   - **Browser arm:** turn the Genealogy Skills plugin **off**. Back in the new
+     conversation, type `/` in the
      message box and read the list. It must show no genealogy skill. Do not start
      until it shows none.
-   - **MCP arm:** turn the released Genealogy Skills plugin **on**, if there is one.
+   - **MCP arm:** turn your Genealogy Skills plugin **on**, if step 3 installed one.
 6. Write down the time and the usage figure Claude Desktop shows.
 
 ### 3. Start the research
@@ -140,7 +160,7 @@ Keep both conversations. You need them in step 8.
 ### 6. Run the second arm
 
 Do steps 2 to 5 again in a new conversation with a new, empty folder, with the
-connector and the plugin switched. Use nothing you learned in the first run.
+Genealogy Research and the plugin switched. Use nothing you learned in the first run.
 
 ### 7. Score both runs
 
@@ -216,17 +236,11 @@ behind.
 | Claude did not know a fact about the place, the period or its records. | Missing knowledge | Ask Claude, in the MCP conversation, whether the Research Wiki tools hold that fact. They do and Claude never looked: add or improve a skill. They do not: write the missing fact in the Failures table. |
 | Late in a long run Claude forgot or contradicted something it had found. | Lost track | Add or improve a skill that has Claude keep notes in a file as it works. |
 
-#### Trying a change on your own build
+#### Trying a change
 
-The first run of each arm uses the shared setup. The MCP arm has the Genealogy
-Research connector and, once one is released, the Genealogy Skills plugin. The
-browser arm has neither. To try a fix you install your own build of the server or
-of the plugin, rerun the MCP arm, and then put the shared setup back. A tool
-change comes first. A skill is for method that no tool can supply.
-
-You need the repository on your computer. Before your first change, run
-`make mcpb` once to see that it builds. On Windows, `eval\BuildMcpb.bat` does the
-same as `make mcpb`, and `eval\BuildPlugin.bat` the same as `make plugin`.
+The first run of each arm uses your build of `main`. To try a fix, build your
+branch instead, rerun the MCP arm, and then go back to `main`. A tool change
+comes first. A skill is for method that no tool can supply.
 
 **Changing a tool**
 
@@ -234,16 +248,10 @@ same as `make mcpb`, and `eval\BuildPlugin.bat` the same as `make plugin`.
    issue and ask for the change, with a unit test.
 2. The change must help any family. It adds no surname, place, ID or collection
    from this test to tool code or to a tool's description.
-3. Build it with `make mcpb`. In Claude Desktop open Settings, then Desktop app,
-   then Extensions: Manage, then Advanced settings, then Install extension. Pick
-   `releases/genealogy-mcp.mcpb` and click Install, then Install again. If an
-   older copy is installed the window offers only Uninstall: click it, confirm,
-   then install. Quit Claude Desktop completely and open it again.
-4. Run the MCP arm again in a new conversation with a new folder. Turn the
-   Genealogy Research **connector off** in that conversation, so the tools come
-   from your branch. The first call asks you to sign in to FamilySearch. End with
-   the MCP arm's closing message from step 5 and record its `buildId` with the rerun.
-5. Turn the extension off again when you are done.
+3. Build and install it from your branch: items 2, 3 and 5 of setup step 3.
+4. Run the MCP arm again in a new conversation with a new folder. End with the
+   MCP arm's closing message from step 5 and record its `buildId` with the rerun.
+   A build with changes you have not committed ends in `.dirty`.
 
 **Adding or improving a skill**
 
@@ -286,15 +294,10 @@ The instructions.
    `git show old-server:packages/engine/plugin/agents/<name>.md`. Take only the
    genealogy method, and leave out everything about projects, files, agents and
    tools that no longer exist.
-4. Build it with `make plugin`. In Claude open Customize, then Plugins, then
-   Yours. Remove or turn off the Genealogy Skills plugin that is there. Click
-   Add, then Upload plugin, and pick `releases/genealogy-plugin.zip`. A plugin you
-   upload is on your account alone, in every conversation, until you remove it.
-   Quit Claude Desktop completely and open it again.
-5. Run the MCP arm again in a new conversation with a new folder, with the
-   connector on. The MCP arm's closing message from step 5 names the skills Claude loaded.
-   A pass without your skill loading says nothing about the skill.
-6. Remove your plugin and turn the released one back on when you are done.
+4. Build and install it from your branch: items 4 and 5 of setup step 3.
+5. Run the MCP arm again in a new conversation with a new folder. The MCP arm's
+   closing message from step 5 names the skills Claude loaded. A pass without
+   your skill loading says nothing about the skill.
 
 **After the rerun**
 
@@ -303,8 +306,10 @@ The instructions.
 2. The lead runs every tool or skill PR with and without the change on a fixed set
    of tests before it merges. A change that fixes your test and breaks another
    does not merge as it is.
-3. After the lead releases the fix, run the MCP arm once more on the shared
-   setup, record the result with its `buildId` and skills, and close the issue.
+3. Go back to `main` and build and install again (setup step 3). Until you do,
+   your next test runs on your branch.
+4. After your PR merges, update your build, run the MCP arm once more, record the
+   result with its `buildId` and skills, and close the issue.
 
 #### When you cannot fix it
 
@@ -319,11 +324,12 @@ Start that arm again, in a new conversation with a new folder, if any of these
 happened:
 
 - A browser opened inside Claude Desktop, not as a tab in Chrome.
-- The connector was on in the browser arm, or off in the MCP arm.
+- Genealogy Research was on in the browser arm, or off in the MCP arm.
+- The Genealogy Research connector was connected.
 - A genealogy skill was available or loaded in the browser arm. Claude's closing
   reply shows it.
-- Your own build of the extension or the plugin was installed. A rerun under
-  "Trying a change on your own build" is the one run that has it.
+- Your build was made from a branch, not from `main`. A rerun under "Trying a
+  change" is the one run that is.
 - Claude ran a skill or agent whose name starts with `genealogy-research`.
 - You told Claude something that is not in the issue.
 
