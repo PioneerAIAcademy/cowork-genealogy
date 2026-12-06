@@ -105,8 +105,8 @@ export const imageReadToolSchema = {
   description:
     "Fetch a FamilySearch page image or a Memory and return it to read. Provide exactly one of imageId, ark or " +
     "memoryArtifactUrl. The whole page comes back shrunk to fit the model's image limits, with its pixel size. " +
-    "To read small or faint writing, call again with crop: a box given as fractions of the page (0 to 1), read " +
-    "off the image you were sent. The crop comes back at the highest resolution the limits allow, slightly " +
+    "To read small or faint writing, call again with crop: a box given as fractions of the whole page (0 to 1), " +
+    "read off the full-page image; to zoom inside a crop, map through its `region`. The crop comes back at the highest resolution the limits allow, slightly " +
     "widened, and `region` says which part of the page it covers. A PDF Memory comes back as the PDF. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {

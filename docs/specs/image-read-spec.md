@@ -51,7 +51,9 @@ fetched with no bearer.
 
 **`crop`** names the part of the page to return, each side a fraction of the
 page's width or height, read off the full-page image the caller was sent:
-`left < right`, `top < bottom`, all from 0 to 1. A malformed crop is refused
+`left < right`, `top < bottom`, all from 0 to 1. To zoom inside a crop, the
+caller maps its fractions through that crop's `region`; they are always of the
+whole page. A malformed crop is refused
 before any fetch. See "Shrinking and cropping" below.
 
 ### imageId format
@@ -233,7 +235,8 @@ asked, and refused otherwise.
 between decode and encode, one process holds one decoded page at a time:
 8 concurrent calls on that page peaked at 312 MB rss, as one did
 (`dev/probe-image-read-memory.ts`, 2026-12-06). Each call blocks the event loop
-for about 0.5–1.5 s.
+for about 1–2 s on a typical census page, and up to about 3 s on a very large,
+busy page (6000×7500 synthetic, 2026-12-06).
 
 **A PDF Memory** is returned whole as an embedded resource
 (`type: "resource"`, `blob` base64, `mimeType: "application/pdf"`) when it is
