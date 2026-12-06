@@ -22,15 +22,12 @@ import {
   loadConfig,
   isHostedMode,
   getWikiApiUrl,
-  getOpenRouterApiKey,
-  getOpenRouterModel,
   HOSTED_LOGIN_UNAVAILABLE,
   HOSTED_REAUTH_INSTRUCTION,
   HOSTED_SESSION_MANAGED_MESSAGE,
   REJECTED_TOKEN_MESSAGE,
   rejectedTokenMessage,
   DEFAULT_WIKI_API_URL,
-  OPENROUTER_API_KEY_MISSING_MESSAGE,
 } from "../../src/auth/config.js";
 import { bearerPrincipal, LOCAL, connectorPrincipal
 } from "../../src/auth/principal.js";
@@ -41,8 +38,6 @@ import { readBuildInfo } from "../../src/utils/build-info.js";
 
 const bearer = bearerPrincipal("tok-123", {
   wikiApiUrl: "https://wiki.example/",
-  openRouterApiKey: "or-key",
-  openRouterModel: "some/model",
 });
 
 describe("bearer principal", () => {
@@ -79,12 +74,7 @@ describe("bearer principal", () => {
 
   it("the config getters read the carried config", async () => {
     expect(await getWikiApiUrl(bearer)).toBe("https://wiki.example");
-    expect(await getOpenRouterApiKey(bearer)).toBe("or-key");
-    expect(await getOpenRouterModel(bearer)).toBe("some/model");
     expect(await getWikiApiUrl(bearerPrincipal("t"))).toBe(DEFAULT_WIKI_API_URL);
-    await expect(getOpenRouterApiKey(bearerPrincipal("t"))).rejects.toThrow(
-      OPENROUTER_API_KEY_MISSING_MESSAGE,
-    );
   });
 
   it("the desktop session tools answer without a token file", async () => {

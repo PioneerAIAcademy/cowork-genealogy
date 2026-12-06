@@ -198,8 +198,8 @@ def sign_in_problem(real_dir: Path | None = None) -> str | None:
 def run_settings(fixture_dir: Path, *, real_dir: Path | None = None) -> Iterator[dict[str, str]]:
     """A settings folder of the run's own; yields the server environment that points at it.
 
-    It holds the operator's ``config.json`` (plus ``openRouterApiKey`` from the
-    environment, plus ``treeFixture`` = the fixture's starting tree) and a copy of their
+    It holds the operator's ``config.json`` (plus ``treeFixture`` = the fixture's
+    starting tree) and a copy of their
     ``tokens.json``. The operator's folder is read, never written, except one case: when
     FamilySearch refreshed the sign-in during the run and nothing else changed the real
     file meanwhile, the refreshed one is copied back. A sign-in the run deleted (``logout``)
@@ -219,8 +219,6 @@ def run_settings(fixture_dir: Path, *, real_dir: Path | None = None) -> Iterator
                 config = parsed
         except (OSError, json.JSONDecodeError, UnicodeDecodeError):
             config = {}
-    if key := os.environ.get("OPENROUTER_API_KEY"):
-        config["openRouterApiKey"] = key
     config["treeFixture"] = run_tree(fixture_dir)[0]
 
     remove_stale_settings()

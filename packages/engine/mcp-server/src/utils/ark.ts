@@ -127,7 +127,7 @@ export function dgsImageId(url: string): string | undefined {
  *   `i=` parameter is **zero-indexed** (verified 2026-10-01: image 00697 of
  *   film 004528077 opens correctly at `i=696`).
  *
- * Called by `image_transcribe`, `image_read`, and `record_read` (issue #2854).
+ * Called by `image_read` and `record_read` (issue #2854).
  */
 export function imageViewerUrl(
   input: { imageId?: string; ark?: string },

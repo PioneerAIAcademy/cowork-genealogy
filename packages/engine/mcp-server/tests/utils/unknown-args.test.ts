@@ -153,7 +153,6 @@ describe("rejectUnknownArgs: what it lets through", () => {
   it("accepts exactly these aliases: adding one is a deliberate edit here", () => {
     expect(ACCEPTED_ALIASES).toEqual({
       image_read: ["imageArk"],
-      image_transcribe: ["imageArk"],
     });
   });
 
@@ -161,9 +160,8 @@ describe("rejectUnknownArgs: what it lets through", () => {
     expect(rejectUnknownArgs("build_external_search_url", { site: "ancestry", userPresent: "no" })).not.toBeNull();
   });
 
-  it("accepts imageArk on the two image tools, and nowhere else", () => {
+  it("accepts imageArk on image_read, and nowhere else", () => {
     expect(rejectUnknownArgs("image_read", { imageArk: "ark:/61903/3:1:X" })).toBeNull();
-    expect(rejectUnknownArgs("image_transcribe", { imageArk: "ark:/61903/3:1:X" })).toBeNull();
     expect(rejectUnknownArgs("image_search", { imageGroupNumber: "1", imageArk: "ark:/61903/3:1:X" })).not.toBeNull();
   });
 

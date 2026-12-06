@@ -25,7 +25,7 @@ longer worked on: do not build, file or recommend work for them. The old server 
 at the `old-server` tag. Much of this file still describes the old stack until it is
 rewritten for the lite server; where it conflicts with this paragraph, this paragraph wins.
 
-A desktop extension for genealogy research: a TypeScript MCP server of 41
+A desktop extension for genealogy research: a TypeScript MCP server of 39
 stateless tools, packaged as a `.mcpb` (runs on the host). The Cowork plugin
 was removed from main; the old research stack lives only at the `old-server`
 git tag (`docs/old-server.md`). Sections below that describe the plugin, its
@@ -671,13 +671,9 @@ Two distinct config sources:
    it: the user, the e2e harness or the hosted control plane does.
    **Do not** introduce env-var fallbacks — the files are the sole
    sources. New per-user keys go on `AppConfig` in `src/types/auth.ts`
-   and are read via `loadConfig(principal)`. One exception: the `.mcpb`'s
-   settings ask for the OpenRouter key (`user_config` in `manifest.json`,
-   on the extension's Configure page in Claude Desktop), whose only
-   channel is an environment variable, so
-   `src/index.ts` layers `GENEALOGY_OPENROUTER_API_KEY` over `config.json`
-   at start-up (`installConfigFromEnv`, `localPrincipal`). No getter reads
-   the environment; do not add a second `user_config` field without the
+   and are read via `loadConfig(principal)`. No getter reads the
+   environment, and the `.mcpb` asks nothing at install (no `user_config`
+   in `manifest.json`); do not add a `user_config` field without the
    lead's say.
 
 Currently recognized fields in `~/.familysearch-mcp/config.json` (per-user):
@@ -687,8 +683,6 @@ Currently recognized fields in `~/.familysearch-mcp/config.json` (per-user):
 | `wikiApiUrl` | `wiki_search`, `wiki_read`, `wiki_place_page` | When using any wiki tool | Base URL of the upstream `wiki-query-api` FastAPI. Local dev: `"http://localhost:8000"`. Read by `getWikiApiUrl(principal)` in `src/auth/config.ts`. Trailing slash is stripped. Defaults to `DEFAULT_WIKI_API_URL`. |
 | `popStatsUrl` | `place_population` | Optional | Base URL of the Pop Stats API. Read directly in `src/tools/place-population.ts`; defaults to `DEFAULT_POP_STATS_URL` when absent. |
 | `hosted` | `login` and the auth errors | Set by the hosted control plane, not by the user | `true` marks a sandbox where the loopback OAuth flow cannot complete, so auth errors point at the web app's "Reconnect FamilySearch" button instead of the `login` tool. Absent on the desktop `.mcpb`. Written by `hosted_config()` in `apps/server/app/fs_oauth.py`. |
-| `openRouterApiKey` | `image_transcribe` | When transcribing images | OpenRouter API key for host-side VLM OCR. Read by `getOpenRouterApiKey(principal)` in `src/auth/config.ts` (config-only — never `process.env`). Set by the user on the `.mcpb`'s Configure page in Claude Desktop (layered over `config.json`, and winning over it) or directly in `config.json`. The e2e harness bridges it from `eval/.env`; the hosted server bridges it from its own env into the sandbox's config.json. Throws an LLM-instruction "no key" error when absent, naming both places to set it. |
-| `openRouterModel` | `image_transcribe` | Optional | Override the OCR model. Read by `getOpenRouterModel(principal)` in `src/auth/config.ts`; defaults to `DEFAULT_OPENROUTER_MODEL` (`google/gemini-3.7-flash`) when absent. |
 | `webPublicUrl` | No kept tool (its readers were removed from main) | Optional | The self-hosted beta web tier's public origin. The hosted tool server reads it from `WEB_PUBLIC_URL` (`src/hosted-config-env.ts`), trimmed; one that is not a plain http(s) URL with no `#`, `?`, credentials, backslash, space or control character refuses start-up. |
 | `uploadsEnabled` | No kept tool (its reader was removed from main) | Optional | `true` adds `uploadUrl`. From `UPLOADS_ENABLED`: `true`/`false` only, anything else refuses start-up. |
 | `matcher` | `same_person`, `rank_search_matches`, `record_search` when it ranks | Optional | `"familysearch"` (the default) or `"service"`. Read by `getMatcherSettings(principal)` in `src/auth/config.ts`. Any other value throws. No fallback between them. The alpha's control plane, and the beta's tool server, set it from `MATCHER_URL` and `MATCHER_API_KEY`; a developer sets it by hand. |
@@ -735,7 +729,7 @@ Rules that follow from this:
 - Python skill scripts read snake_case JSON natively, which is the
   other reason persisted documents are snake_case.
 - **A camelCase field on a flat tool response is correct and stays.**
-  `imageRef` on `image_read` and `image_transcribe` is on the right side of
+  `imageRef` on `image_read` is on the right side of
   this line and must not be "fixed" — ruled 2026-09-21. What made
   `person_read`'s `artifactUrl` a slip was that it sat **inside** `TreeSource`,
   whose every other field is snake_case; a lone camelCase key among snake_case
@@ -918,7 +912,7 @@ Where to look first:
   state (`research.json`, `tree.gedcomx.json`, `results/`, `images/`). Tools
   reach it through `src/utils/project-io.ts` (`readProjectJson`,
   `atomicWriteJson(projectPath, ref, obj)`, `withProjectLock`),
-  `results-staging.ts` and `image-store.ts`, or call `getProjectStore()` for a
+  and `results-staging.ts`, or call `getProjectStore()` for a
   raw read; refs are project-relative, never absolute paths. The desktop and
   both harnesses run `FsProjectStore`; a hosted deployment installs another
   backend with `setProjectStore()` and no tool changes. A shared server binds a
@@ -955,18 +949,17 @@ Where to look first:
   Response so the caller's existing `!response.ok` error path is preserved.
   Use `fetchWithRetry` for new call sites; `fetchWithTimeout` is still
   exported for the handful of excluded sites that manage their own retry or
-  carry timeouts too long for the budget (`image_transcribe` 180s,
-  `fs-image-fetch` 90s, `match-engine`). Node's global `fetch`
+  carry timeouts too long for the budget (`fs-image-fetch` 90s,
+  `match-engine`). Node's global `fetch`
   never times out on its own; a stalled upstream connection
-  (FamilySearch/Imperva, the wiki-query-api sidecar, OpenRouter) hangs the
+  (FamilySearch/Imperva, the wiki-query-api sidecar) hangs the
   call forever otherwise. This file is the only one allowed to call the global
   `fetch` directly (enforced by `tests/packaging/no-bare-fetch.test.ts`).
-  Default timeout 30s; pass a longer one as the third argument (180s for
-  `image_transcribe`'s OCR call, 90s for `fs-image-fetch.ts`'s multi-MB scan,
+  Default timeout 30s; pass a longer one as the third argument (90s for
+  `fs-image-fetch.ts`'s multi-MB scan,
   60s for `wiki_search` and `collections_search`; `wikipedia_search`'s three
   requests share one 55s deadline, under the Cowork bridge's 60s abort). Size a
-  raise from the measured e2e corpus, not by guessing — the worked method is in
-  `docs/specs/image-transcribe-tool-spec.md`. The
+  raise from the measured e2e corpus, not by guessing. The
   budget covers headers **and** body — size it for the whole transfer, not the
   round-trip to first byte. A body still streaming when the clock fires is
   aborted mid-read, and the wrapper turns that into the same readable error,
@@ -979,7 +972,7 @@ Where to look first:
   changed (the control plane may have pushed a fresh one). They never refresh
   on a 401. Use `fsFetch` for most FS endpoints; `fsFetchWithTimeout` for
   `match-engine.ts` and `fs-image-fetch.ts` which manage their own retry.
-  Non-FS services (wiki, Pop Stats, OpenRouter) keep using `fetchWithRetry` /
+  Non-FS services (wiki, Pop Stats) keep using `fetchWithRetry` /
   `fetchWithTimeout` directly.
 - **`src/utils/place-resolver.ts`** — the shared resolver between a
   `standardPlace` name and FamilySearch IDs: `resolveStandardPlace`,

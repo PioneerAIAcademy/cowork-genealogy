@@ -167,21 +167,21 @@ def test_is_error_fixture_sets_is_error_only_on_its_own_match():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         (tmp / "refused.json").write_text(json.dumps({
-            "tool": "image_transcribe",
+            "tool": "image_read",
             "args": {"imageId": "004452257_00021"},
             "is_error": True,
-            "response": {"error": "Image cap reached: ..."},
+            "response": {"error": "Image not found: ..."},
         }), encoding="utf-8")
         (tmp / "ok.json").write_text(json.dumps({
-            "tool": "image_transcribe",
+            "tool": "image_read",
             "args": {"imageId": "~"},
             "response": {"transcription": "page text"},
         }), encoding="utf-8")
         server, call_log, tools_by_name = create_mock_server(["refused", "ok"], tmp)
-        refused = _invoke(tools_by_name, "image_transcribe", {"imageId": "004452257_00021"})
+        refused = _invoke(tools_by_name, "image_read", {"imageId": "004452257_00021"})
         assert refused.get("is_error") is True
-        assert _extract_response_dict(refused) == {"error": "Image cap reached: ..."}
-        ok = _invoke(tools_by_name, "image_transcribe", {"imageId": "004452257_00001"})
+        assert _extract_response_dict(refused) == {"error": "Image not found: ..."}
+        ok = _invoke(tools_by_name, "image_read", {"imageId": "004452257_00001"})
         assert "is_error" not in ok
 
 
@@ -205,7 +205,7 @@ def test_is_error_fixture_must_carry_the_thrown_error_envelope(fixture, why):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         (tmp / "bad.json").write_text(json.dumps({
-            "tool": "image_transcribe", "args": {"imageId": "~"}, **fixture,
+            "tool": "image_read", "args": {"imageId": "~"}, **fixture,
         }), encoding="utf-8")
         with pytest.raises(InvalidFixtureError, match=why):
             create_mock_server(["bad"], tmp)
@@ -1957,148 +1957,6 @@ def test_surname_hint_degrades_with_a_warning_on_node_failure(tmp_path, monkeypa
 def test_node_module_url_is_the_one_import_specifier(monkeypatch, platform, path, expected):
     monkeypatch.setattr(mock_mcp.sys, "platform", platform)
     assert mock_mcp._node_module_url(path) == expected
-
-
-# --- image_transcribe returns a ref, not the page (#2490) ----------------------
-
-_WILL_ARGS = {"imageId": "007936749_00008", "lookingFor": "Thomas Flynn"}
-
-
-def _transcribe(tmp_path, args):
-    _copy_scenario(tmp_path)
-    _s, _c, tools_by_name = create_mock_server(
-        ["image-transcribe-schuylkill-probate-flynn-will"], FIXTURES_DIR, workspace=tmp_path
-    )
-    body = _extract_response_dict(_invoke(tools_by_name, "image_transcribe", args))
-    return body, tools_by_name
-
-
-@pytest.mark.requires_engine_build
-def test_image_transcribe_keeps_the_text_inline_when_staging_fails(tmp_path, monkeypatch):
-    """The other direction: with no staged copy, the inline text is the only
-    one, so it stays, beside `staged: null` and a `stagingError`."""
-    def _boom(*a, **k):
-        raise TimeoutError("node did not return in time")
-
-    monkeypatch.setattr(mock_mcp, "_run_node_eval", _boom)
-    with pytest.warns(UserWarning, match="could not be staged"):
-        body, _t = _transcribe(tmp_path, {**_WILL_ARGS, "projectPath": str(tmp_path)})
-    assert body["staged"] is None
-    assert body["stagingError"]
-    assert body["transcription"].startswith("Will Book G, page 112.")
-
-
-def _messy_page_server(tmp_path, transcription, match=None):
-    """A mock server over one canned page carrying production's in-process
-    extras (`metadata`, `nameExpansion`), with the workspace at `tmp_path`."""
-    fixtures = tmp_path / "fixtures"
-    fixtures.mkdir()
-    (fixtures / "page.json").write_text(json.dumps({
-        "tool": "image_transcribe",
-        "args": match or {"imageId": "~"},
-        "response": {
-            "transcription": transcription,
-            "found": "FOUND",
-            "nameExpansion": {"original": "Anna", "expanded": "Anna (also known as Ann)", "expansions": {"Anna": ["Ann"]}},
-            "metadata": {"imageId": "004884748_02613", "contentType": "image/jpeg", "model": "m", "sizeBytes": 3},
-        },
-    }), encoding="utf-8")
-    _s, _c, tools_by_name = create_mock_server(["page"], fixtures, workspace=tmp_path)
-    return tools_by_name
-
-
-def test_image_transcribe_capture_id_for_a_file(tmp_path, monkeypatch):
-    """A `file` has no FamilySearch identifier; its element id is
-    `capture:<basename without extension>`, production's captureIdFor."""
-    seen = {}
-
-    def _capture(script, stdin, timeout, *, store=True):
-        seen.update(json.loads(stdin))
-        raise TimeoutError("stop here")
-
-    monkeypatch.setattr(mock_mcp, "_run_node_eval", _capture)
-    with pytest.warns(UserWarning):
-        mock_mcp._stage_image_transcribe(
-            tmp_path, {"file": "uploads/will-scan.page1.jpg"}, {"transcription": "x"}
-        )
-    if not seen:
-        pytest.skip("no engine build: the node script was never reached")
-    assert seen["element"]["id"] == "capture:will-scan.page1"
-    assert seen["element"]["source"] == {"file": "uploads/will-scan.page1.jpg"}
-
-
-@pytest.mark.parametrize("args,expected", [
-    ({"imageArk": "ark:/61903/3:1:3Q9M-CS80-L7Q2"}, "ark:/61903/3:1:3Q9M-CS80-L7Q2"),
-    ({"ark": "  ", "imageArk": "ark:/61903/3:1:3Q9M-CS80-L7Q2"}, "ark:/61903/3:1:3Q9M-CS80-L7Q2"),
-    ({"ark": "ark:/61903/3:1:AAAA-BBBB-CCC", "imageArk": "  "}, "ark:/61903/3:1:AAAA-BBBB-CCC"),
-])
-def test_image_transcribe_folds_image_ark_into_ark(tmp_path, monkeypatch, args, expected):
-    """record_read hands back `imageArk`; production folds it into `ark`, so the
-    staged page is keyed and sourced by it rather than staged with an empty id."""
-    seen = {}
-
-    def _capture(script, stdin, timeout, *, store=True):
-        seen.update(json.loads(stdin))
-        raise TimeoutError("stop here")
-
-    monkeypatch.setattr(mock_mcp, "_run_node_eval", _capture)
-    with pytest.warns(UserWarning):
-        mock_mcp._stage_image_transcribe(tmp_path, args, {"transcription": "x"})
-    if not seen:
-        pytest.skip("no engine build: the node script was never reached")
-    assert seen["element"]["id"] == expected
-    assert seen["element"]["source"] == {"ark": expected}
-
-
-def test_image_transcribe_stages_the_scan_ref_beside_the_text(tmp_path, monkeypatch):
-    """Production stages the retained scan's imageRef as `image_ref`, which
-    extraction_append cites as the source's image_filename; a response with no
-    imageRef stages none."""
-    seen = []
-
-    def _capture(script, stdin, timeout, *, store=True):
-        seen.append(json.loads(stdin)["element"])
-        raise TimeoutError("stop here")
-
-    monkeypatch.setattr(mock_mcp, "_run_node_eval", _capture)
-    with pytest.warns(UserWarning):
-        mock_mcp._stage_image_transcribe(
-            tmp_path, {"imageId": "007936749_00008"},
-            {"transcription": "x", "imageRef": "images/007936749_00008.jpg"},
-        )
-        mock_mcp._stage_image_transcribe(tmp_path, {"imageId": "007936749_00008"}, {"transcription": "x"})
-    if not seen:
-        pytest.skip("no engine build: the node script was never reached")
-    assert seen[0]["image_ref"] == "images/007936749_00008.jpg"
-    assert "image_ref" not in seen[1]
-
-
-def test_principal_sets_match_each_compiled_tools_arity():
-    """The harness calls a compiled tool as `input`, `input, LOCAL`, `LOCAL` or with nothing,
-    then any `_COMPILED_TOOL_EXTRA_ARGS`, from an f-string no typechecker sees. So each built
-    function's required-parameter count must equal what the harness passes before the
-    extras: a tool that gains a `principal` without joining `_COMPILED_TOOLS_WITH_PRINCIPAL`
-    runs with it undefined."""
-    if not (mock_mcp._MCP_BUILD / "tools").is_dir():
-        pytest.skip("no engine build")
-    advertised = {
-        t["name"]
-        for t in json.loads((REPO_ROOT / "packages/engine/mcp-server/manifest.json").read_text(encoding="utf-8"))["tools"]
-    }
-    tools = {tool: entry for tool, entry in mock_mcp._COMPILED_TOOLS.items() if tool in advertised}
-    script = "const n = {};\n" + "".join(
-        f"n[{json.dumps(tool)}] = (await import({json.dumps((mock_mcp._MCP_BUILD / 'tools' / js).as_uri())}))"
-        f"[{json.dumps(fn)}].length;\n"
-        for tool, (js, fn) in tools.items()
-    ) + "console.log(JSON.stringify(n));"
-    result = mock_mcp._run_node_eval(script)
-    assert result.returncode == 0, result.stderr
-    passed = {
-        tool: (0 if tool in mock_mcp._COMPILED_TOOLS_WITHOUT_INPUT else 1)
-        + (1 if tool in mock_mcp._COMPILED_TOOLS_WITH_PRINCIPAL else 0)
-        for tool in tools
-    }
-    assert json.loads(result.stdout) == passed
 
 
 # --- the unknown-argument guard (issue #3947) --------------------------------

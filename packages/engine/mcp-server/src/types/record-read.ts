@@ -26,7 +26,7 @@ export interface RecordReadAnswerFields {
    *  Carries the source url's `i=`/`cc=`/`groupId=` context params when it has
    *  any, since a waypoint ark stripped of them can resolve to a neighbouring
    *  page without erroring. Absent when the record has no page-image source.
-   *  Callers pass this to `image_read` / `image_transcribe` rather than
+   *  Callers pass this to `image_read` rather than
    *  deriving an image ARK from a record ARK. */
   imageArk?: string;
   /** FamilySearch viewer URL for the page image, built from `imageArk`.

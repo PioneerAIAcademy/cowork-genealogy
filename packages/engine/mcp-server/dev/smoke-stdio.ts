@@ -31,7 +31,6 @@ const ctx: SmokeCtx = {
   projectPath: project.projectPath,
   hostProjectDir: project.hostProjectDir,
   missingProjectPath: project.missingProjectPath,
-  openRouterKeyConfigured: false,
   values: {},
   seedProject: () => seedHostProject(project.hostProjectDir as string),
 };

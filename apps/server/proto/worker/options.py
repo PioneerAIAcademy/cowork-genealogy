@@ -702,13 +702,13 @@ REAUTH_ENTRY = re.compile(r"call the login tool|Reconnect FamilySearch", re.I)
 FS_TOOLS = frozenset({
     "catalog_search", "collections_search", "fulltext_search",
     "image_index",
-    "image_read", "image_search", "image_transcribe", "locality_survey", "person_ancestors", "person_quality", "person_read",
+    "image_read", "image_search", "locality_survey", "person_ancestors", "person_quality", "person_read",
     "person_warnings",
     "person_person_matches", "person_record_matches", "person_search",
     "record_read",
     "record_person_matches", "record_record_matches", "record_search", "same_person", "source_attachments",
     "source_screen",
-    "tree_gaps", "volume_bisect", "volume_search",
+    "tree_gaps", "volume_search",
 })
 
 
