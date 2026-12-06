@@ -44,6 +44,7 @@ import {
   classifyArk,
   copyPresent,
   formatScores,
+  runScreen,
   runSnapshot,
   screenRows,
   scoreFindings,
@@ -1091,7 +1092,95 @@ describe("score", () => {
 
 // ─── screen ─────────────────────────────────────────────────────────────────
 
-describe("screen findings (score side)", () => {
+describe("screen", () => {
+  /** A matcher stub scoring by the persona's ARK: 0.1 for a donor, 0.95 otherwise. */
+  const matcher = (low: string[]) =>
+    vi.fn(async (pairs: Json[]) => ({
+      scorer: "familysearch" as const, model: null, floors: { thinSubject: 0.01, realNegative: 0.01 },
+      results: pairs.map((p) => {
+        const a = (p.rec.persons ?? []).find((x: Json) => x.id === p.personaId)?.ark;
+        return { score: low.includes(a) ? 0.1 : 0.95 };
+      }),
+    }));
+  const noOcr = vi.fn(async () => {
+    throw new Error("no OCR in this test");
+  });
+
+  /** plantWorld with a host record id person mode reads as an indexed record (`XXXX-XXX`). */
+  const screenWorld = (): World => {
+    const w = plantWorld();
+    w.persons["HOST-111"] = person("HOST-111", { personas: ["HSTP-111"] });
+    w.records = { [ark("HSTP-111")]: record("HSTP-111"), [ark("DONR-111")]: record("DONR-111", "Jacob", "Brown") };
+    w.attach = { [ark("HSTP-111")]: [{ personId: "HOST-111", tags: [] }], [ark("DONR-111")]: [{ personId: "DONR-OWN", tags: [] }] };
+    return w;
+  };
+
+  async function planted(): Promise<string> {
+    const out = mkTmp();
+    await runPlant(
+      spec([
+        { id: "fx_a", type: "easy_wrong_person", host: "HOST-111", donor_ark: ark("DONR-111") },
+        { id: "fx_i", type: "indexing_error", host: "HOST-111", edit: { persona_ark: ark("HSTP-111"), field: "Birth.date", value: "1805" } },
+      ]),
+      out,
+      fakeTools(screenWorld()),
+      false,
+    );
+    return out;
+  }
+  const screen = (out: string, low = [ark("DONR-111")]) =>
+    runScreen({ snapshot: out, principal: LOCAL, screen: { matchPairs: matcher(low) as any, imageTranscribe: noOcr as any } });
+
+  it("screens every copy from its snapshot after planting, writing no project: the donor is screened on the wrong-person copy", async () => {
+    const out = await planted();
+    const treeOf = (copy: string) => readFileSync(join(out, "persons", copy, "tree.gedcomx.json"), "utf8");
+    const before = treeOf("fx_a");
+    writeJson(join(out, "persons", "fx_a", "research.json"), { stale: true });
+    await screen(out);
+    expect(treeOf("fx_a")).toBe(before);
+    expect(readJson(join(out, "persons", "fx_a", "research.json"))).toEqual({ stale: true });
+    expect(existsSync(join(out, "persons", "fx_a", "results"))).toBe(false);
+    const answer = readJson(join(out, "screen", "fx_a.json"));
+    expect(answer.ok).toBe(true);
+    const donor = answer.attachments.find((a: Json) => a.recordId === ark("DONR-111"));
+    expect(donor?.personaId).toBeTruthy();
+    expect(readJson(join(out, "screen", "fx_i.json")).attachments.some((a: Json) => a.recordId === ark("HSTP-111"))).toBe(true);
+  });
+
+  it("g catches a wrong_family_cluster the host's own score passes; without g it is missed", async () => {
+    const out = mkTmp();
+    await runPlant(
+      spec([{ id: "fx_c", type: "wrong_family_cluster", host: "HOST-111", donor_ark: ark("DONR-111"), relatives: [{ person: "KIN1-111", donor_ark: ark("DONR-ZZZ") }] }]),
+      out,
+      fakeTools(screenWorld()),
+      false,
+    );
+    const low = [ark("DONR-ZZZ")];
+    await runScreen({ snapshot: out, principal: LOCAL, screen: { matchPairs: matcher(low) as any, imageTranscribe: noOcr as any } });
+    const donorRow = (stem: string) =>
+      readJson(join(out, stem, "fx_c.json")).attachments.find((a: Json) => a.recordId === ark("DONR-111"));
+    expect(donorRow("screen").signals.a).toMatchObject({ band: "clear" });
+    expect(donorRow("screen").signals.g.failing).toEqual([{ personId: "KIN1-111", personaId: "p_2", score: 0.1 }]);
+    expect(donorRow("screen").verdict).toBe("misattributed");
+    const S = spec([{ id: "fx_c", type: "wrong_family_cluster", host: "HOST-111", donor_ark: ark("DONR-111"), relatives: [{ person: "KIN1-111", donor_ark: ark("DONR-ZZZ") }] }]);
+    const caught = (stem: string) => byTypeOf(scoreFindings(S, readFindings(join(out, `${stem}.jsonl`)))).wrong_family_cluster.caught;
+    expect(caught("screen")).toBe(1);
+    await runScreen({ snapshot: out, without: ["g"], principal: LOCAL, screen: { matchPairs: matcher(low) as any, imageTranscribe: noOcr as any } });
+    expect(donorRow("screen-without-g").verdict).not.toBe("misattributed");
+    expect(caught("screen-without-g")).toBe(0);
+  });
+
+  it("writes each copy's raw answer and the FindingRow mapping, keyed by the persona ARK", async () => {
+    const out = await planted();
+    const ledger = await screen(out);
+    expect(ledger).toMatchObject({ stem: "screen", copies: 3, screened: 3, failed: 0 });
+    expect(ledger.checks).not.toContain("e");
+    expect(readJson(join(out, "screen", "fx_a.json")).ok).toBe(true);
+    const rows: FindingRow[] = readFindings(join(out, "screen.jsonl")).rows;
+    expect(rows.filter((r) => r.kind === "misattributed").map((r) => `${r.copy_key}|${r.ark}|${r.signal}`)).toEqual([`fx_a|${ark("DONR-111")}|screen`]);
+    expect(rows.every((r) => /^ark:\/61903\/1:1:/.test(r.ark!))).toBe(true);
+  });
+
   it("maps each verdict to its kind and emits nothing for weak, fine or not_scored", () => {
     const att = (verdict: string, id: string) => ({ sourceId: `S_${id}`, recordId: ark(id), level: "person", verdict, reasons: [`${verdict} reason`], signals: {} });
     const rows = screenRows("c1", {
@@ -1104,6 +1193,16 @@ describe("screen findings (score side)", () => {
       [ark("C1"), "source_conflict", "screen"],
     ]);
     expect(screenRows("c1", { ok: false, errors: ["x"] })).toEqual([]);
+  });
+
+  it("--without names its own stem and drops the check; an unknown check is refused", async () => {
+    const out = await planted();
+    const ledger = await runScreen({ snapshot: out, without: ["a"], principal: LOCAL, screen: { matchPairs: matcher([ark("DONR-111")]) as any } });
+    expect(ledger.stem).toBe("screen-without-a");
+    expect(ledger.checks).not.toContain("a");
+    expect(existsSync(join(out, "screen-without-a.jsonl"))).toBe(true);
+    expect(readJson(join(out, "screen-without-a", "fx_a.json")).attachments.every((a: Json) => a.signals.a === undefined)).toBe(true);
+    await expect(runScreen({ snapshot: out, without: ["f" as any], principal: LOCAL })).rejects.toThrow(/not a check/);
   });
 
   it("readFindings labels screen files step screen, and the score header prints it", () => {
@@ -1146,6 +1245,12 @@ describe("screen findings (score side)", () => {
     expect(scr.blind).toBeUndefined();
     expect(scr.by_construction).toBeUndefined();
     expect(scr.caught).toBe(1);
+  });
+
+  it("main: screen takes --image-read and --without; other subcommands refuse --image-read", async () => {
+    await expect(main(["baseline", "--snapshot", mkTmp(), "--image-read"])).rejects.toThrow(/does not take --image-read/);
+    await expect(main(["screen", "--snapshot", join(REPO_ROOT, "x")])).rejects.toThrow(/inside the repo/);
+    await expect(main(["screen", "--snapshot", mkTmp(), "--without", "q"])).rejects.toThrow(/not a check/);
   });
 });
 

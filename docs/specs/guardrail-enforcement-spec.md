@@ -790,33 +790,10 @@ real weak-match signal, not an ARK artifact.
 
 ## 5. Write-boundary invariants
 
-### Not being in a project is a refusal that names the way in
+### No tool takes a project
 
-Reverses the earlier ruling that it is fine for standalone work not to be persisted
-(replaced by the lead's ruling of 2026-11-19: every activity starts a project). `server.ts` calls `projectGateRefusal` once, beside `rejectUnknownArgs`,
-and every tool except `project_create`, `project_list`, `project_context`, `project_exists`, `login`,
-`logout`, `auth_status` and `tree_gaps` (the tree survey, which writes nothing and runs
-with no project in folder mode) returns `isError: true` with `NO_PROJECT_REFUSAL` when
-`projectPath` is absent or names a folder that holds no project. The text names both
-routes: `project_create` with the researcher's request as the objective and no
-`personId` for an activity with no person, or init-project with the FamilySearch
-person ID for research on a person. The gate does not create a project: a search
-tool never sees the researcher's message, and a folder holds one project.
-
-`classifyProjectPath` still decides the states, independent of any filename. Only
-`project` (both files, or exactly one: a broken project, which stays loud in the
-tool) passes the gate; absent, a missing directory and a directory with neither file
-are refused. A connector store has no directories, so a fresh `/proj_` path with no
-`projects` row classifies as no project and is refused until `project_create` runs.
-The check of the argument comes first: a connector call that names no project holds a
-store that cannot classify. The two connector-only view tools are dispatched before
-the gate and resolve their project themselves.
-
-`tests/packaging/project-gate.test.ts` fails when a schema outside the exempt tools lacks
-`projectPath` in `required` (the exempt tools excepted), and drives the gate both ways. The harness mirrors it in
-`eval/harness/harness/mock_mcp.py` (`NO_PROJECT_REFUSAL`, `PROJECT_EXEMPT_TOOLS`).
-A tool called directly on a folder with no project fails with the same words
-(`NO_PROJECT_REFUSAL`); only `project_context` still answers `reason: "no_project"`.
+No kept tool declares `projectPath`, so `server.ts` runs no project gate. A call that
+sends one is refused by `rejectUnknownArgs`, as any key a tool does not declare is.
 
 ### Set-once project fields
 

@@ -1,197 +1,13 @@
 /**
- * Issue #1695 — not being in a research project returns an ANSWER, not an error.
- *
- * The lead ruling: it is fine for standalone work not to be persisted; it is not
- * fine for the user to see an error merely because they are not in a project.
- *
- * The verdict is decided by the DIRECTORY and which files are in it, never by
- * which file the current read wanted — some of these tools read
- * `tree.gedcomx.json` first, so a filename-derived verdict would hand them the
- * wrong message. Five states:
- *
- *   projectPath absent / not a string      -> loud, `projectPath is required`
- *   projectPath is not an existing dir     -> loud, `projectPath does not exist`
- *   neither project file present           -> reason: "no_project", NOT loud
- *   exactly one project file present       -> loud (a BROKEN project)
- *   a file present but unparseable         -> loud
- *
- * The half-a-project rows are the ones that matter most: a folder whose
- * `research.json` was deleted must stay loud, or a write against a real project
- * is dropped with a cheerful message.
+ * No kept tool takes a project (MCP-lite, #4960, #4961, #4995). This derives,
+ * from each tool's static imports, which tools still reach a project module, and
+ * holds every one to a documented exemption, so a tool that starts reading or
+ * writing project state again fails here.
  */
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { mkdtemp, writeFile, rm, chmod } from "fs/promises";
-import { join } from "path";
-import { tmpdir } from "os";
-
-// Stub place resolver so no call here hits the network.
-vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../src/utils/place-resolver.js")>();
-  return { ...actual, resolveStandardPlace: vi.fn(async () => null) };
-});
-
-import { LOCAL } from "../../src/auth/principal.js";
-import { sourceScreenTool } from "../../src/tools/source-screen.js";
-import { NO_PROJECT_REFUSAL } from "../../src/utils/project-io.js";
-
-const minimalResearch = {
-  project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
-  questions: [], plans: [], log: [], sources: [], assertions: [],
-  person_evidence: [], conflicts: [], hypotheses: [], timelines: [],
-  proof_summaries: [], evaluations: [],
-};
-const minimalTree = { persons: [], relationships: [], sources: [] };
-
-let dir: string;
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "no-project-test-"));
-});
-afterEach(async () => {
-  await rm(dir, { recursive: true, force: true });
-});
-
-const writeResearch = () =>
-  writeFile(join(dir, "research.json"), JSON.stringify(minimalResearch, null, 2));
-const writeTree = () =>
-  writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(minimalTree, null, 2));
-
-/**
- * Every tool, called against `projectPath` with arguments that reach the
- * project read. Each call is otherwise valid — a tool that rejected its own
- * arguments before reading would prove nothing here.
- */
-// image_transcribe, person_warnings and census_children_gap left this list with
-// their project modes (#4961); source_screen's goes with #4995.
-const CALLS: Array<{ tool: string; call: (projectPath: any) => Promise<any> }> = [
-  {
-    tool: "source_screen",
-    call: (projectPath) => sourceScreenTool({ projectPath, personId: "I1" } as any, LOCAL),
-  },
-];
-
-// ── no project ────────────────────────────────────────────────────────────────
-
-describe("an existing directory holding neither project file", () => {
-  // Called directly, each fails loudly with the refusal's words and no reason to branch on.
-  for (const { tool, call } of CALLS) {
-    it(`${tool} fails with the refusal that names project_create and init-project`, async () => {
-      const r = await call(dir);
-      expect(r.ok).toBe(false);
-      expect(r.reason, `${tool} must not carry a no_project discriminator`).toBeUndefined();
-      expect(r.errors[0]).toBe(NO_PROJECT_REFUSAL);
-    });
-  }
-});
-
-// ── the four loud states ──────────────────────────────────────────────────────
-
-/** Loud = a real failure: `errors`, and NO `reason` for a caller to branch on. */
-async function expectLoud(
-  tool: string,
-  call: (p: any) => Promise<any>,
-  projectPath: any,
-  pattern: RegExp,
-) {
-  const r = await call(projectPath);
-  expect(r.ok, `${tool} must still fail`).toBe(false);
-  expect(r.reason, `${tool} must NOT claim no_project here`).toBeUndefined();
-  expect(r.errors.join(" ")).toMatch(pattern);
-}
-
-describe("projectPath absent", () => {
-  for (const { tool, call } of CALLS) {
-    it(`${tool} stays loud`, async () => {
-      await expectLoud(tool, call, undefined, /projectPath is required/);
-    });
-  }
-});
-
-describe("projectPath naming a directory that does not exist", () => {
-  for (const { tool, call } of CALLS) {
-    it(`${tool} stays loud and names the path`, async () => {
-      const missing = join(dir, "no-such-folder");
-      await expectLoud(tool, call, missing, /projectPath does not exist/);
-    });
-  }
-});
-
-describe("half a project — tree.gedcomx.json present, research.json missing", () => {
-  // The regression this suite exists for. Under a file-derived verdict these
-  // become "no_project" and the write is silently dropped against what is a
-  // real, if damaged, project.
-  const READS_RESEARCH = CALLS.filter(({ tool }) => ["source_screen"].includes(tool));
-  for (const { tool, call } of READS_RESEARCH) {
-    it(`${tool} stays loud`, async () => {
-      await writeTree();
-      await expectLoud(tool, call, dir, /research\.json not found in projectPath/);
-    });
-  }
-});
-
-describe("half a project — research.json present, tree.gedcomx.json missing", () => {
-  const READS_TREE = CALLS.filter(({ tool }) => ["source_screen"].includes(tool));
-  for (const { tool, call } of READS_TREE) {
-    it(`${tool} stays loud`, async () => {
-      await writeResearch();
-      await expectLoud(tool, call, dir, /tree\.gedcomx\.json not found in projectPath/);
-    });
-  }
-});
-
-describe("a real project directory that cannot be read", () => {
-  // `access()` failing is not the same as a file being absent. A project folder
-  // that lost its execute bit — restored from a backup, copied from a
-  // restrictive archive, an odd sandbox mount — still stats as a directory while
-  // every probe inside it throws EACCES. Read as "absent" that becomes
-  // no_project, and a write against a genuine project is dropped with a
-  // cheerful message: the silent loss the half-a-project rule exists to prevent.
-  // Skipped on Windows: chmod there does not clear a directory's read bit, so
-  // access() succeeds and this never reaches the EACCES branch — it would pass
-  // whether or not the distinction exists.
-  it.skipIf(process.platform === "win32")("stays loud rather than claiming the folder is not a project", async () => {
-    fileStoreOnly("folder permissions have no Postgres meaning");
-    await writeResearch();
-    await writeTree();
-    await chmod(dir, 0o600);
-    try {
-      const r: any = await CALLS.find((c) => c.tool === "source_screen")!.call(dir);
-      expect(r.ok).toBe(false);
-      expect(r.reason, "an unreadable project must not be reported as no_project").toBeUndefined();
-    } finally {
-      await chmod(dir, 0o700);
-    }
-  });
-});
-
-describe("a project file that is present but unparseable", () => {
-  it("source_screen stays loud on invalid research.json", async () => {
-    fileStoreOnly("a document that is not JSON cannot exist in the Postgres store");
-    await writeFile(join(dir, "research.json"), "{not json");
-    await expectLoud("source_screen", CALLS.find((c) => c.tool === "source_screen")!.call, dir,
-      /research\.json is not valid JSON/);
-  });
-
-  it("source_screen stays loud on invalid tree.gedcomx.json", async () => {
-    fileStoreOnly("a document that is not JSON cannot exist in the Postgres store");
-    await writeResearch();
-    await writeFile(join(dir, "tree.gedcomx.json"), "{not json");
-    await expectLoud("source_screen", CALLS.find((c) => c.tool === "source_screen")!.call, dir,
-      /tree\.gedcomx\.json is not valid JSON/);
-  });
-});
-
-// ── derivation: CALLS is complete ───────────────────────────────────────────
-//
-// Issue #2480 item 3 — the CALLS roster above was hand-maintained, so a new
-// project-reading tool that forgot `noProjectResult()` was uncovered.  This
-// derivation test traces static imports from every tool source file and flags
-// any tool that transitively reaches project-io / results-staging /
-// image-store / project-store but is absent from CALLS.
-
+import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "fs";
 import { resolve, relative, dirname } from "path";
 import { allToolSchemas } from "../../src/tool-schemas.js";
-import { fileStoreOnly } from "../helpers/store-backend.js";
 
 /** Modules whose import means the tool reads or writes project files. */
 const PROJECT_MODULES = new Set([
@@ -202,8 +18,7 @@ const PROJECT_MODULES = new Set([
 ]);
 
 /**
- * Tools that transitively reach a project module but are deliberately NOT in
- * CALLS.  Each entry explains why it is exempt:
+ * Tools that transitively reach a project module, each with why it is exempt:
  *
  * - `image_transcribe`, and `person_read` and `person_warnings` through its
  *   memories leg: they take no project (#4961), but import browse-budget, whose
@@ -215,6 +30,9 @@ const PROJECT_MODULES = new Set([
  * - `image_read`: saves source image optionally when inside a project.
  * - `volume_bisect`: imports browse-budget, which classifies a projectPath
  *   when one is given; the bisect itself works without a project.
+ * - `source_screen`: takes no projectPath; it imports person_read's and
+ *   record_read's code, whose staging reaches the store, but reads everything
+ *   live and is pinned to touch no store by its own test.
  */
 const OPTIONAL_PROJECT_TOOLS = new Set([
   "image_transcribe",
@@ -224,6 +42,7 @@ const OPTIONAL_PROJECT_TOOLS = new Set([
   "locality_survey",
   "image_read",
   "volume_bisect",
+  "source_screen",
 ]);
 
 const SRC_ROOT = resolve(__dirname, "../../src");
@@ -295,8 +114,7 @@ function buildToolFileMap(): Map<string, string> {
   return toolToFile;
 }
 
-describe("CALLS roster derivation (issue #2480)", () => {
-  const callsSet = new Set(CALLS.map((c) => c.tool));
+describe("project-module derivation (issue #2480)", () => {
   const toolFileMap = buildToolFileMap();
 
   it("every tool in allToolSchemas maps to a source file", () => {
@@ -308,31 +126,17 @@ describe("CALLS roster derivation (issue #2480)", () => {
     expect(unmapped, "tools with no source file mapping").toEqual([]);
   });
 
-  it("every derived project-reading tool is in CALLS or OPTIONAL_PROJECT_TOOLS", () => {
+  it("every derived project-reading tool is in OPTIONAL_PROJECT_TOOLS", () => {
     const missing: string[] = [];
     for (const [tool, file] of toolFileMap) {
-      if (reachesProjectModule(file) && !callsSet.has(tool) && !OPTIONAL_PROJECT_TOOLS.has(tool)) {
+      if (reachesProjectModule(file) && !OPTIONAL_PROJECT_TOOLS.has(tool)) {
         missing.push(tool);
       }
     }
     expect(
       missing,
       "these tools transitively import a project module but are absent from " +
-      "both CALLS and OPTIONAL_PROJECT_TOOLS — either add a CALLS row with a " +
-      "noProjectResult() test, or document the exemption in OPTIONAL_PROJECT_TOOLS",
-    ).toEqual([]);
-  });
-
-  it("every CALLS tool is genuinely derived as project-reading", () => {
-    const notDerived: string[] = [];
-    for (const tool of callsSet) {
-      const file = toolFileMap.get(tool);
-      if (!file || !reachesProjectModule(file)) notDerived.push(tool);
-    }
-    expect(
-      notDerived,
-      "these CALLS tools do not transitively reach a project module — " +
-      "either the import chain changed or the tool no longer reads project files",
+      "OPTIONAL_PROJECT_TOOLS — remove the import, or document the exemption there",
     ).toEqual([]);
   });
 
@@ -354,6 +158,7 @@ describe("CALLS roster derivation (issue #2480)", () => {
     "record_search", "record_read", "person_read", "fulltext_search", "image_transcribe",
     "image_read", "same_person", "person_quality", "tree_gaps", "volume_bisect",
     "census_children_gap", "build_external_search_url", "person_warnings", "locality_survey",
+    "source_screen",
   ])("%s declares no projectPath", (tool) => {
     const schema = allToolSchemas.find((s) => (s as any).name === tool) as any;
     expect(schema).toBeDefined();

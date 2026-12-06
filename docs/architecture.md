@@ -717,18 +717,10 @@ Architecturally:
   caller keeps `isError` on it; a project-read catch does this with
   `faultIfProjectRead(e, result)`, since `readProjectJson` throws a `ProjectReadFault`
   for a failed store or a corrupt file and a plain `Error` for a missing one.
-- **If your tool reads the project files** — list `projectPath` in `required`
-  (it is added for you in `src/tool-schemas.ts` unless the tool is one of the
-  six in `src/utils/project-gate.ts`): `server.ts` refuses a call with no
-  project before the tool runs, so the tool carries no no-project branch. Add
-  the tool to `CALLS` in
-  `tests/tools/no-project.test.ts` — that list is backed by a derivation test
-  that traces each tool's imports transitively and flags any project-reading tool
-  absent from both `CALLS` and `OPTIONAL_PROJECT_TOOLS`. Read and write through the
-  `project-io` / `results-staging` / `image-store` helpers or `getProjectStore()`
-  (`src/store/`), with project-relative refs — never `fs` and never an absolute
-  path. A tool that imports `fs` fails `tests/packaging/no-fs-outside-store.test.ts`,
-  because the same tool has to work under a backend that is not a directory.
+- **No tool reads or writes project files.** `tests/tools/no-project.test.ts`
+  traces each tool's imports and fails on one that reaches a project module,
+  unless `OPTIONAL_PROJECT_TOOLS` lists it with its reason. A tool that imports
+  `fs` fails `tests/packaging/no-fs-outside-store.test.ts`.
 - **Also touch, and nothing will tell you if you don't:** `src/types/<name>.ts`
   (shared response types), `dev/try-<name>.ts` (a one-shot live-API smoke script
   — your only real debugger when the MCP harness swallows errors),

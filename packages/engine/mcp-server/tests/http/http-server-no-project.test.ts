@@ -9,8 +9,7 @@ import type { Server as HttpServer } from "node:http";
 //
 // Kept apart from http-server.test.ts, which pins the sign-in side with calls that also name no
 // project (the 401 for no token or an unknown one, and a lookup that throws: its E1 tests).
-// The project gate keeps only its safety half (utils/project-gate.ts): a call that names a project
-// must name one that exists, and a call that names none runs. So any tool takes these calls. The
+// No tool takes a project, so any tool takes these calls. The
 // first group (`auth_status`, `login`, `logout`) needs no store. The second is three tools the old
 // gate refused for want of a projectPath: one with no network, two that reach the mocked upstream.
 

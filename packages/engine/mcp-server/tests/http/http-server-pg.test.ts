@@ -57,7 +57,7 @@ import {
 } from "../../src/store/pg-s3-project-store.js";
 import { runWithProjectStore, type ClaimFence, type ProjectStore } from "../../src/store/project-store.js";
 import { stageSearchResults } from "../../src/utils/results-staging.js";
-import { atomicWriteJson, missingProjectDirMessage, notAProjectRefusal } from "../../src/utils/project-io.js";
+import { atomicWriteJson } from "../../src/utils/project-io.js";
 import { processImageTokens } from "../../src/utils/image-tokens.js";
 import { protoBackendOptions } from "../store/pg-s3-test-env.js";
 import { seedProject } from "../helpers/seed-project.js";
@@ -176,8 +176,9 @@ if (!DSN || !ENDPOINT) {
     return { status: res.status, text: await res.text() };
   }
 
-  /** A read on the project: admitted is a 200, refused the 403 body. */
-  const contextOf = (a: Attempt) => call(a, "source_screen", { projectPath: ANCHOR, personId: "I1" });
+  /** A call on the project: admitted is a 200, refused the 403 body. */
+  const contextOf = (a: Attempt) =>
+    call(a, "convert_calendar", { date: { year: 1750, month: 2, day: 10 }, corrections: { osNsYear: true } });
 
   async function expectForbidden(a: Attempt, what: string): Promise<void> {
     const r = await contextOf(a);
@@ -209,26 +210,6 @@ if (!DSN || !ENDPOINT) {
   /** Seed project `id` through the store the server binds for it. */
   const seed = (id: string, given: string) =>
     seedProject(new PgS3ProjectStore(backend, { projectId: id, anchorPath: ANCHOR }), ANCHOR, given);
-
-  /** Seed project `id` with one tree person whose id is `personId`, so a read under
-   *  one header finds a person the other project does not hold. */
-  async function seedHolding(id: string, personId: string): Promise<void> {
-    const store = new PgS3ProjectStore(backend, { projectId: id, anchorPath: ANCHOR });
-    await seedProject(store, ANCHOR, personId);
-    await runWithProjectStore(store, () =>
-      atomicWriteJson(ANCHOR, "tree.gedcomx.json", {
-        persons: [{ id: personId, gender: "Male", names: [{ id: "N1", preferred: true, given: personId, surname: "Person" }] }],
-        relationships: [],
-        sources: [],
-      }),
-    );
-  }
-
-  /** source_screen's answer for `personId` under one client: ok when the bound project holds them. */
-  async function screens(client: Client, personId: string): Promise<boolean> {
-    const result = await client.callTool({ name: "source_screen", arguments: { projectPath: ANCHOR, personId } });
-    return JSON.parse(textOf(result)).ok === true;
-  }
 
   /** A fresh project id, purged after the suite. */
   function newProject(): string {
@@ -343,44 +324,13 @@ if (!DSN || !ENDPOINT) {
       expect(JSON.parse(text)).toMatchObject({ ok: true, checks: { postgres: { ok: true }, s3: { ok: true } } });
     });
 
-    it("two concurrent requests with different X-Genealogy-Project-Id headers read their own rows", async () => {
-      const idA = newProject();
-      const idB = newProject();
-      const tokA = `tok-${randomUUID()}`;
-      const tokB = `tok-${randomUUID()}`;
-      const [turnA, turnB] = await Promise.all([seedTurn(idA, tokA), seedTurn(idB, tokB)]);
-      await Promise.all([seedHolding(idA, "IA"), seedHolding(idB, "IB")]);
-      bindStore.mockClear();
-      const [a, b] = await Promise.all([
-        connect({ projectId: idA, turnId: turnA, bearer: tokA }),
-        connect({ projectId: idB, turnId: turnB, bearer: tokB }),
-      ]);
-
-      // Each read sees its own project's person and never the other's, from rows
-      // keyed by the id its header named. Two stores that were one would show one
-      // of the two people to both clients, not this.
-      const [aSeesA, aSeesB, bSeesB, bSeesA] = await Promise.all([
-        screens(a, "IA"), screens(a, "IB"), screens(b, "IB"), screens(b, "IA"),
-      ]);
-      expect([aSeesA, aSeesB, bSeesB, bSeesA]).toEqual([true, false, true, false]);
-
-      expect(new Set(bindStore.mock.calls.map(([id]) => id))).toEqual(new Set([idA, idB]));
-    });
-
-    it("a worker call on a project id that holds no project is refused, and creates nothing", async () => {
+    it("a worker call on a project id that holds no project creates nothing", async () => {
       const id = newProject();
       const bearer = `tok-${randomUUID()}`;
       const turnId = await seedTurn(id, bearer);
-      const r = await call({ projectId: id, turnId, bearer }, "source_screen", { projectPath: ANCHOR, personId: "IW" });
+      const r = await call({ projectId: id, turnId, bearer }, "source_screen", { personId: "IW" });
       expect(r.status, r.text).toBe(200);
-      const { result } = JSON.parse(r.text);
-      expect(result.isError, r.text).toBe(true);
-      expect(JSON.parse(result.content[0].text)).toEqual({ error: missingProjectDirMessage(ANCHOR) });
       expect(await rowCounts(id)).toEqual({ documents: 0, blobs: 0, staging: 0 });
-      // The same call on a seeded project runs and finds the person.
-      await seedHolding(id, "IW");
-      const ran = await call({ projectId: id, turnId, bearer }, "source_screen", { projectPath: ANCHOR, personId: "IW" });
-      expect(toolBody(ran).ok, ran.text).toBe(true);
     });
 
     // ── E1: the connector door, against real Postgres (issue #3984) ────────
@@ -523,17 +473,6 @@ if (!DSN || !ENDPOINT) {
           }),
         );
 
-        // The canary has to be a string A's project ACTUALLY contains, or the
-        // "reads nothing" half cannot fail. Prove it is one by reading it back
-        // as A first: the same assertion that must hold for B is shown here to
-        // be false for A, so a regression that let B's refusal carry A's
-        // payload -- or that moved the owner check after the store read --
-        // reddens this test instead of passing it.
-        const mine = await connCall(a.token, "source_screen", { projectPath, personId: canary });
-        expect(mine.status, mine.text).toBe(200);
-        expect(toolBody(mine).ok, mine.text).toBe(true);
-        expect(mine.text, "the canary must be in A's own project").toContain(canary);
-
         // B names the same project: refused, and reads nothing. The refusal is
         // a tool error now, so the status no longer tells it from A's answer:
         // the whole body is the refusal and nothing else.
@@ -566,10 +505,8 @@ if (!DSN || !ENDPOINT) {
         expect(JSON.parse(r.text)).toEqual(NOT_YOURS);
         expect(bindStore.mock.calls.map(([id]) => id)).not.toContain(projectId);
         expect(await versions()).toEqual(before);
-        // The same call as the owner binds the project's store and reads the person,
-        // so the two checks above can fail.
-        const mine = await connCall(a.token, "source_screen", { projectPath, personId: "I1" });
-        expect(toolBody(mine).ok, mine.text).toBe(true);
+        // The same call as the owner binds the project's store, so the check above can fail.
+        await connCall(a.token, "source_screen", { projectPath, personId: "I1" });
         expect(bindStore.mock.calls.map(([id]) => id)).toContain(projectId);
       });
 
@@ -589,15 +526,9 @@ if (!DSN || !ENDPOINT) {
         const projectPath = freshPath();
         const r = await connCall(a.token, "source_screen", { projectPath, personId: "I1" });
         expect(r.status, r.text).toBe(200);
-        const { result } = JSON.parse(r.text);
-        expect(result.isError, r.text).not.toBe(true);
-        expect(JSON.parse(result.content[0].text)).toMatchObject({ error: notAProjectRefusal(projectPath) });
+        expect(JSON.parse(JSON.parse(r.text).result.content[0].text).error).toMatch(/no parameter `projectPath`/);
         expect(await ownerOf(projectPath)).toEqual([]);
         expect(await rowCounts(projectPath.slice(1))).toEqual({ documents: 0, blobs: 0, staging: 0 });
-        // Once the path holds the caller's project, the same call runs there.
-        await seedAs(a.userId, projectPath, "Alpha");
-        const mine = await connCall(a.token, "source_screen", { projectPath, personId: "I1" });
-        expect(toolBody(mine).ok, mine.text).toBe(true);
       });
 
       it("a staged write on a fresh path lands and claims it for the caller", async () => {
@@ -784,7 +715,7 @@ if (!DSN || !ENDPOINT) {
         expect(await rowCounts(idB)).toEqual(before);
       });
 
-      it("A on A: 200, and the call reads A's project", async () => {
+      it("A on A: 200, the tool runs, and A's project is unchanged", async () => {
         const before = await rowCounts(idA);
         expect(before.documents).toBeGreaterThan(0);
         const r = await contextOf({ projectId: idA, turnId: turnA, bearer: tokA });
@@ -845,7 +776,7 @@ if (!DSN || !ENDPOINT) {
         await expectForbidden({ projectId: id, turnId: turn, epoch: 2, bearer: oldTok }, "old token, fence 2");
       });
 
-      it("no project header: no U4 check, a store tool says projectPath is required and convert_calendar answers — on the CONNECTOR door", async () => {
+      it("no project header: no U4 check, and the tools answer with no store — on the CONNECTOR door", async () => {
         // A request with no project header used to skip every check and run
         // store-less. Under one front door (E1) it is a connector request, so
         // it needs a connector token; `tokA` is a worker bearer and would be a
@@ -869,12 +800,10 @@ if (!DSN || !ENDPOINT) {
           [createHash("sha256").update(token, "utf8").digest("hex"), userId],
         );
         const client = await connect({ bearer: token });
-        // A store tool with no project reached no store, and says so.
         bindStore.mockClear();
-        // source_screen answers it as a refusal (`ok: false`), not a thrown error.
+        // source_screen takes no project: it goes to FamilySearch, never to a store.
         const read = await client.callTool({ name: "source_screen", arguments: { personId: "I1" } });
-        expect(JSON.parse(textOf(read)).ok, textOf(read)).toBe(false);
-        expect(textOf(read)).toContain("This call named no project, so no project is bound");
+        expect(textOf(read)).not.toContain("named no project");
         // A store-less tool answers with no project.
         const converted = await client.callTool({
           name: "convert_calendar",

@@ -15,8 +15,7 @@ import { moduleFacts } from "./import-graph.js";
  *  - what it scans: a built tool schema (`scanSchema`) and a source file's string literals
  *    (`scanSource`), with the import walk that says which source files can show text to a caller
  *    (`walkImports`);
- *  - the verdict (`judge`): a hit is a failure unless `KNOWN_HITS` lists it, and a listed entry
- *    that matches nothing is a failure too, so the list only shrinks.
+ *  - the verdict (`judge`): every hit is a failure.
  */
 
 // ─── The banned terms ───────────────────────────────────────────────────────
@@ -56,7 +55,7 @@ export type Rule = "agent" | "skill" | "vocabulary" | "dropped-tool" | "plugin-m
 
 export interface Match {
   rule: Rule;
-  /** The banned term as listed, which is what `KNOWN_HITS` names. */
+  /** The banned term as listed. */
   term: string;
   /** The text that matched. */
   text: string;
@@ -164,29 +163,11 @@ export interface Hit {
   context: string;
 }
 
-/** A banned hit still allowed, because another card owns the text. */
-export interface Known {
-  owner: "#4995";
-  where: string;
-  term: string;
-}
-
 const spot = (h: Hit): string => (h.line !== undefined ? `${h.where}:${h.line}` : `${h.where} ${h.path ?? ""}`.trim());
 
-/** Failures: each hit `known` does not list, then each listed entry that matches nothing. */
-export function judge(hits: readonly Hit[], known: readonly Known[]): string[] {
-  const listed = (h: Hit): boolean => known.some((k) => k.where === h.where && k.term === h.term);
-  const failures = hits
-    .filter((h) => !listed(h))
-    .map((h) => `${spot(h)}: ${h.rule} term "${h.term}" matched "${h.text}" in: ${h.context}`);
-  for (const k of known) {
-    if (!hits.some((h) => h.where === k.where && h.term === k.term)) {
-      failures.push(
-        `KNOWN_HITS entry { owner: "${k.owner}", where: "${k.where}", term: "${k.term}" } matches nothing now: delete it`,
-      );
-    }
-  }
-  return failures;
+/** One failure line per hit. */
+export function judge(hits: readonly Hit[]): string[] {
+  return hits.map((h) => `${spot(h)}: ${h.rule} term "${h.term}" matched "${h.text}" in: ${h.context}`);
 }
 
 // ─── A built tool schema ────────────────────────────────────────────────────

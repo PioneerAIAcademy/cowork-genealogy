@@ -2,7 +2,7 @@
 
 ## Overview
 
-`source_screen` reports one verdict per source attached to one tree person:
+`source_screen` reports one verdict per source attached to one FamilySearch person:
 likely misattributed, likely an indexing error, contradicts another attachment
 (naming it), weak, fine, or not scored with its reason. It answers "are the
 sources on this profile right?" for the `source-evaluation` agent, and gives
@@ -23,35 +23,49 @@ returns one row per attachment. A mode would give one tool two return shapes.
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|
-| `projectPath` | string | yes | The project directory. |
-| `personId` | string | yes | A tree person id, or a FamilySearch id a tree person's `ark` links to (resolved as `person_warnings` resolves it, by `findAnchor`). |
+| `personId` | string | yes | A FamilySearch person ID. A merged person is screened under its surviving id. |
+
+There is no `projectPath`: the tool needs no project.
 
 `checks` is **not** on the MCP schema. `sourceScreenTool(input, principal,
 { checks })` takes a subset of `a b c e g h` so the measurement script can
-score each check's absence. Tests also inject `matchPairs`, `imageTranscribe`,
-`now`, `deadlineMs` and `matcherDeadlineMs`.
+score each check's absence. Tests also inject `readPerson`, `readRecord`,
+`matchPairs`, `imageTranscribe`, `now` and each deadline.
 
-## Precondition: person mode has run
+## Precondition: none, the tool reads live
 
-The tool's input is the project after `extraction_append({ projectPath,
-personId })`: the tree, the extracted assertions, and the attachment links that
-call wrote. **It never extracts and never fetches a record**: each record is read
-from the sidecar of the `record_read` log entry person mode wrote
-(`log[].results_ref`). If the person has indexed attachments and none of them
-has such a sidecar, the call returns `{ ok: false, errors }` naming
-`extraction_append({ projectPath, personId })`. A single record without one is a
-per-attachment `not_scored: unreadable`, not a whole-call failure.
+The tool reads everything it screens from FamilySearch in the one call:
 
-With no project at `projectPath` the answer is `noProjectResult("read")`.
+1. **The person and family:** `readPerson(personId, { relativeSources: true,
+   relativeSourcesFirst: true, memoryText: false })`, the code `person_read`
+   uses, built into a simplified tree in memory by `buildFromStagedRead`
+   (`src/utils/person-read-tree.ts`) with no place retry. A living person, a read
+   past `PERSON_READ_DEADLINE_MS`, or a read with no subject is `{ ok: false,
+   errors }`.
+2. **The records:** every attached `1:1:` record is read live four at a time
+   (`readRecordLive`: `record_read`'s fetch and conversion, with the index
+   fields, no staging) by `RECORD_READ_DEADLINE_MS`. A record known by several
+   persona ARKs is one record.
+3. **Assertions and links, in memory:** each record runs through
+   `extractRecord` (`src/utils/record-extract.ts`), and each persona is linked
+   to a tree person by `claimPersonas` (`src/utils/attachment-claims.ts`): the
+   claim step person mode used, ported whole, plus one rule: the person's own
+   attachment persona links to the person even when another tree person also
+   cites it. Nothing is written.
 
 ## Output
 
 ```
 { ok: true, personId, attachments: [{ sourceId, recordId, level, verdict,
-  reasons[], contradicts?: [sourceId], personaId?, signals }], counts: { <verdict>: n } }
+  reasons[], contradicts?: [sourceId], personaId?, signals }], counts: { <verdict>: n },
+  notes?: [string] }
 ```
 
-- `sourceId` is the tree source id; `recordId` the `1:1:` persona ARK the
+- `personId` is the screened FamilySearch person ID; `sourceId` the
+  FamilySearch source-description id. Every person and source id in the answer,
+  reasons and signals included, is a FamilySearch id, never the in-memory tree's
+  `I`/`S` id. The FamilySearch Family Tree source the tree build adds to every
+  fact is not an attachment and gets no row. `recordId` the `1:1:` persona ARK the
   attachment names (null when it names none); `level` is `person` for the
   person's own, name and fact refs, `relationship` for a ref on a Couple or
   ParentChild relationship the person is an endpoint of (a source on both is
@@ -61,9 +75,12 @@ With no project at `projectPath` the answer is `noProjectResult("read")`.
 - `signals` carries each check's raw result (below), or `{ not_run: reason }`
   for a check that could not run.
 - `counts` tallies verdicts over every attachment, not-scored included.
+- `notes` names what the family read skipped in time (relatives' sources,
+  relationship source descriptions), so an attachment the read could not see,
+  or a thinner check g, is said rather than silent.
 
-`ok: false` is the call's failure (person not in the tree, person mode not run,
-unreadable project files), so the tool is in `OK_FALSE_IS_FAILURE` and its
+`ok: false` is the call's failure (an empty `personId`, a living person, a
+family read that failed or ran past its deadline), so the tool is in `OK_FALSE_IS_FAILURE` and its
 dispatch arm goes through `writerToolResult`. It writes no project document, so
 it is also in `NOT_A_DOCUMENT_WRITER`, and it is `READ_ONLY`.
 
@@ -74,10 +91,10 @@ Decided first, before any check:
 | Reason | When |
 |---|---|
 | `unindexed` | The tree source's url holds no `1:1:` record ARK: an image, a document, or a link to another site. |
-| `unreadable` | Person mode holds no read of the record. |
+| `unreadable` | FamilySearch would not return the record. |
+| `budget` | The record was not read by `RECORD_READ_DEADLINE_MS`, or the matcher did not finish by `MATCHER_DEADLINE_MS` and no other check flagged the attachment: it was never scored, so it is not called `fine`. |
 | `reused_hint_no_persona` | The record was read, but no persona of it carries the attachment's ARK. |
-| `ambiguous_party` | A relationship-level source where `selectSubjectPersona` cannot choose the person's persona, or any other party's. |
-| `unlinked` | The chosen persona has no live `person_evidence` link to the person — person mode skips a persona two tree persons claim. A link that a checked link superseded still counts: any live link does, whatever its rationale. |
+| `ambiguous_party` | A relationship-level source where `selectSubjectPersona` cannot choose the person's persona, or any other party's; or the person's own refs cite two personas of one record. |
 
 ## Support inference (`src/utils/attachment-support.ts`)
 
@@ -86,7 +103,8 @@ be read off the tree, and `withoutRecordSourced` (which reads cited refs) remove
 nothing on an import. `supportOf(tree, research, personId)` maps each of the
 person's tree names and facts, and each relationship they are an endpoint of, to
 the records whose live assertions, linked to the person by a live link, agree
-with it:
+with it. The links are the in-memory ones `claimPersonas` makes (above), not
+stored `person_evidence`:
 
 - **Facts:** same type, with `birthplace`/`deathplace` folded into their event
   (`VITAL_EVENT`); years within `YEAR_TOLERANCE` (`yearsOf`); places agreeing at
@@ -270,33 +288,39 @@ must-not-flag type. The 100-person truth set was not available for this run.
 
 ## Time budget
 
-Cowork aborts every MCP call at 60 s. One clock starts at the call's entry. All
-matcher pairs (a, c, g) go in **one** `matchPairs` call, which must finish by
-`MATCHER_DEADLINE_MS = 30_000`; unfinished, every pair is `a: { not_run:
-"budget" }` and every c party and g pair `{ score: null, not_run: "budget" }` (the matcher
-offers no abort, so its requests are abandoned, not cancelled). The image reads
-then run two at a time (`OCR_CONCURRENCY`, so a `GENEALOGY_MAX_TRANSCRIPTIONS`
-cap shared with other users is not taken whole) and must finish by
-`OCR_DEADLINE_MS = 45_000`. Each read gets `{ budgetMs: deadline − now }`, an
-internal `imageTranscribeTool` option that bounds the image fetch (one attempt)
-and the OCR together, so an overrun is aborted rather than left billing. A read
-unfinished at the deadline, or not started before it, marks that attachment's
-`e: { not_run: "budget" }` and its verdict stands on the rules. A
-transcription-slot refusal is `e: { not_run: "slot_limit: …" }`.
+Cowork aborts every MCP call at 60 s. One clock starts at the call's entry, and
+the reads now share it with the scoring:
+
+| Phase | Deadline from entry | Past it |
+|---|---|---|
+| Person and family read | `PERSON_READ_DEADLINE_MS = 15_000` | the call fails |
+| Record reads, four at a time | `RECORD_READ_DEADLINE_MS = 28_000` | that record is `not_scored: budget` |
+| The one `matchPairs` call (a, c, g) | `MATCHER_DEADLINE_MS = 40_000` | every pair `not_run: "budget"`; an attachment nothing else flagged is `not_scored: budget` |
+| Image reads, two at a time | `OCR_DEADLINE_MS = 52_000` | `e: { not_run: "budget" }`, verdict stands on the rules |
+
+Measured 2026-12-02 (`dev/probe-source-screen-budget.ts`, nine profiles of
+`dev/source-screen-fixtures.json`, 6 to 25 indexed records): family read 2.2 to
+10.9 s, record reads 1.1 to 13.3 s. A live screen of GT7C-5XZ (19 records)
+finished its matcher call in 20.3 s; KD96-TV2 on a slower day reached the
+matcher at 28.4 s with 70 pairs and ran out, which is why an unscored attachment
+is `not_scored: budget`. The matcher offers no abort, so its requests are
+abandoned, not cancelled. Each image read gets `{ budgetMs: deadline - now }`,
+bounding the image fetch and the OCR together. A transcription-slot refusal is
+`e: { not_run: "slot_limit: ..." }`.
 
 ## Read-only
 
-The tool writes nothing: not `research.json`, the tree, `results/` or `images/`.
-It reads sidecars with `readStagedResults`, scores with `matchPairs` (which
-records nothing), and transcribes with no `projectPath`. A test pins every
-project file byte-identical across a call that runs every check, OCR included.
+The tool writes nothing and needs no project: every input is read from
+FamilySearch and held in memory. It scores with `matchPairs` (which records
+nothing) and transcribes with no `projectPath`. A test runs a call with every
+check, OCR included, under `unboundProjectStore`, so any project read or write
+fails it.
 
 ## Sites
 
 `src/tools/source-screen.ts`, `src/types/source-screen.ts`,
-`src/utils/attachment-support.ts`; `allToolSchemas` and `READ_ONLY`
+`src/utils/attachment-support.ts`, `src/utils/attachment-claims.ts`; `allToolSchemas` and `READ_ONLY`
 (`src/tool-schemas.ts`); the `server.ts` arm; `OK_FALSE_IS_FAILURE` and
 `NOT_A_DOCUMENT_WRITER`; `manifest.json`; `dev/smoke-calls.ts`;
-`dev/try-source-screen.ts`; the plugin hook's `AGENT_ONLY_TOOLS` (held by
-`source-evaluation` and `person-evidence`). The eval harness serves it from
+`dev/try-source-screen.ts`; `dev/probe-source-screen-budget.ts`. The eval harness serves it from
 fixtures like any network tool: it is not a live tool there.

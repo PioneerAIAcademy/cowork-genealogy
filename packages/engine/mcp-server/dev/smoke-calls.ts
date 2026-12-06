@@ -201,17 +201,6 @@ const tokenStep = (tool: string, args: Record<string, unknown>): SmokeStep => ({
 });
 
 export const CALL_PLAN: readonly SmokeStep[] = [
-  // Project readers, in fixture order. No tool creates a project, so the driver
-  // seeds the one every later `projectPath` row works on (`ctx.seedProject`).
-  {
-    // P1 carries no indexed attachment, so this reaches an empty screen: the
-    // transport and the reads, not the checks (Vitest covers those).
-    tool: "source_screen",
-    offline: true,
-    before: (ctx) => ctx.seedProject(),
-    args: (ctx) => ({ projectPath: ctx.projectPath, personId: "P1" }),
-    expect: okTrue,
-  },
   {
     // A path that holds no project is refused on every surface, never answered;
     // the connector door carries the refusal as an ordinary result (`refused`).
@@ -267,6 +256,7 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   // Every read now runs the sibling fan-out and the memories leg, so the smoke
   // reaches both with no flag (the tool ignores `relatives`).
   tokenStep("person_read", { personId: FS_PID }),
+  tokenStep("source_screen", { personId: FS_PID }),
   tokenStep("person_ancestors", { personId: FS_PID }),
   tokenStep("tree_gaps", { personId: FS_PID }),
   // Reads the person from FamilySearch through person_read's read (#4961).

@@ -6,17 +6,26 @@
  *   snapshot --pids <file> --out <dir> [--sample N] [--seed S] [--no-same-person]
  *   baseline --snapshot <dir> [--threshold T]
  *   plant    --spec <file> --out <dir> [--no-same-person]
+ *   screen   --snapshot <dir> [--without <check>]... [--image-read]
  *   score    --spec <file> --findings <jsonl> [--findings <jsonl> ...]
  *
- * The `screen` subcommand built each copy's project with `extraction_append`,
- * which #4960 removed; `score` still reads a `screen*.jsonl` findings file.
+ * `screen` builds each copy's project after planting, in the copy's own
+ * directory: a fresh research.json skeleton, then person mode
+ * (`extraction_append({ personId })`) over the snapshot's records, the copy's
+ * `records/` first. It then calls `source_screen` and writes the raw answer to
+ * `<stem>/<copy>.json` and the flagged attachments to `<stem>.jsonl`, where
+ * `<stem>` is `screen`, or `screen-without-<checks>` with `--without`. The
+ * matcher is live. Without `--image-read`, check e is dropped and the principal
+ * carries an empty OpenRouter key, so no page image is read; with it, the key
+ * comes from `~/.familysearch-mcp/config.json` (or the install env variable).
  *
- * `snapshot` and `plant` are the network stages; `baseline` and
+ * `snapshot`, `plant` and `screen` are the network stages; `baseline` and
  * `score` read files. The truth set is restricted: every path argument must lie
  * outside the repo, except `--spec`, the committed fixture spec. Report counts
  * only.
  *
- * Needs a FamilySearch session (`make e2e-login`) for `snapshot` and `plant`. Not shipped in any artifact.
+ * Needs a FamilySearch session (`make e2e-login`) for `snapshot`, `plant` and
+ * `screen`. Not shipped in any artifact.
  *
  * Usage: npx tsx dev/source-screen.ts <subcommand> [flags]
  */
@@ -36,7 +45,6 @@ import { localPrincipal, type Principal } from "../src/auth/principal.js";
 import { getOpenRouterApiKey, installConfigFromEnv } from "../src/auth/config.js";
 import { ALL_CHECKS, sourceScreenTool, type SourceScreenOptions } from "../src/tools/source-screen.js";
 import type { SourceScreenCheck, SourceScreenResponse, SourceScreenVerdict } from "../src/types/source-screen.js";
-import { stageSearchResults } from "../src/utils/results-staging.js";
 import { personReadTool } from "../src/tools/person-read.js";
 import { recordReadTool } from "../src/tools/record-read.js";
 import { sourceAttachmentsTool } from "../src/tools/source-attachments.js";
@@ -1274,8 +1282,101 @@ export function screenRows(copy: string, answer: SourceScreenResponse): FindingR
   return rows;
 }
 
+/** The copy's snapshot as `source_screen`'s two reads: its person read, and
+ *  each record from the snapshot's record cache. Nothing is fetched. */
+export function snapshotReads(snapshot: string, copy: string): Pick<SourceScreenOptions, "readPerson" | "readRecord"> {
+  const dir = personsDir(snapshot, copy);
+  return {
+    readPerson: (async () => {
+      const read: PersonReadResult = readJson(join(dir, "person-read.json"));
+      return { result: read, resolvedId: readJson(join(dir, "audit.json")).subject_id, memoryKinds: {}, relativeSourcesSkipped: [] };
+    }) as unknown as SourceScreenOptions["readPerson"],
+    readRecord: async (recordId: string) => {
+      const record = readRecord(snapshot, copy, arkToBareId(recordId));
+      if (!record) throw new Error(`Record ${recordId} was not found in FamilySearch historical records.`);
+      if (record.is_error) throw new Error(String(record.error));
+      const { birthRanges: _b, ...gedcomx } = recordGedcomx(record);
+      return { gedcomx, ...(typeof record.imageArk === "string" ? { imageArk: record.imageArk } : {}) };
+    },
+  };
+}
+
 export const screenStem = (without: readonly string[] = []) =>
   without.length ? `screen-without-${[...new Set(without)].sort().join("")}` : "screen";
+
+export interface ScreenOpts {
+  snapshot: string;
+  without?: SourceScreenCheck[];
+  imageRead?: boolean;
+  /** Default: the local principal, with an empty OpenRouter key unless `imageRead`. */
+  principal?: Principal;
+  /** Test seams: the matcher and the image read. */
+  screen?: Pick<SourceScreenOptions, "matchPairs" | "imageTranscribe">;
+}
+
+export interface ScreenLedger {
+  started: string;
+  finished?: string;
+  stem: string;
+  checks: SourceScreenCheck[];
+  image_read: boolean;
+  copies: number;
+  screened: number;
+  /** Copies with no snapshot to build from: not ready, living, or person_read failed. */
+  skipped: number;
+  /** The tool answered ok:false or threw; scored as missing. */
+  failed: number;
+  counts: Partial<Record<SourceScreenVerdict, number>>;
+  rows: number;
+}
+
+export async function runScreen(o: ScreenOpts): Promise<ScreenLedger> {
+  const without = o.without ?? [];
+  for (const c of without) if (!ALL_CHECKS.includes(c)) throw new Error(`--without ${c}: not a check (${ALL_CHECKS.join(", ")})`);
+  const checks = ALL_CHECKS.filter((c) => !without.includes(c) && (o.imageRead || c !== "e"));
+  const principal = o.principal ?? (o.imageRead ? localPrincipal(installConfigFromEnv(process.env)) : localPrincipal({ openRouterApiKey: "" }));
+  if (o.imageRead && checks.includes("e")) await getOpenRouterApiKey(principal);
+  const run: RunJson = readJson(join(o.snapshot, "run.json"));
+  const stem = screenStem(without);
+  const answers = join(o.snapshot, stem);
+  rmSync(answers, { recursive: true, force: true });
+  const ledger: ScreenLedger = {
+    started: new Date().toISOString(), stem, checks: [...checks], image_read: Boolean(o.imageRead),
+    copies: 0, screened: 0, skipped: 0, failed: 0, counts: {}, rows: 0,
+  };
+  const rows: FindingRow[] = [];
+  for (const copy of listCopies(run)) {
+    ledger.copies += 1;
+    const dir = personsDir(o.snapshot, copy);
+    const meta = readJsonIf(join(dir, "meta.json"));
+    if (!meta || meta.living || !existsSync(join(dir, "audit.json"))) {
+      ledger.skipped += 1;
+      continue;
+    }
+    let answer: SourceScreenResponse;
+    try {
+      const subject: string = readJson(join(dir, "audit.json")).subject_id;
+      answer = await sourceScreenTool({ personId: subject }, principal, { ...o.screen, ...snapshotReads(o.snapshot, copy), checks });
+    } catch (e) {
+      answer = { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
+    }
+    writeJson(join(answers, `${copy}.json`), answer);
+    if (answer.ok !== true || !("attachments" in answer)) {
+      ledger.failed += 1;
+      continue;
+    }
+    ledger.screened += 1;
+    for (const [v, n] of Object.entries(answer.counts)) {
+      ledger.counts[v as SourceScreenVerdict] = (ledger.counts[v as SourceScreenVerdict] ?? 0) + (n ?? 0);
+    }
+    rows.push(...screenRows(copy, answer));
+  }
+  ledger.rows = rows.length;
+  writeFileSync(join(o.snapshot, `${stem}.jsonl`), rows.map((r) => JSON.stringify(r)).join("\n") + (rows.length ? "\n" : ""), "utf8");
+  ledger.finished = new Date().toISOString();
+  writeJson(join(o.snapshot, "runs", `${stem}-${ledger.started.replace(/[:.]/g, "-")}.json`), ledger);
+  return ledger;
+}
 
 // ─── score ──────────────────────────────────────────────────────────────────
 
@@ -1452,9 +1553,9 @@ export function formatScores(file: FindingsFile, scores: TypeScore[]): string {
 // ─── cli ────────────────────────────────────────────────────────────────────
 
 /** Value-less flags besides the `--no-*` ones. */
-const BOOL_FLAGS = new Set<string>();
+const BOOL_FLAGS = new Set(["--image-read"]);
 /** Which subcommands take each value-less flag. */
-const BOOL_ALLOWED: Record<string, string[]> = { "--no-same-person": ["snapshot", "plant"] };
+const BOOL_ALLOWED: Record<string, string[]> = { "--no-same-person": ["snapshot", "plant"], "--image-read": ["screen"] };
 
 export function parseArgs(argv: string[]): { cmd: string; flags: Record<string, string[]>; bools: Set<string> } {
   const [cmd, ...rest] = argv;
@@ -1489,6 +1590,7 @@ const ALLOWED: Record<string, string[]> = {
   "tree-sources": ["--snapshot"],
   baseline: ["--snapshot", "--threshold"],
   plant: ["--spec", "--out"],
+  screen: ["--snapshot", "--without"],
   score: ["--spec", "--findings"],
 };
 const PATH_FLAGS = new Set(["--pids", "--out", "--snapshot", "--findings", "--spec"]);
@@ -1552,6 +1654,15 @@ export async function main(argv: string[], tools?: Tools): Promise<number> {
     const ledger = await runPlant(loadSpec(one("--spec")), one("--out"), tools ?? liveTools(), samePersonOn);
     console.log(JSON.stringify(ledger, null, 2));
     return ledger.stopped ? 2 : 0;
+  }
+  if (cmd === "screen") {
+    const ledger = await runScreen({
+      snapshot: one("--snapshot"),
+      without: (flags["--without"] ?? []) as SourceScreenCheck[],
+      imageRead: bools.has("--image-read"),
+    });
+    console.log(JSON.stringify(ledger, null, 2));
+    return 0;
   }
   const spec = loadSpec(one("--spec"));
   const files = flags["--findings"] ?? [];
