@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Packages the Cowork plugin at releases/genealogy-plugin.zip, or with
+// Packages the skills plugin at releases/genealogy-plugin.zip, or with
 // --connector, a versioned marketplace layout and connector zip.
 //
-// The connector build is ONE install: it adds a `.mcp.json` at the plugin's
-// root naming the remote tool server (--server-url), so installing the plugin
-// brings its connector with it. The Cowork build never carries one: there the
-// tool server is the .mcpb desktop extension, and a second registration of the
-// same tools under another name would leave every agent's `tools:` unmatched.
+// The plugin holds skills only. The connector build is ONE install: it adds a
+// `.mcp.json` at the plugin's root naming the remote tool server (--server-url),
+// so installing the plugin brings its connector with it. The plain build never
+// carries one: there the tools come from the connector a person already has, or
+// from the .mcpb desktop extension.
 //
 // Cross-platform (Node) replacement for the former package-plugin.sh, so it
 // runs natively wherever Node does -- no bash, and no `zip` binary (Git Bash
@@ -26,23 +26,27 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PLUGIN = join(ROOT, "packages", "engine", "plugin");
 const RELEASES = join(ROOT, "releases");
 const OUT = join(RELEASES, "genealogy-plugin.zip");
-// Mirrors the old `zip -r` include list (and order). "hooks" is load-bearing:
-// without it the plugin's hooks/ directory is not in the zip at all, and a hook
-// that never shipped is indistinguishable from a hook the runtime refused to
-// load. Asserted by tests/packaging/plugin-hooks.test.ts.
-const INCLUDE = [".claude-plugin", "agents", "skills", "hooks"];
+// The plugin ships skills only: an agents/ or hooks/ folder beside them is not
+// packed. Pinned by tests/packaging/skills-plugin.test.ts.
+const INCLUDE = [".claude-plugin", "skills"];
 
 const options = parseOptions();
 
-// Gate: validate skill + agent frontmatter (description <=1024 chars, no angle
-// brackets, valid name) BEFORE building a zip Cowork would reject at install
-// time. Same check the CI gate runs (.github/workflows/check-runlogs.yml).
+// Gate: validate skill frontmatter (description <=1024 chars, no angle
+// brackets, valid name) BEFORE building a zip Claude would reject at upload
+// time. Same check the CI gate runs (.github/workflows/engine-tests.yml).
 // Best-effort: if no Python is available we warn and continue, since CI still
 // enforces it.
 validateFrontmatter();
 
-console.log(options.connector ? "Packaging connector plugin..." : "Packaging Cowork plugin...");
+console.log(options.connector ? "Packaging connector plugin..." : "Packaging skills plugin...");
 const entries = pluginEntries();
+const skills = entries.map((e) => /^skills\/([^/]+)\/SKILL\.md$/.exec(e.name)?.[1]).filter(Boolean);
+console.log(
+  skills.length
+    ? `Skills (${skills.length}): ${skills.join(", ")}`
+    : "WARNING: no skills under packages/engine/plugin/skills -- this plugin is empty.",
+);
 const pluginJson = entries.find((e) => e.name === ".claude-plugin/plugin.json");
 if (!pluginJson) throw new Error(".claude-plugin/plugin.json not found in the plugin tree");
 const plugin = JSON.parse(pluginJson.data.toString("utf8"));
@@ -198,6 +202,7 @@ function isWithin(parent, child) {
 }
 
 function walk(dir) {
+  if (!existsSync(dir)) return [];
   const out = [];
   const sorted = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
     a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
@@ -205,7 +210,7 @@ function walk(dir) {
   for (const e of sorted) {
     const p = join(dir, e.name);
     if (e.isDirectory()) out.push(...walk(p));
-    else if (e.isFile()) out.push(p);
+    else if (e.isFile() && e.name !== ".gitkeep") out.push(p);
   }
   return out;
 }
@@ -220,7 +225,7 @@ function validateFrontmatter() {
     return;
   }
   const [cmd, ...pre] = python;
-  console.log("Validating skill + agent frontmatter...");
+  console.log("Validating skill frontmatter...");
   try {
     execFileSync(cmd, [...pre, script], { stdio: "inherit", cwd: ROOT });
   } catch {

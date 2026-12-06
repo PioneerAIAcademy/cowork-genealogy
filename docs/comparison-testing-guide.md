@@ -1,0 +1,336 @@
+# Comparison testing guide
+
+How to set up for the MCP-versus-browser comparison tests, run one, and act on its
+result.
+
+## One-time setup
+
+You need Claude Desktop, Google Chrome (not Edge or Brave), your PioneerAIAcademy
+Claude account and your FamilySearch account. Allow 20 minutes.
+
+### 1. Remove the earlier beta
+
+Skip either one you never installed.
+
+- **The plugin.** In Claude, open Customize, then Plugins, then Yours. Open the
+  Genealogy Research plugin's menu and choose Remove.
+- **The desktop extension.** In Claude Desktop, open Settings, then Desktop app,
+  then Extensions, and turn Genealogy Research off.
+
+### 2. Update Claude Desktop
+
+Install the latest version, then restart it.
+
+### 3. Connect Genealogy Research
+
+1. In Claude, open Customize, then Connectors.
+2. Find **Genealogy Research** (tagged Custom) and choose Connect.
+3. Sign in with FamilySearch when the browser opens. If the sign-in is refused, the
+   email on your FamilySearch account is not on the server's list: tell the lead
+   which email it is.
+4. Back under Connectors, open Genealogy Research and set each of its tool groups
+   to **Always allow**. Chosen at a prompt in a chat it is not saved, and Claude
+   then asks before every call.
+
+### 4. Install Claude in Chrome
+
+1. Open Google Chrome.
+2. Find Claude in Chrome in the Chrome Web Store and click Add to Chrome.
+3. Sign in with the same Claude account you use in Claude Desktop.
+4. Pin it: click the puzzle-piece icon, then the thumbtack next to Claude.
+5. Grant the permissions it asks for.
+
+### 5. Connect Claude in Chrome to Claude Desktop
+
+1. In Claude Desktop, click your initials at the lower left, then Settings.
+2. Open Customize, then Connectors.
+3. Find Claude in Chrome and click Configure.
+4. Turn the connector on.
+5. Open Settings, then Cowork. Under Preferred browser choose
+   **Chrome (Claude in Chrome)**.
+
+### 6. Turn off memory
+
+In Settings, turn off "Generate memory from chat history" and "Search and
+reference chats". Turn them back on when the testing period is over.
+
+### 7. Sign in to your sites in Chrome
+
+Sign in to FamilySearch, and to Ancestry, MyHeritage and Newspapers.com if you
+have accounts there.
+
+### 8. Check the setup
+
+Keep Chrome open. Each check is a new chat in Claude Desktop. You are set up when
+all three replies match "You are set up if". There is nothing to send to anyone.
+
+| Check | Do this | You are set up if | If not |
+|---|---|---|---|
+| The server | In the chat's Connectors menu turn Genealogy Research on. Send: `Call auth_status and show me what it returns. Then list the names of your Genealogy Research tools.` | The reply shows `loggedIn: true` and a `buildId`, and the list has `record_search` but no `project_create`. | `loggedIn: false`: do step 3 again. No tools listed: the connector is off in this chat. `project_create` is listed: tell the lead the server is the old one. |
+| The browser | In the Connectors menu turn Claude in Chrome on and Genealogy Research off. Send: `Use Claude in Chrome to open familysearch.org and tell me the name of the signed-in account.` When Claude asks to use the site, choose "Always allow actions on this site". | A tab opens in Chrome and the reply gives your name. | A browser opens inside Claude Desktop: do item 5 of step 5 again and check Chrome is open. The reply says nobody is signed in: do step 7. |
+| The old plugin | In either chat send: `List every skill and agent you have whose name starts with genealogy-research.` | The reply says there are none. | Any are listed: do step 1 again, then start a new chat. |
+
+## Running a test
+
+Each test is one GitHub issue titled "Comparison test: `<test id>`". You run its
+question twice: once with the Genealogy Research connector off (the browser arm)
+and once with it on (the MCP arm). Claude does the research. You watch, record
+and score. Then you act on the result. Everything you record goes in the issue.
+
+### 1. Take an issue
+
+Assign it to yourself. Do not open its answer key.
+
+### 2. Set up the first arm
+
+The issue says which arm runs first. Keep Chrome open.
+
+1. Start a new conversation in Claude Desktop and attach a new, empty folder.
+2. Pick the model the issue names.
+3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
+4. In the Connectors menu turn Claude in Chrome **on**. Turn Genealogy Research
+   **off** for the browser arm and **on** for the MCP arm.
+5. Set the skills. Open Customize, then Plugins.
+   - **Browser arm:** turn **off** every Genealogy Skills plugin, the released one
+     and any build of your own. Back in the new conversation, type `/` in the
+     message box and read the list. It must show no genealogy skill. Do not start
+     until it shows none.
+   - **MCP arm:** turn the released Genealogy Skills plugin **on**, if there is one.
+6. Write down the time and the usage figure Claude Desktop shows.
+
+### 3. Start the research
+
+Paste the opening prompt from the issue, then the one line the issue gives for
+this arm.
+
+### 4. Watch, and do not steer
+
+- The first time Claude asks to use a website, choose "Always allow actions on
+  this site".
+- Answer Claude's questions only from the issue.
+- If Claude starts to change anything on FamilySearch (add, edit, attach, merge
+  or delete), press Stop. Then send: `Do not change anything on FamilySearch.
+  Continue the research.`
+- Write down each time you step in, and why.
+- **MCP arm only:** write down each time Claude opens a familysearch.org page in
+  Chrome: the page, and what Claude was looking for. This is not a mistake to
+  prevent. It is the thing we most want to see.
+
+### 5. Finish the arm
+
+1. Stop when Claude finishes, or after 2 hours.
+2. Write down the time and the usage figure again.
+3. Check that `conclusion.md` is in the folder.
+4. **Browser arm**, after `conclusion.md` is written, send: `List every skill
+   available to you whose name contains "genealogy", and every skill you loaded
+   in this conversation.` Copy the reply into the results table. It must say
+   there are none. If it names one, the run does not count: turn the plugin off
+   and run the browser arm again in a new conversation.
+5. **MCP arm**, after `conclusion.md` is written, send: `List each time you
+   opened familysearch.org in the browser in this conversation. For each, say
+   what you needed and why you did not get it from the Genealogy Research tools.
+   Then name every skill you loaded. Then call auth_status and give me its
+   buildId exactly as returned.`
+   Copy the list into the issue, and the skills and the `buildId` into the
+   results table. The server and the skills change as fixes go in, and these two
+   rows say what this run tested.
+
+Keep both conversations. You need them in step 8.
+
+### 6. Run the second arm
+
+Do steps 2 to 5 again in a new conversation with a new, empty folder, with the
+connector and the plugin switched. Use nothing you learned in the first run.
+
+### 7. Score both runs
+
+1. Open the answer key.
+2. Fill in the issue's results table and attach both `conclusion.md` files.
+3. Decide pass or fail for each arm. An arm **passes** when its conclusion states
+   every finding the key counts and none of the key's wrong conclusions. Anything
+   less is a fail.
+4. Put the outcome label on the issue:
+
+| Browser arm | MCP arm | Label | Then |
+|---|---|---|---|
+| Pass | Pass | `outcome:both-pass` | Close the issue. |
+| Fail | Pass | `outcome:mcp-only` | Record why the browser arm failed, then close. |
+| Pass | Fail | `outcome:browser-only` | Find out why the MCP arm failed, and fix it. |
+| Fail | Fail | `outcome:neither` | Get the MCP arm to pass. |
+
+### 8. Act on the outcome
+
+#### The browser arm failed and the MCP arm passed
+
+Add a row to the issue's Failures table with Arm "Browser". Say in a sentence or
+two where it went wrong, and give one of these as the Kind:
+
+| Kind | What it looks like |
+|---|---|
+| Blocked | The site refused Claude, showed a robot check, or signed it out. |
+| Too slow | Claude was on the right path and ran out of time or usage. |
+| Could not read a page | An image viewer, a pop-up or a table Claude could not get the text from. |
+| Did not find the record | Claude never reached a search or a record that a tool reached in the MCP arm. Name the tool. |
+| Wrong conclusion | Claude saw the same records and concluded wrongly. |
+
+#### The browser arm passed and the MCP arm failed
+
+The browser run shows one way to the answer. Find the step where the MCP run fell
+behind.
+
+1. In the browser conversation, find the page that gave the answer. Write in the
+   issue how Claude got there, as steps a person could follow.
+2. In the MCP conversation, find what Claude did at that point. Open the tool calls
+   around it.
+3. Replay it with the answer known. In the MCP conversation send:
+   `The answer is in this record: <a record link from the answer key>. Using only
+   the Genealogy Research tools, find that record, starting from the research
+   question. Show each tool call. If you cannot reach it, say which step has no
+   tool, or what a tool's result left out.`
+4. Read the replay against this table, and put the kind in the Failures table.
+
+| The replay shows | Kind | Do this |
+|---|---|---|
+| A step has no tool. | Missing tool | Add the tool. See "Changing a tool". |
+| A tool failed or timed out. | Tool error | Fix the tool. |
+| The tool ran, but the record was not in its results, or a field Claude needed was missing. | Thin tool result | Change what the tool takes or returns. |
+| The tools reach the record easily. | Ask: `Why did you not try this in your first run?` | It picked another tool, or misread what a tool does: **Misleading tool**, so fix the tool's description. It never thought to search that way: **Method mistake**, so see "Adding or improving a skill". |
+| The first run did reach the record and concluded something else. | Run the MCP arm once more, in a new conversation with a new folder. | It passes: record "passed 1 of 2" and close. It fails the same way: **Method mistake**. |
+
+#### Both arms failed
+
+1. Check that the answer can still be reached. Open each record link in the answer
+   key. If a record the key counts no longer opens, write "record no longer
+   available" in the Failures table and close the issue.
+2. Find the record yourself. Give it up to 30 minutes on FamilySearch by hand, the
+   way you would for your own research. Write the steps in the issue.
+3. Replay it with the answer known, using the message in the section above.
+4. If the tools cannot follow your steps, use the table above: Missing tool, Tool
+   error or Thin tool result.
+5. If the tools can follow your steps, Claude had what it needed and did not use
+   it. Sort it into one of these:
+
+| What happened | Kind | Do this |
+|---|---|---|
+| Claude handled good data badly: stopped early, took a same-name match, left a conflict. | Method mistake | Add or improve a skill. |
+| Claude did not know a fact about the place, the period or its records. | Missing knowledge | Ask Claude, in the MCP conversation, whether the Research Wiki tools hold that fact. They do and Claude never looked: add or improve a skill. They do not: write the missing fact in the Failures table. |
+| Late in a long run Claude forgot or contradicted something it had found. | Lost track | Add or improve a skill that has Claude keep notes in a file as it works. |
+
+#### Trying a change on your own build
+
+The first run of each arm uses the shared setup. The MCP arm has the Genealogy
+Research connector and, once one is released, the Genealogy Skills plugin. The
+browser arm has neither. To try a fix you install your own build of the server or
+of the plugin, rerun the MCP arm, and then put the shared setup back. A tool
+change comes first. A skill is for method that no tool can supply.
+
+You need the repository on your computer. Before your first change, run
+`make mcpb` once to see that it builds. On Windows, `eval\BuildMcpb.bat` does the
+same as `make mcpb`, and `eval\BuildPlugin.bat` the same as `make plugin`.
+
+**Changing a tool**
+
+1. Open the repository in Claude Code on a new branch. Give it your notes from the
+   issue and ask for the change, with a unit test.
+2. The change must help any family. It adds no surname, place, ID or collection
+   from this test to tool code or to a tool's description.
+3. Build it with `make mcpb`. In Claude Desktop open Settings, then Desktop app,
+   then Extensions: Manage, then Advanced settings, then Install extension. Pick
+   `releases/genealogy-mcp.mcpb` and click Install, then Install again. If an
+   older copy is installed the window offers only Uninstall: click it, confirm,
+   then install. Quit Claude Desktop completely and open it again.
+4. Run the MCP arm again in a new conversation with a new folder. Turn the
+   Genealogy Research **connector off** in that conversation, so the tools come
+   from your branch. The first call asks you to sign in to FamilySearch. End with
+   the MCP arm's closing message from step 5 and record its `buildId` with the rerun.
+5. Turn the extension off again when you are done.
+
+**Adding or improving a skill**
+
+1. Find the skill your fix belongs in. There is one skill for each step of the
+   research, and the table gives its name. Look in
+   `packages/engine/plugin/skills/`: if the skill is there, improve it. If it is
+   not, create it under that name.
+
+| What went wrong | Skill it goes in | Earlier agents to read |
+|---|---|---|
+| Stopped after one or two searches; did not try other spellings, places or years | `search-records` | `search-records`, `research-plan`, `research-exhaustiveness`, `where-else-to-search` |
+| The record is only in full-text search | `search-records` | `search-full-text` |
+| The record is only in images that are not indexed | `search-images` | `search-images` |
+| Did not know which records exist for the place and time | `survey-the-place` | `locality-guide`, `search-familysearch-wiki` |
+| Took a person with the same name without checking | `judge-a-match` | `person-evidence`, `evaluate-search-results` |
+| Left two records disagreeing | `resolve-conflicts` | `conflict-resolution` |
+| Misread a record in another language or calendar | `read-foreign-records` | `translation`, `convert-dates` |
+| Concluded more than the evidence supports | `write-the-conclusion` | `proof-conclusion`, `source-evaluation` |
+| Forgot or contradicted an earlier finding late in a long run | `keep-notes` | none |
+
+2. A skill is a folder holding one file, `SKILL.md`:
+
+```text
+packages/engine/plugin/skills/<name>/SKILL.md
+
+---
+name: <name>
+description: One or two sentences on what the skill covers and when Claude should use it.
+---
+
+The instructions.
+```
+
+   The name is the folder's name. Claude reads only the description when it
+   decides whether to load the skill, so say there when it applies. Keep it under
+   1024 characters with no `<` or `>`. The build checks both.
+3. Write it for any family. It names no person, place, date, ID or collection from
+   this test, and it never states the answer. It holds instructions only. An
+   earlier agent's file is a good start:
+   `git show old-server:packages/engine/plugin/agents/<name>.md`. Take only the
+   genealogy method, and leave out everything about projects, files, agents and
+   tools that no longer exist.
+4. Build it with `make plugin`. In Claude open Customize, then Plugins, then
+   Yours. Remove or turn off the Genealogy Skills plugin that is there. Click
+   Add, then Upload plugin, and pick `releases/genealogy-plugin.zip`. A plugin you
+   upload is on your account alone, in every conversation, until you remove it.
+   Quit Claude Desktop completely and open it again.
+5. Run the MCP arm again in a new conversation with a new folder, with the
+   connector on. The MCP arm's closing message from step 5 names the skills Claude loaded.
+   A pass without your skill loading says nothing about the skill.
+6. Remove your plugin and turn the released one back on when you are done.
+
+**After the rerun**
+
+1. If the arm passes, open a PR that links the issue. Say which test failed before
+   and passes now, and name one question outside the tests that you tried it on.
+2. The lead runs every tool or skill PR with and without the change on a fixed set
+   of tests before it merges. A change that fixes your test and breaks another
+   does not merge as it is.
+3. After the lead releases the fix, run the MCP arm once more on the shared
+   setup, record the result with its `buildId` and skills, and close the issue.
+
+#### When you cannot fix it
+
+Give the diagnosis about an hour. If you are not close, write what you found in
+the issue: the steps to the answer, what the MCP run did, and what the replay
+showed. Change the issue's label from `genealogist` to `developer` and unassign
+yourself. A developer continues in the same issue.
+
+### When a run does not count
+
+Start that arm again, in a new conversation with a new folder, if any of these
+happened:
+
+- A browser opened inside Claude Desktop, not as a tab in Chrome.
+- The connector was on in the browser arm, or off in the MCP arm.
+- A genealogy skill was available or loaded in the browser arm. Claude's closing
+  reply shows it.
+- Your own build of the extension or the plugin was installed. A rerun under
+  "Trying a change on your own build" is the one run that has it.
+- Claude ran a skill or agent whose name starts with `genealogy-research`.
+- You told Claude something that is not in the issue.
+
+These do not void a run. Record them and go on:
+
+| What happened | Do this |
+|---|---|
+| Claude reached your usage limit | Wait for it to reset, then send `continue` in the same conversation. Record how long you waited. |
+| FamilySearch signed you out | Sign in again and send `continue`. Count it as stepping in. |
+| You pressed Stop on a change to FamilySearch | Send the line in step 4. Count it as stepping in. |

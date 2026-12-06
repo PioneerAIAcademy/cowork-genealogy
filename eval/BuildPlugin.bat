@@ -1,9 +1,9 @@
 @echo off
 cd %~dp0
 
-echo === Cowork Genealogy - Build the Cowork plugin (.zip) ===
+echo === Cowork Genealogy - Build the skills plugin (.zip) ===
 echo.
-echo Packs releases\genealogy-plugin.zip, the skills and agents Cowork runs.
+echo Packs releases\genealogy-plugin.zip, the skills Claude loads.
 echo After it builds, upload it in Claude Desktop -^> Customize -^> Plugins -^>
 echo + Add -^> Upload plugin, then FULLY QUIT Desktop ^(tray icon -^> Exit^) and
 echo reopen it. Rebuild and reinstall whenever a skill under

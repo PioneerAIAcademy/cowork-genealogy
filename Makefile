@@ -1822,7 +1822,7 @@ mcpb: ## Build the .mcpb desktop extension
 	node scripts/build-mcpb.mjs
 
 .PHONY: plugin
-plugin: ## Build the Cowork plugin .zip
+plugin: ## Build the skills plugin .zip
 	node scripts/package-plugin.mjs
 
 .PHONY: cowork-install
