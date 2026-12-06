@@ -578,6 +578,84 @@ describe("Response parsing", () => {
   });
 });
 
+describe("person_record_matches returns a pending match only at confidence 4 or 5", () => {
+  const entry = (pid: string, confidence: number, status: "Accepted" | "Pending" | "Rejected") => ({
+    id: `https://familysearch.org/ark:/61903/1:1:${pid}`,
+    confidence,
+    score: confidence / 10,
+    matchInfo: [{ status: `http://familysearch.org/v1/${status}`, collection: "c" }],
+  });
+  const MIXED = {
+    title: "x",
+    results: 7,
+    updated: "t",
+    entries: [
+      entry("ACC1-AAA", 1, "Accepted"),
+      entry("ACC3-AAA", 3, "Accepted"),
+      entry("REJ2-AAA", 2, "Rejected"),
+      entry("PEN1-AAA", 1, "Pending"),
+      entry("PEN3-AAA", 3, "Pending"),
+      entry("PEN4-AAA", 4, "Pending"),
+      entry("PEN5-AAA", 5, "Pending"),
+    ],
+  };
+  const pids = (r: { matches: { pid: string }[] }) => r.matches.map((m) => m.pid);
+
+  it("leaves out pending matches under 4 and keeps every accepted and rejected one", async () => {
+    mockJson(MIXED);
+    const result = await personRecordMatches({ id: "KNDX-MKG" }, LOCAL);
+    expect(pids(result)).toEqual(["ACC1-AAA", "ACC3-AAA", "REJ2-AAA", "PEN4-AAA", "PEN5-AAA"]);
+    expect(result.returned).toBe(5);
+    expect(result.resultCount).toBe(5);
+    expect(new URL(mockFetch.mock.calls[0][0]).searchParams.get("minConfidence")).toBe("1");
+  });
+
+  it("holds the floor when the caller asks for confidence 1, 2 or 3", async () => {
+    for (const minConfidence of [1, 2, 3]) {
+      mockJson(MIXED);
+      const result = await personRecordMatches({ id: "KNDX-MKG", minConfidence }, LOCAL);
+      expect(pids(result)).not.toContain("PEN1-AAA");
+      expect(pids(result)).not.toContain("PEN3-AAA");
+      expect(pids(result)).toContain("PEN4-AAA");
+    }
+  });
+
+  it("asks FamilySearch for 4 and up when only pending matches are wanted", async () => {
+    mockJson({ ...MIXED, results: 2, entries: [entry("PEN4-AAA", 4, "Pending"), entry("PEN5-AAA", 5, "Pending")] });
+    const result = await personRecordMatches({ id: "KNDX-MKG", status: ["pending"], minConfidence: 1 }, LOCAL);
+    expect(new URL(mockFetch.mock.calls[0][0]).searchParams.get("minConfidence")).toBe("4");
+    expect(pids(result)).toEqual(["PEN4-AAA", "PEN5-AAA"]);
+    expect(result.resultCount).toBe(2);
+  });
+
+  it("keeps a caller's higher floor", async () => {
+    mockJson(EMPTY_BODY);
+    await personRecordMatches({ id: "KNDX-MKG", status: ["pending"], minConfidence: 5 }, LOCAL);
+    expect(new URL(mockFetch.mock.calls[0][0]).searchParams.get("minConfidence")).toBe("5");
+  });
+
+  it("does not raise the floor for accepted or rejected matches asked for alone", async () => {
+    mockJson(MIXED);
+    const result = await personRecordMatches({ id: "KNDX-MKG", status: ["accepted", "rejected"] }, LOCAL);
+    expect(new URL(mockFetch.mock.calls[0][0]).searchParams.get("minConfidence")).toBe("1");
+    expect(pids(result)).toContain("ACC1-AAA");
+  });
+
+  it("leaves the other three tools as they were", async () => {
+    const persona = { ...MIXED, entries: MIXED.entries.map((e) => ({ ...e, id: e.id.replace("1:1:", "4:1:") })) };
+    mockJson(persona);
+    const tree = await recordPersonMatches({ id: "QPTX-TMQ2", status: ["pending"], minConfidence: 1 }, LOCAL);
+    expect(new URL(mockFetch.mock.calls[0][0]).searchParams.get("minConfidence")).toBe("1");
+    expect(pids(tree)).toContain("PEN3-AAA");
+    mockJson(persona);
+    expect(pids(await personPersonMatches({ id: "KNDX-MKG" }, LOCAL))).toContain("PEN3-AAA");
+    mockJson(MIXED);
+    const records = await recordRecordMatches({ id: "QPTX-TMQ2" }, LOCAL);
+    expect(pids(records)).toContain("PEN3-AAA");
+    expect(records.resultCount).toBe(7);
+  });
+});
+
 describe("Error handling", () => {
   it("translates 401 to a login-instruction error", async () => {
     mockFetch.mockResolvedValueOnce({

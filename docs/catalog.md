@@ -33,7 +33,7 @@ The MCP server exposes 41 tools, the same list on every surface.
 | `fulltext_search` | Full-text search of FS AI-transcribed document images — finds non-principal mentions (witnesses, neighbors, heirs) | OAuth |
 | `image_search` | Counts the images in one image group (digitized volume) given its image group number and returns their ids as ranges — feeds `image_transcribe` / `image_read`. With `item` / `itemImage` on a bare film number, resolves a "DGS 004528134, Item 5, Image 10" citation to its image ID. (Place + year-range volume discovery lives in `volume_search`.) | OAuth |
 | `same_person` | Asks FamilySearch whether two people are the same — a 0–1 score. Takes either two GedcomX documents, or project references (`projectPath`, `assertionId`, `treePersonId`) and assembles both sides itself, recording the score it computed | OAuth |
-| `person_record_matches` | Historical-record matches for a tree person (accepted/pending/rejected) | OAuth |
+| `person_record_matches` | Historical-record matches for a tree person (accepted/pending/rejected; a pending match only at confidence 4 or 5) | OAuth |
 | `record_person_matches` | Tree-person matches for a historical record persona | OAuth |
 | `person_person_matches` | Possible-duplicate tree-person matches for a tree person | OAuth |
 | `record_record_matches` | Other historical records describing the same individual | OAuth |
