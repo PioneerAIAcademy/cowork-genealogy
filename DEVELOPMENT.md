@@ -86,7 +86,7 @@ landing page's steps add the connector by its address, the way steps 2 and 3 abo
 
 | You changed | Test it here |
 |---|---|
-| A skill, an agent or a hook | Your own plugin on the connector. `make plugin` builds `releases/genealogy-plugin.zip` from your branch. Upload it at Customize → Plugins, removing the copy that is there first, and use an ordinary chat in Desktop or at claude.ai. A chat runs your account's plugin, its agents and its hook in a cloud session, and the connector reads and writes only your own projects. Upload the release zip again when you are done. |
+| A skill, an agent or a hook | Your own plugin on the connector. `make plugin` builds `releases/genealogy-plugin.zip` from your branch. Upload it at Settings → Plugins → Browse plugins → Add → Upload plugin, removing the copy that is there first, and use an ordinary chat in Desktop or at claude.ai. A chat runs your account's plugin, its agents and its hook in a cloud session, and the connector reads and writes only your own projects. Upload the release zip again when you are done. |
 | An MCP tool | The branch's `.mcpb` and plugin, from `make cowork-install`, in a Cowork task: a new conversation with a folder on your computer attached. The `.mcpb` keeps projects as folders on disk, which a chat does not have. Switch the `Genealogy Research` connector off while you test, because both offer the same tool names, and back on afterwards: the switch stays off in every new conversation until you do. |
 | A card or the case file | `make viewer PROJECT=<folder>` draws them in a browser tab from a project folder. |
 | Something only the connector has: cards inside Claude, connector sign-in and its "sign in again" link, the upload page, owner checks | It cannot be tried from your computer, because Claude reaches a connector from Anthropic's servers. It is first tried on the live server, under the deploy rules below. |
@@ -689,9 +689,9 @@ restart. Order matters:
      **Install**. Uninstalling clears an OpenRouter key saved under
      **Configure** (not one in `~/.familysearch-mcp/config.json`); paste it
      again there.
-   - **Plugin:** Claude Desktop → Customize → Plugins → Yours → **remove the
-     existing Genealogy Research plugin first** (**…** → **Remove**),
-     then **+ Add** → **Upload plugin** → pick the rebuilt
+   - **Plugin:** Claude Desktop → Settings → Plugins → **remove the
+     existing Genealogy Research plugin first**, then **Browse plugins** →
+     **Add** → **Upload plugin** → pick the rebuilt
      `releases/genealogy-plugin.zip`. Uploading on top of the old plugin
      can leave the old skills in place.
 6. **Fully quit Claude Desktop.** The MCP server is only re-read on a

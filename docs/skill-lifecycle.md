@@ -91,8 +91,8 @@ make plugin        # Windows: eval\BuildPlugin.bat   — if you changed a skill
 make mcpb          # Windows: eval\BuildMcpb.bat     — if you changed tool code
 ```
 
-- **Plugin:** Claude Desktop → **Customize** → **Plugins** → **Yours** → **remove the old
-  Genealogy Research plugin first** (**…** → **Remove**), then **+ Add** →
+- **Plugin:** Claude Desktop → **Settings** → **Plugins** → **remove the old
+  Genealogy Research plugin first**, then **Browse plugins** → **Add** →
   **Upload plugin** → the new `.zip`.
 - **MCP:** Claude Desktop → Settings → Desktop app → Extensions → Advanced
   settings → Install extension → the new `.mcpb`. While the old copy is

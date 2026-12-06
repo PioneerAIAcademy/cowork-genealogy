@@ -150,8 +150,8 @@ While the old copy is installed, Claude Desktop offers only **Uninstall**:
 click it, confirm, then click **Install**. Uninstalling also removes an
 OpenRouter key saved under **Configure**, so paste it in again there; a key in
 `~/.familysearch-mcp/config.json` stays. A plugin installed from an older
-release is no longer published; remove it (Customize → Plugins → **Yours** →
-**…** next to it → **Remove**). Then restart Claude Desktop. Install the new Research Viewer over the
+release is no longer published; remove it (Settings → Plugins, then open the
+plugin and remove it). Then restart Claude Desktop. Install the new Research Viewer over the
 old one; on a Mac, run the Terminal command again.
 
 ### Building from source

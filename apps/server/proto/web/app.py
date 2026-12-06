@@ -2544,8 +2544,8 @@ def create_app(
             )
         except NoAccount:
             # Only a tier that serves the connector's sign-in can point at it.
-            how = (f"Add the {html.escape(pages.CONNECTOR_NAME)} connector in Claude, under Customize, then "
-                   "Connectors; connecting it creates your account." if app.state.connector is not None
+            how = (f"Add the {html.escape(pages.CONNECTOR_NAME)} connector in Claude, under Settings, then "
+                   "Plugins; connecting it creates your account." if app.state.connector is not None
                    else "This server is not creating accounts. Ask the administrator.")
             return HTMLResponse(
                 f"There is no account here yet for <strong>{html.escape(email)}</strong>. {how}", status_code=403,
