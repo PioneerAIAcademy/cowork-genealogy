@@ -286,6 +286,22 @@ describe("source_screen", () => {
       expect(row(r, "S2").verdict).toBe("contradicts");
     });
 
+    it("runs beside the matcher, not before it", async () => {
+      twoDeaths();
+      let placesRunning = false;
+      const slowPlaces = vi.fn(async () => {
+        placesRunning = true;
+        await new Promise((r) => setTimeout(r, 300));
+        placesRunning = false;
+      });
+      const m = matcher();
+      const runningAtMatch: boolean[] = [];
+      const watched = vi.fn(async (...args: any[]) => { runningAtMatch.push(placesRunning); return (m as any)(...args); });
+      await screen({ matchPairs: watched as any, standardizePlaces: slowPlaces as any });
+      expect(slowPlaces).toHaveBeenCalledTimes(1);
+      expect(runningAtMatch).toEqual([true]);
+    });
+
     it("is skipped when h is", async () => {
       twoDeaths();
       await screen({ matchPairs: matcher(), checks: ["a", "b", "c", "g"] });

@@ -64,9 +64,10 @@ export const RECORD_READ_CONCURRENCY = 4;
 export const MISATTRIBUTED_BELOW = 0.5;
 /** A score from `MISATTRIBUTED_BELOW` up to this is the grey band: weak. */
 export const WEAK_BELOW = 0.8;
-/** The attachments' places are standardized within this much of the call's
- *  entry, so check h compares "Doylestown, Pa" with "Doylestown, Bucks,
- *  Pennsylvania" as one place. One not resolved in time stays as written. */
+/** The attachments' places are standardized, beside the matcher call, within
+ *  this much of the call's entry, so check h compares "Doylestown, Pa" with
+ *  "Doylestown, Bucks, Pennsylvania" as one place. One not resolved in time
+ *  stays as written. */
 export const PLACE_DEADLINE_MS = 34_000;
 /** The matcher call (a, c, g) finishes within this much of the call's entry. */
 export const MATCHER_DEADLINE_MS = 40_000;
@@ -271,17 +272,17 @@ export async function sourceScreenTool(
     for (const a of assertions) research.assertions.push({ ...a, id: `a_${research.assertions.length + 1}`, source_id: sourceId });
   });
 
-  // ── standard places for the records' places: a live read carries none ──
-  if (on.has("h")) {
-    const unplaced = research.assertions.filter((a: any) => typeof a.place === "string" && a.place.trim() !== "" && !a.standard_place);
-    const probes = unplaced.map((a: any) => ({ place: a.place as string, standard_place: undefined as string | undefined }));
-    const left = enteredAt + (opts.placeDeadlineMs ?? PLACE_DEADLINE_MS) - now();
-    if (probes.length > 0 && left > 0) await withDeadline((opts.standardizePlaces ?? realStandardizePlaces)(probes as any), left);
-    // Copied once, here: a lookup that finishes after the deadline writes only to its probe.
-    unplaced.forEach((a: any, i: number) => {
-      if (probes[i].standard_place) a.standard_place = probes[i].standard_place;
-    });
-  }
+  // ── standard places for the records' places, for h: a live read carries none. Looked up
+  //    beside the matcher call, and copied onto the assertions only just before h ──
+  const unplaced = on.has("h")
+    ? research.assertions.filter((a: any) => typeof a.place === "string" && a.place.trim() !== "" && !a.standard_place)
+    : [];
+  const probes = unplaced.map((a: any) => ({ place: a.place as string, standard_place: undefined as string | undefined }));
+  const placeLeft = enteredAt + (opts.placeDeadlineMs ?? PLACE_DEADLINE_MS) - now();
+  const placesLooked =
+    probes.length > 0 && placeLeft > 0
+      ? withDeadline((opts.standardizePlaces ?? realStandardizePlaces)(probes as any), placeLeft)
+      : Promise.resolve();
 
   // ── which tree person each persona is, from the tree's own attachments ──
   const attachers = new Map<string, Set<string>>();
@@ -494,6 +495,11 @@ export async function sourceScreenTool(
 
   // ── h: attachments that contradict each other ──
   if (on.has("h")) {
+    await placesLooked;
+    // Copied once, here: a lookup that finishes after the deadline writes only to its probe.
+    unplaced.forEach((a: any, i: number) => {
+      if (probes[i].standard_place) a.standard_place = probes[i].standard_place;
+    });
     const vitals = new Map<Row, any[]>(scored.map((r) => [r, vitalAssertions(r.assertions ?? [])]));
     for (let i = 0; i < scored.length; i++) {
       for (let j = i + 1; j < scored.length; j++) {
