@@ -96,7 +96,6 @@ import { allToolSchemas } from "./tool-schemas.js";
 import { connectorToolResult, markRefusal, thrownToolResult, writerToolResult, type OkFalseResult } from "./tool-result.js";
 import { readBuildInfo } from "./utils/build-info.js";
 import { rejectUnknownArgs } from "./utils/unknown-args.js";
-import { projectGateRefusal } from "./utils/project-gate.js";
 
 const ADVERTISED_TOOLS: ReadonlySet<string> = new Set(allToolSchemas.map((t) => t.name));
 
@@ -138,24 +137,6 @@ export function createServer(principal: Principal): Server {
     if (unknownArgs !== null) {
       return markRefusal({
         content: [{ type: "text" as const, text: JSON.stringify({ error: unknownArgs }) }],
-        isError: true
-      });
-    }
-
-    // A call that names a project must name one that exists (utils/project-gate.ts);
-    // a call with no projectPath runs. A store that fails while the gate classifies
-    // is a fault, not "no project".
-    let noProject: string | null;
-    try {
-      noProject = ADVERTISED_TOOLS.has(request.params.name)
-        ? await projectGateRefusal(request.params.name, request.params.arguments)
-        : null;
-    } catch (error) {
-      return thrownToolResult(error);
-    }
-    if (noProject !== null) {
-      return markRefusal({
-        content: [{ type: "text" as const, text: JSON.stringify({ error: noProject }) }],
         isError: true
       });
     }

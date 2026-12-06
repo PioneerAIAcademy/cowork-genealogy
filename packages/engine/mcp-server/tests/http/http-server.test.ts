@@ -20,6 +20,8 @@ import { join } from "node:path";
 // the server module — and every tool it pulls in — binds the mock.
 const upstream = vi.hoisted(() => ({
   calls: [] as Array<{ url: string; authorization: string | undefined }>,
+  /** E4 holds a request here before it is answered. */
+  hold: null as null | ((url: string) => Promise<void>),
 }));
 
 vi.mock("../../src/utils/http.js", async (importOriginal) => {
@@ -27,6 +29,7 @@ vi.mock("../../src/utils/http.js", async (importOriginal) => {
   const capture = async (url: string | URL, init: RequestInit = {}): Promise<Response> => {
     const headers = new Headers(init.headers);
     upstream.calls.push({ url: String(url), authorization: headers.get("authorization") ?? undefined });
+    if (upstream.hold) await upstream.hold(String(url));
     return new Response("{}", { status: 401, statusText: "Unauthorized" });
   };
   return { ...actual, fetchWithRetry: capture, fetchWithTimeout: capture };
@@ -249,30 +252,6 @@ describe("tool server over Streamable HTTP", () => {
     expect(again.tools.length).toBe(allToolSchemas.length);
   });
 
-  it("2. two concurrent requests with different X-Genealogy-Project-Id headers cannot read each other's documents", async () => {
-    const idA = `alpha-${randomUUID()}`;
-    const idB = `beta-${randomUUID()}`;
-    await Promise.all([seedHolding(idA, "IA"), seedHolding(idB, "IB")]);
-    bindStore.mockClear();
-    const [a, b] = await Promise.all([
-      connect({ [PROJECT_HEADER]: idA }),
-      connect({ [PROJECT_HEADER]: idB }),
-    ]);
-
-    // Each read sees its own project's person and never the other's. Two stores
-    // that were one would show one of the two people to both clients, not this.
-    const [aSeesA, aSeesB, bSeesB, bSeesA] = await Promise.all([
-      screens(a, "IA"), screens(a, "IB"), screens(b, "IB"), screens(b, "IA"),
-    ]);
-    expect([aSeesA, aSeesB, bSeesB, bSeesA]).toEqual([true, false, true, false]);
-
-    // Every POST bound a store for exactly the id its header named — the
-    // initialize handshake included — and for no other id.
-    const bound = bindStore.mock.calls.map(([id]) => id);
-    expect(new Set(bound)).toEqual(new Set([idA, idB]));
-    for (const id of [idA, idB]) expect(bound.filter((b) => b === id).length).toBeGreaterThan(0);
-  });
-
   it("2b. a connector call whose projectPath is not a /proj_ path is refused at the door, before any tool", async () => {
     // Was: "no project header -> the tool names the header". A request with no
     // project header is now the CONNECTOR door (E1), and SCOPED_ANCHOR is the
@@ -300,17 +279,12 @@ describe("tool server over Streamable HTTP", () => {
     expect(authorize).not.toHaveBeenCalled();
   });
 
-  it("2b2. a connector call to a store tool with NO projectPath runs store-less and says so, and convert_calendar still answers", async () => {
-    // The other half of the old 2b, and the half whose meaning survives: a
-    // connector that names no project at all gets the unbound store, while a
-    // store-less tool answers normally.
+  it("2b2. a connector call naming no project binds no store, and its tools run", async () => {
     bindStore.mockClear();
     const client = await connect();
-    // A store tool with no project fails: it reached no store, and says so.
-    // source_screen answers it as a refusal (`ok: false`), not a thrown error.
+    // source_screen takes no project: it goes to FamilySearch, never to a store.
     const read = await client.callTool({ name: "source_screen", arguments: { personId: "I1" } });
-    expect(JSON.parse(textOf(read)).ok, textOf(read)).toBe(false);
-    expect(textOf(read)).toContain("This call named no project, so no project is bound");
+    expect(textOf(read)).not.toContain("named no project");
 
     const converted = await client.callTool({
       name: "convert_calendar",
@@ -619,13 +593,9 @@ describe("tool server over Streamable HTTP", () => {
     // In chat a result marked isError is a red error box in front of the user, and a
     // refusal is the tools working (lead, 2026-11-26). The worker keeps the mark.
     const connector = await connect();
-    const projectPath = await ownedConnectorPath();
 
     // A tool's own refusal: { ok: false, errors }.
-    const write = await connector.callTool({
-      name: "source_screen",
-      arguments: { projectPath, personId: "NOT-IN-THE-TREE" },
-    });
+    const write = await connector.callTool({ name: "source_screen", arguments: { personId: "" } });
     expect(write.isError ?? false).toBe(false);
     const refused = JSON.parse(textOf(write));
     expect(Object.keys(refused)[0]).toBe("refused");
@@ -1194,13 +1164,11 @@ describe("tool server over Streamable HTTP", () => {
       expect(bindStore).not.toHaveBeenCalled();
     });
 
-    it("tells a connector naming no project to pass projectPath, never to send a header", async () => {
+    it("never tells a connector naming no project to send a header", async () => {
       const res = await rpc(call("source_screen", { personId: "I1" }), connectorHeaders());
       expect(res.status).toBe(200);
-      const text = await res.text();
-      expect(text).toMatch(/proj_<16 lowercase hex>|projectPath/);
       // The worker's remedy would route this caller to the other door and a 403.
-      expect(text).not.toContain("X-Genealogy-Project-Id");
+      expect(await res.text()).not.toContain("X-Genealogy-Project-Id");
     });
 
     it("a token lookup that throws is never an admission: a tool call gets the refusal, not the tool's answer", async () => {
@@ -1527,65 +1495,6 @@ describe("tool server over Streamable HTTP", () => {
     }
   }, 10_000);
 
-  it("6. a client that disconnects mid-call aborts its store's signal; one that reads its response does not", async () => {
-    // The store's first call blocks on `gate`, holding the tool mid-flight the
-    // way a debug hold does, so the client can go away before the response.
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => (release = resolve));
-    const gated = (inner: ProjectStore): ProjectStore =>
-      new Proxy(inner, {
-        get(target, key, receiver) {
-          const v = Reflect.get(target, key, receiver);
-          return typeof v === "function"
-            ? async (...args: unknown[]) => {
-                await gate;
-                return v.apply(target, args);
-              }
-            : v;
-        },
-      });
-    const signals: AbortSignal[] = [];
-    const post = (id: string, init: RequestInit = {}) =>
-      fetch(`${base}/mcp`, {
-        ...init,
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json, text/event-stream",
-          [PROJECT_HEADER]: id,
-        },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "tools/call",
-          params: { name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId: "I1" } },
-        }),
-      });
-
-    bindStore.mockImplementationOnce((projectId, signal) => {
-      signals.push(signal);
-      return gated(new ScopedFsStore(root, projectId));
-    });
-    const client = new AbortController();
-    const dropped = post(`gone-${randomUUID()}`, { signal: client.signal }).catch(() => undefined);
-    await vi.waitFor(() => expect(signals).toHaveLength(1));
-    expect(signals[0].aborted).toBe(false);
-    client.abort();
-    await vi.waitFor(() => expect(signals[0].aborted).toBe(true));
-    release();
-    await dropped;
-
-    bindStore.mockImplementationOnce((projectId, signal) => {
-      signals.push(signal);
-      return new ScopedFsStore(root, projectId);
-    });
-    const answered = await post(`kept-${randomUUID()}`);
-    expect(answered.status).toBe(200);
-    await answered.text();
-    await new Promise((resolve) => setImmediate(resolve));
-    expect(signals).toHaveLength(2);
-    expect(signals[1].aborted).toBe(false);
-  });
 });
 
 // Self-hosted beta E4, per-user half (issue #3999): at most 4 `tools/call`
@@ -1605,55 +1514,44 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
   });
   const userA = { Authorization: "Bearer connector-token-A" };
   const userB = { Authorization: "Bearer connector-token-B" };
-  /** A connector project path of its own per call, so each call's store is told apart. */
-  const projPath = (prefix: string, n: number) => `/proj_${prefix}${n.toString(16).padStart(16 - prefix.length, "0")}`;
+  /** A person id of its own per call, so each call's FamilySearch request is told apart. */
+  const pid = (prefix: string, n: number) => `E4${prefix}-${n}`;
   const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
 
   beforeEach(() => {
     __resetUserLimitsForTests();
   });
+  afterEach(() => {
+    upstream.hold = null;
+  });
 
   /**
-   * The next `n` stores `bindStore` hands out hold every method until `open()`,
-   * then 20 ms more, so calls overlap after the gate too. A request counts as
-   * inside the tool while one of its store methods is in flight; `high()` is
-   * the most requests that were ever inside at once. Each request binds exactly
-   * one store, before the door's slot is taken.
+   * Every FamilySearch request for an `E4` person id is held until `open()`, then
+   * 20 ms more, so calls overlap after the gate too. A request counts as inside
+   * the tool while its FamilySearch request is held; `high()` is the most
+   * requests that were ever inside at once. Other ids are answered at once.
    */
-  function gatedStores(n: number) {
+  function gatedReads() {
     let open!: () => void;
     const gate = new Promise<void>((resolve) => (open = resolve));
     const inFlight = new Map<string, number>();
     const entered = new Set<string>();
-    /** Each request's disconnect signal, by project id. */
-    const signals = new Map<string, AbortSignal>();
     let high = 0;
     const insideNow = () => [...inFlight.values()].filter((count) => count > 0).length;
-    for (let i = 0; i < n; i++) {
-      bindStore.mockImplementationOnce((projectId, signal, _fence, opts) => {
-        signals.set(projectId, signal);
-        const inner = new ScopedFsStore(root, projectId, opts?.anchorPath);
-        return new Proxy(inner, {
-          get(target, key, receiver) {
-            const v = Reflect.get(target, key, receiver);
-            if (typeof v !== "function") return v;
-            return async (...args: unknown[]) => {
-              entered.add(projectId);
-              inFlight.set(projectId, (inFlight.get(projectId) ?? 0) + 1);
-              high = Math.max(high, insideNow());
-              try {
-                await gate;
-                await new Promise((resolve) => setTimeout(resolve, 20));
-                return await v.apply(target, args);
-              } finally {
-                inFlight.set(projectId, inFlight.get(projectId)! - 1);
-              }
-            };
-          },
-        });
-      });
-    }
-    return { open: () => open(), entered, signals, high: () => high, insideNow };
+    upstream.hold = async (url) => {
+      const id = decodeURIComponent(url).match(/E4[0-9a-z]+-\d+/)?.[0];
+      if (!id) return;
+      entered.add(id);
+      inFlight.set(id, (inFlight.get(id) ?? 0) + 1);
+      high = Math.max(high, insideNow());
+      try {
+        await gate;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      } finally {
+        inFlight.set(id, inFlight.get(id)! - 1);
+      }
+    };
+    return { open: () => open(), entered, high: () => high, insideNow };
   }
 
   /** User A's 12 calls, held at the gate. Resolves once every one has reached
@@ -1662,10 +1560,10 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
   async function holdTwelve() {
     bindStore.mockClear();
     lookupConnector.mockClear();
-    const gated = gatedStores(12);
-    const paths = Array.from({ length: 12 }, (_, i) => projPath("a", i));
-    const answers = paths.map((projectPath) => rpc(call("source_screen", { projectPath, personId: "I1" }), userA));
-    await vi.waitFor(() => expect(bindStore).toHaveBeenCalledTimes(12));
+    const gated = gatedReads();
+    const ids = Array.from({ length: 12 }, (_, i) => pid("a", i));
+    const answers = ids.map((personId) => rpc(call("person_read", { personId }), userA));
+    await vi.waitFor(() => expect(lookupConnector).toHaveBeenCalledTimes(12));
     // Wait for the calls the door admits to reach the tool, however slow the
     // runner, then give any call it should NOT have admitted time to show up.
     await vi.waitFor(() => expect(gated.entered.size).toBeGreaterThanOrEqual(4));
@@ -1712,10 +1610,10 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     const { gated, answers } = await holdTwelve();
     try {
       expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 8 });
-      // B's stores are the default, ungated ones: these answer while A is held.
+      // B's person ids are not held: these answer while A is held.
       const fromB = await Promise.all(
         Array.from({ length: 4 }, (_, i) =>
-          rpc(call("source_screen", { projectPath: projPath("b", i), personId: "I1" }), userB).then(async (res) => ({
+          rpc(call("person_read", { personId: `B-${i}` }), userB).then(async (res) => ({
             status: res.status,
             body: await res.text(),
           })),
@@ -1750,11 +1648,12 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
 
   it("a waiting call whose client hangs up leaves the queue, never runs, and is logged as abandoned", async () => {
     bindStore.mockClear();
-    const gated = gatedStores(5);
+    lookupConnector.mockClear();
+    const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("source_screen", { projectPath: projPath("c", i), personId: "I1" }), userA),
+      rpc(call("person_read", { personId: pid("c", i) }), userA),
     );
-    await vi.waitFor(() => expect(bindStore).toHaveBeenCalledTimes(4));
+    await vi.waitFor(() => expect(lookupConnector).toHaveBeenCalledTimes(4));
     await settle();
 
     const lines: string[] = [];
@@ -1762,10 +1661,10 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       lines.push(String(chunk));
       return true;
     }) as typeof process.stderr.write);
-    const goneId = projPath("c", 4).slice(1);
+    const goneId = pid("c", 4);
     const client = new AbortController();
     try {
-      const dropped = rpc(call("source_screen", { projectPath: `/${goneId}`, personId: "I1" }), userA, {
+      const dropped = rpc(call("person_read", { personId: goneId }), userA, {
         signal: client.signal,
       }).catch(() => undefined);
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
@@ -1773,7 +1672,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       await dropped;
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 0 }));
       await vi.waitFor(() =>
-        expect(lines.join("")).toContain("ev=tool_abandoned surface=connector user_id=u_A tool=source_screen"),
+        expect(lines.join("")).toContain("ev=tool_abandoned surface=connector user_id=u_A tool=person_read"),
       );
     } finally {
       // Still capturing while the held calls finish, so a wrongly-run abandoned
@@ -1785,16 +1684,17 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     // The four held calls finished; the abandoned one never touched its store.
     expect(gated.entered.has(goneId)).toBe(false);
     expect(gated.entered.size).toBe(4);
-    const toolCalls = lines.join("").match(/ev=tool_call [^\n]*user_id=u_A tool=source_screen/g) ?? [];
+    const toolCalls = lines.join("").match(/ev=tool_call [^\n]*user_id=u_A tool=person_read/g) ?? [];
     expect(toolCalls).toHaveLength(4);
     await vi.waitFor(() => expect(__userLimitsStateForTests().users).toBe(0));
   });
 
   it("the worker path is not capped: 6 parallel worker calls are all inside the tool at once", async () => {
     bindStore.mockClear();
-    const gated = gatedStores(6);
-    const answers = Array.from({ length: 6 }, () =>
-      rpc(call("source_screen", { projectPath: SCOPED_ANCHOR, personId: "I1" }), {
+    lookupConnector.mockClear();
+    const gated = gatedReads();
+    const answers = Array.from({ length: 6 }, (_, i) =>
+      rpc(call("person_read", { personId: pid("w", i) }), {
         Authorization: "Bearer worker-bearer",
         [PROJECT_HEADER]: `worker-${randomUUID()}`,
       }),
@@ -1811,12 +1711,13 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
 
   it("a call that waited is refused, and never runs, when its token stopped being admitted meanwhile", async () => {
     bindStore.mockClear();
-    const gated = gatedStores(5);
+    lookupConnector.mockClear();
+    const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("source_screen", { projectPath: projPath("e", i), personId: "I1" }), userA),
+      rpc(call("person_read", { personId: pid("e", i) }), userA),
     );
-    const blockedId = projPath("e", 4).slice(1);
-    const waiting = rpc(call("source_screen", { projectPath: `/${blockedId}`, personId: "I1" }), userA);
+    const blockedId = pid("e", 4);
+    const waiting = rpc(call("person_read", { personId: blockedId }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
       // The user is blocked while the call waits: the next lookup, the waiter's
@@ -1843,17 +1744,17 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     });
     const addr = withIssuer.address();
     if (!addr || typeof addr !== "object") throw new Error("no port");
-    const post = (projectPath: string) =>
+    const post = (personId: string) =>
       fetch(`http://127.0.0.1:${addr.port}/mcp`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...userA },
-        body: JSON.stringify(call("source_screen", { projectPath, personId: "I1" })),
+        body: JSON.stringify(call("person_read", { personId })),
       });
     try {
       bindStore.mockClear();
-      const gated = gatedStores(5);
-      const held = Array.from({ length: 4 }, (_, i) => post(projPath("f", i)));
-      const waiting = post(projPath("f", 4));
+      const gated = gatedReads();
+      const held = Array.from({ length: 4 }, (_, i) => post(pid("f", i)));
+      const waiting = post(pid("f", 4));
       try {
         await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
         lookupConnector.mockImplementationOnce(async () => null);
@@ -1875,12 +1776,13 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
 
   it("a call that waited, whose second lookup throws, gets a tool error and never runs", async () => {
     bindStore.mockClear();
-    const gated = gatedStores(5);
+    lookupConnector.mockClear();
+    const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("source_screen", { projectPath: projPath("9", i), personId: "I1" }), userA),
+      rpc(call("person_read", { personId: pid("9", i) }), userA),
     );
-    const waitingId = projPath("9", 4).slice(1);
-    const waiting = rpc(call("source_screen", { projectPath: `/${waitingId}`, personId: "I1" }), userA);
+    const waitingId = pid("9", 4);
+    const waiting = rpc(call("person_read", { personId: waitingId }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
       lookupConnector.mockRejectedValueOnce(new Error("pool is down"));
@@ -1900,9 +1802,10 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
 
   it("a call that waited runs with the FamilySearch token the second lookup returns", async () => {
     bindStore.mockClear();
-    const gated = gatedStores(4);
+    lookupConnector.mockClear();
+    const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("source_screen", { projectPath: projPath("f", i), personId: "I1" }), userA),
+      rpc(call("person_read", { personId: pid("f", i) }), userA),
     );
     let answer!: Promise<Response>;
     try {
@@ -1928,12 +1831,13 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
 
   it("a call that waited is refused, and never runs, when its token now names another user", async () => {
     bindStore.mockClear();
-    const gated = gatedStores(5);
+    lookupConnector.mockClear();
+    const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("source_screen", { projectPath: projPath("9c", i), personId: "I1" }), userA),
+      rpc(call("person_read", { personId: pid("9c", i) }), userA),
     );
-    const otherId = projPath("9c", 4).slice(1);
-    const waiting = rpc(call("source_screen", { projectPath: `/${otherId}`, personId: "I1" }), userA);
+    const otherId = pid("9c", 4);
+    const waiting = rpc(call("person_read", { personId: otherId }), userA);
     try {
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
       lookupConnector.mockImplementationOnce(async () => ({
@@ -1952,11 +1856,12 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
 
   it("a call whose client hangs up during its second lookup never runs, and is logged as abandoned", async () => {
     bindStore.mockClear();
-    const gated = gatedStores(5);
+    lookupConnector.mockClear();
+    const gated = gatedReads();
     const held = Array.from({ length: 4 }, (_, i) =>
-      rpc(call("source_screen", { projectPath: projPath("9d", i), personId: "I1" }), userA),
+      rpc(call("person_read", { personId: pid("9d", i) }), userA),
     );
-    const goneId = projPath("9d", 4).slice(1);
+    const goneId = pid("9d", 4);
     const client = new AbortController();
     const lines: string[] = [];
     const spy = vi.spyOn(process.stderr, "write").mockImplementation(((chunk: unknown) => {
@@ -1966,7 +1871,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
     let answerLookup!: () => void;
     let lookupStarted = false;
     try {
-      const dropped = rpc(call("source_screen", { projectPath: `/${goneId}`, personId: "I1" }), userA, {
+      const dropped = rpc(call("person_read", { personId: goneId }), userA, {
         signal: client.signal,
       }).catch(() => undefined);
       await vi.waitFor(() => expect(__userLimitsStateForTests("u_A")).toMatchObject({ running: 4, waiting: 1 }));
@@ -1980,11 +1885,11 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       await vi.waitFor(() => expect(lookupStarted).toBe(true));
       client.abort();
       await dropped;
-      // Answer the lookup only once the server has seen the client go.
-      await vi.waitFor(() => expect(gated.signals.get(goneId)?.aborted).toBe(true));
+      // Answer the lookup only once the server has had time to see the client go.
+      await settle();
       answerLookup();
       await vi.waitFor(() =>
-        expect(lines.join("")).toContain("ev=tool_abandoned surface=connector user_id=u_A tool=source_screen"),
+        expect(lines.join("")).toContain("ev=tool_abandoned surface=connector user_id=u_A tool=person_read"),
       );
     } finally {
       spy.mockRestore();

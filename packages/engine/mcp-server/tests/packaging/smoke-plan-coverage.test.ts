@@ -54,12 +54,8 @@ describe("the seeded project", () => {
     seedProject: async () => {},
   };
 
-  it("is seeded by the first row that names it, an offline one", () => {
-    const seed = CALL_PLAN.findIndex((s) => s.before !== undefined && /seedProject/.test(String(s.before)));
-    const first = CALL_PLAN.findIndex((s) => s.args(ctx).projectPath === ctx.projectPath);
-    expect(seed).toBeGreaterThanOrEqual(0);
-    expect(seed).toBe(first);
-    expect(CALL_PLAN[seed].offline).toBe(true);
-    expect(CALL_PLAN[seed].familySearch).toBeUndefined();
+  it("is named by no row, and seeded by none: no tool takes a project", () => {
+    expect(CALL_PLAN.findIndex((s) => s.before !== undefined && /seedProject/.test(String(s.before)))).toBe(-1);
+    expect(CALL_PLAN.findIndex((s) => s.args(ctx).projectPath === ctx.projectPath)).toBe(-1);
   });
 });

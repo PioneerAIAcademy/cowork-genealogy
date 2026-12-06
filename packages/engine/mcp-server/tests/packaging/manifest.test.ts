@@ -195,10 +195,9 @@ const LITE_TOOLS = [
   "volume_search", "wiki_place_page", "wiki_read", "wiki_search", "wikipedia_search",
 ];
 
-// The one tool that still takes a projectPath, and still requires it: source_screen's
-// goes with #4995. #4961's fourteen tools and external_links_search take none.
-const TAKES_PROJECT_PATH = ["source_screen"];
-const REQUIRES_PROJECT_PATH = ["source_screen"];
+// No tool takes a projectPath (#4961, #4995).
+const TAKES_PROJECT_PATH: string[] = [];
+const REQUIRES_PROJECT_PATH: string[] = [];
 
 async function listedTools(principal: Principal) {
   const client = await connectedClient("lite-list", principal);

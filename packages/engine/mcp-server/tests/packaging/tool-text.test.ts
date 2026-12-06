@@ -71,12 +71,6 @@ const UNFOLLOWED_EDGES: ReadonlyArray<{ from: string; to: string }> = [
   { from: "src/utils/browse-budget.ts", to: "src/utils/project-io.ts" },
   { from: "src/utils/browse-budget.ts", to: "src/store/project-store.ts" },
   { from: "src/utils/image-store.ts", to: "src/store/project-store.ts" },
-  // The gate in server.ts refuses a call whose projectPath holds no project, and a call can only carry a projectPath
-  // to a tool that still declares one: source_screen, until #4995 rebuilds it (a key no schema declares is refused
-  // before the gate). So the words of that refusal, in project-io.ts, and the file store behind project-store.ts are
-  // #4995's. The gate's own text stays in the scan.
-  { from: "src/utils/project-gate.ts", to: "src/utils/project-io.ts" },
-  { from: "src/utils/project-gate.ts", to: "src/store/project-store.ts" },
 ];
 
 /**
@@ -85,16 +79,8 @@ const UNFOLLOWED_EDGES: ReadonlyArray<{ from: string; to: string }> = [
  * reaches that this PR's own closure does not, so this PR cannot park its own text here.
  */
 const OWNED_BY_4995: Known[] = [
-  { owner: "#4995", where: "schema:source_screen", term: "extraction_append" },
-  { owner: "#4995", where: "schema:source_screen", term: "projectPath" },
-  { owner: "#4995", where: "schema:source_screen", term: "research.json" },
-  { owner: "#4995", where: "schema:source_screen", term: "tree.gedcomx.json" },
   { owner: "#4995", where: "src/store/fs-project-store.ts", term: "research.json" },
   { owner: "#4995", where: "src/store/fs-project-store.ts", term: "tree.gedcomx.json" },
-  { owner: "#4995", where: "src/tools/source-screen.ts", term: "extraction_append" },
-  { owner: "#4995", where: "src/tools/source-screen.ts", term: "projectPath" },
-  { owner: "#4995", where: "src/tools/source-screen.ts", term: "research.json" },
-  { owner: "#4995", where: "src/tools/source-screen.ts", term: "tree.gedcomx.json" },
   { owner: "#4995", where: "src/utils/owed-findings.ts", term: "assertion" },
   { owner: "#4995", where: "src/utils/owed-findings.ts", term: "proof-conclusion" },
   { owner: "#4995", where: "src/utils/owed-findings.ts", term: "question-selection" },
