@@ -210,12 +210,11 @@ export async function lookupConnectorToken(
   backend: PgS3Backend,
   tokenSha256: string,
   decryptWithKey: (ciphertext: string | null) => string | null,
-): Promise<{ userId: string; familySearchToken: string; openRouterApiKey: string | null } | null> {
+): Promise<{ userId: string; familySearchToken: string } | null> {
   const rows = await backend.pool.query<{
     user_id: string;
     blocked_at: Date | null;
     access_token_enc: string;
-    openrouter_key_enc: string | null;
   }>(CONNECTOR_DOOR_SQL, [tokenSha256]);
   const row = rows.rows[0];
   if (!row) return null;
@@ -225,13 +224,11 @@ export async function lookupConnectorToken(
   return {
     userId: row.user_id,
     familySearchToken,
-    // Null for a user who linked no account; the door treats it as "no key".
-    openRouterApiKey: decryptWithKey(row.openrouter_key_enc),
   };
 }
 
 const CONNECTOR_DOOR_SQL = `
-  SELECT ct.user_id, u.blocked_at, ft.access_token_enc, u.openrouter_key_enc
+  SELECT ct.user_id, u.blocked_at, ft.access_token_enc
     FROM connector_tokens ct
     JOIN users u ON u.id = ct.user_id
     JOIN familysearch_tokens ft ON ft.user_id = ct.user_id

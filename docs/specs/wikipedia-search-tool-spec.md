@@ -125,8 +125,8 @@ call is retried by `fetchWithRetry` (up to 3 attempts, its 10s budget also
 capped at what is left), but a timeout that long exhausts the budget on the
 first attempt, so timeouts are effectively single-attempt. A slow success
 becomes a hard failure at the default with nothing behind it. Across the committed e2e run logs, 2 of 19 calls ran past
-30s, at 33.7s and 35.2s. Re-measure rather than re-guess; the method is in
-`image-transcribe-tool-spec.md`'s timeout-budget section. The deadline sits
+30s, at 33.7s and 35.2s. Re-measure rather than re-guess, from the per-call
+durations in the committed e2e run logs. The deadline sits
 under the 60s at which Cowork's device bridge aborts any MCP call, and when
 less than a second of it is left for the search or the matched hit's summary,
 the call fails with a timeout error rather than the not-found error.

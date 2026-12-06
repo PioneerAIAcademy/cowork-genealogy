@@ -24,7 +24,6 @@
 import type { RecordSearchResult, RecordSearchToolResponse } from "../types/record-search.js";
 import type { FulltextResult, FulltextSearchResponse } from "../types/fulltext-search.js";
 import type { RankSearchMatchesResult } from "../types/rank-search-matches.js";
-import type { ImageTranscribeToolResponse } from "../types/image-transcribe.js";
 import type {
   CompactRecordReadAnswer,
   RecordReadResult,
@@ -40,7 +39,6 @@ import type {
 import { arkToBareId } from "./ark.js";
 import { findRequestedPersona } from "./requested-persona.js";
 import { TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
-import { pageText } from "./text-page.js";
 import { FAMILYSEARCH_FLOORS } from "./matcher.js";
 
 /**
@@ -323,89 +321,6 @@ export function compactStagedFulltextSearch(
   }
   fitFulltextToBudget(out, TOOL_RESULT_CHAR_BUDGET);
   return out;
-}
-
-/** The longest inline `transcription`, measured JSON-escaped as `pageText` measures
- *  it. A tool result over about 50,000 characters reaches the caller as a notice
- *  with no data, and the OCR's 16,000-token cap allows about 64,000 characters. */
-export const INLINE_TRANSCRIPTION_MAX_CHARS = 36_000;
-
-// A line holding nothing but rule characters, table pipes, colons, plus signs and
-// spaces: a markdown table's delimiter row, or the `====` rows the OCR draws
-// under a fixed-width table's heading.
-const RULE_LINE = /^(?=.*[-=_─━═])[-=_─━═|:+\s]+$/;
-const RULE_RUN = /([-=_─━═])\1{3,}/g;
-// Two rule characters with only spaces between them: a fixed-width table's column
-// rulings (`--------    --   --------`), whose run lengths are the column widths.
-const COLUMN_RULING = /[-=_─━═]\s+[-=_─━═]/;
-
-/**
- * Lossless layout cleanup of an OCR page, run on the text before the found check
- * and before staging, so the staged page, `sidecar_read` and the found check all
- * read the cleaned text. It changes no character of what the page says:
- *
- *  - trailing whitespace on every line goes (a CRLF becomes LF);
- *  - on a line made only of rule characters, every run of four or more of one
- *    rule character becomes three (`|:------|` → `|:---|`), so a markdown table
- *    keeps its delimiter row and a form's blank line keeps its `___`. A line of
- *    column rulings, runs with only spaces between them, is left as it is,
- *    because shortening a run moves every ruling after it out from under its
- *    column;
- *  - three or more line breaks in a row become two.
- *
- * Linear in the length of the text. Idempotent.
- */
-export function normalizeTranscription(text: string): string {
-  return text
-    .split("\n")
-    .map((raw) => {
-      const line = raw.trimEnd();
-      return RULE_LINE.test(line) && !COLUMN_RULING.test(line) ? line.replace(RULE_RUN, "$1$1$1") : line;
-    })
-    .join("\n")
-    .replace(/\n{3,}/g, "\n\n");
-}
-
-/**
- * Shape `image_transcribe`'s answer at the MCP boundary. Nothing is staged
- * (#4961), so the answer always carries the text:
- *
- *  - the text stays, cut to
- *    `INLINE_TRANSCRIPTION_MAX_CHARS` at a line boundary with a sentence in
- *    `truncationNotice` saying so. `truncated` is not set, because it means the
- *    OCR stopped at its cap, and `found` stays, because the found check read the
- *    whole page.
- *  - Always: `nameExpansion` goes, and `metadata` keeps only the
- *    `memoryArtifactUrl` a Memories page URL resolved to.
- *
- * Applied at the MCP boundary only (`imageTranscribeMcpTool`), never inside
- * `imageTranscribeTool`: person_read's memories leg calls that function
- * in-process and needs the whole text. Idempotent.
- *
- * Mutates and returns `out`.
- */
-export function compactImageTranscribeAnswer(out: ImageTranscribeToolResponse): ImageTranscribeToolResponse {
-  if (typeof out.transcription === "string") cutInlineTranscription(out, out.transcription);
-  delete (out as { nameExpansion?: unknown }).nameExpansion;
-  if (out.metadata !== undefined) {
-    const url = out.metadata.memoryArtifactUrl;
-    if (url) out.metadata = { memoryArtifactUrl: url };
-    else delete out.metadata;
-  }
-  return out;
-}
-
-function cutInlineTranscription(out: ImageTranscribeToolResponse, text: string): void {
-  const { content, paging } = pageText(text, undefined, INLINE_TRANSCRIPTION_MAX_CHARS);
-  if (!paging?.truncated) return;
-  out.transcription = content;
-  const n = (v: number) => v.toLocaleString("en-US");
-  const cut =
-    `Only the first ${n(content.length)} of the page's ${n(text.length)} characters are shown here, ` +
-    "to keep this answer under the tool-result limit" +
-    (out.found ? "; `found` covers the whole page" : "") +
-    ".";
-  out.truncationNotice = out.truncationNotice ? `${out.truncationNotice} ${cut}` : cut;
 }
 
 /** Fields a ranked row at or below the matcher floor keeps (#4419, experiment). */

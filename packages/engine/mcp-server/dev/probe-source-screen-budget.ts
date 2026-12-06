@@ -30,7 +30,7 @@ for (const pid of pids) {
   try {
     outcome = await readPerson(
       pid,
-      { relativeSources: true, relativeSourcesFirst: true, memoryText: false, deadline: t0 + 60_000 },
+      { relativeSources: true, deadline: t0 + 60_000 },
       LOCAL,
     );
   } catch (e) {

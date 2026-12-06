@@ -17,7 +17,7 @@
  *   3. Which call resolves a description: GET the ref URL, a batch endpoint, or
  *      `/persons/{pid}/sources` per relative?
  *   4. How many calls AND how much wall time, measured against the 40s
- *      `OCR_PHASE_BUDGET_MS` the read already shares. Call count alone cannot say
+ *      `PERSON_READ_BUDGET_MS` the read already shares. Call count alone cannot say
  *      whether a per-relative endpoint blows the budget at 63 relatives.
  *   5. Response size for the big subject — the figure the ruling requires in the PR body.
  *   6. Do two relatives sharing a source yield a duplicate description?

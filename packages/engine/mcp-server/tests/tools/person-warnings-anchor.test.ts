@@ -31,7 +31,7 @@ describe("person_warnings reads from FamilySearch, holding no project state (#49
     const r = await personWarningsTool({ personId: "KD96-TV2" }, LOCAL, noPlaces);
     expect(readPersonMock).toHaveBeenCalledWith(
       "KD96-TV2",
-      { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
+      { relativeSources: false, subjectEdgeSourcesOnly: true },
       LOCAL,
     );
     if (!("warnings" in r)) throw new Error("expected warnings");

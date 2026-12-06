@@ -51,9 +51,6 @@ export const OK_FALSE_IS_FAILURE = [
   // Routed through `writerToolResult` so an `ok: false` would surface, though it
   // has none; it writes no project document (#4961), hence also listed below.
   "record_search",
-  // Writes no project document since #4961 (its MCP entry logs nothing), hence
-  // also listed below.
-  "image_transcribe",
   "external_links_search",
   "source_screen",
 ] as const;
@@ -73,7 +70,6 @@ export const NOT_A_DOCUMENT_WRITER = [
   "external_links_search",
   "source_screen",
   "record_search",
-  "image_transcribe",
   "build_external_search_url",
 ] as const satisfies readonly (typeof OK_FALSE_IS_FAILURE)[number][];
 

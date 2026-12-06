@@ -41,7 +41,6 @@ export const ACCEPTED_ALIASES: Readonly<Record<string, readonly string[]>> = {
   // `foldImageArkInput` (fs-image-fetch.ts) reads it as `ark`: record_read hands
   // page images out under this name, and callers carry it forward.
   image_read: ["imageArk"],
-  image_transcribe: ["imageArk"],
 };
 
 /** A tool's own wording for some of its unknown keys: the message, and the keys

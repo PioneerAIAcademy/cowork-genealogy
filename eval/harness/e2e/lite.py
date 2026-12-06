@@ -54,7 +54,7 @@ ANSWER_HIDING_DENIALS: tuple[str, ...] = (
 
 #: The record tools an answer-hiding refusal points the model to, less any the run refuses.
 RECORD_TOOLS: tuple[str, ...] = (
-    "record_search", "record_read", "fulltext_search", "image_search", "image_transcribe",
+    "record_search", "record_read", "fulltext_search", "image_search", "image_read",
 )
 
 #: Calls that reach no research data. The FamilySearch sign-in error sends the model to
