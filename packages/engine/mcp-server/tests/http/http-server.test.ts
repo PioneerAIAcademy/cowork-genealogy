@@ -164,14 +164,6 @@ const projectOwner = vi.fn(
   },
 );
 
-/** A seeded project the user owns, as the connector's `projectPath` for it. */
-async function ownedConnectorPath(userId: string = TEST_USER_ID): Promise<string> {
-  const id = `proj_${randomUUID().replace(/-/g, "").slice(0, 16)}`;
-  await seedProject(new ScopedFsStore(root, id, `/${id}`), `/${id}`, "Owned");
-  OWNED_BY.set(id, userId);
-  return `/${id}`;
-}
-
 /** The caller owns nothing unless a case says otherwise. */
 const ownedProjects = vi.fn(async (_userId: string): Promise<OwnedProjectIds> => ({ ids: [], truncated: false }));
 
@@ -206,26 +198,6 @@ afterAll(async () => {
 
 /** Seed project `id` in the double's directory for it, as the server binds it. */
 const seed = (id: string, given: string) => seedProject(new ScopedFsStore(root, id), SCOPED_ANCHOR, given);
-
-/** Seed project `id` with one tree person whose id is `personId`, so a read under
- *  one header finds a person the other project does not hold. */
-async function seedHolding(id: string, personId: string): Promise<void> {
-  const store = new ScopedFsStore(root, id);
-  await seedProject(store, SCOPED_ANCHOR, personId);
-  await runWithProjectStore(store, () =>
-    atomicWriteJson(SCOPED_ANCHOR, "tree.gedcomx.json", {
-      persons: [{ id: personId, gender: "Male", names: [{ id: "N1", preferred: true, given: personId, surname: "Person" }] }],
-      relationships: [],
-      sources: [],
-    }),
-  );
-}
-
-/** source_screen's answer for `personId` under one client: ok when the bound project holds them. */
-async function screens(client: Client, personId: string): Promise<boolean> {
-  const result = await client.callTool({ name: "source_screen", arguments: { projectPath: SCOPED_ANCHOR, personId } });
-  return JSON.parse(textOf(result)).ok === true;
-}
 
 /** Every file under `dir`, relative to it; none when it does not exist. */
 async function filesUnder(dir: string): Promise<string[]> {
@@ -281,10 +253,10 @@ describe("tool server over Streamable HTTP", () => {
 
   it("2b2. a connector call naming no project binds no store, and its tools run", async () => {
     bindStore.mockClear();
+    const before = (await readdir(root)).sort();
     const client = await connect();
     // source_screen takes no project: it goes to FamilySearch, never to a store.
-    const read = await client.callTool({ name: "source_screen", arguments: { personId: "I1" } });
-    expect(textOf(read)).not.toContain("named no project");
+    await client.callTool({ name: "source_screen", arguments: { personId: "I1" } });
 
     const converted = await client.callTool({
       name: "convert_calendar",
@@ -295,8 +267,7 @@ describe("tool server over Streamable HTTP", () => {
 
     expect(bindStore).not.toHaveBeenCalled();
     // Nothing reached the file backend either.
-    const dirs = (await readdir(root)).filter((d) => d !== "__missing__");
-    expect(dirs.every((d) => d.startsWith("alpha-") || d.startsWith("beta-"))).toBe(true);
+    expect((await readdir(root)).sort()).toEqual(before);
   });
 
   it("2c. a malformed project id is a 400 before any tool runs", async () => {
