@@ -253,7 +253,7 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 - [ ] Write the script that copies a closed issue into its run folder, and try it on the first finished test.
 - [ ] Remove the earlier plugin for the whole organization, if it was made available there.
 - [ ] Decide whether to turn the built-in browser off for the organization during the round (Organization settings, Capabilities). With it off, a closed Chrome stops a run. With it on, the run carries on in a browser that is signed in to nothing.
-- [ ] Check on a screen that a desktop extension can be turned off for one conversation, and where its tools are set to Always allow.
+- [ ] Check on a screen where a desktop extension's tools are set to Always allow.
 - [ ] File the 23 held page-image tests once `image_read` is rebuilt. Until then a tester's build cannot read a page image: `image_transcribe` needs an OpenRouter key, and the guide tells testers to leave the key blank.
 - [ ] Check that `main` holds `person_record_matches` to pending matches at 4 and 5 before the first test runs.
 - [ ] Check on a screen where a person's FamilySearch page shows Latest Changes.

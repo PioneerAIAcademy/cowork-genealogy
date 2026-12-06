@@ -62,19 +62,20 @@ every day, and each issue records which build its runs used.
 4. Pin it: click the puzzle-piece icon, then the thumbtack next to Claude.
 5. Grant the permissions it asks for.
 
-### 5. Connect Claude in Chrome to Claude Desktop
+### 5. Make Chrome the browser Claude uses
 
 1. In Claude Desktop, click your initials at the lower left, then Settings.
-2. Open Plugins, and choose the Connectors filter.
-3. Find Claude in Chrome and click Configure.
-4. Turn the connector on.
-5. Open Settings, then Cowork. Under Preferred browser choose
+2. Open Capabilities. Under "Where Claude works", set Preferred browser to
    **Chrome (Claude in Chrome)**.
+
+Claude in Chrome is built in to Claude Desktop. Settings, then Plugins, lists it
+under Connectors as Included, and there is nothing to turn on there.
 
 ### 6. Turn off memory
 
-In Settings, turn off "Generate memory from chat history" and "Search and
-reference chats". Turn them back on when the testing period is over.
+In Settings, open Your Claude. Under Memory, turn off "Search and reference
+chats" and "Generate memory from chats". Turn them back on when the testing
+period is over.
 
 ### 7. Sign in to your sites in Chrome
 
@@ -88,8 +89,8 @@ all three replies match "You are set up if". There is nothing to send to anyone.
 
 | Check | Do this | You are set up if | If not |
 |---|---|---|---|
-| The server | In the chat's Connectors menu turn Genealogy Research on. Send: `Call auth_status and show me what it returns. Then list the names of your Genealogy Research tools.` | The reply shows `loggedIn: true` and a `buildId`, and the list has `record_search` but no `project_create`. | `loggedIn: false`: do item 6 of step 3 again. No tools listed: Genealogy Research is off in this chat, or step 3 did not install it. `project_create` is listed: an old build is installed, so do step 3 again. |
-| The browser | In the Connectors menu turn Claude in Chrome on and Genealogy Research off. Send: `Use Claude in Chrome to open familysearch.org and tell me the name of the signed-in account.` When Claude asks to use the site, choose "Always allow actions on this site". | A tab opens in Chrome and the reply gives your name. | A browser opens inside Claude Desktop: do item 5 of step 5 again and check Chrome is open. The reply says nobody is signed in: do step 7. |
+| The server | Click the **+** under the message box, then Plugins, then Connectors, and turn Genealogy Research on. Send: `Call auth_status and show me what it returns. Then list the names of your Genealogy Research tools.` | The reply shows `loggedIn: true` and a `buildId`, and the list has `record_search` but no `project_create`. | `loggedIn: false`: do item 6 of step 3 again. No tools listed: Genealogy Research is off in this chat, or step 3 did not install it. `project_create` is listed: an old build is installed, so do step 3 again. |
+| The browser | In the same menu turn Claude in Chrome on and Genealogy Research off. Send: `Use Claude in Chrome to open familysearch.org and tell me the name of the signed-in account.` When Claude asks to use the site, choose "Always allow actions on this site". | A tab opens in Chrome and the reply gives your name. | A browser opens inside Claude Desktop: do step 5 again and check Chrome is open. The reply says nobody is signed in: do step 7. |
 | The old plugin | In either chat send: `List every skill and agent you have whose name starts with genealogy-research.` | The reply says there are none. | Any are listed: do step 1 again, then start a new chat. |
 
 ## Running a test
@@ -110,7 +111,7 @@ The issue says which arm runs first. Keep Chrome open.
 1. Start a new conversation in Claude Desktop and attach a new, empty folder.
 2. Pick the model the issue names.
 3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
-4. Click the **+** button on the message box and open Connectors or Plugins. Turn
+4. Click the **+** under the message box, then Plugins, then Connectors. Turn
    Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
    and **on** for the MCP arm.
 5. Set the skills. Open Settings, then Plugins.
