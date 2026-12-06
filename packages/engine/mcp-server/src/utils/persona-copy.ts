@@ -16,7 +16,7 @@ import type {
 } from "../types/gedcomx.js";
 import type { MaterializeFactsOpResult, ConflictSurfaced } from "../types/materialize-facts.js";
 import { GATE_EXEMPT_TYPES, computeTouchedPersonIds, introducedWarnings } from "../validation/introduced-warnings.js";
-import { VALIDATOR_ENUMS } from "../validation/validator.js";
+import { PERSON_EVIDENCE_CONFIDENCE } from "../validation/proof-tiers.js";
 import { Mob } from "./mob.js";
 import { calculateWarnings } from "../tools/person-warnings.js";
 import { nextId } from "./gedcomx-ids.js";
@@ -327,7 +327,7 @@ export function copyPersonaFacts(
   // and a create-or-enrich person is never nameless in practice).
   if (created && (person.names ?? []).length === 0) {
     throw new MaterializeFactsError(
-      `cannot mint person '${targetId}' — the persona has no name assertion to build a name from`,
+      `cannot mint person '${targetId}' — the persona has no name to build one from`,
     );
   }
 
@@ -366,7 +366,7 @@ export function warningSentence(w: { personId: string; personName?: string; mess
 
 /** How many of the record's facts, and how many of the tree's, one warning names. */
 const FACTS_BEHIND_CAP = 3;
-const TIER_ORDER = [...VALIDATOR_ENUMS.person_evidence_confidence];
+const TIER_ORDER = [...PERSON_EVIDENCE_CONFIDENCE];
 
 /** Whether warning `w` still stands on `tree`: same tag, same anchor, same
  *  related person. A tree the warnings cannot be computed on has none. */

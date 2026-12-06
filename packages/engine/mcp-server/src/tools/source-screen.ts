@@ -39,7 +39,7 @@ import { mapWithConcurrency } from "../utils/place-resolver.js";
 import { relationshipCategory } from "../utils/relationship-category.js";
 import { introducedByLink } from "../utils/persona-copy.js";
 import { buildFromStagedRead, TreeBuildError } from "../utils/person-read-tree.js";
-import { VITAL_EVENT, yearsOf } from "../utils/question-state.js";
+import { VITAL_EVENT, yearsOf } from "../utils/fact-agreement.js";
 import { extractRecord } from "../utils/record-extract.js";
 import { personaFor, selectSubjectPersona } from "../utils/record-persona-select.js";
 import { collectSourceRefs } from "../utils/tree-person.js";
