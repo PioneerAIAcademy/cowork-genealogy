@@ -36,8 +36,7 @@ score each check's absence. Tests also inject `readPerson`, `readRecord`,
 
 The tool reads everything it screens from FamilySearch in the one call:
 
-1. **The person and family:** `readPerson(personId, { relativeSources: true,
-   relativeSourcesFirst: true })`, the code `person_read`
+1. **The person and family:** `readPerson(personId, { relativeSources: true })`, the code `person_read`
    uses, built into a simplified tree in memory by `buildFromStagedRead`
    (`src/utils/person-read-tree.ts`) with no place retry. A living person, a read
    past `PERSON_READ_DEADLINE_MS`, or a read with no subject is `{ ok: false,

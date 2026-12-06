@@ -53,10 +53,17 @@ describe("rejectUnknownArgs through the server (#3736)", () => {
     expect(r.text).not.toContain("to address one item");
   });
 
-  it("refuses image_read's memoryArtifactUrl, which its schema does not list", async () => {
+  it("passes image_read's memoryArtifactUrl to the tool, whose host check refuses a URL off FamilySearch", async () => {
     const r = await callTool("image_read", { memoryArtifactUrl: "https://example.org/x" });
     expect(r.isError).toBe(true);
-    expect(r.text).toContain("image_read has no parameter `memoryArtifactUrl`");
+    expect(r.text).not.toContain("has no parameter");
+    expect(r.text).toContain("Unrecognized memoryArtifactUrl");
+  });
+
+  it("refuses a key image_read's schema does not list", async () => {
+    const r = await callTool("image_read", { imageId: "004884748_02613", scale: 0.5 });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("image_read has no parameter `scale`");
   });
 });
 

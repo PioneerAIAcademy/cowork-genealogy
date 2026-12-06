@@ -171,7 +171,7 @@ export async function sourceScreenTool(
   const read = await withDeadline(
     (opts.readPerson ?? realReadPerson)(
       personId,
-      { relativeSources: true, relativeSourcesFirst: true, deadline: personDeadline },
+      { relativeSources: true, deadline: personDeadline },
       principal,
     ),
     personDeadline - now(),

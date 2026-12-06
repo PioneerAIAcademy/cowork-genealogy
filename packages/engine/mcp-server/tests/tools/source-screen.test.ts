@@ -160,7 +160,7 @@ describe("source_screen", () => {
     expect(slowRead).toHaveBeenCalledTimes(6);
     expect(most).toBe(4);
     expect(readPerson).toHaveBeenCalledTimes(1);
-    expect((readPerson.mock.calls[0] as any[])[1]).toMatchObject({ relativeSources: true, relativeSourcesFirst: true });
+    expect((readPerson.mock.calls[0] as any[])[1]).toMatchObject({ relativeSources: true });
   });
 
   it("a person-level and a relationship-level attachment on two personas of one record are both screened, the relative linked once", async () => {

@@ -260,7 +260,7 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   tokenStep("image_search", { imageGroupNumber: "004884748" }),
   // The one shape measured to answer (issue #4632): the Peru page with its cc.
   tokenStep("image_index", { imageId: "ark:/61903/3:1:33SQ-GYY1-B2G", collectionId: "1803958" }),
-  tokenStep("volume_search", { standardPlace: "England" }),
+  tokenStep("volume_search", { standardPlace: "England, United Kingdom" }),
   tokenStep("same_person", {
     gedcomx1: { persons: [{ id: "A" }] },
     primaryId1: "A",
