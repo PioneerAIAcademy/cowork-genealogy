@@ -7,15 +7,6 @@
   "response": {
     "score": 0.8880235,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "P3",
-      "name": "Mary Flynn",
-      "role": "mother"
-    },
-    "treePerson": {
-      "id": "I3",
-      "name": "Mary Flynn"
-    }
+    "recorded": true
   }
 }

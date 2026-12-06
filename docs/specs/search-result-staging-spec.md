@@ -21,9 +21,7 @@ The sidecar payload is the verbatim response of `record_search` / `fulltext_sear
 — produced on the host, where the search ran. ("Verbatim" is the *transport's*
 contract: `stageSearchResults` persists exactly what it is handed and knows nothing
 about any caller's field names. A caller may withhold a field by handing over a
-copy — `record_search` does this for `rankingSkipped`, which is a model-facing
-instruction about how to call the tool rather than part of the record of what the
-search returned. See `record-search-tool-spec-v2.md` § `rankingSkipped`.) Today the LLM has to re-emit that
+copy.) Today the LLM has to re-emit that
 whole payload to persist it (`research-log-protocol.md` tells it to "write in
 ~40-result chunks" because a single `Write` stalls past ~50 results). That
 re-serialization is the exact failure the read/write-tool direction exists to kill,
@@ -39,9 +37,10 @@ than taking it as an argument.
 
 ## 2. Scope
 
-The sidecar-producing search tools: **`record_search`** and **`fulltext_search`**
-— the tools whose payloads become `results/` sidecars per
-`research-log-protocol.md`. The staging logic is a shared util so adding a
+The sidecar-producing search tool: **`fulltext_search`** — the tool whose
+payloads become `results/` sidecars per `research-log-protocol.md`.
+`record_search` was a producer until it lost all of its project state; every `record_search` mention below describes that earlier behaviour,
+kept at the `old-server` tag. The staging logic is a shared util so adding a
 producer is a one-line opt-in.
 
 **`external_links_search` no longer stages (2026-10).** It was added as a

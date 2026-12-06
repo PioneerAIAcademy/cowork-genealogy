@@ -142,7 +142,7 @@ Test metadata.
 | `captured` | string (YYYY-MM-DD) | yes | Date the snapshot was taken |
 | `researcher_question` | string | yes | Natural-language question that becomes the `/research` user message |
 | `tags` | object | yes | See §4 |
-| `model.agent` | string | no | Not read. The main thread runs `packages/engine/plugin/main-thread.json`'s model and effort, and each agent its own. Older fixtures keep the field because `fixture.json` is part of the grading digest; new fixtures omit it |
+| `model.agent` | string | no | Not read. The main thread runs `packages/engine/old-stack-runtime/main-thread.json`'s model and effort, and each agent its own. Older fixtures keep the field because `fixture.json` is part of the grading digest; new fixtures omit it |
 | `model.judge` | string | yes | Pinned judge model |
 | `difficulty` | string | no | `easy` / `medium` / `hard` — author's estimate |
 | `notes` | string | no | Free-form authoring notes |
@@ -743,9 +743,9 @@ simulated researcher sends no reply (section F of
 and still load.
 
 **Only the router reads the flag.** No other plugin body contains `--autonomous`:
-`grep -rln -- '--autonomous' packages/engine/plugin/` lists only the router. These
+`git grep -ln -- '--autonomous' old-server -- packages/engine/plugin/` lists only the router. These
 rules in `research/SKILL.md` branch on it; find them with
-`grep -n -E -- '--autonomous|autonomous run' packages/engine/plugin/skills/research/SKILL.md`:
+`git show old-server:packages/engine/plugin/skills/research/SKILL.md | grep -n -E -- '--autonomous|autonomous run'`:
 
 - **A trigger.** The description's trigger list names "any message with `--autonomous`".
 - **Always a job.** §"Bounded request or job" says "`--autonomous` is always a job":
@@ -832,7 +832,7 @@ the `max_cost_usd` note in §6 step 5.
 
 1. Harness loads fixture, builds a fresh temp project directory.
 2. Copies `starting-research.json` and `starting-tree.gedcomx.json`
-   into the temp dir. Mirrors `packages/engine/plugin/skills/` into
+   into the temp dir. Mirrors `old-server:packages/engine/plugin/skills/` into
    `.claude/skills/` so the agent can invoke them.
 3. Invokes the Claude Agent SDK with:
    - `cwd` = temp dir
@@ -842,7 +842,7 @@ the `max_cost_usd` note in §6 step 5.
      by §6.1.**
    - Real MCP server (not the mock used by unit evals). FS auth
      comes from `~/.familysearch-mcp/tokens.json` on the host.
-   - The main thread runs `packages/engine/plugin/main-thread.json`'s model and
+   - The main thread runs `packages/engine/old-stack-runtime/main-thread.json`'s model and
      effort (`--agent-model` / `--effort-level` override them); each agent runs
      its own file's.
 4. Harness monitors the SDK message stream and periodically reads
@@ -975,7 +975,7 @@ the `max_cost_usd` note in §6 step 5.
    load-bearing.** Effort is per-agent too, since agent `effort:` was verified to
    bind on 2026-08-25 — but only `search-wikipedia` pins one (`effort: low`), so in practice nearly every step runs
    at the session effort and `model:` is the lever that has been used (each
-   `packages/engine/plugin/agents/*.md`). So when one agent misbehaves at the
+   `old-server:packages/engine/plugin/agents/*.md`). So when one agent misbehaves at the
    run's effort level, repinning that agent — its model, its effort, or both —
    is the change that does not move every other step too. **When the repin below
    was made, effort was believed to be session-wide, so the model was the only
@@ -1319,7 +1319,7 @@ hosted path — **measured**, by `make hook-smoke` — and binds in Cowork, prob
 live on 2026-07-30 (ADR-0005) for `Write`/`Bash` under a broader matcher. The
 `.*research_append` arm entered the matcher 2026-08-21 and is unmeasured there;
 Cowork is a different loader and has no instrument but a live
-session (`packages/engine/plugin/hooks/hooks.json`; a deny binds even under
+session (`old-server:packages/engine/plugin/hooks/hooks.json`; a deny binds even under
 `bypassPermissions`). Its matcher is
 `Write|Edit|NotebookEdit|.*device_commit_files|.*research_append|Agent|Task|.*(…)`: the raw
 file-write tools, the device bridge's `device_commit_files`, `research_append`
@@ -1932,7 +1932,7 @@ conclusion exists — and this is what would catch it breaking.
 companion check measures it there.** `find_citation_nulling_in_tree_sources` reads
 the final `tree.gedcomx.json` and flags a `sources[]` entry with a null or empty
 `citation` that an *uploaded* conclusion rests on. Its gate is both clauses of
-one sentence in `packages/engine/plugin/agents/proof-conclusion.md` step 3 — the
+one sentence in `old-server:packages/engine/plugin/agents/proof-conclusion.md` step 3 — the
 run wrote a `proof_summaries` entry, **and** the source is referenced by a
 `primary` fact or a relationship, i.e. by content that actually uploads. The
 second clause is load-bearing: the working tree carries every sourced evidence
@@ -2347,7 +2347,7 @@ whenever the tree was clean. So the identity, not the content, is what is stored
 
 It hashes **exactly what `build_workspace` stages** — every non-dot subdirectory
 of the skills dir, recursively, plus the top-level agent `.md` files — and
-nothing else. The fixture, `eval/tests/unit/**`, MCP fixtures, and the compiled
+nothing else. The fixture, `old-server:eval/tests/unit/**`, MCP fixtures, and the compiled
 engine are deliberately out of scope: folding any of them in would flip the hash
 on every record-hint-resolution PR and destroy the signal. (`__pycache__` and
 dotfiles a `copytree` would carry are excluded as gitignored non-prompt noise.)
@@ -3030,19 +3030,31 @@ not the same directory. Old-stack runs are made from a worktree at the
   listed at session start or called later: a stale build, or a server entry pointed
   at the old stack, still serves `project_create`. A server that is unavailable ends
   `mcp_unavailable`, as in §6.
+- **In the run**, a `person_read`, `person_ancestors` or `person_warnings` answer that
+  names an id the run's starting tree does not hold (a `persons` entry's `id`, or a
+  `personId` or `relatedPersonId` outside an entry carrying `error`, which is an id
+  `person_warnings` could not read, echoed as asked) ends `tree_fixture_ignored`: the
+  server read live Family Tree, which still holds the stripped answer. An answer the CLI
+  replaced as too large is checked from the file it saved, or failing that from every
+  id in the part it shows.
 - **Never happened** (exit 2, nothing written): `lite_tool_surface`,
-  `mcp_unavailable`, or a run whose every call to an allowed tool failed, since its
-  reply is the model's memory, not research. The sign-in tools (`auth_status`,
+  `mcp_unavailable`, `tree_fixture_ignored`, or a run whose every call to an allowed
+  tool failed, since its reply is the model's memory, not research. The sign-in tools (`auth_status`,
   `login`, `logout`) count neither way: a FamilySearch sign-in error sends the model
   to `login`. A run that called no allowed tool is graded: the model chose not to.
 - **Refused before it starts** (exit 2, nothing spent): a missing fixture, no Claude
-  sign-in, no `ANTHROPIC_API_KEY` or one the API rejects (the judge's, checked as
-  `run_e2e` checks it), and a server that is still the old stack. While the server
+  sign-in, no FamilySearch sign-in (`~/.familysearch-mcp/tokens.json`), no
+  `ANTHROPIC_API_KEY` or one the API rejects (the judge's, checked as `run_e2e` checks
+  it), a server that is still the old stack, and a server build with no starting-tree
+  switch (no `utils/tree-fixture.js` beside its entry, or a `tools/person-read.js` or
+  `tools/person-ancestors.js` that does not import it). While the server
   serves `project_create` (the lite server drops it), a run could create a project from
-  live Family Tree, with the stripped answer in it, so only `DRY_RUN=1` runs. A dry
+  live Family Tree, with the stripped answer in it, and a build with no switch answers
+  the person tools from live Family Tree, so on either only `DRY_RUN=1` runs. A dry
   run still needs a Claude sign-in, since it builds the session's options.
 - **The log** records the model (`agent_model`), `effort_level`, `max_budget_usd`,
-  `denied_tools`, `fixture_blocked_tools`, the prompt, the engine commit, the final
+  `denied_tools`, `fixture_blocked_tools`, `tree_fixture`, `tree_fixture_changes`, the
+  prompt, the engine commit, the final
   reply and the judge's output, beside the usual `tool_calls`, `narration`, `usage`,
   `aborted_reason`, `blocked_tree_reads` and `blocked_context_calls`. Time is
   `usage.duration_ms` (and `usage.wall_clock_seconds`, with §6's other clock
@@ -3067,10 +3079,25 @@ matches or is attached to, which for a parent's record are the real parents.
 
 `person_read` and `person_ancestors` are what a session starts from, so they answer
 from the fixture's `starting-tree.gedcomx.json` instead of live Family Tree, in the
-shape the live tool returns. `person_warnings` reads the person and family through
-the same fetch code once kept tools run with no project, and a warning on a relative
-names the relative, so it goes with them. Until the engine serves the three that
-way, the hook refuses them too, so no run reads them from live Family Tree.
+shape the live tool returns, and the hook lets them through. So does every other tool
+that reads a tree person through `readPerson`, `person_read`'s read: `person_warnings`
+today. The runner starts the genealogy server with `HOME` and `USERPROFILE` set to a
+settings folder of the run's own, holding a copy of the operator's `config.json` and
+`tokens.json` with `treeFixture` set to the starting tree; the engine reads that key
+(`person-read-tool-spec.md` and `person-ancestors-tool-spec.md`, "Test-fixture mode").
+Two changes make the tree the one the prompt names. The person it was snapshotted from
+(`source_pid`) goes first, since the engine gives the first person the sources nothing
+in the tree cites. A tree keyed by local ids (`I1`) that does not hold the prompt's
+FamilySearch ID gives that ID to the question's subject, in its persons and
+relationships. The log lists either change in `tree_fixture_changes`.
+The operator's own `~/.familysearch-mcp`, which their Claude Desktop also reads, is
+never written, except that a sign-in FamilySearch refreshed during the run is copied
+back, owner-only, when the operator's file has not changed meanwhile. The folder is
+removed when the run ends. A run holds a lock in its folder while it runs, and the next
+run removes any folder over a day old whose lock no run holds, which a killed run left
+behind. The log names the tree in `tree_fixture`. A build without the
+switch is refused before the run, and a person tool answering with someone outside the
+starting tree ends the run unwritten (§17.2).
 
 `DENY=<tool>,<tool>` refuses more tools for one run, by bare name, on top of these;
 a name that is not a bare tool name, or one the server does not serve, is refused

@@ -126,7 +126,7 @@ LOG_APPEND = "research_log_append"
 # Producer-verified marker substrings (NOT corpus-derived — sources-without-
 # assertions never fires in the corpus, so only the producer can confirm the
 # string): `sourcesWithoutAssertionsWarning` (research-append.ts) and
-# `logWithoutPersistenceWarning` (research-log-append.ts), pinned by
+# `logWithoutPersistenceWarning` (utils/research-log-write.ts), pinned by
 # `test_validation_marker_is_what_the_producer_writes`.
 SRC_NO_ASSERT_MARKER = "zero assertions drawn from them"
 LOG_NO_PERSIST_MARKER = "logged with a positive outcome but no sources"

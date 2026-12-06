@@ -208,7 +208,7 @@ def env_for_sdk(auth: AuthConfig, *, tool_search: bool = True) -> dict[str, str]
     if os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"):
         raise ValueError(
             "CLAUDE_CODE_EFFORT_LEVEL is set in this shell. It overrides the main thread's "
-            "effort (packages/engine/plugin/main-thread.json) and every agent's own `effort:`, "
+            "effort (packages/engine/old-stack-runtime/main-thread.json) and every agent's own `effort:`, "
             "so the run would not test what ships. Unset it and run again."
         )
     env = {

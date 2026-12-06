@@ -6,8 +6,6 @@
 // tree, assertions and persona links the checks read, and writes nothing.
 
 import type { Principal } from "../auth/principal.js";
-import { rejectedTokenMessage } from "../auth/config.js";
-import { BROWSER_USER_AGENT } from "../constants.js";
 import { markFault, RoutineAnswer } from "../tool-result.js";
 import type { SimplifiedGedcomX, SimplifiedPerson } from "../types/gedcomx.js";
 import type { MatchPair, PairScore } from "../types/matcher.js";
@@ -35,7 +33,6 @@ import {
   supportOf,
   vitalAssertions,
 } from "../utils/attachment-support.js";
-import { fsFetch } from "../utils/fs-fetch.js";
 import { matchPairs as realMatchPairs } from "../utils/matcher.js";
 import { Mob } from "../utils/mob.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
@@ -44,13 +41,12 @@ import { introducedByLink } from "../utils/persona-copy.js";
 import { buildFromStagedRead, TreeBuildError } from "../utils/person-read-tree.js";
 import { VITAL_EVENT, yearsOf } from "../utils/question-state.js";
 import { extractRecord } from "../utils/record-extract.js";
-import { recordIndexFields } from "../utils/record-index-fields.js";
 import { personaFor, selectSubjectPersona } from "../utils/record-persona-select.js";
 import { collectSourceRefs } from "../utils/tree-person.js";
 import { preferredName } from "../utils/name-helpers.js";
 import { imageTranscribeTool } from "./image-transcribe.js";
 import { readPerson as realReadPerson } from "./person-read.js";
-import { extractEntityId, extractImageArk, RECORD_READ_RETRY, recordReadDocument } from "./record-read.js";
+import { readRecordLive } from "./record-read.js";
 
 export type { SourceScreenInput, SourceScreenResponse } from "../types/source-screen.js";
 
@@ -112,31 +108,6 @@ export interface LiveRecord {
   gedcomx: any;
   indexFields?: Record<string, any>;
   imageArk?: string;
-}
-
-/** `record-read.ts`'s `RECAPI_BASE`, which it does not export. Issue #4961 owns
- *  that file and is asked to export `readRecordLive`; this copy and the function
- *  below go when it does. */
-const RECAPI_BASE = "https://sg30p0.familysearch.org/service/cds/recapi/records/persona";
-
-/** A record's live read: `record_read`'s fetch and conversion, with the index
- *  fields the extractor needs and no staging. */
-export async function readRecordLive(recordId: string, principal: Principal): Promise<LiveRecord> {
-  const entityId = extractEntityId(recordId.trim());
-  const res = await fsFetch(
-    principal,
-    `${RECAPI_BASE}/${encodeURIComponent(entityId)}.json`,
-    { headers: { Accept: "application/json", "Accept-Language": "en", "User-Agent": BROWSER_USER_AGENT } },
-    undefined,
-    RECORD_READ_RETRY,
-  );
-  if (res.status === 401) throw new Error(await rejectedTokenMessage(principal));
-  if (res.status === 403) throw new Error(`record ${entityId} is restricted`);
-  if (res.status === 404) throw new Error(`record ${entityId} was not found`);
-  if (!res.ok) throw new Error(`FamilySearch answered ${res.status} for record ${entityId}`);
-  const body = await res.json();
-  const gedcomx = await recordReadDocument(body);
-  return { gedcomx, indexFields: recordIndexFields(body), imageArk: extractImageArk(gedcomx, entityId) };
 }
 
 export const sourceScreenToolSchema = {

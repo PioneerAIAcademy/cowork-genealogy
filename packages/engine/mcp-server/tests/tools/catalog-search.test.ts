@@ -23,7 +23,6 @@ import {
   catalogSearchSchema,
   catalogSearchTool,
   FILM_FIELDS,
-  filmNotesHint,
   fitFilmNotes,
   mergeFilmNotes,
   parseCatalogId,
@@ -2005,7 +2004,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
     expect(r.hits).toHaveLength(25);
     expect(r.hits.map((h) => h.id)).toEqual(IRELAND.hits.map((h) => h.id));
     for (const [i, h] of r.hits.entries()) {
-      const { filmNotes: _f, filmNotesTotal: _t, filmNotesHint: _h, ...rest } = h;
+      const { filmNotes: _f, filmNotesTotal: _t, ...rest } = h;
       const { filmNotes: _sf, url: _u, authors: _a, ...saved } = IRELAND.hits[i];
       expect(rest).toStrictEqual(saved);
     }
@@ -2021,7 +2020,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
     expect(r.hits[0].filmNotes?.[0]).toMatchObject({ filmNumber: "1701904", imageGroupNumber: "8100253" });
   });
 
-  it("on that call only the giant at rank 1 is cut: it lists entries of its own in the item's order, keeps every reel's numbers, and says how much and how to get the rest", async () => {
+  it("on that call only the giant at rank 1 is cut: it lists entries of its own in the item's order, keeps every reel's numbers, and says how many it has", async () => {
     const { search, items } = upstreamFor(IRELAND);
     respond(search, ...items);
     const r = await catalogSearchTool({ standardPlace: "Ireland", keywords: "Catholic parish registers baptism marriage" }, LOCAL);
@@ -2044,20 +2043,9 @@ describe("catalog_search — the answer stays under the spill line", () => {
     expect(reelKeys(entries).size).toBe(7);
     expect(reelKeys(listed)).toEqual(reelKeys(entries));
     for (const dgs of ["8100258", "8098556"]) expect(JSON.stringify(r)).toContain(`"imageGroupNumber":"${dgs}"`);
-    // The hint says how many are listed, and the way back that can work for a hit
-    // at rank 1 of a call that hydrated ten: one hydrate away.
-    expect(giant.filmNotesHint).toContain(`${listed.length} of ${entries.length} film-note entries are listed`);
-    expect(giant.filmNotesHint).toContain("call again with hydrate: 1");
-    expect(giant.filmNotesHint).toContain("keywords that name this item");
-    expect(giant.filmNotesHint).not.toContain("hydrate fewer");
-    // The Catalog's item record (401 without a token) is not a way back.
-    expect(giant.filmNotesHint).not.toContain(ITEM);
-    expect(giant.filmNotesHint).not.toContain("catalog entry");
-    expect(giant.filmNotesHint).not.toContain("\n");
-    // The nine others list everything they have and carry neither field.
+    // The nine others list everything they have and carry no total.
     for (const h of r.hits.filter((x) => x !== giant)) {
       expect(h).not.toHaveProperty("filmNotesTotal");
-      expect(h).not.toHaveProperty("filmNotesHint");
     }
   });
 
@@ -2073,7 +2061,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
     const entries = mergeFilmNotes(IRELAND.hits[0].filmNotes ?? []);
     expect(r.hits[0].filmNotes).toEqual(entries);
     expect(r.hits[0]).not.toHaveProperty("filmNotesTotal");
-    expect(r.hits[0]).not.toHaveProperty("filmNotesHint");
     expect(size(r)).toBeLessThanOrEqual(ANSWER_CHAR_BUDGET);
   });
 
@@ -2105,8 +2092,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
         expect(listed.length).toBeLessThan(n);
         // The first entries, in order, whole: nothing cut mid-entry.
         expect(listed).toEqual(Array.from({ length: listed.length }, (_, j) => entryFor(j)));
-        expect(h.filmNotesHint).toMatch(new RegExp(`^${listed.length} of ${n} film-note entries are listed`));
-        expect(h.filmNotesHint).not.toContain(ITEM);
       }
     });
 
@@ -2245,7 +2230,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
       expect(r.hits[2]).not.toHaveProperty("filmNotesTotal");
     });
 
-    it("counts every character, the two fields a cut-short hit adds included", () => {
+    it("counts every character, the field a cut-short hit adds included", () => {
       for (const budget of [3_000, 5_000, 8_000, 12_000, 20_000]) {
         const r = answer(hitWith("a", 200), hitWith("b", 150), hitWith("c", 4));
         fitFilmNotes(r, budget);
@@ -2255,17 +2240,11 @@ describe("catalog_search — the answer stays under the spill line", () => {
       }
     });
 
-    it("says nothing about a hit it did not cut, and a hit with no id is offered only the keywords", () => {
+    it("says nothing about a hit it did not cut", () => {
       const r = answer(hitWith("a", 3), hitWith("b", 90, false));
       fitFilmNotes(r, 6_000);
       expect(r.hits[0]).not.toHaveProperty("filmNotesTotal");
-      expect(r.hits[0]).not.toHaveProperty("filmNotesHint");
       expect(r.hits[1].filmNotesTotal).toBe(90);
-      expect(r.hits[1].filmNotesHint).toMatch(/^\d+ of 90 film-note entries are listed/);
-      expect(r.hits[1].filmNotesHint).toContain("search with keywords that name this item");
-      expect(r.hits[1].filmNotesHint).not.toMatch(/hydrate/i);
-      expect(r.hits[1].filmNotesHint).not.toContain("catalog entry");
-      expect(r.hits[1].filmNotesHint).not.toContain("\n");
     });
 
     it("does nothing to an answer with no film notes, or one that already fits", () => {
@@ -2295,7 +2274,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
       fitFilmNotes(twice, 8_000);
       expect(twice.hits[0].filmNotesTotal).toBe(total);
       expect(twice.hits[0].filmNotes).toEqual(once.hits[0].filmNotes);
-      expect(twice.hits[0].filmNotesHint).toBe(once.hits[0].filmNotesHint);
     });
 
     it("lists a single huge entry whole and does not call it cut; no allocation fits, so the hit beside it is listed at its floor", () => {
@@ -2356,16 +2334,16 @@ describe("catalog_search — the answer stays under the spill line", () => {
       expect(r.hits[0].filmNotesTotal).toBe(3);
     });
 
-    it("the floor of a hit is its whole list when that costs no more than its cheapest cut, and the cheapest cut when it costs more", () => {
+    it("the floor of a hit with several entries is its cheapest cut: one entry and the total", () => {
       // Two entries of about 150 characters: whole they cost about 300, and a cut
-      // to one entry costs 150 plus the two fields, which is more.
+      // to one entry costs 150 plus the total, which is less.
       const small = hitOf("s", [bigEntry(0, 27), bigEntry(1, 27)]);
-      // Three of about 725: whole about 2,200, and a cut to one costs 725 plus the fields.
+      // Three of about 725: whole about 2,200, and a cut to one costs 725 plus the total.
       const mid = hitOf("m", [bigEntry(5, 600), bigEntry(6, 600), bigEntry(7, 600)]);
       const r = answerOf([small, mid]);
       const expected = answerOf([
-        { ...small },
-        { ...mid, filmNotes: [bigEntry(5, 600)], filmNotesTotal: 3, filmNotesHint: filmNotesHint(1, 3, 2) },
+        { ...small, filmNotes: [bigEntry(0, 27)], filmNotesTotal: 2 },
+        { ...mid, filmNotes: [bigEntry(5, 600)], filmNotesTotal: 3 },
       ]);
       // A budget of nothing: no allocation fits, so every hit ends at its floor.
       fitFilmNotes(r, 0);
@@ -2442,7 +2420,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
       fitFilmNotes(r, 2_000);
       expect(r.hits[0].filmNotes).toEqual([bigEntry(0, 100), bigEntry(2, 100), bigEntry(3, 100)]);
       expect(r.hits[0].filmNotesTotal).toBe(4);
-      expect(r.hits[0].filmNotesHint).toMatch(/^3 of 4 film-note entries are listed/);
       expect(size(r)).toBeLessThanOrEqual(2_000);
     });
 
@@ -2455,7 +2432,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
         text: `${j}:`.padEnd(1_000, "x"),
       });
       const hitAB = hitOf("ab", [e("1", 0), e("1", 1), e("1", 2), e("2", 3)]);
-      const wanted = { ...hitAB, filmNotes: [e("1", 0), e("2", 3)], filmNotesTotal: 4, filmNotesHint: filmNotesHint(2, 4, undefined) };
+      const wanted = { ...hitAB, filmNotes: [e("1", 0), e("2", 3)], filmNotesTotal: 4 };
       const r = answerOf([hitAB], 1);
       fitFilmNotes(r, size(answerOf([wanted], 1)));
       expect(r.hits[0].filmNotes).toEqual([e("1", 0), e("2", 3)]);
@@ -2475,14 +2452,12 @@ describe("catalog_search — the answer stays under the spill line", () => {
     });
 
     it.each([10, 100])(
-      "charges the longer hint when the entries listed gain a digit: the exact size of %i entries lists them all, one character less lists one fewer",
+      "counts every character: the exact size of %i entries lists them all, one character less lists one fewer",
       (k) => {
-        // "9 of 215" becomes "10 of 215": the two fields grow by a character, and a cap measured once for
-        // one digit count would let the tenth (or hundredth) entry in a character over the budget.
         const original = Array.from({ length: 2 * k + 5 }, (_, j) => bigEntry(j, 60));
         const listing = (n: number): CatalogSearchResult =>
           answerOf([
-            { ...hitOf("g", original.slice(0, n)), filmNotesTotal: original.length, filmNotesHint: filmNotesHint(n, original.length, 1) },
+            { ...hitOf("g", original.slice(0, n)), filmNotesTotal: original.length },
           ]);
         const exact = size(listing(k));
         const at = answerOf([hitOf("g", structuredClone(original))]);
@@ -2508,73 +2483,10 @@ describe("catalog_search — the answer stays under the spill line", () => {
     });
   });
 
-  describe("the hint offers only a way back that can work", () => {
-    const keywordsWay = "search with keywords that name this item";
-
-    it("names the hydrate value that reaches the hit only when one is given, and always the keywords", () => {
-      expect(filmNotesHint(3, 40)).toBe(
-        `3 of 40 film-note entries are listed, to keep this answer under the size limit. For the rest, ${keywordsWay}.`,
-      );
-      expect(filmNotesHint(3, 40, 2)).toBe(
-        "3 of 40 film-note entries are listed, to keep this answer under the size limit. " +
-          `For the rest, call again with hydrate: 2, or ${keywordsWay}.`,
-      );
-    });
-
-    it("at hydrate 1 never says to hydrate fewer: there is nothing fewer", async () => {
-      answerWith(3, [reels(1804)]);
-      const r = await catalogSearchTool({ standardPlace: "Norway", keywords: "kirkebøker", hydrate: 1 }, LOCAL);
-      expect(r.hits[0].filmNotesTotal).toBe(1804);
-      expect(r.hits[0].filmNotesHint).toContain(keywordsWay);
-      expect(r.hits[0].filmNotesHint).not.toMatch(/hydrate/i);
-    });
-
-    it("a giant at rank 2 of a call that hydrated ten is told to call again with hydrate 2", async () => {
-      // `hydrate` is a prefix count: 2 reaches the giant and leaves the hits below it unhydrated.
-      answerWith(5, [reels(2), reels(1804), reels(2), reels(2), reels(2)]);
-      const r = await catalogSearchTool({ standardPlace: "Norway", keywords: "kirkebøker" }, LOCAL);
-      expect(r.hits[1].filmNotesTotal).toBe(1804);
-      expect(r.hits[1].filmNotesHint).toContain("call again with hydrate: 2");
-      expect(r.hits[1].filmNotesHint).toContain(keywordsWay);
-      expect(r.hits[1].filmNotesHint).not.toContain("hydrate fewer");
-    });
-
-    it("a giant at the last rank a call hydrated is offered only the keywords: a smaller hydrate would un-hydrate it", async () => {
-      answerWith(5, [reels(2), reels(2), reels(1804)]);
-      const r = await catalogSearchTool({ standardPlace: "Norway", keywords: "kirkebøker", hydrate: 3 }, LOCAL);
-      expect(r.hits[2].filmNotesTotal).toBe(1804);
-      expect(r.hits[2].filmNotesHint).toContain(keywordsWay);
-      expect(r.hits[2].filmNotesHint).not.toMatch(/hydrate/i);
-    });
-
-    it("the position that counts is among the hits that carry an id: an off-host hit above does not move it", async () => {
-      // `hydrate` reaches the first N hits with a usable url. The giant is second
-      // in the list and first among those, so hydrate 1 reaches it.
-      const elsewhere = { metadataHit: { metadata: { title: [{ value: "elsewhere" }], identifier: { value: "https://example.test/x" }, repositoryCalls: [] } } };
-      respond(
-        { totalHits: 4, searchHits: [elsewhere, hit("olib:1"), hit("olib:2")] },
-        { source: { film_note: reels(1804) } },
-        { source: { film_note: reels(2) } },
-      );
-      const r = await catalogSearchTool({ standardPlace: "Norway", keywords: "kirkebøker" }, LOCAL);
-      expect(r.hits[0].hydrated).toBe(false);
-      expect(r.hits[1].filmNotesTotal).toBe(1804);
-      expect(r.hits[1].filmNotesHint).toContain("call again with hydrate: 1");
-    });
-
-    it("a hit with no id is offered only the keywords", () => {
-      const r = answerOf([hitOf("a", Array.from({ length: 90 }, (_, j) => bigEntry(j, 60)), { id: undefined })]);
-      fitFilmNotes(r, 6_000);
-      expect(r.hits[0].filmNotesTotal).toBe(90);
-      expect(r.hits[0].filmNotesHint).toContain(keywordsWay);
-      expect(r.hits[0].filmNotesHint).not.toMatch(/hydrate/i);
-    });
-  });
-
   describe("a dense reel", () => {
     it("720 notes on one reel, at the default count, come back within the budget and say what was left out", async () => {
       // One reel joined into one entry was 50,033 characters at count 25, past the
-      // spill line, with no total and no hint, since nothing could cut a lone entry.
+      // spill line, with no total, since nothing could cut a lone entry.
       const notes = Array.from({ length: 720 }, (_, j) => note({ text: `Item ${j}: Kirchenbuch, 1700-1800, Taufen, Heiraten, Tote` }));
       answerWith(25, [notes]);
       const r = await catalogSearchTool({ standardPlace: "Germany", keywords: "kirchenbücher" }, LOCAL);
@@ -2583,7 +2495,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
       const h = r.hits[0];
       const listed = h.filmNotes ?? [];
       expect(h.filmNotesTotal).toBeGreaterThan(listed.length);
-      expect(h.filmNotesHint).toMatch(new RegExp(`^${listed.length} of ${h.filmNotesTotal} film-note entries are listed`));
       for (const e of listed) {
         expect(e).toMatchObject({ filmNumber: "100", imageGroupNumber: "900" });
         expect((e.text ?? "").length).toBeLessThanOrEqual(REEL_TEXT_CAP);
@@ -2599,11 +2510,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
     // it does something else on answers nobody wrote. Every case is drawn from a
     // seeded generator, so a failure names the seed that replays it.
     const CASES = 300;
-
-    /** The line an answer carries when `n` hits were left off its end. */
-    const omittedHint = (n: number): string =>
-      `${n} more ${n === 1 ? "hit was" : "hits were"} left off the end, to keep this answer under the size limit. ` +
-      "Ask with a smaller count, or a narrower query.";
 
     /** mulberry32: a small seeded generator. */
     function seeded(seed: number): () => number {
@@ -2653,28 +2559,21 @@ describe("catalog_search — the answer stays under the spill line", () => {
       return answerOf(hits, int(1, 25));
     }
 
-    /** The `hydrate` value that reaches a hit, when it is fewer than the call used. */
-    function reachedBy(r: CatalogSearchResult, h: CatalogHit): number | undefined {
-      if (h.id === undefined) return undefined;
-      const position = r.hits.slice(0, r.hits.indexOf(h) + 1).filter((x) => x.id !== undefined).length;
-      return position < r.hydrateRequested ? position : undefined;
-    }
-
     /** What listing the entries at `pick` of a hit's `costs` adds to its hit: the entries, their commas, and, unless
-     *  they are all of them, the two fields a cut adds. Counted from the JSON of those two fields. */
-    function listCost(costs: number[], pick: number[], way: number | undefined): number {
+     *  they are all of them, the field a cut adds. Counted from the JSON of that field. */
+    function listCost(costs: number[], pick: number[]): number {
       const entries = pick.reduce((a, k) => a + costs[k], 0) + pick.length - 1;
       if (pick.length === costs.length) return entries;
-      const fields = size({ filmNotesTotal: costs.length, filmNotesHint: filmNotesHint(pick.length, costs.length, way) });
+      const fields = size({ filmNotesTotal: costs.length });
       return entries + fields - 1;
     }
 
     /** The least a hit's list can cost, found by trying every non-empty subset of its entries. */
-    function cheapestList(costs: number[], way: number | undefined): number {
+    function cheapestList(costs: number[]): number {
       let best = Infinity;
       for (let mask = 1; mask < 1 << costs.length; mask++) {
         const pick = costs.map((_, k) => k).filter((k) => mask & (1 << k));
-        best = Math.min(best, listCost(costs, pick, way));
+        best = Math.min(best, listCost(costs, pick));
       }
       return best;
     }
@@ -2686,7 +2585,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
       size({
         ...r,
         hits: r.hits.map((h) => {
-          const { filmNotesTotal: _t, filmNotesHint: _h, ...rest } = h;
+          const { filmNotesTotal: _t, ...rest } = h;
           return carriesList(h) ? { ...rest, filmNotes: [] } : rest;
         }),
       });
@@ -2698,7 +2597,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
         // Brute force: the cheapest list of every hit, found by trying all of its subsets.
         const least =
           baseOf(a) +
-          a.hits.filter(carriesList).reduce((sum, h) => sum + cheapestList(costsOf(h.filmNotes ?? []), reachedBy(a, h)), 0);
+          a.hits.filter(carriesList).reduce((sum, h) => sum + cheapestList(costsOf(h.filmNotes ?? [])), 0);
         const whole = size(a);
         const n = a.hits.length;
         for (const budget of [least - 1, least, least + 1, Math.floor((least + whole) / 2), whole - 1, whole]) {
@@ -2721,7 +2620,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
           const leftOff = (from: CatalogSearchResult, k: number): CatalogSearchResult =>
             k === n
               ? from
-              : { ...from, hits: from.hits.slice(0, k), returned: k, hitsOmitted: n - k, hitsOmittedHint: omittedHint(n - k) };
+              : { ...from, hits: from.hits.slice(0, k), returned: k, hitsOmitted: n - k };
           let keep = n;
           while (keep > 1 && size(leftOff(fitted, keep)) > budget) keep--;
           // ...and the hits that stay are fitted into the room the others freed, not held at their floors.
@@ -2759,10 +2658,8 @@ describe("catalog_search — the answer stays under the spill line", () => {
         expect(shaped.hits.map((h) => h.id), message).toEqual(a.hits.slice(0, shaped.hits.length).map((h) => h.id));
         if (left === 0) {
           expect(shaped, message).not.toHaveProperty("hitsOmitted");
-          expect(shaped, message).not.toHaveProperty("hitsOmittedHint");
         } else {
           expect(shaped.hitsOmitted, message).toBe(left);
-          expect(shaped.hitsOmittedHint, message).toBe(omittedHint(left));
           expect(shaped.returned, message).toBe(shaped.hits.length);
         }
         // Within the budget, unless one hit is left and it is over by itself.
@@ -2771,7 +2668,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
         let added = 0;
         for (const [i, h] of shaped.hits.entries()) {
           const was = merged.hits[i];
-          const { filmNotes: _f, filmNotesTotal: _t, filmNotesHint: _h, ...rest } = h;
+          const { filmNotes: _f, filmNotesTotal: _t, ...rest } = h;
           const { filmNotes: _wf, ...restWas } = was;
           expect(rest, message).toEqual(restWas);
           if (!carriesList(was)) {
@@ -2782,11 +2679,9 @@ describe("catalog_search — the answer stays under the spill line", () => {
           const entries = was.filmNotes ?? [];
           const listed = h.filmNotes ?? [];
           const costs = costsOf(entries);
-          const way = reachedBy(shaped, h);
           if (h.filmNotesTotal === undefined) {
             expect(listed, message).toEqual(entries);
-            expect(h, message).not.toHaveProperty("filmNotesHint");
-            added += listCost(costs, costs.map((_, k) => k), way);
+            added += listCost(costs, costs.map((_, k) => k));
             continue;
           }
           // Cut: some of the item's entries, whole, in its order, never none and never all.
@@ -2794,16 +2689,15 @@ describe("catalog_search — the answer stays under the spill line", () => {
           expect(listed.length, message).toBeGreaterThan(0);
           expect(listed.length, message).toBeLessThan(entries.length);
           expect(isSubsequence(listed, entries), message).toBe(true);
-          expect(h.filmNotesHint, message).toBe(filmNotesHint(listed.length, entries.length, way));
           const picked: number[] = [];
           let at = 0;
           for (const e of listed) {
             while (JSON.stringify(entries[at]) !== JSON.stringify(e)) at++;
             picked.push(at++);
           }
-          const cost = listCost(costs, picked, way);
+          const cost = listCost(costs, picked);
           // A cut costs less than the whole list.
-          expect(cost, message).toBeLessThan(listCost(costs, costs.map((_, k) => k), way));
+          expect(cost, message).toBeLessThan(listCost(costs, costs.map((_, k) => k)));
           added += cost;
         }
         // Every character is counted: the answer is its base plus what the lists cost.
@@ -2832,12 +2726,7 @@ describe("catalog_search — the answer stays under the spill line", () => {
   });
 
   describe("the hit list is bounded too", () => {
-    /** The line an answer carries when `n` hits were left off its end. */
-    const omittedHint = (n: number): string =>
-      `${n} more ${n === 1 ? "hit was" : "hits were"} left off the end, to keep this answer under the size limit. ` +
-      "Ask with a smaller count, or a narrower query.";
-
-    it.each([120, 200])("count %i at the defaults comes back within the budget, with the hits left off its end counted", async (count) => {
+    it.each([140, 200])("count %i at the defaults comes back within the budget, with the hits left off its end counted", async (count) => {
       // The film notes were fitted, yet the hits alone passed the budget and then the
       // spill line (count 120 was 50,950 characters), and a hit cut for it blamed `hydrate`.
       const padded = paddedIreland(count);
@@ -2857,9 +2746,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
       // And the answer says so: `returned` is what is listed, `hitsOmitted` what went.
       expect(r.returned).toBe(r.hits.length);
       expect(r.hitsOmitted).toBe(count - r.hits.length);
-      expect(r.hitsOmittedHint).toBe(omittedHint(count - r.hits.length));
-      // Nothing is blamed on hydrate: no film-note hint offers it for a hit it cannot help.
-      for (const h of r.hits) if (h.filmNotesHint) expect(h.filmNotesHint).not.toContain("hydrate fewer");
     });
 
     it("count 200 with no hydration at all is bounded by the hits alone", async () => {
@@ -2873,14 +2759,13 @@ describe("catalog_search — the answer stays under the spill line", () => {
       expect(r.hitsOmitted).toBeGreaterThan(0);
     });
 
-    it("count 25 is unchanged: every hit is listed and neither field appears", async () => {
+    it("count 25 is unchanged: every hit is listed and no count of omitted hits appears", async () => {
       const { search, items } = upstreamFor(IRELAND);
       respond(search, ...items);
       const r = await catalogSearchTool({ standardPlace: "Ireland", keywords: "Catholic parish registers baptism marriage" }, LOCAL);
       expect(r.hits).toHaveLength(25);
       expect(r.returned).toBe(25);
       expect(r).not.toHaveProperty("hitsOmitted");
-      expect(r).not.toHaveProperty("hitsOmittedHint");
     });
 
     const bare = (i: number): CatalogHit => ({
@@ -2899,7 +2784,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
       expect(r.hits.length).toBeLessThan(60);
       expect(r.hitsOmitted).toBe(60 - r.hits.length);
       expect(r.returned).toBe(r.hits.length);
-      expect(r.hitsOmittedHint).toBe(omittedHint(60 - r.hits.length));
     });
 
     it("leaves off exactly as many as it must: the budget of the kept answer keeps them, one character less drops one more", () => {
@@ -2909,27 +2793,24 @@ describe("catalog_search — the answer stays under the spill line", () => {
         hits: a.hits.slice(0, 7),
         returned: 7,
         hitsOmitted: 13,
-        hitsOmittedHint: omittedHint(13),
       };
       const exact = size(seven);
       expect(shapeAnswer(structuredClone(a), exact)).toEqual(seven);
       expect(shapeAnswer(structuredClone(a), exact - 1).hits).toHaveLength(6);
     });
 
-    it("says `1 more hit was` for one hit", () => {
+    it("counts one hit left off as 1", () => {
       const a = bareAnswer(6);
-      const five = size({ ...structuredClone(a), hits: a.hits.slice(0, 5), returned: 5, hitsOmitted: 1, hitsOmittedHint: omittedHint(1) });
+      const five = size({ ...structuredClone(a), hits: a.hits.slice(0, 5), returned: 5, hitsOmitted: 1 });
       const r = shapeAnswer(structuredClone(a), five);
       expect(r.hitsOmitted).toBe(1);
-      expect(r.hitsOmittedHint).toMatch(/^1 more hit was left off the end/);
     });
 
-    it("never drops a hit when the answer fits, and carries neither field", () => {
+    it("never drops a hit when the answer fits, and carries no count of omitted hits", () => {
       const a = bareAnswer(20);
       const r = shapeAnswer(structuredClone(a), size(a));
       expect(r).toEqual(a);
       expect(r).not.toHaveProperty("hitsOmitted");
-      expect(r).not.toHaveProperty("hitsOmittedHint");
     });
 
     it("an answer shaped again into a smaller budget adds to the count it carries", () => {
@@ -2939,7 +2820,6 @@ describe("catalog_search — the answer stays under the spill line", () => {
       expect(twice.hits.length).toBeLessThan(once.hits.length);
       expect(twice.hitsOmitted).toBe(60 - twice.hits.length);
       expect(twice.returned).toBe(twice.hits.length);
-      expect(twice.hitsOmittedHint).toBe(omittedHint(60 - twice.hits.length));
     });
 
     it("the room the hits left off free goes to the film notes of the hits that stay", () => {
@@ -3000,26 +2880,20 @@ describe("catalog_search — the answer stays under the spill line", () => {
 // gives. `mcp-fixture-shape.test.ts` checks keys one level down from the response
 // and does not see film notes.
 
-/** What is wrong with the cut fields of a recorded answer, if anything. A cut list carries its total and its
- *  hint together, and the total is more than the entries it lists; an answer that left hits off carries its
- *  count and its hint together, and `returned` is what it lists. An `{ error }` envelope has no hits to check. */
+/** What is wrong with the cut fields of a recorded answer, if anything. A cut list carries a total that is more
+ *  than the entries it lists; an answer that left hits off carries a count of them, and `returned` is what it
+ *  lists. An `{ error }` envelope has no hits to check. */
 function cutFieldProblems(response: unknown): string[] {
   const r = response as Partial<CatalogSearchResult> | undefined;
   if (!r || !Array.isArray(r.hits)) return [];
   const problems: string[] = [];
   for (const [i, h] of r.hits.entries()) {
     const total = "filmNotesTotal" in h;
-    if (total !== "filmNotesHint" in h) {
-      problems.push(`hit ${i}: ${total ? "a filmNotesTotal without its hint" : "a filmNotesHint without its total"}`);
-    }
     if (total && !(typeof h.filmNotesTotal === "number" && h.filmNotesTotal > (h.filmNotes?.length ?? 0))) {
       problems.push(`hit ${i}: filmNotesTotal is not more than the entries listed`);
     }
   }
   const omitted = "hitsOmitted" in r;
-  if (omitted !== "hitsOmittedHint" in r) {
-    problems.push(`${omitted ? "hitsOmitted without its hint" : "hitsOmittedHint without its count"}`);
-  }
   if (omitted && !(typeof r.hitsOmitted === "number" && r.hitsOmitted > 0)) problems.push("hitsOmitted is not a count of hits");
   if (omitted && r.returned !== r.hits.length) problems.push("returned is not the number of hits listed");
   return problems;
@@ -3040,11 +2914,11 @@ describe("catalog_search — the recorded eval fixtures", () => {
   it.each(files)("%s is already in the shape the tool returns", (file) => {
     const fixture = JSON.parse(readFileSync(`${dir}${file}`, "utf-8")) as { response: CatalogSearchResult };
     // Shaping it changes nothing: one entry per reel, within the budget, and no
-    // cut list without its total and its hint (an `{ error }` envelope is left as it is).
+    // cut list with a bad total (an `{ error }` envelope is left as it is).
     expect(shapeAnswer(structuredClone(fixture.response))).toEqual(fixture.response);
     expect(cutFieldProblems(fixture.response)).toEqual([]);
     // The fields the answer no longer carries, anywhere in the file.
-    expect(JSON.stringify(fixture)).not.toMatch(/"(shelf|imageStartNumber|url|authors|indexed)"/);
+    expect(JSON.stringify(fixture)).not.toMatch(/"(shelf|imageStartNumber|url|authors|indexed|filmNotesHint|hitsOmittedHint)"/);
   });
 
   describe("the guard on the cut fields", () => {
@@ -3060,36 +2934,23 @@ describe("catalog_search — the recorded eval fixtures", () => {
       expect(cutFieldProblems(left)).toEqual([]);
     });
 
-    it("fails a total without its hint, a hint without its total, and a total that is not more than the entries listed", () => {
-      const noHint = cut();
-      delete withCutHit(noHint).filmNotesHint;
-      expect(cutFieldProblems(noHint)).toEqual([expect.stringContaining("filmNotesTotal without its hint")]);
-      const noTotal = cut();
-      delete withCutHit(noTotal).filmNotesTotal;
-      expect(cutFieldProblems(noTotal)).toEqual([expect.stringContaining("filmNotesHint without its total")]);
+    it("fails a total that is not more than the entries listed", () => {
       const small = cut();
       withCutHit(small).filmNotesTotal = withCutHit(small).filmNotes?.length;
       expect(cutFieldProblems(small)).toEqual([expect.stringContaining("not more than the entries listed")]);
-      // The review's plant: a total on a hit of a recorded answer that lists everything, with no hint.
-      // Whatever cut fields the recorded answer carries are removed first, so the plant is the same defect
-      // whatever the file holds.
+      // The review's plant: a total on a hit of a recorded answer that lists everything. Whatever cut
+      // fields the recorded answer carries are removed first, so the plant is the same defect whatever
+      // the file holds.
       const planted = JSON.parse(readFileSync(`${dir}catalog-search-skofja-loka.json`, "utf-8")) as { response: CatalogSearchResult };
       const hitWithNotes = planted.response.hits.find((h) => (h.filmNotes?.length ?? 0) > 0) as CatalogHit;
       delete hitWithNotes.filmNotesTotal;
-      delete hitWithNotes.filmNotesHint;
       expect(cutFieldProblems(planted.response)).toEqual([]);
-      hitWithNotes.filmNotesTotal = 9;
-      expect(cutFieldProblems(planted.response)).toEqual([expect.stringContaining("filmNotesTotal without its hint")]);
+      hitWithNotes.filmNotesTotal = hitWithNotes.filmNotes?.length;
+      expect(cutFieldProblems(planted.response)).toEqual([expect.stringContaining("filmNotesTotal is not more than the entries listed")]);
     });
 
-    it("fails an omitted count without its hint, a hint without its count, a count that is not a count, and a `returned` that is not the hits listed", () => {
+    it("fails a count that is not a count, and a `returned` that is not the hits listed", () => {
       const left = (): CatalogSearchResult => shapeAnswer(paddedIreland(120), 5_000);
-      const noHint = left();
-      delete noHint.hitsOmittedHint;
-      expect(cutFieldProblems(noHint)).toEqual([expect.stringContaining("hitsOmitted without its hint")]);
-      const noCount = left();
-      delete noCount.hitsOmitted;
-      expect(cutFieldProblems(noCount)).toEqual([expect.stringContaining("hitsOmittedHint without its count")]);
       const zero = left();
       zero.hitsOmitted = 0;
       expect(cutFieldProblems(zero)).toEqual([expect.stringContaining("not a count of hits")]);

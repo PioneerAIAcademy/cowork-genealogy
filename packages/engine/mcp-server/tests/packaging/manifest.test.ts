@@ -5,6 +5,8 @@ import { dirname, join } from "node:path";
 import ts from "typescript";
 import { allToolSchemas } from "../../src/tool-schemas.js";
 import { INSTALL_OPENROUTER_KEY_ENV } from "../../src/auth/config.js";
+import { LOCAL, bearerPrincipal, connectorPrincipal, type Principal } from "../../src/auth/principal.js";
+import { connectedClient } from "../helpers/list-tools.js";
 
 // Contract: docs/specs/mcpb-package-spec.md § "Manifest contract".
 // These guard the .mcpb manifest against shipping scaffold placeholders,
@@ -175,5 +177,73 @@ describe("tool dispatch", () => {
       duped,
       `duplicate dispatch cases — the second is unreachable: ${duped.join(", ")}`,
     ).toEqual([]);
+  });
+});
+
+// Issue #4960: main is the lite server. One frozen list, pinned against tool-schemas,
+// the manifest and the tools/list of every surface, so a tool cannot come back on one
+// surface alone.
+const LITE_TOOLS = [
+  "auth_status", "build_external_search_url", "catalog_search", "census_children_gap",
+  "collections_search", "convert_calendar", "external_links_search", "fulltext_search",
+  "get_name_variants", "image_index", "image_read", "image_search", "image_transcribe",
+  "locality_survey", "login", "logout", "person_ancestors", "person_person_matches",
+  "person_quality", "person_read", "person_record_matches", "person_search", "person_warnings",
+  "place_distance", "place_population", "place_search", "place_search_all",
+  "record_person_matches", "record_read", "record_record_matches", "record_search",
+  "same_person", "source_attachments", "source_screen", "tree_gaps", "volume_bisect",
+  "volume_search", "wiki_place_page", "wiki_read", "wiki_search", "wikipedia_search",
+];
+
+// The one tool that still takes a projectPath, and still requires it: source_screen's
+// goes with #4995. #4961's fourteen tools and external_links_search take none.
+const TAKES_PROJECT_PATH = ["source_screen"];
+const REQUIRES_PROJECT_PATH = ["source_screen"];
+
+async function listedTools(principal: Principal) {
+  const client = await connectedClient("lite-list", principal);
+  try {
+    return (await client.listTools()).tools;
+  } finally {
+    await client.close();
+  }
+}
+
+describe("the lite tool list (issue #4960)", () => {
+  it("is exactly the 41 lite tools in tool-schemas, manifest and every surface's tools/list", async () => {
+    expect(LITE_TOOLS).toHaveLength(41);
+    expect(allToolSchemas.map((s) => s.name).sort()).toEqual(LITE_TOOLS);
+    expect(manifest.tools.map((t: { name: string }) => t.name).sort()).toEqual(LITE_TOOLS);
+    for (const p of [LOCAL, bearerPrincipal("t"), connectorPrincipal({ accessToken: "t", userId: "u" })]) {
+      expect((await listedTools(p)).map((t) => t.name).sort()).toEqual(LITE_TOOLS);
+    }
+  });
+
+  it("advertises no injected projectPath and no Agents-only prefix", async () => {
+    const tools = await listedTools(LOCAL);
+    const props = (t: (typeof tools)[number]) =>
+      (t.inputSchema.properties ?? {}) as Record<string, unknown>;
+    expect(tools.filter((t) => "projectPath" in props(t)).map((t) => t.name).sort())
+      .toEqual(TAKES_PROJECT_PATH);
+    expect(tools.filter((t) => (t.inputSchema.required ?? []).includes("projectPath")).map((t) => t.name).sort())
+      .toEqual(REQUIRES_PROJECT_PATH);
+    expect(tools.filter((t) => (t.description ?? "").startsWith("Agents only:")).map((t) => t.name))
+      .toEqual([]);
+  });
+
+  it("runs a tool with no projectPath", async () => {
+    const client = await connectedClient("lite-call", LOCAL);
+    try {
+      const res = (await client.callTool({
+        name: "convert_calendar",
+        arguments: { date: { year: 1750, month: 2, day: 10 }, corrections: { osNsYear: true } },
+      })) as { isError?: boolean; content?: { text?: string }[] };
+      const text = (res.content ?? []).map((c) => c.text ?? "").join("");
+      expect(res.isError, text).not.toBe(true);
+      expect(text).not.toContain("No project:");
+      expect(JSON.parse(text).ok, text).toBe(true);
+    } finally {
+      await client.close();
+    }
   });
 });

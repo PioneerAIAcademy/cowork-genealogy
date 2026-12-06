@@ -39,10 +39,9 @@
  * bound-ness, not on whether this call's `projectPath` argument happens to be
  * undefined: a worker call always binds a project (`http-server.ts` from
  * `X-Genealogy-Project-Id`), and a connector call that named a project normally
- * does too — but `imageTranscribeMcpTool` strips `projectPath` for a brand-new,
- * not-yet-created project while the door's store stays bound, so the
- * `projectPath` argument alone cannot tell "no project at all" apart from
- * "this project, before `project_create` ran". LOCAL and the file backend keep
+ * does too, and since #4961 no MCP tool passes `projectPath` on at all while the
+ * door's store may stay bound, so the `projectPath` argument alone cannot tell
+ * "no project at all" apart from "this project". LOCAL and the file backend keep
  * today's single shared bucket, because there is only ever one user in that
  * process. The refusal WORDING asks "is this principal a connector" on its own
  * terms (`checkImageBrowseCap`'s `connectorPrincipalId`), independent of
@@ -196,11 +195,10 @@ function refusal(
 ): Error {
   const link = imageViewerUrl({ imageId });
   const where = link ? ` (${link})` : "";
-  const withLink = link ? " with this link" : "";
   const bisect =
     tool === "volume_bisect"
       ? ` Report the bracket your readings reached so far as the browse's result${bracket ? ` (${bracket})` : ""}.`
-      : " Reads in other films are not affected; to find one year's page in another browse-only volume, run volume_bisect first if you hold it, then read the narrowed range.";
+      : " Reads in other films are not affected.";
   const scopeText =
     scope === "project"
       ? `been read in this project, so ${imageId}${where} was not fetched. The cap is per film, per ` +
@@ -214,10 +212,7 @@ function refusal(
   return new RoutineAnswer(
     `Image cap reached: ${IMAGE_BROWSE_CAP} distinct images from image group ${group} have already ` +
       `${scopeText} Re-reading any of those ` +
-      `${IMAGE_BROWSE_CAP} still works.${bisect} Log this browse as partial with research_log_append ` +
-      `(the group, the pages you read, what you were looking for), move to other routes ` +
-      `(record_search, fulltext_search, other collections), and name the unfinished browse in your ` +
-      `final summary${withLink} so the researcher can continue it by hand.`,
+      `${IMAGE_BROWSE_CAP} still works.${bisect}`,
   );
 }
 
@@ -242,12 +237,10 @@ export async function checkImageBrowseCap(
   // Gate on the STORE'S bound-ness, not on whether this call's own
   // `projectPath` argument happens to be undefined: a connector call that
   // named a project is normally routed to a *bound* store by http-server.ts
-  // before this ever runs, but `imageTranscribeMcpTool` strips `projectPath`
-  // for a brand-new, not-yet-created project (`classifyProjectPath` ===
-  // "no_project") while the door's store stays bound to that project's real
-  // `projectId` — so `projectPath === undefined` alone would wrongly apply the
-  // connector suffix to an already project-scoped key and split one project's
-  // count into two depending on whether it had been `project_create`d yet.
+  // before this ever runs, but since #4961 no MCP tool passes `projectPath` on
+  // while the door's store may stay bound to that project's real `projectId` —
+  // so `projectPath === undefined` alone would wrongly apply the connector
+  // suffix to an already project-scoped key and split one project's count.
   const bound = getProjectStore().projectId !== undefined;
   // The caller's connector identity, independent of `bound`: used below for
   // the refusal WORDING even when the key-scoping suffix (`connectorUser`)

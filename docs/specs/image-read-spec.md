@@ -13,19 +13,19 @@ to OCR models. Requires FamilySearch authentication.
   imageId?: string      // An Image Group Number of the form NUMBER_NUMBER
   ark?: string          // A FamilySearch document-image ARK, resolver URL, or resolved distribution URL
   imageArk?: string     // Another name for ark (not advertised); see below
-  projectPath?: string  // Absolute project-folder path. When set, the fetched scan is saved
-                         // under images/ and its project-relative path returned as imageRef.
 }
 ```
 
-Exactly one of `imageId` or `ark` must be provided. `projectPath` is optional
-and independent of that choice.
+Exactly one of `imageId` or `ark` must be provided.
+
+**No project state.** The tool takes no `projectPath` and saves nothing: there is
+no `imageRef`. The behaviour it had before lives at the `old-server` tag.
 
 **`imageArk` is read as `ark`.** It is the field `record_read` returns a page
 image under and the key `research_log_append` logs an image entry by, so it is
 the name callers carry forward. `foldImageArkInput` (`src/utils/fs-image-fetch.ts`)
 folds it into `ark` before anything else reads the input — the resolver, the
-image cap, the viewer link and the saved-image key all see `ark`. When both are
+image cap and the viewer link both see `ark`. When both are
 given and would fetch the same URL (one image in another spelling), `ark` is
 used. When they are one ARK and only one side carries `i`/`cc`/`groupId` (a
 bare `ark` beside `record_read`'s `ark:/61903/3:1:…?cc=2363041`), the side
@@ -233,8 +233,6 @@ The tool returns two content blocks:
                         // ARK: the resolver URL, preserving i=/cc=/groupId= context params.
   mimeType: string     // e.g. "image/jpeg"
   sizeBytes: number    // Size of the image in bytes
-  imageRef?: string    // Project-relative saved path (images/<key>.jpg), present only
-                        // when projectPath was supplied and the save succeeded
 }
 ```
 
@@ -259,10 +257,10 @@ The tool returns two content blocks:
 ## Image cap
 
 `image_read` shares the hard image cap with `image_transcribe` and `volume_bisect`:
-one count of distinct `imageId`s per image group per project, refused from the 21st,
-checked before the fetch and recorded after it succeeds. The contract, the persisted
-log and its limits are in `image-transcribe-tool-spec.md` §5.8; this tool follows it
-unchanged. A `3:1:`/`3:2:` `ark` and a `memoryArtifactUrl` are not counted; a DGS
+one count of distinct `imageId`s per image group, refused from the 21st, checked
+before the fetch and recorded after it succeeds. With no project the count is kept
+per server session, or per connector user on the connector. The contract is in
+`image-transcribe-tool-spec.md` §5.8. A `3:1:`/`3:2:` `ark` and a `memoryArtifactUrl` are not counted; a DGS
 distribution URL passed as `ark` embeds its `imageId` and is.
 
 ## Auth

@@ -5,7 +5,8 @@
 #   - Python 3.12 + claude-agent-sdk (drives the skills + forks the MCP server)
 #   - the agent package (apps/server/app) → `python -m app.agent.runner`
 #   - the genealogy engine (mcp-server prod tree) → forked as node <index.js>
-#   - the plugin skills (plugin/) → loaded by the Agent SDK
+#   - the old-stack runtime files (old-stack-runtime/: main-thread.json and the
+#     hooks) → read by real_agent.py from ENGINE_PLUGIN_DIR
 #   - BUILD_INFO.json → which commit this image was built from
 #
 # Base: ubuntu:24.04. It is the simplest single base that ships BOTH runtimes
@@ -86,9 +87,9 @@ COPY packages/engine/mcp-server/build             ${AGENT_HOME}/engine/build
 COPY packages/engine/mcp-server/config            ${AGENT_HOME}/engine/config
 RUN cd ${AGENT_HOME}/engine && npm ci --omit=dev --omit=optional --ignore-scripts
 
-# ── Plugin: the Cowork skills + plugin agents, loaded by the Agent SDK via
-#    plugins=[{type:"local", path: ENGINE_PLUGIN_DIR}]. ──
-COPY packages/engine/plugin ${AGENT_HOME}/plugin
+# ── Old-stack runtime: main-thread.json and the hooks real_agent.py loads from
+#    ENGINE_PLUGIN_DIR. The skills and agents are at the old-server tag. ──
+COPY packages/engine/old-stack-runtime ${AGENT_HOME}/plugin
 
 # ── Provenance: which build this image IS. Written by build-image.sh (commit,
 #    a dirty flag, and an ISO timestamp); read back once per sandbox create by

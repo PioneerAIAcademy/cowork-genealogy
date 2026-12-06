@@ -43,7 +43,6 @@ import { dirname, isAbsolute, join, relative, resolve, basename, sep } from "pat
 import { fileURLToPath } from "url";
 import { localPrincipal, type Principal } from "../src/auth/principal.js";
 import { getOpenRouterApiKey, installConfigFromEnv } from "../src/auth/config.js";
-import { EMPTY_SECTIONS, HOUSE_RESEARCHER_PROFILE } from "../src/tools/project-create.js";
 import { ALL_CHECKS, sourceScreenTool, type SourceScreenOptions } from "../src/tools/source-screen.js";
 import type { SourceScreenCheck, SourceScreenResponse, SourceScreenVerdict } from "../src/types/source-screen.js";
 import { personReadTool } from "../src/tools/person-read.js";
@@ -257,8 +256,9 @@ export function liveTools(principal: Principal = localPrincipal({ openRouterApiK
     recordRead: (ark) => recordReadTool({ recordId: ark }, principal),
     sourceAttachments: (uris) => sourceAttachmentsTool({ uris }, principal, { treeId: tree }),
     personQuality: (personId) => personQualityTool({ personId, detail: true }, principal),
-    personWarnings: (projectPath, personId) =>
-      personWarningsTool({ projectPath, personId }, { placeCoords: async () => null }),
+    // person_warnings reads the person from FamilySearch now (#4961); the folder is unused.
+    personWarnings: (_projectPath, personId) =>
+      personWarningsTool({ personId }, principal, { placeCoords: async () => null }),
     samePerson: (input) => samePerson(input, principal),
     compiledTreeRead: (ark) => fetchCompiledTree(ark, principal),
   };

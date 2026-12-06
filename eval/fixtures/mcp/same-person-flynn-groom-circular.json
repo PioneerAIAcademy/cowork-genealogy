@@ -8,15 +8,6 @@
   "response": {
     "score": 0.97,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "G1",
-      "name": "John Flynn",
-      "role": "groom"
-    },
-    "treePerson": {
-      "id": "I3",
-      "name": "John Flynn"
-    }
+    "recorded": true
   }
 }

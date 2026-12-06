@@ -59,10 +59,9 @@ The numbers move as run logs land. Re-run and update the baseline; do not
 treat a change as a regression without reading which logs changed.
 
 `HEADING` below is hand-ported from
-`packages/engine/mcp-server/tests/packaging/agent-return-contract.test.ts`,
-which cannot be imported across the language boundary;
-`test_heading_matches_the_typescript_contract` reads that file and fails when
-the two drift.
+`old-server:packages/engine/mcp-server/tests/packaging/agent-return-contract.test.ts`.
+That contract left main with the plugin agents it governed; the corpus this
+report reads was recorded under it, so the port is frozen at that version.
 """
 
 from __future__ import annotations
@@ -110,8 +109,8 @@ E2E_RUNLOGS_ROOT = REPO / "eval" / "runlogs" / "e2e"
 MIN_PRODUCTION_SCHEMA_VERSION = 8
 PRODUCTION_LABEL = "production arm — real routes, e2e corpus"
 
-# Ported from agent-return-contract.test.ts. Levels 2-4 because that test
-# accepts any of them, though every shipped agent uses `###`.
+# Ported from agent-return-contract.test.ts at the old-server tag. Levels 2-4
+# because that test accepted any of them, though every agent used `###`.
 HEADING = re.compile(r"^#{2,4}\s+`summary_for_user`\s*$", re.M)
 _FENCE = re.compile(r"(?s)```.*?```")
 

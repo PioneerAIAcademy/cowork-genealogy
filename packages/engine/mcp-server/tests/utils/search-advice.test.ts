@@ -17,10 +17,10 @@ describe("childrenSearchNote", () => {
     ).toEqual(["collectionId", "birthPlace"]);
   });
 
-  it("names what holds the search and what to send instead", () => {
+  it("names what holds the search and gives no next search (#4962)", () => {
     const note = childrenSearchNote({ ...PARENTS, collectionId: "3015626" })?.note ?? "";
     expect(note).toContain("`collectionId`");
-    expect(note).toContain("anchored on `recordCountry`");
+    expect(note).not.toContain("anchored on `recordCountry`");
   });
 
   it("stays silent once the search is not held", () => {
@@ -51,15 +51,12 @@ describe("patronymicSearchNote", () => {
     expect(patronymicSearchNote({ surname: "Moen", recordCountry: " NORWAY " }, NIL)).toBeDefined();
   });
 
-  it("tells the caller to drop the surname and anchor on given names and the country", () => {
+  it("says why the surname may not match, and gives no retry recipe (#4962)", () => {
     const note = patronymicSearchNote(MOEN, NIL)?.note ?? "";
-    expect(note).toContain("no `surname`");
-    expect(note).toContain("`fatherGivenName`");
-    expect(note).toContain("`recordCountry`");
-  });
-
-  it("tells the caller to keep the given name, the place and the years", () => {
-    expect(patronymicSearchNote(MOEN, NIL)?.note).toContain("keep `givenName`, the place and the years");
+    expect(note).toContain("patronymic");
+    expect(note).not.toContain("no `surname`");
+    expect(note).not.toContain("`fatherGivenName`");
+    expect(note).not.toContain("keep `givenName`");
   });
 
   it("stays silent when the search found someone", () => {

@@ -28,7 +28,7 @@ turns "15 February 1720" into 1721. The century-dependent Julian→Gregorian off
 are equally mechanical and equally easy to get wrong by a day or a month. A wrong
 result also propagates: `conflict-resolution` uses the *expected* offset to decide
 whether two dates that differ are a real conflict or a calendar artifact
-(`packages/engine/plugin/agents/conflict-resolution.md` §"4. Apply the seven weighing factors (GPS Standard 47-48)"; `convert-dates/references/calendar-conflicts.md` carried this
+(`old-server:packages/engine/plugin/agents/conflict-resolution.md` §"4. Apply the seven weighing factors (GPS Standard 47-48)"; `convert-dates/references/calendar-conflicts.md` carried this
 until it was deleted, its numbers having moved into §4.5) — a miscomputed
 offset silently suppresses a real conflict or fabricates a fake one.
 
@@ -45,9 +45,9 @@ deterministic. It belongs in tested code.
 | Julian→Gregorian offset table by jurisdiction + the "grows one day each skipped Julian leap year (1700→11, 1800→12, 1900→13)" rule, with the Feb-29-Julian threshold | `convert-dates/SKILL.md` §"Julian vs. Gregorian" at `d0915210` |
 | OS/NS: legal year began March 25; dates Jan 1–Mar 24 are the "previous" year by modern reckoning; double-dated "1750/1" → use the **later** year | `convert-dates/SKILL.md` §"Old Style / New Style (England and colonies)" at `d0915210` |
 | Quaker numbered months; the 1752 shift (before: 1st month = March; after: 1st month = January); 11th/12th month roll into the next year before 1752 | `convert-dates/SKILL.md` §"Quaker double-dating" at `d0915210` |
-| "Answer only the calendar question that was asked" — each correction is a **separate** operation; do not bundle unprompted | `packages/engine/plugin/agents/convert-dates.md` §"Rules" |
+| "Answer only the calendar question that was asked" — each correction is a **separate** operation; do not bundle unprompted | `old-server:packages/engine/plugin/agents/convert-dates.md` §"Rules" |
 | Standardized-date parsing/representation already exists | `src/utils/date-standardize.ts` (`stdDate`), `src/utils/date-helpers.ts` (`getDayRange`, `earliestYear`, `latestYear`) |
-| The skill writes nothing — output-only, idempotent | `packages/engine/plugin/agents/convert-dates.md` §"Re-invocation behavior" |
+| The skill writes nothing — output-only, idempotent | `old-server:packages/engine/plugin/agents/convert-dates.md` §"Re-invocation behavior" |
 
 ---
 
@@ -110,7 +110,7 @@ applied — the tool never "helpfully" bundles one the caller didn't ask for.
 ```
 
 The skill narrates from `applied`/`notes` and keeps presenting the original
-alongside the converted date (`packages/engine/plugin/agents/convert-dates.md` §"Rules"); the tool never persists
+alongside the converted date (`old-server:packages/engine/plugin/agents/convert-dates.md` §"Rules"); the tool never persists
 anything (§6).
 
 ---
@@ -259,7 +259,7 @@ Then `gregorianFromJDN(FR_EPOCH_JDN + daysSinceEpoch)`.
 
 ### 5b. Single-correction discipline
 The `corrections` object is how the spec's "answer only the calendar question that
-was asked" rule (`packages/engine/plugin/agents/convert-dates.md` §"Rules") becomes structural: the caller passes exactly
+was asked" rule (`old-server:packages/engine/plugin/agents/convert-dates.md` §"Rules") becomes structural: the caller passes exactly
 the corrections the user asked for, and the tool applies exactly those. Asking for
 the New-Style **year** of "15 February 1750/1" → `{ doubleDatedYear: true }` (or
 `{ osNsYear: true }`) and nothing else; the day offset is not applied unprompted.
@@ -295,7 +295,7 @@ to illustrate that they agree.
 
 - **Writes nothing.** Like the skill it replaces, the tool is output-only — it
   returns the conversion; it does not touch `research.json` or `tree.gedcomx.json`
-  (`packages/engine/plugin/agents/convert-dates.md` §"Re-invocation behavior"). Assertions keep the original record date; the conversion is
+  (`old-server:packages/engine/plugin/agents/convert-dates.md` §"Re-invocation behavior"). Assertions keep the original record date; the conversion is
   interpretation shown to the user. (No project write layer, no validation pass.)
 - **Identifies the regime when told the place — reversed 2026-09-07.** This
   section previously read "Does not identify the regime". With
@@ -374,7 +374,7 @@ to illustrate that they agree.
 
 ## 9. Consumers
 
-- **`eval/harness/validators/test_convert_dates.py`** — `test_day_offset_calls_name_a_jurisdiction`
+- **`old-server:eval/harness/validators/test_convert_dates.py`** — `test_day_offset_calls_name_a_jurisdiction`
   asserts that a `julianToGregorianDay` call carries a `jurisdiction`. Gated on
   the correction rather than on the `requires-tool-conversion` tag, because
   `ut_convert_dates_001` carries that tag and names no place at all ("3rd day of
@@ -388,7 +388,7 @@ to illustrate that they agree.
 - `conflict-resolution` — calls `convert_calendar` (or reads `applied[].offsetDays`)
   to get the **expected** offset between two jurisdictions, so a date difference
   that matches the calendar offset is correctly classified as an artifact, not a
-  conflict (`packages/engine/plugin/agents/conflict-resolution.md` §"4. Apply the seven weighing factors (GPS Standard 47-48)").
+  conflict (`old-server:packages/engine/plugin/agents/conflict-resolution.md` §"4. Apply the seven weighing factors (GPS Standard 47-48)").
 
 ---
 

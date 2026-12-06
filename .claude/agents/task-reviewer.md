@@ -172,9 +172,6 @@ Rationale, contracts and rejected alternatives: `docs/specs/task-review-spec.md`
 - Changes `research.json` or simplified-GedcomX **schema**: a new field, a new
   value on a closed enum, or a tree-shape change.
 - Touches `packages/engine/mcp-server/src/auth/`, or anything holding a credential.
-- Changes a Cowork plugin agent or hook — `packages/engine/plugin/agents/`,
-  `packages/engine/plugin/hooks/`, `tools:`/`disallowedTools:`. Claude Code
-  subagents under `.claude/agents/` are not this.
 - Adds an MCP tool, or changes an existing tool's contract.
 - Reverses an ADR, or contradicts a `CLAUDE.md` rule.
 - Hard to undo: a data migration, a write to user state, anything user-facing or

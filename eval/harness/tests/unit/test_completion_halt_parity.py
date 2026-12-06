@@ -2,10 +2,10 @@
 
 `apps/server/app/agent/continue_policy.py` (the halt that ends a hosted turn on
 proof-conclusion's `summary_for_user`, issue #3542 lead 1) carries copies it cannot import:
-the runtime's hand-back frame and trailer patterns from `harness/skill_runner.py`, and the
-closing sentences `agents/proof-conclusion.md` mandates when the agent completes a project.
-A change to either side that the copy lacks would leak the trailer into the patron's
-summary or quietly stop the halt. This lives here, not in `apps/server`, because this
+the runtime's hand-back frame and trailer patterns from `harness/skill_runner.py`, pinned
+here. (Its copy of the closing sentences `agents/proof-conclusion.md` mandated lost its
+partner when the plugin was deleted, #4960.) A change the copy lacks would leak the trailer
+into the patron's summary. This lives here, not in `apps/server`, because this
 suite's workflow runs on a change to the harness, the agent bodies or `apps/server`.
 Extraction failing is a hard error, never a skip.
 """
@@ -19,7 +19,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[4]
 HOSTED = REPO / "apps/server/app/agent/continue_policy.py"
 HARNESS = REPO / "eval/harness/harness/skill_runner.py"
-AGENT = REPO / "packages/engine/plugin/agents/proof-conclusion.md"
 
 
 def _is_compile(node: ast.AST) -> bool:
@@ -62,13 +61,3 @@ def test_the_frame_and_trailer_patterns_match_the_harness():
 _COMPLETING = re.compile(r'"([^"]*just ask\.)"')
 
 
-def test_the_completing_sentences_are_the_ones_the_agent_is_told_to_write():
-    """Both ways: a sentence the halt waits for that the agent no longer writes stops the
-    halt silently, and one the agent writes that the halt does not know never halts."""
-    sentences = _patterns(HOSTED).get("PROOF_CONCLUSION_FINISHED")
-    assert isinstance(sentences, list) and sentences, f"{HOSTED.name} no longer defines PROOF_CONCLUSION_FINISHED"
-    body = " ".join(AGENT.read_text(encoding="utf-8").split())
-    told = _COMPLETING.findall(body)
-    assert told, "found no completing sentence in proof-conclusion.md, so this compares nothing"
-    assert sorted(sentences) == sorted(set(told)), (
-        f"{HOSTED.name} waits for {sorted(sentences)}; proof-conclusion.md tells the agent to write {sorted(set(told))}")

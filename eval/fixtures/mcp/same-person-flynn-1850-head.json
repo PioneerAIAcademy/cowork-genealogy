@@ -8,15 +8,6 @@
   "response": {
     "score": 0.84,
     "recordSource": "projection",
-    "recorded": true,
-    "recordPersona": {
-      "id": null,
-      "name": "Thomas Flynn",
-      "role": "head_of_household"
-    },
-    "treePerson": {
-      "id": "I2",
-      "name": "Thomas Flynn"
-    }
+    "recorded": true
   }
 }

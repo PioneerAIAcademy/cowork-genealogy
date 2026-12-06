@@ -6,13 +6,13 @@ import {
   simplifySourceDescription,
 } from "../utils/gedcomx-convert.js";
 import { fsFetch } from "../utils/fs-fetch.js";
+import { fixturePersonRead, loadTreeFixture } from "../utils/tree-fixture.js";
 import {
   TREE_PERSONS_BASE,
   TREE_PERSON_ACCEPT,
   classifyTreePersonStatus,
   extractPersonId,
 } from "../utils/tree-person-status.js";
-import { START_PROJECT_RULE } from "../utils/project-io.js";
 import {
   fetchMemories,
   fetchPortraitId,
@@ -30,7 +30,6 @@ import {
 } from "../utils/relative-sources.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
-import { stageSearchResults } from "../utils/results-staging.js";
 import { imageTranscribeTool } from "./image-transcribe.js";
 import { relationshipEndpoints } from "../utils/relationship-endpoints.js";
 import type {
@@ -103,12 +102,6 @@ export const personReadToolSchema = {
           + "always returned, on the relationships that name the subject; relatives' " +
           "own are not.",
       },
-      projectPath: {
-        type: "string",
-        description:
-          "Optional absolute path to the project folder. When set, the read is " +
-          "staged there, returned as `staged`.",
-      },
     },
     required: ["personId"],
   },
@@ -119,42 +112,20 @@ export const personReadToolSchema = {
 export async function personReadTool(input: PersonReadToolInput, principal: Principal): Promise<PersonReadResult> {
   // `relatives` and `sourceDescriptions` are accepted and ignored: both are
   // always read (lead rulings 2026-09-22 via #2666, and 2026-09-27). Rejecting
-  // them would break a prompt already in flight that still passes them.
-  const { personId, projectPath } = input;
+  // them would break a prompt already in flight that still passes them. It
+  // reads and writes no project state (#4961): a stale `projectPath` is ignored.
+  const { personId } = input;
   if (typeof personId !== "string" || personId.trim() === "") {
     throw new Error(
       "The person_read tool requires a non-empty personId string (e.g., \"KNDX-MKG\").",
     );
   }
-  const { result: full, resolvedId } = await readPerson(
+  const { result: full } = await readPerson(
     personId.trim(),
-    { projectPath, relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
+    { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
     principal,
   );
-  // Trimmed BEFORE staging, so the staged copy is exactly the answer.
-  const result = trimPersonReadForModel(full);
-
-  // Staged AFTER the memories merge, so the staged document is exactly what this
-  // call returns. Best-effort, like record_read: a staging failure never fails
-  // the read.
-  //
-  // The staging keys go FIRST (issue #3384). A well-sourced read is larger than
-  // the client accepts from one tool, and the model then sees only a preview of
-  // the head of the serialized text; `server.ts` keeps this insertion order. With
-  // `staged` last, the one field a caller needed fell outside the preview.
-  if (typeof projectPath === "string" && projectPath.trim() !== "") {
-    return {
-      ...(await stagePersonRead({ projectPath, input, resolvedId, result })),
-      ...result,
-    };
-  }
-  return {
-    ...result,
-    notes: [
-      ...(result.notes ?? []),
-      START_PROJECT_RULE,
-    ],
-  };
+  return trimPersonReadForModel(full);
 }
 
 /**
@@ -325,7 +296,6 @@ export interface PersonReadOutcome {
 export async function readPerson(
   personId: string,
   opts: {
-    projectPath?: string;
     deadline?: number;
     relativeSources?: boolean;
     /** `false`: memories come back as title and links, never transcribed. */
@@ -336,13 +306,14 @@ export async function readPerson(
   },
   principal: Principal,
 ): Promise<PersonReadOutcome> {
-  const { projectPath } = opts;
   const relativeSources = opts.relativeSources !== false;
   const memoryText = opts.memoryText !== false;
   // Anchored HERE, before the tree read, so the read and the memories paging
   // are spent inside the same budget the 60s bridge abort measures.
   const deadline = opts.deadline ?? Date.now() + OCR_PHASE_BUDGET_MS;
   const pid = personId.trim();
+  const fixture = await loadTreeFixture(principal);
+  if (fixture) return fixturePersonRead(fixture, pid);
   const { result, resolvedId } = await fetchAndConvert(principal, pid, 0, deadline);
 
   // The subject is `persons[0]`, GUARANTEED rather than inherited from whatever order
@@ -415,7 +386,6 @@ export async function readPerson(
       result.sources,
       principal,
       deadline,
-      projectPath,
       memoryText,
       opts.relativeSourcesFirst
         ? Promise.all([relativesPending, edgeDescriptionsPending])
@@ -458,48 +428,6 @@ export async function readPerson(
 
   keepResolvableSourceRefs(result);
   return { result, resolvedId, memoryKinds, relativeSourcesSkipped };
-}
-
-/**
- * Stage one `person_read` result to results/.staging/ as a one-element envelope:
- * `{ query: { personId, relatives, sourceDescriptions }, results: [{ personId, gedcomx }] }`.
- * The element mirrors `record_read`'s `{ recordId, gedcomx }`; its `personId` is
- * the POST-redirect id, which differs from `query.personId` for a merged
- * subject. `resolvedId` defaults to the requested id -- the eval mock omits it,
- * since a fixture has no redirect. Exported so the mock stages its canned
- * response through this function rather than restating the shape in Python.
- *
- * Never throws: a staging failure comes back as `{ staged: null, stagingError }`.
- */
-export async function stagePersonRead(args: {
-  projectPath: string;
-  input: PersonReadToolInput;
-  resolvedId?: string;
-  result: PersonReadResult;
-}): Promise<{ staged: PersonReadResult["staged"]; stagingError?: string }> {
-  const { projectPath, input, result } = args;
-  const personId = String(input.personId).trim();
-  try {
-    const staged = await stageSearchResults({
-      projectPath,
-      tool: "person_read",
-      response: {
-        query: {
-          personId,
-          // What was read, not what was asked: both flags are ignored.
-          relatives: true,
-          sourceDescriptions: true,
-        },
-        results: [{ personId: args.resolvedId ?? personId, gedcomx: result }],
-      },
-    });
-    return { staged };
-  } catch (error) {
-    return {
-      staged: null,
-      stagingError: error instanceof Error ? error.message : String(error),
-    };
-  }
 }
 
 /**
@@ -575,7 +503,6 @@ async function transcribeMemories(
   kept: Memory[],
   sources: TreeSource[],
   principal: Principal,
-  projectPath: string | undefined,
   deadline: number,
 ): Promise<void> {
   const byId = new Map(sources.map((s) => [s.id, s]));
@@ -591,7 +518,7 @@ async function transcribeMemories(
    */
   const finished = new Map<
     string,
-    { text?: string; image_ref?: string; notes?: string[] }
+    { text?: string; notes?: string[] }
   >();
 
   const work = mapWithConcurrency(kept, OCR_CONCURRENCY, async (m) => {
@@ -612,27 +539,17 @@ async function transcribeMemories(
       // OCR leg cannot read. Recorded as done-with-nothing so it does not
       // later read as something the budget failed to reach.
       if (!isTranscribable(m) || !m.artifactUrl) return void finished.set(m.id, {});
-      // Retention is for SCANS only. imageFilenameFor hardcodes `.jpg` and
-      // gcUnreferencedImages sweeps `images/*.jpg`, so retaining a PDF here
-      // would write a PDF under a .jpg name -- unreadable to the viewer and
-      // mis-swept by the GC. A PDF is still transcribed; its text is the point,
-      // and `url` always leads back to the artifact.
-      const retain = projectPath && m.mediaType.toLowerCase().startsWith("image/");
       const out = await imageTranscribeTool(
-        {
-          memoryArtifactUrl: m.artifactUrl,
-          ...(retain ? { projectPath } : {}),
-        },
+        { memoryArtifactUrl: m.artifactUrl },
         principal,
         // Cap this call at what is left of the phase so a straggler aborts its
         // own OCR fetch rather than running on after the phase gave up on it.
         // This does NOT reach the artifact download leg, which carries its own
         // 90s budget -- which is why the phase-level stop below exists too.
-        { ocrTimeoutMs: remaining, imageKey: m.id },
+        { ocrTimeoutMs: remaining },
       );
       finished.set(m.id, {
         ...(out.transcription.trim() ? { text: out.transcription } : {}),
-        ...(out.imageRef ? { image_ref: out.imageRef } : {}),
         ...(out.truncated && out.truncationNotice
           ? { notes: [out.truncationNotice] }
           : {}),
@@ -646,8 +563,7 @@ async function transcribeMemories(
       );
       finished.set(m.id, {
         notes: [
-          "Not transcribed: the transcription attempt failed. Retry with " +
-            "image_transcribe (memoryArtifactUrl).",
+          "Not transcribed: the transcription attempt failed.",
         ],
       });
     }
@@ -682,7 +598,6 @@ async function transcribeMemories(
       continue;
     }
     if (result.text) source.text = result.text;
-    if (result.image_ref) source.image_ref = result.image_ref;
     if (result.notes) source.notes = [...(source.notes ?? []), ...result.notes];
   }
 }
@@ -692,7 +607,6 @@ async function mergeMemories(
   treeSources: TreeSource[],
   principal: Principal,
   deadline: number,
-  projectPath?: string,
   memoryText = true,
   /** Transcription waits for this to settle (`relativeSourcesFirst`). Never rejects. */
   transcribeAfter?: Promise<unknown>,
@@ -724,7 +638,7 @@ async function mergeMemories(
     const memorySources = kept.map(toTreeSource);
     if (memoryText) {
       if (transcribeAfter) await transcribeAfter;
-      await transcribeMemories(kept, memorySources, principal, projectPath, deadline);
+      await transcribeMemories(kept, memorySources, principal, deadline);
     }
     const kinds: Record<string, MemoryKind> = {};
     for (const m of kept) kinds[m.id] = isStoryText(m) ? "story" : "document";

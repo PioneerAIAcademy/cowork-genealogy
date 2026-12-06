@@ -56,7 +56,6 @@ alone turns a fixture green will measure it wrong.
 | `imageGroupNumber` | string | yes | A **split Natural Group** name, `{prefix}_{part}_{naturalId}` (e.g. `004516861_001_M9S4-SQB`), from `volume_search`. |
 | `targetYear` | integer | yes | 1500–1950 (§6). |
 | `readings` | Reading[] | no | Probes so far. Empty on the first call. |
-| `projectPath` | string | no | Counts probes toward this project's image cap (§7). |
 
 A `Reading` is `{ position: integer, imageId: string, year: integer | null }`.
 
@@ -145,7 +144,8 @@ year headings are not resolving the volume, and another probe cannot fix that.
 Probes count toward the **same** hard cap as `image_read` and `image_transcribe`
 (`src/utils/browse-budget.ts`; contract in `image-transcribe-tool-spec.md` §5.8).
 A hunt that alternates between the tools must hit one bound or the bound means
-nothing. Decided 2026-10-01: the bisect is not exempt.
+nothing. Decided 2026-10-01: the bisect is not exempt. The tool takes no project, so
+the count is kept per server session, or per connector user on the connector.
 
 - **Checked before the probe's fetch, recorded after its OCR succeeds.** The check
   cannot come before every network call: the probe's `imageId` is only known after

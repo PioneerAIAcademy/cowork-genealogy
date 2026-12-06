@@ -6,7 +6,13 @@ all committed e2e fixtures to be about deceased persons.)
 
 ## Research question
 
-> There's a dispute about my ancestor William Honeyman's baptism: some sources say 1716, others 1719. His father is listed as from Fife but I'm not sure that's proven. Can you sort this out?
+> My ancestor William Honeyman was a weaver buried at Hutton Rudby, Yorkshire, in March 1783. The tree says he was born and baptised at Edinburgh in 1716; other sources say he was baptised in 1719. His father is listed as from Fife, but I'm not sure that's proven. Which is right?
+
+The question names his 1783 Hutton Rudby burial and the tree's 1716 Edinburgh claim
+(changed 2026-12-03). `source_pid` is a placeholder, so an MCP-lite run gets no
+FamilySearch ID and never reads the starting tree; the question has to carry the claim
+being verified and enough to identify him. The earlier question named neither, and a
+lite run could not have found Hutton Rudby.
 
 ## What was removed from the starting tree
 
@@ -40,8 +46,8 @@ the 1719 Hutton Rudby baptism is Probable, the 1716 Edinburgh baptism belongs to
 different child (parents William Honniman and Elizabeth Duncan), and the father's
 Fife origin is Not proved.
 
-**Grade the evidence, not just the conclusion.** Removing the 1716 claim from I1
-without parish records the agent found and cited should not earn f2.
+**Grade the evidence, not just the conclusion.** Rejecting the 1716 claim without
+parish records the agent found and cited should not earn f2.
 
 **f3 is not required.** Not proved is not disproved, so a correct run may leave I2's
 Scoonie facts in place, and the final tree cannot tell that run from one that did

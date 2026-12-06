@@ -149,9 +149,9 @@ from records). Each entry is a denied attempt.
 - **Empty** — the agent didn't try to shortcut. Normal; say nothing.
 - **Non-empty** — the agent *tried* to read the tree but was blocked, so the
   answer, if recovered, was still earned from records. But flag it: a healthy
-  `/research` flow shouldn't reach for `person_read` on the subject during an
+  `research` skill flow shouldn't reach for `person_read` on the subject during an
   autonomous run. Repeated attempts may indicate the skill is leaning on
-  tree-reading instead of records, which is worth a look at the `/research` primer.
+  tree-reading instead of records, which is worth a look at the `research` skill's primer.
 
 Then check `blocked_context_calls` — the twin denied by a different guard. Every
 entry carries `blocked_by: "context"`, but **two different guards land here and
@@ -339,7 +339,7 @@ These are the regression causes:
 - **Agent reasoning regression** — the agent took different decisions
   on the same evidence than a prior passing run. Pointer: diff
   `tool_calls[]` against the last passing run for the same fixture.
-- **`/research` skill regression** — the agent skipped a GPS step or
+- **`research` skill regression** — the agent skipped a GPS step or
   picked the wrong sub-skill. Read the ordered sub-skills the agent ran
   from `run-<ts>.json`'s `tool_calls` — the `Skill` entries' `args.skill`
   **and** the typed `Agent`/`Task` entries' `args.subagent_type` (strip a
@@ -432,7 +432,7 @@ You should:
    queries.
 5. Tell the user: "Recovered none of the required findings; stopped at the
    tool cap (300 calls). Agent looped on `place_search` from turn 47 onward —
-   three near-duplicate queries for Augusta County. Likely cause: `/research`
+   three near-duplicate queries for Augusta County. Likely cause: `research`
    skill regression (place-disambiguation guidance is weaker than the last
    passing run). Recommend diffing `tool_calls[]` against the previous green
    run for this fixture before changing the skill."

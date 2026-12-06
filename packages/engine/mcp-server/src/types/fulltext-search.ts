@@ -43,9 +43,6 @@ export interface FSFulltextResponse {
 // Tool I/O Types
 
 export interface FulltextSearchInput {
-  // When set, the tool stages its verbatim response to results/.staging/ and
-  // returns a `staged` handle (search-result-staging-spec.md). Purely additive.
-  projectPath?: string;
   keywords?: string;
   name?: string;
   place?: string;
@@ -99,14 +96,6 @@ export interface FulltextSearchResponse {
   returned: number;
   offset: number;
   hasMore: boolean;
-  // Set when this project holds staged search responses with no research.json
-  // log entry. Advisory — refuses nothing. Serialized before `results` and
-  // withheld from the staged payload.
-  unloggedSearches?: string;
-  // Set on a `projectPath` search whose upstream `totalResults` is 0 — NOT merely
-  // an empty `results`, which is the post-`mapEntry` set. A nil search stages no
-  // file, so `unloggedSearches` structurally cannot see it.
-  nilSearchNeedsLog?: string;
   // Set only on a nil search that named an `imageGroupNumber` FamilySearch
   // reports as not full-text searchable. OPTIONAL, which is what keeps every
   // committed eval fixture valid under mcp-fixture-shape.test.ts.
@@ -114,8 +103,7 @@ export interface FulltextSearchResponse {
   // Set on a keywords search with no filters whose total is 0, and on a
   // first-page keywords search whose total is above 500 (`fulltextAdvice`).
   // `wordListRead` is set on a first-page search whose `keywords` or `name`
-  // carries a letter outside ASCII. All are serialized before `results` and
-  // withheld from the staged payload.
+  // carries a letter outside ASCII. All are serialized before `results`.
   nameFieldRetry?: string;
   tooManyResults?: string;
   wordListRead?: string;

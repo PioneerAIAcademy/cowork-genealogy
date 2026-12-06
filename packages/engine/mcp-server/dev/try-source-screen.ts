@@ -15,7 +15,8 @@
  *   npx tsx dev/try-source-screen.ts KD96-TV2 --checks a,b,h
  */
 import { LOCAL } from "../src/auth/principal.js";
-import { ALL_CHECKS, readRecordLive, sourceScreenTool } from "../src/tools/source-screen.js";
+import { ALL_CHECKS, sourceScreenTool } from "../src/tools/source-screen.js";
+import { readRecordLive } from "../src/tools/record-read.js";
 import type { SourceScreenCheck } from "../src/types/source-screen.js";
 import { matchPairs } from "../src/utils/matcher.js";
 

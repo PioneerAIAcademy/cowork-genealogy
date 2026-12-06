@@ -449,7 +449,7 @@ the line; they cannot prove an agent reads them all.
   sidebar, that a long page's parts join to the page without it, and that `totalChars` and a
   continuation's `offset` count that page.
 
-### Skill unit tests (`eval/tests/unit/<skill>/`)
+### Skill unit tests (`old-server:eval/tests/unit/<skill>/`)
 
 Three skills call these tools: `locality-guide`, `research-plan`,
 `historical-context`. The harness mocks the MCP-tool call itself (not
