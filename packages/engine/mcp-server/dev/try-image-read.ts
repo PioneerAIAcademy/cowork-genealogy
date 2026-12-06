@@ -1,31 +1,52 @@
 /**
- * Smoke test for the image_read tool.
+ * Smoke test for the image_read tool: prints the metadata and writes the image (or PDF) it returned.
  *
  * Usage:
- *   npx tsx dev/try-image-read.ts "<imageId>" [projectPath]   # e.g. 004884748_02613
- *   npx tsx dev/try-image-read.ts "<ark>" [projectPath]       # e.g. ark:/61903/3:1:3Q9M-CSNL-S98H-M
+ *   npx tsx dev/try-image-read.ts <imageId | ark | memory URL> [--crop left,top,right,bottom] [--out file]
+ *
+ * Examples:
+ *   npx tsx dev/try-image-read.ts 004884748_02613
+ *   npx tsx dev/try-image-read.ts ark:/61903/3:1:33SQ-GYBG-SFV --crop 0,0.4,1,0.55 --out /tmp/crop.jpg
+ *   npx tsx dev/try-image-read.ts https://www.familysearch.org/photos/artifacts/12345
  */
-
+import { writeFileSync } from "node:fs";
 import { LOCAL } from "../src/auth/principal.js";
 import { imageReadTool } from "../src/tools/image-read.js";
 
-const value = process.argv[2];
-const projectPath = process.argv[3];
+const args = process.argv.slice(2);
+const flag = (name: string): string | undefined => {
+  const i = args.indexOf(name);
+  if (i < 0) return undefined;
+  const v = args[i + 1];
+  args.splice(i, 2);
+  return v;
+};
+const cropArg = flag("--crop");
+const out = flag("--out");
+const value = args[0];
 if (!value) {
-  console.error("Usage: npx tsx dev/try-image-read.ts <imageId | ark> [projectPath]");
+  console.error("Usage: npx tsx dev/try-image-read.ts <imageId | ark | memory URL> [--crop l,t,r,b] [--out file]");
   process.exit(1);
 }
+const crop = cropArg
+  ? (([left, top, right, bottom]) => ({ left, top, right, bottom }))(cropArg.split(",").map(Number))
+  : undefined;
 
-// Rough heuristic: an imageId is bare NUMBER_NUMBER; anything else (an ARK,
-// a resolver URL, or a resolved distribution URL) goes through `ark`.
-const isImageId = /^\d+_\d+$/.test(value);
-const result = await imageReadTool({
-  ...(isImageId ? { imageId: value } : { ark: value }),
-  ...(projectPath ? { projectPath } : {}),
-}, LOCAL);
+const input = /^\d+_\d+$/.test(value)
+  ? { imageId: value }
+  : /familysearch\.org\/(photos\/artifacts|memories)\/|sg30p0\.familysearch\.org\/.+\/dist\./.test(value)
+    ? { memoryArtifactUrl: value }
+    : { ark: value };
 
-// Print metadata only — printing base64 would flood the terminal
-console.log("Metadata:", JSON.stringify(result.metadata, null, 2));
-console.log(
-  `Image data: ${result.imageData.length} base64 chars (~${Math.round((result.imageData.length * 0.75) / 1024)} KB)`
-);
+const started = Date.now();
+const content = await imageReadTool({ ...input, ...(crop ? { crop } : {}) }, LOCAL);
+for (const c of content) {
+  if (c.type === "text") console.log(c.text);
+  else {
+    const data = c.type === "image" ? c.data : c.resource.blob;
+    const bytes = Buffer.from(data, "base64");
+    console.log(`${c.type}: ${bytes.length} bytes (${data.length} base64 chars)`);
+    if (out) writeFileSync(out, bytes);
+  }
+}
+console.log(`(${Date.now() - started} ms; rss ${Math.round(process.memoryUsage().rss / 1e6)} MB)`);

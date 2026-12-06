@@ -6,7 +6,7 @@
  *   snapshot --pids <file> --out <dir> [--sample N] [--seed S] [--no-same-person]
  *   baseline --snapshot <dir> [--threshold T]
  *   plant    --spec <file> --out <dir> [--no-same-person]
- *   screen   --snapshot <dir> [--without <check>]... [--image-read]
+ *   screen   --snapshot <dir> [--without <check>]...
  *   score    --spec <file> --findings <jsonl> [--findings <jsonl> ...]
  *
  * `screen` builds each copy's project after planting, in the copy's own
@@ -15,9 +15,7 @@
  * `records/` first. It then calls `source_screen` and writes the raw answer to
  * `<stem>/<copy>.json` and the flagged attachments to `<stem>.jsonl`, where
  * `<stem>` is `screen`, or `screen-without-<checks>` with `--without`. The
- * matcher is live. Without `--image-read`, check e is dropped and the principal
- * carries an empty OpenRouter key, so no page image is read; with it, the key
- * comes from `~/.familysearch-mcp/config.json` (or the install env variable).
+ * matcher is live.
  *
  * `snapshot`, `plant` and `screen` are the network stages; `baseline` and
  * `score` read files. The truth set is restricted: every path argument must lie
@@ -42,7 +40,6 @@ import {
 import { dirname, isAbsolute, join, relative, resolve, basename, sep } from "path";
 import { fileURLToPath } from "url";
 import { localPrincipal, type Principal } from "../src/auth/principal.js";
-import { getOpenRouterApiKey, installConfigFromEnv } from "../src/auth/config.js";
 import { ALL_CHECKS, sourceScreenTool, type SourceScreenOptions } from "../src/tools/source-screen.js";
 import type { SourceScreenCheck, SourceScreenResponse, SourceScreenVerdict } from "../src/types/source-screen.js";
 import { personReadTool } from "../src/tools/person-read.js";
@@ -248,9 +245,7 @@ export async function fetchCompiledTree(ark: string, principal: Principal): Prom
   return res.json();
 }
 
-/** An empty OpenRouter key: person_read then transcribes no memory scan, so no
- *  restricted image goes to OpenRouter. */
-export function liveTools(principal: Principal = localPrincipal({ openRouterApiKey: "" }), tree?: string): Tools {
+export function liveTools(principal: Principal = localPrincipal({}), tree?: string): Tools {
   return {
     personRead: (personId) => personReadTool({ personId }, principal),
     recordRead: (ark) => recordReadTool({ recordId: ark }, principal),
@@ -1256,7 +1251,6 @@ async function plantOne(ctx: Ctx, f: FixtureSpecEntry): Promise<void> {
 /** The verdicts that are findings, as the kinds `scoreFindings` reads. */
 export const SCREEN_KIND: Partial<Record<SourceScreenVerdict, string>> = {
   misattributed: "misattributed",
-  indexing_error: "indexing",
   contradicts: "source_conflict",
 };
 
@@ -1307,11 +1301,10 @@ export const screenStem = (without: readonly string[] = []) =>
 export interface ScreenOpts {
   snapshot: string;
   without?: SourceScreenCheck[];
-  imageRead?: boolean;
-  /** Default: the local principal, with an empty OpenRouter key unless `imageRead`. */
+  /** Default: the local principal. */
   principal?: Principal;
-  /** Test seams: the matcher and the image read. */
-  screen?: Pick<SourceScreenOptions, "matchPairs" | "imageTranscribe">;
+  /** Test seam: the matcher. */
+  screen?: Pick<SourceScreenOptions, "matchPairs">;
 }
 
 export interface ScreenLedger {
@@ -1319,7 +1312,6 @@ export interface ScreenLedger {
   finished?: string;
   stem: string;
   checks: SourceScreenCheck[];
-  image_read: boolean;
   copies: number;
   screened: number;
   /** Copies with no snapshot to build from: not ready, living, or person_read failed. */
@@ -1333,15 +1325,14 @@ export interface ScreenLedger {
 export async function runScreen(o: ScreenOpts): Promise<ScreenLedger> {
   const without = o.without ?? [];
   for (const c of without) if (!ALL_CHECKS.includes(c)) throw new Error(`--without ${c}: not a check (${ALL_CHECKS.join(", ")})`);
-  const checks = ALL_CHECKS.filter((c) => !without.includes(c) && (o.imageRead || c !== "e"));
-  const principal = o.principal ?? (o.imageRead ? localPrincipal(installConfigFromEnv(process.env)) : localPrincipal({ openRouterApiKey: "" }));
-  if (o.imageRead && checks.includes("e")) await getOpenRouterApiKey(principal);
+  const checks = ALL_CHECKS.filter((c) => !without.includes(c));
+  const principal = o.principal ?? localPrincipal({});
   const run: RunJson = readJson(join(o.snapshot, "run.json"));
   const stem = screenStem(without);
   const answers = join(o.snapshot, stem);
   rmSync(answers, { recursive: true, force: true });
   const ledger: ScreenLedger = {
-    started: new Date().toISOString(), stem, checks: [...checks], image_read: Boolean(o.imageRead),
+    started: new Date().toISOString(), stem, checks: [...checks],
     copies: 0, screened: 0, skipped: 0, failed: 0, counts: {}, rows: 0,
   };
   const rows: FindingRow[] = [];
@@ -1553,9 +1544,9 @@ export function formatScores(file: FindingsFile, scores: TypeScore[]): string {
 // ─── cli ────────────────────────────────────────────────────────────────────
 
 /** Value-less flags besides the `--no-*` ones. */
-const BOOL_FLAGS = new Set(["--image-read"]);
+const BOOL_FLAGS = new Set<string>();
 /** Which subcommands take each value-less flag. */
-const BOOL_ALLOWED: Record<string, string[]> = { "--no-same-person": ["snapshot", "plant"], "--image-read": ["screen"] };
+const BOOL_ALLOWED: Record<string, string[]> = { "--no-same-person": ["snapshot", "plant"] };
 
 export function parseArgs(argv: string[]): { cmd: string; flags: Record<string, string[]>; bools: Set<string> } {
   const [cmd, ...rest] = argv;
@@ -1659,7 +1650,6 @@ export async function main(argv: string[], tools?: Tools): Promise<number> {
     const ledger = await runScreen({
       snapshot: one("--snapshot"),
       without: (flags["--without"] ?? []) as SourceScreenCheck[],
-      imageRead: bools.has("--image-read"),
     });
     console.log(JSON.stringify(ledger, null, 2));
     return 0;

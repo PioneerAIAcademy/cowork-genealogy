@@ -15,14 +15,14 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
   return { ...actual, resolveStandardPlace: vi.fn(async () => null) };
 });
 
-import { sourceScreenTool, type SourceScreenOptions, flaggedForImage, type LiveRecord } from "../../src/tools/source-screen.js";
+import { sourceScreenTool, type SourceScreenOptions, type LiveRecord } from "../../src/tools/source-screen.js";
 import { arkToBareId } from "../../src/utils/ark.js";
+import { resolveStandardPlace } from "../../src/utils/place-resolver.js";
 import { extractImageArk } from "../../src/tools/record-read.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { LOCAL } from "../../src/auth/principal.js";
 import { connectorToolResult, RoutineAnswer, writerToolResult, type OkFalseResult } from "../../src/tool-result.js";
 import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
-import { configureTranscriptionCap, withTranscriptionSlot, __resetTranscriptionSlotsForTests } from "../../src/utils/ocr.js";
 import type { SourceScreenAttachment, SourceScreenResult } from "../../src/types/source-screen.js";
 
 const FIX = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures", "record-extract");
@@ -103,18 +103,11 @@ describe("source_screen", () => {
   }));
   const reads = (): SourceScreenOptions => ({ readPerson: readPerson as any, readRecord });
   const screen = async (opts: SourceScreenOptions = {}, personId = "I1") => {
-    const r = await sourceScreenTool({ personId }, LOCAL, {
-      ...reads(),
-      imageTranscribe: vi.fn(async () => { throw new Error("no OCR in this test"); }) as any,
-      ...opts,
-    });
+    const r = await sourceScreenTool({ personId }, LOCAL, { ...reads(), ...opts });
     expect(r.ok, JSON.stringify(r)).toBe(true);
     return r as SourceScreenResult;
   };
   const row = (r: SourceScreenResult, sid: string) => r.attachments.find((a) => a.sourceId === sid) as SourceScreenAttachment;
-  /** Give every record a page image, so a read is decided by the dispute alone. */
-  const withImages = () => els.forEach((el) => images.set(el, `ark:/61903/3:1:TEST-IMG-${arkToBareId(el.recordId)}`));
-  const imageOf = (sid: string) => images.get(elFor(family.sources.find((s) => s.id === sid).url));
   /** The tree has John born 1852; the census says 1845, so its index disputes the birth year. */
   const JOHN_1852 = (refs: string[], more: any[] = []) => JOHN(refs, [{ type: "Birth", date: "1852", place: "Pennsylvania" }, ...more]);
 
@@ -127,10 +120,6 @@ describe("source_screen", () => {
     images = new Map();
     readRecord.mockClear();
     readPerson.mockClear();
-    __resetTranscriptionSlotsForTests();
-  });
-  afterEach(() => {
-    __resetTranscriptionSlotsForTests();
   });
 
   it("fine: two attachments that agree with the person and score clear", async () => {
@@ -148,17 +137,14 @@ describe("source_screen", () => {
   it("never touches the project store", async () => {
     setTree([JOHN_1852(["S1", "S2"])], [S1, S2]);
     useRecords([CENSUS(), DEATH_OK()]);
-    withImages();
-    const ocr = vi.fn(async () => ({ transcription: "x", found: "FOUND" as const }));
     const r = await runWithProjectStore(unboundProjectStore("source_screen touched the project store"), () =>
-      sourceScreenTool({ personId: "I1" }, LOCAL, { ...reads(), matchPairs: matcher({ "I1|p_260900945": 0.1 }), imageTranscribe: ocr as any }),
+      sourceScreenTool({ personId: "I1" }, LOCAL, { ...reads(), matchPairs: matcher({ "I1|p_260900945": 0.1 }) }),
     );
     expect(r.ok, JSON.stringify(r)).toBe(true);
     expect((r as SourceScreenResult).attachments).toHaveLength(2);
-    expect(ocr).toHaveBeenCalled();
   });
 
-  it("reads each record once, four at a time, and the family once with relatives' sources and no memory text", async () => {
+  it("reads each record once, four at a time, and the family once with relatives' sources", async () => {
     const bares = ["DDDD-111", "DDDD-222", "DDDD-333", "DDDD-444", "DDDD-555", "DDDD-666"];
     const srcs = bares.map((b, i) => ({ id: `S${i + 1}`, title: "death", url: url(b) }));
     setTree([JOHN(srcs.map((x) => x.id))], srcs);
@@ -174,7 +160,7 @@ describe("source_screen", () => {
     expect(slowRead).toHaveBeenCalledTimes(6);
     expect(most).toBe(4);
     expect(readPerson).toHaveBeenCalledTimes(1);
-    expect((readPerson.mock.calls[0] as any[])[1]).toMatchObject({ relativeSources: true, relativeSourcesFirst: true, memoryText: false });
+    expect((readPerson.mock.calls[0] as any[])[1]).toMatchObject({ relativeSources: true, relativeSourcesFirst: true });
   });
 
   it("a person-level and a relationship-level attachment on two personas of one record are both screened, the relative linked once", async () => {
@@ -251,88 +237,60 @@ describe("source_screen", () => {
   it("contradicts: a disagreement with a misattributed attachment is that attachment's finding only", async () => {
     setTree([JOHN(["S1", "S2"])], [S1, S2]);
     useRecords([CENSUS(), deathOf("DDDD-111", "John", "Boyer", { date: "1860", place: "Jackson Co., Ohio" })]);
-    const transcribe = vi.fn(async () => { throw new Error("no OCR"); });
-    const r = await sourceScreenTool({ personId: "I1" }, LOCAL, {
-      ...reads(),
-      matchPairs: matcher({ "I1|p_DDDD-111": 0.2 }),
-      imageTranscribe: transcribe as any,
-    }) as SourceScreenResult;
+    const r = await screen({ matchPairs: matcher({ "I1|p_DDDD-111": 0.2 }) });
     expect(row(r, "S2")).toMatchObject({ verdict: "misattributed", contradicts: ["S1"] });
     expect(row(r, "S1").verdict).toBe("fine");
     expect(row(r, "S1").contradicts).toBeUndefined();
     expect(row(r, "S1").reasons).toEqual([]);
     expect(row(r, "S1").signals.h!.contradicts.map((c) => c.sourceId)).toEqual(["S2", "S2"]);
-    expect(transcribe.mock.calls.map((c: any[]) => c[0].ark)).not.toContain(undefined);
-    expect(transcribe).toHaveBeenCalledTimes(row(r, "S2").signals.e ? 1 : 0);
   });
 
-  it("indexing_error: the page shows the tree's value of a fact this attachment's index disputes", async () => {
-    setTree([JOHN_1852(["S1", "S2"])], [S1, S2]);
-    useRecords([CENSUS(), deathOf("DDDD-111", "John", "Boyer", { date: "1852", place: "Pennsylvania" })]);
-    withImages();
-    const ocr = vi.fn(async (input: any) => ({ transcription: "x", found: "FOUND" as const, input }));
-    const r = await screen({ matchPairs: matcher(), imageTranscribe: ocr as any });
-    // h flags both; only the census disagrees with the tree, so only it is read.
-    expect(ocr).toHaveBeenCalledTimes(1);
-    expect(ocr.mock.calls[0][0]).toEqual({ ark: imageOf("S1"), lookingFor: "John Boyer, birth 1852" });
-    expect(ocr.mock.calls[0][0]).not.toHaveProperty("projectPath");
-    expect((ocr.mock.calls[0] as any[])[2].budgetMs).toBeGreaterThan(0);
-    expect(row(r, "S1").verdict).toBe("indexing_error");
-    expect(row(r, "S1").linkCap).toBe("possible");
-    expect(row(r, "S1").signals.e).toEqual({ lookingFor: "John Boyer, birth 1852", fact: "birth year", found: "FOUND" });
-    expect(row(r, "S2")).toMatchObject({ verdict: "contradicts", signals: { e: { not_run: "no_disputed_fact" } } });
-  });
+  describe("h compares standard places", () => {
+    const DOYLESTOWN = "Doylestown, Bucks, Pennsylvania, United States";
+    const twoDeaths = () => {
+      const S3 = { id: "S3", title: "Ohio death", url: url("DDDD-222") };
+      setTree([JOHN(["S2", "S3"], [{ type: "Birth", date: "1845", place: "Doylestown, Bucks, Pennsylvania" }])], [S2, S3]);
+      useRecords([
+        deathOf("DDDD-111", "John", "Boyer", { date: "1845", place: "Doylestown, Pa" }),
+        deathOf("DDDD-222", "John", "Boyer", { date: "1845", place: "Doylestown, Bucks, Pennsylvania" }),
+      ]);
+    };
+    afterEach(() => {
+      vi.mocked(resolveStandardPlace).mockReset();
+      vi.mocked(resolveStandardPlace).mockImplementation(async () => null);
+    });
 
-  it("a flagged attachment whose record has no page image is not image-read", async () => {
-    setTree([JOHN_1852(["S1"])], [S1]);
-    useRecords([CENSUS()]);
-    images.set(els[0], undefined);
-    const ocr = vi.fn(async () => ({ transcription: "x", found: "FOUND" as const }));
-    const r = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1 }), imageTranscribe: ocr as any });
-    expect(ocr).not.toHaveBeenCalled();
-    expect(row(r, "S1").signals.e).toEqual({ not_run: "no_image: the record's source has no page image" });
-  });
+    it("two spellings of one place are no contradiction", async () => {
+      vi.mocked(resolveStandardPlace).mockImplementation(async (p: string) =>
+        /doylestown/i.test(p) ? DOYLESTOWN : /carbon/i.test(p) ? "Carbon, Pennsylvania, United States" : null,
+      );
+      twoDeaths();
+      const r = await screen({ matchPairs: matcher() });
+      expect(r.attachments.map((a) => a.verdict)).toEqual(["fine", "fine"]);
+      expect(row(r, "S2").signals).not.toHaveProperty("h");
+      expect(vi.mocked(resolveStandardPlace).mock.calls.map((c) => c[0]).filter((p) => /doylestown, pa$/i.test(p))).toHaveLength(1);
+    });
 
-  it("a flag that names no vital fact the index disputes is not image-read", async () => {
-    setTree([JOHN(["S1"])], [S1]);
-    useRecords([CENSUS()]);
-    const ocr = vi.fn(async () => ({ transcription: "x", found: "FOUND" as const }));
-    const r = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1 }), imageTranscribe: ocr as any });
-    expect(ocr).not.toHaveBeenCalled();
-    expect(row(r, "S1")).toMatchObject({ verdict: "misattributed", signals: { e: { not_run: "no_disputed_fact" } } });
-  });
+    it("unresolved, the same two spellings contradict", async () => {
+      twoDeaths();
+      const r = await screen({ matchPairs: matcher() });
+      expect(row(r, "S2")).toMatchObject({ verdict: "contradicts", contradicts: ["S3"] });
+    });
 
-  it("a place-only contradiction looks for the tree's place, not a year", async () => {
-    setTree([JOHN(["S1", "S2"])], [S1, S2]);
-    useRecords([CENSUS(), deathOf("DDDD-111", "John", "Boyer", { date: "1845", place: "Jackson Co., Ohio" })]);
-    withImages();
-    const ocr = vi.fn(async () => ({ transcription: "x", found: "NOT FOUND" as const }));
-    const r = await screen({ matchPairs: matcher(), imageTranscribe: ocr as any });
-    expect(ocr).toHaveBeenCalledTimes(1);
-    expect((ocr.mock.calls[0] as any[])[0]).toEqual({ ark: imageOf("S2"), lookingFor: "John Boyer, birth place Pennsylvania" });
-    expect(row(r, "S1").signals.e).toEqual({ not_run: "no_disputed_fact" });
-    expect(row(r, "S2").verdict).toBe("contradicts");
-  });
+    it("a lookup unfinished at its deadline leaves the place as written, and the call returns", async () => {
+      vi.mocked(resolveStandardPlace).mockImplementation(() => new Promise(() => {}));
+      twoDeaths();
+      const t0 = Date.now();
+      const r = await screen({ matchPairs: matcher(), placeDeadlineMs: 200 });
+      expect(Date.now() - t0).toBeLessThan(2000);
+      expect(row(r, "S2").verdict).toBe("contradicts");
+    });
 
-  it("a b warning's own fact is the one read: a death year, not the birth", async () => {
-    setTree([JOHN(["S2"], [{ type: "Birth", date: "1845", place: "Pennsylvania" }, { type: "Death", date: "1900", place: "Carbon, Pennsylvania" }])], [S2]);
-    useRecords([deathOf("DDDD-111", "John", "Boyer", { date: "1845", place: "Pennsylvania" }, { date: "1800", place: "Carbon, Pennsylvania, United States" })]);
-    withImages();
-    const ocr = vi.fn(async () => ({ transcription: "x", found: "NOT FOUND" as const }));
-    const r = await screen({ matchPairs: matcher(), imageTranscribe: ocr as any });
-    expect(row(r, "S2").signals.b!.impossible.length).toBeGreaterThan(0);
-    expect((ocr.mock.calls[0] as any[])[0].lookingFor).toBe("John Boyer, death 1900");
-    expect(row(r, "S2").verdict).toBe("misattributed");
-  });
-
-  it("an image that does not show the tree's value leaves the attachment misattributed", async () => {
-    setTree([JOHN_1852(["S1"])], [S1]);
-    useRecords([CENSUS()]);
-    withImages();
-    const ocr = vi.fn(async () => ({ transcription: "x", found: "NOT FOUND" as const }));
-    const r = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1 }), imageTranscribe: ocr as any });
-    expect(row(r, "S1").verdict).toBe("misattributed");
-    expect(row(r, "S1").signals.e).toEqual({ lookingFor: "John Boyer, birth 1852", fact: "birth year", found: "NOT FOUND" });
+    it("is skipped when h is", async () => {
+      twoDeaths();
+      await screen({ matchPairs: matcher(), checks: ["a", "b", "c", "g"] });
+      expect(resolveStandardPlace).not.toHaveBeenCalled();
+    });
   });
 
   it("checks: leaving a check out removes its signal and its verdict", async () => {
@@ -340,7 +298,7 @@ describe("source_screen", () => {
     useRecords([CENSUS()]);
     const all = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1 }) });
     expect(row(all, "S1").verdict).toBe("misattributed");
-    const without = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1 }), checks: ["b", "c", "e", "h"] });
+    const without = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1 }), checks: ["b", "c", "h"] });
     expect(row(without, "S1").verdict).toBe("fine");
     expect(row(without, "S1").signals).not.toHaveProperty("a");
   });
@@ -585,21 +543,6 @@ describe("source_screen", () => {
       expect(row(r, "S1").verdict).toBe("fine");
     });
 
-    it("an image read unfinished at the deadline is not_run: budget, and the call returns", async () => {
-      setTree([JOHN_1852(["S1"])], [S1]);
-      useRecords([CENSUS()]);
-      withImages();
-      const slow = vi.fn(() => new Promise<any>(() => {}));
-      const t0 = Date.now();
-      const r = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1 }), imageTranscribe: slow as any, deadlineMs: 300 });
-      expect(Date.now() - t0).toBeLessThan(2000);
-      expect(row(r, "S1").signals.e).toEqual({ not_run: "budget" });
-      expect(row(r, "S1").verdict).toBe("misattributed");
-      const budgetMs = (slow.mock.calls[0] as any[])[2].budgetMs;
-      expect(budgetMs).toBeGreaterThan(0);
-      expect(budgetMs).toBeLessThanOrEqual(300);
-    });
-
     it("a matcher unfinished at its deadline leaves a and c not_run: budget, and the call returns", async () => {
       const C1 = { id: "S1", title: "1880", url: url("MNH8-SHT") };
       const W = { id: "S4", title: "1880", url: url("MNH8-SHY") };
@@ -630,61 +573,5 @@ describe("source_screen", () => {
       const r = await screen({ matchPairs: hang as any, matcherDeadlineMs: 200 });
       expect(row(r, "S1").signals.g).toEqual({ checked: [{ personId: "I2", personaId: "p_260900946", score: null, not_run: "budget" }], failing: [] });
     });
-
-    it("image reads run two at a time", async () => {
-      const bares = ["DDDD-111", "DDDD-222", "DDDD-333", "DDDD-444"];
-      const srcs = bares.map((b, i) => ({ id: `S${i + 1}`, title: "death", url: url(b) }));
-      setTree([JOHN_1852(srcs.map((x) => x.id))], srcs);
-      useRecords(bares.map((b) => deathOf(b, "John", "Boyer", { date: "1845", place: "Pennsylvania" })));
-      withImages();
-      let inFlight = 0, most = 0;
-      const ocr = vi.fn(async () => {
-        most = Math.max(most, ++inFlight);
-        await new Promise((res) => setTimeout(res, 20));
-        inFlight--;
-        return { transcription: "x", found: "NOT FOUND" as const };
-      });
-      await screen({ matchPairs: matcher(Object.fromEntries(bares.map((b) => [`I1|p_${b}`, 0.1]))), imageTranscribe: ocr as any });
-      expect(ocr).toHaveBeenCalledTimes(4);
-      expect(most).toBe(2);
-    });
-
-    it("a transcription slot refused is not_run with the slot reason", async () => {
-      setTree([JOHN_1852(["S1", "S2"])], [S1, S2]);
-      useRecords([CENSUS(), DEATH_OK()]);
-      withImages();
-      configureTranscriptionCap({ max: 1 });
-      const ocr = vi.fn((_i: any) => withTranscriptionSlot(async () => {
-        await new Promise((r) => setTimeout(r, 50));
-        return { transcription: "x", found: "NOT FOUND" as const };
-      }));
-      const r = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1, "I1|p_DDDD-111": 0.1 }), imageTranscribe: ocr as any });
-      const es = r.attachments.map((a) => a.signals.e as any);
-      expect(es.filter((e) => e.found === "NOT FOUND")).toHaveLength(1);
-      expect(es.filter((e) => /^slot_limit:/.test(e.not_run ?? ""))).toHaveLength(1);
-    });
-
-    it("no OpenRouter key: e is not_run with the key error and the verdict stands", async () => {
-      setTree([JOHN_1852(["S1"])], [S1]);
-      useRecords([CENSUS()]);
-      withImages();
-      const ocr = vi.fn(async () => { throw new Error("No OpenRouter API key is configured."); });
-      const r = await screen({ matchPairs: matcher({ "I1|p_260900945": 0.1 }), imageTranscribe: ocr as any });
-      expect(row(r, "S1").signals.e).toEqual({ not_run: "error: No OpenRouter API key is configured." });
-      expect(row(r, "S1").verdict).toBe("misattributed");
-    });
-  });
-});
-
-describe("flaggedForImage", () => {
-  it("an implausible b warning alone flags the image read; a grey-band score alone does not", () => {
-    expect(flaggedForImage([], ["b: born when the mother was 8"])).toBe(true);
-    expect(flaggedForImage(["b: died before born"], [])).toBe(true);
-    expect(flaggedForImage(["a: leave-one-out score 0.10 is below 0.5."], [])).toBe(true);
-    expect(flaggedForImage(["c: party I2 scores 0.10"], [])).toBe(true);
-    expect(flaggedForImage(["g: I2, also linked to this record, scores 0.10 against persona p_1."], [])).toBe(true);
-    expect(flaggedForImage([], [], ["S2"])).toBe(true);
-    expect(flaggedForImage([], ["a: leave-one-out score 0.60 is in the grey band."])).toBe(false);
-    expect(flaggedForImage([], [], [])).toBe(false);
   });
 });

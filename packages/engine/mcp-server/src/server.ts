@@ -285,13 +285,7 @@ export function createServer(principal: Principal): Server {
     if (request.params.name === "image_read") {
       try {
         const args = request.params.arguments as unknown as ImageReadInput;
-        const { imageData, metadata } = await imageReadTool(args, principal);
-        return {
-          content: [
-            { type: "image", data: imageData, mimeType: metadata.mimeType },
-            { type: "text", text: JSON.stringify(metadata) },
-          ],
-        };
+        return { content: await imageReadTool(args, principal) };
       } catch (error) {
         return thrownToolResult(error);
       }
