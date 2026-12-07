@@ -177,7 +177,7 @@ A failed browser arm gets one of five kinds: Blocked, Too slow, Could not read a
 
 Every run uses the tester's own build, so no run waits on a deploy. First runs are built from `main` (`make mcpb` and `make plugin`), updated at the start of each testing day. A fix is tried by building the branch instead: a tool change is the branch's desktop extension, and a skill is the branch's plugin. The tester goes back to `main` afterwards, or their next test runs on the branch.
 
-A visit to FamilySearch.org in the MCP arm is not a failure by itself. It goes in its own table in the issue. Whoever works the issue sorts each visit into Missing tool, Thin tool result or Misleading tool.
+A visit to FamilySearch.org in the MCP arm is not a failure by itself. It goes in its own table in the issue. The tester sorts each visit into Missing tool, Thin tool result or Misleading tool.
 
 What goes where:
 
@@ -185,7 +185,6 @@ What goes where:
 - **Labels:** every issue carries `comparison-test`, and the tester adds one outcome label.
 - **A run folder in the repository** is the record: `eval/runlogs/comparison/<test>/<date>/` holds pass or fail for each arm, the findings met, the minutes and the usage used, the failure kinds, the FamilySearch.org visits, the diagnosis, and each arm's conclusion.md and closing.md. A script copies each closed issue into its folder, and one PR commits a batch of them.
 - **A PR description** says why a change was made: the failure kind, the run folders that showed it, and the result before and after. It becomes the commit message, so `git log` on a tool or a skill gives when and why it changed.
-- **Hand-off:** a tester who cannot fix a failure writes the diagnosis in the issue and changes its label from `genealogist` to `developer`.
 - **Browser arm only:** note in the Failures table any FamilySearch page or feature Claude used in the browser that the MCP arm can't reach (for example a catalog page, the Research Wiki, full-text search or an image viewer).
 
 The outcome labels give the four counts with one `gh issue list` each while the round is running. The overall comparison is computed from the run folders.
