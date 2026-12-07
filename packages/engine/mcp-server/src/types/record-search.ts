@@ -4,7 +4,6 @@
 import type { GedcomXField, SimplifiedGedcomX } from "./gedcomx.js";
 import type { RankSearchMatchesResult } from "./rank-search-matches.js";
 import type { RelativeTerms } from "./relative-terms.js";
-import type { JurisdictionCandidate } from "../utils/marriage-jurisdictions.js";
 import type { SurnameVariantHints } from "../utils/surname-variant-hints.js";
 import type { CensusNote } from "../utils/census-note.js";
 import type { ChildrenSearchNote, PatronymicSearchNote } from "../utils/search-advice.js";
@@ -127,37 +126,12 @@ export type RecordType =
   | "probate"
   | "other";
 
+export interface RecordParent {
+  name?: string;
+  sex?: string;
+}
+
 export interface RecordSearchInput {
-  // When set, the tool stages its verbatim response to results/.staging/ and
-  // returns a `staged` handle (search-result-staging-spec.md). Omitting it
-  // stages nothing.
-  // When set, results are staged host-side: the staged file (read by
-  // rank_search_matches / research_log_append) carries the full gedcomx. The
-  // inline per-result `gedcomx` is dropped either way, so a broad search can't
-  // overflow the model's context; the inline stubs keep the flat fields. An
-  // un-staged (no projectPath) search keeps it nowhere (issue #4386).
-  projectPath?: string;
-  // A `persons[].id` in the project's tree.gedcomx.json. When supplied together
-  // with `projectPath`, the tool ranks the staged candidates against that
-  // subject host-side and returns them match-ranked — the work that used to
-  // require a separate `rank_search_matches` call the model had to remember.
-  //
-  // It is a tool contract rather than a documented step because a documented
-  // step decays: measured over one real session, "always call
-  // rank_search_matches" held at 77% while the skill body was resident and fell
-  // to 3% once compaction evicted it, whereas every rule with a structural
-  // anchor held at 100% (docs/plan/research-performance-2026-07-27.md §5.3).
-  //
-  // Ranking is best-effort and never fails the search: on any ranking error the
-  // results come back unranked with `rankingError` set.
-  subjectId?: string;
-  // Written into the nil log entry this tool appends itself when a search finds
-  // nothing (issue #4527). Neither is a search filter: both are stripped from
-  // the logged query by `stripQueryPlumbing` and from the §8.5 retry suggestion
-  // by `RETRY_DROPPED_KEYS`, so a logged query names only filters the search
-  // actually sent.
-  planItemId?: string | null;
-  note?: string;
   surname?: string;
   givenName?: string;
   surnameAlt?: string;
@@ -336,6 +310,10 @@ export interface RecordSearchResult {
   // without it a father-anchored hit that names no father is indistinguishable
   // from one that confirms him (#1324).
   relativeTerms?: RelativeTerms;
+  // Every parent the record names for this persona, on a search that named a
+  // `father*`, `mother*` or `parent*` (#4922). Omitted when the persona or its
+  // relationships cannot be read.
+  parents?: RecordParent[];
   // The IGI/extraction batch this record came out of, e.g. "M01048-5". Feed it
   // straight back as `record_search`'s `batchNumber` input to enumerate the rest
   // of the batch — the loop that was prescribed on five prose surfaces and
@@ -422,50 +400,6 @@ export interface RecordSearchToolResponse {
   // annotated, not a top-N (#1212). `annotateResultsWithRanking` deletes
   // `matches` off this block once it has moved the scores onto the rows.
   ranked?: RankSearchMatchesResult;
-  // Set only when ranking was requested and failed — the search itself
-  // succeeded, and `results` is usable unranked. Ranking degrading must never
-  // take the search down with it (the reason the two stayed separate tools).
-  rankingError?: string;
-  // Present only when `projectPath` was supplied and `subjectId` was not — the
-  // exact condition under which both host-side features above (ranking, and the
-  // marriage `jurisdictionHints` below) silently do nothing. Advisory: it names
-  // what was given up and how to get it, and nothing downstream depends on it.
-  //
-  // Why a per-call field rather than an instruction. `search-records/SKILL.md`
-  // already carries four "pass `subjectId`" instructions and the parameter is
-  // supplied on 59 of 171 calls across the six committed `jimmie-jewel-neal`
-  // runlogs (34.5%), by run: 0%, 0%, 0%, 100%, 55%, 39%. That is the same decay
-  // curve that motivated folding ranking into this tool in the first place, so
-  // the answer cannot be a fifth instruction. A field re-delivered on every call
-  // is immune to the compaction that erodes prose.
-  //
-  // Serialized BEFORE `results` — see the assembly comment in
-  // `tools/record-search.ts` for why that ordering is load-bearing.
-  rankingSkipped?: string;
-  // Set when this project holds staged search responses with no research.json log
-  // entry (issue #2056). Advisory — refuses nothing. Serialized BEFORE `results`,
-  // and withheld from the staged payload: it is an instruction to the model, not a
-  // record of what the search returned.
-  unloggedSearches?: string;
-  // Issue #4527: on a `projectPath`-carrying search whose upstream
-  // `totalMatches` is 0, record_search writes the research-log entry itself and
-  // returns its id. (`fulltext_search` keeps `nilSearchNeedsLog`.) Nil-ness is
-  // the upstream total, NOT merely an empty `results`, which is the
-  // post-`mapEntry` set and can be emptied by a page that fails mapping while
-  // matches exist. All four are serialized BEFORE `results`.
-  logId?: string;
-  planRationale?: string;
-  escalationDue?: string;
-  validationWarnings?: string[];
-  // Set instead of `logId` when the log tool refused the write — in practice
-  // §8.5's pinned-nil rule. The SEARCH still succeeded: log it by hand, batched
-  // with the retry the message names.
-  nilLogRefused?: string[];
-  // Set when `planItemId` arrived with no `projectPath`: nothing was logged, so
-  // the plan item reached no entry. The same note `build_external_search_url`
-  // gives for the same mistake, from the one constant both tools import.
-  // Serialized BEFORE `results` like the rest of the nil-log keys.
-  planItemIdIgnored?: string;
   placeExpansion?: PlaceExpansion;
   // Present only when `projectPath` was supplied. The host-staged handle to pass
   // to research_log_append as `stagedResultsRef`; null for a nil search or when
@@ -473,22 +407,6 @@ export interface RecordSearchToolResponse {
   staged?: { resultsRef: string; returnedCount: number } | null;
   // Set only when staging was attempted and failed — the search still succeeded.
   stagingError?: string;
-  // Present only on a marriage search that did not find the subject — no hits, or
-  // ranking reporting `subjectResolvable: false` — made with `projectPath` +
-  // `subjectId`, and scoped to something narrower than a country. Carries the
-  // other jurisdictions these people are on record as having been, ordered by
-  // distance from the search's own marriage date window (NOT earliest-first; that
-  // ordering was measured harmful, see the spec). A marriage is filed where the
-  // wedding happened, not where the couple later lived, so a miss in one place is
-  // a prompt to try the others, not a finding. Advisory only; nothing downstream
-  // depends on it.
-  jurisdictionHints?: {
-    // Required, not optional: `isSubCountryPlace()` gates the hint and returns
-    // false for `undefined`, so a hint without a searched place cannot exist.
-    searchedPlace: string;
-    candidates: JurisdictionCandidate[];
-    note: string;
-  };
   // Present only on a search that did not find the subject — no hits, or hits
   // ranking judged to hold no match — where a surname field ends in -datter or
   // -dotter. Lists the abbreviated forms the index may hold (Halsteinsdatter →

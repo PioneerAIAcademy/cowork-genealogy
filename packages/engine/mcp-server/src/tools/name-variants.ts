@@ -24,7 +24,7 @@ export async function getNameVariants(
 export const getNameVariantsSchema = {
   name: "get_name_variants",
   description:
-    "Return a given name's alternate forms (nicknames, diminutives, formal forms). Given names only, not surnames. An unrecognized name returns an empty list, not an error. Add the returned forms to your own search query yourself.",
+    "Return a given name's alternate forms (nicknames, diminutives, formal forms). Given names only, not surnames. An unrecognized name returns an empty list, not an error.",
   inputSchema: {
     type: "object" as const,
     properties: {

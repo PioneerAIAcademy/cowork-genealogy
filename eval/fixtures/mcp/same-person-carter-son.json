@@ -7,15 +7,6 @@
   "response": {
     "score": 0.87270397,
     "recordSource": "projection",
-    "recorded": true,
-    "recordPersona": {
-      "id": null,
-      "name": "Thomas Carter",
-      "role": "son"
-    },
-    "treePerson": {
-      "id": "I3",
-      "name": "Thomas Carter"
-    }
+    "recorded": true
   }
 }

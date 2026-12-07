@@ -7,15 +7,6 @@
   "response": {
     "score": 0.8748048,
     "recordSource": "projection",
-    "recorded": true,
-    "recordPersona": {
-      "id": null,
-      "name": "Ann Carter",
-      "role": "wife"
-    },
-    "treePerson": {
-      "id": "I2",
-      "name": "Ann Carter"
-    }
+    "recorded": true
   }
 }

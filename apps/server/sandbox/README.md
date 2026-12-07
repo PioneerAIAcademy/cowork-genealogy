@@ -200,7 +200,7 @@ a `.env` value would silently override the name you passed on the command line.
 3. `e2b template create "$E2B_TEMPLATE_NAME" --path <repo root> --dockerfile apps/server/sandbox/e2b.Dockerfile --cmd 'tail -f /dev/null' --ready-cmd true --cpu-count 2 --memory-mb 2048` (v2 build system). v2 requires both a start command (`--cmd`, keeps the VM warm) and a ready command (`--ready-cmd true`, ready as soon as the VM boots — the agent_runner is launched per session, not at boot).
 
 The build context is the **repo root** — that is why the Dockerfile's `COPY`
-paths are repo-root-relative (`apps/server/app`, `packages/engine/mcp-server/build`, `packages/engine/plugin`).
+paths are repo-root-relative (`apps/server/app`, `packages/engine/mcp-server/build`, `packages/engine/old-stack-runtime`).
 
 `e2b template create` rebuilds the template in place by name (no config file, no
 generated `template_id` to commit). The control plane references the template by

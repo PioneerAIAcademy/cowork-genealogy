@@ -88,7 +88,7 @@ COPY --from=web /repo/apps/web/dist /app/server/web-dist
 # NOT baked into this control-plane image — only this one config file is.)
 COPY packages/engine/mcp-server/config/familysearch.json /packages/engine/mcp-server/config/familysearch.json
 # The main thread's model, which create_project records on each new project.
-COPY packages/engine/plugin/main-thread.json /packages/engine/plugin/main-thread.json
+COPY packages/engine/old-stack-runtime/main-thread.json /packages/engine/old-stack-runtime/main-thread.json
 
 # Build identity, stamped into feedback bundles so triage can date a case and
 # tie it to an exact checkout. `make deploy` fills these from git; they default

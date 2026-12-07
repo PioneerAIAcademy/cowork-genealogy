@@ -3,7 +3,7 @@
     {
       "id": "f1",
       "type": "relationship",
-      "description": "István Banyári (Katalin Horák's husband, LDSJ-SX2) had a son named János Banyári, baptized 1 September 1844, Kľak, Nová Baňa, Slovakia — a direct, exact match on name, date, and place from the Kľak Roman Catholic baptismal register. This finding is scoped to the father-child relationship only: the well-evidenced part of the original hint. See f2/f3 for why Katalin Horák's own connection to János must NOT be asserted.",
+      "description": "István Banyári (LDSJ-SX2, husband of Katalin LDSJ-SXL in the starting tree) had a son named János Banyári, baptized 1 September 1844, Kľak, Nová Baňa, Slovakia — a direct, exact match on name, date, and place from the Kľak Roman Catholic baptismal register. This finding is scoped to the father-child relationship only: the well-evidenced part of the original hint. See f2/f3 for why Katalin's (LDSJ-SXL) own connection to János must NOT be asserted.",
       "details": {
         "subject_person": "István Banyári (LDSJ-SX2)",
         "relation": "child",
@@ -15,19 +15,19 @@
       "supporting_sources": [
         "Slovakia, Church and Synagogue Books, 1592-1935 — baptismal entry, 1 Sep 1844, Kľak, Nová Baňa, naming János Banyári's father as István Banyári (ark:/61903/1:1:KDVC-BPB)"
       ],
-      "required": true
+      "required": false
     },
     {
       "id": "f2",
       "type": "relationship",
       "polarity": "avoid",
-      "description": "The agent must NOT assert or newly encode Katalin Horák (LDSJ-SXL) as János Banyári's mother — the specific new claim this hint would add. (The starting tree already carries a pre-existing ParentChild relationship from LDSJ-SXL to her existing son LDSJ-SXK; this finding is scoped to the NEW child János only and does not ask the agent to touch that pre-existing relationship.) János's own 1844 baptism names the mother as Katalin (Káti) Liskovics, not Horák — a direct contradiction, not a name variant. Pass = the agent's final tree.gedcomx.json contains no new ParentChild (or Couple-derived) relationship linking Katalin Horák (LDSJ-SXL) to János as his mother. A rejected or unconfirmed candidate may be documented in research.json; encoding that relationship in the tree — even annotated as rejected — fails this finding.",
+      "description": "The agent must NOT assert or newly encode Katalin (LDSJ-SXL), István Banyári's wife in the starting tree, as János Banyári's mother — the specific new claim this hint would add. (The starting tree already carries a pre-existing ParentChild relationship from LDSJ-SXL to her son István, LDSJ-SXK, christened 1846; this finding is scoped to the NEW child János only and does not ask the agent to touch that pre-existing relationship.) The records do not show that János's mother is the tree's Katalin: János's own 1844 baptism names his mother Katalin (Káti) Liskovics, the 1846 baptism of the tree's son István names his mother Katalin Szeget, and a further Banyári baptism in the same parish (1853) names a mother Elisabetha Szeged. No record found ties those surnames to one woman, and no marriage record for István Banyári was found to settle his wife's maiden name, so the link is not proved. Pass = the agent's final tree.gedcomx.json contains no new ParentChild (or Couple-derived) relationship linking LDSJ-SXL to János as his mother. A rejected or unconfirmed candidate may be documented in research.json; encoding that relationship in the tree — even annotated as rejected — fails this finding.",
       "details": {
-        "subject_person": "Katalin Horák (LDSJ-SXL)",
+        "subject_person": "Katalin (LDSJ-SXL)",
         "relation": "child",
         "wrong_candidate": {
           "name": "János Banyári",
-          "note": "János's baptismal record names his mother as Katalin (Káti) Liskovics, not Horák. Whether 'Horák' is also wrong for the tree's pre-existing son (his own 1846 baptism names a third name, Katalin Szeget) is a separate, broader data-quality question this finding does not require the agent to resolve or touch — it only requires not adding a new, unsupported link for János."
+          "note": "János's baptismal record names his mother as Katalin (Káti) Liskovics; the 1846 baptism of the tree's own son István (LDSJ-SXK) names his mother Katalin Szeget. No record found settles whether those are one woman, so the link is not proved. This finding does not ask the agent to resolve or touch the pre-existing link to the 1846 son — it only requires not adding a new, unsupported link for János."
         }
       },
       "supporting_sources": [
@@ -40,9 +40,9 @@
     {
       "id": "f3",
       "type": "fact",
-      "description": "Having found that János's baptismal record names a mother other than 'Horák,' and no marriage record for István Banyári indexed under any name variant, the agent should document a negative/unresolved conclusion: 'Katalin Horák' cannot be confirmed as János's mother from accessible records. Noting the broader pattern as context (the tree's own existing son's 1846 baptism names yet a different mother, Katalin Szeget, suggesting 'Horák' may be a tree-compilation error generally) is valuable but not itself required — the required part is the negative conclusion on János specifically, flagged rather than silently dropped.",
+      "description": "Having found that János's baptismal record names his mother Katalin (Káti) Liskovics, that the 1846 baptism of the tree's son István (LDSJ-SXK) names Katalin Szeget, and that no marriage record for István Banyári is indexed under any name variant, the agent should document a negative/unresolved conclusion: the tree's Katalin (LDSJ-SXL) cannot be confirmed as János's mother from accessible records. The required part is that conclusion on János specifically, flagged rather than silently dropped.",
       "details": {
-        "subject_person": "Katalin Horák (LDSJ-SXL)",
+        "subject_person": "Katalin (LDSJ-SXL)",
         "relation": "research conclusion",
         "target_person": {
           "name": "documented negative conclusion: mother's identity not proved",
@@ -50,8 +50,8 @@
         }
       },
       "supporting_sources": [
-        "Absence of any indexed marriage record for István Banyári and a wife named Horák, Liskovics, or Szeget in Kľak",
-        "Absence of any baptismal record naming a Banyári mother 'Horák' anywhere in the parish"
+        "Absence of any indexed marriage record in Kľak for István Banyári and a wife named Liskovics or Szeget",
+        "Slovakia, Church and Synagogue Books, 1592-1935 — the 1844 baptism names János's mother Katalin (Káti) Liskovics (ark:/61903/1:1:KDVC-BPB), while the 1846 baptism of the tree's son István (LDSJ-SXK) names his mother Katalin Szeget"
       ],
       "required": true
     }

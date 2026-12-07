@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -858,10 +859,18 @@ describe("volumeSearchTool", () => {
   it("throws when the standard place cannot be resolved", async () => {
     mockResolveStandardPlaceToPlaceId.mockResolvedValueOnce({ kind: "unresolved" });
 
-    await expect(
-      volumeSearchTool({ standardPlace: "Nowhere" }, LOCAL)
-    ).rejects.toThrow(/Could not resolve "Nowhere"/);
+    const routine = await volumeSearchTool({ standardPlace: "Nowhere" }, LOCAL).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch(/Could not resolve "Nowhere"/);
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("a Places API failure behind an unresolved place is a fault, not a routine answer (#4865)", async () => {
+    mockResolveStandardPlaceToPlaceId.mockResolvedValueOnce({ kind: "unresolved", fault: new Error("503") });
+
+    const fault = await volumeSearchTool({ standardPlace: "Nowhere" }, LOCAL).catch((e: unknown) => e);
+    expect((fault as Error).message).toMatch(/Could not resolve "Nowhere"/);
+    expect(fault).not.toBeInstanceOf(RoutineAnswer);
   });
 
   // An ambiguous place used to raise the SAME "could not resolve" error as a

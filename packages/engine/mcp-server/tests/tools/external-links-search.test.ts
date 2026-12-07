@@ -241,12 +241,12 @@ describe("externalLinksSearchTool — fetches the full set", () => {
     await expect(externalLinksSearchTool({ standardPlace: "France" })).rejects.toThrow(/1 of the 999/);
   });
 
-  it("refuses a place over the 1,000-row cap and, with no project, says to pass projectPath", async () => {
+  it("refuses a place over the 1,000-row cap and says to look up a smaller place inside it", async () => {
     mockFetch.mockResolvedValueOnce(
       jsonResponse({ totalResults: 1998, collections: [{ url: "https://example.com/a" }] }),
     );
     await expect(externalLinksSearchTool({ standardPlace: "United States" })).rejects.toThrow(
-      /1998 curated links.*no list is returned or stored.*pass projectPath.*smaller place inside it/s,
+      /1998 curated links.*no list is returned\. For a smaller place inside it/s,
     );
   });
 
@@ -369,6 +369,23 @@ describe("externalLinksSearchTool — handler-level guards", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  it("reports a Places API failure as that failure, not as an unknown place", async () => {
+    mockResolveStandardPlaceToPlaceId.mockResolvedValueOnce({
+      kind: "unresolved",
+      fault: new Error("Places API 503"),
+    });
+    const err = await externalLinksSearchTool({
+      standardPlace: "England, United Kingdom",
+    }).then(
+      () => null,
+      (e: unknown) => e as Error
+    );
+    expect(err, "a failed Places lookup must still throw").toBeInstanceOf(Error);
+    expect(err?.message).toBe("Places API 503");
+    expect(err?.message).not.toMatch(/Could not resolve/);
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it("passes a (Type)-suffixed standardPlace through verbatim and searches its placeId", async () => {
     mockResolveStandardPlaceToPlaceId.mockResolvedValueOnce({ kind: "resolved", placeId: "3172" });
     mockFetch.mockResolvedValueOnce(singlePage([]));
@@ -473,5 +490,94 @@ describe("externalLinksSearchTool — host filter and inline cap", () => {
     mockFetch.mockResolvedValueOnce(singlePage(twoHostCollections));
     const r = await externalLinksSearchTool({ standardPlace: "Pennsylvania, United States" });
     expect(r.inlineCapped).toBeUndefined();
+  });
+});
+
+describe("externalLinksSearchTool — recordType ranking", () => {
+  beforeEach(() => {
+    mockFetch.mockReset();
+  });
+
+  const rows = [
+    { url: "https://www.ancestry.com/search/collections/1264/", linkText: "Pennsylvania IRS Tax Assessment Lists, 1862-1918", place: "Pennsylvania, United States", startYear: "1862", endYear: "1918" },
+    { url: "https://example.com/county", linkText: "Schuylkill County Records", place: "Schuylkill, Pennsylvania, United States" },
+    { url: "https://www.ancestry.com/search/collections/61877/", linkText: "Pennsylvania Grand Army of the Republic Membership Records, 1865-1936", place: "Pennsylvania, United States", startYear: "1865", endYear: "1936" },
+    // National, so without its record_type it would sort after the state's tax list.
+    { url: "https://example.com/card-files", linkText: "U.S. Card Files", place: "United States", startYear: "1775", endYear: "1916", record_type: "Military" },
+  ];
+
+  it("ranks results for a known recordType, reading the row's upstream record type too", async () => {
+    mockFetch.mockResolvedValueOnce(singlePage(rows));
+    const result = await externalLinksSearchTool({
+      standardPlace: "Schuylkill, Pennsylvania, United States",
+      startYear: 1861,
+      endYear: 1865,
+      recordType: "Military",
+    });
+    expect(result.results.map((r) => r.linkText)).toEqual([
+      "Pennsylvania Grand Army of the Republic Membership Records, 1865-1936",
+      "U.S. Card Files",
+      "Pennsylvania IRS Tax Assessment Lists, 1862-1918",
+      "Schuylkill County Records",
+    ]);
+  });
+
+  it.each([undefined, "census", "nonsense"])("keeps today's order for recordType %j, with no error", async (recordType) => {
+    mockFetch.mockResolvedValueOnce(singlePage(rows));
+    const baseline = await externalLinksSearchTool({
+      standardPlace: "Schuylkill, Pennsylvania, United States",
+      startYear: 1861,
+      endYear: 1865,
+    });
+    mockFetch.mockResolvedValueOnce(singlePage(rows));
+    const result = await externalLinksSearchTool({
+      standardPlace: "Schuylkill, Pennsylvania, United States",
+      startYear: 1861,
+      endYear: 1865,
+      recordType,
+    });
+    expect(result.results).toEqual(baseline.results);
+    // The county row leads: today's most-specific-place-first order.
+    expect(result.results[0].linkText).toBe("Schuylkill County Records");
+  });
+
+  it("keeps a url's record types when the same url is listed under two places", async () => {
+    const both = [
+      { url: "https://example.com/tax", linkText: "Tax Lists", place: "Schuylkill, Pennsylvania, United States", startYear: "1862", endYear: "1918" },
+      // The served copy is the county's (most specific); the type is on the state's copy.
+      { url: "https://example.com/z-cards", linkText: "Card Files", place: "Schuylkill, Pennsylvania, United States", startYear: "1775", endYear: "1916" },
+      { url: "https://example.com/z-cards", linkText: "Card Files", place: "Pennsylvania, United States", startYear: "1775", endYear: "1916", record_type: "Military" },
+    ];
+    mockFetch.mockResolvedValueOnce(singlePage(both));
+    const result = await externalLinksSearchTool({
+      standardPlace: "Schuylkill, Pennsylvania, United States", startYear: 1861, endYear: 1865, recordType: "military",
+    });
+    expect(result.results.map((r) => r.linkText)[0]).toBe("Card Files");
+  });
+
+  it("ranks after the cap: the same rows are served with or without recordType", async () => {
+    const county = { url: "https://example.com/county", linkText: "Schuylkill County Records", place: "Schuylkill, Pennsylvania, United States" };
+    const state = Array.from({ length: 205 }, (_, i) => ({
+      url: `https://example.com/state-${String(i).padStart(3, "0")}`,
+      linkText: i % 50 === 0 ? `Pennsylvania Muster Rolls ${i}` : `Pennsylvania Collection ${i}`,
+      place: "Pennsylvania, United States",
+      startYear: "1850",
+      endYear: "1900",
+    }));
+    const args = { standardPlace: "Schuylkill, Pennsylvania, United States", startYear: 1861, endYear: 1865 };
+    mockFetch.mockResolvedValueOnce(singlePage([...state, county]));
+    const plain = await externalLinksSearchTool(args);
+    mockFetch.mockResolvedValueOnce(singlePage([...state, county]));
+    const result = await externalLinksSearchTool({ ...args, recordType: "military" });
+    expect(result.inlineCapped).toBe(true);
+    expect(result.results).toHaveLength(200);
+    // The cap fell on the state's rows before ranking: the county row is served, and the
+    // served set is exactly the uncapped-by-ranking set.
+    expect(result.results.map((r) => r.url)).toContain("https://example.com/county");
+    expect(new Set(result.results.map((r) => r.url))).toEqual(new Set(plain.results.map((r) => r.url)));
+    // Ranking moved the served military rows to the front.
+    const served = plain.results.filter((r) => r.linkText.includes("Muster")).length;
+    expect(served).toBeGreaterThan(0);
+    expect(result.results.slice(0, served).every((r) => r.linkText.includes("Muster"))).toBe(true);
   });
 });

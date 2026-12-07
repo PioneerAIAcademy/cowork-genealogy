@@ -25,8 +25,9 @@ name: EB bundles
 #                           hook modes, and an offline pip dry-run PER ARCH --
 #                           the only aarch64 coverage CI has (this runner is
 #                           x86_64; the arm64 boot is run locally).
-#   make eb-bundles-smoke   each bundle booted under --network none, web and
-#                           worker on amazonlinux:2023, tools on node:24-slim,
+#   make eb-bundles-smoke   each bundle booted under --network none, web on
+#                           amazonlinux:2023, tools on node:24-slim (the worker
+#                           is not built: it ships no plugin agents since #5041),
 #                           so a dependency the bundle forgot to vendor fails.
 # The zips are uploaded even on a red run, so a failed verify still hands you
 # the artifact to inspect, and so U13 can deploy exactly what CI built
@@ -79,7 +80,7 @@ jobs:
           fi
           files="$(gh api "repos/${{ github.repository }}/pulls/${PR_NUMBER}/files" \
                      --paginate --jq '.[].filename')"
-          if printf '%s\n' "$files" | grep -qE "$PATTERNS"; then
+          if grep -qE "$PATTERNS" <<<"$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -162,7 +163,6 @@ jobs:
           name: eb-bundles
           path: |
             releases/eb-web.zip
-            releases/eb-worker.zip
             releases/eb-tools.zip
             releases/eb-bundles.json
           retention-days: 14

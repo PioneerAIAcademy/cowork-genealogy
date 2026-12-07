@@ -8,15 +8,6 @@
   "response": {
     "score": 0.91,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "p_1",
-      "name": "John Becker",
-      "role": "head_of_household"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "John Becker"
-    }
+    "recorded": true
   }
 }

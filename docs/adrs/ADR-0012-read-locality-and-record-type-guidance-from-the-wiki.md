@@ -18,7 +18,7 @@
 - **Deciders:** Dallan Quass
 - **Supersedes:** —
 - **Superseded by:** —
-- **Applies to:** `packages/engine/plugin/skills`, `packages/engine/plugin/agents`, `packages/engine/mcp-server/src/tools/wiki-read.ts`, `packages/engine/mcp-server/src/tools/wiki-search.ts`, `packages/engine/mcp-server/src/tools/wiki-place-page.ts`, `packages/engine/mcp-server/src/data/census-table.ts`, `packages/engine/mcp-server/src/utils/census-note.ts`, `docs/skill-to-agent-pair-conversion.md` — *linted; keep current*
+- **Applies to:** `old-server:packages/engine/plugin/skills`, `old-server:packages/engine/plugin/agents`, `packages/engine/mcp-server/src/tools/wiki-read.ts`, `packages/engine/mcp-server/src/tools/wiki-search.ts`, `packages/engine/mcp-server/src/tools/wiki-place-page.ts`, `packages/engine/mcp-server/src/data/census-table.ts`, `packages/engine/mcp-server/src/utils/census-note.ts`, `docs/skill-to-agent-pair-conversion.md` — *linted; keep current*
 - **Related:** ADR-0002 (where a capability goes), ADR-0003 (prose does not
   bind), ADR-0004 (three tool spellings), ADR-0011 (write-boundary rules);
   issues #1923, #1967, #2123, #2153, #2078, #2054, #2130, #1344, #1112, #2259
@@ -285,7 +285,7 @@ and a stated reason, never a lost one.
 
 None — convention only, beyond two neighbours:
 
-> `packages/engine/mcp-server/tests/packaging/skill-reference-reachability.test.ts` —
+> `old-server:packages/engine/mcp-server/tests/packaging/skill-reference-reachability.test.ts` —
 > a `references/` file nothing names fails packaging, so a per-country guide
 > nobody wires up cannot ship.
 > It does **not** catch a locality fact written into a body, a reachable

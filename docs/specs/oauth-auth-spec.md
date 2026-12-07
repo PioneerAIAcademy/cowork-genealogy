@@ -177,8 +177,7 @@ Desktop Chat, self-hosted beta E3) gets `connectorReauthMessage` instead of
 `<webPublicUrl>/auth/familysearch/login`, then come back here and say "continue".
 Nothing is lost." With no `webPublicUrl` it names "the Genealogy Research site".
 `reauthMessage(principal, desktopText)` is the one place the three surfaces are told
-apart. `login` answers `connectorLoginMessage`, `logout` `connectorLogoutMessage`, and
-a missing OpenRouter key `CONNECTOR_OPENROUTER_KEY_MISSING_MESSAGE`. `auth_status`
+apart. `login` answers `connectorLoginMessage`, and `logout` `connectorLogoutMessage`. `auth_status`
 answers `{ loggedIn, buildId, accountId }`, and adds `signInUrl` with `loggedIn: false`
 when one `GET /platform/users/current` answers 401 (`src/utils/session-check.ts`, the
 same check as `project_context` §2.8). Any other answer, a timeout or a failed request

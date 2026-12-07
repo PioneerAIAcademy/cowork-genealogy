@@ -1,8 +1,5 @@
-// Shared resolve + authenticated fetch for FamilySearch distribution
-// page-scans. Lifted from image-read.ts so both `image_read` (which returns
-// the bytes as inline base64) and `image_transcribe` (which OCRs them
-// host-side and returns text) build on one resolver + fetcher instead of
-// duplicating the token/UA/content-type plumbing.
+// Resolve + authenticated fetch for FamilySearch distribution page scans and
+// Memories, for `image_read`.
 
 import type { Principal } from "../auth/principal.js";
 import { rejectedTokenMessage } from "../auth/config.js";
@@ -10,12 +7,12 @@ import { BROWSER_USER_AGENT } from "../constants.js";
 import { fetchWithTimeout } from "./http.js";
 import { fsFetchWithTimeout } from "./fs-fetch.js";
 import { toArk, arkToUrl, isDocumentImageArk, findDocumentImageArk, IMAGE_ID_PATTERN, UNPREFIXED_IMAGE_ID_RE } from "./ark.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 // fetchWithTimeout's budget covers headers and body together, and a full-size
 // page scan at typical throughput needs more than the 30s default to finish
 // streaming. The download leg measures p50 1.9s / max 8.0s, so 90s is deliberate
-// headroom — this is the download leg only, and it is budgeted separately
-// from the OCR call it feeds (image-transcribe.ts's OCR_TIMEOUT_MS).
+// headroom for the download leg.
 const IMAGE_FETCH_TIMEOUT_MS = 90_000;
 
 // `ark` accepts either an already-resolved distribution URL (the pre-#267
@@ -93,10 +90,8 @@ export function isMemoryArtifactUrl(url: string): boolean {
 
 // Memory artifacts are NOT all images: the same corpus carried application/pdf
 // (29 of 221), and a PDF is exactly the high-value record type here (wills,
-// certificates, compiled histories). Measured 2026-09-15: the OCR model reads a
-// PDF handed to it as an ordinary `image_url` data URL — 1222 chars off the
-// smallest one — so no separate request shape is needed, only permission to
-// carry the bytes this far. audio/* and video/* never reach here: memories.ts
+// certificates, compiled histories); image_read returns one as the PDF.
+// audio/* and video/* never reach here: memories.ts
 // drops them before the artifact is ever resolved.
 const MEMORY_ARTIFACT_CONTENT_TYPES = ["image/", "application/pdf"];
 
@@ -131,7 +126,7 @@ function arkToImageUrl(ark: string): { url: string; fallbackUrl?: string } {
   if (UNPREFIXED_IMAGE_ID_RE.test(unprefixed)) {
     return { url: arkToUrl(`ark:/61903/3:1:${unprefixed}`) };
   }
-  throw new Error(
+  throw new RoutineAnswer(
     "Unrecognized ark. Expected a FamilySearch document-image ARK " +
       "(ark:/61903/3:1:... or 3:2:..., a bare 3:1:.../3:2:... id, an " +
       "unprefixed XXXX-XXXX-XXXX-X id (treated as 3:1:), or a resolver URL " +
@@ -207,8 +202,7 @@ function kindOf(value: unknown): string {
  * The `ark` a caller meant, settled before the input forms are counted.
  * `imageArk` is record_read's name for a page image and the key
  * research_log_append logs an image entry under, so callers carry it forward;
- * server.ts's unknown-argument guard accepts it as an alias on image_read and
- * image_transcribe, and without this fold the value would be dropped and the
+ * server.ts's unknown-argument guard accepts it as an alias on image_read, and without this fold the value would be dropped and the
  * call fail as if no image had been named. When both name the same
  * image, sameImageChoice says which is read; two that do not are refused
  * rather than one being picked, and so is an `ark` that is not a string, which
@@ -261,9 +255,7 @@ export function resolveFsImageInput(
   input: FsImageInput,
   caller: string
 ): { url: string; label: string; fallbackUrl?: string; memoryShape: boolean } {
-  // image_read does not advertise memoryArtifactUrl, and server.ts refuses an
-  // unadvertised key, so its errors must not send a caller to one.
-  const keys = caller === "image_read" ? "imageId or ark" : "imageId, ark, or memoryArtifactUrl";
+  const keys = "imageId, ark, or memoryArtifactUrl";
   const given = [input.imageId, input.ark, input.memoryArtifactUrl].filter(
     (v) => v !== undefined
   ).length;
@@ -275,7 +267,7 @@ export function resolveFsImageInput(
       throw new Error(
         "Unrecognized memoryArtifactUrl. Expected either a FamilySearch memory " +
           "artifact URL on sg30p0.familysearch.org ending in /dist.<ext>, or " +
-          "(image_transcribe only) a Memories page URL " +
+          "a Memories page URL " +
           "https://www.familysearch.org/photos/artifacts/<id> or " +
           "https://www.familysearch.org/memories/<id>, where <id> is digits."
       );
@@ -390,8 +382,7 @@ export const RESTRICTED_MEMORY_GUIDANCE =
  * Fetch the raw bytes of a FamilySearch distribution image, authenticated.
  * Reuses getValidToken(principal) + BROWSER_USER_AGENT. Throws on non-2xx or a
  * non-image content-type. Imposes no size cap — callers decide what to do
- * with the bytes (image_read refuses oversize inline; image_transcribe
- * streams them to OCR host-side, where no transport cap applies).
+ * with the bytes (image_read shrinks them under the transport cap).
  *
  * `fallbackUrl`, when given, is retried if the primary URL doesn't return an
  * image — this is what makes the i=/cc=/groupId= forwarding in
@@ -455,10 +446,7 @@ export async function fetchFsImageBytes(
     // re-fetching from record_read returns the same ARK, so the guidance sends the agent in a
     // circle. 403 outnumbers 400 among ark failures in the committed runlogs —
     // creszentia-haas-birth's are restricted images, and issue #2392 carved
-    // that cause out explicitly. Re-derive with `make e2e-transcribe-failures
-    // SINCE=all` rather than trusting a count written here: eval/runlogs/ grows
-    // on nearly every PR, and the report's stripped tally is what says how much
-    // of the corpus is classifiable at all. The 400s this guidance is for are
+    // that cause out explicitly. The 400s this guidance is for are
     // pedro-chaves-spouse's; the 404s are ids that resolve to nothing, which is
     // the same defect.
     //

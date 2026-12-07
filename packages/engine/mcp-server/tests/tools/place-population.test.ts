@@ -1,4 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockResolveStandardPlaceToPlaceId = vi.hoisted(() => vi.fn());
@@ -70,6 +71,21 @@ describe("populationTool", () => {
     await expect(populationTool({ standardPlace: "Nowhere" }, LOCAL)).rejects.toThrow(
       /Could not resolve "Nowhere"/
     );
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("reports a Places API failure as that failure, not as an unknown place", async () => {
+    mockResolveStandardPlaceToPlaceId.mockResolvedValueOnce({
+      kind: "unresolved",
+      fault: new Error("Places API 503"),
+    });
+    const err = await populationTool({ standardPlace: "Nigeria" }, LOCAL).then(
+      () => null,
+      (e: unknown) => e as Error
+    );
+    expect(err, "a failed Places lookup must still throw").toBeInstanceOf(Error);
+    expect(err?.message).toBe("Places API 503");
+    expect(err?.message).not.toMatch(/Could not resolve/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -161,6 +177,7 @@ describe("populationTool", () => {
     const err = await populationTool({ standardPlace: "Lincolnshire, England, United Kingdom" }, LOCAL).catch(
       (e: Error) => e
     );
+    expect(err).toBeInstanceOf(RoutineAnswer);
     expect((err as Error).message).toBe('No population data found for "Lincolnshire, England, United Kingdom".');
   });
 

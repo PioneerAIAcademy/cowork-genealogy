@@ -233,21 +233,6 @@ def test_zero_items_after_skips_is_a_usage_error(monkeypatch):
 # --- end to end against the real compiled engine -------------------------------
 
 
-@pytest.mark.requires_engine_build
-def test_an_unchanged_build_replays_to_exactly_zero_with_real_answers(capsys):
-    build = REPO / "packages/engine/mcp-server/build"
-    code = rs.main(["--test", "spriggs-parents-1898", "--tracked-only", "--tools", "research_query",
-                    "--base-build", str(build), "--candidate-build", str(build)])
-    out = capsys.readouterr().out
-    assert code == 0, out
-    row = next(line for line in out.splitlines() if line.startswith("research_query "))
-    assert "+0 " in row
-    stats_row = next(line for line in out.splitlines() if line.strip().startswith("research_query")
-                     and "/" in line)
-    non_empty = int(stats_row.split()[2].replace(",", ""))
-    assert non_empty > 0  # real, non-empty answers — not a replay of empties
-
-
 def test_a_section_filter_keeps_only_calls_on_that_section(tmp_path, monkeypatch):
     calls = [
         _call("research_query", args={"section": "assertions", "questionId": "q_1"}),

@@ -151,7 +151,7 @@ issue across slots will both claim it, and an issue can only close once. Check
 mechanically, not by eye: no issue appears as a loser twice, and no target is
 also someone's loser. On 2026-09-16 issue #2562 came back claimed by two groups;
 the tie broke on where its *acceptance criterion* lives (a test under
-`eval/tests/unit/research-plan/`), not on which body mentioned it first.
+`old-server:eval/tests/unit/research-plan/`), not on which body mentioned it first.
 
 **Budget the GitHub API.** Seven parallel agents each reading issue bodies and
 comments will exhaust the hourly limit, and the secondary write limit trips before

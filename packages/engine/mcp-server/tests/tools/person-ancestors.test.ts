@@ -16,6 +16,7 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 import { personAncestorsTool } from "../../src/tools/person-ancestors.js";
 import { getValidToken } from "../../src/auth/refresh.js";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import type { FSAncestryResponse } from "../../src/types/person-ancestors.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -263,6 +264,15 @@ describe("person_ancestors", () => {
     );
   });
 
+  it("raises 404 and 410 as RoutineAnswer, and 403 and 401 as plain errors (#4865)", async () => {
+    for (const [status, routine] of [[404, true], [410, true], [403, false], [401, false]] as const) {
+      mockStatus(status);
+      const err = await personAncestorsTool({ personId: "LZJW-C31" }, LOCAL).catch((e: unknown) => e);
+      expect(err, String(status)).toBeInstanceOf(Error);
+      expect(err instanceof RoutineAnswer, String(status)).toBe(routine);
+    }
+  });
+
   // 5
   it("throws when generations is 0, 9, or non-integer (no fetch)", async () => {
     for (const g of [0, 9, 3.5]) {
@@ -471,7 +481,7 @@ describe("person_ancestors", () => {
     expect(r.relationships).toEqual([]);
     expect(r.notes?.[0]).toMatch(/Dropped 1 relationship\(s\)/);
     expect(r.notes?.[0]).toMatch(/1 Couple/);
-    expect(r.notes?.[0]).toMatch(/project_create/);
+    expect(r.notes?.[0]).not.toMatch(/project_create/);
   });
 
   // Row 2 — a bare id absent from persons[] entirely.

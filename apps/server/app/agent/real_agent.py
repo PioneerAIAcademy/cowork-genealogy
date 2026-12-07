@@ -49,7 +49,6 @@ from .continue_policy import (
     HAND_OFF_LOG_TOOLS,
     HandOffLinks,
     foreground_rewrite,
-    hand_off_texts,
     seed_hand_offs,
     NO_PROJECT_NOTE,
     ROUTING_GUIDANCE,
@@ -75,6 +74,7 @@ from .mcp_health import (
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 _MCP_BUILD = os.environ.get("ENGINE_MCP_BUILD", str(_REPO_ROOT / "packages" / "engine" / "mcp-server" / "build" / "index.js"))
 _PLUGIN_DIR = os.environ.get("ENGINE_PLUGIN_DIR", str(_REPO_ROOT / "packages" / "engine" / "plugin"))
+_RUNTIME_DIR = os.environ.get("ENGINE_PLUGIN_DIR", str(_REPO_ROOT / "packages" / "engine" / "old-stack-runtime"))
 # Per-connect secrets, rewritten by the control plane on every connect (see
 # app/agent_secrets.py). Must equal sandbox.base.SECRETS_PATH — asserted by
 # tests/test_agent_secrets.py, since this module cannot import from the control
@@ -707,7 +707,7 @@ def _new_step_gate(text: str, project_dir: Path | None):
     only a research-plan candidate reads research.json, and no file means no ctx, which
     denies that follower rather than running an unasked plan."""
     try:
-        boundary = load_step_boundary(Path(_PLUGIN_DIR) / "hooks" / "step_boundary.py")
+        boundary = load_step_boundary(Path(_RUNTIME_DIR) / "hooks" / "step_boundary.py")
         gate = boundary.StepGate(
             boundary=boundary,
             mode=boundary.step_mode(text),
@@ -928,10 +928,10 @@ RESEARCHER_VIEW_NOTE = (
     "in the header). A conclusion written to proof_summaries is shown to them "
     "under Findings; if they ask for a report or document, point them there "
     "when one exists, and otherwise give the text in your reply. To upload "
-    "files, the researcher uses the 📎 button below the message box and "
-    "selects all the files at once; dragging a file in or pasting it does not "
-    "work. The 📎 button is off while you are working and comes back "
-    "when you end your turn and wait for their reply, so say so when you ask for files."
+    "files, the researcher clicks the 📎 button below the message box, drags "
+    "the files onto the chat, or pastes them into the message box. They can do "
+    "this while you are working, and you receive their message about the files "
+    "at your next step."
 )
 
 
@@ -961,7 +961,7 @@ def build_options(project_dir: Path, resume: str | None = None, api_key: str | N
         "search-images agent with no projectPath, even when it names no images; relay "
         "everything after its final --- verbatim."
     )
-    main = load_main_thread(_PLUGIN_DIR)
+    main = load_main_thread(_RUNTIME_DIR)
     kwargs = dict(
         cwd=str(project_dir),
         add_dirs=[str(project_dir)],
@@ -1693,7 +1693,7 @@ class RealAgent:
         try:
             boundary = getattr(self, "_step_boundary", None)
             if boundary is None:
-                boundary = load_step_boundary(Path(_PLUGIN_DIR) / "hooks" / "step_boundary.py")
+                boundary = load_step_boundary(Path(_RUNTIME_DIR) / "hooks" / "step_boundary.py")
                 self._step_boundary = boundary
             research = read_research_json(self.dir)
             if research is None:
@@ -1714,11 +1714,22 @@ class RealAgent:
         if links is not None:
             seed_hand_offs(links, data, self._open_hand_offs)
 
-    def _hand_off_events(self, links: HandOffLinks, message, ev: dict) -> list[dict]:
-        """Issue #4660: the host posts each search link a main-thread call opened
-        (``continue_policy.hand_off_texts``, shared with the worker). Never raises."""
+    def _hand_off_events(self, links: HandOffLinks) -> list[dict]:
+        """Issue #4660: the end-of-turn post of each search link a main-thread call opened
+        that the main thread's own text did not already carry (``HandOffLinks.new_texts``,
+        shared with the worker). Only in a turn that made a call able to open one, or that
+        inherits rows an earlier turn never posted (``HandOffLinks.carry``), so any other
+        turn reads nothing. A read that fails leaves the post unfinished, and the next turn
+        inherits it. Never raises."""
+        if not links.seeded and links.carry is None:
+            return []
         try:
-            texts = hand_off_texts(links, message, ev, self._open_hand_offs)
+            rows = self._open_hand_offs()
+            if rows is None:
+                return []
+            links.seed(rows)  # a no-op once seeded; an inheriting turn seeds here
+            texts = links.new_texts(rows)
+            links.finished = True
         except Exception as exc:  # noqa: BLE001 - never fail a turn over a link
             _log(f"[agent] hand-off post failed: {type(exc).__name__}: {exc}")
             return []
@@ -1757,14 +1768,21 @@ class RealAgent:
             log_operator("ensure_client", classification, exc=exc)
             yield _event("error", text=classification)
             return
+        links: HandOffLinks | None = None
+        result_posted = False
         try:
             # The per-turn hook state, BEFORE the query: the SDK's reader can run this
             # turn's first PreToolUse while `client.query` is still awaited, and its writes
             # (the step gate, `status_before`, the hand-off seed) must land in this turn's
             # state, not be cleared after or go to the previous turn's tracker.
             self._begin_turn_hook_state(text)
-            # Per turn; the PreToolUse seed (`_seed_hand_offs`) reads it off the agent.
-            links = self._hand_off_links = HandOffLinks()
+            # Per turn; the PreToolUse seed (`_seed_hand_offs`) reads it off the agent. A
+            # previous turn cancelled before its end-of-turn post (Stop when `interrupt()`
+            # failed: no event can be yielded then) hands its rows on, so this turn posts
+            # them. In memory only, never a stored flag (the ruling rejected one).
+            previous = getattr(self, "_hand_off_links", None)
+            links = self._hand_off_links = HandOffLinks(
+                carry=previous.carry_for_next() if previous is not None else None)
             await client.query(text)
             self._stream_dirty = True
             # Whether an errored AssistantMessage has already told the user about
@@ -1796,10 +1814,9 @@ class RealAgent:
                         if counter_now and counter_now.get("completion_summary"):
                             counter_now["completion_summary"] = None
                     yield ev
-                    # After the reset above, never through it: a posted link is the host's
-                    # words, not the model going on past a completion halt.
-                    for link_ev in self._hand_off_events(links, message, ev):
-                        yield link_ev
+                    # Issue #4660: the main thread's text, so the end-of-turn post skips a
+                    # link the verbatim relay already carried (feedback #4900).
+                    links.note(message, ev)
                 if isinstance(message, SystemMessage):
                     # #941 ported from the e2e harness (issue #1126). The CLI's
                     # init message lists every MCP server it tried to connect
@@ -1882,23 +1899,25 @@ class RealAgent:
                         asyncio.get_running_loop().run_in_executor(
                             None, _post_turn_cost, url, current_api_key(), {
                                 "cost_usd": d_cost,
-                                "model": load_main_thread(_PLUGIN_DIR).model,
+                                "model": load_main_thread(_RUNTIME_DIR).model,
                                 "input_tokens": d_in,
                                 "output_tokens": d_out,
                                 "build": _sandbox_build(),
                                 "continuations": counter.get("continuations") if counter else None,
                             },
                         )
-                    # Issue #4660: a link whose call never returned (the researcher pressed
-                    # Stop mid-search) is posted here, once. Only in a turn that made a call
-                    # able to open one (`opens_hand_offs`), so any other turn reads nothing.
-                    if links.seeded:
-                        rows = self._open_hand_offs()
-                        for link_text in links.new_texts(rows or []):
-                            yield _event("text", text=link_text)
+                    # Issue #4660: every link the turn opened is posted here, once, and
+                    # only if the main thread's text did not carry it: also one whose call
+                    # never returned (the researcher pressed Stop mid-search). Before the
+                    # completion summary and the offer line, so the turn still ends on them.
+                    hook_counter = getattr(self, "_hook_counter", None)
+                    if hook_counter:
+                        links.will_show(hook_counter.get("completion_summary"))
+                    result_posted = True
+                    for link_ev in self._hand_off_events(links):
+                        yield link_ev
                     # A completion halt ended the turn on the agent's summary, which the
                     # browser never receives as `stopReason`: show it as the turn's text.
-                    hook_counter = getattr(self, "_hook_counter", None)
                     if hook_counter and hook_counter.get("completion_summary"):
                         yield _event("text", text=hook_counter["completion_summary"])
                     # A step halt ends the turn before the model writes its offer, so when
@@ -1913,9 +1932,20 @@ class RealAgent:
                         output_tokens=d_out,
                     )
                     break  # turn complete; the runner emits turn_done
+            # Issue #4660: a stream that ended with no ResultMessage posts the turn's links
+            # here. Never after the result's own post: a link must not land after the offer
+            # line, and a post whose read failed there is the next turn's to finish.
+            if not result_posted:
+                for link_ev in self._hand_off_events(links):
+                    yield link_ev
         except Exception as exc:
             classification = classify(exc)
             log_operator("receive_loop", classification, exc=exc)
+            # Issue #4660: links post at the turn's end, so a turn that fails mid-stream
+            # posts the ones it opened here; the next turn's seed would count them as shown.
+            if links is not None and not result_posted:
+                for link_ev in self._hand_off_events(links):
+                    yield link_ev
             yield _event("error", text=classification)
 
         if (summary := effort_turn_summary(getattr(self, "_hook_counter", None))):

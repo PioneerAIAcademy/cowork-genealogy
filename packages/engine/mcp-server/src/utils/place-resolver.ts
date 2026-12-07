@@ -1295,10 +1295,13 @@ export function placeTypeKey(type: string | undefined): string {
 /**
  * A `standardPlace` name -> its placeRepId (1:1), or null. Prefers an exact
  * fullName match among candidates.
+ *
+ * `raiseFault` rethrows a Places API failure instead of answering null (#4865).
  */
 export async function standardPlaceToRepId(
   standardPlace: string,
   opts: ResolveOpts = {},
+  { raiseFault = false }: { raiseFault?: boolean } = {},
 ): Promise<string | null> {
   const key = normalizeKey(standardPlace);
   if (!key) return null;
@@ -1308,7 +1311,7 @@ export async function standardPlaceToRepId(
   try {
     entries = await getSearchEntries(standardPlace, opts.contextName);
   } catch (err) {
-    if (isFsBudgetExhausted(err)) throw err;
+    if (raiseFault || isFsBudgetExhausted(err)) throw err;
     return null;
   }
 
@@ -1561,7 +1564,7 @@ export function ambiguousPlaceError(
 export type PlaceIdResolution =
   | { kind: "resolved"; placeId: string }
   | { kind: "ambiguous"; candidates: string[] }
-  | { kind: "unresolved" };
+  | { kind: "unresolved"; fault?: unknown };
 
 /** One human-readable line per DISTINCT placeId, capped. The type qualifier is
  *  what separates the real pairs: Virginia has both a Franklin County and an
@@ -1607,7 +1610,7 @@ export async function resolveStandardPlaceToPlaceId(
     entries = await getSearchEntries(searchName, opts.contextName);
   } catch (err) {
     if (isFsBudgetExhausted(err)) throw err;
-    return { kind: "unresolved" };
+    return { kind: "unresolved", fault: err };
   }
 
   // target must use the bare name so exact-match filtering works for both
@@ -1651,12 +1654,17 @@ export async function resolveStandardPlaceToPlaceId(
  * only `wiki-place-page.ts` calls this — as a fallback for alternate-name
  * resolution, not an error surface. A thin wrapper rather than a parallel
  * copy, per CLAUDE.md § Code reuse.
+ *
+ * `raiseFault` rethrows a Places API failure instead of answering null, for a
+ * caller whose "nothing found" would otherwise hide an outage (#4865).
  */
 export async function standardPlaceToPlaceId(
   standardPlace: string,
   opts: ResolveOpts = {},
+  { raiseFault = false }: { raiseFault?: boolean } = {},
 ): Promise<string | null> {
   const resolution = await resolveStandardPlaceToPlaceId(standardPlace, opts);
+  if (raiseFault && resolution.kind === "unresolved" && resolution.fault !== undefined) throw resolution.fault;
   return resolution.kind === "resolved" ? resolution.placeId : null;
 }
 

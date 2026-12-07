@@ -58,6 +58,16 @@ if "!REPO_ROOT!"=="" (
 REM git rev-parse on Windows returns forward slashes; normalize.
 set "REPO_ROOT=!REPO_ROOT:/=\!"
 
+REM --- The plugin skills a case reproduces against are at the old-server tag ---
+if not exist "!REPO_ROOT!\packages\engine\plugin\skills\" (
+    echo Error: no plugin skills under !REPO_ROOT!\packages\engine\plugin\skills\. 1>&2
+    echo The plugin is at the old-server tag, see docs/old-server.md. Run this script from a 1>&2
+    echo checkout of that tag: 1>&2
+    echo   git worktree add ..\old-server old-server 1>&2
+    echo   ..\old-server\scripts\setup-feedback-case.bat ^<zip^> 1>&2
+    exit /b 1
+)
+
 REM --- Derive slug from zip basename (no extension) ---
 for %%I in ("!ZIP_PATH!") do set "SLUG=%%~nI"
 

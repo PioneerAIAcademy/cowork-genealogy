@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { RoutineAnswer } from "../../src/tool-result.js";
 import { wikipediaSearch } from "../../src/tools/wikipedia.js";
 import { readBuildInfo } from "../../src/utils/build-info.js";
 
@@ -87,9 +88,9 @@ describe("wikipediaSearch", () => {
     status(404);
     searchHits([]);
 
-    await expect(wikipediaSearch({ query: "zzqxjvwk qqqzzzxxyy" })).rejects.toThrow(
-      "No Wikipedia article found for 'zzqxjvwk qqqzzzxxyy'"
-    );
+    const routine = await wikipediaSearch({ query: "zzqxjvwk qqqzzzxxyy" }).catch((e: unknown) => e);
+    expect(routine).toBeInstanceOf(RoutineAnswer);
+    expect((routine as Error).message).toMatch("No Wikipedia article found for 'zzqxjvwk qqqzzzxxyy'");
     expect(mockFetch).toHaveBeenCalledTimes(2);
   });
 

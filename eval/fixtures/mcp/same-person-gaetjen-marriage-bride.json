@@ -8,15 +8,6 @@
   "response": {
     "score": 0.95,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "p_10727698601",
-      "name": "Amelie Ottilie Gaetjen",
-      "role": "bride"
-    },
-    "treePerson": {
-      "id": "I3",
-      "name": "Amelia Otillie Gaetjen"
-    }
+    "recorded": true
   }
 }

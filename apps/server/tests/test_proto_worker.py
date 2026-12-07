@@ -107,7 +107,7 @@ SQL_WORKER = PROTO / "sql" / "004_worker.sql"
 SQL_RESUME_GUARD = PROTO / "sql" / "005_resume_guard.sql"
 SQL_STOP_AND_QUEUE = PROTO / "sql" / "006_stop_and_queue.sql"
 SQL_USAGE_INDEX = PROTO / "sql" / "007_session_usage_index.sql"
-PLUGIN_DIR = SERVER.parents[1] / "packages" / "engine" / "plugin"
+PLUGIN_DIR = SERVER.parents[1] / "packages" / "engine" / "old-stack-runtime"
 ORCHESTRATOR = SERVER.parents[1] / "eval" / "harness" / "e2e" / "orchestrator.py"
 
 TRANSIENT = frozenset({"text_delta", "thinking_delta", "task_progress"})
@@ -1091,80 +1091,11 @@ def test_registration_fails_on_a_missing_bare_agent_or_a_missing_skill():
     assert options.check_registration(None, expected_agents=AGENTS, expected_skills=6)
 
 
-def test_the_plugin_ships_thirty_one_agents_and_two_skills():
-    from proto.worker.plugin_agents import load_agent_definitions
-
-    assert set(load_agent_definitions(PLUGIN_DIR)) == AGENTS
-    assert worker.count_skills(str(PLUGIN_DIR)) == worker.EXPECTED_SKILLS == 2
-    # A literal in the source, not an expression over the plugin dir (the mutation the
-    # review named: both sides of the check shrinking together).
-    assert "\nEXPECTED_SKILLS = 2\n" in Path(worker.__file__).read_text(encoding="utf-8")
-
-
-def test_an_agents_effort_reaches_its_bare_name_definition():
-    from proto.worker.plugin_agents import load_agent_definitions
-
-    defs = load_agent_definitions(PLUGIN_DIR)
-    declared = {}
-    for md in sorted((PLUGIN_DIR / "agents").glob("*.md")):
-        head = md.read_text(encoding="utf-8").split("\n---", 1)[0]
-        line = next((x for x in head.splitlines() if x.startswith("effort:")), None)
-        declared[md.stem] = line.split(":", 1)[1].strip() if line else None
-    assert any(declared.values()), "no shipped agent declares effort; this test checks nothing"
-    assert {n: d.effort for n, d in defs.items()} == declared
-
-
-def test_expected_agents_is_the_shipped_set():
-    assert worker.EXPECTED_AGENTS == AGENTS
-    agents, error = worker.load_plugin_agents(str(PLUGIN_DIR))
-    assert error is None and set(agents) == AGENTS
-
-
 def _plugin_without(tmp_path: Path, agent: str) -> Path:
     copy = tmp_path / "plugin"
     shutil.copytree(PLUGIN_DIR / "agents", copy / "agents")
     (copy / "agents" / f"{agent}.md").rename(copy / "agents" / f"{agent}.md.disabled")
     return copy
-
-
-def test_a_plugin_missing_an_agent_is_refused_at_load_not_narrowed_to_what_loaded(tmp_path):
-    from proto.worker.plugin_agents import load_agent_definitions
-
-    copy = _plugin_without(tmp_path, "gps-mentor")
-    loaded = set(load_agent_definitions(copy))
-    assert loaded == AGENTS - {"gps-mentor"} and loaded != worker.EXPECTED_AGENTS
-    agents, error = worker.load_plugin_agents(str(copy))
-    assert agents is None, "thirty agents must not become the expectation"
-    assert error == f"plugin agents ['gps-mentor'] missing under {copy}/agents"
-    # An agent the plugin does not ship is named too (the name is the frontmatter's,
-    # not the file's), so a mis-typed `name:` shows both halves.
-    source = (copy / "agents" / "gps-mentor.md.disabled").read_text(encoding="utf-8")
-    (copy / "agents" / "extra.md").write_text(source.replace("name: gps-mentor", "name: extra-agent", 1), encoding="utf-8")
-    assert "extra-agent" in load_agent_definitions(copy)
-    agents, error = worker.load_plugin_agents(str(copy))
-    assert agents is None and error.endswith("; unexpected ['extra-agent']")
-
-
-def test_registration_problems_compares_against_the_constants_not_the_loaded_set(tmp_path):
-    # Thirty-one agents and 2 skills registered: clean. Thirty, or 1: the miss, whatever loaded --
-    # the helper takes neither an agents argument nor a skill count, so neither figure
-    # from the image can reach it.
-    assert worker.registration_problems(_info(AGENTS, 2)) == []
-    problems = worker.registration_problems(_info(AGENTS - {"gps-mentor"}, 2, ("genealogy-research:gps-mentor",)))
-    assert problems == ["agents not registered under their bare names: ['gps-mentor']"]
-    assert worker.registration_problems(_info(AGENTS, 1)) == ["1 genealogy-research:* commands registered, expected 2"]
-    import inspect
-
-    assert list(inspect.signature(worker.registration_problems).parameters) == ["info"]
-    # The mutation the first build let through: a plugin copy short one skill folder
-    # registers 2, and a count of that same copy would have expected 2.
-    copy = tmp_path / "plugin"
-    shutil.copytree(PLUGIN_DIR / "skills", copy / "skills")
-    shutil.rmtree(next(d for d in sorted((copy / "skills").iterdir()) if (d / "SKILL.md").is_file()))
-    assert worker.count_skills(str(copy)) == 1
-    assert worker.registration_problems(_info(AGENTS, worker.count_skills(str(copy)))) == [
-        "1 genealogy-research:* commands registered, expected 2"
-    ]
 
 
 # ── the option set ───────────────────────────────────────────────────────────────
@@ -1337,15 +1268,6 @@ def test_gateway_maps_every_agent_model_to_its_bedrock_id():
     assert kept["record-extractor"].model == "claude-sonnet-4-6"
 
 
-def test_every_shipped_agent_model_has_a_gateway_id():
-    from proto.worker.plugin_agents import load_agent_definitions
-
-    shipped = load_agent_definitions(SERVER.parents[1] / "packages" / "engine" / "plugin")
-    assert any(a.model for a in shipped.values()), "the plugin declares agent models"
-    unmapped = options.unmapped_gateway_models(shipped)
-    assert not unmapped, f"add a Bedrock id to GATEWAY_AGENT_MODELS for {unmapped}"
-
-
 def test_unmapped_gateway_models_names_only_what_a_gateway_would_receive_bare():
     agent = lambda model: SimpleNamespace(model=model)  # noqa: E731
     agents = {"mapped": agent("claude-sonnet-4-6"), "bedrock": agent("us.anthropic.claude-sonnet-4-6"),
@@ -1385,26 +1307,6 @@ def _bedrock_or_inherit(model: str | None) -> bool:
     return model is None or model.startswith(("us.", "global."))
 
 
-def test_gateway_plugin_copy_gives_every_namespaced_agent_a_bedrock_id(tmp_path):
-    """plugins= registers each agent again as genealogy-research:<agent> from its file; a
-    bare id there reached the gateway and got a 400 (handoff F4, 2026-10-24)."""
-    from proto.worker.plugin_agents import load_agent_definitions
-
-    dest = options.gateway_plugin_copy(str(PLUGIN_DIR), str(tmp_path / "copy"))
-    source, copied = load_agent_definitions(PLUGIN_DIR), load_agent_definitions(Path(dest))
-    assert set(copied) == set(source) == AGENTS
-    assert any(not _bedrock_or_inherit(a.model) for a in source.values()), "the source keeps its bare ids"
-    wrong = sorted(n for n, a in copied.items() if not _bedrock_or_inherit(a.model))
-    assert not wrong, f"still a bare model id in the copy: {wrong}"
-    assert {n: a.model for n, a in copied.items()} == {
-        n: a.model for n, a in options.gateway_agent_models(source).items()}, "the same ids as agents="
-    for name, agent in copied.items():
-        assert (agent.prompt, agent.description, agent.tools) == (
-            source[name].prompt, source[name].description, source[name].tools), f"{name}: only the model changes"
-    rest = [p.relative_to(PLUGIN_DIR) for p in PLUGIN_DIR.rglob("*") if p.is_file() and p.parent.name != "agents"]
-    assert rest and all((Path(dest) / r).read_bytes() == (PLUGIN_DIR / r).read_bytes() for r in rest)
-
-
 def test_gateway_plugin_copy_rewrites_the_frontmatter_only(tmp_path):
     agents = tmp_path / "src" / "agents"
     agents.mkdir(parents=True)
@@ -1417,52 +1319,6 @@ def test_gateway_plugin_copy_rewrites_the_frontmatter_only(tmp_path):
     assert (dest / "inherit.md").read_text(encoding="utf-8") == "---\nname: inherit\n---\nmodel: claude-sonnet-4-6\n"
     assert (dest / "custom.md").read_text(encoding="utf-8") == "---\nname: custom\nmodel: us.anthropic.claude-opus-5\n---\nbody\n"
     assert (agents / "mapped.md").read_text(encoding="utf-8").count("model: claude-sonnet-5") == 2, "source untouched"
-
-
-def test_prepare_passes_the_gateway_copy_as_the_plugin_dir(monkeypatch, tmp_path):
-    monkeypatch.setattr(worker, "log", lambda **f: None)
-    monkeypatch.setattr(worker, "ensure_cwd", lambda cwd: None)
-    monkeypatch.setattr(worker, "load_plugin_agents", lambda plugin_dir: ({}, None))
-    monkeypatch.setattr(worker, "ENGINE_PLUGIN_DIR", str(PLUGIN_DIR))
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    for name in ("_AGENTS", "_AGENTS_ERROR", "_PLUGIN_DIR", "_BLOCKED"):
-        monkeypatch.setattr(worker, name, getattr(worker, name))  # prepare() rebinds them; restored on teardown
-    stale = tmp_path / "plugin-gateway-stale"
-    stale.mkdir()
-    monkeypatch.setenv("MODEL_PROVIDER", "gateway")
-    monkeypatch.setenv("GATEWAY_BASE_URL", "http://gw.example/bedrock")
-    worker.prepare()
-    copy = Path(worker._PLUGIN_DIR)
-    assert copy.parent == tmp_path and copy.name.startswith("plugin-gateway-") and worker._AGENTS_ERROR is None
-    assert not stale.exists(), "an earlier start's copy is removed"
-    if POSIX_MODES:
-        assert stat.S_IMODE(copy.stat().st_mode) == 0o755, "slot users read it"
-    assert (copy / "agents" / "search-wikipedia.md").read_text(encoding="utf-8").count("model: us.anthropic.") == 1
-    monkeypatch.setenv("MODEL_PROVIDER", "anthropic")
-    worker.prepare()
-    assert worker._PLUGIN_DIR == str(PLUGIN_DIR), "the Anthropic API takes the bare ids"
-    assert worker.attempt_plugin_dir() == str(PLUGIN_DIR)
-
-
-def test_an_attempt_rebuilds_a_copy_the_tmp_cleanup_has_thinned(monkeypatch, tmp_path):
-    """Amazon Linux 2023 clears /tmp files untouched for 10 days, and a skill's other files
-    are read only when it runs: a copy can lose single files while the worker serves turns."""
-    logged: list[dict] = []
-    monkeypatch.setattr(worker, "log", lambda **f: logged.append(f))
-    monkeypatch.setattr(worker, "ENGINE_PLUGIN_DIR", str(PLUGIN_DIR))
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
-    monkeypatch.setattr(worker, "_PLUGIN_DIR", worker.new_gateway_plugin_copy())
-    first = worker._PLUGIN_DIR
-    assert worker.attempt_plugin_dir() == first and not logged, "a whole copy is reused"
-    lost = next(p for p in Path(first).rglob("*") if p.is_file() and p.parent.name != "agents")
-    lost.unlink()
-    second = worker.attempt_plugin_dir()
-    assert second != first and Path(first).is_dir(), "a fresh copy; the old one stays for attempts still reading it"
-    assert options.plugin_copy_missing(str(PLUGIN_DIR), second) == []
-    assert (Path(second) / "agents" / "search-wikipedia.md").read_text(encoding="utf-8").count("model: us.anthropic.") == 1
-    [rebuilt] = [f for f in logged if f.get("ev") == "plugin_copy"]
-    assert rebuilt["missing"] == 1 and rebuilt["first"] == str(lost.relative_to(first))
-    assert worker.attempt_plugin_dir() == second
 
 
 # ── the container ─────────────────────────────────────────────────────────────────
@@ -1541,7 +1397,7 @@ def test_worker_dockerfile_shape():
     # The tools are the `tools` service; the SDK wheel's CLI is a native binary.
     assert not re.search(r"\b(node|nodejs|npm)\b", body), "the worker image carries no Node"
     assert "packages/engine/mcp-server" not in body, "the worker image carries no engine"
-    assert re.search(r"^COPY packages/engine/plugin\s", body, re.M)
+    assert re.search(r"^COPY packages/engine/old-stack-runtime\s", body, re.M)
     assert re.search(r"^COPY apps/server/app\s", body, re.M) and re.search(r"^COPY apps/server/proto/sql\s", body, re.M)
     # Every proto module the worker imports (enqueue.py, grants.py, migrate.py) must be
     # COPYed: the image copies proto/ selectively. test_proto_config's
@@ -6555,7 +6411,7 @@ def test_the_turn_step_write_may_replace_only_the_ungrouped_opener():
 
 # ── the host posts each new search link (issue #4660) ─────────────────────────────────
 #
-# The worker's arm of `continue_policy.hand_off_texts`; the alpha's, and the trigger's
+# The worker's arm of `continue_policy.HandOffLinks`; the alpha's, and the policy's
 # edges, are in `test_hand_off_links.py`. Real SDK messages run through the worker's own
 # `map_message` loop; a callable in the stream is the subagent's write landing between
 # its Agent call and the call's result.
@@ -6617,8 +6473,139 @@ def test_the_worker_posts_a_link_its_delegation_opened(turn_env, monkeypatch):
     ])
     from app.agent.continue_policy import hand_off_link_text
     assert _links_only(texts) == [hand_off_link_text(_LINK_URL)], texts
-    assert texts.index(hand_off_link_text(_LINK_URL)) < texts.index("The probate file turned up."), (
-        "posted at the agent's result, before the model's own words")
+    assert texts.index(hand_off_link_text(_LINK_URL)) > texts.index("The probate file turned up."), (
+        "posted at the turn's end, after the model's own words")
+
+
+@pytest.mark.parametrize("ending", ["is_error", "no_result"])
+def test_a_worker_stream_that_fails_still_posts_its_link(turn_env, monkeypatch, ending):
+    """/code-review: links post at the close, so an attempt whose stream fails after the
+    agent logged one (an `is_error` result, or no result at all) posts it before raising;
+    the redelivery's seed would count it as handed out."""
+    research = {"project": {"status": "active"}, "log": []}
+    monkeypatch.setattr(worker, "read_research", lambda conn, project_id: research)
+    tail = [_result(is_error=True, num_turns=2)] if ending == "is_error" else []
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), *tail,
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    with pytest.raises(RuntimeError):
+        asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_a_worker_attempt_that_raises_before_its_close_still_posts_its_link(turn_env, monkeypatch):
+    """Fresh-session review: an error outside the stream (here a close that raises, as a
+    resume re-query could) used to skip both posts; the attempt posts before raising."""
+    research = {"project": {"status": "active"}, "log": []}
+    monkeypatch.setattr(worker, "read_research", lambda conn, project_id: research)
+
+    def close_fails(*args, **kwargs):
+        raise RuntimeError("the close could not read the project")
+
+    monkeypatch.setattr(worker, "close_context", close_fails)
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), _result(num_turns=2),
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    with pytest.raises(RuntimeError, match="close could not read"):
+        asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_a_worker_close_whose_read_fails_still_posts_its_link(turn_env, monkeypatch):
+    """PR review: `close_context` swallows its read's error and returns None, so the close's
+    post read nothing and the turn closed `ok`; the next turn's seed then counted the link
+    as handed out. The close reads once more for the links."""
+    import sys
+
+    research = {"project": {"status": "active"}, "log": []}
+
+    def read(conn, project_id):
+        if sys._getframe(1).f_code.co_name == "close_context":
+            raise RuntimeError("the store blinked")
+        return research
+
+    monkeypatch.setattr(worker, "read_research", read)
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), _result(num_turns=2),
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    summary = asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert summary["outcome"] == "ok", "a failed close read still closes a finished turn ok"
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_a_worker_attempt_cancelled_after_the_agent_returned_still_posts_its_link(turn_env, monkeypatch):
+    """PR review: a shutdown cancels the attempt (`cancellable_attempt`), and
+    `asyncio.CancelledError` is not an `Exception`, so the early-exit post never ran."""
+    research = {"project": {"status": "active"}, "log": []}
+    monkeypatch.setattr(worker, "read_research", lambda conn, project_id: research)
+
+    def cancel():
+        raise asyncio.CancelledError()
+
+    turn_env["client"] = _ScriptedClient([
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), cancel, _result(num_turns=2),
+    ], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env)
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    from app.agent.continue_policy import hand_off_link_text
+    assert _links_only(_text_events(turn_env["conn"])) == [hand_off_link_text(_LINK_URL)]
+
+
+@pytest.mark.parametrize("carries", [True, False])
+def test_a_worker_completion_summary_that_carries_the_link_is_not_doubled(turn_env, monkeypatch, carries):
+    """The worker twin of the alpha's: the halt's summary is shown after the links, so a
+    link it carries is not posted. The control, whose summary leaves the link out, gets it
+    posted, so the turn really seeded."""
+    from app.agent.continue_policy import PROOF_CONCLUSION_FINISHED, hand_off_link_text
+    research = {"project": {"status": "active"}, "log": []}
+    reads = {"n": 0}
+
+    def read(conn, project_id):
+        reads["n"] += 1
+        if reads["n"] == 2:  # after the seed's read, as the agent's own write would land
+            research["log"].append(_link_hand_off("log_041"))
+        return research
+
+    monkeypatch.setattr(worker, "read_research", read)
+    line = f"Run this last search: {_LINK_URL}\n\n" if carries else ""
+    text = f"Wrote ps_001.\n\n---\n{line}{PROOF_CONCLUSION_FINISHED[0]}"
+    call = AgentCall("genealogy-research:proof-conclusion", "completed", tool_response={
+        "status": "completed", "agentType": "proof-conclusion", "content": [{"type": "text", "text": text}]})
+    turn_env["client"] = AgentCallClient(
+        [_init(), call, _result(num_turns=2)], _info(AGENTS, worker.EXPECTED_SKILLS), turn_env, research)
+    summary = asyncio.run(worker.run_turn(TURN, 1, SID, agents={"gps-mentor": object()}))
+    assert summary["outcome"] == "completed"
+    texts = _text_events(turn_env["conn"])
+    if carries:
+        assert _links_only(texts) == []
+        assert sum(t.count(_LINK_URL) for t in texts) == 1
+    else:
+        assert _links_only(texts) == [hand_off_link_text(_LINK_URL)]
+
+
+def test_the_worker_does_not_post_a_link_the_relay_carried(turn_env, monkeypatch):
+    """Feedback #4900 on the worker: the verbatim relay carried the link, so the host posts
+    nothing, and the link appears exactly once."""
+    research = {"project": {"status": "active"}, "log": []}
+    relayed = f"Search Find a Grave here: [the search]({_LINK_URL})"
+    texts, _reads = _run_links(turn_env, monkeypatch, research, [
+        _init(), ToolCall("Agent", tool_input={"subagent_type": "search-external-sites"}), _agent_use(),
+        lambda: research["log"].append(_link_hand_off("log_041")),
+        _agent_result(), _text(relayed), _result(num_turns=2),
+    ])
+    assert _links_only(texts) == []
+    assert sum(t.count(_LINK_URL) for t in texts) == 1
 
 
 def test_the_worker_does_not_post_a_link_open_before_the_turn(turn_env, monkeypatch):

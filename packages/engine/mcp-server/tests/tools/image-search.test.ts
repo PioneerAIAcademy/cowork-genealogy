@@ -10,6 +10,7 @@ import { getValidToken } from "../../src/auth/refresh.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
 import { callTool } from "../helpers/call-tool.js";
+import { withNoProjectStore } from "../helpers/no-project-store.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
 const mockFetch = vi.fn();
@@ -742,5 +743,31 @@ describe("image_search — id ranges", () => {
     mockFetch.mockResolvedValueOnce(okChildren());
     const result = await browse();
     expect(Object.keys(result).sort()).toEqual(["imageCount", "imageIdRanges"]);
+  });
+});
+
+describe("image_search — no project state", () => {
+  const GROUP = "007621224_005_M99P-2TQ";
+  // A stray `projectPath` is what a caller that still sends one would pass.
+  const STRAY = { projectPath: "/somewhere/proj_0123456789abcdef" };
+
+  it("never calls the project store, and ignores a stray projectPath", async () => {
+    mockFetch.mockResolvedValueOnce(okChildren());
+    const { result, calls } = await withNoProjectStore(() =>
+      imageSearchTool({ imageGroupNumber: GROUP, ...STRAY } as never, LOCAL),
+    );
+    expect(result.imageCount).toBe(3);
+    expect(Object.keys(result).sort()).toEqual(["imageCount", "imageIdRanges"]);
+    expect(calls).toEqual([]);
+  });
+
+  it("calls no store on the item route either", async () => {
+    serveFilm(filmGroups());
+    const { result, calls } = await withNoProjectStore(() =>
+      imageSearchTool({ imageGroupNumber: "004528134", item: 4, ...STRAY } as never, LOCAL),
+    );
+    expect(result.imageGroupNumber).toBe("004528134_004_G4");
+    expect(result).not.toHaveProperty("browseNeedsLog");
+    expect(calls).toEqual([]);
   });
 });

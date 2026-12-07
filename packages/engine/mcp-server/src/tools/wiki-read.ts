@@ -21,6 +21,7 @@ import {
   fetchPage,
   legacyNotice,
 } from "../utils/wiki-page-fetch.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 export { COLLECTION_NOTICE_MAX_CHARS, COLLECTION_NOTICE_MAX_PAGES, collectionPageSlugs, legacyNotice };
 
@@ -90,7 +91,7 @@ export async function wikiReadTool(input: WikiReadInput, principal: Principal): 
   }
 
   if (response.status === 404) {
-    throw new Error(await notFoundMessage(slug, baseUrl));
+    throw new RoutineAnswer(await notFoundMessage(slug, baseUrl));
   }
 
   if (!response.ok) {
@@ -116,7 +117,6 @@ export const wikiReadSchema = {
   description:
     "Read any FamilySearch wiki page from the hosted wiki-query-api server. " +
     "Pass the full FamilySearch wiki URL; the page title is extracted and the corresponding markdown is fetched from the server. " +
-    "Use this for specific wiki pages not covered by the country-specific tools. " +
     "On the first part, `collectionNotices` lists the FamilySearch collection pages the page links that carry a Legacy-collection notice (a partial index that is no longer added to or corrected), with that notice. " +
     WIKI_PAGING_NOTE,
   inputSchema: {

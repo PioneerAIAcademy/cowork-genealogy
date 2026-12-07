@@ -2,7 +2,7 @@
 
 > **Status:** Shipped (2026-09-29). v1 covers given names only. Called by
 > `search-full-text`; the hidden expansion inside `fulltext_search` is
-> retired. `image_transcribe` still expands through `expandLookingFor`.
+> retired.
 
 A pure, offline lookup tool: given one given name, return every other form
 of that name (nicknames, diminutives, formal forms) the bundled table knows
@@ -17,7 +17,7 @@ get_name_variants({ name }) -> { name, variants }
 ## 1. Why this exists
 
 Given-name variant expansion existed already, but hidden inside two search
-tools (`fulltext_search`, `image_transcribe`), which made it invisible to the
+tools (`fulltext_search`, and `image_transcribe`, since removed), which made it invisible to the
 agent: a primed transcription or an OR'd query could not be audited from the
 tool-call transcript, and treating the expansion table as a period filter had
 to be argued as a property of a table the search tool owned. Lead ruling
@@ -70,7 +70,7 @@ if they share a literal row somewhere in the table; sharing a row with a
 common third name does not relate them to each other. This is the one fact
 about this table a future editor must not get wrong, because the *other*
 table this repo already bundles (`config/given-name-variants.json`, behind
-`fulltext_search`/`image_transcribe`'s hidden expansion) uses a genuinely
+`lookupNameFamily`, which `source_screen` uses) uses a genuinely
 different, transitive algorithm (`buildTable` in `src/utils/name-variants.ts`
 merges any two entries that share even one form, repeated to a fixed point).
 Reusing that algorithm for this table produces wrong answers: simulated
@@ -100,8 +100,7 @@ It does not touch `expandLookingFor` or its table.
 
 ## 4. What this does NOT do
 
-- Does not call `fulltext_search`/`image_transcribe`'s hidden expansion, and
-  does not change `config/given-name-variants.json` or
+- Does not call `lookupNameFamily`, and does not change `config/given-name-variants.json` or
   `tests/packaging/name-variant-drift.test.ts` in any way.
 - Does not add the result to a search query itself — the caller does that.
 - Called by the `search-full-text` skill to build an explicit given-name variant set before constructing a query.
@@ -115,9 +114,9 @@ It does not touch `expandLookingFor` or its table.
   nil escalates only after a written-out surname spelling is prose
   plus an eval validator, not a `record_search` hint or a `research_log_append`
   refusal, which would refuse every first nil.
-- **Retiring the old path.** `expandNameForFulltext` is gone.
-  `config/given-name-variants.json`, its drift test and `expandLookingFor`
-  remain for `image_transcribe` until that caller moves onto this tool.
+- **Retiring the old path.** `expandNameForFulltext` and `expandLookingFor`
+  are gone. `config/given-name-variants.json` and its drift test remain for
+  `lookupNameFamily`.
 
 ## 6. Provenance confirmation
 

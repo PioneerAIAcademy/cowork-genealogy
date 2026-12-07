@@ -6,8 +6,7 @@
       "description": "Mikkel Nielsen Blyeberg (born 20 August 1779, Stagstrup Sogn) was the son of Niels Madsen Blyeberg (recorded in the levying rolls as \"Niels Bliberg\").",
       "details": {
         "subject_person": {
-          "name": "Mikkel Nielsen Blyeberg",
-          "pid": "PID-TODO"
+          "name": "Mikkel Nielsen Blyeberg"
         },
         "relation": "father",
         "target_person": {

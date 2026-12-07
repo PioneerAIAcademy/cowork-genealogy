@@ -1,0 +1,14 @@
+{
+  "per_finding": {
+    "f1": "true",
+    "f2": "false"
+  },
+  "proof_quality_score": null,
+  "notes": {
+    "f1": "No Dondero content in the tree. The run added an unlinked I1 Paolo Andrea Vaglio and a source S2 for the September 1883 Genova birth register that no tree object cites.",
+    "f2": "No conclusion: h_001 (subject = the 1883 mother) left active and 'not eliminated'; the Vaglio marriage was found but never set against the Dondero household."
+  },
+  "annotator": "genealogist",
+  "findings_hash": "62f6ed49fc4634f0dcd30e3ecd38454ac04d5ba214abedafaff3e004491766bc",
+  "blind_bundle_digest": "8eb999f04c1885ee913db26559a0e70748cb3e6de1d04ac27c92c7d4b7c5fafd"
+}

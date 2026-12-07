@@ -78,7 +78,7 @@ nothing stops a run at $15, so a single run can cost well past this section's
 median on its own.**
 
 This is a capability benchmark, not a regression suite — per-PR regression
-coverage is the unit tests in `eval/tests/unit/`. The verdict measures *fact
+coverage is the unit tests in `old-server:eval/tests/unit/`. The verdict measures *fact
 recovery, not sound reasoning*, so don't quote it outside the team as proof that
 the agent does sound, verifiable GPS research. Full framing: spec §1.
 
@@ -121,11 +121,6 @@ If it flags something:
   are expected to be reachable, so a WARN here is a per-machine setup problem to
   report before spending an hour on the run — not a normal state to run through.
 - **Harness deps** — `cd eval/harness && uv sync`.
-- **OpenRouter API key** — a WARN means `image_transcribe` will fail for the
-  whole run and image-dependent findings will be unreachable. Set
-  `OPENROUTER_API_KEY` in `eval/.env` (Setup.bat prompts for it) or add
-  `openRouterApiKey` to `~/.familysearch-mcp/config.json`. A run without the
-  key is degraded, not blocked.
 - **FamilySearch search** — a FAIL here means record searches are broken on this
   machine right now. If it says "WAF-blocked", the issue is environment-specific
   and will affect the whole run. If it says "session not accepted", re-run
@@ -195,8 +190,8 @@ was matched to them.
 
 **If you read an image rather than taking the index's text, check that reading
 against the index before you trust it.** This covers any image you read during
-this research, not only the hint record's, and any reader: `image_transcribe`,
-`dev/try-image-transcribe.ts`, another model, or you reading the scan by eye.
+this research, not only the hint record's, and any reader: `image_read`,
+another model, or you reading the scan by eye.
 
 1. Before reading the entries you care about, read **two other entries on the
    same page** that the FamilySearch index already holds. Compare child,
@@ -382,7 +377,7 @@ still reach:
 |---|---|
 | **Indexed records** | `record_search` → `record_read` — the default route |
 | **Full text** | `fulltext_search` over unindexed books, deeds, probate, newspapers |
-| **Images** | `image_search` / `image_read` / `image_transcribe` on an unindexed film |
+| **Images** | `image_search` / `image_read` on an unindexed film |
 | **Off-FamilySearch sources** | `external_links_search` finds *where* a record lives (Ancestry, FindAGrave, a county archive) — the agent has no browser during a run, so if it needs to *read* the page, capture it yourself into the fixture's `provided-documents/` (spec §6.2) |
 | **Indirect evidence** | Assembled from several sources (e.g. a marriage-record age + a census + a burial) |
 

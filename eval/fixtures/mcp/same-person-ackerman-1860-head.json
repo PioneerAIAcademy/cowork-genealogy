@@ -8,15 +8,6 @@
   "response": {
     "score": 0.84,
     "recordSource": "projection",
-    "recorded": true,
-    "recordPersona": {
-      "id": null,
-      "name": "George Ackerman",
-      "role": "head_of_household"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "George Ackerman"
-    }
+    "recorded": true
   }
 }

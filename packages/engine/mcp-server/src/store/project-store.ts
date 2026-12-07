@@ -102,7 +102,7 @@ export interface ProjectStore {
    * process-lifetime util cache that must not leak one project's state into
    * another under the shared-process entrypoint (`http.ts`, where every request
    * presents the same anchor `projectPath`) keys on this instead of
-   * `projectPath` — see `truncatedImageKey` in `utils/image-store.ts`.
+   * `projectPath`.
    */
   readonly projectId?: string;
 
@@ -110,7 +110,7 @@ export interface ProjectStore {
    * The one `projectPath` this store answers to, when the backend is bound to a
    * single project (`PgS3ProjectStore`, and the http test double). `undefined` on
    * the file backend. Lets a call that passed no `projectPath` still be counted
-   * against the bound project — the image cap (`utils/browse-budget.ts`).
+   * against the bound project.
    */
   readonly anchorPath?: string;
 
@@ -244,11 +244,20 @@ export function ownedProjectsStore(message: string, owned: OwnedProjects): Proje
   return new OwnedProjectsStore(message, owned);
 }
 
+/** What an unbound store rejects with: the call named no project the store can
+ *  serve. A refusal, not a store fault (#4865). */
+export class NoBoundProjectError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NoBoundProjectError";
+  }
+}
+
 class UnboundProjectStore implements ProjectStore {
   constructor(private readonly message: string) {}
 
   private reject<T>(): Promise<T> {
-    return Promise.reject(new Error(this.message));
+    return Promise.reject(new NoBoundProjectError(this.message));
   }
 
   withTransaction<T>(): Promise<T> {

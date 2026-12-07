@@ -62,9 +62,8 @@ from harness.skill_runner import load_step_boundary
 
 ROUTER_UNIT = "research"
 SAVE_SECTIONS = ("log", "sources", "localities", "plans")
-# Every heading of the locality-guide template: `_GUIDE_HEADING_LINES` in
-# eval/harness/validators/test_locality_guide.py, which test_e2e_single_ask.py pins
-# this copy to.
+# Every heading of the locality-guide template. Its pinned twin, the unit validator's
+# `_GUIDE_HEADING_LINES`, was deleted with the unit eval harness (#4960).
 GUIDE_HEADINGS = (
     "## Jurisdiction overview",
     "## Boundary changes",

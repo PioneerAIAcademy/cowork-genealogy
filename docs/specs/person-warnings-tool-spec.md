@@ -3,8 +3,11 @@
 ## Overview
 
 A deterministic MCP tool that checks person data for impossible or unlikely
-genealogical facts. Reads `tree.gedcomx.json` from a project directory. No
-authentication required. Deterministic and offline except for one check:
+genealogical facts. Reads the person and their family from the FamilySearch
+Family Tree through `person_read`'s own read (`readPerson`, with `person_read`'s
+options), builds the simplified tree in memory and runs the checks on it. It reads
+and writes no project (the project-folder form lives at the `old-server` tag).
+Requires authentication. Deterministic once the person is read, except for one check:
 `hasBirthFarFromParentsResidence` looks up place coordinates online, and is
 skipped silently when a lookup fails or runs out of time (§ Birthplace far from
 the parents' residence).
@@ -37,9 +40,8 @@ mob."
 
 - `personId` identifies the **target/anchor** — it is *not* a scope
   filter and there is no "check every person in the file" mode.
-- The `tree.gedcomx.json` file may contain everyone gathered for the
-  project so far (potentially many people across generations). The tool
-  does **not** check the whole file — only the anchor's mob.
+- The read holds the anchor and their family. The tool checks only the
+  anchor's mob.
 - **Single-person warnings** (e.g. `hasEventAfterDeath1`,
   `hasAgeRangeGreaterThan120`) report on the anchor person.
 - **Relationship warnings** (e.g. `earliestChildBirthToBirthMale14`)
@@ -64,33 +66,16 @@ The relative-variant tags in § Warning Definitions are the evidence.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `projectPath` | string | Yes | Absolute path to the directory containing `tree.gedcomx.json`. |
-| `personId` | string \| string[] | Yes | The anchor person to check: a tree person id, or a FamilySearch id a tree person's `ark` links to. Names the target; warnings are evaluated over this person and their one-hop relatives. A list (or a JSON-array string) of up to 50 ids is the list form — see § List form |
+| `personId` | string \| string[] | Yes | The anchor person to check: a FamilySearch person id. Names the target; warnings are evaluated over this person and their one-hop relatives. A list (or a JSON-array string) of up to 50 ids is the list form — see § List form |
 
 Example:
 ```json
-{ "projectPath": "/home/user/projects/flynn", "personId": "I1" }
+{ "personId": "KWCJ-RN4" }
 ```
 
-**Resolving `personId`.** A tree person whose `id` equals
-`personId` wins. Otherwise the anchor is the one tree person whose `ark` names
-the trimmed `personId`, read by `treePidOfArk` (`src/utils/ark.ts`, shared with
-`project_create`'s staged build): a `4:1:` ark in any spelling — bare, behind a
-resolver URL, or a bare `4:1:` prefix — or a FamilySearch tree-person URL, with
-percent escapes decoded, surrounding space trimmed, any query string ignored,
-and compared case-insensitively. A `1:1:` record-persona ark never matches. Two
-persons linked to the same FamilySearch id is a pending merge, so the tool
-throws naming both ids rather than picking one; no match throws
-`Person '<id>' not found in tree.gedcomx.json.` init-project keys imported
-persons `I1`, `I2`… and keeps the FamilySearch id in `ark`, so a caller that
-holds only the FamilySearch id — source-evaluation, auditing a profile —
-reaches them without reading the tree. Measured on a source-evaluation unit run
-(`v2_2026-10-09_17-07-52`): told to read the tree and pass its own
-id, the agent skipped the read in two of three tests and passed the FamilySearch
-id, which a tree keyed `I1` refused. `person_quality` resolves the other way
-(local id → FamilySearch id) for the same reason.
-
----
+**Resolving `personId`.** The anchor is the person the read resolved to: for a
+merged FamilySearch person, the surviving id. A list reads each id separately; an
+id whose read fails answers its own `error` (§ List form).
 
 ## Output
 
@@ -121,8 +106,9 @@ list form never changes it.
 | `warningCount` | number | Distinct warnings across every entry — the sum of the entries' `warningCount` |
 | `results` | object[] | One entry per id, in request order |
 
-Each entry is either `{ personId, error }` — the id resolved to nothing, or to
-two persons (the same message the single-id call throws) — or:
+Each entry is either `{ personId, error }` — the id's FamilySearch read failed
+(the same message the single-id call throws), or the call's read budget ran out
+before it was read (`LIST_READ_TIMED_OUT`) — or:
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -131,6 +117,13 @@ two persons (the same message the single-id call throws) — or:
 | `warnings` | object[] | This anchor's warnings that no earlier entry already reported |
 | `alreadyReported` | number | This anchor's warnings left out because an earlier entry reported the same problem |
 | `birthplaceCheck` | `"checked"` \| `"not_checked"` \| `"not_applicable"` | The far-birthplace check (§ Birthplace far from the parents' residence): ran to an answer; could not, because a place did not resolve in the budget; or the anchor's circle had no birth/residence pair to check |
+
+**The reads.** Each id is its own FamilySearch read. They run
+`LIST_READ_CONCURRENCY` (5) at a time inside one `LIST_READ_BUDGET_MS` (25 s)
+budget, so the reads and the place-lookup budget after them stay inside the 60 s
+per-call cap; an id the budget runs out before answers its own `error`. A single-id
+call caps its one read at the same 25 s, so a read that hangs throws that error's
+message rather than outlasting the call; its checks are unchanged.
 
 Why a list needs more than a loop over the single call — these are the four
 protections, each pinned in `tests/tools/person-warnings-list.test.ts` and each
@@ -234,33 +227,28 @@ implementation is checked against.
   name: "person_warnings",
   description:
     "Check a person for impossible or unlikely genealogical data (e.g., death " +
-    "before birth, parent too young, event after death). Reads " +
-    "tree.gedcomx.json from the local project — no authentication required; " +
-    "may look up place coordinates online, and skips that check when the " +
-    "lookup fails. personId is the anchor person; warnings are evaluated " +
-    "over that person and their one-hop relatives.",
+    "before birth, parent too young, event after death). Reads the person and " +
+    "their family from the FamilySearch Family Tree; requires authentication — " +
+    "call the login tool first if not logged in. May look up place " +
+    "coordinates online, and skips that check when the lookup fails. personId " +
+    "is the anchor person; warnings are evaluated over that person and their " +
+    "one-hop relatives.",
   inputSchema: {
     type: "object" as const,
     properties: {
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the directory containing tree.gedcomx.json.",
-      },
       personId: {
         type: ["string", "array"],
         items: { type: "string" },
         description:
-          "The anchor person to check: a tree person id (e.g. I1), or a " +
-          "FamilySearch id (e.g. KWCJ-RN4) that a tree person's ark links to. " +
+          "The anchor person to check: a FamilySearch person id (e.g. KWCJ-RN4). " +
           "Warnings are evaluated over this person and their one-hop relatives. " +
           "A list of up to 50 ids checks each in one call and answers `results`, " +
           "one entry per id: its warnings (a warning an earlier id already " +
           "reported is counted in `alreadyReported`, not repeated), " +
-          "`birthplaceCheck`, or an `error` for an id not in the tree.",
+          "`birthplaceCheck`, or an `error` for an id that could not be read.",
       },
     },
-    required: ["personId", "projectPath"],
+    required: ["personId"],
   },
 }
 ```
@@ -600,15 +588,15 @@ merged. Or the check sits in `calculateNonFinalWarnings`, which
 | `earliestChildBirthToBirthMale14` | implausible | Father had a child at age 14 or younger | As above, male-gated |
 | `earliestChildBirthToBirthFemale14` | implausible | Mother was age 14 or younger at a child's birth | As above, female-gated |
 | `earliestChildEventToBirth12` | implausible | A biological child with no dated birth-like fact has an event (read as late as its date allows) before this person turned 12; one warning per child. A child with a birth-like fact is `earliestChildBirthToBirth12`'s | A wrong date, or a wrong parent-child link |
-| `latestChildBirthToBirth75` | implausible | A biological child was born 75 to 79 years after this person's birth, at year level; from 80 `latestChildBirthToBirth80` fires instead | A wrong date or a generation skipped in the link |
-| `latestChildBirthToBirth80` | implausible | A child was born 80 or more years after this person's birth | Wrong date or a generation skipped in the link |
-| `latestChildBirthToBirthFemale45` | implausible | Mother was age 45 or older at a child's birth | Wrong date or wrong mother attribution |
+| `latestChildBirthToBirth75` | implausible | A biological child was born 75 to 79 years after this person's birth, at year level; from 80 `latestChildBirthToBirth80` fires instead (§ The late-christening fix) | A wrong date or a generation skipped in the link |
+| `latestChildBirthToBirth80` | implausible | A child was born 80 or more years after this person's birth (§ The late-christening fix) | Wrong date or a generation skipped in the link |
+| `latestChildBirthToBirthFemale45` | implausible | Mother was age 45 or older at a child's birth (§ The late-christening fix) | Wrong date or wrong mother attribution |
 | `earliestChildMarriageToBirth30` | implausible | A child married before this person reached age 30 | Very young parenthood, or a wrong date/link |
-| `latestChildBirthToMarriage35` | implausible | A child was born 35 or more years after this person's latest marriage | A record from a later, unrecorded union, or a wrong date |
-| `childMarriageToMarriage15` | implausible | A child married within 15 years of this person's earliest marriage (implies very young parenthood) | Wrong date or wrong link |
+| `latestChildBirthToMarriage35` | implausible | A child was born 35 or more years after this person's latest marriage (§ The late-christening fix) | A record from a later, unrecorded union, or a wrong date |
+| `childMarriageToMarriage15` | implausible | A child married within 15 years of this person's earliest marriage (implies very young parenthood); a child born more than a year before that marriage is skipped (§ The late-christening fix) | Wrong date or wrong link |
 | `hasDeathAfterChildBirth90` | implausible | Died more than 90 years after the earliest child's birth | Wrong death date or wrong child attribution |
 | `hasChildDeathAfterParentBirth200` | implausible | Died more than 200 years after the earliest parent's birth | Merged generations or a wrong date |
-| `childBirthRange40` | implausible | The span between earliest and latest child's birth is 40 or more years | Children of two different people merged onto one parent |
+| `childBirthRange40` | implausible | The span between earliest and latest child's birth is 40 or more years. The latest is the latest birth read, a child's Christening or Baptism ignored when that child has a dated Birth (§ The late-christening fix) | Children of two different people merged onto one parent |
 
 #### Marriage timing (`implausible`)
 
@@ -631,10 +619,10 @@ merged. Or the check sits in `calculateNonFinalWarnings`, which
 | `birthLikeRangeGreaterThan8` | implausible | Merge-mode only: the merged record's birth-like facts span more than 8 years, with no shared marriage date | As above, at the looser birth-like tolerance |
 | `hasCloseChildBirthsIgnoreSimilarChildren` | implausible | Two of this person's children (that are not already flagged as similar) have Birth dates suspiciously close together | Two records of one child attached as two children |
 | `hasCloseChildChristenings6_30` | implausible | Merge-mode only: two of this person's children whose names are similar have Christening/Baptism dates 2 to 180 days apart | Two records of one child attached as two children, on christening dates |
-| `similarChildren` | implausible | Two children look like the same individual recorded twice (similar names and dates) | One child duplicated under two records |
-| `similarChildrenConflictingDates` | implausible | Two children have similar names but conflicting dates | Same child recorded twice with a date discrepancy |
-| `similarSpouses` | implausible | Two spouses look like the same individual recorded twice | One spouse duplicated |
-| `similarSpousesConflictingDates` | implausible | Two spouses have similar names but conflicting dates | Same spouse recorded twice with a date discrepancy |
+| `similarChildren` | implausible | Two children look like the same individual recorded twice (similar names and dates) (§ The late-christening fix) | One child duplicated under two records |
+| `similarChildrenConflictingDates` | implausible | Two children have similar names but conflicting dates (§ The late-christening fix) | Same child recorded twice with a date discrepancy |
+| `similarSpouses` | implausible | Two spouses look like the same individual recorded twice (§ The late-christening fix) | One spouse duplicated |
+| `similarSpousesConflictingDates` | implausible | Two spouses have similar names but conflicting dates (§ The late-christening fix) | Same spouse recorded twice with a date discrepancy |
 | `hasDissimilarSpousesWithSameMarriageYear` | implausible | Two spouses share a marriage year but have dissimilar names | Two marriage records conflated, or a mis-transcribed name |
 | `hasInterleavedChildrenIgnoreSimilarSpouses` | implausible | A child whose biological parents are this person and one spouse is born, on every reading of the Birth dates, between two children of this person and another spouse; a pair `similarSpouses` or `similarSpousesConflictingDates` reports is skipped. One warning per spouse pair (§ Interleaved children by two spouses) | One spouse recorded twice in a pair neither similar-spouse tag reports (a nickname, a maiden and a married surname, a distant spelling, or a similar-named pair after the first of its kind), two people merged into one, a spouse attached to the wrong person, or a spouse's child by an earlier partner linked as this person's own; a plural marriage can also cause it |
 | `hasLateChristening18` | implausible | A Christening, Baptism or BaptismRegistration begins 18 or more years after the latest possible Birth | An adult baptism, or another date filed as a christening |
@@ -742,6 +730,42 @@ often several siblings on one day and sometimes as adults. So:
   Christening `1820` no longer fires it. The case this gives up — an event 1 to
   2 years before a recorded Birth with a christening 3 or more years after the
   event — sits inside `hasEventBeforeBirth365_2`'s own 2-year tolerance.
+- Every check that reads a child's LATEST birth sets aside that child's
+  Christening, Baptism or BaptismRegistration when the child has a dated Birth:
+  `latestChildBirthToBirth75`, `latestChildBirthToBirth80`,
+  `latestChildBirthToBirthFemale45`, `latestChildBirthToMarriage35`,
+  `childBirthRange40`, their relatives forms, and the prior-union skip of
+  `childMarriageToMarriage15`. The child a warning names and cites is chosen the
+  same way. Children born `22 Aug 1806` and `4 Mar 1818`, the second baptised
+  `6 Jun 1850`, no longer raise `childBirthRange40`; with no dated Birth on the
+  second child the baptism is still read, as its proxy. An open-ended Birth
+  (`Aft 1800`) does not count here: the christening is then the only latest
+  bound the birth has, and it stays. The decision is made per child, so one
+  child's Birth never removes a sibling's baptism. The pair comparisons behind
+  `similarChildren`, `similarChildrenConflictingDates`, `similarSpouses` and
+  `similarSpousesConflictingDates` set a person's christening aside only when
+  BOTH persons have such a Birth and none of that person's christenings falls
+  within a Birth of the other's, comparing an open-ended date by the date it names
+  (`Bef 6 Jun 1850` by 6 Jun 1850, `Aft 1825` by 1825, with the Old Style year
+  before 1752 as for any other date), since its open side meets every date: a son
+  born 1818 and baptised 1850 no longer overlaps a brother of a similar name born
+  1830, so the two are not reported as one child recorded twice, while a duplicate
+  built from the 6 Jun 1850 baptism, entered from it alone or with `1850`,
+  `Bef 6 Jun 1850` or `Bef 1850` as its Birth, still meets that baptism and is still
+  reported. A `Bef 1851` Birth names a later year than the baptism and reads as a
+  different child. One shape reads as main did: a younger son of a similar name
+  born in the year the elder was baptised reads as a duplicate. A pair of similarly named
+  spouses can move between the two spouse tags. Both gate, and a write that dates
+  or narrows one spouse's Birth can move the pair to
+  `similarSpousesConflictingDates` and be refused for it where it was allowed
+  before; with three similarly named spouses,
+  `hasInterleavedChildrenIgnoreSimilarSpouses`, which gates, can fire where it did
+  not.
+  Reads of an EARLIEST birth are unchanged: a christening after the birth cannot
+  move them, and one dated before its child's Birth is
+  `hasChristeningBeforeBirth`'s question. Moving that side as well would remove
+  the real `childBirthRange40` in `patrick-hoban-spouse`, where a child born
+  `1 May 1875` carries a Baptism dated `10 May 1816`.
 - A christening 18 or more years after the latest possible Birth raises
   `hasLateChristening18` instead (`implausible`, gate-exempt). In that sample
   these were real adult baptisms or other dates misfiled as christenings: a
@@ -758,6 +782,17 @@ christening or baptism after a dated Birth (born 1857, baptised 1868; born
 `1935` on a person born `16 Jan 1940`, and `hasEventBeforeBirth365_2` still
 flags it. `hasLateChristening18` fires 4 times, each a christening 20 to 44
 years after the birth.
+
+Measured 2026-12-01 at `c3e799cdc` (before) and `b5c52beac` (after) over the
+257 committed e2e final trees (2,601 persons; `mckee-birth-1904` throws on both
+sides and is left out), with `npx tsx dev/measure-parentage-gate-rate.ts --fires`: `childBirthRange40` fell from 6 fires to 5,
+`latestChildBirthToMarriage35` from 1 to 0 and
+`relativesLatestChildBirthToMarriage35` from 13 to 0. No tag gained a fire, and
+none of the four similar-person tags moved. Every removed fire is one family in
+`jens-nielsen`: Jens Nielsen, married `5 Jan 1849`, whose son Jens Peter was
+born `24 Jun 1864`, christened `31 Dec 1892` and baptised `3 Jul 1897`, and so
+was read as born in 1897. Read from the Birth, the children span 1846 to 1880.
+The 13 relatives fires are that one parent seen from each of his 13 children.
 
 **How the impossibility checks read a date.** The date-reading checks below
 (`hasDeathBeforeBirth`, `hasChildBornBeforeParent`, `hasMarriageBeforeBirth`,
@@ -790,9 +825,8 @@ reading of them. Every other tag reads as before.
 | `tooManyMothers2` | implausible | Two or more female parents | As above |
 | `tooManyParents3` | implausible | Three or more biological parents, at least one with no sex recorded (which `tooManyFathers2` and `tooManyMothers2` cannot count) | A duplicate parent, or a step link recorded as biological |
 
-The three parent counts above skip set-aside and ruled-out parents. A parent whose edge reads **set aside** (a weaker claim, or a denial below the proof bar, beside a concluded parent of the same slot whose own edge is in the tree) or **ruled out** (a `disproved` claim covers it) in a proof summary's claims is not counted, so an import set aside in favour of the concluded parent no longer reads as a rival. With no claims nothing is skipped. `person_warnings` reads
-`research.json` for this, in the single-id and list forms, and fails open to counting every parent when the file is
-absent or does not parse; `merge_warnings` applies it to the merged mob, and the write gate to both sides of its
+The three parent counts above skip set-aside and ruled-out parents. A parent whose edge reads **set aside** (a weaker claim, or a denial below the proof bar, beside a concluded parent of the same slot whose own edge is in the tree) or **ruled out** (a `disproved` claim covers it) in a proof summary's claims is not counted, so an import set aside in favour of the concluded parent no longer reads as a rival. With no claims nothing is skipped. `person_warnings` reads no
+project and skips no parent (no claims reach it); `merge_warnings` applies it to the merged mob, and the write gate to both sides of its
 subtraction (`tree-edit-tool-spec.md` §6).
 | `missingFactsAndRelatives` | implausible | Empty stub: no facts other than `GenderChange`, and no relatives | An unfinished record |
 | `hasBlankName` | implausible | A name entry carries a blank (empty-string) given name or surname part — distinct from a name part that is simply absent (see `missingSurnames`/`missingGivenNamesWithoutExactBirthLikeDate`) | An incomplete record |
@@ -1106,6 +1140,15 @@ spouses, so a relative form could never fire.
 
 ---
 
+## Test-fixture mode
+
+The person and family are read through `readPerson`, so when the local config carries
+`treeFixture` they come from that tree and no Family Tree endpoint is reached
+(`person-read-tool-spec.md`, "Test-fixture mode"). Place coordinates are still looked up
+in the FamilySearch Places API, which is not Family Tree.
+
+---
+
 ## Error Handling
 
 ### Why data-level conditions now throw
@@ -1138,14 +1181,8 @@ is worth recording so it isn't "fixed" back later by mistake:
 
 | Condition | Behavior |
 |-----------|----------|
-| `projectPath` not provided | Throw: `"projectPath is required"` |
 | `personId` not provided | Throw: `"personId is required"` |
-| `tree.gedcomx.json` is invalid JSON | Throw: `"Failed to parse tree.gedcomx.json: {parseError}"` |
-| `projectPath` is a real directory holding **neither** project file | **throw** `NO_PROJECT_REFUSAL`; `server.ts`'s gate refuses the call first, naming `project_create` and init-project (`guardrail-enforcement-spec.md` §5); called directly the tool fails with `NO_PROJECT_REFUSAL`, marked `isError`, with no `reason`. The tool classifies the directory itself, so a folder with no tree gets this message rather than a raw path error |
-| `projectPath` is not an existing directory | Throw: `"projectPath does not exist: {projectPath}"` |
-| `tree.gedcomx.json` not found at path, in a folder that *does* hold `research.json` | Throw: `"tree.gedcomx.json not found at {projectPath}. Run person_read first to populate the tree file."` — a broken project stays loud, and this message is the more useful one |
-| `personId` not found | Throw: `"Person '{personId}' not found in tree.gedcomx.json."` |
-| File has no `persons` array | Throw: `"No persons found in tree.gedcomx.json."` |
+| The FamilySearch read fails | Throw the read's own error (`person_read`'s messages) |
 | Date is unparseable | `getStandardDate` returns `null`, warning check skips the fact silently |
 
 The throw-vs-return behaviour above shipped. The `no_project` return row
@@ -1158,7 +1195,7 @@ diagnostic-field alternative to throwing was not adopted.
 
 ### `packages/engine/mcp-server/src/types/person-warnings.ts`
 
-- `PersonWarningsInput` — `{ projectPath: string; personId: string | string[] }`
+- `PersonWarningsInput` — `{ personId: string | string[] }`
 - `PersonWarning` — the warning object shape
 - `PersonWarningsList`, `PersonWarningsListEntry`, `BirthplaceCheck` — the list form's output
 - `PersonWarningsResult` — the output shape, single or list
@@ -1369,6 +1406,13 @@ Grep for `calculateWarnings` when sizing the blast radius.
   moves refusals from **106** (measured at ca2a92571) **to 118** (measured at 7c17dbb9c)
   edges, two distinct warnings, one each in `jimmie-jewel-neal` and
   `victoriano-macatangay-parents` (§ Interleaved children by two spouses).
+  Re-measured 2026-12-01 (257 trees, 2816 edges): reading a child's latest birth
+  without a christening that follows its dated Birth (§ The late-christening fix)
+  moves refusals from **135** (measured at c3e799cdc) **to 134** (measured at
+  b5c52beac) edges, 81
+  distinct warnings to 80. The edge no longer refused links Jens Peter Nielsen,
+  born 1864 and baptised 1897, to his own father in `jens-nielsen`; it was
+  refused for `childBirthRange40`. No refusal was added.
 
   Measured over the committed e2e final trees at a36651a33, 203 trees and 2266
   ParentChild edges: gating parentage edges unexempted refuses **419 of 2266** (18.5%) — 559
@@ -1490,14 +1534,9 @@ cd packages/engine/mcp-server && npm run build && npm test
 npx @modelcontextprotocol/inspector node build/index.js
 ```
 
-- Call `person_warnings({ projectPath: "/path/to/project", personId: "I1" })`
-  — checks the anchor and its one-hops
-- Call `person_warnings({ projectPath: "/path/to/project" })` — throws
-  (personId is required)
-- Call `person_warnings({ projectPath: "/nonexistent", personId: "I1" })`
-  — throws file-not-found
-- Call `person_warnings({ projectPath: "/path/to/project", personId: "ZZZZ" })`
-  — throws person-not-found
+- Call `person_warnings({ personId: "KWCJ-RN4" })` — checks the anchor and its
+  one-hops, read from FamilySearch
+- Call `person_warnings({})` — throws (personId is required)
 
 ### Manual Layer 2 (Claude Code)
 

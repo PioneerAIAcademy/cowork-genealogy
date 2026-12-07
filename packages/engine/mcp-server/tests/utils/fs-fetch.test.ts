@@ -495,7 +495,7 @@ describe("the per-user 429 pause", () => {
     expect(wire).toHaveBeenCalledTimes(1);
 
     // A pause that outlasts the caller's timeout is refused at once, even
-    // though it would fit the 10 s retry budget: volume_bisect sized its
+    // though it would fit the 10 s retry budget: a caller sizes its
     // download leg to its timeout.
     recordFsPause("u_A", 5_000);
     const t0 = performance.now();

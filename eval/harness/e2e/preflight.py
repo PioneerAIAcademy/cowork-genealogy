@@ -15,18 +15,17 @@ Checks, in order:
   4. Harness deps synced  — claude_agent_sdk + anthropic importable
   5. MCP server connects  — the CLI reports the genealogy server `connected`
   6. Wiki + pop services  — the wiki-query-api and Pop Stats bases answer (WARN only)
-  7. OpenRouter API key   — OPENROUTER_API_KEY in env, eval/.env, or config.json (WARN only)
-  8. FamilySearch search  — record_search via the MCP server over stdio
+  7. FamilySearch search  — record_search via the MCP server over stdio
 
-Checks 6 and 7 are WARN-only by design (issue #1552 / #2810): a run without
-the wiki/pop services or the OpenRouter key is degraded, not aborted, so a FAIL
-would block a run the operator was entitled to make.
+Check 6 is WARN-only by design (issue #1552): a run without the wiki/pop
+services is degraded, not aborted, so a FAIL would block a run the operator was
+entitled to make.
 
-Checks 1-4 are static: they read files and import modules. **Checks 5 and 8
+Checks 1-4 are static: they read files and import modules. **Checks 5 and 7
 are not** — check 5 spawns a local Claude Code CLI and asks for the live
-connection status; check 8 spawns the MCP server over stdio and makes a single
+connection status; check 7 spawns the MCP server over stdio and makes a single
 `record_search` call to FamilySearch. Neither sends a prompt to a model, so
-both cost **zero model tokens**; check 8 costs **one live FamilySearch API
+both cost **zero model tokens**; check 7 costs **one live FamilySearch API
 call**.
 
 Check 5 exists because checks 1-4 measure the wrong thing. Issue #941:
@@ -72,7 +71,7 @@ _WIKI_CONFIG_TS = REPO_ROOT / "packages" / "engine" / "mcp-server" / "src" / "au
 _POP_CONFIG_TS = REPO_ROOT / "packages" / "engine" / "mcp-server" / "src" / "tools" / "place-population.ts"
 _WIKI_POP_TIMEOUT_S = 5.0
 
-# Check 8 (#2810): ceiling on the live FamilySearch search. The search itself
+# Check 7 (#2810): ceiling on the live FamilySearch search. The search itself
 # (record_search with {surname: "Smith"}) usually answers in 2-5s; the rest is
 # MCP server startup over stdio (~10-15s, same as check 5). 60s is generous
 # enough to avoid false-FAILs on a cold start, short enough to not stall
@@ -591,48 +590,6 @@ def _check_wiki_pop_services(
     return ("OK", f"Wiki + population services reachable ({'; '.join(details)})")
 
 
-def _check_openrouter_key() -> tuple[str, str]:
-    """Warn if no OpenRouter API key is configured anywhere the MCP server reads.
-
-    WARN-only (#2810): a run without the key is degraded (image_transcribe fails),
-    not aborted — the same severity rule as check 6 (issue #1552). Checks the same
-    three sources ``stage_openrouter_key()`` bridges from, in the same order, but
-    never writes — preflight is read-only.
-    """
-    import json
-    import os
-
-    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if key:
-        return "OK", "OPENROUTER_API_KEY set in the environment"
-
-    try:
-        from dotenv import dotenv_values
-
-        key = (dotenv_values(ENV_FILE).get("OPENROUTER_API_KEY") or "").strip()
-        if key:
-            return "OK", f"OPENROUTER_API_KEY found in {ENV_FILE}"
-    except ImportError:
-        pass
-
-    try:
-        if FS_CONFIG.exists():
-            cfg = json.loads(FS_CONFIG.read_text(encoding="utf-8"))
-            key = (cfg.get("openRouterApiKey") or "").strip()
-            if key:
-                return "OK", f"openRouterApiKey found in {FS_CONFIG}"
-    except (OSError, ValueError):
-        pass
-
-    return (
-        "WARN",
-        "No OpenRouter API key configured — image_transcribe will fail for the "
-        "whole run and image-dependent findings will be unreachable. Set "
-        "OPENROUTER_API_KEY in eval/.env (Setup.bat prompts for it) or add "
-        f"openRouterApiKey to {FS_CONFIG}.",
-    )
-
-
 def _live_fs_search(entry: Path | str) -> tuple[bool, str]:
     """Spawn the MCP server over stdio and call record_search once.
 
@@ -662,7 +619,7 @@ def _live_fs_search(entry: Path | str) -> tuple[bool, str]:
                             c.text for c in created.content if hasattr(c, "text")
                         ))
                     result = await session.call_tool(
-                        "record_search", {"surname": "Smith", "projectPath": project}
+                        "record_search", {"surname": "Smith"}
                     )
                     text = ("\n").join(
                         c.text for c in result.content if hasattr(c, "text")
@@ -775,8 +732,6 @@ CHECKS = [
     # A lightweight network probe (issue #1552). WARN-only, so it sits after the
     # process-spawning check and can never turn a degraded run into a blocked one.
     ("Wiki + population services", _check_wiki_pop_services),
-    # WARN-only OpenRouter key check (#2810). Same severity rule as check 6.
-    ("OpenRouter API key", _check_openrouter_key),
     # A live FamilySearch search (#2810). Spawns the MCP server over stdio and
     # calls record_search once, so it proves what the run actually calls.
     ("FamilySearch search", _check_fs_search),
@@ -806,7 +761,7 @@ def main(argv: list[str] | None = None) -> int:
         "--mcp-server-entry",
         type=Path,
         default=None,
-        help="MCP server script to spawn for checks 5 and 8 (default: the "
+        help="MCP server script to spawn for checks 5 and 7 (default: the "
         "built production server). Same flag as run_e2e's, for pointing "
         "preflight at a stub without touching MCP_BUILD.",
     )

@@ -4,8 +4,7 @@
 
 import { treePidOfArk } from "./ark.js";
 import type { SimplifiedPerson } from "../types/gedcomx.js";
-
-const TREE_FILE = "tree.gedcomx.json";
+import { RoutineAnswer } from "../tool-result.js";
 
 /**
  * The tree person `personId` names: by tree id first, else (issue #2942) the
@@ -23,11 +22,11 @@ export function findAnchor(persons: SimplifiedPerson[], personId: string): Simpl
   if (linked.length === 1) return linked[0];
   if (linked.length > 1) {
     throw new Error(
-      `FamilySearch id '${personId}' is linked to more than one person in ${TREE_FILE} ` +
+      `FamilySearch id '${personId}' is linked to more than one person ` +
         `(${linked.map((p) => p.id).join(", ")}); pass one of those ids.`,
     );
   }
-  throw new Error(`Person '${personId}' not found in ${TREE_FILE}.`);
+  throw new RoutineAnswer(`Person '${personId}' not found.`);
 }
 
 /** Every tree person whose FamilySearch link (`ark`, read by `treePidOfArk`)

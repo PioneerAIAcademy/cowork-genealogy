@@ -12,7 +12,7 @@ from pathlib import Path
 from harness.context_policy import RELAY_NOTE, relay_note_context, relay_note_hook
 
 _HARNESS = Path(__file__).resolve().parents[2]
-_HOOK = _HARNESS.parents[1] / "packages" / "engine" / "plugin" / "hooks" / "agent_relay_note.py"
+_HOOK = _HARNESS.parents[1] / "packages" / "engine" / "old-stack-runtime" / "hooks" / "agent_relay_note.py"
 
 
 def test_the_note_is_the_shipped_hook_text():

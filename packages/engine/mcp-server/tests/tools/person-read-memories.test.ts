@@ -147,7 +147,7 @@ describe("person_read + memories", () => {
   });
 
   it("carries the artifact URL, so the retry the note names is reachable", async () => {
-    // `url` is the human /memories/<id> page, which image_transcribe refuses.
+    // `url` is the human /memories/<id> page, which image_read cannot resolve.
     // Without artifact_url the note said to retry with `memoryArtifactUrl` and the
     // response contained no such value anywhere, so following the instruction
     // threw "Unrecognized memoryArtifactUrl".

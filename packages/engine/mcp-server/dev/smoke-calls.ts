@@ -1,8 +1,9 @@
 /**
  * smoke-calls — the ONE per-tool call plan behind both transport smokes
- * (`dev/smoke-http.ts` runs every advertised tool minus the four named auth
+ * (`dev/smoke-http.ts` runs every advertised tool minus the three named auth
  * exclusions over Streamable HTTP; `dev/smoke-stdio.ts` runs the `offline`
- * subset over stdio). Minimal valid args, fixture order, and the expected
+ * subset over stdio). No tool creates a project any more, so the rows that take
+ * a `projectPath` work on one the driver seeds (`seedProject`). Minimal valid args, fixture order, and the expected
  * outcome per mode, per PLAN.md decision 5.
  *
  * Modes: `no-bearer` (default) — every FamilySearch-token tool must answer
@@ -10,19 +11,15 @@
  * per-request principal reached it; `bearer` — those tools must succeed.
  *
  * `assertCoverage` is the completeness guard: every advertised tool is either a
- * step in this plan or a named exclusion, every named exclusion is advertised, and
- * a connector-only tool is advertised to the connector and to nobody else.
+ * step in this plan or a named exclusion, and every named exclusion is advertised.
  */
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { PROJECT_EXEMPT_TOOLS } from "../src/utils/project-gate.js";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import {
   HOSTED_REAUTH_INSTRUCTION,
-  OPENROUTER_API_KEY_MISSING_MESSAGE,
 } from "../src/auth/config.js";
-import { HOUSE_RESEARCHER_PROFILE } from "../src/tools/project-create.js";
 
 export type SmokeMode = "no-bearer" | "bearer";
 
@@ -38,10 +35,6 @@ export interface CallResult {
   /** Parsed JSON of the text content, or `{ raw }` when it is not JSON. */
   body: any;
   text: string;
-  /** The result's `_meta`: where `show_project` carries the documents. */
-  meta?: Record<string, any>;
-  /** The result's `structuredContent`: where `read_project_view` carries them. */
-  structured?: Record<string, any>;
 }
 
 export type CallFn = (tool: string, args: Record<string, unknown>) => Promise<CallResult>;
@@ -54,14 +47,10 @@ export interface SmokeCtx {
   hostProjectDir: string | null;
   /** A path under projectPath that holds no project. */
   missingProjectPath: string;
-  /** Running through the connector door, whose unwritten `/proj_` path is an empty project. */
-  connector?: boolean;
-  /** Whether the server holds an OpenRouter key; null when this host cannot tell (a remote server). */
-  openRouterKeyConfigured: boolean | null;
   /** Values read back from earlier steps (e.g. the evaluations sidecar `file_path`). */
   values: Record<string, unknown>;
   /** Write `seedDocuments()` into the project, as the driver's store holds it.
-   *  `project_create` always reads FamilySearch, so no smoke can create one. */
+   *  No tool creates a project, so the driver seeds it. */
   seedProject: () => Promise<void>;
 }
 
@@ -78,8 +67,6 @@ export interface SmokeStep {
   offline?: boolean;
   /** Reaches FamilySearch with the caller's token (every `tokenStep`). */
   familySearch?: boolean;
-  /** A tool only the connector door has: `runPlan` runs it for no other caller. */
-  connectorOnly?: true;
   args: (ctx: SmokeCtx) => Record<string, unknown>;
   /** Runs before the call: the seed, or a host-side fixture write (which skips
    *  itself when `hostProjectDir` is null). */
@@ -93,12 +80,6 @@ export interface SmokeStep {
 
 const REAL_IMAGE_ID = "004884748_02613";
 const FS_PID = "KNDX-MKG";
-const STAGED_REF = "results/.staging/smoke.json";
-// Staged, not finalized: a results/<log>.json no log entry names fails the
-// later validate_research_schema row as an orphan sidecar.
-const FULLTEXT_REF = "results/.staging/smoke-fulltext.json";
-const FULLTEXT_HIT = { id: "ark:/61903/3:1:TEST-0001", textDocument: "Smoke full-text transcript." };
-const OBJECTIVE = "Does this transport reach every tool?";
 
 const SEED_TREE = {
   persons: [
@@ -119,8 +100,8 @@ const SEED_TREE = {
   sources: [],
 };
 
-/** The project every row after the seed works on: what `project_create` would
- *  write for SEED_TREE, with the subject P1. */
+/** The project every row after the seed works on: a schema-valid research.json
+ *  and SEED_TREE, with the subject P1. */
 export function seedDocuments(): Record<"research.json" | "tree.gedcomx.json" | "starting-tree.gedcomx.json", unknown> {
   const today = new Date().toISOString().slice(0, 10);
   const research: Record<string, unknown> = {
@@ -138,7 +119,7 @@ export function seedDocuments(): Record<"research.json" | "tree.gedcomx.json" | 
     "questions", "plans", "log", "sources", "assertions", "person_evidence",
     "conflicts", "hypotheses", "timelines", "proof_summaries", "evaluations",
   ]) research[section] = [];
-  research.researcher_profile = { ...HOUSE_RESEARCHER_PROFILE };
+  research.researcher_profile = { experience_level: "novice", narration_guidance: "Plain language." };
   return { "research.json": research, "tree.gedcomx.json": SEED_TREE, "starting-tree.gedcomx.json": SEED_TREE };
 }
 
@@ -148,19 +129,6 @@ export async function seedHostProject(dir: string): Promise<void> {
     await writeFile(join(dir, name), JSON.stringify(doc, null, 2), "utf-8");
   }
 }
-
-const CANDIDATE_GEDCOMX = {
-  persons: [
-    {
-      id: "C1",
-      gender: "Male",
-      names: [{ id: "N1", preferred: true, given: "Smoke", surname: "Person", type: "BirthName" }],
-      facts: [{ id: "F1", type: "Birth", primary: true, date: "1850" }],
-    },
-  ],
-  relationships: [],
-  sources: [],
-};
 
 // ─── Expectation helpers ─────────────────────────────────────────────────────
 
@@ -178,34 +146,8 @@ function carries(res: CallResult, msg: string): boolean {
 
 const noError = (res: CallResult): Expectation => ({ ok: !res.isError, detail: brief(res) });
 
-/**
- * A refusal, as this surface presents one. Everywhere but the connector it is error-marked.
- * A connector caller gets it as an ordinary result under a `refused` note, because a chat
- * host draws the mark as a red error box (`connectorToolResult`, src/tool-result.ts). A
- * failure a tool raises is still `isError` on both, so this is only for refusals.
- */
-const refusedHere = (res: CallResult, ctx: SmokeCtx): boolean =>
-  ctx.connector ? !res.isError && typeof res.body?.refused === "string" : res.isError;
-
-/** Never a viewer link, and no upload link unless the server has both WEB_PUBLIC_URL and
- *  UPLOADS_ENABLED (not the default). It does not read `process.env.WEB_PUBLIC_URL`:
- *  compose can take it from a `.env` file this process never sees. */
-const linksWellFormed = (body: any): boolean => {
-  const { projectUrl, uploadUrl } = body;
-  if (projectUrl !== undefined) return false;
-  return (
-    uploadUrl === undefined ||
-    /^https?:\/\/[^/#?\s@]+[^#?\s]*\/#\/p\/[A-Za-z0-9][A-Za-z0-9._-]*\/upload$/.test(uploadUrl)
-  );
-};
-
 const okTrue = (res: CallResult): Expectation => ({
   ok: !res.isError && res.body?.ok === true,
-  detail: brief(res),
-});
-
-const validTrue = (res: CallResult): Expectation => ({
-  ok: !res.isError && res.body?.valid === true,
   detail: brief(res),
 });
 
@@ -237,25 +179,6 @@ function reauth(res: CallResult, ctx: SmokeCtx): Expectation {
   };
 }
 
-/** Write a JSON fixture into the project on this host; a no-op for a server-side anchor. */
-async function writeHostFixture(ctx: SmokeCtx, ref: string, body: unknown): Promise<void> {
-  if (!ctx.hostProjectDir) return;
-  const file = join(ctx.hostProjectDir, ...ref.split("/"));
-  await mkdir(join(file, ".."), { recursive: true });
-  await writeFile(file, JSON.stringify(body), "utf-8");
-}
-
-/** The seeded project's research and tree (`seedDocuments`), as a view tool sends them. */
-const carriesProject = (document: any): boolean =>
-  document?.research?.project?.objective === OBJECTIVE &&
-  Array.isArray(document?.tree?.persons) &&
-  document.tree.persons.some((p: any) => p?.id === "P1");
-
-function keyMissing(res: CallResult): Expectation {
-  const ok = res.isError && carries(res, OPENROUTER_API_KEY_MISSING_MESSAGE);
-  return { ok, detail: ok ? "isError with OPENROUTER_API_KEY_MISSING_MESSAGE" : brief(res) };
-}
-
 // ─── The plan ────────────────────────────────────────────────────────────────
 
 const tokenStep = (tool: string, args: Record<string, unknown>): SmokeStep => ({
@@ -270,467 +193,15 @@ const tokenStep = (tool: string, args: Record<string, unknown>): SmokeStep => ({
 });
 
 export const CALL_PLAN: readonly SmokeStep[] = [
-  // Project tools, in fixture order against a fresh project.
-  //
-  // The refusals first, while the project does not exist yet. A successful
-  // create cannot be smoked: `project_create` always reads a FamilySearch
-  // person, so the project every later row works on is seeded by the driver
-  // (`ctx.seedProject`), and a create on it is refused as "already exist".
   {
-    tool: "project_create",
-    label: "project_create (removed personReadRef)",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      objective: "Is the removed parameter refused by name?",
-      personReadRef: STAGED_REF,
-    }),
-    expect: (res, ctx) => ({
-      // Refused by server.ts's unknown-argument guard, with project_create's own text.
-      ok: refusedHere(res, ctx) && /personReadRef is no longer accepted/.test(String(res.body?.error ?? "")),
-      detail: brief(res, 300),
-    }),
-  },
-  {
-    // `personId` reads FamilySearch through the request's principal, and writes
-    // nothing when the read fails. A project call always carries a bearer (the
-    // seeded grant), so with no FamilySearch token that bearer reaches
-    // FamilySearch, is rejected, and comes back as the reconnect instruction;
-    // with a real token the read reaches an id FamilySearch does not hold.
-    tool: "project_create",
-    label: "project_create (personId reaches the token)",
-    // Reaches FamilySearch with the caller's token, like every tokenStep, but
-    // carries its own expectation rather than `reauth`.
-    familySearch: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      objective: "Does a personId create reach the principal?",
-      personId: "ZZZZ-ZZZ",
-    }),
-    expect: (res, ctx) => {
-      const reconnect = carries(res, HOSTED_REAUTH_INSTRUCTION);
-      const ok = res.body?.ok === false && (ctx.mode === "bearer" ? !reconnect : reconnect);
-      return { ok, detail: brief(res, 300) };
-    },
-  },
-  {
-    tool: "project_create",
-    label: "project_create (removed tree)",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      objective: "Is a hand-built tree refused by name?",
-      tree: SEED_TREE,
-    }),
-    expect: (res, ctx) => ({
-      // Refused by server.ts's unknown-argument guard, with project_create's own text.
-      ok: refusedHere(res, ctx) && /tree is no longer accepted/.test(String(res.body?.error ?? "")),
-      detail: brief(res, 300),
-    }),
-  },
-  {
-    tool: "project_create",
-    label: "project_create (blank personId)",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, objective: "Is a blank personId refused?", personId: " " }),
-    expect: (res) => ({
-      ok: res.body?.ok === false && carries(res, "personId is blank"),
-      detail: brief(res, 300),
-    }),
-  },
-  {
-    tool: "project_create",
-    label: "project_create (the seeded project exists)",
-    offline: true,
-    before: (ctx) => ctx.seedProject(),
-    args: (ctx) => ({ projectPath: ctx.projectPath, objective: "Is an existing project kept?", personId: FS_PID }),
-    expect: (res) => ({
-      ok: res.body?.ok === false && carries(res, "project_create never overwrites"),
-      detail: brief(res, 300),
-    }),
-  },
-  {
-    // Here because the row above seeds the project, owned by the connector user on
-    // the connector path, and these two rows read it.
-    tool: "show_project",
-    offline: true,
-    connectorOnly: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, show: "latest" }),
-    expect: (res, ctx) => {
-      const entry = res.meta?.["genealogy/project"];
-      const ok = !res.isError && carriesProject(entry) && entry?.echo?.projectPath === ctx.projectPath;
-      return {
-        ok,
-        detail: ok ? "research and tree in _meta, projectPath echoed" : `_meta keys [${Object.keys(entry ?? {})}]: ${brief(res)}`,
-      };
-    },
-  },
-  {
-    tool: "read_project_view",
-    offline: true,
-    connectorOnly: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, part: "document" }),
-    expect: (res) => {
-      const ok = !res.isError && carriesProject(res.structured);
-      return {
-        ok,
-        detail: ok ? "research and tree in structuredContent" : `structuredContent keys [${Object.keys(res.structured ?? {})}]: ${brief(res)}`,
-      };
-    },
-  },
-  {
-    tool: "validate_research_schema",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath }),
-    expect: validTrue,
-  },
-  {
-    tool: "project_context",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath }),
-    expect: (res) => ({
-      ok: !res.isError && linksWellFormed(res.body ?? {}),
-      detail: [res.body?.projectUrl, res.body?.uploadUrl].filter(Boolean).join(" ") || brief(res, 300),
-    }),
-  },
-  {
-    tool: "tree_query",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath }),
-    expect: okTrue,
-  },
-  {
-    // The source opt-in: the schema must admit includeSources, or server.ts
-    // refuses the argument before the tool runs.
-    tool: "tree_query",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, includeSources: true }),
-    expect: (res) => ({
-      ok: !res.isError && res.body?.ok === true && Array.isArray(res.body?.sources),
-      detail: brief(res, 300),
-    }),
-  },
-  {
-    // The stdio smoke runs the file store, which lists nothing. Over HTTP the
-    // bound store lists the project the create above wrote; a connector's store
-    // lists it too, plus the fresh path a new project would go to.
-    tool: "project_list",
-    offline: true,
-    args: () => ({}),
-    expect: (res, ctx) => {
-      const listed =
-        Array.isArray(res.body?.projects) && res.body.projects.some((p: any) => p?.projectPath === ctx.projectPath);
-      const fresh = res.body?.newProjectPath;
-      const freshOk =
-        !ctx.connector ||
-        (typeof fresh === "string" && /^\/proj_[0-9a-f]{16}$/.test(fresh) && fresh !== ctx.projectPath);
-      return {
-        ok: !res.isError && (res.body?.mode === "folder" || (res.body?.mode === "hosted" && listed && freshOk)),
-        detail: brief(res, 300),
-      };
-    },
-  },
-  {
-    tool: "research_query",
-    label: "research_query (log)",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, section: "log" }),
-    expect: noError,
-  },
-  {
-    tool: "research_log_append",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      tool: "record_search",
-      query: { givenName: "Smoke" },
-      outcome: "negative",
-      resultsExamined: 0,
-      resultsAvailable: 0,
-    }),
-    expect: okTrue,
-  },
-  {
-    tool: "extraction_append",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      documents: [
-        {
-          recordId: "capture:smoke-obituary",
-          document: {
-            recordType: "obituary",
-            documentForm: "verbatim_transcript",
-            source: { title: "Smoke obituary", repository: "smoke" },
-            persons: [
-              {
-                id: "p1",
-                principal: true,
-                names: [{ given: "Smoke", surname: "Test" }],
-                facts: [{ type: "death", date: "1 May 1990" }],
-              },
-            ],
-          },
-        },
-      ],
-    }),
-    expect: okTrue,
-  },
-  {
-    tool: "materialize_facts",
-    offline: true,
-    // A person not yet in the tree: onto an existing one it needs a probable
-    // person_evidence link, which needs a same_person score behind it.
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      personId: "P9",
-      recordId: "capture:smoke-obituary",
-      recordRole: "deceased",
-    }),
-    expect: okTrue,
-  },
-  {
-    tool: "research_append",
-    label: "research_append (hypotheses)",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      section: "hypotheses",
-      op: "append",
-      entry: {
-        claim: "P1 is the smoke obituary's deceased",
-        status: "active",
-        supporting_assertion_ids: [],
-        contradicting_assertion_ids: [],
-        ruled_out: false,
-        related_question_ids: [],
-      },
-    }),
-    expect: okTrue,
-  },
-  {
-    tool: "research_append",
-    label: "research_append (evaluations + verdict)",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      section: "evaluations",
-      op: "append",
-      entry: {
-        focus: "on-demand",
-        target_id: "project",
-        target_type: "project",
-        verdict: "looks_solid",
-        superseded_by: null,
-      },
-      verdict: { summary: "transport smoke" },
-    }),
-    expect: okTrue,
-  },
-  {
-    tool: "evaluation_append",
-    label: "evaluation_append (evaluations + verdict)",
-    offline: true,
-    // research_append scoped to `evaluations` by tool identity (ADR-0006). The
-    // narrow tool takes the same single-op shape and forces the lane.
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      section: "evaluations",
-      op: "append",
-      // Its own timestamp: the sidecar is named focus-target-<second>, so without
-      // it this step, run in the same second as the research_append one above,
-      // would overwrite that step's sidecar and prove nothing about its own.
-      entry: {
-        focus: "on-demand",
-        target_id: "project",
-        target_type: "project",
-        verdict: "looks_solid",
-        timestamp: "2026-01-01T00:00:01Z",
-        superseded_by: null,
-      },
-      verdict: { summary: "narrow-tool transport smoke" },
-    }),
-    expect: okTrue,
-  },
-  {
-    tool: "research_query",
-    label: "research_query (evaluations)",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, section: "evaluations" }),
-    expect: (res) => {
-      const fp = res.body?.items?.[0]?.file_path;
-      return { ok: !res.isError && typeof fp === "string", detail: `file_path=${fp}` };
-    },
-    after: (res, ctx) => {
-      ctx.values.evaluationFilePath = res.body?.items?.[0]?.file_path;
-    },
-  },
-  {
-    tool: "sidecar_read",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, ref: String(ctx.values.evaluationFilePath ?? "") }),
-    expect: okTrue,
-  },
-  {
-    // One full-text hit by its bare id (#3522). fulltext_search needs a token,
-    // so the sidecar is staged by hand; against a server-side anchor it cannot
-    // be, and the missing file is the achievable assertion.
-    tool: "sidecar_read",
-    label: "sidecar_read (full-text hit)",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, ref: `${FULLTEXT_REF}#TEST-0001` }),
-    before: (ctx) =>
-      writeHostFixture(ctx, FULLTEXT_REF, { tool: "fulltext_search", payload: { results: [FULLTEXT_HIT] } }),
-    expect: (res, ctx) => {
-      if (!ctx.hostProjectDir) {
-        const ok = refusedHere(res, ctx) && res.body?.reason === "not_found";
-        return { ok, detail: ok ? "no host fixtures: missing full-text sidecar refused" : brief(res) };
-      }
-      return {
-        ok:
-          !res.isError &&
-          res.body?.ok === true &&
-          res.body?.content === FULLTEXT_HIT.textDocument &&
-          res.body?.hitId === FULLTEXT_HIT.id &&
-          res.body?.hitIndex === 1,
-        detail: brief(res),
-      };
-    },
-  },
-  {
-    tool: "tree_edit",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      operation: "add_name",
-      personId: "P1",
-      name: { given: "Smokey", surname: "Person", type: "AlsoKnownAs" },
-    }),
-    expect: okTrue,
-  },
-  {
-    tool: "tree_correct",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      operation: "update_person",
-      personId: "P1",
-      gender: "Female",
-    }),
-    expect: okTrue,
-  },
-  {
+    // A path that holds no project is refused on every surface, never answered;
+    // the connector door carries the refusal as an ordinary result (`refused`).
     tool: "person_warnings",
+    label: "person_warnings on a missing project",
     offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, personId: "P1" }),
-    expect: noError,
-  },
-  {
-    // P1 carries no indexed attachment, so this reaches an empty screen: the
-    // transport and the reads, not the checks (Vitest covers those).
-    tool: "source_screen",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, personId: "P1" }),
-    expect: okTrue,
-  },
-  {
-    // Nothing in this plan links P1, so this reaches `no_linked_evidence`: the
-    // transport and the read, not the event logic (Vitest covers that).
-    tool: "timeline_build",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, personId: "P1" }),
-    expect: okTrue,
-  },
-  {
-    tool: "merge_warnings",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      candidateGedcomx: CANDIDATE_GEDCOMX,
-      merges: [["P1", "C1"]],
-    }),
-    // ok:false is its verdict about the merge, not a failure; only isError fails.
-    expect: noError,
-  },
-  {
-    // Reads the staged sidecar BEFORE the token: with a host project dir the
-    // smoke stages one so the call reaches getValidToken; against a server-side
-    // anchor it cannot, so the missing-ref error is the achievable assertion.
-    tool: "rank_search_matches",
-    args: (ctx) => ({ projectPath: ctx.projectPath, stagedResultsRef: STAGED_REF, subjectId: "P1" }),
-    before: (ctx) => writeHostFixture(ctx, STAGED_REF, { payload: { results: [{}] } }),
-    expect: (res, ctx) => {
-      if (!ctx.hostProjectDir) {
-        const ok = res.isError && carries(res, "does not exist or is invalid JSON");
-        return { ok, detail: ok ? "no host fixtures: missing staged ref refused" : brief(res) };
-      }
-      if (ctx.mode === "bearer") {
-        return { ok: !res.isError && res.body?.scoredCount === 0, detail: brief(res) };
-      }
-      return reauth(res, ctx);
-    },
-  },
-  {
-    // No identity claim covers P1 and P2, so the merge is refused until justified
-    // (Decision 13 of docs/plan/conclusion-tree.md).
-    tool: "merge_tree_persons",
-    label: "merge_tree_persons (refused: no identity claim)",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath, merges: [["P1", "P2"]] }),
+    args: (ctx) => ({ projectPath: ctx.missingProjectPath, personId: "P1" }),
     expect: (res) => ({
-      ok: res.body?.ok === false && res.body?.reason === "unjustified_warnings",
-      detail: brief(res),
-    }),
-    after: (res, ctx) => {
-      ctx.values.mergeWarningIds = (res.body?.warnings ?? []).map((w: any) => w?.warningId).filter(Boolean);
-    },
-  },
-  {
-    tool: "merge_tree_persons",
-    label: "merge_tree_persons (justified)",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      merges: [["P1", "P2"]],
-      warningJustifications: ((ctx.values.mergeWarningIds as string[] | undefined) ?? []).map((warningId) => ({
-        warningId,
-        justification: "The user instructed this merge.",
-      })),
-    }),
-    // With no warning ids the refused step above already failed; say so here
-    // rather than report the re-merge's unrelated error.
-    expect: (res, ctx) =>
-      ((ctx.values.mergeWarningIds as string[] | undefined) ?? []).length === 0
-        ? { ok: false, detail: "skipped: the refused merge above returned no warning ids to justify" }
-        : okTrue(res),
-  },
-  {
-    tool: "tree_forget",
-    label: "tree_forget (dry run)",
-    offline: true,
-    args: (ctx) => ({
-      projectPath: ctx.projectPath,
-      forget: [{ selector: "fact", personId: "P1", factId: "F1" }],
-      dryRun: true,
-    }),
-    expect: okTrue,
-  },
-  {
-    tool: "validate_research_schema",
-    label: "validate_research_schema (after writes)",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.projectPath }),
-    expect: validTrue,
-  },
-  {
-    tool: "project_context",
-    label: "project_context on a missing dir",
-    offline: true,
-    args: (ctx) => ({ projectPath: ctx.missingProjectPath }),
-    expect: (res, ctx) => ({
-      ok: ctx.connector
-        ? !res.isError && res.body?.reason === "no_project"
-        : res.isError || res.body?.ok === false,
+      ok: res.isError || (typeof res.body?.refused === "string" && typeof res.body?.error === "string"),
       detail: brief(res),
     }),
   },
@@ -777,8 +248,11 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   // Every read now runs the sibling fan-out and the memories leg, so the smoke
   // reaches both with no flag (the tool ignores `relatives`).
   tokenStep("person_read", { personId: FS_PID }),
+  tokenStep("source_screen", { personId: FS_PID }),
   tokenStep("person_ancestors", { personId: FS_PID }),
   tokenStep("tree_gaps", { personId: FS_PID }),
+  // Reads the person from FamilySearch through person_read's read (#4961).
+  tokenStep("person_warnings", { personId: FS_PID }),
   tokenStep("record_read", { recordId: "QVS9-DHDB" }),
   tokenStep("fulltext_search", { keywords: "smoke" }),
   tokenStep("collections_search", { standardPlace: "England" }),
@@ -786,7 +260,7 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   tokenStep("image_search", { imageGroupNumber: "004884748" }),
   // The one shape measured to answer (issue #4632): the Peru page with its cc.
   tokenStep("image_index", { imageId: "ark:/61903/3:1:33SQ-GYY1-B2G", collectionId: "1803958" }),
-  tokenStep("volume_search", { standardPlace: "England" }),
+  tokenStep("volume_search", { standardPlace: "England, United Kingdom" }),
   tokenStep("same_person", {
     gedcomx1: { persons: [{ id: "A" }] },
     primaryId1: "A",
@@ -811,40 +285,6 @@ export const CALL_PLAN: readonly SmokeStep[] = [
     },
   },
   tokenStep("image_read", { imageId: REAL_IMAGE_ID }),
-  {
-    // getOpenRouterApiKey runs before the FamilySearch fetch. projectPath is
-    // required (#2490): without it the call stops at the project check and
-    // never reaches the key or the token this row exists to smoke.
-    tool: "image_transcribe",
-    // Reaches FamilySearch with the caller's token, like every tokenStep, but
-    // carries its own expectation rather than `reauth`.
-    familySearch: true,
-    args: (ctx) => ({ imageId: REAL_IMAGE_ID, projectPath: ctx.projectPath }),
-    expect: (res, ctx) => {
-      if (ctx.openRouterKeyConfigured === false) return keyMissing(res);
-      if (ctx.openRouterKeyConfigured === null) {
-        const missing = keyMissing(res);
-        return missing.ok ? missing : reauth(res, ctx);
-      }
-      return reauth(res, ctx);
-    },
-  },
-  {
-    // Same key-before-fetch ordering as image_transcribe. Deliberately given a
-    // BARE prefix: the refusal is argument validation and returns before any
-    // network leg, so the smoke never spends a billed OCR probe. The happy path
-    // needs a real Natural Group name and is dev/try-volume-bisect.ts's job.
-    tool: "volume_bisect",
-    // Offline: the bare image-group prefix is refused by assertSplitGroup in
-    // the exported wrapper, before the transcription slot and before any
-    // network leg, so this row reaches no upstream.
-    offline: true,
-    args: () => ({ imageGroupNumber: "004516861", targetYear: 1695 }),
-    expect: (res) => ({
-      ok: res.isError === true && carries(res, "volume_search"),
-      detail: brief(res),
-    }),
-  },
   // The Catalog search service answers 401 with an empty body when no bearer
   // is sent, so this is a token tool despite the catalogue being public data.
   // NOTE: unlike the rows above, this one does NOT reach getValidToken before
@@ -891,53 +331,37 @@ export const CALL_PLAN: readonly SmokeStep[] = [
     args: () => ({ standardPlace: "Pennsylvania, United States" }),
     expect: (res) => ({ ok: !res.isError && res.body?.error === undefined && !!res.body?.population, detail: brief(res) }),
   },
-  // With projectPath, so the hosted run writes external-collections.json through
-  // the bound store and reads it back. England (753 links) is under the 1,000-row cap.
+  // England (753 links) is under the 1,000-row cap.
   {
     tool: "external_links_search",
-    args: (ctx) => ({ standardPlace: "England, United Kingdom", projectPath: ctx.projectPath }),
-    expect: (res) => ({
-      ok: !res.isError && (res.body?.stored?.places?.length ?? 0) > 0 && !res.body?.collectionsError,
-      detail: brief(res),
-    }),
+    args: () => ({ standardPlace: "England, United Kingdom" }),
+    expect: (res) => ({ ok: !res.isError && (res.body?.returned ?? 0) > 0, detail: brief(res) }),
   },
   {
     tool: "locality_survey",
-    args: (ctx) => ({ standardPlace: "Schuylkill, Pennsylvania, United States", startYear: 1850, endYear: 1880, projectPath: ctx.projectPath }),
+    // Inline, with no project and nothing staged (#4961).
+    args: () => ({ standardPlace: "Schuylkill, Pennsylvania, United States", startYear: 1850, endYear: 1880 }),
     expect: (res) => ({
       ok:
         !res.isError &&
         Array.isArray(res.body?.pagesRead) &&
         res.body.pagesRead.length === 4 &&
-        typeof res.body?.staged?.resultsRef === "string",
+        res.body?.staged === undefined,
       detail: brief(res),
     }),
-  },
-  {
-    tool: "research_query",
-    label: "research_query (external_collections)",
-    args: (ctx) => ({ projectPath: ctx.projectPath, section: "external_collections", place: "England, United Kingdom" }),
-    expect: (res) => ({ ok: !res.isError && res.body?.ok === true && res.body?.count > 0, detail: brief(res) }),
   },
 ];
 
 // ─── Completeness guard ──────────────────────────────────────────────────────
 
-/**
- * Every advertised tool is a step or a named exclusion; every exclusion is advertised.
- * `connector` says the list came through the connector door: a connector-only tool must
- * be on that list and on no other.
- */
-export function assertCoverage(advertisedNames: readonly string[], { connector }: { connector: boolean }): string[] {
+/** Every advertised tool is a step or a named exclusion; every exclusion is advertised. */
+export function assertCoverage(advertisedNames: readonly string[]): string[] {
   const advertised = new Set(advertisedNames);
-  const connectorOnly = new Set(CALL_PLAN.filter((s) => s.connectorOnly).map((s) => s.tool));
-  const planned = new Set(CALL_PLAN.filter((s) => connector || !s.connectorOnly).map((s) => s.tool));
+  const planned = new Set(CALL_PLAN.map((s) => s.tool));
   const excluded = new Set(Object.keys(EXCLUDED_TOOLS));
   const problems: string[] = [];
   for (const name of advertised) {
-    if (!connector && connectorOnly.has(name)) {
-      problems.push(`connector-only tool '${name}' is advertised outside the connector`);
-    } else if (!planned.has(name) && !excluded.has(name)) {
+    if (!planned.has(name) && !excluded.has(name)) {
       problems.push(`advertised tool '${name}' is neither called by the plan nor a named exclusion`);
     }
   }
@@ -946,12 +370,7 @@ export function assertCoverage(advertisedNames: readonly string[], { connector }
     if (planned.has(name)) problems.push(`excluded tool '${name}' is also a step in the plan`);
   }
   for (const name of planned) {
-    if (advertised.has(name)) continue;
-    problems.push(
-      connectorOnly.has(name)
-        ? `connector-only tool '${name}' is not advertised to the connector`
-        : `plan step '${name}' names a tool that is not advertised`,
-    );
+    if (!advertised.has(name)) problems.push(`plan step '${name}' names a tool that is not advertised`);
   }
   return problems;
 }
@@ -971,16 +390,9 @@ export interface RunPlanResult {
   failures: string[];
 }
 
-/** Every tool but six requires a project, so a row that names none gets the smoke's own,
- *  which the driver seeds in the rows that open the plan. */
-function withProject(tool: string, args: Record<string, unknown>, ctx: SmokeCtx): Record<string, unknown> {
-  if (PROJECT_EXEMPT_TOOLS.has(tool) || "projectPath" in args) return args;
-  return { ...args, projectPath: ctx.projectPath };
-}
-
 /** Execute the plan in order, one report line per call; returns the failing labels. */
 export async function runPlan(call: CallFn, ctx: SmokeCtx, opts: RunPlanOptions = {}): Promise<RunPlanResult> {
-  const steps = CALL_PLAN.filter((s) => (!opts.offlineOnly || s.offline) && (ctx.connector || !s.connectorOnly));
+  const steps = CALL_PLAN.filter((s) => !opts.offlineOnly || s.offline);
   const failures: string[] = [];
   let skipped = 0;
   for (const step of steps) {
@@ -997,7 +409,7 @@ export async function runPlan(call: CallFn, ctx: SmokeCtx, opts: RunPlanOptions 
     let verdict: Expectation;
     try {
       if (step.before) await step.before(ctx);
-      const res = await call(step.tool, withProject(step.tool, step.args(ctx), ctx));
+      const res = await call(step.tool, step.args(ctx));
       verdict = step.expect(res, ctx);
       step.after?.(res, ctx);
     } catch (error) {
@@ -1037,13 +449,7 @@ export async function callViaClient(
   } catch {
     body = { raw: text };
   }
-  return {
-    isError: res.isError === true,
-    body,
-    text,
-    meta: res._meta,
-    structured: res.structuredContent as CallResult["structured"],
-  };
+  return { isError: res.isError === true, body, text };
 }
 
 // ─── Environment ─────────────────────────────────────────────────────────────
@@ -1104,14 +510,3 @@ export async function detectBearer(explicit?: string): Promise<string | null> {
   return null;
 }
 
-/**
- * Whether the server holds an OpenRouter key. `hostConfig` says the server reads
- * THIS host's ~/.familysearch-mcp/config.json; otherwise (the compose service)
- * null: its config.json is `{"hosted": true}`, but compose passes
- * OPENROUTER_API_KEY from env.sh when eval/.env has one, and this host cannot see it.
- */
-export async function hostOpenRouterKeyConfigured(hostConfig: boolean): Promise<boolean | null> {
-  if (!hostConfig) return null;
-  const config = await readHostJson("config.json");
-  return typeof config?.openRouterApiKey === "string" && config.openRouterApiKey.length > 0;
-}

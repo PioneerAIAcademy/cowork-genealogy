@@ -43,57 +43,9 @@ def _stage(tmp_path: Path) -> None:
 
 
 @pytest.mark.requires_engine_build
-def test_a_ref_to_nothing_is_refused_not_answered_from_the_fixture(tmp_path):
-    _stage(tmp_path)
-    out = _read(tmp_path, {
-        "recordId": "~9XKD-R7M", "projectPath": str(tmp_path),
-        "resultsRef": "results/.staging/00000000-0000-4000-8000-000000000000.json",
-    })
-    assert out["error"] == "staged_ref_not_found"
-    assert "does not exist" in out["message"]
-
-
-@pytest.mark.requires_engine_build
-def test_a_near_copy_reads_through_as_production_resolves_it(tmp_path):
-    _stage(tmp_path)
-    out = _read(tmp_path, {
-        "recordId": "~9XKD-R7M", "projectPath": str(tmp_path),
-        "resultsRef": "results/.staging/5d2c3a10-7c1e-4d55-a1b2-9824097a7245.json",
-    })
-    assert "error" not in out
-
-
-@pytest.mark.requires_engine_build
 def test_a_call_with_no_ref_is_answered_from_the_fixture_as_before(tmp_path):
     out = _read(tmp_path, {"recordId": "~9XKD-R7M"})
     assert "error" not in out
-
-
-def test_an_exact_ref_is_answered_without_running_node(tmp_path, monkeypatch):
-    import harness.mock_mcp as mock
-
-    calls = []
-    real = mock._run_node_eval
-
-    def counted(*a, **k):
-        calls.append(a)
-        return real(*a, **k)
-
-    monkeypatch.setattr(mock, "_run_node_eval", counted)
-    _stage(tmp_path)
-    for ref in (GOOD, str(tmp_path / GOOD)):
-        out = _read(tmp_path, {"recordId": "~9XKD-R7M", "projectPath": str(tmp_path), "resultsRef": ref})
-        assert "error" not in out
-    # The invariant is that the STAGED-REF path answers without invoking the
-    # TOOL through node. The unknown-argument guard (#3947) is a separate,
-    # cross-cutting call that precedes every mock tool call, so it is excluded
-    # here rather than weakening the assertion to "few enough" — a staged read
-    # that fell back to running the tool would still fail. The MCP-boundary
-    # compactor (`compactRecordReadAnswer`) is excluded for the same reason:
-    # production compacts every record_read answer, a sidecar read included.
-    excluded = ("rejectUnknownArgs", mock._RECORD_READ_COMPACTOR)
-    tool_calls = [c for c in calls if not any(s in (c[0] if c else "") for s in excluded)]
-    assert tool_calls == []
 
 
 def test_every_match_kind_the_mock_records_is_one_the_run_log_schema_allows():

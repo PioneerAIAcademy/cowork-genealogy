@@ -116,7 +116,7 @@ async function fetchImageIds(
 
 // ─── Within-item addressing (spec § Within-item addressing) ─────────────────
 
-/** Cowork's call ceiling is ~60s (volume-bisect-tool-spec.md §8). */
+/** Cowork's call ceiling is ~60s. */
 const ITEM_DEADLINE_MS = 45_000;
 const ITEM_LIST_CONCURRENCY = 6;
 const PER_REQUEST_TIMEOUT_MS = 30_000;
@@ -370,13 +370,12 @@ export function toImageIdRanges(
 
 /**
  * Every image id in one group, sorted. The one source of a group's full list:
- * `image_search` builds its ranges from it, and `volume_bisect` indexes its
- * positions against it in-process.
+ * `image_search` builds its ranges from it.
  */
 export async function listGroupImageIds(
   imageGroupNumber: string,
   principal: Principal,
-  /** Lower the per-attempt fetch budget (volume-bisect-tool-spec.md §8). */
+  /** Lower the per-attempt fetch budget. */
   opts: { timeoutMs?: number } = {},
 ): Promise<string[]> {
   const timing = timingFor(opts.timeoutMs);
@@ -390,7 +389,7 @@ export async function imageSearchTool(
   principal: Principal,
   /** Lower the per-attempt fetch budget. The 30s default, doubled by the
    *  defect-retry path, would spend Cowork's whole 60s call ceiling on the
-   *  resolve alone (volume-bisect-tool-spec.md §8). With `item` it lowers the
+   *  resolve alone. With `item` it lowers the
    *  whole item path's deadline instead, below its 45s default. */
   opts: { timeoutMs?: number } = {}
 ): Promise<ImageSearchResult> {
@@ -449,9 +448,7 @@ export const imageSearchSchema = {
     "of ids, each id of the form '004884748_02613'. The image at offset k " +
     "within a run is firstId with its 5-digit suffix raised by k, zero-padded. " +
     "Past 500 runs the list is cut and truncated: true is set; imageCount stays " +
-    "the full count. To read an image, pass its id to image_transcribe or " +
-    "image_read. Use volume_search first to find which image groups cover a " +
-    "place and year range. " +
+    "the full count. " +
     "For a citation like 'DGS 004528134, Item 5, Image 10', pass the bare " +
     "film number with item and itemImage: you get that image's imageId " +
     "(and the item's imageCount, imageIdRanges, imageGroupNumber and place) " +
@@ -473,16 +470,15 @@ export const imageSearchSchema = {
         description:
           "Bare film only: the film's Nth item, counted as FamilySearch's image " +
           "groups in film order (1 = the first). This is not always the " +
-          "Catalog's item number; check the returned place against the citation. " +
-          "When place is null the item could not be checked: tell the user it was " +
-          "counted by image group and may not be the Catalog's item.",
+          "Catalog's item number. " +
+          "When place is null the item could not be checked.",
       },
       itemImage: {
         type: "integer",
         minimum: 1,
         description:
           "With item: the image counted within that item (1 = the item's first " +
-          "image). Returned as imageId, ready for image_read or image_transcribe.",
+          "image). Returned as imageId, ready for image_read.",
       },
     },
     required: ["imageGroupNumber"],

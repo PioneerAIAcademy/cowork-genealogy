@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { getProjectStore } from "../store/project-store.js";
 import { isInsideProject, assertInsideProject, projectRelativeRef, readProjectJson } from "./project-io.js";
 import { arkToBareId } from "./ark.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 /** The mandatory staging subdirectory. Invisible to the validator orphan check
  *  (which scans results/ non-recursively for top-level *.json). */
@@ -470,17 +471,6 @@ export function formatUnloggedRefs(refs: string[]): string {
 }
 
 /**
- * Emitted on a nil `fulltext_search` against an `imageGroupNumber` FamilySearch
- * reports as not full-text searchable. The zero was guaranteed before the query
- * ran, so it says nothing about the person (issue #1988).
- */
-export const NOT_FULLTEXT_SEARCHABLE_NOTE =
-  "This image group is not full-text searchable, so this nil was guaranteed " +
-  "before the query ran: it is a fact about the volume, not about the person. " +
-  "Do not record it as a negative finding. Browse the images instead — " +
-  "image_search / image_read — or search a different group.";
-
-/**
  * Emitted on a `projectPath`-carrying search that returned nothing. A nil search
  * stages no file, so the note above can never see it — this is the only signal for
  * the case a reasonably exhaustive search is most obliged to record.
@@ -841,15 +831,23 @@ export async function readStagedResults(
         `${STAGING_SUBDIR}/ or a finalized results/<log_id>.json sidecar.`,
     );
   }
+  let text: string;
+  try {
+    text = await getProjectStore().readText(projectPath, projectRelativeRef(projectPath, stagedResultsRef));
+  } catch (e) {
+    // Only a clean miss is an answer about the ref; any other read failure is a fault.
+    if ((e as { code?: unknown })?.code === "ENOENT") {
+      throw new RoutineAnswer(`stagedResultsRef '${stagedResultsRef}' does not exist.`);
+    }
+    throw new Error(
+      `stagedResultsRef '${stagedResultsRef}' could not be read (${e instanceof Error ? e.message : String(e)}).`,
+    );
+  }
   let envelope: { payload?: { results?: unknown[] } };
   try {
-    envelope = JSON.parse(
-      await getProjectStore().readText(projectPath, projectRelativeRef(projectPath, stagedResultsRef)),
-    );
+    envelope = JSON.parse(text);
   } catch {
-    throw new Error(
-      `stagedResultsRef '${stagedResultsRef}' does not exist or is invalid JSON.`,
-    );
+    throw new Error(`stagedResultsRef '${stagedResultsRef}' is invalid JSON.`);
   }
   const results = envelope?.payload?.results;
   if (!Array.isArray(results)) {

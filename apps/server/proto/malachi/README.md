@@ -14,7 +14,7 @@ MinIO and an nginx edge. There is no worker, queue or shim.
 | `openrouter_seed.py` | `make malachi-openrouter`. Runs in the web image. |
 | `signed_in_check.py` | The signed-in tool calls at the end of `make malachi-check`. Runs in the web image. |
 | `user_admin.py` | `make beta-block-user` and `make beta-delete-user`. Runs in the web image. |
-| `rehearsal.sh` | `make malachi-rehearsal`: all of this on a Mac, under its own name. |
+| `rehearsal.sh` | `make malachi-rehearsal`: all of this on a Mac or on Linux, under its own name. |
 
 `tests/test_malachi_stack.py`, `tests/test_malachi_role_pg.py` and
 `tests/test_malachi_user_admin_pg.py` pin the rules.
@@ -73,8 +73,8 @@ the web tier that turns on Claude's sign-in (`/authorize`, `/connect`, `/token`)
 
 Signing out at the web tier ends that user's connector tokens, so Claude asks them to reconnect.
 
-Keep `UPLOADS_ENABLED=false` in the env file until a page serves the upload link
-`project_context` offers. It sets both tiers, and `make malachi-up` applies a change.
+Keep `UPLOADS_ENABLED=false` in the env file: no tool reads an upload, so an upload link would
+lead nowhere. It sets both tiers, and `make malachi-up` applies a change.
 
 OpenRouter linking is off and stays off in `compose.yml`, so nobody can transcribe until they are
 seeded. Put the key in `OPENROUTER_SEED_KEY` in the env file. Then either:
@@ -104,7 +104,7 @@ Only a new row is seeded. An existing user's key is never written at sign-in.
 | `make malachi-prune` | Removes this stack's superseded images, and build cache older than a week. Build cache has no owner, so that half reaches everyone on the host. |
 | `make malachi-down` | Stops the stack and keeps the data. |
 
-**Signed-in tool calls.** Everything else `make malachi-check` does stops at the door, so a build can pass it and still fail every signed-in call. Set `CHECK_EMAIL` in the env file to a user who has connected from Claude once. The check then writes a two-minute connector token for them, calls `project_list`, `auth_status` and `project_context` on the tool server with it, and deletes it. It also fails unless the build id `auth_status` reports names the deployed commit: the tool server's image is told its commit when it is built, and reports `<version>+<date>.<sha>`, with `.dirty` when the clone had uncommitted changes. `make malachi-deploy` ends with the check, so every deploy runs these calls. Blank, it prints `skip`. It runs no search, ranking or page read: each needs a FamilySearch session, which only the user can renew, and each writes to a project. Run one ranked record search in Claude after a deploy for those.
+**Signed-in tool calls.** Everything else `make malachi-check` does stops at the door, so a build can pass it and still fail every signed-in call. Set `CHECK_EMAIL` in the env file to a user who has connected from Claude once. The check then writes a two-minute connector token for them, calls `auth_status` and then `convert_calendar` (a tool that runs with no FamilySearch call) on the tool server with it, and deletes it. It also fails unless the build id `auth_status` reports names the deployed commit: the tool server's image is told its commit when it is built, and reports `<version>+<date>.<sha>`, with `.dirty` when the clone had uncommitted changes. `make malachi-deploy` ends with the check, so every deploy runs these calls. Blank, it prints `skip`. It runs no search, ranking or page read: each needs a FamilySearch session, which only the user can renew. Run one ranked record search in Claude after a deploy for those.
 
 **Roll back** with `make malachi-deploy REF=<previous sha>`. A migration is not undone, and an
 older build is fine on a newer schema.
@@ -158,7 +158,7 @@ make malachi-check
 
 ## Rehearsing
 
-`make malachi-rehearsal` runs on a developer's Mac from a clean tree. It clones the branch, runs
+`make malachi-rehearsal` runs on a developer's Mac or Linux machine from a clean tree. It clones the branch, runs
 every target but `malachi-prune` against a real stack on port 18006, and removes everything. No CI job brings the stack
-up, so this is the only end-to-end proof. It reaches nothing outside the Mac, so `PUBLIC=1` and a
+up, so this is the only end-to-end proof. It reaches nothing outside the machine, so `PUBLIC=1` and a
 successful `REACH=1` are proved only on `malachi`.

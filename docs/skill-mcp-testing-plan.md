@@ -102,7 +102,7 @@ This is structural maintenance, not per-test grading. Out-of-band from the weekl
 
 ### Phase 1: Foundation
 
-- Define e2e and unit test formats (see `docs/specs/unit-test-spec.md`, `docs/specs/e2e-test-spec.md`).
+- Define e2e and unit test formats (see `old-server:docs/specs/unit-test-spec.md`, `docs/specs/e2e-test-spec.md`).
 - **Seed bootstrap scenarios.** Juniors reference scenarios from a dropdown; until each exists, tests that need them are blocked by the runnability gate (`unit-test-spec.md` §9). Devs create the following before juniors ramp:
 
   | Scenario | Needed for | Status |
@@ -116,7 +116,7 @@ This is structural maintenance, not per-test grading. Out-of-band from the weekl
 
   Stateless skills (translation, historical-context, locality-guide, convert-dates) need no scenario — they're immediately writable.
 
-- **AI-assisted bulk authoring.** For initial test creation, an LLM generates draft tests from each skill's SKILL.md (reading "Use when," "Do NOT use when," and workflow description). A junior reviews and refines. This bootstraps the target 10-20 tests per skill faster than manual authoring. The drafts live as ordinary test JSON files in `eval/tests/unit/` once accepted; the LLM is a starting point, not an authoritative author.
+- **AI-assisted bulk authoring.** For initial test creation, an LLM generates draft tests from each skill's SKILL.md (reading "Use when," "Do NOT use when," and workflow description). A junior reviews and refines. This bootstraps the target 10-20 tests per skill faster than manual authoring. The drafts live as ordinary test JSON files in `old-server:eval/tests/unit/` once accepted; the LLM is a starting point, not an authoritative author.
 - Build deterministic validators (universal + per-skill, per `unit-test-spec.md` §8).
 - Port Anthropic's `run_loop.py` for description optimization.
 - Write LLM judge rubrics for all 23 skills (`rubric.md` per skill).
@@ -198,7 +198,7 @@ This is a deliberate trade-off — losing kappa-based reliability in exchange fo
 
 Targets the YAML `description` field on skills and MCP tool definitions. Port of Anthropic's `run_loop.py`:
 
-- **30+ labeled queries (50/50 should-trigger / should-not-trigger).** Per `unit-test-spec.md` §12, the hand-authored corpus targets 10-20 tests per skill — the optimizer fills the gap. The proposer LLM generates synthetic should-trigger / should-not-trigger queries inline at optimization time using the skill's SKILL.md, current rubric, and existing test patterns as seed material. Synthetic queries are **ephemeral**: they live in memory during the optimization run, are not checked into `eval/tests/unit/`, and do not need to pass through the senior review queue. If a synthetic query surfaces a useful boundary case the hand-authored corpus missed, a junior can promote it into a regular test afterward.
+- **30+ labeled queries (50/50 should-trigger / should-not-trigger).** Per `unit-test-spec.md` §12, the hand-authored corpus targets 10-20 tests per skill — the optimizer fills the gap. The proposer LLM generates synthetic should-trigger / should-not-trigger queries inline at optimization time using the skill's SKILL.md, current rubric, and existing test patterns as seed material. Synthetic queries are **ephemeral**: they live in memory during the optimization run, are not checked into `old-server:eval/tests/unit/`, and do not need to pass through the senior review queue. If a synthetic query surfaces a useful boundary case the hand-authored corpus missed, a junior can promote it into a regular test afterward.
 - 60/40 stratified train/test split (stratified by should-trigger vs should-not-trigger)
 - 3 runs per query for variance — a test **file** cannot request this (the schema caps `runs_per_test` at 1 and the loader rejects anything higher, as standing policy), but an optimizer pass can buy variance by invoking `run_tests.py --runs-per-test 3`, which overrides the value at the CLI for a non-releasable scratch run. See "Variance: runs per test" in `unit-test-spec.md`.
 - 5 iterations max per pass

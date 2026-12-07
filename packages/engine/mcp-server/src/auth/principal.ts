@@ -69,16 +69,15 @@ export type BearerSurface = "connector" | "worker";
  *  tool; tests and dev scripts pass it where a tool needs one. */
 export const LOCAL: Principal = { kind: "local" };
 
-/** The local principal with per-user values the entrypoint received at start-up
- *  layered over `config.json`: the stdio server passes what Claude Desktop's
- *  extension install dialog collected (`installConfigFromEnv`, auth/config.ts). */
+/** The local principal with per-user values layered over `config.json`, for a
+ *  dev script that sets them in code. */
 export function localPrincipal(overlay: AppConfig): Principal {
   return { kind: "local", overlay };
 }
 
 /** A per-request principal for a hosted entrypoint. `config` carries the
  *  per-user tunables the desktop reads from `config.json` (wiki API URL,
- *  OpenRouter key and model); `hosted` is implied. */
+ *  matcher settings); `hosted` is implied. */
 export function bearerPrincipal(accessToken: string, config: AppConfig = {}): Principal {
   return { kind: "bearer", accessToken, config: { ...config, hosted: true }, surface: "worker" };
 }

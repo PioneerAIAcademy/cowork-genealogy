@@ -184,19 +184,6 @@ def test_bare_tool_name_strips_only_the_mcp_prefix():
     assert bare_tool_name("Read") == "Read"
 
 
-def test_declared_matches_the_real_committed_agents():
-    """The frontmatter `name` values must be the exact `agent_type` strings the
-    corpus records, or every diff silently misses."""
-    declared = declared_tools_by_agent()
-    assert {"gps-mentor", "record-structurer", "search-images"} <= set(declared)
-    # Retired with the switch to Gemini (issue #2013), and with extraction in code;
-    # image-reader with image_transcribe returning a staged ref (#2490).
-    assert "image-reader-opus" not in declared
-    assert "image-reader" not in declared
-    assert "record-extractor" not in declared
-    assert {"wiki_place_page", "wiki_search"} <= declared["gps-mentor"]
-
-
 # ── the diff: three-way split + the non-plugin carve-out ──────────────────────
 
 
@@ -320,15 +307,6 @@ def test_diff_without_bodies_treats_every_never_called_tool_as_unmentioned(tmp_p
     s = scan([tmp_path / "run-1.json"])
     diffs, _ = diff_agents({"gps-mentor": {"x", "wiki_search"}}, s)  # no bodies arg
     assert diffs[0].mentioned_in_body == []
-
-
-def test_real_gps_mentor_body_mentions_its_never_called_wikis():
-    """The live case Dallan pointed at: gps-mentor's two never-called tools are
-    both written up in its body, so they are the 'clarify the body' case, not
-    'delete the grant'. Pins that against the real agent file."""
-    bodies = agent_bodies_by_agent()
-    assert body_mentions(bodies["gps-mentor"], "wiki_search")
-    assert body_mentions(bodies["gps-mentor"], "wiki_place_page")
 
 
 # ── output + windowing ────────────────────────────────────────────────────────

@@ -77,7 +77,13 @@ def _intentionally_invalid_scenarios(tests_dir: Path = TESTS_DIR) -> set[str]:
     return invalid
 
 
-INTENTIONALLY_INVALID_SCENARIOS = _intentionally_invalid_scenarios()
+# The unit tests that flagged these three were deleted with the unit harness (#4960);
+# the engine's validator.test.ts still reads them as broken-on-purpose input.
+INTENTIONALLY_INVALID_SCENARIOS = _intentionally_invalid_scenarios() | {
+    "mid-research-flynn-bad-enum",
+    "mid-research-flynn-bad-id-prefix",
+    "mid-research-flynn-missing-field",
+}
 
 
 def _lintable_scenario_dirs() -> list[Path]:

@@ -592,15 +592,15 @@ def test_flags_a_second_relationship_fact_with_content_identical_to_an_existing_
 
 
 def test_flags_a_placeholder_relationship_re_pointed_this_run():
-    """The endpoint-tuple key, not `id`: 7 fixtures seed a relationship pointing at
-    a PID-TODO placeholder that the agent resolves during the run. Keying on `id`
-    would read that genuinely-re-pointed relationship as seeded — a false negative
-    in the one gate that overrides the judge. Shape taken from young-marriage-1828,
-    which seeds {parent: PID-TODO, child: p-child-thomas, id: rel-1}."""
+    """The endpoint-tuple key, not `id`: the PID-less fixtures seed relationships
+    pointing at their subject, `I1`. If a run re-points one while keeping its `id`, keying
+    on `id` would read that genuinely-re-pointed relationship as seeded — a false
+    negative in the one gate that overrides the judge. Shape taken from
+    young-marriage-1828, which seeds {parent: I1, child: p-child-thomas, id: rel-3}."""
     starting = {"persons": [], "relationships": [
-        {"id": "rel-1", "type": "ParentChild", "parent": "PID-TODO", "child": "p-child-thomas"}]}
+        {"id": "rel-3", "type": "ParentChild", "parent": "I1", "child": "p-child-thomas"}]}
     tree = {"persons": [], "relationships": [
-        {"id": "rel-1", "type": "ParentChild", "parent": "G7X1-234", "child": "p-child-thomas"}]}
+        {"id": "rel-3", "type": "ParentChild", "parent": "G7X1-234", "child": "p-child-thomas"}]}
     violations = find_effects_without_invocation([], {}, tree, starting_tree=starting)
     assert any("proof-conclusion" in v for v in violations)
 
@@ -1670,25 +1670,6 @@ def test_a_stale_justification_answer_is_not_counted_as_a_refusal():
     ) is True
 
 
-def test_stale_justification_marker_matches_the_engine():
-    """Pins the cross-language coupling. `STALE_JUSTIFICATION_MARKER` keys on a
-    string literal in the engine, so a reword there would silently restore the
-    conflation this exclusion exists to prevent."""
-    from pathlib import Path
-
-    from harness.skill_invocation import STALE_JUSTIFICATION_MARKER
-
-    repo_root = Path(__file__).resolve().parents[4]
-    src = (repo_root / "packages/engine/mcp-server/src/tools/tree-edit.ts").read_text(
-        encoding="utf-8"
-    )
-    assert STALE_JUSTIFICATION_MARKER in src, (
-        f"{STALE_JUSTIFICATION_MARKER!r} is no longer in tree-edit.ts — the "
-        "stale-justification branch was reworded, so unresolved_warning_refusal "
-        "is counting those round-trips as abandoned refusals again"
-    )
-
-
 def test_a_recall_whose_result_never_arrived_does_not_resolve_the_refusal():
     """The third shape of the same credit trap. A run truncated by the
     wall-clock or turn cap leaves the re-call with NO recorded response at all,
@@ -1783,42 +1764,6 @@ def test_response_text_falls_back_to_repr_on_an_unserializable_payload():
 
     calls = [{"tool": "mcp__genealogy__tree_edit", "response": {"x": Unserializable()}}]
     assert unresolved_warning_refusal(calls) is False  # no exception
-
-
-def test_dedicated_agent_names_matches_the_shipped_agent_files():
-    """The set must name every agent that ships, and nothing else.
-
-    `DEDICATED_AGENT_NAMES`'s own comment warns that adding an agent file
-    without updating it makes `find_protected_writes_by_unnamed_delegate`
-    under-flag — a false NEGATIVE, so silent. Nothing enforced that:
-    `test_dedicated_agent_write_not_flagged` above iterates the set, so it
-    passes whatever the set happens to contain and cannot see a missing member.
-    Removing `research-exhaustiveness` from the set left the whole harness suite
-    green, which is the shape `CLAUDE.md` calls worse than no check at all.
-
-    Deriving it from the directory also closes the reverse direction: a name
-    left behind after an agent file is deleted silently exempts a caller that no
-    longer exists — unless it is named in `RETIRED_DEDICATED_AGENT_NAMES`, which
-    keeps committed runs replaying unchanged and must name no shipped agent.
-    """
-    repo_root = Path(__file__).resolve().parents[4]
-    agents_dir = repo_root / "packages" / "engine" / "plugin" / "agents"
-    shipped = {p.stem for p in agents_dir.glob("*.md")}
-    assert shipped, f"no agent files found under {agents_dir}"
-    assert RETIRED_DEDICATED_AGENT_NAMES <= DEDICATED_AGENT_NAMES
-    assert not RETIRED_DEDICATED_AGENT_NAMES & shipped, (
-        "a retired agent ships again: "
-        f"{sorted(RETIRED_DEDICATED_AGENT_NAMES & shipped)}"
-    )
-    live = set(DEDICATED_AGENT_NAMES) - RETIRED_DEDICATED_AGENT_NAMES
-    assert live == shipped, (
-        "DEDICATED_AGENT_NAMES is out of step with packages/engine/plugin/agents/. "
-        f"Only in the set: {sorted(live - shipped)}; "
-        f"only on disk: {sorted(shipped - live)}. "
-        "An agent on disk but not in the set makes every protected write it "
-        "makes read as an unnamed-delegate bypass — the detector fires hardest "
-        "on exactly the runs that did the right thing."
-    )
 
 
 # --- classify_question_type: the plural bug the lead flagged (issue #1490) ----

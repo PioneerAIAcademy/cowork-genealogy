@@ -4,6 +4,7 @@ export type { PopulationToolInput } from "../types/place-population.js";
 import { loadConfig } from "../auth/config.js";
 import { resolveStandardPlaceToPlaceId, ambiguousPlaceError } from "../utils/place-resolver.js";
 import { describeFetchError, fetchWithRetry } from "../utils/http.js";
+import { RoutineAnswer } from "../tool-result.js";
 
 const DEFAULT_POP_STATS_URL = "https://malachi.taild68f1b.ts.net/pop-stats";
 
@@ -20,6 +21,8 @@ export async function populationTool(
     throw ambiguousPlaceError(input.standardPlace, resolution.candidates);
   }
   if (resolution.kind === "unresolved") {
+    // A Places API failure is a fault; only a name that matches nothing is an answer.
+    if (resolution.fault !== undefined) throw resolution.fault;
     throw new Error(
       `Could not resolve "${input.standardPlace}" to a single FamilySearch place. ` +
         "Use place_search to get a standard place name first."
@@ -58,7 +61,7 @@ export async function populationTool(
   // Pop Stats answers a place it has no data for with HTTP 200 and `{ error, place_id }`
   // and no `place`; that is a missing place, not a PopulationResponse.
   if (body && typeof body === "object" && "error" in body && !("place" in body)) {
-    throw new Error(`No population data found for "${input.standardPlace}".`);
+    throw new RoutineAnswer(`No population data found for "${input.standardPlace}".`);
   }
   return body as PopulationResponse;
 }
@@ -77,8 +80,7 @@ export const populationToolSchema = {
         type: "string",
         description:
           'The standard place name (the `standardPlace` field from place_search, ' +
-          'e.g. "Nigeria" or "Schuylkill, Pennsylvania, United States"). ' +
-          "Call place_search first to get this name.",
+          'e.g. "Nigeria" or "Schuylkill, Pennsylvania, United States").',
       },
       year: {
         type: "number",

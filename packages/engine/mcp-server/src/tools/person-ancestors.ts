@@ -1,4 +1,5 @@
 import type { Principal } from "../auth/principal.js";
+import { RoutineAnswer } from "../tool-result.js";
 import { dropDanglingEdges, describeDroppedEdges } from "../utils/tree-graph.js";
 import { toSimplifiedStandardized } from "../utils/gedcomx-convert.js";
 import { parseUpstreamErrorBody } from "../utils/search-helpers.js";
@@ -12,6 +13,7 @@ import type {
   PersonAncestorsResult,
 } from "../types/person-ancestors.js";
 import { rejectedTokenMessage } from "../auth/config.js";
+import { fixtureAncestors, loadTreeFixture } from "../utils/tree-fixture.js";
 
 const API_BASE = "https://api.familysearch.org/platform/tree/ancestry";
 const FS_CURRENT_USER_URL =
@@ -21,6 +23,8 @@ const MAX_REDIRECTS = 1;
 const DEFAULT_GENERATIONS = 3;
 const MIN_GENERATIONS = 1;
 const MAX_GENERATIONS = 8;
+export const FIXTURE_NEEDS_PERSON_ID =
+  "person_ancestors needs a personId here: pass the tree-person ID to start from.";
 
 // ─── MCP schema ───────────────────────────────────────────────────────────
 
@@ -91,6 +95,11 @@ export async function personAncestorsTool(
   // tree person when it's omitted/empty.
   const provided =
     typeof input.personId === "string" ? input.personId.trim() : "";
+  const fixture = await loadTreeFixture(principal);
+  if (fixture) {
+    if (provided === "") throw new Error(FIXTURE_NEEDS_PERSON_ID);
+    return fixtureAncestors(fixture, provided, input, input.generations ?? DEFAULT_GENERATIONS);
+  }
   const pid = provided !== "" ? provided : await getCurrentUserPersonId(principal);
   return fetchAndMap(principal, input, pid, 0);
 }
@@ -185,10 +194,10 @@ async function fetchAndMap(
     throw new Error(`Person ${pid} is restricted and cannot be viewed.`);
   }
   if (res.status === 404) {
-    throw new Error(`Person ${pid} not found in the FamilySearch Family Tree.`);
+    throw new RoutineAnswer(`Person ${pid} not found in the FamilySearch Family Tree.`);
   }
   if (res.status === 410) {
-    throw new Error(
+    throw new RoutineAnswer(
       `Person ${pid} has been deleted from the FamilySearch Family Tree.`,
     );
   }

@@ -7,15 +7,6 @@
   "response": {
     "score": 0.7562866,
     "recordSource": "projection",
-    "recorded": true,
-    "recordPersona": {
-      "id": null,
-      "name": "John Carter",
-      "role": "head"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "John Carter"
-    }
+    "recorded": true
   }
 }

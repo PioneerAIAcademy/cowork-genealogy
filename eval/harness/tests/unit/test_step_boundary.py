@@ -1,6 +1,6 @@
 """The step boundary predicate, and the coverage test that keeps its table honest.
 
-`step_boundary.py` ships in `packages/engine/plugin/hooks/` as a LIBRARY: the
+`step_boundary.py` ships in `packages/engine/old-stack-runtime/hooks/` as a LIBRARY: the
 prototype worker and both harnesses load it with `importlib`, the way
 `context_policy.py` loads `guard_project_files.py`. It is not registered as a
 hook anywhere (lead, 2026-10-21), so nothing but these tests and its callers
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 _REPO = Path(__file__).resolve().parents[4]
-_PLUGIN = _REPO / "packages" / "engine" / "plugin"
+_PLUGIN = _REPO / "packages" / "engine" / "old-stack-runtime"
 _MODULE_PATH = _PLUGIN / "hooks" / "step_boundary.py"
 
 
@@ -46,31 +46,6 @@ def _shipped_names() -> set[str]:
 # ---------------------------------------------------------------------------
 # Coverage: the reason this file exists
 # ---------------------------------------------------------------------------
-
-
-def test_every_shipped_agent_and_skill_has_a_group():
-    """Fails when a shipped agent or skill is in no group.
-
-    Proven to fail by dropping an unlisted `.md` into `agents/` (see the PR
-    body): a new agent cannot ship without a decision about what may follow it
-    in a turn. The router is exempt by name -- it is what spawns steps, never a
-    step itself.
-    """
-    grouped = {member for members in sb.GROUPS.values() for member in members}
-    ungrouped = sorted(_shipped_names() - grouped - {sb.ROUTER})
-    assert not ungrouped, (
-        f"these ship in the plugin but are in no step group: {ungrouped}. "
-        "Add each to a group in `step_boundary.GROUPS` -- which decides what may "
-        "follow it inside one turn -- or to the one-member list if it admits only itself."
-    )
-
-
-def test_no_group_names_something_that_does_not_ship():
-    """The other direction: a table entry for a deleted agent is dead weight."""
-    shipped = _shipped_names()
-    grouped = {member for members in sb.GROUPS.values() for member in members}
-    stale = sorted(grouped - shipped)
-    assert not stale, f"grouped but not shipped (deleted or renamed?): {stale}"
 
 
 def test_every_group_has_a_label():
@@ -479,20 +454,6 @@ def _assert_the_host_reads_it_back(label: str) -> None:
     else:
         assert sb.offered_step(f"Continue with `{label}`?") is not None, repr(label)
         assert label in sb.STEP_LABELS.values(), repr(label)
-
-
-def test_every_router_offer_label_is_one_the_host_reads_back():
-    """The router writes SKILL.md's label; `offered_step` looks it up in `STEP_LABELS`.
-
-    A label that differs by a word or a trailing space reads back as no offer, and
-    the reply buttons disappear with every other test still green (issue #4688).
-    """
-    table = _router_table_labels()
-    prose = _plugin_prose_offers()
-    assert len(table) >= 10, table
-    assert len(prose) >= 15, prose
-    for label in table + prose:
-        _assert_the_host_reads_it_back(label)
 
 
 def test_the_retired_link_label_still_reads_back_but_is_never_written():

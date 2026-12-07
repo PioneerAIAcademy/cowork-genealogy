@@ -1,6 +1,6 @@
 // FsProjectStore — project state as files under the project directory. This is
-// the filesystem code that lived in utils/project-io.ts, utils/results-staging.ts,
-// utils/image-store.ts and validation/validator.ts, moved here so that every
+// the filesystem code that lived in utils/project-io.ts, utils/results-staging.ts
+// and validation/validator.ts, moved here so that every
 // caller reaches disk through one seam (`ProjectStore`) and none of them imports
 // `fs`. The bodies are unchanged; the utils keep their names and messages and
 // delegate here. Write-path contract: docs/specs/validate-project-refactor-spec.md

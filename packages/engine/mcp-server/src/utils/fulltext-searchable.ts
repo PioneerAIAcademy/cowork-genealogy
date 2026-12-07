@@ -88,3 +88,14 @@ export type { FulltextSearchableLoader } from "../types/volume-search.js";
 export function fulltextSearchableLoader(principal: Principal): FulltextSearchableLoader {
   return (ids: string[]) => fetchFulltextSearchableBatched(ids, principal);
 }
+
+/**
+ * Emitted on a nil `fulltext_search` against an `imageGroupNumber` FamilySearch
+ * reports as not full-text searchable. The zero was guaranteed before the query
+ * ran, so it says nothing about the person (issue #1988).
+ */
+export const NOT_FULLTEXT_SEARCHABLE_NOTE =
+  "This image group is not full-text searchable, so this nil was guaranteed " +
+  "before the query ran: it is a fact about the volume, not about the person. " +
+  "Do not record it as a negative finding. Browse the images instead — " +
+  "image_search / image_read — or search a different group.";

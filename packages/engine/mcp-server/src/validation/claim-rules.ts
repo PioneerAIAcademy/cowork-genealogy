@@ -17,7 +17,7 @@ import { isLiveAssertion } from "../utils/assertion-liveness.js";
 import { stdDate } from "../utils/date-standardize.js";
 import { getDayRange } from "../utils/date-helpers.js";
 import { claimCoversEdge, claimKind, factSubjectIds, isBiologicalClaim, sameClaimObject, setAsideRival } from "../utils/claim-join.js";
-import { PROOF_TIER_RANK } from "./validator.js";
+import { PROOF_TIER_RANK } from "./proof-tiers.js";
 
 export const CLAIM_RULE_IDS = [
   "claims-rival-verdicts",
