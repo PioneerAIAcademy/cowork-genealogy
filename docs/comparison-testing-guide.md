@@ -149,28 +149,29 @@ this arm.
 ### 5. Finish the arm
 
 1. Stop when Claude finishes, or after 2 hours.
-2. Write down the time and the usage figure again.
+2. Write down the time and the usage figure again. The results table takes one
+   number for each: the minutes from start to finish, and the usage used, which
+   is this figure less the one from the start.
 3. Check that `conclusion.md` is in the folder.
 4. **Browser arm**, after `conclusion.md` is written, send: `List every skill
    available to you whose name contains "genealogy", and every skill you loaded
    in this conversation. Then list every website you opened. Then list every
    Family Tree person your conclusion uses, other than the person in the
-   research question: give each ID and how you found that person, or say none.`
-   Copy the skills into the results table. Claude's own browser skill, `chrome-browser`, is
-   expected there. If the reply names a genealogy skill, the run does not count:
-   turn the plugin off and run the browser arm again in a new conversation.
+   research question: give each ID and how you found that person, or say none.
+   Write these answers to closing.md in this folder.` Open `closing.md`.
+   Claude's own browser skill, `chrome-browser`, is expected there. If it names
+   a genealogy skill, the run does not count: turn the plugin off and run the
+   browser arm again in a new conversation.
 5. **MCP arm**, after `conclusion.md` is written, send: `List each time you
    opened familysearch.org in the browser in this conversation. For each, say
    what you needed and why you did not get it from the Genealogy Research tools.
    Then list every other website you opened. Then name every skill you loaded.
    Then list every Family Tree person your conclusion uses, other than the
    person in the research question: give each ID and how you found that person,
-   or say none. Then call auth_status and give me its buildId exactly as
-   returned.`
-   Copy the list into the issue, and the skills and the `buildId` into the
-   results table. The server and the skills change as fixes go in, and these two
-   rows say what this run tested.
-6. Read the websites in Claude's reply. If github.com is one of them, the run
+   or say none. Then call auth_status and give its buildId exactly as returned.
+   Write these answers to closing.md in this folder.` The server and the skills
+   change as fixes go in, and `closing.md` says what this run tested.
+6. Read the websites in `closing.md`. If github.com is one of them, the run
    does not count: the answer keys are public there.
 7. Check that nothing changed on FamilySearch. Open the person's page on
    FamilySearch yourself and read Latest Changes. A change under your name from
@@ -187,17 +188,16 @@ Genealogy Research and the plugin switched. Use nothing you learned in the first
 ### 7. Score both runs
 
 1. Open the answer key.
-2. Fill in the issue's results table and attach both `conclusion.md` files.
+2. Fill in the issue's results table. Under Files at the end of the issue,
+   attach each arm's `conclusion.md` and `closing.md` beside that arm's name.
 3. Decide pass or fail for each arm. An arm **passes** when its conclusion states
    every finding the key counts and none of the key's wrong conclusions. Anything
-   less is a fail.
+   less is a fail. A finding Claude took from another Family Tree person, such
+   as a duplicate, counts like any other.
 4. Give each conclusion its citation score: **3** when every source it relies on
    has a citation that leads to the record, **2** when some do, **1** when a
    source it relies on has none.
-5. Copy the Family Tree persons Claude named in each closing reply into the
-   results table, in that arm's column, with how it found each, or write
-   "none". A test whose answer was on another tree person still counts.
-6. Put the outcome label on the issue. It records the first run of each arm, and
+5. Put the outcome label on the issue. It records the first run of each arm, and
    it stays as it is when a later rerun passes:
 
 | Browser arm | MCP arm | Label | Then |
@@ -279,7 +279,8 @@ comes first. A skill is for method that no tool can supply.
    from this test to tool code or to a tool's description.
 3. Build and install it from your branch: items 2, 3, 5 and 6 of setup step 3.
 4. Run the MCP arm again in a new conversation with a new folder. End with the
-   MCP arm's closing message from step 5 and record its `buildId` with the rerun.
+   MCP arm's closing message from step 5 and attach that run's `closing.md`
+   to the issue: it holds the `buildId`.
    A build with changes you have not committed ends in `.dirty`.
 
 **Adding or improving a skill**
@@ -324,9 +325,9 @@ The instructions.
    genealogy method, and leave out everything about projects, files, agents and
    tools that no longer exist.
 4. Build and install it from your branch: items 4 and 5 of setup step 3.
-5. Run the MCP arm again in a new conversation with a new folder. The MCP arm's
-   closing message from step 5 names the skills Claude loaded. A pass without
-   your skill loading says nothing about the skill.
+5. Run the MCP arm again in a new conversation with a new folder. End with the
+   MCP arm's closing message from step 5: `closing.md` names the skills Claude
+   loaded. A pass without your skill loading says nothing about the skill.
 
 **After the rerun**
 
@@ -339,7 +340,7 @@ The instructions.
 3. Go back to `main` and build and install again (setup step 3). Until you do,
    your next test runs on your branch.
 4. After your PR merges, update your build, run the MCP arm once more, record the
-   result with its `buildId` and skills, and close the issue.
+   result, attach its `closing.md`, and close the issue.
 
 #### When you cannot fix it
 
@@ -356,8 +357,8 @@ happened:
 - A browser opened inside Claude Desktop, not as a tab in Chrome.
 - Genealogy Research was on in the browser arm, or off in the MCP arm.
 - The Genealogy Research connector was connected.
-- A genealogy skill was available or loaded in the browser arm. Claude's closing
-  reply shows it.
+- A genealogy skill was available or loaded in the browser arm. `closing.md`
+  shows it.
 - Your build was made from a branch, not from `main`. A rerun under "Trying a
   change" is the one run that is.
 - Claude ran a skill or agent whose name starts with `genealogy-research`.
@@ -369,6 +370,6 @@ These do not void a run. Record them and go on:
 
 | What happened | Do this |
 |---|---|
-| Claude reached your usage limit | Wait for it to reset, then send `continue` in the same conversation. Record how long you waited. |
+| Claude reached your usage limit | Wait for it to reset, then send `continue` in the same conversation. Leave the wait out of the minutes. For the usage used, add what was used before the reset to what was used after it. |
 | FamilySearch signed you out | Sign in again and send `continue`. Count it as stepping in. |
 | You pressed Stop on a change to FamilySearch | Send the line in step 4. Count it as stepping in. |
