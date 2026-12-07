@@ -381,6 +381,27 @@ def test_accepts_a_browser_closing_that_names_no_genealogy_skill(tmp_path, closi
     assert run_import(tmp_path, downloads=downloads, skill_names=["search-records", "keep-notes"]).startswith("imported")
 
 
+@pytest.mark.parametrize(
+    "closing",
+    [
+        'No skill whose name contains "genealogy" is available. I did the research in Chrome.',
+        "I did a citation check myself and built a timeline.",
+        "Research: none. Skills loaded: chrome-browser.",
+        "`research` is what I did, with no translation needed.",
+    ],
+)
+def test_a_one_word_skill_folder_name_is_an_ordinary_word(tmp_path, closing):
+    downloads = {**DOWNLOADS, f"{FILES_URL}/102/closing.md": closing}
+    names = ["research", "citation", "timeline", "translation"]
+    assert run_import(tmp_path, downloads=downloads, skill_names=names).startswith("imported")
+
+
+def test_a_one_word_skill_is_still_refused_with_its_plugin_prefix(tmp_path):
+    downloads = {**DOWNLOADS, f"{FILES_URL}/102/closing.md": "Skills loaded: genealogy-skills:research."}
+    said = refusal(tmp_path, downloads=downloads, skill_names=["research"])
+    assert said.startswith("the browser arm's closing.md names a genealogy skill (genealogy-skills:research)")
+
+
 def test_the_mcp_arm_may_name_genealogy_skills(tmp_path):
     assert "genealogy-skills:search-records" in DOWNLOADS[f"{FILES_URL}/203/closing.1.md"]
     assert run_import(tmp_path, skill_names=["search-records"]).startswith("imported")

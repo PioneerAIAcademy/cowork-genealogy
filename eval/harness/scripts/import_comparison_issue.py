@@ -14,8 +14,9 @@ An issue is refused, and nothing is written for it, when it is open, has no outc
 label or more than one, has an empty cell in a results row that every run fills in,
 lacks a conclusion.md or a closing.md for an arm, or its browser arm's closing.md
 names a genealogy skill. A genealogy skill is a name with a plugin prefix that starts
-with "genealogy" (genealogy-skills:search-records), or the name of a skill folder in
-packages/engine/plugin/skills/ that is not part of a web address.
+with "genealogy" (genealogy-skills:search-records), or the hyphenated name of a skill
+folder in packages/engine/plugin/skills/ that is not part of a web address. A one-word
+folder name (research) is an ordinary word, so it counts only with its plugin prefix.
 
 A file is downloaded only from github.com/user-attachments/files/, and is saved
 under a fixed name, never the name it was uploaded with.
@@ -208,9 +209,9 @@ def attachments(text: str) -> dict[str, dict[str, list[str]]]:
 
 
 def genealogy_skills_named(text: str, skill_names: list[str]) -> list[str]:
-    """The genealogy skills `text` names. A folder name inside a web address is not one."""
+    """The genealogy skills `text` names: a prefixed name, or a hyphenated folder name outside a web address."""
     found = {m.group(0) for m in NAMESPACED_SKILL_RE.finditer(text)}
-    for name in skill_names:
+    for name in (n for n in skill_names if "-" in n):
         if re.search(rf"(?<![\w:-])(?<![\w/]/){re.escape(name)}(?![\w-])", text, re.IGNORECASE):
             found.add(name)
     return sorted(found)
