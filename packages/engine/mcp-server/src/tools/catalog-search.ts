@@ -1239,6 +1239,8 @@ export const catalogSearchSchema = {
     "is a DIFFERENT index from collections_search, which covers indexed " +
     "record collections: a parish register that was filmed but never indexed " +
     "is invisible there and present here. " +
+    "A film note's imageGroupNumber IS its DGS (digital film number); its " +
+    "filmNumber is the microfilm number, which is not a DGS. " +
     "A hit's id (e.g. 'koha:3308785') is its catalog entry number, for " +
     "citation. When the researcher pastes a Catalog link or names an entry " +
     "id, pass it as catalogId to open that one entry with all its detail. " +
