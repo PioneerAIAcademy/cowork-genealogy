@@ -47,14 +47,14 @@ Every test runs on your own build of the server and of its skills, made from
 5. Quit Claude Desktop completely and open it again.
 6. Allow the tools. Open Settings, then Plugins, then Genealogy Research. Under
    Desktop extensions, click Settings next to Genealogy Research. Under Tool
-   permissions, change both **Read-only tools** and **Other tools** from Blocked
-   to **Always allow**. Claude cannot call a tool that is left Blocked.
+   permissions, set both **Read-only tools** and **Other tools** to **Always
+   allow**. Do this after every install: a new build sets the tools it changed
+   back, and Claude cannot call a tool that is Blocked.
 7. Sign in to FamilySearch. In a new chat send `Call the login tool.` and sign in
    when the browser opens.
 
-Do items 1 to 6 again at the start of each day you test. In item 6, check that
-both are still Always allow. Fixes merge into `main` every day, and each issue
-records which build its runs used.
+Do items 1 to 6 again at the start of each day you test. Fixes merge into `main`
+every day, and each issue records which build its runs used.
 
 ### 4. Install Claude in Chrome
 

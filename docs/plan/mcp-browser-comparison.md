@@ -252,9 +252,7 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 - [ ] Write the script that copies a closed issue into its run folder, and try it on the first finished test.
 - [ ] Remove the earlier plugin for the whole organization, if it was made available there.
 - [ ] Decide whether to turn the built-in browser off for the organization during the round (Organization settings, Capabilities). With it off, a closed Chrome stops a run. With it on, the run carries on in a browser that is signed in to nothing.
-- [ ] Check whether installing a new build over the old one sets the extension's tool permissions back to Blocked.
 - [ ] Check on a screen that a tester's build reads a page image with `image_read`, before the 23 tests whose key cites a page image are filed.
-- [ ] Check that `main` holds `person_record_matches` to pending matches at 4 and 5 before the first test runs.
 - [ ] Check on a screen where a person's FamilySearch page shows Latest Changes.
 - [ ] Check on a screen that a plugin can be turned off in Settings, Plugins without removing it, and that typing `/` in the message box lists a plugin's skills.
 - [ ] Where Claude Desktop shows plan usage, so the genealogists record it the same way.
