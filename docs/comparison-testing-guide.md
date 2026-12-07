@@ -154,9 +154,9 @@ this arm.
 4. **Browser arm**, after `conclusion.md` is written, send: `List every skill
    available to you whose name contains "genealogy", and every skill you loaded
    in this conversation. Then list every website you opened.` Copy the skills
-   into the results table. It must say there are none. If it names one, the run
-   does not count: turn the plugin off and run the browser arm again in a new
-   conversation.
+   into the results table. Claude's own browser skill, `chrome-browser`, is
+   expected there. If the reply names a genealogy skill, the run does not count:
+   turn the plugin off and run the browser arm again in a new conversation.
 5. **MCP arm**, after `conclusion.md` is written, send: `List each time you
    opened familysearch.org in the browser in this conversation. For each, say
    what you needed and why you did not get it from the Genealogy Research tools.
