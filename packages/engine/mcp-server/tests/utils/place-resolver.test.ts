@@ -7,6 +7,7 @@ vi.mock("../../src/utils/place-api.js", () => ({
   getPlaceById: vi.fn(),
   getPlaceReps: vi.fn(),
   getPlaceCandidateNames: vi.fn(),
+  getPlaceListing: vi.fn(),
 }));
 
 import {
@@ -14,6 +15,7 @@ import {
   getPlaceById,
   getPlaceReps,
   getPlaceCandidateNames,
+  getPlaceListing,
 } from "../../src/utils/place-api.js";
 import {
   resolveStandardPlace,
@@ -38,6 +40,7 @@ import {
   isNonPlacePhrase,
   checkFirstPlace,
   familySearchPlace,
+  familySearchCountryName,
   textNamesPlace,
   samePlace,
 } from "../../src/utils/place-resolver.js";
@@ -52,6 +55,7 @@ const mockSearchPlace = vi.mocked(searchPlace);
 const mockGetPlaceById = vi.mocked(getPlaceById);
 const mockGetPlaceReps = vi.mocked(getPlaceReps);
 const mockGetPlaceCandidateNames = vi.mocked(getPlaceCandidateNames);
+const mockGetPlaceListing = vi.mocked(getPlaceListing);
 
 type Entry = Awaited<ReturnType<typeof searchPlace>>[number];
 
@@ -68,6 +72,7 @@ beforeEach(() => {
   mockGetPlaceById.mockReset();
   mockGetPlaceReps.mockReset();
   mockGetPlaceCandidateNames.mockReset();
+  mockGetPlaceListing.mockReset();
   __clearPlaceResolverCachesForTests();
 });
 
@@ -2305,5 +2310,56 @@ describe("a spent FamilySearch budget reaches the caller", () => {
   it("an ordinary failure degrades with no budget configured at all", async () => {
     mockSearchPlace.mockRejectedValue(new Error("502 Bad Gateway"));
     expect(await standardPlaceToCoords("Lexington, Fayette, Kentucky, United States")).toBeNull();
+  });
+});
+
+describe("familySearchCountryName: what FamilySearch calls a country", () => {
+  // Shaped as the live place search answers "Czech Republic" (2026-12-07):
+  // Czechia first, then the older countries, then places inside them.
+  const czechSearch = [
+    entry({ placeRepId: "132", placeId: "132", fullName: "Czechia", type: "Country" }),
+    entry({ placeRepId: "278", placeId: "278", fullName: "Czechoslovakia", type: "Country" }),
+    entry({ placeRepId: "10336711", placeId: "10336711", fullName: "Bohemia", type: "Country" }),
+    entry({ placeRepId: "2006", placeId: "2006", fullName: "Bohemia, Czechoslovakia", type: "Region" }),
+  ];
+
+  it("is the country's full name when the text is another of its names, and asks once", async () => {
+    mockSearchPlace.mockResolvedValue(czechSearch);
+    mockGetPlaceListing.mockResolvedValue({
+      reps: [],
+      names: [
+        { lang: "en", name: "Czechia" },
+        { lang: "en", name: "Czech Republic" },
+        { lang: "cs", name: "Česko" },
+      ],
+    });
+    expect(await familySearchCountryName("Czech Republic")).toEqual({ kind: "renamed", name: "Czechia" });
+    expect(await familySearchCountryName("czech republic")).toEqual({ kind: "renamed", name: "Czechia" });
+    expect(mockSearchPlace).toHaveBeenCalledTimes(1);
+    expect(mockGetPlaceListing).toHaveBeenCalledWith("132");
+  });
+
+  it("is standard when the text is already a country's full name, and reads no listing", async () => {
+    mockSearchPlace.mockResolvedValue(czechSearch);
+    expect(await familySearchCountryName("czechia")).toEqual({ kind: "standard" });
+    expect(mockGetPlaceListing).not.toHaveBeenCalled();
+  });
+
+  it("is unknown when no country goes by the text, and ignores a place below a country", async () => {
+    mockSearchPlace.mockResolvedValue([
+      entry({ placeRepId: "2006", placeId: "2006", fullName: "Bohemia, Czechoslovakia", type: "Country" }),
+      ...czechSearch.slice(0, 2),
+    ]);
+    mockGetPlaceListing.mockResolvedValue({ reps: [], names: [{ lang: "en", name: "Czechia" }] });
+    expect(await familySearchCountryName("Czech Repulic")).toEqual({ kind: "unknown" });
+    expect(mockGetPlaceListing).not.toHaveBeenCalledWith("2006");
+  });
+
+  it("is null when the lookup fails, and asks again next time", async () => {
+    mockSearchPlace.mockRejectedValueOnce(new Error("FamilySearch API error: 503"));
+    expect(await familySearchCountryName("Czech Republic")).toBeNull();
+    mockSearchPlace.mockResolvedValue(czechSearch);
+    mockGetPlaceListing.mockResolvedValue({ reps: [], names: [{ lang: "en", name: "Czech Republic" }] });
+    expect(await familySearchCountryName("Czech Republic")).toEqual({ kind: "renamed", name: "Czechia" });
   });
 });

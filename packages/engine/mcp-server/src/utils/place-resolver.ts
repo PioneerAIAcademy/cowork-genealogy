@@ -24,6 +24,7 @@ import {
   getPlaceById,
   getPlaceReps,
   getPlaceCandidateNames,
+  getPlaceListing,
   type PlaceRep,
 } from "./place-api.js";
 import { isFsBudgetExhausted } from "./fs-budget.js";
@@ -111,6 +112,8 @@ const placeRepsCache = new Map<string, PlaceRep[]>();
 const searchEntriesCache = new Map<string, SearchEntry[]>();
 /** Folded full name -> the search entries whose full name folds to it, in search order. */
 const familySearchPlacesCache = new Map<string, SearchEntry[]>();
+/** Folded country text -> what FamilySearch calls that country. */
+const countryNameCache = new Map<string, CountryName>();
 
 /** Test-only: when set, `resolveStandardPlace` answers from this table (keyed
  *  by the place text, normalized) and never reaches the network; a place not in
@@ -132,6 +135,7 @@ export function __clearPlaceResolverCachesForTests(): void {
   placeRepsCache.clear();
   searchEntriesCache.clear();
   familySearchPlacesCache.clear();
+  countryNameCache.clear();
 }
 
 // ─── Generic helpers ─────────────────────────────────────────────────────────
@@ -746,6 +750,54 @@ export async function familySearchPlace(name: string): Promise<FamilySearchPlace
       .filter((e) => e.fullName === fullName)
       .map(({ placeId, placeRepId, type }) => ({ placeId, placeRepId, type })),
   };
+}
+
+/** What FamilySearch calls the country a text names. `standard`: the text is
+ *  already the full name of one of its countries. `renamed`: the text is
+ *  another name of a country whose full name is `name` ("Czech Republic" is
+ *  "Czechia"). `unknown`: no country FamilySearch lists goes by the text. */
+export type CountryName =
+  | { kind: "standard" }
+  | { kind: "renamed"; name: string }
+  | { kind: "unknown" };
+
+/** The countries among the first entries a place search returns whose names
+ *  are checked; a name other than a country's own is found within the first
+ *  few. */
+const COUNTRY_LISTINGS_CHECKED = 3;
+
+/**
+ * What FamilySearch calls the country `text` names, case and accents aside,
+ * from its place search and each country's own list of names. Null when a
+ * lookup failed, which a caller reads as no answer.
+ */
+export async function familySearchCountryName(text: string): Promise<CountryName | null> {
+  const key = foldPlaceName(text);
+  const cached = countryNameCache.get(key);
+  if (cached !== undefined) return cached;
+  let verdict: CountryName = { kind: "unknown" };
+  try {
+    const countries = (await searchPlace(text)).filter(
+      (e) => e.type === "Country" && !e.fullName.includes(","),
+    );
+    if (countries.some((e) => foldPlaceName(e.fullName) === key)) {
+      verdict = { kind: "standard" };
+    } else {
+      for (const country of countries.slice(0, COUNTRY_LISTINGS_CHECKED)) {
+        if (!country.placeId) continue;
+        const { names } = await getPlaceListing(country.placeId);
+        if (names.some((n) => foldPlaceName(n.name) === key)) {
+          verdict = { kind: "renamed", name: country.fullName };
+          break;
+        }
+      }
+    }
+  } catch (err) {
+    if (isFsBudgetExhausted(err)) throw err;
+    return null;
+  }
+  countryNameCache.set(key, verdict);
+  return verdict;
 }
 
 /**

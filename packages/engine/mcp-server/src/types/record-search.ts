@@ -424,4 +424,16 @@ export interface RecordSearchToolResponse {
   // On a surname search that found nobody in a country whose records index
   // people under patronymics: the search to send next. Same placement.
   patronymicSearch?: PatronymicSearchNote;
+  // On a search that found nothing under a `recordCountry` FamilySearch's
+  // index does not use: the name it was searched under instead, or that no
+  // country goes by it. Same placement. See `recordSearchTool`.
+  countryName?: CountryNameNote;
+}
+
+export interface CountryNameNote {
+  /** The `recordCountry` sent. */
+  asked: string;
+  /** FamilySearch's own name for that country, which the answer was searched under. */
+  searchedAs?: string;
+  note: string;
 }
