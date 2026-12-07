@@ -692,4 +692,8 @@ tools. Skill wiring is downstream work.
     accepts one for the two record-returning tools.
   - 401 / 400 / 500 / network-error paths produce the spec'd messages.
 - Live smoke (`dev/try-match-by-id.ts`) hits each of the 4 tools.
+- Signed in, `make engine-smoke-http` requires each of the 4 tools to return a
+  match for an id known to have some (`dev/smoke-calls.ts`, `matchStep`).
+  FamilySearch answers "no matches" in one shape whether there are none or a
+  door has stopped answering, so only a known match tells the two apart.
 - Full `npm test` must pass with all pre-existing tests still green.
