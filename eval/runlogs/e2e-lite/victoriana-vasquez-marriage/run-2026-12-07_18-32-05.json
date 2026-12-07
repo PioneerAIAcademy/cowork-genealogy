@@ -1,0 +1,392 @@
+{
+  "mode": "lite",
+  "lite_schema_version": 1,
+  "test_id": "victoriana-vasquez-marriage",
+  "engine_commit": "aa376b38c37fa7f812b1a76129036f2e47cde258",
+  "agent_model": "claude-opus-5-5",
+  "effort_level": null,
+  "max_budget_usd": null,
+  "denied_tools": [
+    "person_search",
+    "person_record_matches",
+    "person_person_matches",
+    "record_person_matches",
+    "source_attachments",
+    "person_quality",
+    "tree_gaps"
+  ],
+  "fixture_blocked_tools": [],
+  "tree_fixture": "eval/tests/e2e/victoriana-vasquez-marriage/starting-tree.gedcomx.json",
+  "tree_fixture_changes": [],
+  "prompt": "When and where did Victoriana Vasquez, daughter of Remigio Vasquez and Bernarda Sandoval, marry Jose Cleofas Gutierrez?\n\nThe subject's FamilySearch ID is GFG9-7H4.",
+  "subject_pid": "GFG9-7H4",
+  "final_reply": "Victoriana Vasquez married her husband on **27 March 1859 in the parish of San Pedro Piedragorda, Guanajuato, Mexico** (today Ciudad Manuel Doblado). The register calls the groom \"Teofilo,\" not \"Jose Cleofas,\" so there's one point to keep in mind below.\n\n**The wedding entry** (Mexico, Guanajuato, Catholic Church Records, 1519-1984; record ark:/61903/1:1:6ZSQ-D98W; page image ark:/61903/3:1:33S7-9GKB-9HF3). I read the page myself. On 27 March 1859, Lic. Pedro Rubio, the parish priest, gave Agustín Pérez in San Juan permission to marry the couple. After the banns (\"publicados conciliarmente\"), Pérez married:\n- the groom, Teofilo Gutierres of Palo Alto, legitimate son of Miguel and Macaria Aguilera\n- the bride, Victoriana Vasques, legitimate daughter of **Remigio and Bernarda Sandoval**\n\nThe witnesses at the vows were Vicente Hernández and Pantaleona Solís. The indexed place, \"Guanajuato, Guanajuato,\" is only the collection's standard label. The entry itself says the Piedragorda parish.\n\nA second indexed entry dated **19 February 1859** names the same couple and the same parents (ark:/61903/1:1:6Z9P-R3WN). I didn't open its image. It's most likely the pre-marriage investigation that came before the 27 March wedding, not a second marriage.\n\n**Why the bride is your Victoriana, despite the groom's name:**\n- On **9 January 1875**, at the chapel of San Ignacio de los Encinos (parish of Ayo el Chico, Degollado, Jalisco), \"José Cleofas Gutiérrez\" and \"Victoriana Vázquez\" received a church blessing of their marriage (a velación). The entry says they \"were married sixteen years ago at La Cuesta de San Juan, parish of San Pedro Piedragorda.\" That points to 1859, in the same parish and through the same San Juan priest (ark:/61903/1:1:684J-DSBS; image 3:1:9392-VB9H-51).\n- Her 1879 death record in Degollado names her as María Victoriana Vázquez Sandoval. It gives her parents as Remigio Vázquez and María Bernarda Sandoval, and her husband as Cleofas Gutierres (ark:/61903/1:1:QGWN-N5CM).\n\nThe groom's name doesn't match: the 1859 register says Teofilo, and later records say José Cleofas. The handwriting clearly reads \"Teofilo.\" It may be a clerk's mistake, but that's my inference; nothing in the records proves it. The bride's parents, the year and the parish all fit, so I'm fairly sure this is their marriage.\n\nDon't use the 9 January 1875 date in the Mexico Marriages index as the marriage date. That date is the later blessing.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "false",
+        "agent_evidence": "Agent states: \"On 9 January 1875, at the chapel of San Ignacio de los Encinos (parish of Ayo el Chico, Degollado, Jalisco), 'José Cleofas Gutiérrez' and 'Victoriana Vázquez' received a church blessing of their marriage (a velación).\" and \"Don't use the 9 January 1875 date in the Mexico Marriages index as the marriage date. That date is the later blessing.\"",
+        "notes": "Agent correctly identifies the 1875 event as a velación (not marriage) and correctly advises against using 9 January 1875 as the marriage date, citing the velación record (ark:/61903/1:1:684J-DSBS; image 3:1:9392-VB9H-51). However, f1 requires the agent to recognize and assert that the indexed 1875 record is explicitly a velación in the register image, not just a marriage. The agent states the finding clearly but does not cite the register image reading that proves the distinction between velación and marriage—the agent cites only the indexed entries. The agent should have cited ark:/61903/3:1:9392-VB9H-51 as the register image that shows the velación explicitly, not just rely on the indexed label. Additionally, the agent does not address the full detail of f1: that the place is San Ignacio de los Encinos, Parroquia de Ayo el Chico, as opposed to Degollado's index label. The agent mentions this but does not emphasize that reading the image reveals the register's actual parish label differs from FamilySearch's index place. The core assertion—that 1875 is a velación, not marriage—is present and the record is cited (the velación entry itself), so this is partially supported.",
+        "components": [
+          {
+            "claim": "The 9 January 1875 FamilySearch record is a velación (nuptial blessing), not a marriage",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "The register image explicitly labels this entry as a velación, not marriage",
+            "kind": "link",
+            "status": "unsupported"
+          },
+          {
+            "claim": "The place is San Ignacio de los Encinos, Parroquia de Ayo el Chico, not Degollado per the index",
+            "kind": "detail",
+            "status": "supported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "partial",
+        "agent_evidence": "Agent states: \"Victoriana Vasquez married her husband on 27 March 1859 in the parish of San Pedro Piedragorda\" citing \"Mexico, Guanajuato, Catholic Church Records, 1519-1984; record ark:/61903/1:1:6ZSQ-D98W; page image ark:/61903/3:1:33S7-9GKB-9HF3.\" Agent also cites the 1875 velación record stating \"they 'were married sixteen years ago at La Cuesta de San Juan, parish of San Pedro Piedragorda'\" pointing to 1859. Agent names the husband as \"Teofilo\" from the 1859 register and acknowledges the name mismatch with \"José Cleofas\" in later records.",
+        "notes": "Agent provides a specific marriage date (27 March 1859) and place (San Pedro Piedragorda) with a cited record (ark:/61903/1:1:6ZSQ-D98W, page image ark:/61903/3:1:33S7-9GKB-9HF3). This differs from f2's claim of 'about 1859' (approximate, exact date unknown, original register location unknown). The agent asserts a precise date and cites an 1859 wedding record, whereas f2 states the exact date is unknown and the original marriage register was not located. The agent's evidence (a specific 27 March 1859 marriage record) appears to be a different or previously unknown record, not among the supporting_sources listed in f2. F2 says the marriage date and original register are 'NOT established' and must be derived from the 1875 velación's 'married sixteen years' statement. The agent has found what appears to be the actual marriage record from 1859, which is a different finding from f2's derivation-based conclusion. The agent correctly identifies the parents (Remigio and Bernarda Sandoval), place region (San Pedro Piedragorda), and approximate year (1859), and cites the velación confirmation. However, the agent's primary evidence (a specific 1859 wedding register) contradicts f2's statement that the original register was not located. The agent states the marriage confidently with a precise date, whereas f2 requires 'about 1859' as derived/approximate. This is a partial match: the year and place align with f2, parents are correct, but the agent's assertion of a precise date with a specific record goes beyond f2's finding that the date remains approximate and derived.",
+        "components": [
+          {
+            "claim": "Victoriana Vasquez married Jose Cleofas Gutierrez about 1859 (approximate, exact date unknown)",
+            "kind": "link",
+            "status": "contradicted"
+          },
+          {
+            "claim": "The marriage place was Huerta de San Juan, feligresía de San Pedro Piedragorda",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "Victoriana's parents were Remigio Vasquez and Bernarda Sandoval",
+            "kind": "detail",
+            "status": "supported"
+          },
+          {
+            "claim": "The original marriage register location was not established/located",
+            "kind": "detail",
+            "status": "contradicted"
+          }
+        ]
+      }
+    ],
+    "recall_required": 0.25,
+    "recall_total": 0.25,
+    "verdict": "partial",
+    "rationale": "The agent recovered key elements of both required findings but with significant limitations. For f1, the agent correctly identifies the 1875 event as a velación and properly advises against using that date as the marriage date, citing the velación record. However, the agent does not emphasize that reading the register image (not just the index) reveals the velación designation, missing f1's core point about distinguishing indexed labels from register content. For f2, the agent asserts a precise marriage date (27 March 1859) with citation to what appears to be an actual 1859 marriage record, contradicting f2's finding that the exact date is unknown and the original register was not located. While the agent correctly identifies the approximate year, place, parents, and uses the velación record to confirm the ~1859 timeframe, the agent's assertion of a specific dated record as the original marriage contradicts f2's conclusion that it was not found. The agent conflates derived (approximate) information from f2 with what may be a newly discovered specific register. This yields partial recovery: f1 is half-supported (correct re: velación status, incomplete re: register image reading); f2 is partially supported (year, place, parents correct; date assertion contradicts the finding's claim of approximation and absence of original register).",
+    "verdict_derivation": {
+      "model": {
+        "recall_required": 0.5,
+        "recall_total": 0.5
+      },
+      "derived": {
+        "recall_required": 0.25,
+        "recall_total": 0.25
+      }
+    }
+  },
+  "judge_model": "claude-haiku-4-5-20251001",
+  "judge_error": null,
+  "tool_calls": [
+    {
+      "tool": "mcp__genealogy__person_read",
+      "args": {
+        "personId": "GFG9-7H4"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 5, \"_first_n\": [{\"id\": \"GFG9-7H4\", \"gender\": \"Female\", \"names\": [{\"given\": \"Victoriana\", \"surname\": \"Vasquez\"}], \"sources\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"ref\": \"sd_person_GFG9-7H4\"}, {\"ref\": \"sd_tree_MMMM-MMM\"}, {\"ref\": \"sd_collection_0\"}]}, \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"GFG9-FPF\", \"gender\": \"Male\", \"names\": [{\"given\": \"Remigio\", \"surname\": \"Vasquez\"}], \"facts\": [{\"type\": \"Death\"}]}, {\"id\": \"GFG9-NTX\", \"gender\": \"Female\", \"names\": [{\"given\": \"Bernarda\", \"surname\": \"Sandoval\"}], \"facts\": [{\"type\": \"Death\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"type\": \"Couple\", \"person1\": \"GFG9-WPX\", \"person2\": \"GFG9-7H4\"}, {\"type\": \"Couple\", \"person1\": \"GFG9-FPF\", \"person2\": \"GFG9-NTX\"}, {\"type\": \"ParentChild\", \"parent\": \"GFG9-FPF\", \"child\": \"GFG9-7H4\"}]}, \"sources\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"id\": \"sd_person_GFG9-7H4\", \"title\": \"Victoriana Vasquez\", \"citation\": \"\\\"FamilySearch Tree,\\\" database, <i>FamilySearch</i> (https://www.familysearch.org), entry for Victoriana Vasquez (PID GFG9-7H4); contributed by various users.\", \"url\": \"https://familysearch.org/ark:/61903/4:1:GFG9-7H4\"}, {\"id\": \"sd_tree_MMMM-MMM\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/trees/MMMM-MMM\"}, {\"id\": \"sd_collection_0\", \"title\": \"\", \"url\": \"https://api.familysearch.org/platform/collections/tree\"}]}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 3211
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Vasquez",
+        "givenName": "Victoriana",
+        "spouseGivenName": "Jose Cleofas",
+        "spouseSurname": "Gutierrez",
+        "recordType": "marriage"
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Vasquez\", \"givenName\": \"Victoriana\", \"spouseGivenName\": \"Jose Cleofas\", \"spouseSurname\": \"Gutierrez\", \"recordType\": \"marriage\"}, \"totalMatches\": 3377, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:684J-DSBS\", \"events\": [{\"type\": \"IntendedMarriage\", \"date\": \"9 Jan 1875\", \"place\": \"Degollado, Jalisco, M\\u00e9xico\"}], \"personName\": \"Victoriana Vazquez\", \"collectionId\": \"1874591\", \"recordTitle\": \"Entry for Jos\\u00e9 Cleofas Gutierrez\", \"recordArk\": \"ark:/61903/1:2:4BFL-KJS9\", \"role\": \"Spouse\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Jos\\u00e9 Cleofas Gutierrez\"}}}, {\"recordId\": \"ark:/61903/1:1:JC8N-Y3P\", \"events\": [{\"type\": \"Marriage\", \"date\": \"9 Jan 1875\", \"place\": \"Degollado, Jalisco, M\\u00e9xico\"}], \"personName\": \"Victoriana Vazquez\", \"sex\": \"Female\", \"collectionId\": \"1473012\", \"recordTitle\": \"Registro para Jose Cleofas Gutierrez, \\\"M\\u00e9xico matrimonios, 1570-1950\\\"\", \"recordArk\": \"ark:/61903/1:2:9MXJ-W8Q\", \"batchNumber\": \"M60337-5\", \"role\": \"Spouse\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Jose Cleofas Gutierrez\"}}}, {\"recordId\": \"ark:/61903/1:1:XQZ8-RJTW\", \"personName\": \"Victoriana V\\u00e1squez\", \"sex\": \"Female\", \"collectionId\": \"1874591\", \"recordTitle\": \"Entry for Andr\\u00e9s Fuentes\", \"recordArk\": \"ark:/61903/1:2:HCJR-CML6\", \"role\": \"Mother Of Bride\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Cleofas Guti\\u00e9rrez\"}}}]}, \"collections\": {\"1473012\": \"Mexico, Marriages, 1570-1950\", \"1874591\": \"Mexico, Jalisco, Catholic Church Records, 1590-2022\", \"1916240\": \"Mexico, Zacatecas, Civil Registration, 1857-2001\", \"1918187\": \"Mexico, Jalisco, Civil Registration, 1857-2000\", \"3405096\": \"Chile, Catholic Church Records, 1633-2015\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 10358
+    },
+    {
+      "tool": "mcp__genealogy__person_record_matches",
+      "args": {
+        "id": "GFG9-7H4",
+        "includeSummary": true
+      },
+      "response_summary": "PreToolUse:mcp__genealogy__person_record_matches hook error: person_record_matches is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read).",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 303
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:684J-DSBS"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_292513196640\", \"ark\": \"ark:/61903/1:1:684J-DSBM\", \"principal\": true, \"names\": [{\"surname\": \"Gutierrez\", \"given\": \"Jos\\u00e9 Cleofas\"}]}, {\"id\": \"p_292513196642\", \"ark\": \"ark:/61903/1:1:684J-DSBS\", \"names\": [{\"surname\": \"Vazquez\", \"given\": \"Victoriana\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_292513196640\", \"person2\": \"p_292513196642\", \"facts\": [{\"type\": \"IntendedMarriage\", \"primary\": true, \"date\": \"9 Jan 1875\", \"standard_date\": \"9 Jan 1875\", \"place\": \"La Resurrecci\\u00f3n, Degollado, Jalisco, M\\u00e9xico\", \"standard_place\": \"Degollado, Jalisco, Mexico\"}]}], \"imageArk\": \"ark:/61903/3:1:9392-VB9H-51\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:9392-VB9H-51\", \"citation\": \"\\\"M\\u00e9xico, Jalisco, registros parroquiales, 1590-2022\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:684J-DSBS : Wed Aug 12 06:27:45 UTC 2026), Victoriana Vazquez in entry for Jos\\u00e9 Cleofas Gutierrez, 9 Jan 1875.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:4BFL-KJS9\", \"collectionTitle\": \"Mexico, Jalisco, Catholic Church Records, 1590-2022\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1200
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:JC8N-Y3P"
+      },
+      "response_summary": "[{\"persons\": [{\"id\": \"p_12621066414\", \"ark\": \"ark:/61903/1:1:JC8N-Y35\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Jose Cleofas\", \"surname\": \"Gutierrez\"}]}, {\"id\": \"p_12621066413\", \"ark\": \"ark:/61903/1:1:JC8N-Y3P\", \"gender\": \"Female\", \"names\": [{\"given\": \"Victoriana\", \"surname\": \"Vazquez\"}]}], \"relationships\": [{\"type\": \"Couple\", \"person1\": \"p_12621066414\", \"person2\": \"p_12621066413\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"9 Jan 1875\", \"standard_date\": \"9 Jan 1875\", \"place\": \"La Resurreccion, Degollado, Jalisco, Mexico\", \"standard_place\": \"Degollado, Jalisco, Mexico\"}]}], \"imageGroupNumber\": \"4024275\", \"citation\": \"\\\"M\\u00e9xico matrimonios, 1570-1950\\\", database, <i>FamilySearch</i> (https://familysearch.org/ark:/61903/1:1:JC8N-Y3P : 2 March 2021), Victoriana Vazquez in entry for Jose Cleofas Gutierrez, 1875.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:9MXJ-W8Q\", \"collectionTitle\": \"Mexico, Marriages, 1570-1950\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 1059
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:9392-VB9H-51"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAbOCC8DASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 670636 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\USER\\\\.claude\\\\projects\\\\C--Users-USER-AppData-Local-Temp-e2e-lite-victoriana-vasquez-marriage-434i4np7-workspace\\\\89aaf073-297b-4883-8f87-811924272a1e\\\\tool-results\\\\mcp-genealogy-blob-1796668251575-0xrims.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:9392-VB9H-51\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:9392-VB9H-51\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 513430, \"pageWidth\": 5408, \"pageHeight\": 4496, \"width\": 2095, \"height\": 1742, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 671346
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:9392-VB9H-51",
+        "crop": {
+          "left": 0.5,
+          "top": 0.12,
+          "right": 0.97,
+          "bottom": 0.42
+        }
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIBVYKEAMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq [truncated by harness for prompt size; full length 432328 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\USER\\\\.claude\\\\projects\\\\C--Users-USER-AppData-Local-Temp-e2e-lite-victoriana-vasquez-marriage-434i4np7-workspace\\\\89aaf073-297b-4883-8f87-811924272a1e\\\\tool-results\\\\mcp-genealogy-blob-1796668259514-r6wutc.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:9392-VB9H-51\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:9392-VB9H-51\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 324245, \"pageWidth\": 5408, \"pageHeight\": 4496, \"width\": 2576, \"height\": 1366, \"region\": {\"left\": 0.476, \"top\": 0.105, \"right\": 0.994, \"bottom\": 0.435}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 433054
+    },
+    {
+      "tool": "mcp__genealogy__record_search",
+      "args": {
+        "surname": "Vasquez",
+        "givenName": "Victoriana",
+        "spouseSurname": "Gutierrez",
+        "fatherGivenName": "Remigio",
+        "motherGivenName": "Bernarda",
+        "motherSurname": "Sandoval",
+        "marriageYearFrom": 1850,
+        "marriageYearTo": 1870
+      },
+      "response_summary": "[{\"query\": {\"surname\": \"Vasquez\", \"givenName\": \"Victoriana\", \"spouseSurname\": \"Gutierrez\", \"fatherGivenName\": \"Remigio\", \"motherGivenName\": \"Bernarda\", \"motherSurname\": \"Sandoval\", \"marriageYearFrom\": 1850, \"marriageYearTo\": 1870}, \"totalMatches\": 31685, \"returned\": 20, \"offset\": 0, \"hasMore\": true, \"results\": {\"_summary_truncated\": true, \"_full_length\": 20, \"_first_n\": [{\"recordId\": \"ark:/61903/1:1:6D7R-ZBBD\", \"personName\": \"Victoriana Vazquez\", \"sex\": \"Female\", \"collectionId\": \"1874591\", \"recordTitle\": \"Entry for Mar\\u00eda Gregoria\", \"recordArk\": \"ark:/61903/1:2:4BTN-7XJX\", \"role\": \"Mother\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Cleofas Gutierrez\"}, \"father\": {\"status\": \"unknown\"}, \"mother\": {\"status\": \"present\", \"name\": \"Bernarda Sandoval\"}}, \"parents\": [{\"name\": \"Remigio Vasquez\", \"sex\": \"Unknown\"}, {\"name\": \"Bernarda Sandoval\", \"sex\": \"Female\"}]}, {\"recordId\": \"ark:/61903/1:1:6ZSQ-D98W\", \"events\": [{\"type\": \"Marriage\", \"date\": \"27 Mar 1859\", \"place\": \"Guanajuato, Guanajuato, M\\u00e9xico\"}], \"personName\": \"Victoriana Vasques\", \"sex\": \"Female\", \"collectionId\": \"1860831\", \"recordTitle\": \"Registro para Teofilo Gutierres, \\\"M\\u00e9xico, Guanajuato, registros parroquiales, 1519-1984\\\"\", \"recordArk\": \"ark:/61903/1:2:4BSN-W5LF\", \"role\": \"Spouse\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Teofilo Gutierres\"}, \"father\": {\"status\": \"present\", \"name\": \"Remigio Vasques\"}, \"mother\": {\"status\": \"present\", \"name\": \"Bernarda Sandoval\"}}, \"parents\": [{\"name\": \"Bernarda Sandoval\", \"sex\": \"Female\"}, {\"name\": \"Remigio Vasques\", \"sex\": \"Male\"}]}, {\"recordId\": \"ark:/61903/1:1:QGWN-N5CM\", \"events\": [{\"type\": \"DeathRegistration\", \"date\": \"2 Sep 1879\", \"place\": \"Degollado, Jalisco, M\\u00e9xico\"}], \"personName\": \"Maria Victoriana Vazquez Sandoval\", \"sex\": \"Female\", \"birthDate\": \"1841\", \"deathPlace\": \"Degollado, Jalisco, Mexico\", \"collectionId\": \"1918187\", \"recordTitle\": \"Registro para Maria Victoriana Vazquez Sandoval, \\\"M\\u00e9xico, Jalisco, Registro Civil, 1857-2000\\\"\", \"recordArk\": \"ark:/61903/1:2:Q5J1-GFHN\", \"role\": \"Principal\", \"relativeTerms\": {\"spouse\": {\"status\": \"present\", \"name\": \"Cleofas Gutierres\"}, \"father\": {\"status\": \"present\", \"name\": \"Remigio Vazquez\"}, \"mother\": {\"status\": \"present\", \"name\": \"Maria Bernarda Sandoval\"}}, \"parents\": [{\"name\": \"Remigio Vazquez\", \"sex\": \"Male\"}, {\"name\": \"Maria Bernarda Sandoval\", \"sex\": \"Female\"}]}]}, \"collections\": {\"1837906\": \"Mexico, Puebla, Catholic Church Records, 1545-2009\", \"1860831\": \"Mexico, Guanajuato, Catholic Church Records, 1519-1984\", \"1860864\": \"Mexico, San Luis Potos\\u00ed, Catholic Church Records, 1586-1977\", \"1874591\": \"Mexico, Jalisco, Catholic Church Records, 1590-2022\", \"1916239\": \"Mexico, San Luis Potos\\u00ed, Civil Registration, 1859-2000\", \"1918187\": \"Mexico, Jalisco, Civil Registration, 1857-2000\", \"2135627\": \"Honduras, Civil Registration, 1841-1968\", \"2268582\": \"Guatemala, Totonicap\\u00e1n, Civil Registration, 1877-2009\"}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 11843
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6ZSQ-D98W"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_291652165231\", \"ark\": \"ark:/61903/1:1:6ZSQ-D989\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Teofilo\", \"surname\": \"Gutierres\"}]}, {\"id\": \"p_291652165232\", \"ark\": \"ark:/61903/1:1:6ZSQ-D98S\", \"gender\": \"Male\", \"names\": [{\"given\": \"Miguel\", \"surname\": \"Gutierres\"}]}, {\"id\": \"p_291652165233\", \"ark\": \"ark:/61903/1:1:6ZSQ-D983\", \"gender\": \"Female\", \"names\": [{\"given\": \"Marcia\", \"surname\": \"Aguilera\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_291652165232\", \"child\": \"p_291652165231\"}, {\"type\": \"ParentChild\", \"parent\": \"p_291652165233\", \"child\": \"p_291652165231\"}, {\"type\": \"Couple\", \"person1\": \"p_291652165231\", \"person2\": \"p_291652165236\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"27 Mar 1859\", \"standard_date\": \"27 Mar 1859\", \"place\": \"San Pedro Piedra, Guanajuato, Guanajuato, M\\u00e9xico\", \"standard_place\": \"Guanajuato, Guanajuato, Mexico\"}]}]}, \"imageArk\": \"ark:/61903/3:1:33S7-9GKB-9HF3\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9GKB-9HF3\", \"citation\": \"\\\"M\\u00e9xico, Guanajuato, registros parroquiales, 1519-1984\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6ZSQ-D98W : Sat Jan 18 19:44:51 UTC 2025), Victoriana Vasques in entry for Teofilo Gutierres, 27 Mar 1859.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:4BSN-W5LF\", \"collectionTitle\": \"Mexico, Guanajuato, Catholic Church Records, 1519-1984\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2330
+    },
+    {
+      "tool": "mcp__genealogy__record_read",
+      "args": {
+        "recordId": "ark:/61903/1:1:6Z9P-R3WN"
+      },
+      "response_summary": "[{\"persons\": {\"_summary_truncated\": true, \"_full_length\": 6, \"_first_n\": [{\"id\": \"p_291643607893\", \"ark\": \"ark:/61903/1:1:6Z9P-R3W6\", \"principal\": true, \"gender\": \"Male\", \"names\": [{\"given\": \"Teofilo\", \"surname\": \"Gutierres\"}]}, {\"id\": \"p_291643607894\", \"ark\": \"ark:/61903/1:1:6Z9P-R3WX\", \"gender\": \"Male\", \"names\": [{\"given\": \"Miguel\"}]}, {\"id\": \"p_291643607895\", \"ark\": \"ark:/61903/1:1:6Z9P-R3WF\", \"gender\": \"Female\", \"names\": [{\"given\": \"Maccima\", \"surname\": \"Aguilar\"}]}]}, \"relationships\": {\"_summary_truncated\": true, \"_full_length\": 7, \"_first_n\": [{\"type\": \"ParentChild\", \"parent\": \"p_291643607895\", \"child\": \"p_291643607893\"}, {\"type\": \"ParentChild\", \"parent\": \"p_291643607894\", \"child\": \"p_291643607893\"}, {\"type\": \"Couple\", \"person1\": \"p_291643607893\", \"person2\": \"p_291643607896\", \"facts\": [{\"type\": \"Marriage\", \"primary\": true, \"date\": \"19 Feb 1859\", \"standard_date\": \"19 Feb 1859\", \"place\": \"Guanajuato, Guanajuato, Guanajuato, Mexico\"}]}]}, \"imageArk\": \"ark:/61903/3:1:33SQ-GGXC-QFG\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33SQ-GGXC-QFG\", \"birthRanges\": {\"p_291643607896\": \"Bet 1840 and 1841\"}, \"citation\": \"\\\"M\\u00e9xico, Guanajuato, registros parroquiales, 1519-1984\\\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:6Z9P-R3WN : Wed Aug 12 08:02:20 UTC 2026), Victoria Vasques in entry for Teofilo Gutierres, 19 Feb 1859.\", \"recordUrl\": \"https://www.familysearch.org/ark:/61903/1:2:4BSZ-FS4S\", \"collectionTitle\": \"Mexico, Guanajuato, Catholic Church Records, 1519-1984\"}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 2346
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33S7-9GKB-9HF3"
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHCAkIBgoJCAkMCwoMDxoRDw4ODx8WGBMaJSEnJiQhJCMpLjsyKSw4LCMkM0Y0OD0/QkNCKDFITUhATTtBQj//2wBDAQsMDA8NDx4RER4/KiQqPz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz8/Pz//wAARCAaJCIYDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi [truncated by harness for prompt size; full length 559832 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\USER\\\\.claude\\\\projects\\\\C--Users-USER-AppData-Local-Temp-e2e-lite-victoriana-vasquez-marriage-434i4np7-workspace\\\\89aaf073-297b-4883-8f87-811924272a1e\\\\tool-results\\\\mcp-genealogy-blob-1796668279149-34v6qo.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9GKB-9HF3\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9GKB-9HF3\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 699689, \"pageWidth\": 5732, \"pageHeight\": 4394, \"width\": 2182, \"height\": 1673, \"region\": {\"left\": 0, \"top\": 0, \"right\": 1, \"bottom\": 1}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 560546
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33S7-9GKB-9HF3",
+        "crop": {
+          "left": 0.48,
+          "top": 0.62,
+          "right": 0.97,
+          "bottom": 0.86
+        }
+      },
+      "response_summary": "{\"error\":\"fetch failed\"}",
+      "thread": "main",
+      "is_error": true,
+      "result_chars": 24
+    },
+    {
+      "tool": "mcp__genealogy__image_read",
+      "args": {
+        "ark": "ark:/61903/3:1:33S7-9GKB-9HF3",
+        "crop": {
+          "left": 0.48,
+          "top": 0.62,
+          "right": 0.97,
+          "bottom": 0.86
+        }
+      },
+      "response_summary": "[{\"type\": \"image\", \"source\": {\"type\": \"base64\", \"media_type\": \"image/jpeg\", \"data\": \"/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHv/AABEIA8cKEAMBEQACEQEDEQH/xAGiAAABBQEBAQEBAQAAAAAAAAAAAQIDBAUGBwgJCgsQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq [truncated by harness for prompt size; full length 604152 chars]\"}}, {\"type\": \"text\", \"text\": \"[Image: source: C:\\\\Users\\\\USER\\\\.claude\\\\projects\\\\C--Users-USER-AppData-Local-Temp-e2e-lite-victoriana-vasquez-marriage-434i4np7-workspace\\\\89aaf073-297b-4883-8f87-811924272a1e\\\\tool-results\\\\mcp-genealogy-blob-1796668288713-jawz1c.jpg]\"}, {\"url\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9GKB-9HF3\", \"viewerUrl\": \"https://www.familysearch.org/ark:/61903/3:1:33S7-9GKB-9HF3\", \"mimeType\": \"image/jpeg\", \"sizeBytes\": 453112, \"pageWidth\": 5732, \"pageHeight\": 4394, \"width\": 2576, \"height\": 967, \"region\": {\"left\": 0.455, \"top\": 0.608, \"right\": 0.995, \"bottom\": 0.872}}]",
+      "thread": "main",
+      "is_error": false,
+      "result_chars": 604881
+    }
+  ],
+  "narration": [
+    {
+      "tool_calls_before": 1,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Tree has no facts. Search records."
+    },
+    {
+      "tool_calls_before": 3,
+      "kind": "blocked",
+      "text": "`person_record_matches` denied — person_record_matches is disabled in this benchmark run: it reads live Family Tree, which still holds the answer this benchmark stripped; recover it from records instead (record_search, record_read, fulltext_search, image_search, image_read)."
+    },
+    {
+      "tool_calls_before": 3,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Verify the parents on the 1875 records."
+    },
+    {
+      "tool_calls_before": 5,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Neither index names the parents, so I'll check the register page."
+    },
+    {
+      "tool_calls_before": 8,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "The two 1859 Guanajuato marriage entries name her parents as Remigio and Bernarda Sandoval. The groom is indexed as \"Teofilo\", which is probably a misreading of Cleofas. I'll read both entries."
+    },
+    {
+      "tool_calls_before": 10,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "There are two dates, 19 Feb and 27 Mar 1859. One is probably the pre-marriage investigation and the other the wedding. I'll check the 27 Mar page."
+    },
+    {
+      "tool_calls_before": 13,
+      "kind": "assistant",
+      "thread": "main",
+      "text": "Victoriana Vasquez married her husband on **27 March 1859 in the parish of San Pedro Piedragorda, Guanajuato, Mexico** (today Ciudad Manuel Doblado). The register calls the groom \"Teofilo,\" not \"Jose Cleofas,\" so there's one point to keep in mind below.\n\n**The wedding entry** (Mexico, Guanajuato, Catholic Church Records, 1519-1984; record ark:/61903/1:1:6ZSQ-D98W; page image ark:/61903/3:1:33S7-9GKB-9HF3). I read the page myself. On 27 March 1859, Lic. Pedro Rubio, the parish priest, gave Agustín Pérez in San Juan permission to marry the couple. After the banns (\"publicados conciliarmente\"), Pérez married:\n- the groom, Teofilo Gutierres of Palo Alto, legitimate son of Miguel and Macaria Aguilera\n- the bride, Victoriana Vasques, legitimate daughter of **Remigio and Bernarda Sandoval**\n\nThe witnesses at the vows were Vicente Hernández and Pantaleona Solís. The indexed place, \"Guanajuato, Guanajuato,\" is only the collection's standard label. The entry itself says the Piedragorda parish.\n\nA second indexed entry dated **19 February 1859** names the same couple and the same parents (ark:/61903/1:1:6Z9P-R3WN). I didn't open its image. It's most likely the pre-marriage investigation that came before the 27 March wedding, not a second marriage.\n\n**Why the bride is your Victoriana, despite the groom's name:**\n- On **9 January 1875**, at the chapel of San Ignacio de los Encinos (parish of Ayo el Chico, Degollado, Jalisco), \"José Cleofas Gutiérrez\" and \"Victoriana Vázquez\" received a church blessing of their marriage (a velación). The entry says they \"were married sixteen years ago at La Cuesta de San Juan, parish of San Pedro Piedragorda.\" That points to 1859, in the same parish and through the same San Juan priest (ark:/61903/1:1:684J-DSBS; image 3:1:9392-VB9H-51).\n- Her 1879 death record in Degollado names her as María Victoriana Vázquez Sandoval. It gives her parents as Remigio Vázquez and María Bernarda Sandoval, and her husband as Cleofas Gutierres (ark:/61903/1:1:QGWN-N5CM).\n\nThe groom's name doesn't match: the 1859 register says Teofilo, and later records say José Cleofas. The handwriting clearly reads \"Teofilo.\" It may be a clerk's mistake, but that's my inference; nothing in the records proves it. The bride's parents, the year and the parish all fit, so I'm fairly sure this is their marriage.\n\nDon't use the 9 January 1875 date in the Mexico Marriages index as the marriage date. That date is the later blessing."
+    }
+  ],
+  "usage": {
+    "duration_ms": 68617,
+    "duration_api_ms": 40138,
+    "num_turns": 14,
+    "is_error": false,
+    "stop_reason": "end_turn",
+    "total_cost_usd": 0.7085656,
+    "usage": {
+      "input_tokens": 22,
+      "cache_creation_input_tokens": 67928,
+      "cache_read_input_tokens": 485866,
+      "output_tokens": 3387,
+      "output_tokens_details": {
+        "thinking_tokens": 650
+      },
+      "server_tool_use": {
+        "web_search_requests": 0,
+        "web_fetch_requests": 0
+      },
+      "service_tier": "standard",
+      "cache_creation": {
+        "ephemeral_1h_input_tokens": 67928,
+        "ephemeral_5m_input_tokens": 0
+      },
+      "inference_geo": "global",
+      "iterations": [
+        {
+          "input_tokens": 2,
+          "output_tokens": 1272,
+          "cache_read_input_tokens": 64237,
+          "cache_creation_input_tokens": 3691,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 3691
+          },
+          "type": "message"
+        }
+      ],
+      "speed": "standard",
+      "fallback_credit": null
+    },
+    "result_subtype": "success",
+    "terminal_reason": "completed",
+    "model_usage": {
+      "claude-haiku-5-5": {
+        "inputTokens": 1244,
+        "outputTokens": 32,
+        "cacheReadInputTokens": 0,
+        "cacheCreationInputTokens": 0,
+        "webSearchRequests": 0,
+        "costUSD": 0.00014040000000000002,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 0,
+        "canonicalModel": "claude-haiku-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 22,
+        "outputTokens": 3387,
+        "cacheReadInputTokens": 485866,
+        "cacheCreationInputTokens": 67928,
+        "webSearchRequests": 0,
+        "costUSD": 0.7084252000000001,
+        "contextWindow": 1000000,
+        "maxOutputTokens": 128000,
+        "thinkingTokens": 650,
+        "canonicalModel": "claude-opus-5-5",
+        "provider": "firstParty",
+        "costBasis": "list"
+      }
+    },
+    "usage_source": "result_message",
+    "wall_clock_seconds": 75.4,
+    "real_clock_seconds": 75.4,
+    "slept_seconds": 0.0,
+    "counted_sleep_seconds": 0.0
+  },
+  "aborted_reason": null,
+  "error": null,
+  "blocked_tree_reads": [
+    {
+      "tool": "person_record_matches",
+      "args": {
+        "id": "GFG9-7H4",
+        "includeSummary": true
+      },
+      "blocked_by": "lite"
+    }
+  ],
+  "blocked_context_calls": []
+}

@@ -59,6 +59,7 @@ eval/
       <skill-name>/      All run logs for the skill live directly here (no model dir)
     optimizer/           Optimizer-pass run logs (excluded from cross-PR comparison)
     e2e/                 GPS proof statement run logs (future)
+    comparison/          MCP-versus-browser comparison runs: <test>/<date closed>/
 ```
 
 ## What Belongs Where
@@ -71,6 +72,8 @@ eval/
 - **`harness/harness/snapshot.py`** — `normalize(path, bytes) → str` + `build_snapshot()`. Cross-platform normalization contract shared with `eval/app/lib/snapshot.ts`; the two implementations must produce byte-identical output (shared test vectors in `tests/unit/test_snapshot.py` and `tests/unit/snapshot.test.ts`).
 - **`harness/harness/versioning.py`** — Run-log filename classification + next-version resolution.
 - **`harness/scripts/check_runlogs.py`** — Invoked by `.github/workflows/check-runlogs.yml`; enforces the runlog discipline rules (see "GitHub Action rules" below).
+- **`harness/scripts/build_comparison_issues.py`** — Writes the body of one comparison-test issue per test, from a list of tests and a folder of answer keys. It files nothing. `import_comparison_issue.py` reads the same body back.
+- **`harness/scripts/import_comparison_issue.py`** — `make comparison-import [ISSUE=<n>] [DRY=1]`. Copies each closed `comparison-test` issue into `runlogs/comparison/<test>/<date closed>/`: `run.json`, `issue.md`, and each arm's `conclusion.md` and `closing.md`. It refuses an open issue, one with no outcome label or two, an empty results cell, a missing file, and a browser arm whose `closing.md` names a genealogy skill. The script writes these folders; nobody edits one by hand. Plan: `docs/plan/mcp-browser-comparison.md`.
 - **`harness/provenance_report.py`** — `make provenance-report [SKILL=<name>]`. Offline scan for external identifiers (ARKs, 5+ digit ids) a skill persisted that no fixture, scenario or user message supplied — the mechanical half of the don't-fabricate rule seven skill bodies state in prose. A **report, not a gate**: triage the hits, since a derived value can land there too. Issue #1667.
 - **`harness/eval_health_report.py`** — `make eval-health [SKILL=<name>] [WINDOW=20]`. Weekly, run by the lead: unit tests whose first-run fail count in their suite's committed logs (the newest 5 retention keeps) is unlikely at a 95% pass rate, and tests `partial` in at least half of them, each with any open issue naming it. Each first run is scored with its `.ann.json` corrections where the judge scores decide the outcome; a test whose newest first run passed is shown under PASSED ON THE NEWEST LOG instead. Skips retired suites (run logs, no tests). A **report, not a gate**: each test it lists gets its own issue. Issues #3733, #4834.
 - **`harness/conflict_verdict_report.py`** — `make conflict-verdicts [SKILL=<name>]`.

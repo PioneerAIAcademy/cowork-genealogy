@@ -1,0 +1,274 @@
+[
+ {
+  "slug": "pedro-chaves-spouse",
+  "pid": "2761-R34",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 4,
+  "byConfidence": "5:1 4:0 3:1 2:1 1:1",
+  "answerHolder": [
+   "9JJ7-MC1: confidence 1, place 4 of 4",
+   "G5TR-NXC: confidence 2, place 3 of 4",
+   "G5TR-Z1F: confidence 3, place 2 of 4"
+  ]
+ },
+ {
+  "slug": "pierre-desobry-spouse",
+  "pid": "L6L3-BB8",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 0,
+  "byConfidence": "5:0 4:0 3:0 2:0 1:0",
+  "answerHolder": [
+   "KNH9-PBT: NOT LISTED"
+  ]
+ },
+ {
+  "slug": "adelaida-martinez-mother",
+  "pid": "GRS9-MCH",
+  "identity": "different",
+  "personStatus": 200,
+  "duplicatesListed": 0,
+  "byConfidence": "5:0 4:0 3:0 2:0 1:0",
+  "answerHolder": [
+   "9NDQ-JQ7: NOT LISTED"
+  ]
+ },
+ {
+  "slug": "elsa-heikkinen-birth",
+  "pid": "M76V-5PF",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 3,
+  "byConfidence": "5:1 4:1 3:0 2:0 1:1",
+  "answerHolder": [
+   "L83R-7VP: NOT LISTED"
+  ]
+ },
+ {
+  "slug": "manuela-abarca-son",
+  "pid": "G7XQ-GMG",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 0,
+  "byConfidence": "5:0 4:0 3:0 2:0 1:0",
+  "answerHolder": [
+   "GSJN-6X7: NOT LISTED"
+  ]
+ },
+ {
+  "slug": "paerai-teupooihi-spouse",
+  "pid": "LCX2-LKN",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 1,
+  "byConfidence": "5:1 4:0 3:0 2:0 1:0",
+  "answerHolder": [
+   "97XW-7VN: NOT LISTED"
+  ]
+ },
+ {
+  "slug": "victoriano-macatangay-parents",
+  "pid": "GV6J-VZC",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 5,
+  "byConfidence": "5:0 4:0 3:2 2:0 1:3",
+  "answerHolder": [
+   "PM25-VHQ: confidence 3, place 1 of 5"
+  ]
+ },
+ {
+  "slug": "william-mcallister-son",
+  "pid": "LZDC-MJN",
+  "identity": "different",
+  "personStatus": 200,
+  "duplicatesListed": 2,
+  "byConfidence": "5:0 4:2 3:0 2:0 1:0",
+  "answerHolder": [
+   "GQ96-96N: NOT LISTED"
+  ]
+ },
+ {
+  "slug": "francis-fisher-spouse",
+  "pid": "LZZ9-YL3",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 1,
+  "byConfidence": "5:1 4:0 3:0 2:0 1:0",
+  "answerHolder": [
+   "97MR-J6B: confidence 5, place 1 of 1"
+  ]
+ },
+ {
+  "slug": "asgeir-brinjolfsson-birth",
+  "pid": "KHJ9-95M",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 2,
+  "byConfidence": "5:2 4:0 3:0 2:0 1:0",
+  "answerHolder": [
+   "M34K-4QG: confidence 5, place 2 of 2"
+  ]
+ },
+ {
+  "slug": "claudia-almada-birth",
+  "pid": "G5RB-GL5",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 2,
+  "byConfidence": "5:1 4:0 3:0 2:0 1:1",
+  "answerHolder": [
+   "987T-ZWB: confidence 5, place 1 of 2"
+  ]
+ },
+ {
+  "slug": "heinrich-dewus-children-death",
+  "pid": "9VX4-1C3",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 3,
+  "byConfidence": "5:2 4:1 3:0 2:0 1:0",
+  "answerHolder": [
+   "KLDD-NVT: confidence 5, place 1 of 3"
+  ]
+ },
+ {
+  "slug": "nicolas-uhres-birth",
+  "pid": "GYGJ-D1C",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 2,
+  "byConfidence": "5:1 4:1 3:0 2:0 1:0",
+  "answerHolder": [
+   "L6QP-CY5: confidence 5, place 1 of 2"
+  ]
+ },
+ {
+  "slug": "pierre-tullier-son",
+  "pid": "GPX7-28P",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 1,
+  "byConfidence": "5:1 4:0 3:0 2:0 1:0",
+  "answerHolder": [
+   "G8QK-JD5: confidence 5, place 1 of 1"
+  ]
+ },
+ {
+  "slug": "rafael-reyes-daughter",
+  "pid": "MTNY-RXQ",
+  "identity": "same",
+  "personStatus": 200,
+  "duplicatesListed": 4,
+  "byConfidence": "5:4 4:0 3:0 2:0 1:0",
+  "answerHolder": [
+   "9SQQ-MPM: confidence 5, place 1 of 4"
+  ]
+ },
+ {
+  "slug": "gust-huhtala-spouse",
+  "pid": "K46D-YPY",
+  "identity": "different",
+  "personStatus": 301,
+  "survivor": "M86T-2S7",
+  "duplicatesListed": 1,
+  "byConfidence": "5:0 4:0 3:0 2:1 1:0",
+  "answerHolder": []
+ },
+ {
+  "slug": "ignacio-alvarado-daughter",
+  "pid": "K21K-P1C",
+  "identity": "same",
+  "personStatus": 301,
+  "survivor": "GPH8-7RX",
+  "duplicatesListed": 1,
+  "byConfidence": "5:1 4:0 3:0 2:0 1:0",
+  "answerHolder": []
+ },
+ {
+  "slug": "katherine-smith-birth",
+  "pid": "GLPD-4GL",
+  "identity": "same",
+  "personStatus": 301,
+  "survivor": "MDJ6-T3V",
+  "duplicatesListed": 0,
+  "byConfidence": "5:0 4:0 3:0 2:0 1:0",
+  "answerHolder": []
+ },
+ {
+  "slug": "mari-nagy-marriage",
+  "pid": "G549-JNM",
+  "identity": "same",
+  "personStatus": 301,
+  "survivor": "GVML-C2J",
+  "duplicatesListed": 1,
+  "byConfidence": "5:0 4:1 3:0 2:0 1:0",
+  "answerHolder": []
+ },
+ {
+  "slug": "maria-stockburger-son",
+  "pid": "9DQM-45L",
+  "identity": "same",
+  "personStatus": 301,
+  "survivor": "9DQ9-HL8",
+  "duplicatesListed": 0,
+  "byConfidence": "5:0 4:0 3:0 2:0 1:0",
+  "answerHolder": []
+ },
+ {
+  "slug": "susanna-dawson-marriage",
+  "pid": "9KNQ-8YB",
+  "identity": "same",
+  "personStatus": 301,
+  "survivor": "G8LG-B6P",
+  "duplicatesListed": 2,
+  "byConfidence": "5:0 4:0 3:1 2:0 1:1",
+  "answerHolder": []
+ },
+ {
+  "slug": "joao-sousa-death",
+  "pid": "GLRZ-VRK",
+  "identity": "unresolved",
+  "personStatus": 200,
+  "duplicatesListed": 1,
+  "byConfidence": "5:0 4:0 3:0 2:0 1:1",
+  "answerHolder": []
+ },
+ {
+  "slug": "nancy-davis-marriage",
+  "pid": "LJK2-JBH",
+  "identity": "different",
+  "personStatus": 200,
+  "duplicatesListed": 2,
+  "byConfidence": "5:0 4:0 3:1 2:0 1:1",
+  "answerHolder": []
+ },
+ {
+  "slug": "robert-lord-children",
+  "pid": "GSPY-NFZ",
+  "identity": "different",
+  "personStatus": 200,
+  "duplicatesListed": 1,
+  "byConfidence": "5:0 4:0 3:0 2:0 1:1",
+  "answerHolder": []
+ },
+ {
+  "slug": "thomas-hanrahan-marriage",
+  "pid": "KHGX-XWG",
+  "identity": "different",
+  "personStatus": 200,
+  "duplicatesListed": 0,
+  "byConfidence": "5:0 4:0 3:0 2:0 1:0",
+  "answerHolder": []
+ },
+ {
+  "slug": "marie-badoux-daughter",
+  "pid": "LT9H-SK3",
+  "identity": "different",
+  "personStatus": 200,
+  "duplicatesListed": 2,
+  "byConfidence": "5:1 4:1 3:0 2:0 1:0",
+  "answerHolder": []
+ }
+]
