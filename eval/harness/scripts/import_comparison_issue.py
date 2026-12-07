@@ -23,7 +23,8 @@ under a fixed name, never the name it was uploaded with.
 CLI (from eval/harness/):
     uv run python -m scripts.import_comparison_issue [--issue N ...] [--dry-run]
 With no --issue it takes every closed issue labelled comparison-test. An issue whose
-run folder exists is skipped. Exits 1 when any issue was refused.
+run folder exists is skipped, and so is one closed as not planned. Exits 1 when any
+issue was refused.
 """
 
 from __future__ import annotations
@@ -53,7 +54,7 @@ OUTCOMES = {
     "outcome:browser-only": (True, False),
     "outcome:neither": (False, False),
 }
-ISSUE_FIELDS = "number,title,state,closedAt,labels,body,url"
+ISSUE_FIELDS = "number,title,state,stateReason,closedAt,labels,body,url"
 MAX_FILE_BYTES = 2_000_000
 
 TITLE_RE = re.compile(r"^Comparison test: ([a-z0-9]+(?:-[a-z0-9]+)*)$")
@@ -249,6 +250,8 @@ def import_issue(
     test = title.group(1)
     if issue.get("state") != "CLOSED":
         raise Refused("the issue is open")
+    if issue.get("stateReason") == "NOT_PLANNED":
+        return "skipped: closed as not planned"
     outcomes = [label for label in labels if label in OUTCOMES]
     if len(outcomes) != 1:
         raise Refused(f"it needs one outcome label and has {len(outcomes)}: {', '.join(outcomes) or 'none'}")

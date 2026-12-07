@@ -90,6 +90,7 @@ def issue(**changes) -> dict:
         "number": 5082,
         "title": "Comparison test: francis-fisher-spouse",
         "state": "CLOSED",
+        "stateReason": "COMPLETED",
         "closedAt": "2026-12-09T17:03:11Z",
         "labels": [{"name": "genealogist"}, {"name": "comparison-test"}, {"name": "outcome:browser-only"}],
         "body": filled_body(),
@@ -405,6 +406,15 @@ def test_an_imported_issue_is_skipped_and_left_as_it_was(tmp_path):
     said = importer.import_issue(issue(body="changed"), tmp_path / "comparison", fetch=no_fetch, skill_names=[])
     assert said == "already imported at comparison/francis-fisher-spouse/2026-12-09"
     assert run_json.read_bytes() == before
+
+
+def test_an_issue_closed_as_not_planned_is_skipped_not_refused(tmp_path):
+    dropped = issue(stateReason="NOT_PLANNED", labels=[{"name": "comparison-test"}], body=filled_body(cells={}))
+    assert run_import(tmp_path, dropped) == "skipped: closed as not planned"
+    assert not (tmp_path / "comparison").exists()
+    # Closed as completed, the same unfinished issue is refused.
+    with pytest.raises(importer.Refused):
+        run_import(tmp_path, {**dropped, "stateReason": "COMPLETED"})
 
 
 def test_an_issue_closed_again_later_gets_a_second_folder(tmp_path):
