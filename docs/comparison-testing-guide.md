@@ -121,12 +121,13 @@ The issue says which arm runs first. Keep Chrome open.
    Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
    and **on** for the MCP arm.
 5. Set the skills. Open Settings, then Plugins.
-   - **Browser arm:** turn the Genealogy Skills plugin **off**. Back in the new
-     conversation, type `/` in the
-     message box and read the list. It must show no genealogy skill. Do not start
-     until it shows none.
+   - **Browser arm:** turn the Genealogy Skills plugin **off**: click the More
+     actions button at the right end of the plugin's row, then Disable. Back in
+     the new conversation, type `/` in the message box and read the list. It
+     must show no genealogy skill. Do not start until it shows none.
    - **MCP arm:** turn your Genealogy Skills plugin **on**, if step 3 installed one.
-6. Write down the time and the usage figure Claude Desktop shows.
+6. Write down the time and the usage figure. Open Settings, then Usage. The
+   figure is the percent used for the week, under Your usage.
 
 ### 3. Start the research
 
@@ -149,9 +150,9 @@ this arm.
 ### 5. Finish the arm
 
 1. Stop when Claude finishes, or after 2 hours.
-2. Write down the time and the usage figure again. The results table takes one
-   number for each: the minutes from start to finish, and the usage used, which
-   is this figure less the one from the start.
+2. Write down the time and the usage figure again (Settings, then Usage). The
+   results table takes one number for each: the minutes from start to finish,
+   and the usage used, which is this figure less the one from the start.
 3. Check that `conclusion.md` is in the folder.
 4. **Browser arm**, after `conclusion.md` is written, send: `List every skill
    available to you whose name contains "genealogy", and every skill you loaded
@@ -280,7 +281,7 @@ comes first. A skill is for method that no tool can supply.
 3. Build and install it from your branch: items 2, 3, 5 and 6 of setup step 3.
 4. Run the MCP arm again in a new conversation with a new folder. End with the
    MCP arm's closing message from step 5 and attach that run's `closing.md`
-   to the issue: it holds the `buildId`.
+   under Files in the issue, beside the MCP arm: it holds the `buildId`.
    A build with changes you have not committed ends in `.dirty`.
 
 **Adding or improving a skill**
@@ -340,7 +341,8 @@ The instructions.
 3. Go back to `main` and build and install again (setup step 3). Until you do,
    your next test runs on your branch.
 4. After your PR merges, update your build, run the MCP arm once more, record the
-   result, attach its `closing.md`, and close the issue.
+   result, attach its `closing.md` under Files beside the MCP arm, and close the
+   issue.
 
 ### When a run does not count
 
