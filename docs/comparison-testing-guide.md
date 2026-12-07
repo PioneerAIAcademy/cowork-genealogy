@@ -342,13 +342,6 @@ The instructions.
 4. After your PR merges, update your build, run the MCP arm once more, record the
    result, attach its `closing.md`, and close the issue.
 
-#### When you cannot fix it
-
-Give the diagnosis about an hour. If you are not close, write what you found in
-the issue: the steps to the answer, what the MCP run did, and what the replay
-showed. Change the issue's label from `genealogist` to `developer` and unassign
-yourself. A developer continues in the same issue.
-
 ### When a run does not count
 
 Start that arm again, in a new conversation with a new folder, if any of these

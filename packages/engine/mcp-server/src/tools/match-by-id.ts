@@ -1,8 +1,11 @@
 import type { Principal } from "../auth/principal.js";
-import { BROWSER_USER_AGENT } from "../constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { describeFetchError } from "../utils/http.js";
 import { toArk } from "../utils/ark.js";
+import { toSimplified } from "../utils/gedcomx-convert.js";
+import { fetchRecordBody } from "./record-read.js";
+import type { GedcomX, SimplifiedGedcomX } from "../types/gedcomx.js";
 import type {
   MatchApiEntry,
   MatchApiResponse,
@@ -12,6 +15,13 @@ import type {
   MatchByIdResult,
   MatchConfidence,
   MatchStatus,
+  TreeMatchFeed,
+  TreeMatchFeedEntry,
+  TreeMatchInput,
+  TreeMatchRef,
+  TreeMatchSummary,
+  TreePersonMatch,
+  TreePersonMatchResult,
 } from "../types/match-by-id.js";
 import { isHostedMode, rejectedTokenMessage } from "../auth/config.js";
 import { isFsBudgetExhausted } from "../utils/fs-budget.js";
@@ -24,6 +34,12 @@ import {
 
 const API_URL =
   "https://sg30p0.familysearch.org/search/match/resolutions/match/matches";
+// The two tools that return tree persons read FamilySearch's tree-match feeds
+// instead: the match service above answers `results: 0` for every id when asked
+// for `collection=tree`. Possible duplicates are `${TREE_PERSONS_BASE}/{id}/matches`.
+const TREE_MATCHES_URL = "https://api.familysearch.org/platform/tree/matches";
+const ATOM_JSON = "application/x-gedcomx-atom+json";
+const GEDCOMX_JSON = "application/x-gedcomx-v1+json";
 const ALL_STATUSES: MatchStatus[] = ["accepted", "pending", "rejected"];
 const STATUS_URI_TO_LOWER: Record<string, MatchStatus> = {
   "http://familysearch.org/v1/Accepted": "accepted",
@@ -48,7 +64,6 @@ export interface ReadWindow {
 
 interface MatchByIdConfig {
   toolName: string;
-  collection: "records" | "tree";
   expectedPrefix: MatchArkType;
   siblingTool: string;
   /** The floor when the caller passes no minConfidence. */
@@ -80,7 +95,7 @@ async function matchById(
     : minConfidence;
 
   const url = new URL(API_URL);
-  url.searchParams.set("collection", cfg.collection);
+  url.searchParams.set("collection", "records");
   url.searchParams.set("id", queryArk);
   url.searchParams.set("minConfidence", String(upstreamFloor));
   url.searchParams.set("includeSummary", includeSummary ? "true" : "false");
@@ -101,43 +116,16 @@ async function matchById(
   // scope difference here to point at. Settling it needs FamilySearch, not
   // another probe from us.
 
-  let response: Response;
-  try {
-    response = await fsFetch(
-      principal,
-      url.toString(),
-      {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": BROWSER_USER_AGENT,
-        },
-      },
-      window?.timeoutMs,
-      window ? { budgetMs: window.budgetMs } : undefined,
-    );
-  } catch (err) {
-    // The budget refusal must reach the caller marked: rewrapping it here
-    // destroys the marker and every isFsBudgetExhausted guard downstream
-    // silently stops firing (same reason as match-engine.ts).
-    if (isFsBudgetExhausted(err)) throw err;
-    throw new Error(
-      `Could not reach FamilySearch match API: ${describeFetchError(err)}.`,
-    );
-  }
-
+  const response = await matchFetch(
+    principal,
+    url.toString(),
+    { headers: { Accept: "application/json", "User-Agent": BROWSER_USER_AGENT } },
+    window,
+  );
   if (!response.ok) {
     await throwForBadStatus(response, queryArk, principal);
   }
-
-  let body: MatchApiResponse;
-  try {
-    body = (await response.json()) as MatchApiResponse;
-  } catch {
-    throw new Error("FamilySearch match API returned an unexpected response body.");
-  }
-  if (!body || !Array.isArray(body.entries)) {
-    throw new Error("FamilySearch match API returned an unexpected response body.");
-  }
+  const body = await readFeed<MatchApiResponse>(response);
 
   // An id the service cannot resolve answers 200 with `entries: []` and
   // `results: 0` — byte-identical to a persona that genuinely has no matches,
@@ -155,7 +143,15 @@ async function matchById(
   // such check.
   if (body.links?.["not-found"]) {
     if (cfg.expectedPrefix === "4:1:") {
-      return resolveTreePersonNotFound(queryArk, body, principal, window, started);
+      await assertTreePersonExists(queryArk, principal, window, started);
+      return {
+        queryArk,
+        resultCount: 0,
+        returned: 0,
+        title: body.title ?? `Matches for ${queryArk}`,
+        updated: body.updated ?? "",
+        matches: [],
+      };
     }
     throw new Error(
       `FamilySearch has no ${humanId(cfg)} at ${queryArk}. The id is well-formed ` +
@@ -164,34 +160,89 @@ async function matchById(
     );
   }
 
-  const parsed = body.entries
+  const parsed = (body.entries ?? [])
     .map(simplifyEntry)
     .filter((m): m is MatchByIdMatch => m !== null);
   const matches = parsed.filter((m) => m.status !== "pending" || m.confidence >= pendingFloor);
   const dropped = parsed.length - matches.length;
 
-  return {
+  return withinBudget({
     queryArk,
     resultCount: (body.results ?? parsed.length) - dropped,
     returned: matches.length,
     title: body.title ?? `Matches for ${queryArk}`,
     updated: body.updated ?? "",
     matches,
-  };
+  });
+}
+
+// Over the budget, summaries come off from the end of the list: FamilySearch
+// orders the matches strongest first. Every match stays listed.
+function withinBudget<T extends { matches: Array<{ summary?: unknown }>; summariesOmitted?: number }>(
+  result: T,
+): T {
+  const { matches } = result;
+  for (let i = matches.length - 1; i >= 0 && JSON.stringify(result).length > TOOL_RESULT_CHAR_BUDGET; i--) {
+    if (matches[i].summary !== undefined) {
+      delete matches[i].summary;
+      result.summariesOmitted = (result.summariesOmitted ?? 0) + 1;
+    }
+  }
+  return result;
+}
+
+async function matchFetch(
+  principal: Principal,
+  url: string,
+  init: RequestInit,
+  window?: ReadWindow,
+): Promise<Response> {
+  try {
+    return await fsFetch(
+      principal,
+      url,
+      init,
+      window?.timeoutMs,
+      window ? { budgetMs: window.budgetMs } : undefined,
+    );
+  } catch (err) {
+    // The budget refusal must reach the caller marked: rewrapping it here
+    // destroys the marker and every isFsBudgetExhausted guard downstream
+    // silently stops firing (same reason as match-engine.ts).
+    if (isFsBudgetExhausted(err)) throw err;
+    throw new Error(
+      `Could not reach FamilySearch match API: ${describeFetchError(err)}.`,
+    );
+  }
+}
+
+async function readFeed<T extends { entries?: unknown[] }>(response: Response): Promise<T> {
+  let body: T;
+  try {
+    body = (await response.json()) as T;
+  } catch {
+    throw new Error("FamilySearch match API returned an unexpected response body.");
+  }
+  if (!body || !Array.isArray(body.entries)) {
+    throw new Error("FamilySearch match API returned an unexpected response body.");
+  }
+  return body;
 }
 
 // One GET on the tree-persons endpoint, status code only, to learn whether a
-// person the match service could not resolve exists. NOT `person_read`: that
-// fetches memories and fans out to relatives. It gets what the match request
-// left of `window`, not a second copy of it, so `tree_gaps`' deadline still
-// holds; with nothing left it does not fetch.
-async function resolveTreePersonNotFound(
+// person FamilySearch returned no matches for exists: the match service marks an
+// unknown person and a real one it holds no entry for alike, and the
+// possible-duplicates feed answers 204 for a merged or unknown person as it does
+// for one with no duplicates. NOT `person_read`: that fetches memories and fans
+// out to relatives. It gets what the match request left of `window`, not a
+// second copy of it, so `tree_gaps`' deadline still holds; with nothing left it
+// does not fetch. Returns when the person exists and throws otherwise.
+async function assertTreePersonExists(
   queryArk: string,
-  body: MatchApiResponse,
   principal: Principal,
-  window: ReadWindow | undefined,
-  started: number,
-): Promise<MatchByIdResult> {
+  window?: ReadWindow,
+  started = Date.now(),
+): Promise<void> {
   const pid = queryArk.slice(queryArk.lastIndexOf(":") + 1);
   const spent = Date.now() - started;
   const left = window
@@ -232,14 +283,7 @@ async function resolveTreePersonNotFound(
     case "found":
     case "living":
     case "restricted":
-      return {
-        queryArk,
-        resultCount: 0,
-        returned: 0,
-        title: body.title ?? `Matches for ${queryArk}`,
-        updated: body.updated ?? "",
-        matches: [],
-      };
+      return;
     case "merged": {
       const survivor = extractPersonId(response.headers.get("location") ?? "");
       throw new Error(
@@ -267,10 +311,7 @@ async function resolveTreePersonNotFound(
   }
 }
 
-// What the caller PASSES, which is `expectedPrefix` — not `collection`, which is
-// the side being searched. They agree only for the two cross-collection tools,
-// so keying an error message on `collection` names the wrong entity for
-// `person_person_matches` and `record_record_matches`.
+// What the caller PASSES, which is not the side being searched.
 function humanId(cfg: MatchByIdConfig): string {
   return cfg.expectedPrefix === "4:1:" ? "tree person" : "record persona";
 }
@@ -413,28 +454,24 @@ const CFG_PR: MatchByIdConfig = {
   toolName: "person_record_matches",
   defaultMinConfidence: 1,
   pendingMinConfidence: HINT_MIN_CONFIDENCE,
-  collection: "records",
   expectedPrefix: "4:1:",
   siblingTool: "record_record_matches",
 };
 const CFG_RP: MatchByIdConfig = {
   toolName: "record_person_matches",
   defaultMinConfidence: 2,
-  collection: "tree",
   expectedPrefix: "1:1:",
   siblingTool: "person_person_matches",
 };
 const CFG_PP: MatchByIdConfig = {
   toolName: "person_person_matches",
-  defaultMinConfidence: 2,
-  collection: "tree",
+  defaultMinConfidence: 3,
   expectedPrefix: "4:1:",
   siblingTool: "record_person_matches",
 };
 const CFG_RR: MatchByIdConfig = {
   toolName: "record_record_matches",
   defaultMinConfidence: 2,
-  collection: "records",
   expectedPrefix: "1:1:",
   siblingTool: "person_record_matches",
 };
@@ -442,14 +479,150 @@ const CFG_RR: MatchByIdConfig = {
 export function personRecordMatches(input: MatchByIdInput, principal: Principal, window?: ReadWindow): Promise<MatchByIdResult> {
   return matchById(input, CFG_PR, principal, window);
 }
-export function recordPersonMatches(input: MatchByIdInput, principal: Principal): Promise<MatchByIdResult> {
-  return matchById(input, CFG_RP, principal);
-}
-export function personPersonMatches(input: MatchByIdInput, principal: Principal): Promise<MatchByIdResult> {
-  return matchById(input, CFG_PP, principal);
-}
 export function recordRecordMatches(input: MatchByIdInput, principal: Principal): Promise<MatchByIdResult> {
   return matchById(input, CFG_RR, principal);
+}
+
+interface TreeMatchOptions {
+  minConfidence: number;
+  includeSummary: boolean;
+  count: number;
+}
+
+function treeMatchOptions(input: TreeMatchInput, cfg: MatchByIdConfig): TreeMatchOptions {
+  const { minConfidence, includeSummary, count } = validateOptions(input, cfg.defaultMinConfidence);
+  return { minConfidence, includeSummary, count };
+}
+
+// `includeSummary` is never sent: FamilySearch includes each summary unless told
+// not to, and the match's title is read from it.
+function treeMatchUrl(base: string, options: TreeMatchOptions): string {
+  const url = new URL(base);
+  url.searchParams.set("confidence", String(options.minConfidence));
+  url.searchParams.set("count", String(options.count));
+  return url.toString();
+}
+
+// Possible duplicates of a tree person. The feed answers 204 when it lists none.
+export async function personPersonMatches(input: TreeMatchInput, principal: Principal): Promise<TreePersonMatchResult> {
+  const queryArk = normalizeId(input.id, CFG_PP);
+  const options = treeMatchOptions(input, CFG_PP);
+  const pid = queryArk.slice(queryArk.lastIndexOf(":") + 1);
+  const response = await matchFetch(
+    principal,
+    treeMatchUrl(`${TREE_PERSONS_BASE}/${encodeURIComponent(pid)}/matches`, options),
+    { headers: { Accept: ATOM_JSON, "User-Agent": BROWSER_USER_AGENT } },
+  );
+  if (response.status === 204) {
+    await assertTreePersonExists(queryArk, principal);
+    return treeMatchResult(queryArk, null, options);
+  }
+  if (!response.ok) {
+    await throwForBadStatus(response, queryArk, principal);
+  }
+  return treeMatchResult(queryArk, await readFeed<TreeMatchFeed>(response), options);
+}
+
+// The tree persons a record persona matches. FamilySearch matches by example:
+// it takes the record itself, whose top-level `description` names the persona
+// that was read, and answers 204 when no tree person matches.
+export async function recordPersonMatches(input: TreeMatchInput, principal: Principal): Promise<TreePersonMatchResult> {
+  const queryArk = normalizeId(input.id, CFG_RP);
+  const options = treeMatchOptions(input, CFG_RP);
+  const { body: record } = await fetchRecordBody(queryArk, principal);
+  const response = await matchFetch(principal, treeMatchUrl(TREE_MATCHES_URL, options), {
+    method: "POST",
+    headers: {
+      Accept: ATOM_JSON,
+      "Content-Type": GEDCOMX_JSON,
+      "User-Agent": BROWSER_USER_AGENT,
+    },
+    body: JSON.stringify(record),
+  });
+  if (response.status === 204) {
+    return treeMatchResult(queryArk, null, options);
+  }
+  if (response.status === 400) {
+    const text = await response.text().catch(() => "");
+    throw new Error(
+      `FamilySearch could not match ${queryArk} against the Family Tree` +
+        (text ? `: ${text.slice(0, 200)}` : "."),
+    );
+  }
+  if (!response.ok) {
+    await throwForBadStatus(response, queryArk, principal);
+  }
+  return treeMatchResult(queryArk, await readFeed<TreeMatchFeed>(response), options);
+}
+
+function treeMatchResult(
+  queryArk: string,
+  feed: TreeMatchFeed | null,
+  options: TreeMatchOptions,
+): TreePersonMatchResult {
+  const matches = (feed?.entries ?? [])
+    .map((entry) => simplifyTreeEntry(entry, options.includeSummary))
+    .filter((m): m is TreePersonMatch => m !== null);
+  const updated = new Date(feed?.updated ?? NaN);
+  return withinBudget<TreePersonMatchResult>({
+    queryArk,
+    resultCount: matches.length,
+    returned: matches.length,
+    title: feed?.title ?? `Matches for ${queryArk}`,
+    updated: Number.isNaN(updated.getTime()) ? "" : updated.toISOString(),
+    matches,
+  });
+}
+
+function simplifyTreeEntry(entry: TreeMatchFeedEntry, includeSummary: boolean): TreePersonMatch | null {
+  if (!entry || typeof entry.id !== "string" || !PID_RE.test(entry.id)) return null;
+  const confidence = entry.confidence;
+  if (
+    confidence === undefined ||
+    !Number.isInteger(confidence) ||
+    confidence < 1 ||
+    confidence > 5
+  ) {
+    return null;
+  }
+  const summary = entry.content?.gedcomx;
+  const m: TreePersonMatch = {
+    ark: `ark:/61903/4:1:${entry.id}`,
+    pid: entry.id,
+    arkType: "4:1:",
+    confidence: confidence as MatchConfidence,
+    score: typeof entry.score === "number" ? entry.score : 0,
+    title: personTitle(summary, entry.id) ?? entry.title ?? "",
+  };
+  if (includeSummary && summary) m.summary = simplifySummary(summary);
+  return m;
+}
+
+// FamilySearch titles every entry "Person <id>". The summary's `display` holds
+// the matched person's name, and their birth and death where the tree has them.
+function personTitle(summary: TreeMatchSummary | undefined, pid: string): string | undefined {
+  const display = summary?.persons?.find((p) => p.id === pid)?.display;
+  if (!display?.name) return undefined;
+  const born = [display.birthDate, display.birthPlace].filter(Boolean).join(", ");
+  const died = [display.deathDate, display.deathPlace].filter(Boolean).join(", ");
+  const life = [born && `born ${born}`, died && `died ${died}`].filter(Boolean).join("; ");
+  return life ? `${display.name} (${life})` : display.name;
+}
+
+// The summary in the simplified form the other tools return. A relationship in
+// it names its persons by URL beside the id; the converter reads `#<id>`.
+function simplifySummary(summary: TreeMatchSummary): SimplifiedGedcomX {
+  const local = (ref: TreeMatchRef | undefined) =>
+    ref?.resourceId ? { resource: `#${ref.resourceId}` } : ref;
+  const { places: _places, ...doc } = toSimplified({
+    ...summary,
+    relationships: summary.relationships?.map((r) => ({
+      ...r,
+      person1: local(r.person1),
+      person2: local(r.person2),
+    })),
+  } as GedcomX);
+  return doc;
 }
 
 const INPUT_SCHEMA = {
@@ -514,23 +687,47 @@ export const personRecordMatchesSchema = {
   inputSchema: PERSON_RECORD_INPUT_SCHEMA,
 } as const;
 
+const TREE_MATCH_INPUT_SCHEMA = {
+  type: "object",
+  properties: {
+    id: INPUT_SCHEMA.properties.id,
+    minConfidence: INPUT_SCHEMA.properties.minConfidence,
+    includeSummary: {
+      type: "boolean",
+      description: "Attach each matched person's facts and relatives. Default false.",
+    },
+    count: INPUT_SCHEMA.properties.count,
+  },
+  required: ["id"],
+} as const;
+
 export const recordPersonMatchesSchema = {
   name: "record_person_matches",
   description:
-    "Return tree-person matches for a historical record persona. " +
+    "Return the Family Tree persons FamilySearch matches to a historical record persona. " +
     'Input: a record personId (e.g. "QPTX-TMQ2") or 1:1: ARK. ' +
-    "Returns accepted/pending/rejected tree-person matches by default. " +
+    "FamilySearch computes the matches from the record's own data, so they carry no status. " +
     "Requires authentication — call the login tool first if not logged in.",
-  inputSchema: INPUT_SCHEMA,
+  inputSchema: TREE_MATCH_INPUT_SCHEMA,
 } as const;
 
 export const personPersonMatchesSchema = {
   name: "person_person_matches",
   description:
-    "Return possible-duplicate tree-person matches for a tree person. " +
+    "Return a tree person's possible duplicates: the other Family Tree persons " +
+    "FamilySearch matches to them. " +
     "Input: a tree personId or 4:1: ARK. " +
     "Requires authentication — call the login tool first if not logged in.",
-  inputSchema: INPUT_SCHEMA,
+  inputSchema: {
+    ...TREE_MATCH_INPUT_SCHEMA,
+    properties: {
+      ...TREE_MATCH_INPUT_SCHEMA.properties,
+      minConfidence: {
+        ...TREE_MATCH_INPUT_SCHEMA.properties.minConfidence,
+        description: "Lowest match confidence to return (1..5). Default 3.",
+      },
+    },
+  },
 } as const;
 
 export const recordRecordMatchesSchema = {

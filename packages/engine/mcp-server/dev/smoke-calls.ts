@@ -80,6 +80,10 @@ export interface SmokeStep {
 
 const REAL_IMAGE_ID = "004884748_02613";
 const FS_PID = "KNDX-MKG";
+/** A record persona with record matches and a tree person FamilySearch matches it to. */
+const MATCHED_RECORD = "QPTX-TMQ2";
+/** A tree person with possible duplicates listed. */
+const DUPLICATED_PID = "275H-YL3";
 
 const SEED_TREE = {
   persons: [
@@ -192,6 +196,20 @@ const tokenStep = (tool: string, args: Record<string, unknown>): SmokeStep => ({
   familySearch: true,
 });
 
+// Signed in, each match tool must return a match for an id known to have some.
+// FamilySearch answers "no matches" in one shape whether there are none or a
+// door has stopped answering, so only a known match tells the two apart.
+const matchStep = (tool: string, id: string): SmokeStep => ({
+  tool,
+  args: () => ({ id }),
+  familySearch: true,
+  expect: (res, ctx) => {
+    if (ctx.mode === "no-bearer") return reauth(res, ctx);
+    const ok = !res.isError && Number(res.body?.returned) > 0;
+    return { ok, detail: ok ? brief(res) : `no match returned for ${id}, which has some: ${brief(res)}` };
+  },
+});
+
 export const CALL_PLAN: readonly SmokeStep[] = [
   {
     // A path that holds no project is refused on every surface, never answered;
@@ -267,10 +285,10 @@ export const CALL_PLAN: readonly SmokeStep[] = [
     gedcomx2: { persons: [{ id: "B" }] },
     primaryId2: "B",
   }),
-  tokenStep("person_record_matches", { id: FS_PID }),
-  tokenStep("record_person_matches", { id: FS_PID }),
-  tokenStep("person_person_matches", { id: FS_PID }),
-  tokenStep("record_record_matches", { id: FS_PID }),
+  matchStep("person_record_matches", FS_PID),
+  matchStep("record_person_matches", MATCHED_RECORD),
+  matchStep("person_person_matches", DUPLICATED_PID),
+  matchStep("record_record_matches", MATCHED_RECORD),
   {
     // Beta host: with a bearer, accept success or an explicit upstream error.
     tool: "person_quality",

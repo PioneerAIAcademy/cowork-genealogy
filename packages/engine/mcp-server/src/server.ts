@@ -61,7 +61,7 @@ import {
   personPersonMatches,
   recordRecordMatches,
 } from "./tools/match-by-id.js";
-import type { MatchByIdInput } from "./types/match-by-id.js";
+import type { MatchByIdInput, TreeMatchInput } from "./types/match-by-id.js";
 import { sourceAttachmentsTool } from "./tools/source-attachments.js";
 import type { SourceAttachmentsInput } from "./types/source-attachments.js";
 import { imageSearchTool } from "./tools/image-search.js";
@@ -330,7 +330,7 @@ export function createServer(principal: Principal): Server {
     }
     if (request.params.name === "record_person_matches") {
       try {
-        const args = request.params.arguments as unknown as MatchByIdInput;
+        const args = request.params.arguments as unknown as TreeMatchInput;
         const result = await recordPersonMatches(args, principal);
         return {
           content: [{ type: "text", text: JSON.stringify(result) }]
@@ -341,7 +341,7 @@ export function createServer(principal: Principal): Server {
     }
     if (request.params.name === "person_person_matches") {
       try {
-        const args = request.params.arguments as unknown as MatchByIdInput;
+        const args = request.params.arguments as unknown as TreeMatchInput;
         const result = await personPersonMatches(args, principal);
         return {
           content: [{ type: "text", text: JSON.stringify(result) }]

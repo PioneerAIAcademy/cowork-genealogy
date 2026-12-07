@@ -111,12 +111,12 @@ export async function recordReadMcpTool(
 }
 
 
-/** One live recapi read: the raw body, the record document, its page image and
- *  the raw index fields. Shared by `recordReadTool` and `readRecordLive`. */
-async function fetchRecordLive(
+/** One live recapi read of a record persona: the body as FamilySearch sent it.
+ *  `record_person_matches` posts it back to FamilySearch unchanged. */
+export async function fetchRecordBody(
   recordId: string,
   principal: Principal,
-): Promise<{ entityId: string; body: GedcomX; simplified: SimplifiedGedcomX; imageArk?: string; indexFields?: ReturnType<typeof recordIndexFields> }> {
+): Promise<{ entityId: string; body: GedcomX }> {
   const entityId = extractEntityId(recordId.trim());
   const url = `${RECAPI_BASE}/${encodeURIComponent(entityId)}.json`;
 
@@ -157,7 +157,16 @@ async function fetchRecordLive(
     throw new Error(`FamilySearch recapi error: ${res.status}`);
   }
 
-  const body = (await res.json()) as GedcomX;
+  return { entityId, body: (await res.json()) as GedcomX };
+}
+
+/** One live record read: the raw body, the record document, its page image and
+ *  the raw index fields. Shared by `recordReadTool` and `readRecordLive`. */
+async function fetchRecordLive(
+  recordId: string,
+  principal: Principal,
+): Promise<{ entityId: string; body: GedcomX; simplified: SimplifiedGedcomX; imageArk?: string; indexFields?: ReturnType<typeof recordIndexFields> }> {
+  const { entityId, body } = await fetchRecordBody(recordId, principal);
   const simplified = await recordReadDocument(body);
   const imageArk = extractImageArk(simplified, entityId);
   // Off the RAW body's index fields, which carry the age `toSimplified` drops.
