@@ -228,7 +228,11 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // independently (2318 tool-level + 11012 params).
   // 13330 -> 13299: `batchNumber` no longer says `ranked[]` stubs carry it; there
   // is no `ranked` since #4961 (2318 tool-level + 10981 params, measured independently).
-  ["record_search", 13299],
+  // 13299 -> 13479: `recordCountry` says the index matches only FamilySearch's own
+  // name for a country, and that a search finding nothing under another name is
+  // run again under it (`countryName`) (2318 tool-level + 11161 params, measured
+  // independently).
+  ["record_search", 13479],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

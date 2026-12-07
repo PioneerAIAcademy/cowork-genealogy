@@ -1,6 +1,7 @@
 // What `record_search` adds to an answer to say how to search next: the census
-// block, the note on a children search held to one collection or place, and the
-// note on a surname search that found nobody where surnames are patronymic.
+// block, the note on a children search held to one collection or place, the
+// note on a surname search that found nobody where surnames are patronymic, and
+// the note on a child searched by a surname the index may not give the child.
 //
 // Every part is computed from the call's own arguments and the answer's counts,
 // so the tool and the eval mock run this one function and cannot disagree.
@@ -20,14 +21,21 @@ export interface PatronymicSearchNote {
   note: string;
 }
 
+export interface ChildSurnameNote {
+  /** The surname the search carried. */
+  searched: string;
+  note: string;
+}
+
 export interface SearchAdvice {
   census?: CensusNote;
   childrenSearch?: ChildrenSearchNote;
   patronymicSearch?: PatronymicSearchNote;
+  childSurname?: ChildSurnameNote;
 }
 
 /** The keys of `SearchAdvice`, in the order they are serialized before `results`. */
-export const SEARCH_ADVICE_KEYS = ["patronymicSearch", "childrenSearch", "census"] as const;
+export const SEARCH_ADVICE_KEYS = ["patronymicSearch", "childSurname", "childrenSearch", "census"] as const;
 
 export type SearchAdviceInput = CensusNoteInput & Record<string, unknown>;
 
@@ -64,6 +72,27 @@ export function childrenSearchNote(input: SearchAdviceInput): ChildrenSearchNote
       heldBy.map((k) => `\`${k}\``).join(", ") +
       ". A couple's children are indexed across collections and places.",
   };
+}
+
+export const CHILD_SURNAME_NOTE =
+  "This search carries `surname` and names a parent. `surname` drops every record whose searched " +
+  "person has no surname, and a baptism or birth entry often gives the child only a given name, " +
+  "with the family name on the parent, so those entries are not in this answer whatever it returned.";
+
+/** The `recordType` values whose records include births and baptisms. */
+const BIRTH_RECORD_TYPES: ReadonlySet<string> = new Set(["birth", "vital_record", "church"]);
+
+/**
+ * The note on a search that carries `surname` and names a parent, with no
+ * `recordType` or one that holds births, or `undefined`. It fires whatever the
+ * search returned: the records `surname` drops are never counted.
+ */
+export function childSurnameNote(input: SearchAdviceInput): ChildSurnameNote | undefined {
+  const surname = text(input.surname);
+  if (!surname || !namesAny(input, PARENTS)) return undefined;
+  const recordType = text(input.recordType);
+  if (recordType !== undefined && !BIRTH_RECORD_TYPES.has(recordType)) return undefined;
+  return { searched: surname, note: CHILD_SURNAME_NOTE };
 }
 
 /** The surname ends in an abbreviation of -datter/-dotter after the genitive s:
@@ -110,6 +139,8 @@ export function searchAdvice(input: SearchAdviceInput, out: SearchCounts = {}): 
   const advice: SearchAdvice = {};
   const patronymic = patronymicSearchNote(input, out);
   if (patronymic) advice.patronymicSearch = patronymic;
+  const childSurname = childSurnameNote(input);
+  if (childSurname) advice.childSurname = childSurname;
   const children = childrenSearchNote(input);
   if (children) advice.childrenSearch = children;
   const census = censusNote(input);

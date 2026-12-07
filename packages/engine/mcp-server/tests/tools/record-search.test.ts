@@ -30,6 +30,8 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
     // No place expansion unless a test asks for one (issue #4067), so the
     // ordered fetch mocks below keep meaning "the one search request".
     placeSearchNames: vi.fn().mockResolvedValue(null),
+    // No country lookup unless a test asks for one, for the same reason.
+    familySearchCountryName: vi.fn().mockResolvedValue(null),
   };
 });
 
@@ -44,7 +46,7 @@ import {
   recordSearchToolSchema,
 } from "../../src/tools/record-search.js";
 import { getValidToken } from "../../src/auth/refresh.js";
-import { placeSearchNames } from "../../src/utils/place-resolver.js";
+import { familySearchCountryName, placeSearchNames } from "../../src/utils/place-resolver.js";
 import { BROWSER_USER_AGENT } from "../../src/constants.js";
 import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
@@ -1793,19 +1795,21 @@ describe("#2367/#2336 role on results", () => {
 // The rule for each part is unit-tested in tests/utils/search-advice.test.ts and
 // census-note.test.ts. This is the tool-level half: the response carries them.
 describe("recordSearchTool — search advice is attached to the response", () => {
-  it("carries patronymicSearch, childrenSearch and census, in that order, before results", async () => {
+  it("carries patronymicSearch, childSurname, childrenSearch and census, in that order, before results", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     const out = await recordSearchTool(
       { surname: "Moen", fatherGivenName: "Hans", recordCountry: "Norway", collectionId: "1401638" },
       LOCAL,
     );
     expect(out.patronymicSearch?.searched).toBe("Moen");
+    expect(out.childSurname?.searched).toBe("Moen");
     expect(out.childrenSearch?.heldBy).toEqual(["collectionId"]);
     expect(out.census?.schedules[0].year).toBe(1850);
     const keys = Object.keys(out);
     const at = (k: string) => keys.indexOf(k);
     expect(at("patronymicSearch")).toBeGreaterThan(-1);
-    expect([at("patronymicSearch"), at("childrenSearch"), at("census")]).toEqual([
+    expect([at("patronymicSearch"), at("childSurname"), at("childrenSearch"), at("census")]).toEqual([
+      at("results") - 4,
       at("results") - 3,
       at("results") - 2,
       at("results") - 1,
@@ -1816,6 +1820,7 @@ describe("recordSearchTool — search advice is attached to the response", () =>
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     const out = await recordSearchTool({ surname: "Lincoln", givenName: "Abraham" }, LOCAL);
     expect(out.patronymicSearch).toBeUndefined();
+    expect(out.childSurname).toBeUndefined();
     expect(out.childrenSearch).toBeUndefined();
     expect(out.census).toBeUndefined();
   });
@@ -2532,5 +2537,60 @@ describe("#4922 parents on a parent-anchored search", () => {
     expect(out.results).toHaveLength(100);
     expect(out.results.every((r) => r.parents?.length === 2 && r.relativeTerms)).toBe(true);
     expect(JSON.stringify(out).length).toBeLessThan(40_000);
+  });
+});
+
+describe("recordSearchTool: a recordCountry FamilySearch's index does not use", () => {
+  const countryName = vi.mocked(familySearchCountryName);
+  beforeEach(() => {
+    countryName.mockReset();
+    countryName.mockResolvedValue(null);
+  });
+
+  it("searches again under FamilySearch's name when the first search found nothing, and says so", async () => {
+    countryName.mockResolvedValue({ kind: "renamed", name: "Czechia" });
+    mockFetch
+      .mockResolvedValueOnce(makeOkResponse(emptyResponse()))
+      .mockResolvedValueOnce(makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }));
+    const result = await recordSearchTool({ surname: "Novák", recordCountry: "Czech Republic" }, LOCAL);
+    expect(countryName).toHaveBeenCalledWith("Czech Republic");
+    expect(mockFetch.mock.calls[0]![0]).toContain("q.recordCountry=Czech%20Republic");
+    expect(mockFetch.mock.calls[1]![0]).toContain("q.recordCountry=Czechia");
+    expect(result.totalMatches).toBe(1);
+    expect(result.results).toHaveLength(1);
+    expect(result.countryName).toMatchObject({ asked: "Czech Republic", searchedAs: "Czechia" });
+    expect(result.countryName!.note).toContain('"Czechia"');
+    expect(Object.keys(result).indexOf("countryName")).toBe(Object.keys(result).indexOf("results") - 1);
+  });
+
+  it("says the 0 is no answer when no country goes by the name, and searches once", async () => {
+    countryName.mockResolvedValue({ kind: "unknown" });
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const result = await recordSearchTool({ surname: "Novák", recordCountry: "Czech Repulic" }, LOCAL);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(result.totalMatches).toBe(0);
+    expect(result.countryName).toMatchObject({ asked: "Czech Repulic" });
+    expect(result.countryName!.searchedAs).toBeUndefined();
+    expect(result.countryName!.note).toContain("place_search");
+  });
+
+  it("leaves a 0 as it is when the country is FamilySearch's own name or the lookup failed", async () => {
+    for (const verdict of [{ kind: "standard" as const }, null]) {
+      mockFetch.mockReset();
+      countryName.mockResolvedValue(verdict);
+      mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+      const result = await recordSearchTool({ surname: "Novák", recordCountry: "Czechia" }, LOCAL);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(result.totalMatches).toBe(0);
+      expect(result.countryName).toBeUndefined();
+    }
+  });
+
+  it("does not look the country up when the search found records, or when no country was sent", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }));
+    await recordSearchTool({ surname: "Lincoln", recordCountry: "United States" }, LOCAL);
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    await recordSearchTool({ surname: "Lincoln" }, LOCAL);
+    expect(countryName).not.toHaveBeenCalled();
   });
 });
