@@ -250,7 +250,6 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 
 - [ ] Run one test in each arm yourself, end to end, before handing it to anyone.
 - [ ] Write the script that copies a closed issue into its run folder, and try it on the first finished test.
-- [ ] Remove the earlier plugin for the whole organization, if it was made available there.
 - [ ] Decide whether to turn the built-in browser off for the organization during the round (Organization settings, Capabilities). With it off, a closed Chrome stops a run. With it on, the run carries on in a browser that is signed in to nothing.
 - [ ] Check on a screen that a tester's build reads a page image with `image_read`, before the 23 tests whose key cites a page image are filed.
 - [ ] Check on a screen where a person's FamilySearch page shows Latest Changes.
