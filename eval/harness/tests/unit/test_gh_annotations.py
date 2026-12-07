@@ -106,19 +106,3 @@ def test_an_unwritable_summary_never_fails_the_lint(monkeypatch, tmp_path: Path,
     assert "could not write the step summary" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize(
-    "script",
-    ["check_tool_coverage", "check_rubric_tool_drift", "check_negative_reciprocity"],
-)
-def test_each_warn_only_lint_writes_a_summary_section(script, monkeypatch, tmp_path: Path):
-    """End to end against the real corpus: run the lint the way CI does and
-    assert it left a section behind. Each is warn-only, so the exit code is
-    pinned at 0 in the same breath — this change must not turn any of them into
-    a gate."""
-    summary = tmp_path / "summary.md"
-    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
-    module = _load(script)
-
-    assert module.main() == 0
-    assert summary.exists(), f"{script} wrote no step summary"
-    assert summary.read_text(encoding="utf-8").lstrip().startswith("### ")

@@ -23,7 +23,7 @@ import type { PersonWarning } from "../types/person-warnings.js";
 import { Mob, normalizeGender } from "../utils/mob.js";
 import { calculateWarnings, getPersonName, isNonBiologicalSubtype } from "../tools/person-warnings.js";
 import { isRelationshipEstablishing } from "../utils/source-ref-resolver.js";
-import { setAsideParents } from "../utils/conclusion-status.js";
+import { setAsideParents } from "../utils/set-aside.js";
 
 /** Stable warning identifier: tag + person + related + sorted fact ids. */
 export function warningId(w: PersonWarning): string {

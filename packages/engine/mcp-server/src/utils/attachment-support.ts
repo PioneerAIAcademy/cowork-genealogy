@@ -10,7 +10,7 @@ import type { SimplifiedGedcomX, SimplifiedName, SimplifiedPerson } from "../typ
 import { arkToBareId } from "./ark.js";
 import { isLiveAssertion } from "./assertion-liveness.js";
 import { lookupNameFamily, lookupNameVariants } from "./name-variants.js";
-import { VITAL_EVENT, YEAR_TOLERANCE, placeForms, placesAgree, yearsOf } from "./question-state.js";
+import { VITAL_EVENT, YEAR_TOLERANCE, placeForms, placesAgree, yearsOf } from "./fact-agreement.js";
 import { birthRangeFromAge } from "./record-extract.js";
 import { normalizeString } from "./string-similarity.js";
 import { relationshipCategory } from "./relationship-category.js";

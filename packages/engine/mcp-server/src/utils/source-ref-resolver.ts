@@ -71,14 +71,14 @@ export function resolveSourceRef(
 ): SimplifiedSourceReference {
   const sourceId = assertion.source_id;
   if (typeof sourceId !== "string" || sourceId === "") {
-    throw new Error(`assertion '${assertion.id}' has no source_id — cannot resolve provenance`);
+    throw new Error(`fact '${assertion.id}' has no source_id — cannot resolve provenance`);
   }
   const source = (Array.isArray(research.sources) ? research.sources : []).find(
     (s: any) => s && s.id === sourceId,
   );
   if (!source) {
     throw new Error(
-      `assertion '${assertion.id}' cites source '${sourceId}' which is not in research.json sources`,
+      `fact '${assertion.id}' cites source '${sourceId}', which is not among the sources`,
     );
   }
   const sdid = source.gedcomx_source_description_id;
@@ -90,9 +90,8 @@ export function resolveSourceRef(
   const sEntry = (tree.sources ?? []).find((s) => s && s.id === sdid);
   if (!sEntry) {
     throw new Error(
-      `tree S-entry '${sdid}' (from source '${sourceId}') does not exist in tree.gedcomx.json — ` +
-        "the S-entry is created by research_append's composite sourceDescription; materialize the record's " +
-        "source first",
+      `tree S-entry '${sdid}' (from source '${sourceId}') does not exist in the tree — ` +
+        "materialize the record's source first",
     );
   }
   const ref: SimplifiedSourceReference = { ref: sdid };

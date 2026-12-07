@@ -1,0 +1,3660 @@
+{
+  "project": {
+    "id": "rp_ferber_death",
+    "objective": "When and where did William Hubert Ferber die?",
+    "subject_person_ids": [
+      "G7JB-YH6"
+    ],
+    "status": "completed",
+    "created": "2026-07-15",
+    "updated": "2026-12-02"
+  },
+  "researcher_profile": {
+    "experience_level": "intermediate",
+    "subscriptions": [],
+    "narration_guidance": "concise"
+  },
+  "questions": [
+    {
+      "id": "q_001",
+      "question": "When and where did William Hubert Ferber, born December 1869 in Ohio, son of Gerhard Ferber and Eva Engermann, and husband of Emma Becker, die?",
+      "rationale": "The objective is a single event (death) for the tree's subject G7JB-YH6. The tree holds no death fact for him, and his last dated residence is 1900 in Cincinnati, so the death falls after that. The objective names no unverified premise beyond the tree's own birth and parentage, which the question does not rest on. Uploaded Find a Grave capture is available but no search is planned here.",
+      "selection_basis": "objective_decomposition",
+      "question_kind": "targeted",
+      "priority": "high",
+      "date_window": "1900-1950",
+      "status": "resolved",
+      "depends_on": [],
+      "unblocks": [],
+      "resolved": "2026-12-02",
+      "resolution_assertion_ids": [
+        "a_039",
+        "a_034",
+        "a_037",
+        "a_041",
+        "a_047",
+        "a_048",
+        "a_012"
+      ],
+      "search_stop": {
+        "stopped_because": "resources_spent",
+        "justification": "Wrapped up by the researcher with pli_009 (GenealogyBank Ohio newspapers, paid) skipped as user_declined. Overturn risk: high. The 1903 death lead is unconfirmed: Find a Grave memorial QV2R-MD6H (capture findagrave-william-ferber-1903-spring-grove.pdf, Spring Grove Section 113, Lot 27) and Ohio County Death Records F66M-8JZ (Wm. Ferber, b. 1870 Cincinnati, d. 11 Mar 1903, matchScore 0.86) both give 11 Mar 1903 Cincinnati. F66M-8JZ is linked to the subject only at probable; its parents (Gerhard Ferber, Eva Engermann) and spouse (Emma Becker) are unchecked, and the Find a Grave memorial names no parents or spouse. If the 1903 identity holds, it answers the question; the tree's Emma Becker burial in 1948 does not by itself rule it out, so the match needs checking against the parents and spouse. The Ohio Deaths 1908-1953 and the 1910-1950 census searches are negative for the subject under the Ferber spelling, which is a point against a later death but does not exclude one under a variant spelling. Unresolved: an 1910 Ward 21 census row for Emma Ferber, widowed, born 1871 Ohio (ML89-JK7), is an unverified lead that would put a husband's death before April 1910; it is not matched to the subject. Emma's birth-year conflict is unregistered. Unsearched or unfinished: the Faber and Farber spellings for the 1920-1950 censuses (log_013 notes no separate variant query); the pre-1908 Cincinnati Health Department card index (pli_005, skipped out of scope); Hamilton County Probate death records 1881-1908; Spring Grove burial and lot records (inaccessible, no route to springgrove.org); GenealogyBank Ohio newspapers (paid, declined). Question is not marked resolved and no conclusion is drawn here.",
+        "log_entry_ids": [
+          "log_001",
+          "log_002",
+          "log_003",
+          "log_004",
+          "log_006",
+          "log_007",
+          "log_008",
+          "log_009",
+          "log_010",
+          "log_011",
+          "log_012",
+          "log_013",
+          "log_014",
+          "log_015",
+          "log_016",
+          "log_017",
+          "log_018",
+          "log_019",
+          "log_020",
+          "log_022",
+          "log_023",
+          "log_024",
+          "log_025"
+        ],
+        "stop_criteria": null,
+        "not_reached": [
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_009: GenealogyBank Ohio Newspaper Archives 1795-1991 (paid, external), fallback for pli_008 Cincinnati newspapers. Skipped as user_declined; not searched."
+          },
+          {
+            "kind": "skipped_plan_item",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "pli_003: Spring Grove Cemetery burial and lot records for William H Ferber and Emma Becker (1900-1950). Skipped as inaccessible: no URL could be built for springgrove.org and FamilySearch holds no Spring Grove collection. The 1903 burial in the uploaded Find a Grave capture remains unverified."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Hamilton_County,_Ohio_Genealogy",
+            "description": "Cincinnati Health Department death card index, 1865-1912 (images via University of Cincinnati digital collection; originals and card index at University of Cincinnati Archives). Covers the 1900-1907 gap before statewide registration; pli_005 skipped as out of scope and no log searched it. Access not confirmed."
+          },
+          {
+            "kind": "wiki_named_untouched",
+            "log_entry_id": null,
+            "wiki_title": "Hamilton_County,_Ohio_Genealogy",
+            "description": "Hamilton County Probate Court death records, 1881-1908, viewable by volume and page from the FamilySearch index. Not searched; pli_007 covered estate and will files only. Originals in person at the Probate Court."
+          },
+          {
+            "kind": "deferred",
+            "log_entry_id": null,
+            "wiki_title": null,
+            "description": "Census 1920, 1930, 1940 and 1950, Cincinnati: the Faber and Farber spellings for a William born about 1869 in Ohio were not run as separate queries (log_013 notes this). Searches used only Ferber in pli_006."
+          }
+        ]
+      },
+      "created": "2026-12-02"
+    }
+  ],
+  "plans": [
+    {
+      "id": "pl_001",
+      "question_id": "q_001",
+      "status": "active",
+      "created": "2026-12-02",
+      "items": [
+        {
+          "id": "pli_001",
+          "sequence": 1,
+          "record_type": "vital_record",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio (statewide death register)",
+          "date_range": "1908-1950",
+          "repository": "FamilySearch",
+          "rationale": "The tree holds William H Ferber (G7JB-YH6) with a Birth fact of December 1869 in Ohio, Residence facts for 1870, 1900 and one undated Cincinnati entry, and no death fact. The statewide register starts in 1908 (loc_001 quirk), so any death from 1908 on is in this series. Ohio, Deaths, 1908-1953 (1307272) and Ohio, Death Index, 1908-1932, 1938-1944, and 1958-2007 (1949341) are name-searchable. The locality guide says the death record gives birth date, place of death, parents and spouse, so a hit can be checked against Gerhard Ferber, Eva Engermann and Emma Becker already in the tree. Search by name with the 1869 birth as a constraint, and do not filter on Cincinnati alone.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_002",
+          "sequence": 2,
+          "record_type": "cemetery",
+          "jurisdiction": "Spring Grove Cemetery, Cincinnati, Hamilton County, Ohio",
+          "date_range": "1900-1950",
+          "repository": "Find a Grave (uploaded capture)",
+          "rationale": "An uploaded Find a Grave capture, findagrave-william-ferber-1903-spring-grove.pdf, is in the project uploads folder but has not been read by the planner and has no extracted text. Its file name points to a Spring Grove entry for William Ferber dated 1903. If the capture shows a burial then, it would fix the death at or before 1903 and bound the window to 1900-1903; it must be checked against the 1900 residence and against Emma Becker's later residences in the tree, which continue to 1940. The capture is a lead, not evidence, until its entry is matched to this William H Ferber. search-external-sites reads it when this item is executed.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_003",
+          "sequence": 3,
+          "record_type": "cemetery",
+          "jurisdiction": "Spring Grove Cemetery, Cincinnati, Hamilton County, Ohio",
+          "date_range": "1900-1950",
+          "repository": "Spring Grove Cemetery (springgrove.org)",
+          "rationale": "The tree records a burial for Emma Becker (G7JB-2T6) at Spring Grove Cemetery on 10 December 1948, which suggests a family burial there. loc_001 says Spring Grove has online records, but their access is not confirmed. A lot or interment entry for the couple, or for the household, could give William H Ferber's date of death or burial and show whether he was buried with Emma.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "inaccessible",
+          "skip_reason": "Not searched. No URL could be built for springgrove.org, and FamilySearch holds no Spring Grove Cemetery collection, so the item had no route to run. Spring Grove burial and lot records for the couple remain unchecked."
+        },
+        {
+          "id": "pli_004",
+          "sequence": 4,
+          "record_type": "cemetery",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio",
+          "date_range": "1900-1950",
+          "repository": "FamilySearch",
+          "rationale": "Ohio, Hamilton, Cincinnati, Vine Street Hill Cemetery Index of Burials, 1851-1986 (3714673) is name-searchable and covers the whole window. It is the city cemetery index named first among the cemetery sources in loc_001. A burial entry here would give a date and place of burial for the subject, and it tests burial in a city cemetery other than Spring Grove.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_005",
+          "sequence": 5,
+          "record_type": "vital_record",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio",
+          "date_range": "1900-1912",
+          "repository": "University of Cincinnati Archives (Cincinnati Health Department death card index)",
+          "rationale": "Statewide death registration begins in 1908 (loc_001 quirk), so a death from 1900 to 1907 in Cincinnati is not in the statewide series. The Cincinnati Health Department death records from 1865 to 1912 survive as images of a card index held by the University of Cincinnati Archives, per loc_001. Access and name-search status are not confirmed by the locality survey, so this item covers the 1900-1907 gap that item 1 cannot reach and will be read as a browse of the card index.",
+          "fallback_for": null,
+          "status": "skipped",
+          "skip_category": "out_of_scope",
+          "skip_reason": "Not searched by external sites. The FamilySearch equivalent is collection 2128172 (Ohio County Death Records), handed back to search-records as a suggestion, so this external-site item does not run. The 1900-1907 Cincinnati death gap is still open and needs a search-records item if the researcher wants it run."
+        },
+        {
+          "id": "pli_006",
+          "sequence": 6,
+          "record_type": "census",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio",
+          "date_range": "1910-1950",
+          "repository": "FamilySearch",
+          "rationale": "The tree places William H Ferber in Cincinnati in 1900 and records no residence for him after that, while Emma Becker is recorded in Cincinnati residences in 1910, 1920, 1930 and 1940. Ohio census entries from 1910 onward are name-searchable (United States, Census, 1910, 1920, 1930, 1940, and 1950 collections). Search each for a man born December 1869 in Ohio in a household with Emma. Absence from the household in a given census is a lead to a death before that census, not proof of death, and a presence gives a last known living date to bound items 1 to 5.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_007",
+          "sequence": 7,
+          "record_type": "probate",
+          "jurisdiction": "Hamilton County, Ohio (Hamilton County Probate Court)",
+          "date_range": "1900-1950",
+          "repository": "Hamilton County Probate Court (FamilySearch images and index)",
+          "rationale": "The Hamilton County Probate Court holds wills and estate files from 1791 (loc_001). An estate or will file would name the date and place of death and the widow, Emma. The locality survey does not confirm name-searchability for these volumes, so the search is a browse by surname and a check of the court's index. The date window is the subject's own window, since the file is opened after his death. The court is in person for originals, so the item may need a physical request.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_008",
+          "sequence": 8,
+          "record_type": "newspaper",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio",
+          "date_range": "1900-1950",
+          "repository": "FamilySearch (Cincinnati newspaper volumes)",
+          "rationale": "loc_001 lists 22 Cincinnati-level newspaper volumes, one of them browse-only. Cincinnati obituary coverage is not confirmed by the locality survey. An obituary would give the date and place of death and name survivors, including Emma Becker, so it can test the death date that the registers do not reach.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_009",
+          "sequence": 9,
+          "record_type": "newspaper",
+          "jurisdiction": "Ohio (Cincinnati newspapers)",
+          "date_range": "1900-1950",
+          "repository": "GenealogyBank (paid, external)",
+          "rationale": "loc_001 lists the statewide Ohio Newspaper Archives 1795-1991 on GenealogyBank as an external link only. It is a fallback for item 8 when the FamilySearch newspaper volumes do not carry a Cincinnati obituary for him. It is a paid site and is searched through search-external-sites.",
+          "fallback_for": "pli_008",
+          "status": "skipped",
+          "skip_category": "user_declined",
+          "skip_reason": "Not searched. The researcher chose to wrap up before a paid external search of the GenealogyBank Ohio newspapers (the fallback for pli_008)."
+        },
+        {
+          "id": "pli_010",
+          "sequence": 10,
+          "record_type": "church",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio",
+          "date_range": "1900-1950",
+          "repository": "FamilySearch",
+          "rationale": "Ohio, Church and Civil Deaths, 1833-1991 (2373723) is name-searchable and covers the window. loc_001 lists German Evangelical and Evangelical congregations in Cincinnati but does not confirm that any of them kept a funeral or burial register. If the civil registers miss him, a church death or burial entry is a further source for the date and place of death; the tree's German-origin surnames are a reason to check the German congregations, not a confirmed affiliation.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_011",
+          "sequence": 11,
+          "record_type": "census",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio",
+          "date_range": "1900",
+          "repository": "FamilySearch",
+          "rationale": "The tree's last dated residence for William H Ferber is 1900 in Cincinnati, and the 1900 federal population schedule for Cincinnati is name-searchable (United States, Census, 1900, 1325221). Searching it confirms the household he was in, with Emma Becker if she is present, and gives the birth month and year and the household's composition as a base for the 1910-1950 household searches in item 6. It records no death, so it bounds only the start of the window.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_012",
+          "sequence": 12,
+          "record_type": "vital_record",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio",
+          "date_range": "1900-1907",
+          "repository": "FamilySearch",
+          "rationale": "Fills the gap before statewide death registration began in 1908 (loc_001 quirk): a death of William H Ferber, born about 1869 in Ohio, in Cincinnati or Hamilton County from 1900 to 1907 is outside the statewide series searched in pli_001. Search Ohio, County Death Records, 1840-2001 (collection 2128172), which is name-searchable, for William H Ferber with a birth about 1869 in Ohio. Check each hit's parents against Gerhard Ferber and Eva Engermann and its spouse against Emma Becker, all already in the tree. The 1903 Find a Grave capture (log_001) and the county death rows MXGX-5SW and F66M-8JZ (log_014) point to a 11 March 1903 death; this item tests that date against the county register itself, which the captured memorial does not cite. Card-index route pli_005 is not repeated here.",
+          "fallback_for": null,
+          "status": "completed"
+        },
+        {
+          "id": "pli_013",
+          "sequence": 13,
+          "record_type": "census",
+          "jurisdiction": "Cincinnati, Hamilton County, Ohio",
+          "date_range": "1910-1950",
+          "repository": "FamilySearch",
+          "rationale": "log_013 records that the Faber and Farber spellings were not run as separate queries in the 1910-1950 census searches (pli_006), which used only Ferber. Anchor on the Emma Becker household: search each census year from 1910 to 1950 for Emma (Becker or married name) in Cincinnati, then read the household for a man born about 1869 in Ohio under the spellings Faber, Farber and Ferber, as well as Ferber in pli_006. The 1900 household (ark MM88-DGG, log_020) is the starting point for names and ages. A man found in the Emma household confirms the spelling and gives a last-known-living date; absence is a lead, not proof of death.",
+          "fallback_for": null,
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "log": [
+    {
+      "id": "log_001",
+      "plan_item_id": "pli_002",
+      "performed": "2026-12-02T14:55:33.123Z",
+      "tool": "external_site",
+      "query": {
+        "site": "findagrave",
+        "givenName": "William",
+        "surname": "Ferber",
+        "birthYear": 1869,
+        "deathYear": 1903,
+        "standardPlace": "Cincinnati, Hamilton, Ohio, United States",
+        "recordType": "cemetery",
+        "note": "uploaded capture read from uploads/findagrave-william-ferber-1903-spring-grove.pdf"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": {
+        "site": "findagrave",
+        "url_generated": "https://www.findagrave.com/memorial/search?firstname=William&lastname=Ferber&birthyear=1869&deathyear=1903",
+        "capture_received": true,
+        "capture_filename": "findagrave-william-ferber-1903-spring-grove.pdf"
+      },
+      "results_ref": null,
+      "notes": "Capture (Find a Grave memorial 78928396, printed 9/7/26) shows William H Ferber, birth 28 Nov 1869 Cincinnati, Hamilton County, Ohio; death 11 Mar 1903 (aged 33) Cincinnati; burial Spring Grove Cemetery, Section 113, Lot 27, Space 3. Contributor-entered memorial (created Auto Graver 2011, maintained by Jorgina Hancock), so a lead, not evidence. The capture shows no spouse, parent or child links and no source citation text beyond the memorial ID, so identity with the tree's William Hubert Ferber (G7JB-YH6, born December 1869, Ohio, husband of Emma Becker) is NOT yet established. Points against nothing yet: the 1869 birth fits; the 1903 death conflicts with the tree's Emma Becker burial in 1948 and Charles Hubert Ferber (d. 1967) only if he is the same man, so the match needs checking. Tree's 1900 residence precedes the 1903 death and is not contradicted. Next: verify against the 1903 death record and Spring Grove interment records, and check whether the memorial's William H is the subject. Search URL for the same search logged as in-flight in this entry's urlGenerated; collections_search: FamilySearch holds Ohio Deaths 1908-1953 (1307272) and Ohio Death Index (1949341), which start after 1903, so they cannot confirm a 1903 death."
+    },
+    {
+      "id": "log_002",
+      "plan_item_id": "pli_001",
+      "performed": "2026-12-02T14:55:33.617Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Ferber",
+        "givenName": "William H",
+        "recordCountry": "United States",
+        "recordSubdivision": "Ohio",
+        "deathYearFrom": 1908,
+        "deathYearTo": 1950,
+        "subjectId": "G7JB-YH6"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_002.json",
+      "results_available": 2779,
+      "notes": "Death search for William H Ferber (b. Dec 1869 Ohio), 1908-1950, scope Ohio. Top 50 of 2779 triaged; no death or burial record for a William H Ferber in the pool. Only death-collection hit (Ohio, Deaths 1307272) is Jacob Wm Ferber, burial 20 Nov 1933 Hamilton, born 12 Jan 1862 Butler, Ohio: birth precise date conflicts with the subject's Dec 1869 birth, so needs-review and a namesake, not the subject. Other hits: 1890 marriage to Emma Becker (attached to subject, not a death), city directories and census residences for Wm H Ferber (not deaths), 1930/1940/1950 census and WWII draft for William H Ferber b. 1920-1921 (different birth year). Pool not exhausted (2779 total); ranking floor 0.01. Negative for the top 50 only.",
+      "staged_ref": "results/.staging/a9a56c37-2a4a-411b-9460-8d613a501a47.json"
+    },
+    {
+      "id": "log_003",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T14:55:35.074Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Ferber",
+        "givenName": "William H",
+        "recordType": "cemetery",
+        "anyPlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "anyYearFrom": 1900,
+        "anyYearTo": 1950
+      },
+      "outcome": "partial",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_003.json",
+      "results_available": 706,
+      "notes": "Unpinned cemetery-type search (surname Ferber, given William H, Cincinnati, 1900-1950) returned 706 matches; none in the Vine Street Hill index (collection 3714673) in the top 50. Top row QV2R-MD6H (William H Ferber, Find a Grave Index, burial Cincinnati, b. 28 Nov 1869, d. 11 Mar 1903) is attached to subject; birth is about one month from the subject's Dec 1869, and Ohio County Death Records (2128172) row MXGX-5SW gives the same death date. Cemetery of that burial not stated. Pinned follow-up to collection 3714673 next.",
+      "staged_ref": "results/.staging/04c122dd-a761-4824-b354-2fbf74664e23.json"
+    },
+    {
+      "id": "log_004",
+      "plan_item_id": "pli_004",
+      "performed": "2026-12-02T14:55:42.618Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Ferber",
+        "givenName": "William H",
+        "collectionId": "3714673",
+        "anyPlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "anyYearFrom": 1900,
+        "anyYearTo": 1950
+      },
+      "outcome": "negative",
+      "results_examined": 2,
+      "external_site": null,
+      "results_ref": "results/log_004.json",
+      "results_available": 2,
+      "notes": "Pinned to Vine Street Hill Cemetery Index of Burials (3714673): 2 matches, neither William H Ferber. Row CTJR-5KN2 (William Faber, burial 2 Jun 1955, Ohio) and CTJR-5VZM (spouse entry) score 0 and cannot be tied to the subject, who died c. 1903 per the Find a Grave and county death rows. Real negative for the Vine Street index at this query. Also note the index is not name-searchable for this surname beyond these two rows.",
+      "staged_ref": "results/.staging/edb4cdcf-88a1-47ce-8e36-03f984c99a8c.json"
+    },
+    {
+      "id": "log_005",
+      "plan_item_id": null,
+      "performed": "2026-12-02T14:56:21.979Z",
+      "tool": "image_transcribe",
+      "query": {
+        "file": "uploads/findagrave-william-ferber-1903-spring-grove.pdf",
+        "lookingFor": "William H Ferber"
+      },
+      "outcome": "negative",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_005.json",
+      "written_by": "image_transcribe",
+      "staged_ref": "results/.staging/262a3ea1-d941-4eb6-a764-dd719a36c92e.json"
+    },
+    {
+      "id": "log_006",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T14:57:36.807Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Ferber",
+        "givenName": "William H",
+        "recordType": "probate",
+        "anyPlace": "Hamilton County, Ohio, United States",
+        "anyYearFrom": 1900,
+        "anyYearTo": 1950
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_007: probate estate file for William H Ferber, Hamilton County Ohio, 1900-1950; browse by surname against the court's index; collection name-searchability not confirmed by locality survey."
+    },
+    {
+      "id": "log_007",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T14:57:40.941Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Ferber",
+        "givenName": "William",
+        "recordType": "probate",
+        "anyPlace": "Hamilton County, Ohio, United States",
+        "anyYearFrom": 1895,
+        "anyYearTo": 1955
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_007 variant: given name trimmed to William, window widened to 1895-1955 (estate may be opened a few years after death; tree death year not established). Same probate type and county."
+    },
+    {
+      "id": "log_008",
+      "plan_item_id": "pli_007",
+      "performed": "2026-12-02T14:57:41.870Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Farber",
+        "givenName": "William",
+        "recordType": "probate",
+        "anyPlace": "Hamilton County, Ohio, United States",
+        "anyYearFrom": 1900,
+        "anyYearTo": 1950
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "written_by": "record_search",
+      "notes": "pli_007 spelling variant: surname Farber (vowel swap, Ferber to Farber), given name William, same probate type, county and window."
+    },
+    {
+      "id": "log_009",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T14:57:55.883Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Ferber",
+        "givenName": "William",
+        "residencePlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910
+      },
+      "outcome": "negative",
+      "results_examined": 14,
+      "external_site": null,
+      "results_ref": "results/log_009.json",
+      "results_available": 14,
+      "notes": "1910 census, Cincinnati. No census principal matches William H Ferber b. Dec 1869 Ohio with Emma. Census-collection rows are William A L Farber b.1901 (single), Will H Faber b.1883 (single, Ward 17). Other rows are city-directory spouse/principal entries, not census. Emma Ferber directory entry (ark 682V-ZH49) attached to subject, not a census.",
+      "staged_ref": "results/.staging/ca40a118-b8d0-4b42-8ce8-8086b62a689f.json"
+    },
+    {
+      "id": "log_010",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T14:57:55.890Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Ferber",
+        "givenName": "William",
+        "residencePlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "residenceYearFrom": 1920,
+        "residenceYearTo": 1920
+      },
+      "outcome": "negative",
+      "results_examined": 13,
+      "external_site": null,
+      "results_ref": "results/log_010.json",
+      "results_available": 13,
+      "notes": "1920 census, Cincinnati. Top census rows: William A Farber b.1863 married (birthYearConflict, gap -6, attached to other); William Farber b.1901 single; William Faber b.1883 single. None matches subject's birth Dec 1869 with Emma in household. No household with Emma found.",
+      "staged_ref": "results/.staging/4d3d5a7f-5b16-41ea-94d4-935ea4032de0.json"
+    },
+    {
+      "id": "log_011",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T14:57:55.898Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Ferber",
+        "givenName": "William",
+        "residencePlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "residenceYearFrom": 1930,
+        "residenceYearTo": 1930
+      },
+      "outcome": "negative",
+      "results_examined": 12,
+      "external_site": null,
+      "results_ref": "results/log_011.json",
+      "results_available": 12,
+      "notes": "1930 census, Cincinnati. Closest candidate: William Farber b.1872 Ohio, married, Cincinnati (record X475-6KM, attached to other). birthYearConflict gap 3 years from subject's Dec 1869, so needs-review, not adopted. Matchscore 0.01. No Emma in a visible household. Other rows single or other towns.",
+      "staged_ref": "results/.staging/b5c674e8-2eeb-40d9-91a4-e908f724179f.json"
+    },
+    {
+      "id": "log_012",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T14:57:55.905Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Ferber",
+        "givenName": "William",
+        "residencePlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "residenceYearFrom": 1940,
+        "residenceYearTo": 1940
+      },
+      "outcome": "negative",
+      "results_examined": 10,
+      "external_site": null,
+      "results_ref": "results/log_012.json",
+      "results_available": 10,
+      "notes": "1940 census, Cincinnati. Closest married Cincinnati William: William Faber b.1882 Missouri (record KWPL-T2W), birthplace and year do not fit subject (Ohio, Dec 1869). Other rows Frederick W Faerber b.1871 widowed in Clark County; William A Farber b.1901 single. No match with Emma.",
+      "staged_ref": "results/.staging/6b397d6e-2408-40bb-8807-63a34d6e398e.json"
+    },
+    {
+      "id": "log_013",
+      "plan_item_id": "pli_006",
+      "performed": "2026-12-02T14:57:55.910Z",
+      "tool": "record_search",
+      "query": {
+        "recordType": "census",
+        "surname": "Ferber",
+        "givenName": "William",
+        "residencePlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "residenceYearFrom": 1950,
+        "residenceYearTo": 1950
+      },
+      "outcome": "negative",
+      "results_examined": 9,
+      "external_site": null,
+      "results_ref": "results/log_013.json",
+      "results_available": 9,
+      "notes": "1950 census, Cincinnati. Cincinnati Williams: William Faber b.1883 widowed (6XBC-F4HX), William A Farber b.1901 married, William Faber b.1899 divorced, William F Faber b.1931 single. None b. ~1869. No Emma. Spelling variants Faber/Farber appear in pools but the subject's Ferber spelling, Faber/Farber variants searched only through this one query per census year; no separate variant query run this invocation.",
+      "staged_ref": "results/.staging/08b54b97-2927-48eb-8f6e-bca5256827ce.json"
+    },
+    {
+      "id": "log_014",
+      "plan_item_id": "pli_010",
+      "performed": "2026-12-02T14:58:43.181Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Ferber",
+        "givenName": "William H",
+        "recordType": "church",
+        "deathPlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "deathYearFrom": 1900,
+        "deathYearTo": 1950
+      },
+      "outcome": "positive",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_014.json",
+      "results_available": 582,
+      "notes": "Broad church-type search, 582 total, top 50 ranked. Subject-matching rows: Ohio Find a Grave index entry QV2R-MD6H (William H Ferber, b. 28 Nov 1869, d. 11 Mar 1903, Cincinnati burial) and Ohio County Death Records entry F66M-8JZ (Wm. Ferber, b. 1870 Cincinnati, d. 11 Mar 1903 Cincinnati); both attached to subject. Both are non-church collections and index the same 1903 death. Cross-check: birth year 1869 vs 1870 within tolerance; 1903 death in window. Not yet tied to the subject's surname by a marriage or record giving both names beyond the tree. Other rows are Wm./William Farber, Faber, Furber, Ferber with differing parents or dates and are not treated as the subject. Burial 1950 and Charles H Ferber 1920 rows do not match birth year.",
+      "staged_ref": "results/.staging/62eb9653-4d58-426d-a447-dbf4889ee1f2.json"
+    },
+    {
+      "id": "log_015",
+      "plan_item_id": "pli_010",
+      "performed": "2026-12-02T14:58:43.196Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Ferber",
+        "givenName": "William H",
+        "collectionId": "2373723",
+        "deathYearFrom": 1900,
+        "deathYearTo": 1950
+      },
+      "outcome": "negative",
+      "results_examined": 2,
+      "external_site": null,
+      "results_ref": "results/log_015.json",
+      "results_available": 2,
+      "notes": "Collection-pinned search of Ohio, Church and Civil Deaths, 1833-1991 returned 2 rows, neither William H Ferber: Wm. Farber (father, born Germany) and Faber (mother, born Germany). No church or civil death entry for the subject in this collection under the name searched. Ranker scored both at 0.01 floor; real negative for this query.",
+      "staged_ref": "results/.staging/48f8466f-5d8f-4fa1-bf59-48181d288a5a.json"
+    },
+    {
+      "id": "log_016",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-02T14:59:09.967Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Ferber +Becker",
+        "includeFacets": true
+      },
+      "outcome": "partial",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_016.json",
+      "results_available": 2856,
+      "notes": "Unscoped facet-discovery search, run before the newspaper target was narrowed. Corpus-wide, 2856 hits, too broad to triage. Top 5 were New York, Iowa, Missouri and Arizona items, none Cincinnati. Not an obituary search; used only to read the facets.",
+      "staged_ref": "results/.staging/54d54e24-5d30-42da-868c-7ab4b7d907b9.json"
+    },
+    {
+      "id": "log_017",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-02T14:59:11.863Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Ferber +Cincinnati",
+        "place": "Cincinnati, Hamilton, Ohio",
+        "yearFrom": 1900,
+        "yearTo": 1950
+      },
+      "outcome": "partial",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_017.json",
+      "results_available": 84,
+      "notes": "Cincinnati-scoped search, 84 hits, 5 examined. Hits were a 1925/1927 Cincinnati naturalization set naming Lillie Ferber, a 1947 Cincinnati death certificate naming Ella B. Ferber, a 1953 death certificate naming Barbara Ferber, and a 1924 Hamilton will naming Elcanon Ferber. None is an obituary and none names William H Ferber or Emma Becker. Place filter was the Cincinnati jurisdiction; the newspaper-type filter is not set, so the newspaper volumes are not isolated.",
+      "staged_ref": "results/.staging/4e48649d-aedb-423a-a7b9-1931ec43af29.json"
+    },
+    {
+      "id": "log_018",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-02T14:59:14.652Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Ferber +Becker +survived"
+      },
+      "outcome": "partial",
+      "results_examined": 5,
+      "external_site": null,
+      "results_ref": "results/log_018.json",
+      "results_available": 123,
+      "notes": "Filter-free retry of the nil above. 123 hits; top 5 were Albany, New York newspaper volumes (1958, 1968, 1978) naming Ferber and Becker in unrelated items. No Cincinnati newspaper hit and no William H Ferber mention in the top 5. The 118 unexamined hits were not triaged.",
+      "staged_ref": "results/.staging/33ddd08b-04ef-4849-a423-d677b3feabac.json"
+    },
+    {
+      "id": "log_019",
+      "plan_item_id": "pli_008",
+      "performed": "2026-12-02T14:59:17.153Z",
+      "tool": "fulltext_search",
+      "query": {
+        "keywords": "+Ferber +Becker +survived",
+        "place": "Cincinnati, Hamilton, Ohio",
+        "yearFrom": 1900,
+        "yearTo": 1950
+      },
+      "outcome": "negative",
+      "results_examined": 0,
+      "external_site": null,
+      "results_ref": null,
+      "notes": "Nil with post-search filters (place Cincinnati, years 1900-1950). Unfiltered retry logged as log_018 (123 hits, none Cincinnati in the top 5). Nil reflects the filtered query, not the corpus."
+    },
+    {
+      "id": "log_020",
+      "plan_item_id": "pli_011",
+      "performed": "2026-12-02T14:59:51.466Z",
+      "tool": "record_search",
+      "query": {
+        "surname": "Ferber",
+        "givenName": "William H",
+        "recordType": "census",
+        "residencePlace": "Cincinnati, Hamilton County, Ohio, United States",
+        "residenceYearFrom": 1900,
+        "residenceYearTo": 1900,
+        "subjectId": "G7JB-YH6"
+      },
+      "outcome": "positive",
+      "results_examined": 30,
+      "external_site": null,
+      "results_ref": "results/log_020.json",
+      "results_available": 30,
+      "notes": "Top match ark:/61903/1:1:MM88-DGG, William Ferber, born Dec 1869 Ohio, 1900 Cincinnati census (collection 1325221), married, attached to subject. Birth month/year agrees with the subject's tree birth. Household composition not yet read; spouse Emma Becker not confirmed in this census. Other ranks are different people (Charles H Ferber b. 1865, William A Furber b. 1862, William Fenber b. 1885 Germany, others out of place or born elsewhere). Directory entries (3754697) are residence-only and not census. Not extracted; awaiting caller confirmation.",
+      "staged_ref": "results/.staging/37c4065d-1536-4ebf-9a8d-338b8b469300.json"
+    },
+    {
+      "id": "log_021",
+      "plan_item_id": null,
+      "performed": "2026-12-02T15:00:04.034Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:MM88-DGG"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_021.json",
+      "staged_ref": "results/.staging/5a74596d-4b70-46b1-9805-6e1dd9b56097.json"
+    },
+    {
+      "id": "log_022",
+      "plan_item_id": "pli_012",
+      "performed": "2026-12-02T15:03:49.017Z",
+      "tool": "record_search",
+      "query": {
+        "collectionId": "2128172",
+        "surname": "Ferber",
+        "givenName": "William H",
+        "deathYearFrom": 1900,
+        "deathYearTo": 1907,
+        "deathPlace": "Cincinnati, Hamilton County, Ohio, United States"
+      },
+      "outcome": "positive",
+      "results_examined": 6,
+      "external_site": null,
+      "results_ref": "results/log_022.json",
+      "results_available": 6,
+      "notes": "Ohio, County Death Records 1840-2001 (2128172). Surname Ferber, given William H, death 1900-1907, death place Cincinnati/Hamilton County. 6 hits. Top match F66M-8JZ, indexed Wm. Ferber, birth 1870 Cincinnati, death 11 March 1903 Cincinnati, married, matchScore 0.86, already attached to subject. Cross-check: birth 1870 vs subject about 1869 (gap 1 year, not a conflict); place consistent with Ohio. Parents and spouse not yet checked against Gerhard/Eva/Emma (relativeTerms not returned on this search). Other hits (Rug W. Farber, Wm. H. Farber x2, Farber/Faerber mothers) are different surnames or different people; spelling variants Farber/Faerber appear and are not the subject on the indexed data. Needs record read before extraction.",
+      "staged_ref": "results/.staging/ac5620e2-bc98-4397-ad11-7608b46e8562.json"
+    },
+    {
+      "id": "log_023",
+      "plan_item_id": "pli_013",
+      "performed": "2026-12-02T15:03:58.556Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Emma",
+        "surname": "Becker",
+        "residencePlace": "Cincinnati, Hamilton, Ohio, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910,
+        "recordType": "census"
+      },
+      "outcome": "negative",
+      "results_examined": 50,
+      "external_site": null,
+      "results_ref": "results/log_023.json",
+      "results_available": 84,
+      "notes": "pli_013 1910 census, Emma Becker in Cincinnati. 84 matches, 50 returned. Ranker scored no candidate above 0.01 (real negative). No Becker household shows a man born about 1869 in Ohio. Ward 21 Emma Ferber (1871, Ohio, widowed) appears on the Ferber search, not here. Cross-check: none of the 50 rows is a confirmed subject match; no namesake call made. 1910 census schedule records names and relationship to head.",
+      "staged_ref": "results/.staging/cf6baefe-b7f3-401a-970e-fd22c55dcbff.json"
+    },
+    {
+      "id": "log_024",
+      "plan_item_id": "pli_013",
+      "performed": "2026-12-02T15:03:58.565Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Emma",
+        "surname": "Ferber",
+        "residencePlace": "Cincinnati, Hamilton, Ohio, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910,
+        "recordType": "census"
+      },
+      "outcome": "negative",
+      "results_examined": 9,
+      "external_site": null,
+      "results_ref": "results/log_024.json",
+      "results_available": 9,
+      "notes": "pli_013 1910 census, Emma Ferber in Cincinnati. 9 matches. Ranker: no candidate above 0.01. Emma Ferber, 1871, Ohio, Ward 21, marital status Widowed (census row ML89-JK7, attached to another person in the tree). Widowed in April 1910 implies a husband dead before that date; this row is a lead to check against the subject's identity, not a match. Surname note: Ferber rows are consistent with the spelling only; no marriage ties Emma to the subject yet. Emma Farber, 1877, Ward 22, Single, is a different person.",
+      "staged_ref": "results/.staging/102df4e2-372f-4b4b-80a5-cf952bf8a8f0.json"
+    },
+    {
+      "id": "log_025",
+      "plan_item_id": "pli_013",
+      "performed": "2026-12-02T15:03:58.570Z",
+      "tool": "record_search",
+      "query": {
+        "givenName": "Emma",
+        "surname": "Faber",
+        "residencePlace": "Cincinnati, Hamilton, Ohio, United States",
+        "residenceYearFrom": 1910,
+        "residenceYearTo": 1910,
+        "recordType": "census"
+      },
+      "outcome": "negative",
+      "results_examined": 9,
+      "external_site": null,
+      "results_ref": "results/log_025.json",
+      "results_available": 9,
+      "notes": "pli_013 1910 census, Emma Faber in Cincinnati. 9 matches, mostly Faber and Fieber variants and Mary E Faber (1868, Iowa, Married, Ward 24). Ranker: no candidate above 0.01. No Emma Faber household shows a husband born about 1869 in Ohio. Only Emma Farber (1877, Ward 22, Single) is an Emma under a spelling variant; not the subject's wife.",
+      "staged_ref": "results/.staging/8741d4c2-9d53-43a9-b9bd-f9f747e7726f.json"
+    },
+    {
+      "id": "log_026",
+      "plan_item_id": null,
+      "performed": "2026-12-02T15:04:16.191Z",
+      "tool": "record_read",
+      "query": {
+        "recordId": "ark:/61903/1:1:F66M-8JZ"
+      },
+      "outcome": "positive",
+      "results_examined": 1,
+      "external_site": null,
+      "results_ref": "results/log_026.json",
+      "staged_ref": "results/.staging/62f0010a-7479-4a63-9010-687ee2f268e6.json"
+    }
+  ],
+  "sources": [
+    {
+      "id": "src_001",
+      "citation": "Find a Grave memorial 78928396, William H Ferber, Jorgina Hancock (maintainer); Auto Graver (originally created), Added 21 Oct 2011, Find a Grave memorial ID 78928396 (accessed 2026-12-02).",
+      "citation_detail": {
+        "who": "Jorgina Hancock (maintainer); Auto Graver (originally created)",
+        "what": "Find a Grave memorial 78928396, William H Ferber",
+        "when_created": "Added 21 Oct 2011",
+        "when_accessed": "2026-12-02",
+        "where": "Find a Grave",
+        "where_within": "Find a Grave memorial ID 78928396"
+      },
+      "source_classification": "derivative",
+      "repository": "Find a Grave",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_005",
+      "notes": "read from a machine transcription of the page image. Spring Grove Cemetery, Section 113, Lot 27, Space 3",
+      "transcription": "**[Headstone Inscription]**\nWILLIAM H. FERBER\n1869 - 1903\n\n---\n\n**[Memorial Details]**\n\n**William H Ferber**\n\n| Field | Detail |\n| :--- | :--- |\n| **BIRTH** | 28 Nov 1869<br>Cincinnati, Hamilton County, Ohio, USA |\n| **DEATH** | 11 Mar 1903 (aged 33)<br>Cincinnati, Hamilton County, Ohio, USA |\n| **BURIAL** | Spring Grove Cemetery<br>Cincinnati, Hamilton County, Ohio, USA |\n| **PLOT** | Section 113 - Lot 27 - Space 3 |\n| **MEMORIAL ID** | 78928396 |\n\n---\n\n**Maintained by:** Jorgina Hancock\n**Originally Created by:** Auto Graver\n**Added:** 21 Oct 2011\n**Find a Grave Memorial ID:** 78928396",
+      "gedcomx_source_description_id": "S1"
+    },
+    {
+      "id": "src_002",
+      "citation": "\"United States, Census, 1900\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MM88-DGG : Wed Mar 18 15:54:15 UTC 2026), Entry for William Ferber and Emma Ferber, 1900.",
+      "citation_detail": {
+        "who": "the enumerated household",
+        "what": "Household of William Ferber, \"United States, Census, 1900\"",
+        "when_created": "1900",
+        "when_accessed": "2026-12-02",
+        "where": "United States, Census, 1900",
+        "where_within": "ark:/61903/1:1:MM88-DGG"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_021",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:1BP8-CHX",
+      "image_ark": "ark:/61903/3:1:S3HT-DZ17-L46",
+      "gedcomx_source_description_id": "S2"
+    },
+    {
+      "id": "src_003",
+      "citation": "\"Ohio, County Death Records, 1840-2001\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F66M-8JZ : Fri Jan 31 18:57:50 UTC 2025), Entry for Wm. Ferber and Gerhard Ferber, 11 Mar 1903.",
+      "citation_detail": {
+        "who": "the record's parties",
+        "what": "Entry for Wm. Ferber, \"Ohio, County Death Records, 1840-2001\"",
+        "when_created": "1903",
+        "when_accessed": "2026-12-02",
+        "where": "Ohio, County Death Records, 1840-2001",
+        "where_within": "ark:/61903/1:1:F66M-8JZ"
+      },
+      "source_classification": "derivative",
+      "repository": "FamilySearch",
+      "access_date": "2026-12-02",
+      "log_entry_id": "log_026",
+      "url": "https://www.familysearch.org/ark:/61903/1:2:MXGX-5SW",
+      "image_ark": "ark:/61903/3:1:S3HT-66TS-SCS",
+      "gedcomx_source_description_id": "S3"
+    }
+  ],
+  "assertions": [
+    {
+      "id": "a_001",
+      "record_id": "capture:findagrave-78928396",
+      "record_role": "deceased",
+      "fact_type": "name",
+      "value": "William H. Ferber",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_005",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "William H.",
+        "surname": "Ferber"
+      },
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_001"
+    },
+    {
+      "id": "a_002",
+      "record_id": "capture:findagrave-78928396",
+      "record_role": "deceased",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_005",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_001"
+    },
+    {
+      "id": "a_003",
+      "record_id": "capture:findagrave-78928396",
+      "record_role": "deceased",
+      "fact_type": "birth",
+      "value": "28 Nov 1869",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_005",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "28 Nov 1869",
+      "place": "Cincinnati, Hamilton County, Ohio, USA",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_001",
+      "standard_place": "Hamilton County Infirmary, Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_004",
+      "record_id": "capture:findagrave-78928396",
+      "record_role": "deceased",
+      "fact_type": "death",
+      "value": "11 Mar 1903",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_005",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "11 Mar 1903",
+      "place": "Cincinnati, Hamilton County, Ohio, USA",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_001",
+      "standard_place": "Hamilton County Infirmary, Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_005",
+      "record_id": "capture:findagrave-78928396",
+      "record_role": "deceased",
+      "fact_type": "age",
+      "value": "33",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_005",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "informant_bias_notes": "a burial or cemetery index names no informant; as stated on memorial",
+      "source_id": "src_001"
+    },
+    {
+      "id": "a_006",
+      "record_id": "capture:findagrave-78928396",
+      "record_role": "deceased",
+      "fact_type": "burial",
+      "value": "Spring Grove Cemetery, Section 113 - Lot 27 - Space 3, Cincinnati, Hamilton County, Ohio, USA",
+      "information_quality": "indeterminate",
+      "informant": "unknown",
+      "informant_proximity": "unknown",
+      "record_basis": "stated",
+      "log_entry_id": "log_005",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Spring Grove Cemetery, Section 113 - Lot 27 - Space 3, Cincinnati, Hamilton County, Ohio, USA",
+      "informant_bias_notes": "a burial or cemetery index names no informant",
+      "source_id": "src_001",
+      "standard_place": "Spring Grove Cemetery, Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_007",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "name",
+      "value": "William Ferber",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "William",
+        "surname": "Ferber"
+      },
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_008",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_009",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "age",
+      "value": "31 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_010",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "marital_status",
+      "value": "Married",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_011",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_012",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Cincinnati, Hamilton, Ohio, United States",
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX",
+      "standard_place": "Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_013",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "December 1869",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "December 1869",
+      "place": "Ohio",
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX",
+      "standard_place": "Ohio, United States"
+    },
+    {
+      "id": "a_014",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "name",
+      "value": "Emma Ferber",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Emma",
+        "surname": "Ferber"
+      },
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_015",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_016",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "age",
+      "value": "29 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_017",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_018",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "marital_status",
+      "value": "Married",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_019",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "birth",
+      "value": "March 1871",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "March 1871",
+      "place": "Ohio",
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX",
+      "standard_place": "Ohio, United States"
+    },
+    {
+      "id": "a_020",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Cincinnati, Hamilton, Ohio, United States",
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX",
+      "standard_place": "Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_021",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "child_1",
+      "fact_type": "name",
+      "value": "Charles Ferber",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Charles",
+        "surname": "Ferber"
+      },
+      "record_persona_id": "p_9218484",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_022",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "child_1",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218484",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_023",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "child_1",
+      "fact_type": "age",
+      "value": "9 years",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218484",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_024",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "child_1",
+      "fact_type": "marital_status",
+      "value": "Single",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218484",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_025",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "child_1",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_9218484",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_026",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "child_1",
+      "fact_type": "census",
+      "value": "1900",
+      "information_quality": "primary",
+      "informant": "census enumerator",
+      "informant_proximity": "witness",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1900",
+      "place": "Cincinnati, Hamilton, Ohio, United States",
+      "record_persona_id": "p_9218484",
+      "informant_bias_notes": "the enumerator visited the dwelling",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX",
+      "standard_place": "Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_027",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "child_1",
+      "fact_type": "birth",
+      "value": "June 1891",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "June 1891",
+      "place": "Ohio",
+      "record_persona_id": "p_9218484",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX",
+      "standard_place": "Ohio, United States"
+    },
+    {
+      "id": "a_028",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "marriage",
+      "value": "1890",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1890",
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_029",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "marriage",
+      "value": "1890",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "1890",
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_030",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "relationship",
+      "value": "wife of William Ferber",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "head_of_household"
+      },
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_031",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "child_1",
+      "fact_type": "relationship",
+      "value": "son of William Ferber",
+      "information_quality": "indeterminate",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "head_of_household"
+      },
+      "record_persona_id": "p_9218484",
+      "informant_bias_notes": "the census does not record who answered",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX"
+    },
+    {
+      "id": "a_032",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "head_of_household",
+      "fact_type": "birth",
+      "value": "Ohio",
+      "information_quality": "secondary",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Ohio",
+      "record_persona_id": "p_9218482",
+      "informant_bias_notes": "the father's birthplace as stated on 1 household member line(s); no household respondent could have witnessed it",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX",
+      "standard_place": "Ohio, United States"
+    },
+    {
+      "id": "a_033",
+      "record_id": "ark:/61903/1:1:MM88-DGG",
+      "record_role": "wife",
+      "fact_type": "birth",
+      "value": "Ohio",
+      "information_quality": "secondary",
+      "informant": "unknown household member",
+      "informant_proximity": "household_member",
+      "record_basis": "stated",
+      "log_entry_id": "log_021",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Ohio",
+      "record_persona_id": "p_9218483",
+      "informant_bias_notes": "the mother's birthplace as stated on 1 household member line(s); no household respondent could have witnessed it",
+      "source_id": "src_002",
+      "record_document_id": "ark:/61903/1:2:1BP8-CHX",
+      "standard_place": "Ohio, United States"
+    },
+    {
+      "id": "a_034",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "name",
+      "value": "Wm. Ferber",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Wm.",
+        "surname": "Ferber"
+      },
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_035",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_036",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "age",
+      "value": "33",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_037",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "birth",
+      "value": "Cinti., Ham., O.",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Cinti., Ham., O.",
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW",
+      "standard_place": "Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_038",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "birth",
+      "value": "Bet 1869 and 1870",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "inferred",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "Bet 1869 and 1870",
+      "date_certainty": "approximate",
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_039",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "death",
+      "value": "11 Mar 1903",
+      "information_quality": "primary",
+      "informant": "the certifying official",
+      "informant_proximity": "official_duty",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "date": "11 Mar 1903",
+      "place": "Cincinnati, Hamilton, Ohio, United States",
+      "record_persona_id": "p_11261440420",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW",
+      "standard_place": "Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_040",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "residence",
+      "value": "Cinti., O.",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "place": "Cinti., O.",
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW",
+      "standard_place": "Cincinnati, Hamilton, Ohio, United States"
+    },
+    {
+      "id": "a_041",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "marital_status",
+      "value": "Married",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_042",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "race",
+      "value": "White",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_043",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "father",
+      "fact_type": "name",
+      "value": "Gerhard Ferber",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Gerhard",
+        "surname": "Ferber"
+      },
+      "record_persona_id": "p_11261440421",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_044",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "father",
+      "fact_type": "sex",
+      "value": "Male",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11261440421",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_045",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "mother",
+      "fact_type": "name",
+      "value": "Eva Ferber",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "given": "Eva",
+        "surname": "Ferber"
+      },
+      "record_persona_id": "p_11261440422",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_046",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "mother",
+      "fact_type": "sex",
+      "value": "Female",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "record_persona_id": "p_11261440422",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_047",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "relationship",
+      "value": "child of Gerhard Ferber",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "father"
+      },
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_048",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "deceased",
+      "fact_type": "relationship",
+      "value": "child of Eva Ferber",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "child",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_11261440420",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    },
+    {
+      "id": "a_049",
+      "record_id": "ark:/61903/1:1:F66M-8JZ",
+      "record_role": "father",
+      "fact_type": "relationship",
+      "value": "spouse of Eva Ferber",
+      "information_quality": "secondary",
+      "informant": "the personal informant named on the record",
+      "informant_proximity": "family_not_present",
+      "record_basis": "stated",
+      "log_entry_id": "log_026",
+      "extracted_for_question_ids": [
+        "q_001"
+      ],
+      "structured_value": {
+        "relationship_type": "spouse",
+        "related_person_role": "mother"
+      },
+      "record_persona_id": "p_11261440421",
+      "informant_bias_notes": "reported by a survivor, not witnessed",
+      "source_id": "src_003",
+      "record_document_id": "ark:/61903/1:2:MXGX-5SW"
+    }
+  ],
+  "person_evidence": [
+    {
+      "id": "pe_001",
+      "assertion_id": "a_001",
+      "person_id": "G7JB-YH6",
+      "confidence": "speculative",
+      "match_score": 0.73767805,
+      "rationale": "Score 0.74 (same_person, G7JB-YH6). Find a Grave memorial, deceased 'William H. Ferber'. Name agrees exactly with the tree's 'William H Ferber'. Date check: 28 Nov 1869 (birth, memorial) and age 33 at death 11 Mar 1903 (implies 1869-70) vs tree birth Dec 1869: gap 0 years. Residence check: Spring Grove Cemetery, Cincinnati, 1903 vs nearest attested residence Cincinnati, 1900 (tree): same. Strong on non-name identifiers, but capped at speculative: recorded namesake ns_001 (Jacob Wm Ferber, b. 1862 Butler, d. 1933 Hamilton) and nothing in src_001 ties this record to G7JB-YH6. Lower to probable once a second party or record ties it.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_002",
+      "assertion_id": "a_002",
+      "person_id": "G7JB-YH6",
+      "confidence": "speculative",
+      "match_score": 0.73767805,
+      "rationale": "Score 0.74 (same_person, G7JB-YH6). Sex Male agrees with the tree person. Identity rests on the whole memorial: name, birth 1869 (gap 0 years), age 33 at 1903 death, Cincinnati 1900 residence. Capped at speculative by recorded namesake ns_001 (Jacob Wm Ferber, d. 1933), a different person; no tie in src_001 yet.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_003",
+      "assertion_id": "a_003",
+      "person_id": "G7JB-YH6",
+      "confidence": "speculative",
+      "match_score": 0.73767805,
+      "rationale": "Score 0.74 (same_person, G7JB-YH6). Date check: 28 Nov 1869 (birth, memorial) vs tree birth December 1869: gap 0 years; compatible. Residence check: Cincinnati, Ohio, 1869 vs tree birth place Ohio: same state. The assertion's standard_place geocode (Hamilton County Infirmary) is not the memorial's text Cincinnati; do not carry that geocode into the tree. Capped at speculative by recorded namesake ns_001 (b. 1862, Butler), a different person.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_004",
+      "assertion_id": "a_004",
+      "person_id": "G7JB-YH6",
+      "confidence": "speculative",
+      "match_score": 0.73767805,
+      "rationale": "Score 0.74 (same_person, G7JB-YH6). Death 11 Mar 1903, Cincinnati, per the memorial. Tree attests no death, so no death conflict. Residence check: Cincinnati 1900 (tree) vs Cincinnati 1903: same. Consistent with age 33. Capped at speculative by recorded namesake ns_001 (d. 1933), a different person; the memorial's death place text is Cincinnati, not the geocode Hamilton County Infirmary.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_005",
+      "assertion_id": "a_005",
+      "person_id": "G7JB-YH6",
+      "confidence": "speculative",
+      "match_score": 0.73767805,
+      "rationale": "Score 0.74 (same_person, G7JB-YH6). Age 33 as stated on the memorial. Date check: age 33 at death 11 Mar 1903 implies birth 1869-1870; tree birth December 1869: gap 0 years, compatible. Age is from a memorial with no informant, so it adds agreement only. Capped at speculative by recorded namesake ns_001, a different person.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_006",
+      "assertion_id": "a_006",
+      "person_id": "G7JB-YH6",
+      "confidence": "speculative",
+      "match_score": 0.73767805,
+      "rationale": "Score 0.74 (same_person, G7JB-YH6). Burial at Spring Grove Cemetery, Section 113, Lot 27, Space 3, Cincinnati, 1903. Residence check: Cincinnati 1900 (tree) vs Cincinnati burial 1903: same. The burial does not separate this man from namesake ns_001 (buried 1933, Hamilton, Ohio), a different person. Capped at speculative until a tie to a spouse, parent or child of G7JB-YH6 is recorded from this source.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_007",
+      "assertion_id": "a_007",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). Date check: age 31 in June 1900 implies birth 1868-1869 vs tree birth Dec 1869: gap 0 years. Residence check: Cincinnati 1900 vs nearest attested residence Cincinnati 1900 (tree): same. Name William Ferber agrees with William H Ferber; wife Emma and son Charles match the tree's spouse and child, and the 1890 marriage matches the tree Couple. Recorded namesake ns_001 (Jacob Wm Ferber, b. 1862) is excluded by age 31 in 1900. Household record: Edges: household record, write (see tree edges already present).",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_008",
+      "assertion_id": "a_008",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). Sex Male agrees. Identity rests on the household as in a_007: age 31 in 1900 (birth gap 0 years vs Dec 1869), Cincinnati 1900 residence same as tree, spouse Emma and son Charles match the tree. Namesake ns_001 excluded by age.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_009",
+      "assertion_id": "a_009",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). Date check: age 31 in June 1900 implies birth 1868-1869 vs tree birth Dec 1869: gap 0 years. Residence check: Cincinnati 1900 vs Cincinnati 1900: same. Household spouse and child agree with the tree. Namesake ns_001 excluded by age.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_010",
+      "assertion_id": "a_010",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). Marital status Married agrees with the 1890 Couple marriage in the tree. Date check: age 31 in 1900 vs tree birth Dec 1869: gap 0 years. Residence check: Cincinnati 1900 same. Namesake ns_001 excluded by age.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_011",
+      "assertion_id": "a_011",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). Race White; no conflict with the tree. Identity rests on name, age 31 (gap 0 years vs Dec 1869), Cincinnati 1900 residence same, and household spouse and child matching the tree. Namesake ns_001 excluded by age.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_012",
+      "assertion_id": "a_012",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). The 1900 census entry places him in Cincinnati, matching the tree residence for 1900. Date check: age 31 vs tree birth Dec 1869: gap 0 years. Residence check: Cincinnati 1900 same. Namesake ns_001 excluded by age.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_013",
+      "assertion_id": "a_013",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). Birth stated as December 1869 in Ohio, agreeing with the tree birth Dec 1869 (gap 0 years). Residence check: Cincinnati 1900 same. Informant is an unknown household member, so this adds agreement only. Namesake ns_001 excluded by age.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_014",
+      "assertion_id": "a_014",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Date check: age 29 in 1900 implies birth 1870-1871 vs tree birth 25 Mar 1870: gap 1 year, compatible. Residence check: Cincinnati 1900 vs Cincinnati 1900 (tree): same. Surname Ferber is her married name; she is the wife of William Ferber, matching the tree Couple marriage 10 Sep 1890. Household son Charles matches the tree child.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_015",
+      "assertion_id": "a_015",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Sex Female agrees. Identity rests on age 29 (gap 1 year vs 25 Mar 1870), Cincinnati 1900 residence same, and the marriage to William Ferber matching the tree Couple.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_016",
+      "assertion_id": "a_016",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Date check: age 29 in 1900 implies birth 1870-1871 vs tree birth 25 Mar 1870: gap 1 year, compatible. Residence check: Cincinnati 1900 same. Household spouse and child agree with the tree.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_017",
+      "assertion_id": "a_017",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Race White; no conflict. Identity rests on age 29 (gap 1 year), Cincinnati 1900 residence same, and the household matching the tree's marriage and child.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_018",
+      "assertion_id": "a_018",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Married status agrees with the 1890 marriage in the tree. Date check: age 29 vs tree birth 25 Mar 1870: gap 1 year. Residence check: Cincinnati 1900 same.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_019",
+      "assertion_id": "a_019",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Birth stated as March 1871 in Ohio vs tree birth 25 Mar 1870 in Cincinnati: the month agrees and the year differs by 1, within the census age-derived tolerance. Informant unknown, so this adds agreement only. Residence check: Cincinnati 1900 same.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_020",
+      "assertion_id": "a_020",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Census entry of 1900 in Cincinnati, matching the tree residence for 1900. Date check: age 29 vs tree birth 25 Mar 1870: gap 1 year. Residence check: same.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_021",
+      "assertion_id": "a_021",
+      "person_id": "G7JB-Y46",
+      "confidence": "confident",
+      "match_score": 0.99379927,
+      "rationale": "Score 0.99 (same_person, G7JB-Y46). Date check: age 9 in June 1900 implies birth 1890-1891 vs tree birth 22 June 1891: gap 0 years. Residence check: Cincinnati 1900 vs Cincinnati 1900 (tree): same. Name Charles Ferber agrees with Charles Hubert Ferber; parents William and Emma match the tree's ParentChild edges.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_022",
+      "assertion_id": "a_022",
+      "person_id": "G7JB-Y46",
+      "confidence": "confident",
+      "match_score": 0.99379927,
+      "rationale": "Score 0.99 (same_person, G7JB-Y46). Sex Male agrees. Identity rests on age 9 (gap 0 years vs 22 June 1891), Cincinnati 1900 residence same, and the household parents matching the tree.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_023",
+      "assertion_id": "a_023",
+      "person_id": "G7JB-Y46",
+      "confidence": "confident",
+      "match_score": 0.99379927,
+      "rationale": "Score 0.99 (same_person, G7JB-Y46). Date check: age 9 in June 1900 implies birth 1890-1891 vs tree birth 22 June 1891: gap 0 years. Residence check: Cincinnati 1900 same. Household parents agree with the tree.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_024",
+      "assertion_id": "a_024",
+      "person_id": "G7JB-Y46",
+      "confidence": "confident",
+      "match_score": 0.99379927,
+      "rationale": "Score 0.99 (same_person, G7JB-Y46). Marital status Single at age 9 is expected; no conflict. Identity rests on age, Cincinnati 1900 residence, and household parents matching the tree.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_025",
+      "assertion_id": "a_025",
+      "person_id": "G7JB-Y46",
+      "confidence": "confident",
+      "match_score": 0.99379927,
+      "rationale": "Score 0.99 (same_person, G7JB-Y46). Race White; no conflict. Identity rests on age 9 (gap 0 years), Cincinnati 1900 residence same, and household parents matching the tree.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_026",
+      "assertion_id": "a_026",
+      "person_id": "G7JB-Y46",
+      "confidence": "confident",
+      "match_score": 0.99379927,
+      "rationale": "Score 0.99 (same_person, G7JB-Y46). Census entry of 1900 in Cincinnati, matching the tree residence for 1900. Date check: age 9 vs tree birth 22 June 1891: gap 0 years.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_027",
+      "assertion_id": "a_027",
+      "person_id": "G7JB-Y46",
+      "confidence": "confident",
+      "match_score": 0.99379927,
+      "rationale": "Score 0.99 (same_person, G7JB-Y46). Birth stated as June 1891 in Cincinnati-area Ohio, agreeing with the tree birth 22 June 1891. Informant unknown, so agreement only. Residence check: Cincinnati 1900 same.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_028",
+      "assertion_id": "a_028",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). The 1900 census gives marriage 1890, matching the tree Couple marriage 10 Sep 1890. Second party of the marriage is Emma, linked in a separate entry. Identity from the household as in a_007.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_029",
+      "assertion_id": "a_028",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6, recordRole wife). Marriage 1890 in the census matches the tree Couple marriage 10 Sep 1890. Second party of this marriage assertion; the census names William Ferber as husband.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_030",
+      "assertion_id": "a_029",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Marriage 1890 on the wife's line matches the tree Couple marriage 10 Sep 1890. Identity from the household as in a_014.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_031",
+      "assertion_id": "a_029",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6, recordRole head_of_household). Marriage 1890 matches the tree Couple marriage 10 Sep 1890. Second party of this marriage; the head's identity rests on a_007.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_032",
+      "assertion_id": "a_030",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Relationship wife of William Ferber matches the tree Couple R1 between Emma Becker and William H Ferber. Date check: age 29 vs tree birth 25 Mar 1870: gap 1 year.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_033",
+      "assertion_id": "a_030",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6, recordRole head_of_household). The second party named by the wife's relationship assertion is William Ferber, matching the tree's Couple R1. Identity from a_007.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_034",
+      "assertion_id": "a_031",
+      "person_id": "G7JB-Y46",
+      "confidence": "confident",
+      "match_score": 0.99379927,
+      "rationale": "Score 0.99 (same_person, G7JB-Y46). Relationship son of William Ferber matches the tree ParentChild R5 from William H Ferber to Charles Hubert Ferber. Date check: age 9 vs tree birth 22 June 1891: gap 0 years.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_035",
+      "assertion_id": "a_031",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6, recordRole head_of_household). The second party named by the child's relationship assertion is William Ferber, matching the tree's ParentChild R5. Identity from a_007.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_036",
+      "assertion_id": "a_032",
+      "person_id": "G7JB-YH6",
+      "confidence": "confident",
+      "match_score": 0.97580075,
+      "rationale": "Score 0.98 (same_person, G7JB-YH6). Birthplace Ohio agrees with the tree birth in Ohio, December 1869. Informant is a household member, so this is secondary; it adds agreement only. Identity from a_007.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_037",
+      "assertion_id": "a_033",
+      "person_id": "G7JB-2T6",
+      "confidence": "confident",
+      "match_score": 0.9957267,
+      "rationale": "Score 1.00 (same_person, G7JB-2T6). Birthplace Ohio agrees with the tree birth in Cincinnati, Ohio. Secondary informant; agreement only. Identity from a_014.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_038",
+      "assertion_id": "a_034",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Date check: 1869-1870 (age 33 at 11 Mar 1903) vs Dec 1869 (tree birth): gap 0 years. Residence check: Cincinnati 1903 vs Cincinnati 1900 census (tree, before this run): same. Score 0.79 (same_person), Strong correlation but just under the 0.80 firming threshold, so probable. Agrees: name Wm. Ferber (abbreviation of William, surname exact); age 33 fits; birthplace Cinti., Ohio fits tree Ohio; married (tree marriage 1890); parents Gerhard Ferber (exact) and Eva Ferber (married-name form of tree Eva Engermann). Held below confident: single record, secondary informant (survivor, not witnessed), common surname in Cincinnati, and the record names no wife so Emma Becker cannot be tested. No core-identifier conflict: tree Eva d. 1872 post-dates the 1869-70 birth; Emma Becker alive after 1903 is consistent with widowhood and the record names no wife.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_039",
+      "assertion_id": "a_035",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Same record persona as a_034 (deceased, Wm. Ferber). Sex Male matches tree. Score 0.79 (same_person). See a_034 for date, residence and correlation checks; probable because one secondary-informant record and the score sits under 0.80.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_040",
+      "assertion_id": "a_036",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Date check: age 33 at 11 Mar 1903 implies birth 1869-1870 vs tree Dec 1869: gap 0 years. Score 0.79 (same_person). Age agrees with tree birth. See a_034 for full correlation and the reason held at probable.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_041",
+      "assertion_id": "a_037",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Birthplace Cinti., Ham., O. (Cincinnati, Hamilton, Ohio) is inside the tree's Ohio birth place (Dec 1869). Compatible, more specific. Score 0.79 (same_person). See a_034.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_042",
+      "assertion_id": "a_038",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Date check: record birth range Bet 1869 and 1870 (inferred from age 33) vs tree Dec 1869: gap 0 years, tree date inside range. Score 0.79 (same_person). See a_034.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_043",
+      "assertion_id": "a_039",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Death fact 11 Mar 1903, Cincinnati, from the certifying official (primary). The tree holds no death for William H Ferber; this record would supply one, and no tree residence after 1900 contradicts it. Score 0.79 (same_person). See a_034.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_044",
+      "assertion_id": "a_040",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Residence check: Cincinnati, 1903 vs Cincinnati 1900 census: same. Score 0.79 (same_person). See a_034.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_045",
+      "assertion_id": "a_041",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Marital status Married agrees with tree marriage to Emma Becker (10 Sep 1890). Record names no wife, so the spouse cannot be tested. Score 0.79 (same_person). See a_034.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_046",
+      "assertion_id": "a_042",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Race White agrees with tree Race White (1900 census). Score 0.79 (same_person). See a_034.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_047",
+      "assertion_id": "a_047",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Relationship: child of Gerhard Ferber, named as father. Relationship fit agrees with tree parent GCD9-9X1 (Gerhard Ferber). Score 0.79 for the deceased persona (same_person). Probable, see a_034. Second party Gerhard linked by its own entry.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_048",
+      "assertion_id": "a_048",
+      "person_id": "G7JB-YH6",
+      "confidence": "probable",
+      "match_score": 0.7934,
+      "rationale": "Relationship: child of Eva Ferber, named as mother. Tree mother is Eva Engermann (married-name form). Eva was living at the 1869-70 birth (tree death 1872). Score 0.79 for the deceased persona (same_person). Probable, see a_034. Second party Eva linked by its own entry.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_049",
+      "assertion_id": "a_043",
+      "person_id": "GCD9-9X1",
+      "confidence": "probable",
+      "match_score": 0.9916,
+      "rationale": "Name Gerhard Ferber matches tree Gerhard Ferber exactly; Male. Residence Cincinnati 1903 vs Cincinnati 1900 census: same. Score 0.99 (same_person, father persona). Date check: none stated (record gives the father no year) vs tree birth 29 Sep 1820: none stated. Probable: the record names him only as a parent of a deceased man, one secondary-informant record; no conflict. Tree death 31 May 1917 post-dates this record.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_050",
+      "assertion_id": "a_044",
+      "person_id": "GCD9-9X1",
+      "confidence": "probable",
+      "match_score": 0.9916,
+      "rationale": "Sex Male matches tree. Score 0.99 (same_person, father persona). See a_043 for name, residence and date checks; probable.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_051",
+      "assertion_id": "a_047",
+      "person_id": "GCD9-9X1",
+      "confidence": "probable",
+      "match_score": 0.9916,
+      "rationale": "Second party of the deceased's child-of-father relationship. Score 0.99 for the father persona with recordRole father (same_person). Name Gerhard Ferber matches tree exactly. Probable: one secondary-informant record. Date check: none stated vs tree birth 1820: none stated.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_052",
+      "assertion_id": "a_049",
+      "person_id": "GCD9-9X1",
+      "confidence": "probable",
+      "match_score": 0.9916,
+      "rationale": "Spouse of Eva Ferber, recorded on the father persona. Relationship fit agrees with tree couple GCD9-9X1 and G7J1-QF2 (marriage 21 May 1856). Score 0.99 (same_person, father persona). Probable, one record. Tree Eva d. 1872 does not prevent the record naming her as the spouse at the 1869-70 birth.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_053",
+      "assertion_id": "a_045",
+      "person_id": "G7J1-QF2",
+      "confidence": "probable",
+      "match_score": 0.9875,
+      "rationale": "Name Eva Ferber is the married-name form of tree Eva Engermann, wife of Gerhard Ferber (married 21 May 1856, Hamilton). Female matches. Score 0.99 (same_person, mother persona). Date check: none stated vs tree birth 1834: none stated. Tree death 1 Jan 1872 is after the subject's 1869-70 birth, so she could be named as mother. Probable: one secondary-informant record.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_054",
+      "assertion_id": "a_046",
+      "person_id": "G7J1-QF2",
+      "confidence": "probable",
+      "match_score": 0.9875,
+      "rationale": "Sex Female matches tree. Score 0.99 (same_person, mother persona). See a_045; probable.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_055",
+      "assertion_id": "a_048",
+      "person_id": "G7J1-QF2",
+      "confidence": "probable",
+      "match_score": 0.9875,
+      "rationale": "Second party of the deceased's child-of-mother relationship. Score 0.99 for the mother persona with recordRole mother (same_person). Married-name form Eva Ferber of tree Eva Engermann. Date check: none stated vs tree birth 1834: none stated. Probable, one record.",
+      "created": "2026-12-02"
+    },
+    {
+      "id": "pe_056",
+      "assertion_id": "a_049",
+      "person_id": "G7J1-QF2",
+      "confidence": "probable",
+      "match_score": 0.9875,
+      "rationale": "Second party of the father's spouse relationship (spouse of Eva Ferber). Score 0.99 for the mother persona with recordRole mother (same_person). Couple tie to Gerhard Ferber agrees with tree marriage 21 May 1856. Probable, one record.",
+      "created": "2026-12-02"
+    }
+  ],
+  "conflicts": [],
+  "hypotheses": [],
+  "timelines": [],
+  "proof_summaries": [
+    {
+      "id": "ps_001",
+      "question_id": "q_001",
+      "tier": "probable",
+      "vehicle": "summary",
+      "supporting_assertion_ids": [
+        "a_039",
+        "a_034",
+        "a_035",
+        "a_036",
+        "a_037",
+        "a_038",
+        "a_040",
+        "a_041",
+        "a_042",
+        "a_043",
+        "a_044",
+        "a_045",
+        "a_046",
+        "a_047",
+        "a_048",
+        "a_049",
+        "a_012",
+        "a_020",
+        "a_013"
+      ],
+      "resolved_conflict_ids": [],
+      "shortfall": "gap",
+      "claims": [
+        {
+          "claim": "William H Ferber (G7JB-YH6) died on 11 March 1903 at Cincinnati, Hamilton County, Ohio.",
+          "proof_tier": "probable",
+          "shortfall": "gap",
+          "supporting_assertion_ids": [
+            "a_039",
+            "a_034",
+            "a_037",
+            "a_041",
+            "a_047",
+            "a_048"
+          ],
+          "fact": {
+            "subject": "G7JB-YH6",
+            "fact_type": "Death",
+            "date": "11 Mar 1903",
+            "place": "Cincinnati, Hamilton, Ohio, United States"
+          }
+        }
+      ],
+      "exhaustive_search_summary": "Searched: Ohio, County Death Records 1840-2001 filtered to Ferber, William H, death 1900-1907, Cincinnati (log_022; top match F66M-8JZ, the only subject-matching row); Ohio Deaths 1908-1953 and Death Index for William H Ferber, 1908-1950 (log_002, negative for the top 50 of 2,779 ranked hits, so not exhausted); Vine Street Hill Cemetery Index of Burials 1851-1986 (log_003, log_004, negative); Ohio, Church and Civil Deaths 1833-1991 (log_015, negative); Hamilton County probate estate files 1900-1955 under Ferber and Farber spellings (log_006 to log_008, negative); 1910, 1920, 1930, 1940 and 1950 census searches for William Ferber in Cincinnati (log_009 to log_013, negative; no 1920-1950 Faber/Farber variant query was run); 1910 census searches for Emma Becker, Emma Ferber and Emma Faber in Cincinnati (log_023 to log_025, negative for a matching husband; one unmatched widowed Emma Ferber lead, ML89-JK7, not checked against the subject); full-text newspaper and obituary searches on Ferber and Becker (log_016 to log_019, no Cincinnati obituary found); Find a Grave capture of memorial 78928396 (log_001). Not searched: the Cincinnati Health Department death card index 1865-1912 (University of Cincinnati digital collection; pli_005 skipped as out of scope), which covers the 1903 death directly; Hamilton County Probate Court death records 1881-1908 (originals at the Probate Court, volume and page via FamilySearch); Spring Grove Cemetery burial and lot records (no route to springgrove.org; inaccessible); GenealogyBank Ohio newspaper archive (paid; declined by the researcher, pli_009); Faber and Farber spellings for the 1920-1950 censuses. Stop: resources_spent with overturn risk high. The question is not declared exhaustive.",
+      "narrative_markdown": "## Conclusion\n\nThe evidence strongly suggests that William H Ferber (tree person G7JB-YH6, born December 1869 in Ohio, son of Gerhard Ferber and Eva Engermann, husband of Emma Becker) died on 11 March 1903 in Cincinnati, Hamilton County, Ohio. The conclusion is at the probable tier. It is not proved: it rests on one death record whose identity link sits just below the firm threshold, and the research was stopped for lack of resources with a high risk of being overturned.\n\n## Content note\n\nThe conclusion rests on a single death entry, and its identity link is not certain. The death date is a finding about a named man and should be read with that caveat.\n\n## The death record\n\nThe main evidence is the Cincinnati county death entry for \"Wm. Ferber\", 11 March 1903, Cincinnati, age 33, married, with parents named as Gerhard Ferber and Eva Ferber. Its citation, copied from the source entry, is: \"Ohio, County Death Records, 1840-2001\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:F66M-8JZ : Fri Jan 31 18:57:50 UTC 2025), Entry for Wm. Ferber and Gerhard Ferber, 11 Mar 1903. The entry is a derivative index record (src_003, classified derivative). Its death date and place are stated by the certifying official, which makes the date primary information, but the identifying details (name, age, parents, marital status, birthplace) come from a survivor who was not a witness. The record names no wife, so Emma Becker cannot be tested against it.\n\nThe record was linked to the tree's William H Ferber at a match score of 0.79, which is probable and sits just under the 0.80 firming threshold. The agreements are: the name (Wm. for William, surname exact); age 33 implies birth 1869 or 1870, against the tree's December 1869; birthplace Cinti., Ham., O. is inside the tree's Ohio; marital status married agrees with the 1890 marriage to Emma Becker; and the parents Gerhard Ferber and Eva Ferber match the tree's parents, Gerhard Ferber (GCD9-9X1) and Eva Engermann (G7J1-QF2), whom the record gives in married-name form. Gerhard is also linked at probable to the same record, and Eva is linked at probable. Nothing in the record contradicts the tree: Eva's death in 1872 post-dates the 1869-1870 birth, and the 1900 residence in Cincinnati precedes the 1903 death.\n\nThe parent names are the strongest identifying feature, but they are reported second-hand in one record. For that reason the identity is probable, not confident.\n\n## Corroboration and what does not count\n\nThe 1900 federal census for Cincinnati, a household of William Ferber, Emma and son Charles, is linked at confident. Its citation, copied from the source entry, is: \"United States, Census, 1900\", <i>FamilySearch</i> (https://www.familysearch.org/ark:/61903/1:1:MM88-DGG : Wed Mar 18 15:54:15 UTC 2026), Entry for William Ferber and Emma Ferber, 1900. The census shows William alive in Cincinnati in June 1900, which sets the lower bound of the death. It does not bear on the 1903 death, and it is not independent of the tree's residence for 1900.\n\nThe Find a Grave memorial 78928396 (\"Find a Grave memorial 78928396, William H Ferber, Jorgina Hancock (maintainer); Auto Graver (originally created), Added 21 Oct 2011, Find a Grave memorial ID 78928396 (accessed 2026-12-02).\") gives birth 28 Nov 1869 and death 11 March 1903, aged 33, in Cincinnati, with burial at Spring Grove Cemetery, Section 113, Lot 27. It is a contributor-entered derivative transcription with no informant, and it names no parent or spouse. Its identity link is only speculative, because a recorded namesake (Jacob Wm Ferber, born 1862 in Butler County, died 1933 in Hamilton) shares the name and nothing in the memorial ties it to the subject. The memorial therefore agrees with the death record but does not add independent proof of identity. The memorial's place text is Cincinnati; a geocoded place for its death assertion reads Hamilton County Infirmary, which is a geocoding error and is not used.\n\nThe tree already holds a Death fact for the subject, dated 11 Mar 1903 at Cincinnati (fact F12), sourced to the Ohio death record (S3). That fact is the value this conclusion adopts.\n\n## Negative searches\n\nNo death or burial for a William H Ferber appears in the Ohio death indexes after 1908, the Vine Street Hill burial index, or the Ohio church and civil death collection. No 1910 to 1950 Cincinnati census shows a Ferber William with Emma. Probate searches for the estate under Ferber and Farber spellings returned nothing. These negatives are weak because the searches were narrow and the indexes start after 1903, so they cannot confirm or exclude the 1903 death. The one unmatched lead is a 1910 Ward 21 census entry for an Emma Ferber, born 1871 in Ohio and widowed (ML89-JK7). It would fit a husband dead before April 1910, but it is not linked to the subject and is not used.\n\n## Conflicts\n\nNo conflicts are registered on this question. The tree's Emma Becker death in 1948 and the 1967 death of son Charles Hubert Ferber do not contradict a 1903 death of the husband. The unmatched 1910 widow lead is a possible later link, not a conflict.\n\n## What is not proved\n\nThe death is not proved because (1) the identity rests on a single record at probable, with a secondary informant and no spouse named; (2) the Find a Grave memorial is speculative and derivative; (3) the research was stopped for lack of resources with overturn risk high, so the question is not declared exhaustive; and (4) the most direct unsearched record was not run.\n\n## Searches not run\n\nThe Cincinnati Health Department death card index for 1865-1912 (University of Cincinnati digital collection) covers this death directly and could confirm or contradict its date and place. Hamilton County Probate Court death records for 1881-1908 are the second direct source. Spring Grove Cemetery burial and lot records are inaccessible. GenealogyBank Ohio newspapers are a paid source that the researcher declined. The Faber and Farber spellings were not run for the 1920-1950 censuses. The unmatched 1910 Emma Ferber widow lead (ML89-JK7) has not been checked against the subject.\n\n## Tier\n\nProbable. A confident identity link is absent, and so is a second independent record at probable or better. The Find a Grave memorial is at speculative. Proved is not available because the research was stopped without an exhaustive declaration.",
+      "updated": "2026-12-02T15:08:42.235Z"
+    }
+  ],
+  "evaluations": [],
+  "localities": [
+    {
+      "id": "loc_001",
+      "place": "Cincinnati, Hamilton, Ohio, United States",
+      "for_place": "Cincinnati, Hamilton County, Ohio",
+      "time_period": "1900-1950",
+      "jurisdictions": [
+        {
+          "name": "Cincinnati, Hamilton, Ohio, United States",
+          "date_range": "+1803/"
+        }
+      ],
+      "collections": [
+        {
+          "id": "1307272",
+          "title": "Ohio, Deaths, 1908-1953",
+          "date_range": "1908-1953",
+          "person_count": 11358301,
+          "record_count": 3537971,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1949341",
+          "title": "Ohio, Death Index, 1908-1932, 1938-1944, and 1958-2007",
+          "date_range": "1908-2007",
+          "person_count": 15807584,
+          "record_count": 7601863,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2128172",
+          "title": "Ohio, County Death Records, 1840-2001",
+          "date_range": "1840-2001",
+          "person_count": 4006940,
+          "record_count": 2156440,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681000",
+          "title": "Ohio, Deaths and Burials, 1854-1997",
+          "date_range": "1854-1997",
+          "person_count": 611394,
+          "record_count": 483832,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3714673",
+          "title": "Ohio, Hamilton, Cincinnati, Vine Street Hill Cemetery Index of Burials, 1851-1986",
+          "date_range": "1851-1986",
+          "person_count": 134029,
+          "record_count": 60707,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2155397",
+          "title": "Ohio, Grave Registrations of Soldiers, 1810-1958",
+          "date_range": "1810-1958",
+          "person_count": 312206,
+          "record_count": 311796,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000084",
+          "title": "Ohio, Naturalization Records, 1848-1951",
+          "date_range": "1848-1951",
+          "person_count": 1034983,
+          "record_count": 766508,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2787827",
+          "title": "Ohio, Church Records, 1762-2008",
+          "date_range": "1762-2008",
+          "person_count": 158822,
+          "record_count": 76039,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3158863",
+          "title": "Ohio, Wills and Deeds, ca. 1700s-2017",
+          "date_range": "1700-2017",
+          "person_count": 115872,
+          "record_count": 1,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3315268",
+          "title": "Ohio, Athens County, Deceased Veteran Grave Registration Card File Index, 1819-1936",
+          "date_range": "1819-1936",
+          "person_count": 5591,
+          "record_count": 5588,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1680845",
+          "title": "Ohio, Births and Christenings, 1821-1962",
+          "date_range": "1821-1962",
+          "person_count": 3975474,
+          "record_count": 1337425,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3019664",
+          "title": "Ohio, Carroll County, Veteran Grave Registrations, 1812-1981",
+          "date_range": "1812-1981",
+          "person_count": 2367,
+          "record_count": 2367,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2373709",
+          "title": "Ohio, Church and Civil Births and Baptisms, 1765-1947",
+          "date_range": "1765-1947",
+          "person_count": 3238,
+          "record_count": 3025,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2373723",
+          "title": "Ohio, Church and Civil Deaths, 1833-1991",
+          "date_range": "1833-1991",
+          "person_count": 80785,
+          "record_count": 43370,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2480104",
+          "title": "Ohio, Clermont County Tax Records, 1816-1900",
+          "date_range": "1816-1900",
+          "person_count": 404957,
+          "record_count": 404957,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1932106",
+          "title": "Ohio, County Births, 1841-2003",
+          "date_range": "1841-2003",
+          "person_count": 12112128,
+          "record_count": 4072188,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1614804",
+          "title": "Ohio, County Marriages, 1789-2016",
+          "date_range": "1789-2016",
+          "person_count": 24744090,
+          "record_count": 5783466,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1987615",
+          "title": "Ohio, County Naturalization Records, 1800-1977",
+          "date_range": "1800-1977",
+          "person_count": 1977980,
+          "record_count": 1898264,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2106096",
+          "title": "Ohio, Crawford County Church Records, 1853-2007",
+          "date_range": "1853-2007",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1384728",
+          "title": "Ohio, Crawford County Obituaries, 1860-2004",
+          "date_range": "1860-2004",
+          "person_count": 1231434,
+          "record_count": 1231389,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1837736",
+          "title": "Ohio, Cuyahoga County Probate Files, 1813-1932",
+          "date_range": "1813-1932",
+          "person_count": 13,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1908531",
+          "title": "Ohio, Cuyahoga County Records, 1880-1950",
+          "date_range": "1880-1950",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1494476",
+          "title": "Ohio, Diocese of Toledo, Catholic Parish Records, 1796-2004",
+          "date_range": "1796-2004",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2134457",
+          "title": "Ohio, Geauga County Records, 1860-1970",
+          "date_range": "1860-1970",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2141016",
+          "title": "Ohio, Hamilton County Records, 1791-1994",
+          "date_range": "1791-1994",
+          "person_count": 11,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1935519",
+          "title": "Ohio, Jefferson County Court Records, 1797-1947",
+          "date_range": "1797-1947",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2068324",
+          "title": "Ohio, Licking County, Hartford Township Records, 1881-1962",
+          "date_range": "1881-1962",
+          "person_count": 929,
+          "record_count": 929,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2367319",
+          "title": "Ohio, Marriages, 1800-1942",
+          "date_range": "1800-1942",
+          "person_count": 5154,
+          "record_count": 2577,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1681001",
+          "title": "Ohio, Marriages, 1800-1958",
+          "date_range": "1800-1958",
+          "person_count": 1436014,
+          "record_count": 634710,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4203007",
+          "title": "Ohio, Military Discharge Records, 1834-2004",
+          "date_range": "1834-2004",
+          "person_count": 4772,
+          "record_count": 4772,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1916172",
+          "title": "Ohio, Montgomery County, Probate Estate Files, 1850-1900",
+          "date_range": "1850-1900",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2110746",
+          "title": "Ohio, Northern District, Eastern Division, Naturalization Index, 1855-1967",
+          "date_range": "1855-1967",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2421787",
+          "title": "Ohio, Passenger and Crew Lists arriving at Ashtabula and Conneaut, 1952-1974",
+          "date_range": "1952-1974",
+          "person_count": 78796,
+          "record_count": 78796,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1992421",
+          "title": "Ohio, Probate Records, 1789-1996",
+          "date_range": "1789-1996",
+          "person_count": 760,
+          "record_count": 739,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1384960",
+          "title": "Ohio, Scioto County Records, 1885-1887",
+          "date_range": "1885-1887",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2139859",
+          "title": "Ohio, Soldier Home Records, 1888-1919",
+          "date_range": "1888-1919",
+          "person_count": 19486,
+          "record_count": 10103,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2110749",
+          "title": "Ohio, Southern District Naturalization Index, 1852-1991",
+          "date_range": "1852-1991",
+          "person_count": 83981,
+          "record_count": 83982,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1922540",
+          "title": "Ohio, Stark County Coroner's Records, 1890-2002",
+          "date_range": "1890-2002",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1878534",
+          "title": "Ohio, Stark County Court Records, 1809-1917",
+          "date_range": "1809-1917",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1928108",
+          "title": "Ohio, Stark County Probate Records, 1886-1921",
+          "date_range": "1886-1921",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "5000024",
+          "title": "Ohio, Stillbirths, 1918-1953",
+          "date_range": "1918-1953",
+          "person_count": 655171,
+          "record_count": 221928,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1985540",
+          "title": "Ohio, Summit County, Coroner Inquests, Hospital and Cemetery Records, 1882-1949",
+          "date_range": "1882-1949",
+          "person_count": 22875,
+          "record_count": 11873,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1879059",
+          "title": "Ohio, Summit County, Veteran Burial Cards, 1700-1941",
+          "date_range": "1700-1941",
+          "person_count": 7060,
+          "record_count": 5535,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1473259",
+          "title": "Ohio, Tax Records, 1800-1887",
+          "date_range": "1800-1887",
+          "person_count": 5717574,
+          "record_count": 5717563,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2065327",
+          "title": "Ohio, Trumbull County Records, 1795-2010",
+          "date_range": "1795-2010",
+          "person_count": 3,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2205726",
+          "title": "Ohio, Veterans Home Deaths and Burials, 1889-1930",
+          "date_range": "1889-1930",
+          "person_count": 3820,
+          "record_count": 3821,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3937280",
+          "title": "Ohio, Voter Records, 1893-1960",
+          "date_range": "1893-1960",
+          "person_count": 1668152,
+          "record_count": 1668152,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3039663",
+          "title": "Ohio, WWI Index and Return Cards, 1916-1920",
+          "date_range": "1916-1920",
+          "person_count": 109672,
+          "record_count": 101597,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2363038",
+          "title": "Ohio, Washington County Court Records, 1810-1930",
+          "date_range": "1810-1930",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "2358414",
+          "title": "Ohio, Washington County Newspaper Obituaries, 1884-2013",
+          "date_range": "1884-2013",
+          "person_count": 694435,
+          "record_count": 694396,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3241363",
+          "title": "Ohio, Western Division Naturalization Records, 1906-1943",
+          "date_range": "1906-1943",
+          "person_count": 62365,
+          "record_count": 45332,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3010045",
+          "title": "Ohio, World War I Statement of Service Cards, 1914-1919",
+          "date_range": "1914-1919",
+          "person_count": 34778,
+          "record_count": 34778,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2026973",
+          "title": "BillionGraves Index",
+          "date_range": "1750-2013",
+          "person_count": 31966496,
+          "record_count": 31122746,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2333694",
+          "title": "United States, GenealogyBank Obituaries, Births, and Marriages, 1980-2015",
+          "date_range": "1980-2015",
+          "person_count": 272578999,
+          "record_count": 32821893,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "3754697",
+          "title": "United States City and Business Directories, ca. 1749 - ca. 1990",
+          "date_range": "1748-1991",
+          "person_count": 233239069,
+          "record_count": 67418133,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1325221",
+          "title": "United States, Census, 1900",
+          "date_range": "1900-1900",
+          "person_count": 76492831,
+          "record_count": 76492831,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1727033",
+          "title": "United States, Census, 1910",
+          "date_range": "1910-1910",
+          "person_count": 93758702,
+          "record_count": 93758702,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1488411",
+          "title": "United States, Census, 1920",
+          "date_range": "1920-1920",
+          "person_count": 107660184,
+          "record_count": 107660184,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1810731",
+          "title": "United States, Census, 1930",
+          "date_range": "1930-1930",
+          "person_count": 125179955,
+          "record_count": 125179955,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "2000219",
+          "title": "United States, Census, 1940",
+          "date_range": "1940-1940",
+          "person_count": 134826560,
+          "record_count": 134826560,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "4464515",
+          "title": "United States, Census, 1950",
+          "date_range": "1950-1950",
+          "person_count": 157892854,
+          "record_count": 157892854,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1202535",
+          "title": "United States, Social Security Death Index",
+          "date_range": "1875-2014",
+          "person_count": 93945885,
+          "record_count": 93945885,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "5000016",
+          "title": "United States, Social Security Numerical Identification Files (NUMIDENT), 1936-2007",
+          "date_range": "1936-2007",
+          "person_count": 151308217,
+          "record_count": 63700462,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1968530",
+          "title": "United States, World War I Draft Registration Cards, 1917-1918",
+          "date_range": "1917-1918",
+          "person_count": 44906730,
+          "record_count": 32592786,
+          "availability": "name-searchable"
+        },
+        {
+          "id": "1339071",
+          "title": "United States, World War II Draft Registration Cards, 1942",
+          "date_range": "1942-1942",
+          "person_count": 0,
+          "record_count": 0,
+          "availability": "browse-only"
+        },
+        {
+          "id": "1861144",
+          "title": "United States, World War II Draft Registration Cards, 1942",
+          "date_range": "1942-1942",
+          "person_count": 15714788,
+          "record_count": 12217993,
+          "availability": "name-searchable"
+        }
+      ],
+      "quirks": [
+        "Ohio did not require statewide death registration until 1908 (Ohio Vital Records page: statewide deaths 1908; county/town deaths from 1867). Deaths before 1908 are a county or city series, not a statewide one.",
+        "Cincinnati Health Department death records 1865-1912 survive as images of a card index; the original records were too fragile to image and both the card index and the originals are held by the University of Cincinnati Archives (Hamilton County, Ohio Genealogy wiki page, vital records table).",
+        "Hamilton County Probate Court holds death records 1881-1908; with the volume and page from FamilySearch Record Search, the original can be viewed at the Probate Court (Hamilton County, Ohio Genealogy wiki page).",
+        "Ohio Deaths, 1908-1953 on FamilySearch has both index and images; the wiki says it records the deceased's birth date, place of death, parents, spouse and occupation.",
+        "Hamilton County Infirmary (Cincinnati) appeared as a place match in this search; the survey returned no records held there, so it is not a confirmed record source.",
+        "Adjoining jurisdictions across the Ohio border: the county's Neighboring Communities section was not returned by this survey, so neighbours were not listed. Search the adjoining Kentucky and Indiana counties if the family moved across the river.",
+        "The survey's population figures are statewide Ohio totals; no Cincinnati-only population figure was returned."
+      ],
+      "registration_start": [
+        {
+          "event": "death",
+          "level": "county",
+          "year": 1867,
+          "source_url": "https://www.familysearch.org/en/wiki/Ohio_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "town",
+          "year": 1867,
+          "source_url": "https://www.familysearch.org/en/wiki/Ohio_Vital_Records"
+        },
+        {
+          "event": "death",
+          "level": "state",
+          "year": 1908,
+          "source_url": "https://www.familysearch.org/en/wiki/Ohio_Vital_Records"
+        }
+      ],
+      "record_types": [
+        {
+          "type": "census",
+          "level": null,
+          "held_at": null,
+          "summary": "Survey returned the 1900 federal population schedule for Cincinnati (four image groups on FamilySearch, about 96-97% name-searchable, not full-text searchable). The survey confirmed no 1910-1950 census volumes for this place; those years were not confirmed by this survey.",
+          "source_url": "https://www.familysearch.org/en/wiki/Cincinnati,_Hamilton_County,_Ohio_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1325221",
+            "1727033",
+            "1488411",
+            "1810731",
+            "2000219",
+            "4464515"
+          ]
+        },
+        {
+          "type": "vital_record",
+          "level": "state",
+          "held_at": "Ohio Department of Health",
+          "summary": "Statewide deaths from 1908 (Ohio Deaths, 1908-1953, index and images on FamilySearch). Before 1908, Cincinnati Health Department death records 1865-1912 exist as images of a card index; originals are held by the University of Cincinnati Archives.",
+          "source_url": "https://www.familysearch.org/en/wiki/Ohio_Vital_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "1307272",
+            "1949341",
+            "2128172",
+            "1932106",
+            "1614804",
+            "2367319",
+            "1681001",
+            "1202535"
+          ]
+        },
+        {
+          "type": "probate",
+          "level": "county",
+          "held_at": "Hamilton County Probate Court",
+          "summary": "Probate records include wills (1791-1973), estates (1791-1984, so both testate and intestate files), guardianships and inventories; death records 1881-1908 are held by the Probate Court. Survey shows 346 Hamilton-level probate volumes, 1 at Cincinnati level, mostly full-text searchable.",
+          "source_url": "https://www.familysearch.org/en/wiki/Cincinnati,_Hamilton_County,_Ohio_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "3158863",
+            "1837736",
+            "1916172",
+            "1992421",
+            "1928108"
+          ]
+        },
+        {
+          "type": "land",
+          "level": null,
+          "held_at": null,
+          "summary": "Survey shows 224 Hamilton-level land volumes (full-text searchable) and 1 at Cincinnati level; the survey did not confirm the granting office or its date range for Cincinnati.",
+          "source_url": null,
+          "access": "unknown"
+        },
+        {
+          "type": "church",
+          "level": null,
+          "held_at": null,
+          "summary": "Ohio, Church Records, 1762-2008 is incomplete on FamilySearch. Survey catalog lists Cincinnati congregations (German Evangelical, Evangelical, Protestant Memorial UCC) but did not confirm any funeral or burial register for them.",
+          "source_url": "https://www.familysearch.org/en/wiki/Ohio_Church_Records",
+          "access": "unknown",
+          "collection_ids": [
+            "2787827",
+            "1680845",
+            "2373709",
+            "2373723",
+            "2106096",
+            "1494476"
+          ]
+        },
+        {
+          "type": "military",
+          "level": null,
+          "held_at": null,
+          "summary": "Ohio Grave Registrations of Soldiers, 1810-1958 (FamilySearch) and 13 Hamilton-level military volumes (10 full-text). Relevant only if Ferber served.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "4203007",
+            "2139859",
+            "3010045",
+            "1968530",
+            "1339071",
+            "1861144"
+          ]
+        },
+        {
+          "type": "newspaper",
+          "level": null,
+          "held_at": null,
+          "summary": "Survey shows 22 Cincinnati-level newspaper volumes (1 browse-only). Statewide Ohio Newspaper Archives 1795-1991 (GenealogyBank, paid) is an external link only; Cincinnati obituary coverage not confirmed by this survey.",
+          "source_url": "https://www.genealogybank.com/explore/newspapers/all/usa/ohio/?kbid=10435&m=13",
+          "access": "unknown",
+          "collection_ids": [
+            "1384728",
+            "2358414",
+            "2333694"
+          ]
+        },
+        {
+          "type": "cemetery",
+          "level": null,
+          "held_at": "Vine Street Hill Cemetery (Cincinnati) and Spring Grove Cemetery",
+          "summary": "Vine Street Hill Cemetery Index of Burials 1851-1986 on FamilySearch (134,029 persons). Wiki reports about 60,412 interments at Vine Street Hill, half photographed on Find-A-Grave. Spring Grove has online records (springgrove.org). Walnut Hills Cemetery burials from 1843 are indexed on MyHeritage (paid). (held at: city)",
+          "source_url": "https://www.familysearch.org/en/wiki/Cincinnati,_Hamilton_County,_Ohio_Genealogy",
+          "access": "unknown",
+          "collection_ids": [
+            "1681000",
+            "3714673",
+            "2155397",
+            "3315268",
+            "3019664",
+            "1985540",
+            "1879059",
+            "2205726"
+          ]
+        },
+        {
+          "type": "tax",
+          "level": "county",
+          "held_at": null,
+          "summary": "Survey shows 18 Hamilton-level tax volumes, all browse-only; no Cincinnati-level tax volumes listed.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "2480104",
+            "1473259"
+          ]
+        },
+        {
+          "type": "immigration",
+          "level": "state",
+          "held_at": null,
+          "summary": "Ohio Naturalization Records, 1848-1951 (FamilySearch) and Ohio County Naturalization Records, 1800-1977. Cincinnati-level naturalization volumes 246, mostly not full-text searchable.",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "5000084",
+            "1987615",
+            "2110746",
+            "2421787",
+            "2110749",
+            "3241363"
+          ]
+        },
+        {
+          "type": "court",
+          "level": "county",
+          "held_at": "Hamilton County courts",
+          "summary": "Survey shows 5 Cincinnati-level court volumes (4 full-text) and 357 Hamilton-level court volumes (348 full-text).",
+          "source_url": null,
+          "access": "unknown",
+          "collection_ids": [
+            "1935519",
+            "1878534",
+            "2363038"
+          ]
+        },
+        {
+          "type": "other",
+          "level": null,
+          "held_at": null,
+          "summary": "Ohio, Voter Records, 1893-1960 (FamilySearch, 1.67 million persons). Cincinnati city directories were not confirmed by this survey.",
+          "source_url": null,
+          "access": "unknown"
+        }
+      ],
+      "repositories": [
+        {
+          "name": "Hamilton County Probate Court",
+          "holds": "wills, estates, guardianships and death records 1881-1908; originals viewed by volume and page",
+          "access": "in person; FamilySearch index free",
+          "url": "http://www.probatect.org/"
+        },
+        {
+          "name": "University of Cincinnati Archives",
+          "holds": "originals and card index of Cincinnati Health Department deaths 1865-1912",
+          "access": null,
+          "url": "http://www.libraries.uc.edu/libraries/arb/archives/collections/ohionetwork_coll.html"
+        },
+        {
+          "name": "Cincinnati Health Department",
+          "holds": "card-index images of deaths 1865-1912 (images via the University of Cincinnati digital collection)",
+          "access": null,
+          "url": "https://www.cincinnati-oh.gov/health/pages/-5092-/"
+        },
+        {
+          "name": "Vine Street Hill Cemetery",
+          "holds": "burials, about 60,412 interments; half photographed on Find-A-Grave",
+          "access": null,
+          "url": "http://www.vinestreethillcemetery.net/"
+        },
+        {
+          "name": "Spring Grove Cemetery",
+          "holds": "cemetery records (wiki states records are online)",
+          "access": null,
+          "url": "http://www.springgrove.org/"
+        }
+      ],
+      "losses": [],
+      "source": "locality-guide",
+      "pages_read": [
+        {
+          "section": "home",
+          "url": "https://www.familysearch.org/en/wiki/Cincinnati,_Hamilton_County,_Ohio_Genealogy",
+          "found": true
+        },
+        {
+          "section": "getting_started",
+          "url": "https://www.familysearch.org/en/wiki/Ohio_Getting_Started",
+          "found": true
+        },
+        {
+          "section": "online_records",
+          "url": "https://www.familysearch.org/en/wiki/Ohio_Online_Genealogy_Records",
+          "found": true
+        },
+        {
+          "section": "research_tips",
+          "url": "https://www.familysearch.org/en/wiki/Ohio_Research_Tips_and_Strategies",
+          "found": true
+        }
+      ],
+      "volume_summary": {
+        "start_year": 1900,
+        "end_year": 1950,
+        "total_volumes": 1398,
+        "complete": true,
+        "by_record_type": [
+          {
+            "group": "Vital",
+            "volumes": 146,
+            "browse_only": 28,
+            "fulltext_only": 82
+          },
+          {
+            "group": "Birth",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Death",
+            "volumes": 143,
+            "browse_only": 28,
+            "fulltext_only": 80
+          },
+          {
+            "group": "Cemetery",
+            "volumes": 3,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Marriage",
+            "volumes": 26,
+            "browse_only": 18,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Religious",
+            "volumes": 44,
+            "browse_only": 29,
+            "fulltext_only": 7
+          },
+          {
+            "group": "Baptism",
+            "volumes": 11,
+            "browse_only": 3,
+            "fulltext_only": 3
+          },
+          {
+            "group": "Religious Death",
+            "volumes": 4,
+            "browse_only": 4,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Religious Marriage",
+            "volumes": 3,
+            "browse_only": 3,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Confirmation",
+            "volumes": 10,
+            "browse_only": 3,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Migration",
+            "volumes": 246,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Naturalization",
+            "volumes": 246,
+            "browse_only": 0,
+            "fulltext_only": 2
+          },
+          {
+            "group": "Census",
+            "volumes": 930,
+            "browse_only": 21,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Legal",
+            "volumes": 24,
+            "browse_only": 18,
+            "fulltext_only": 5
+          },
+          {
+            "group": "Court",
+            "volumes": 5,
+            "browse_only": 0,
+            "fulltext_only": 4
+          },
+          {
+            "group": "Probate",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Wills",
+            "volumes": 18,
+            "browse_only": 18,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Land",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Government",
+            "volumes": 19,
+            "browse_only": 18,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Tax",
+            "volumes": 18,
+            "browse_only": 18,
+            "fulltext_only": 0
+          },
+          {
+            "group": "School",
+            "volumes": 1,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Business",
+            "volumes": 2,
+            "browse_only": 0,
+            "fulltext_only": 1
+          },
+          {
+            "group": "Reference",
+            "volumes": 10,
+            "browse_only": 10,
+            "fulltext_only": 0
+          },
+          {
+            "group": "Miscellaneous",
+            "volumes": 31,
+            "browse_only": 0,
+            "fulltext_only": 6
+          },
+          {
+            "group": "Newspapers",
+            "volumes": 22,
+            "browse_only": 1,
+            "fulltext_only": 0
+          }
+        ],
+        "untyped": {
+          "volumes": 0,
+          "browse_only": 0,
+          "fulltext_only": 0
+        }
+      },
+      "catalog": [
+        {
+          "id": "koha:615562",
+          "title": "100th anniversary of the First Evangelical Church, Hoffner Street, Cincinnati, Ohio : 100 years of progress, September 1833-September, 1955",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:615652",
+          "title": "125th anniversary, 3rd Protestant Memorial Church United Church of Christ",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:625639",
+          "title": "1865 marriages of the North German Lutheran Church in Cincinnati, OH/ abstracted by Robert William Rudig",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:649993",
+          "title": "1870 census index to Hamilton County, Ohio, including Cincinnati/ Pamela Miller & Richard Rees",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Las Vegas Nevada FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:138731",
+          "title": "The 1958 lineage book of the Cincinnati Chapter, Ohio/ by Charles Hughes Hamlin",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Online"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:779680",
+          "title": "60 Gemeinde-Jublil\u00e4um, Erste Deutsche Presb. Kirche, 1915",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:626877",
+          "title": "Abstracts of birth records in church book #2, Sankt Paulus German Evangelical Church of Cincinnati, Ohio, 1845-1852/ by Robert William Rudig",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": 0
+        },
+        {
+          "id": "koha:615393",
+          "title": "Adam Hurdus and the Swedenborgians in early Cincinnati/ by Ophia D. Smith",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:112150",
+          "title": "Advance (Cincinnati, Ohio)",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": 1
+        },
+        {
+          "id": "koha:2793788",
+          "title": "The alethian",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [],
+          "film_count": 0
+        },
+        {
+          "id": "koha:625234",
+          "title": "Alphabetical card index to cemetery records, ca. 1800-1987",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:625224",
+          "title": "Alphabetical index, Vine Street Hill Cemetery, Cincinnati, Ohio, 1851-1986",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2831618",
+          "title": "The alumna, : an annual published by the alumn\u00e6 of the Wesleyan Female College, Cincinnati/ edited by a committee.",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:210927",
+          "title": "American-Jewish archives, main catalog cards",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:441279",
+          "title": "Anderson family : newspaper clipping throwing light upon the origin of some institutions most valuable and identified with \"Cincinnati\"/ Anderson, A. F",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "HSB (Headquarters Storage Building)",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4540045",
+          "title": "Anderson family; newspaper clippings throwing light upon the origin of some institutions most valuable and identified with Cincinnati/ by Alexander Ferguson Anderson",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:4441182",
+          "title": "Andersonian.",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:4590895",
+          "title": "Anniversarys & deaths from the Catholic Telegraph, 1979/ by Edna (Erb) Schirack and Larry Schirack",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:29562",
+          "title": "Annual report (Cincinnati Branch Genealogical Library : Ohio)",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:4518585",
+          "title": "Annual reports of the city departments of the city of Cincinnati for the fiscal year ending...",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:4426773",
+          "title": "Annual statement of the trade and commerce of Cincinnati, including a general view of the present position and future prospects of the city, for the commercial year ending .../ reported to the Chamber of Commerce.",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [],
+          "film_count": null
+        },
+        {
+          "id": "koha:3501920",
+          "title": "Archdiocese of Cincinnati Roman Catholic baptism records : early-1859 : excluding Hamilton County/ indexed by Jeffrey G. Herbert and Julie M. Ross for the Hamilton County Chapter of the Ohio Genealogical Society",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:2695435",
+          "title": "The archive",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Online"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:1502525",
+          "title": "Baltimore Pike Cemetery (Cincinnati, Ohio), 1853-2008",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "Granite Mountain Record Vault",
+            "FamilySearch Library",
+            "Online",
+            "Online at FamilySearch Center",
+            "Online at Affiliate Library"
+          ],
+          "film_count": null
+        },
+        {
+          "id": "koha:731812",
+          "title": "Barrere Funeral Home records, 1927-1953 : 3712/3734 Eastern Ave., Cincinnati, Ohio, Hamilton County/ by Margie Thomas",
+          "place": "Cincinnati, Hamilton, Ohio, United States",
+          "repository_calls": [
+            "FamilySearch Library",
+            "Online"
+          ],
+          "film_count": null
+        }
+      ],
+      "created": "2026-12-02",
+      "guide_markdown": "# Locality Guide: Cincinnati, Hamilton County, Ohio (1900-1950)\n\n## Jurisdiction overview\n- **Formed:** not confirmed by this survey; Cincinnati is the county seat of Hamilton County, Ohio (Wikipedia: Hamilton County, Ohio).\n- **County seat / administrative center:** Cincinnati.\n- **Parent jurisdiction:** Ohio, United States.\n- **Population during period:** the survey returned only statewide Ohio totals (1900-1950); no Cincinnati-only figure was returned.\n- **Economy:** not confirmed by this survey.\n- **Ethnic composition:** not confirmed by this survey.\n- **Religious denominations:** Cincinnati congregations in the catalog include First Evangelical Church, Third Protestant Memorial UCC and First German Evangelical Church.\n- **Key historical events:** not confirmed by this survey.\n- **Coverage of this survey:** Cincinnati level lists 1,398 volumes in total with a complete summary, of which 5 detail pages are shown; Hamilton-level lists 2,674 volumes, 1 shown. The survey lists 455 catalog hits at Cincinnati level, 6 shown.\n\n## Boundary changes\n- This survey did not return the formation or boundary history of Cincinnati or Hamilton County; no boundary change is confirmed for 1900-1950.\n- The Ohio statewide death registration of 1908 falls inside the period; deaths before 1908 are in county or city series (see quirks).\n\n## Research tips\n- **Search order:** Start with the FamilySearch collection Ohio, Death Index, 1908-1932, 1938-1944, and 1958-2007 (1949341) and Ohio, Deaths, 1908-1953 (1307272), which are indexed and free, for any death after 1908. Then check Ohio, County Death Records, 1840-2001 (2128172) and Ohio, Deaths and Burials, 1854-1997 (1681000) for earlier deaths. Next use Vine Street Hill Cemetery Index of Burials (3714673) and the Hamilton County Probate Court for estate and death files. Browse-only and offline sources come last.\n- The Hamilton County, Ohio Genealogy wiki page lists the Cincinnati Health Department deaths 1865-1912 as card-index images, with originals at the University of Cincinnati Archives. Search it for pre-1908 deaths in the city. Source: [Cincinnati, Hamilton County, Ohio Genealogy](https://www.familysearch.org/en/wiki/Cincinnati,_Hamilton_County,_Ohio_Genealogy).\n- Ohio statewide deaths from 1908 are on FamilySearch with index and images; the wiki says the records give parents, spouse, occupation and informant. Source: [Ohio Vital Records](https://www.familysearch.org/en/wiki/Ohio_Vital_Records).\n- Probate: the Hamilton County Probate Court holds wills, estates and guardianships from 1791, and death records 1881-1908. Source: [Cincinnati, Hamilton County, Ohio Genealogy](https://www.familysearch.org/en/wiki/Cincinnati,_Hamilton_County,_Ohio_Genealogy).\n- Cemetery: Vine Street Hill Cemetery has about 60,412 interments; half are photographed on Find-A-Grave. Spring Grove has online records. Source: [Cincinnati, Hamilton County, Ohio Genealogy](https://www.familysearch.org/en/wiki/Cincinnati,_Hamilton_County,_Ohio_Genealogy).\n- A negative online result is not absence: the record may be undigitized, unindexed, or held only at the Probate Court or University of Cincinnati Archives.\n- Naming: the survey returned only a short US naming-customs page; no Ohio-specific naming rule was confirmed."
+    }
+  ],
+  "namesakes": [
+    {
+      "id": "ns_001",
+      "person_id": "G7JB-YH6",
+      "name": "Jacob Wm Ferber",
+      "place": "Hamilton, Ohio",
+      "time_period": "died 1933 (burial 20 Nov 1933)",
+      "record_ids": [
+        "ark:/61903/1:1:XZVW-5QB"
+      ],
+      "log_entry_ids": [
+        "log_002"
+      ],
+      "notes": "Ground: record gives a precise birth date of 12 January 1862 in Butler, Ohio, seven years before the subject's December 1869 birth, and the given name order is Jacob William, not William H. Not the subject on the birth-date conflict alone. Burial record in Ohio, Deaths 1908-1953, widowed iron molder, Hamilton.",
+      "created": "2026-12-02",
+      "record_persona_ids": {
+        "ark:/61903/1:1:XZVW-5QB": "p_10463763748"
+      },
+      "birth_year": 1862
+    },
+    {
+      "id": "ns_002",
+      "person_id": "G7JB-YH6",
+      "name": "William Farber / William Faber",
+      "place": "Cincinnati, Hamilton, Ohio",
+      "time_period": "1910-1950",
+      "record_ids": [],
+      "log_entry_ids": [
+        "log_009",
+        "log_010",
+        "log_011",
+        "log_012",
+        "log_013"
+      ],
+      "notes": "pool: 1930 William Farber b.1872 Ohio, married, Cincinnati (ark:/61903/1:1:X475-6KM, gap 3 years, needs-review); 1940 William Faber b.1882 Missouri, married, Cincinnati (ark:/61903/1:1:KWPL-T2W, birthplace and year do not fit); 1910 Will H Faber b.1883 single, Ward 17 (ark:/61903/1:1:MLF9-BF5). Cannot all be one person; none tied to subject by a spouse, child or later residence with Emma. Not adopted.",
+      "created": "2026-12-02"
+    }
+  ]
+}

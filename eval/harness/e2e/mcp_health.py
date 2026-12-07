@@ -117,20 +117,21 @@ _UNAVAILABLE_STATUSES = frozenset({"failed", "needs-auth", "disabled"})
 McpHealth = Literal["connected", "unavailable", "inconclusive"]
 
 
-def genealogy_mcp_config(entry: Path | str) -> dict[str, dict[str, Any]]:
+def genealogy_mcp_config(
+    entry: Path | str, env: dict[str, str] | None = None
+) -> dict[str, dict[str, Any]]:
     """The `mcp_servers` block for a run — the one definition, shared.
 
     Both `ClaudeAgentOptions` in the orchestrator and preflight's own
     short-lived client build their config from here. Preflight proving a
     config the run does not use is the failure this issue was filed about.
+    ``env`` is laid over the server's inherited environment by the CLI; the lite
+    runner sets it to point the server at the run's own settings folder.
     """
-    return {
-        GENEALOGY_SERVER_NAME: {
-            "type": "stdio",
-            "command": "node",
-            "args": [str(entry)],
-        },
-    }
+    server: dict[str, Any] = {"type": "stdio", "command": "node", "args": [str(entry)]}
+    if env:
+        server["env"] = dict(env)
+    return {GENEALOGY_SERVER_NAME: server}
 
 
 def find_server_entry(

@@ -50,12 +50,17 @@ export type Principal =
       readonly userId?: string;
       /**
        * Called by `fsFetch`/`fsFetchWithTimeout` with each FamilySearch
-       * response status, so the door can name it in its one-line-per-call log
-       * (E1). Optional and per request: nothing in a tool reads it, and a
-       * principal built without one records nothing.
+       * response status, or `"timeout"` for a request that timed out, so the
+       * door can name it in its one-line-per-call log (E1). Optional and per
+       * request: nothing in a tool reads it, and a principal built without one
+       * records nothing.
        */
-      readonly recordFamilySearchStatus?: (status: number) => void;
+      readonly recordFamilySearchStatus?: (status: FamilySearchStatus) => void;
     };
+
+/** What a FamilySearch request got: its HTTP status, or `"timeout"` when it
+ *  timed out before answering or while its body was being read. */
+export type FamilySearchStatus = number | "timeout";
 
 /** Which front door a bearer came through. */
 export type BearerSurface = "connector" | "worker";
@@ -64,16 +69,15 @@ export type BearerSurface = "connector" | "worker";
  *  tool; tests and dev scripts pass it where a tool needs one. */
 export const LOCAL: Principal = { kind: "local" };
 
-/** The local principal with per-user values the entrypoint received at start-up
- *  layered over `config.json`: the stdio server passes what Claude Desktop's
- *  extension install dialog collected (`installConfigFromEnv`, auth/config.ts). */
+/** The local principal with per-user values layered over `config.json`, for a
+ *  dev script that sets them in code. */
 export function localPrincipal(overlay: AppConfig): Principal {
   return { kind: "local", overlay };
 }
 
 /** A per-request principal for a hosted entrypoint. `config` carries the
  *  per-user tunables the desktop reads from `config.json` (wiki API URL,
- *  OpenRouter key and model); `hosted` is implied. */
+ *  matcher settings); `hosted` is implied. */
 export function bearerPrincipal(accessToken: string, config: AppConfig = {}): Principal {
   return { kind: "bearer", accessToken, config: { ...config, hosted: true }, surface: "worker" };
 }
@@ -88,7 +92,7 @@ export function connectorPrincipal(opts: {
   accessToken: string;
   userId: string;
   config?: AppConfig;
-  recordFamilySearchStatus?: (status: number) => void;
+  recordFamilySearchStatus?: (status: FamilySearchStatus) => void;
 }): Principal {
   return {
     kind: "bearer",

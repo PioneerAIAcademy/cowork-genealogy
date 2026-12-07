@@ -91,8 +91,8 @@ make plugin        # Windows: eval\BuildPlugin.bat   — if you changed a skill
 make mcpb          # Windows: eval\BuildMcpb.bat     — if you changed tool code
 ```
 
-- **Plugin:** Claude Desktop → **Customize** → **Plugins** → **Yours** → **remove the old
-  Genealogy Research plugin first** (**…** → **Remove**), then **+ Add** →
+- **Plugin:** Claude Desktop → **Settings** → **Plugins** → **remove the old
+  Genealogy Research plugin first**, then **Browse plugins** → **Add** →
   **Upload plugin** → the new `.zip`.
 - **MCP:** Claude Desktop → Settings → Desktop app → Extensions → Advanced
   settings → Install extension → the new `.mcpb`. While the old copy is
@@ -249,7 +249,7 @@ the next hour.
 
 It writes a draft test, a scenario carved from the mid-flow state the sub-skill
 actually saw, and mock fixtures built from the saved tool responses — all under
-`eval/tests/unit/<skill>/` and `eval/fixtures/`.
+`old-server:eval/tests/unit/<skill>/` and `eval/fixtures/`.
 
 Skim the draft and check **one thing above all: the test must state the general
 rule**, not the specific case. "Any census record with a page/line must include
@@ -461,7 +461,7 @@ Four different things feed a grade, and only two of them are yours:
 | Thing | Where | Yours? |
 |---|---|---|
 | **This test's expectations** | `judge_context` in the test JSON | **Yes** — fix it |
-| **This skill's rubric** | `eval/tests/unit/<skill>/rubric.md` | **Yes** — fix it |
+| **This skill's rubric** | `old-server:eval/tests/unit/<skill>/rubric.md` | **Yes** — fix it |
 | **Which grader runs at all** | `negative.grade_on_invariant` in the test JSON | **Yes** — but read the next section first |
 | Base rubric (every skill) | shared | No — Dallan's |
 | Global judge prompt | `eval/harness/judge/prompt.md` | No — Dallan's |
@@ -664,11 +664,11 @@ share a branch.
 ## Side loop: authoring a brand-new skill
 
 **Where:** 🤖 Claude Code at the repo root (or any text editor — the skill is
-just `packages/engine/plugin/skills/<skill>/SKILL.md`).
+just `old-server:packages/engine/plugin/skills/<skill>/SKILL.md`).
 
 Occasionally you're not fixing a skill but creating one — though under the
 lead's 2026-09-22 ruling a new capability is an **agent**. For a new
-tool-wrapping body, copy `packages/engine/plugin/agents/search-images.md` —
+tool-wrapping body, copy `old-server:packages/engine/plugin/agents/search-images.md` —
 the smallest agent carrying the `summary_for_user` return contract; **not**
 `search-wikipedia.md`, whose exemption from it fails
 `agent-return-contract.test.ts` on a copy — and write to the prose
@@ -979,7 +979,7 @@ these to follow the flow above:
 | Topic | Spec / plan |
 |---|---|
 | Skill architecture — how skills, agents, and tools bind | [`docs/architecture.md`](architecture.md) |
-| Test JSON format, fixtures, validators | [`docs/specs/unit-test-spec.md`](specs/unit-test-spec.md) |
+| Test JSON format, fixtures, validators | `old-server:docs/specs/unit-test-spec.md` |
 | Per-PR review + run-log naming and retention | [`docs/per-pr-review-workflow.md`](per-pr-review-workflow.md), [`eval/CLAUDE.md`](../eval/CLAUDE.md) "Run log naming" |
 | The vendored description optimizer | `eval/triggering/` (vendoring notes in `VENDORED.md`) |
 | The e2e fixture format and judge contract | [`docs/specs/e2e-test-spec.md`](specs/e2e-test-spec.md) |

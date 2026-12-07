@@ -74,8 +74,7 @@ Current live tools:
 - sidecar_read: a paged read of one sidecar text file under the workspace's
   own `evaluations/`, `uploads/` or `results/` — deterministic in workspace
   state like research_query, so a fixture could only drift from what was
-  actually written. gps-mentor reads a prior verdict body through it, an
-  `image_transcribe` caller the page staged under `results/.staging/`, and a
+  actually written. gps-mentor reads a prior verdict body through it, and a
   full-text caller one hit's transcript from a `fulltext_search` sidecar via
   `results/<file>#<hit id>` (or the hit list via `results/<file>#hits`).
 - timeline_build: runs the compiled tool against the workspace, so the person
@@ -118,31 +117,16 @@ _MCP_BUILD = _REPO_ROOT / "packages" / "engine" / "mcp-server" / "build"
 # read as an error in production and a SUCCESS in every unit eval run.
 #
 # This is `OK_FALSE_IS_FAILURE` from `src/tool-result.ts` intersected with
-# LIVE_TOOLS — the two that are not live here (`tree_forget`,
-# `external_links_search`) have no handler to mirror. The drift lint in
-# tests/unit/test_mock_mcp.py pins that intersection, so a new tool added
-# on the TypeScript side fails here rather than silently going unmirrored.
+# LIVE_TOOLS — the ones that are not live here have no handler to mirror. The
+# drift lint in tests/unit/test_mock_mcp.py pins that intersection, so a new
+# tool added on the TypeScript side fails here rather than silently going
+# unmirrored. The project writers left the server, and with them this set's
+# other members; their live handlers here are no longer marked.
 #
 # `merge_warnings` is deliberately absent: its `ok: false` is a dry-run verdict
 # about a merge, not the tool failing. Marking it would tell the agent a working
 # preview had crashed.
 OK_FALSE_IS_FAILURE_LIVE: set[str] = {
-    "research_append",
-    "extraction_append",
-    "evaluation_append",
-    "research_log_append",
-    "tree_edit",
-    "tree_correct",
-    "materialize_facts",
-    "merge_tree_persons",
-    "project_context",
-    "tree_query",
-    "research_query",
-    # Every `ok: false` but `no_project` (invalid_ref, not_found, not_text) is
-    # the read not happening — a failure the agent must see as one.
-    "sidecar_read",
-    "project_create",
-    "timeline_build",
     # Its `ok: false` means the requested correction could not be applied (an
     # impossible date, a doubleYear inconsistent with the year, a quakerMonth
     # ordinal out of range, or julianToGregorianDay before 1582-10-15) - a real
@@ -441,16 +425,15 @@ UNLOGGED_SEARCHES_NOTE = (
     "search is deleted 24h after it ran."
 )
 
-#: Verbatim copy of NO_PROJECT_REFUSAL in packages/engine/mcp-server/src/utils/project-io.ts:
-#: what server.ts's gate answers any tool outside PROJECT_EXEMPT_TOOLS called with no
-#: project (issue #4686). tests/unit/test_mock_mcp.py pins the words.
+#: Verbatim copy of START_PROJECT_RULE and NO_PROJECT_REFUSAL in
+#: packages/engine/mcp-server/src/utils/project-io.ts. tests/unit/test_mock_mcp.py pins
+#: the words. The gate below is still the old stack's, which refused a call with no
+#: project at all; the engine's gate now refuses only a projectPath that holds none.
 START_PROJECT_RULE = (
-    "Every activity needs a project. For an activity with no person in it (a page read, a record "
-    "set's names, a surname survey), call project_create with the researcher's request as "
-    "objective and no personId. For research on a named person, start init-project with the "
-    "FamilySearch person ID; with no ID, ask for it and create nothing."
+    "This server keeps no research project and cannot start one, so nothing from this call "
+    "was saved. A tool whose projectPath is optional runs without it."
 )
-NO_PROJECT_REFUSAL = f"No project: {START_PROJECT_RULE} Then pass its projectPath."
+NO_PROJECT_REFUSAL = f"No project: {START_PROJECT_RULE}"
 
 #: A harness unit test of one handler's own behaviour turns the gate off; nothing else does.
 PROJECT_GATE_ENABLED = True
@@ -459,11 +442,6 @@ PROJECT_GATE_ENABLED = True
 PROJECT_EXEMPT_TOOLS = frozenset(
     {"project_create", "project_list", "project_context", "project_exists", "login", "logout", "auth_status", "tree_gaps"}
 )
-
-#: What production's no-project image_transcribe omits: it reads with projectPath
-#: removed, so nothing is staged or saved (#4136).
-_IMAGE_TRANSCRIBE_PROJECT_ONLY_KEYS = ("staged", "digest", "imageRef", "stagingError")
-
 
 def _is_project(workspace: Path | None) -> bool:
     """Production's `classifyProjectPath`: a folder holding either project file."""
@@ -530,7 +508,7 @@ NIL_SEARCH_NEEDS_LOG_NOTE = (
 )
 
 #: Verbatim copy of PLAN_ITEM_WITHOUT_PROJECT_NOTE in
-#: `packages/engine/mcp-server/src/tools/research-log-append.ts`. `record_search`
+#: `packages/engine/mcp-server/src/utils/research-log-write.ts`. `record_search`
 #: returns it when `planItemId` arrives with no `projectPath` — the one key it
 #: adds on a projectless call, so the mock must add it there too or the suite
 #: grades the agent on a response production does not send (the #3054 rule).
@@ -564,12 +542,11 @@ _UPLOAD_READ_PLAN_JS = _MCP_BUILD / "utils" / "upload-read-plan.js"
 # performs that write through the SAME compiled code, as it already does for
 # staging — a Python restatement would grade the agent against a log entry
 # production never wrote.
-_RESEARCH_LOG_APPEND_JS = _MCP_BUILD / "tools" / "research-log-append.js"
+_RESEARCH_LOG_APPEND_JS = _MCP_BUILD / "utils" / "research-log-write.js"
 # record_search and record_read mark a record the project already cites with
 # `inProject: "<src id>"` (issue #4815), after staging, from research.json and
 # the logged record_read sidecars. The mock marks a canned answer through the
 # same compiled functions, so a unit run sees the mark production would send.
-_IN_PROJECT_JS = _MCP_BUILD / "utils" / "in-project.js"
 
 _UNKNOWN_ARGS_JS = _MCP_BUILD / "utils" / "unknown-args.js"
 
@@ -762,52 +739,6 @@ def _surname_variant_hints(args: dict[str, Any], response: dict[str, Any]) -> di
 
 #: `FULLTEXT_ADVICE_KEYS` in `utils/fulltext-advice.ts`, in serialization order.
 FULLTEXT_ADVICE_KEYS: tuple[str, ...] = ("nameFieldRetry", "tooManyResults", "wordListRead")
-
-
-def _mark_in_project(tool_name: str, args: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]:
-    """Production's `inProject` mark (issue #4815) on a served `record_search`
-    or `record_read` answer, through the compiled `markSearchResultsInProject` /
-    `markRecordReadInProject`, with the call's own `projectPath` and `recordId`.
-
-    Called after staging, as production marks, so no sidecar carries it. `store=True` (the default) because it READS project state: under
-    `--store pg` the prelude binds the store the rest of the run uses. Returns
-    the answer unchanged, with a warning, when the build predates it or node
-    fails: a harness fault must not read as the record not being in the project.
-    """
-    if not _compiled_module_present(
-        _IN_PROJECT_JS, f"{tool_name} answers will carry no inProject mark"
-    ):
-        return response
-    call = (
-        "markSearchResultsInProject(input.projectPath, input.response)"
-        if tool_name == "record_search"
-        else "markRecordReadInProject(input.projectPath, input.response, input.recordId)"
-    )
-    script = (
-        "import { markSearchResultsInProject, markRecordReadInProject }"
-        f" from '{_node_module_url(_IN_PROJECT_JS)}';"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        f" process.stdout.write(JSON.stringify(await {call}));"
-    )
-    payload = {
-        "projectPath": args.get("projectPath"),
-        "response": response,
-        "recordId": args.get("recordId"),
-    }
-    try:
-        proc = _run_node_eval(script, json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG)
-        out = proc.stdout.strip()
-        if proc.returncode != 0 or not out:
-            raise RuntimeError(proc.stderr.strip()[:300] or f"exit {proc.returncode}")
-        marked = json.loads(out)
-        return marked if isinstance(marked, dict) else response
-    except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as e:
-        warnings.warn(
-            f"mock {tool_name} could not compute inProject ({e}); the answer carries no mark",
-            stacklevel=2,
-        )
-        return response
 
 
 def _write_nil_log(args: dict[str, Any]) -> dict[str, Any]:
@@ -1580,162 +1511,6 @@ def _stage_record_read(
     return {**inline, "staged": staged}
 
 
-#: The compiled functions that shape `image_transcribe`'s answer: the lossless
-#: layout cleanup production runs on the OCR text, the digest, and the compactor
-#: every leg goes through (the staged text dropped, an inline one bounded,
-#: `metadata` and `nameExpansion` dropped). Not in `_STAGED_COMPACTORS`: the
-#: compactor takes the whole response, where those take the `{results}` payload
-#: `_stage_and_compact_search_results` hands them.
-_IMAGE_TRANSCRIBE_COMPACTOR = "compactImageTranscribeAnswer"
-_IMAGE_TRANSCRIBE_NORMALIZER = "normalizeTranscription"
-_IMAGE_TRANSCRIBE_DIGEST = "transcriptionDigest"
-
-#: The `image_transcribe` arguments production stages as the element's `source`.
-_IMAGE_TRANSCRIBE_SOURCE_KEYS = ("imageId", "ark", "memoryArtifactUrl", "file")
-
-
-def _stage_image_transcribe(
-    workspace: Path, args: dict[str, Any], response: dict[str, Any]
-) -> dict[str, Any]:
-    """Stage a canned `image_transcribe` page the way `image-transcribe.ts` does
-    (#2490), and return the response production sends: `staged` and `digest`
-    beside it and the inline `transcription` dropped.
-
-    The payload is production's one-element `{ query, results }` under tool
-    `image_transcribe`; the element's `id` is the `capture:<basename>` of a
-    `file`, else the image the caller named. The layout cleanup, staging, the
-    digest and the strip all run in ONE node process, through the compiled
-    `normalizeTranscription`, `stageSearchResults`, `transcriptionDigest`,
-    `compactImageTranscribeAnswer` and `attachIndexReadings` (#4578), so each has
-    one definition. A staging throw
-    keeps the text inline with `staged: null` and `stagingError`, as production
-    does; a node failure returns the same shape, with a warning.
-    """
-    stager_js = _MCP_BUILD / "utils" / "results-staging.js"
-    compactor_js = _MCP_BUILD / "utils" / "staged-compaction.js"
-    readings_js = _MCP_BUILD / "utils" / "index-readings.js"
-    # Production folds record_read's `imageArk` into `ark` (foldImageArkInput):
-    # a blank `ark` counts as absent, and a blank alias is ignored.
-    alias, ark = args.get("imageArk"), args.get("ark")
-    if not (isinstance(ark, str) and ark.strip()) and isinstance(alias, str) and alias.strip():
-        args = {**{k: v for k, v in args.items() if k != "imageArk"}, "ark": alias}
-    source = {k: args[k] for k in _IMAGE_TRANSCRIBE_SOURCE_KEYS if args.get(k) is not None}
-    if isinstance(args.get("file"), str):
-        element_id = "capture:" + re.sub(r"\.[A-Za-z0-9]+$", "", args["file"].split("/")[-1])
-    else:
-        element_id = next((str(v) for v in source.values()), "")
-    metadata = response.get("metadata") if isinstance(response.get("metadata"), dict) else {}
-    transcription = str(response.get("transcription") or "")
-    element: dict[str, Any] = {
-        "id": element_id,
-        "source": source,
-        "content_type": metadata.get("contentType", "image/jpeg"),
-        "size_bytes": metadata.get("sizeBytes", 0),
-        "model": metadata.get("model", ""),
-        "transcription": transcription,
-    }
-    if response.get("truncated"):
-        element["truncated"] = True
-    if response.get("found"):
-        element["found"] = response["found"]
-    # Production stages the retained scan's imageRef beside the text, and
-    # extraction_append cites it as the source's image_filename.
-    if isinstance(response.get("imageRef"), str) and response["imageRef"]:
-        element["image_ref"] = response["imageRef"]
-    query = {**source, **({"lookingFor": args["lookingFor"]} if args.get("lookingFor") else {})}
-
-    def _unstaged(why: str) -> dict[str, Any]:
-        warnings.warn(f"mock image_transcribe could not be staged ({why})", stacklevel=3)
-        return {**response, "staged": None, "stagingError": f"mock: staging the canned page failed ({why})"}
-
-    if not (stager_js.exists() and compactor_js.exists() and readings_js.exists()):
-        return _unstaged(f"no engine build at {_MCP_BUILD}")
-
-    script = (
-        f"import {{ stageSearchResults }} from '{_node_module_url(stager_js)}';"
-        f" import {{ attachIndexReadings }} from '{_node_module_url(readings_js)}';"
-        f" import {{ {_IMAGE_TRANSCRIBE_COMPACTOR}, {_IMAGE_TRANSCRIBE_NORMALIZER},"
-        f" {_IMAGE_TRANSCRIBE_DIGEST} }} from '{_node_module_url(compactor_js)}';"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        " const el = { ...input.element,"
-        f" transcription: {_IMAGE_TRANSCRIBE_NORMALIZER}(input.element.transcription) }};"
-        " let staged; let stagingError;"
-        " try { staged = await stageSearchResults({ projectPath: input.projectPath,"
-        " tool: 'image_transcribe', response: { query: input.query, results: [el] } }); }"
-        " catch (e) { staged = null; stagingError = String(e?.message ?? e); }"
-        " const out = { ...input.response, transcription: el.transcription, staged,"
-        " ...(stagingError !== undefined ? { stagingError } : {}),"
-        f" digest: {_IMAGE_TRANSCRIBE_DIGEST}(el.id, el.transcription) }};"
-        f" {_IMAGE_TRANSCRIBE_COMPACTOR}(out);"
-        " await attachIndexReadings(input.projectPath, out, input.pageArk);"
-        " process.stdout.write(JSON.stringify(out));"
-    )
-    input_obj = {
-        "projectPath": str(workspace).replace("\\", "/"),
-        "element": element,
-        "query": query,
-        "response": response,
-        # Production joins the index on the ark it read; a `file` names no page.
-        "pageArk": None if isinstance(args.get("file"), str) else args.get("ark"),
-    }
-    try:
-        proc = _run_node_eval(script, json.dumps(input_obj), timeout=NODE_EVAL_TIMEOUT_LONG)
-        out = proc.stdout.strip()
-        if proc.returncode != 0 or not out:
-            return _unstaged(f"node exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-        parsed = json.loads(out)
-        if not isinstance(parsed, dict) or "staged" not in parsed:
-            return _unstaged("the node script returned no `staged` key")
-    except Exception as exc:  # noqa: BLE001 — a harness fault degrades, never fails the call
-        return _unstaged(f"{type(exc).__name__}: {exc}")
-    staged = parsed.get("staged")
-    if isinstance(staged, dict) and isinstance(staged.get("resultsRef"), str):
-        parsed.update(_write_page_log(input_obj["projectPath"], args, response, staged["resultsRef"]))
-    return parsed
-
-
-_IMAGE_TRANSCRIBE_JS = _MCP_BUILD / "tools" / "image-transcribe-mcp.js"
-
-
-def _write_page_log(project_path: str, args: dict[str, Any], response: dict[str, Any], ref: str) -> dict[str, Any]:
-    """The log entry `image_transcribe` writes for its own staged read (#4721),
-    through production's compiled `logOwnRead` (its outcome, its retry without a
-    refused plan item), so the entry is production's field for field. `{"logId"}` on success, `{"logRefused"}` when
-    the log tool refused; empty, with a warning, when the build is absent or node
-    fails — a harness fault must not read as the tool declining to log."""
-    if not (
-        _compiled_module_present(_RESEARCH_LOG_APPEND_JS, "an image_transcribe read will leave no log entry")
-        and _compiled_module_present(_IMAGE_TRANSCRIBE_JS, "an image_transcribe read will leave no log entry")
-    ):
-        return {}
-    script = (
-        f"import {{ logOwnRead }} from '{_node_module_url(_IMAGE_TRANSCRIBE_JS)}';"
-        " import { readFileSync } from 'node:fs';"
-        " const i = JSON.parse(readFileSync(0, 'utf-8'));"
-        " const r = await logOwnRead({ projectPath: i.projectPath, planItemId: i.planItemId ?? null,"
-        " ...(i.lookingFor ? { lookingFor: i.lookingFor } : {}) },"
-        " { staged: { resultsRef: i.ref, returnedCount: 1 }, ...i.read });"
-        " process.stdout.write(JSON.stringify(r));"
-    )
-    payload = {
-        "projectPath": project_path,
-        "ref": ref,
-        "planItemId": args.get("planItemId"),
-        "lookingFor": args.get("lookingFor") if isinstance(args.get("lookingFor"), str) else None,
-        "read": {k: response[k] for k in ("found", "truncated") if response.get(k) is not None},
-    }
-    try:
-        proc = _run_node_eval(script, json.dumps(payload), timeout=NODE_EVAL_TIMEOUT_LONG)
-        if proc.returncode != 0:
-            raise RuntimeError(proc.stderr.strip() or f"exit {proc.returncode}")
-        logged = json.loads(proc.stdout.strip())
-    except (subprocess.SubprocessError, OSError, ValueError, RuntimeError) as exc:
-        warnings.warn(f"mock image_transcribe could not write its log entry ({exc})", stacklevel=2)
-        return {}
-    return {k: logged[k] for k in ("logId", "logRefused") if logged.get(k) is not None}
-
-
 def _unlogged_staged_handles(
     workspace: Path,
     tool_name: str,
@@ -1943,138 +1718,6 @@ def _warn_untrimmed(why: str) -> None:
     )
 
 
-def _stage_person_read(
-    workspace: Path, args: dict[str, Any], response: dict[str, Any]
-) -> dict[str, Any]:
-    """Stage a canned `person_read` response the way the real tool does (#2944).
-
-    Production stages every `person_read` given a `projectPath` and returns
-    `staged` (plus `stagingError` when staging failed). The envelope is built by
-    the COMPILED `stagePersonRead`, so its shape has one definition, in
-    person-read.ts. No `resolvedId` is passed: a fixture has no merge redirect,
-    and the export defaults it to the requested id.
-
-    Returns the response with the staging keys merged in, or the response
-    untouched when node is unavailable or fails: a harness fault is not a
-    production staging failure, so it must not surface as `stagingError`.
-    """
-    person_read_js = _MCP_BUILD / "tools" / "person-read.js"
-    if not person_read_js.exists():
-        _warn_unstaged(f"no engine build at {person_read_js}")
-        return response
-
-    url = _node_module_url(person_read_js)
-    script = (
-        f"import {{ stagePersonRead }} from '{url}';"
-        " import { readFileSync } from 'node:fs';"
-        " const input = JSON.parse(readFileSync(0, 'utf-8'));"
-        " process.stdout.write(JSON.stringify(await stagePersonRead(input)));"
-    )
-    input_obj = {
-        "projectPath": str(workspace).replace("\\", "/"),
-        "input": {
-            k: args[k]
-            for k in ("personId", "relatives", "sourceDescriptions")
-            if k in args
-        },
-        "result": response,
-    }
-    try:
-        proc = _run_node_eval(
-            script, json.dumps(input_obj), timeout=NODE_EVAL_TIMEOUT_LONG
-        )
-        out = proc.stdout.strip()
-        if proc.returncode != 0 or not out:
-            _warn_unstaged(f"node exited {proc.returncode}: {proc.stderr.strip()[:200]}")
-            return response
-        parsed = json.loads(out)
-        if not isinstance(parsed, dict) or "staged" not in parsed:
-            _warn_unstaged("the stager returned no `staged` key")
-            return response
-        # Staging keys first, as the real tool returns them (#3384): an
-        # over-limit result reaches the model as a preview of its head.
-        return {**parsed, **{k: v for k, v in response.items() if k not in parsed}}
-    except Exception as e:
-        _warn_unstaged(f"{type(e).__name__}: {e}")
-        return response
-
-
-def _store_external_collections(
-    workspace: Path,
-    args: dict[str, Any],
-    response: dict[str, Any],
-    stored_rows: list[dict[str, Any]] | None,
-) -> dict[str, Any]:
-    """Write external-collections.json the way the real `external_links_search` does.
-
-    Runs the COMPILED `dedupeCollections` + `recordExternalCollections`, so the
-    file's shape and bytes have one definition, in external-collections-store.ts.
-    The rows are the fixture's never-served `stored_rows` (raw API rows carrying
-    record_type and place) or, absent those, its inline `results[]`; a row with no
-    `place` is filed under the queried place, as production does. Adds `stored`
-    (or `collectionsError` for a non-project folder) as production does. A harness
-    fault returns the response untouched and warns: it is not a production error.
-    """
-    store_js = _MCP_BUILD / "utils" / "external-collections-store.js"
-    if not store_js.exists():
-        warnings.warn(f"mock external_links_search could not store its list: no engine build at {store_js}", stacklevel=2)
-        return response
-    rows = stored_rows if stored_rows is not None else [
-        {"url": r.get("url"), "linkText": r.get("linkText", "")}
-        for r in response.get("results") or []
-        if isinstance(r, dict) and isinstance(r.get("url"), str)
-    ]
-    posix = str(store_js).replace("\\", "/").replace("'", "\\'")
-    url = ("file:///" + posix) if sys.platform == "win32" else posix
-    script = (
-        f"import {{ dedupeCollections, recordExternalCollections, EXTERNAL_COLLECTIONS_FILE }} from '{url}';"
-        " import { readFileSync } from 'node:fs';"
-        " const i = JSON.parse(readFileSync(0, 'utf-8'));"
-        " const rows = dedupeCollections(i.rows.filter((r) => typeof r.url === 'string'), i.place);"
-        " const places = await recordExternalCollections(i.projectPath, i.place, rows);"
-        " process.stdout.write(JSON.stringify(places === null ? null : { file: EXTERNAL_COLLECTIONS_FILE, places }));"
-    )
-    input_obj = {
-        "projectPath": str(workspace).replace("\\", "/"),
-        "place": args.get("standardPlace", ""),
-        "rows": rows,
-    }
-    try:
-        proc = _run_node_eval(script, json.dumps(input_obj), timeout=NODE_EVAL_TIMEOUT_LONG)
-        out = proc.stdout.strip()
-        if proc.returncode != 0 or not out:
-            warnings.warn(
-                f"mock external_links_search could not store its list: node exited "
-                f"{proc.returncode}: {proc.stderr.strip()[:200]}",
-                stacklevel=2,
-            )
-            return response
-        stored = json.loads(out)
-    except Exception as e:
-        warnings.warn(f"mock external_links_search could not store its list: {type(e).__name__}: {e}", stacklevel=2)
-        return response
-    if stored is None:
-        return {
-            **response,
-            "collectionsError": (
-                "Nothing was stored: projectPath does not name a project folder (one holding "
-                "research.json or tree.gedcomx.json)."
-            ),
-        }
-    return {**response, "stored": stored}
-
-
-def _warn_unstaged(why: str) -> None:
-    """A canned person_read the mock could not stage. init-project now passes
-    the staged ref to project_create and stops when there is none, so this reads
-    as the skill stopping. Say it was the harness (#2944 Stage B)."""
-    warnings.warn(
-        f"mock person_read could not be staged ({why}); the response goes back with no "
-        "`staged`, so a skill that needs the ref will stop for a harness reason",
-        stacklevel=2,
-    )
-
-
 def create_mock_server(
     fixture_names: list[str],
     fixtures_dir: Path,
@@ -2208,19 +1851,6 @@ def create_mock_server(
                 if link_warnings:
                     response = {**response, "warningsIfLinked": link_warnings}
 
-            # Production's external_links_search stores the place's full list in
-            # external-collections.json whenever it is given a projectPath (#2995).
-            if (
-                _name == "external_links_search"
-                and _workspace is not None
-                and "error" not in response
-                and isinstance(args.get("projectPath"), str)
-                and args["projectPath"].strip()
-            ):
-                response = _store_external_collections(
-                    _workspace, args, response, _stored_rows.get(source_name)
-                )
-
             # Production ranks the served rows for a known `recordType`.
             if _name == "external_links_search" and "error" not in response:
                 response = _rank_external_links(args, response, _stored_rows.get(source_name))
@@ -2242,17 +1872,6 @@ def create_mock_server(
                 and isinstance(response.get("persons"), list)
             ):
                 response = _trim_person_read(response)
-
-            # Production's person_read stages its result whenever it is given a
-            # projectPath (#2944), with the same trimmed gate.
-            if (
-                _name == "person_read"
-                and _workspace is not None
-                and "error" not in response
-                and isinstance(args.get("projectPath"), str)
-                and args["projectPath"].strip()
-            ):
-                response = _stage_person_read(_workspace, args, response)
 
             # Production's fulltext_search adds `facets` only when the call sent
             # `includeFacets` (`if (input.includeFacets && data.facets)`,
@@ -2424,16 +2043,6 @@ def create_mock_server(
             if _name == "record_read" and isinstance(response, dict) and "indexFields" in response:
                 response = {k: v for k, v in response.items() if k != "indexFields"}
 
-            # The inProject mark (issue #4815), after staging, as production's
-            # `recordReadMcpTool` adds it.
-            if (
-                _name == "record_read"
-                and isinstance(response, dict)
-                and "error" not in response
-                and str(args.get("projectPath") or "").strip()
-            ):
-                response = _mark_in_project("record_read", dict(args), response)
-
             # Production's server compacts every record_read answer at the MCP
             # boundary (#4415): after staging, so the sidecar stays full, and with
             # the agent's own `recordId`. The extraction_append records map below
@@ -2445,19 +2054,6 @@ def create_mock_server(
                 and isinstance(response.get("persons"), list)
             ):
                 response = _compact_record_read(response, str(args.get("recordId") or ""))
-
-            # Production's image_transcribe stages the page and returns its ref,
-            # not the text (#2490): `staged` + `digest`, `transcription` dropped.
-            # The fixture keeps the full page; this is what production sends.
-            # Every read has a project (issue #4686), so there is no unsaved read.
-            if (
-                _name == "image_transcribe"
-                and _workspace is not None
-                and "error" not in response
-                and args.get("projectPath")
-                and isinstance(response.get("transcription"), str)
-            ):
-                response = _stage_image_transcribe(_workspace, args, response)
 
             # Fold in the ranking the real record_search performs when the
             # caller names a subject. Matched against the test's own
@@ -2624,19 +2220,6 @@ def create_mock_server(
             # placed last so the order matches.
             if isinstance(response, dict) and SURNAME_VARIANT_HINTS_KEY in response:
                 response = _place_before_results(response, SURNAME_VARIANT_HINTS_KEY)
-
-            # The inProject mark (issue #4815): last, on the served rows, as
-            # production's record_search adds it after staging. A nil search
-            # has no rows and spawns no process.
-            if (
-                _name == "record_search"
-                and isinstance(response, dict)
-                and "error" not in response
-                and str(args.get("projectPath") or "").strip()
-                and isinstance(response.get("results"), list)
-                and response["results"]
-            ):
-                response = _mark_in_project("record_search", dict(args), response)
 
             entry["response"] = response
             entry["response_fixture"] = source_name
@@ -2840,7 +2423,7 @@ _OPTIONAL_PROJECT_PATH_TOOLS: frozenset[str] = frozenset({"build_external_search
 #: handler script below is built from a Python f-string, no typechecker catches
 #: the mismatch. A tool missing from this set calls with one argument and its
 #: `principal` arrives `undefined`.
-_COMPILED_TOOLS_WITH_PRINCIPAL: frozenset[str] = frozenset({"project_context"})
+_COMPILED_TOOLS_WITH_PRINCIPAL: frozenset[str] = frozenset({"project_context", "person_warnings"})
 
 #: Compiled tools that take no input, so a principal would be their only argument.
 _COMPILED_TOOLS_WITHOUT_INPUT: frozenset[str] = frozenset({"project_list"})
@@ -3077,7 +2660,7 @@ def _make_log_append_handler(workspace: Path | None, call_log: list[dict[str, An
     Input is piped via stdin (as JSON) to avoid shell/JS string escaping
     issues with values that may contain quotes, backslashes, or newlines.
     """
-    append_js = _MCP_BUILD / "tools" / "research-log-append.js"
+    append_js = _MCP_BUILD / "utils" / "research-log-write.js"
 
     async def handler(args, _ws=workspace, _ajs=append_js):
         if _ws is None or not _ajs.exists():

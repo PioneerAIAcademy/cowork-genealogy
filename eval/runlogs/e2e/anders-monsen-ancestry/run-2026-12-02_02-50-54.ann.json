@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "partial",
+    "f2": "true"
+  },
+  "notes": {
+    "f1": "Marriage (25 Jun 1786, Hamre, from NW44-PM2) was recovered in research as a_005/a_006, linked to both spouses, but never reached the tree: no proof summary was written. The couple relationship was already in the starting tree.",
+    "f2": "S1 (\"Norway, Marriages, 1660-1926\", the NW44-PM2 entry) was added to the tree and attached to both spouses' names; src_001 cites NW44-PM2."
+  },
+  "annotator": "benter-070",
+  "findings_hash": "bbedf735a335074de029068986ec084ff7cf9b5d997effee5c728690fec8618a",
+  "blind_bundle_digest": "98218ebd28639abc73f5a773c868c890367650d37c154c970511ce2eb6679740"
+}

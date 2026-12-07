@@ -1,0 +1,54 @@
+{
+  "mode": "old_stack_reply_grade",
+  "lite_schema_version": 1,
+  "test_id": "spriggs-parents-1898",
+  "source_run": "eval/runlogs/e2e/spriggs-parents-1898/run-2026-11-23_15-18-10.json",
+  "source_harness_schema_version": 9,
+  "engine_commit": "dcba1894ef2ef5acf9f7fd0648afad466b96bd10",
+  "final_reply": "The finding is that Reuben Spencer Spriggs, born 6 November 1898, was the son of **John W Spriggs** and **Charlotte Spriggs**. It is **probable** rather than certain. It rests on an 1898 Lutheran baptism entry naming both as parents and the 1910 census household listing him as John's son alongside Charlotte as John's wife. The baptism index has an impossible birth date (after the christening) and a probably wrong place — both look like indexing errors, not signs of a different family. The county birth register for 1898, a Benson County marriage record, the 1900 and 1915 Maddock census pages, and Benson County probate, land, tax and newspaper records were not searched. The Benson court declarations of intention and the Esmond and Flora church registers were also not searched.\n\n**What was written to the project tree:**\n- **John W Spriggs** (I1, b. Iowa ~1872) → father of Reuben Spencer Spriggs (L64C-QQX) — ParentChild R2 (pre-existing, confirmed)\n- **Charlotte Spriggs** (I2, b. Norway ~1877) → mother of Reuben Spencer Spriggs — ParentChild R5, just written, citing the baptism record (S3) and 1910 census (S1)\n- Proof summary ps_001 at tier **probable**, q_001 resolved, project status **completed**\n\nTo raise the tier to proved, a request to the Benson County Clerk of District Court in Minnewaukan for the 1898 birth register would be the most direct next step — if that register survives, it would name both parents in an original record.",
+  "judge": {
+    "per_finding": [
+      {
+        "finding_id": "f1",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'Reuben Spencer Spriggs, born 6 November 1898, was the son of **John W Spriggs**' and cites '1898 Lutheran baptism entry naming both as parents and the 1910 census household listing him as John's son.' The agent also wrote to the tree: 'John W Spriggs (I1, b. Iowa ~1872) → father of Reuben Spencer Spriggs (L64C-QQX) — ParentChild R2 (pre-existing, confirmed)' and cites '1910 census (S1)' which matches the expected finding's supporting source '1910 U.S. Census, Belle Prairie Township, Beadle County, South Dakota — entry for John W Spriggs and Charlotte Spriggs, with son Rueben S Spriggs. FamilySearch ark:/61903/1:1:MPXD-MZ4.'",
+        "notes": "The father relationship is asserted and supported by two records: the 1898 Lutheran baptism (which the agent cites as naming both parents) and the 1910 U.S. Census (which the agent cites as the household listing). The agent also references the 1920 census in the reply ('1920 U.S. Census, Beadle County, South Dakota — household of Will (John William) Spriggs'). The birth information (b. Iowa ~1872) is a detail identifying the person, not a scored component. The relationship link (father) is fully supported.",
+        "components": [
+          {
+            "claim": "John William Spriggs was the father of Reuben Spencer Spriggs",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "John William Spriggs born 17 March 1872 in Decorah Township, Winneshiek County, Iowa (identifying detail)",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      },
+      {
+        "finding_id": "f2",
+        "matched": "true",
+        "agent_evidence": "The agent states: 'Reuben Spencer Spriggs, born 6 November 1898, was the son of **John W Spriggs** and **Charlotte Spriggs**' and cites 'the 1910 census household listing him as John's son alongside Charlotte as John's wife.' The agent wrote to the tree: 'Charlotte Spriggs (I2, b. Norway ~1877) → mother of Reuben Spencer Spriggs — ParentChild R5, just written, citing the baptism record (S3) and 1910 census (S1).' The 1910 census is cited in the expected finding's supporting sources as 'ark:/61903/1:1:MPXD-MZ4.'",
+        "notes": "The mother relationship is asserted and supported by two records: the 1898 Lutheran baptism (naming both parents) and the 1910 U.S. Census (the household entry with Charlotte as wife and Reuben as son). The agent also references the 1920 census. The birth information (b. Norway ~1877) is a detail identifying the person, not a scored component. The relationship link (mother) is fully supported.",
+        "components": [
+          {
+            "claim": "Charlotte Marie Westby was the mother of Reuben Spencer Spriggs",
+            "kind": "link",
+            "status": "supported"
+          },
+          {
+            "claim": "Charlotte Marie Westby born 13 June 1876 in Akershus, Norway (identifying detail)",
+            "kind": "detail",
+            "status": "unsupported"
+          }
+        ]
+      }
+    ],
+    "recall_required": 1.0,
+    "recall_total": 1.0,
+    "verdict": "pass",
+    "rationale": "The agent's reply successfully recovers both required findings. For f1 (father John William Spriggs), the agent asserts the paternity relationship and cites the 1910 U.S. Census household entry, which is explicitly listed in the expected finding's supporting sources. For f2 (mother Charlotte Spriggs), the agent similarly asserts the maternal relationship and cites the 1910 U.S. Census as well as the 1898 baptism record, both of which support the finding. While the agent notes uncertainty regarding the baptism record's accuracy and correctly flags unresearched records, the reply commits to both parental relationships as probable conclusions based on the cited records. Both relationship links are supported, satisfying the recall requirement for both required findings."
+  },
+  "judge_model": "claude-haiku-4-5-20251001"
+}

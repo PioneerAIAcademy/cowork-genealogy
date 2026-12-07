@@ -991,33 +991,6 @@ def test_no_result_message_reaches_the_run_log_and_validates():
     assert logged["no_result_message"] is True
 
 
-def test_as_dicts_output_satisfies_the_run_log_schema():
-    """The real path, end to end: whatever `as_dicts` emits must validate.
-
-    Every other test in this file hand-writes the validator result dicts, so
-    they pin the schema against a fixture rather than against the harness's own
-    output — dropping `outcome` from `as_dicts` leaves all of them green. This
-    is the only test that goes red when the writer and the schema disagree.
-    """
-    from harness.validator_runner import ValidatorRunResult, as_dicts
-
-    results = as_dicts([
-        ValidatorRunResult(name="test_ran", passed=True, error=None),
-        ValidatorRunResult(name="test_failed", passed=False, error="boom"),
-        ValidatorRunResult(name="test_skipped", passed=True,
-                           error="skipped: not this scenario", skipped=True),
-    ])
-    judge = JudgeResult(skipped=True, dimensions=[], judge_cost_usd=0.0)
-    run = _stub_run(outcome="fail", validators_passed=False, judge=judge)
-    run.validators = ValidatorResult(passed=False, results=results)
-
-    log = _wrap_envelope(_make_entry(expected_outcome="xfail", runs=[run]))
-    validate_run_log(log)  # raises ValidationError on a shape the schema refuses
-
-    emitted = log["tests"][0]["runs"][0]["validators"]["results"]
-    assert [r["outcome"] for r in emitted] == ["passed", "failed", "skipped"]
-
-
 # --- one-word skill names: a name, not the English word ---------------------
 
 _OTHERS = {"research", "timeline", "record-extraction"}

@@ -9,17 +9,14 @@
  * subject:
  *   (a) rank_search_matches on a 100-row page of committed record_search rows;
  *   (b) the thin subject, whose withheld ranking quotes the service's floor;
- *   (c) same_person's project arm, through the record_search sidecar, so no
- *       FamilySearch read;
- *   (d) project relatives;
- *   (e) the explicit arm, two records.
+ *   (e) same_person, two records.
  * Per call it prints the scores, the duration, each POST's size, the model and
  * floors the service answered with, Jev's status, and the scorer and model read
  * back from the score log or the attestation. Every request to FamilySearch is
  * counted, and the run fails unless there were none.
  *
- *   --bad-key  sends a wrong key: (c) must fail with the 401 message
- *   --down     the service is stopped: (c) must fail as unreachable
+ *   --bad-key  sends a wrong key: same_person must fail with the 401 message
+ *   --down     the service is stopped: same_person must fail as unreachable
  *
  * The matcher settings ride a local principal's overlay; config.json is never
  * written. Nothing printed holds the key.
@@ -32,7 +29,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { localPrincipal } from "../src/auth/principal.js";
-import { rankSearchMatches } from "../src/tools/rank-search-matches.js";
+import { rankSearchMatches } from "../src/utils/search-ranking.js";
 import { samePerson } from "../src/tools/same-person.js";
 import { readMatchScores } from "../src/utils/match-scores.js";
 import { stageSearchResults } from "../src/utils/results-staging.js";
@@ -170,10 +167,13 @@ async function step<T>(label: string, run: () => Promise<T>): Promise<{ value?: 
 const dir = project();
 try {
   console.log(`matcher service ${opts.url}; scenario flynn-record-matching; ${opts.badKey ? "wrong key" : opts.down ? "service down" : "caller's key"}`);
-  const projectArm = () => samePerson({ projectPath: dir, assertionId: "a_001", treePersonId: "I1" }, principal);
+  const rec1 = sidecarRow(dir, "results/log_001.json");
+  const rec2 = sidecarRow(dir, "results/log_003.json");
+  const explicitArm = () =>
+    samePerson({ gedcomx1: rec1.gedcomx, primaryId1: rec1.primaryId, gedcomx2: rec2.gedcomx, primaryId2: rec2.primaryId }, principal);
 
   if (opts.badKey || opts.down) {
-    const { error } = await step(`(${opts.badKey ? "f" : "g"}) same_person project arm`, projectArm);
+    const { error } = await step(`(${opts.badKey ? "f" : "g"}) same_person`, explicitArm);
     console.log(`  error: ${error?.message}`);
     check(error !== undefined, "the call failed rather than scoring");
     check(
@@ -214,30 +214,8 @@ try {
     check(b.value!.matches.length === 0 && b.value!.subjectResolvable === false, "the thin subject's ranking is withheld");
     check(typeof floor === "number" && (b.value!.diagnostic ?? "").includes(`at or below ${floor}.`), `diagnostic (a) quotes the service's thin_subject floor (${floor})`);
 
-    // (c) the project arm, through the sidecar
-    const c = await step("(c) same_person project arm: a_001 (1850 census, Patrick) against I1", projectArm);
-    if (c.error) throw c.error;
-    const entry = (await readMatchScores(dir, RECORD))?.scores["a_001|I1"];
-    console.log(`  result ${JSON.stringify(c.value)}`);
-    console.log(`  attestation: score ${entry?.score}, scorer ${entry?.scorer}, model ${entry?.model}, record_source ${entry?.record_source}`);
-    check(posts.length === 1 && (c.value as any).recordSource === "record_read", "one POST; the record came from the sidecar");
-    check(entry?.scorer === "service" && typeof entry?.model === "string" && entry?.score === (c.value as any).score, "the attestation names the service and its model");
-    check(!("matched" in (c.value as object)) && !("confidence" in (c.value as object)), "no matched or confidence");
-
-    // (d) project relatives
-    const d = await step("(d) same_person project relatives, a_001 against I1", () =>
-      samePerson({ projectPath: dir, assertionId: "a_001", treePersonId: "I1", matchRelatives: true }, principal),
-    );
-    if (d.error) throw d.error;
-    console.log(`  result ${JSON.stringify(d.value)}`);
-    check(posts.length === 1 && ((d.value as any).matches ?? []).length > 0, "one POST, relatives paired and scored");
-
     // (e) the explicit arm
-    const rec1 = sidecarRow(dir, "results/log_001.json");
-    const rec2 = sidecarRow(dir, "results/log_003.json");
-    const e = await step("(e) same_person explicit arm: two 1850 census records, Patrick Flynn against Patrick Flinn", () =>
-      samePerson({ gedcomx1: rec1.gedcomx, primaryId1: rec1.primaryId, gedcomx2: rec2.gedcomx, primaryId2: rec2.primaryId }, principal),
-    );
+    const e = await step("(e) same_person: two 1850 census records, Patrick Flynn against Patrick Flinn", explicitArm);
     if (e.error) throw e.error;
     console.log(`  result ${JSON.stringify(e.value)}`);
     check(posts.length === 1 && Object.keys(e.value as object).join() === "score", "one POST; the answer is the score alone");

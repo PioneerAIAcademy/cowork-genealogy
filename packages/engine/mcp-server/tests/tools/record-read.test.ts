@@ -1,6 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import { makeLocalProject } from "../helpers/seed-project.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -23,8 +22,6 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
 
 vi.mock("../../src/utils/place-api.js");
 
-import { mkdtemp, rm } from "fs/promises";
-import { tmpdir } from "os";
 import { dirname, join, sep } from "path";
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -34,9 +31,11 @@ import {
   RECORD_READ_RETRY,
   recordReadTool,
   recordReadMcpTool,
+  readRecordLive,
   recordReadDocument,
   extractEntityId,
   extractImageArk,
+  recordReadSchema,
 } from "../../src/tools/record-read.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { repIdToStandardPlace, repIdToStandardPlaceAt } from "../../src/utils/place-resolver.js";
@@ -45,6 +44,7 @@ import { toSimplified } from "../../src/utils/gedcomx-convert.js";
 import { extractRecord } from "../../src/utils/record-extract.js";
 import { recordIndexFields } from "../../src/utils/record-index-fields.js";
 import { readStagedResults, stageSearchResults } from "../../src/utils/results-staging.js";
+import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import type { GedcomX } from "../../src/types/gedcomx.js";
 
 const mockedGetValidToken = vi.mocked(getValidToken);
@@ -205,7 +205,7 @@ describe("extractEntityId", () => {
 
   it("rejects a 3:1: document-image ARK and points at the image tools", () => {
     expect(() => extractEntityId("ark:/61903/3:1:3Q9M-CSNL-S98H-M")).toThrow(
-      /image_read|image_transcribe/,
+      /image_read/,
     );
   });
 
@@ -278,7 +278,7 @@ describe("recordReadTool", () => {
   it("refuses a 3:1: document-image ARK without fetching", async () => {
     await expect(
       recordReadTool({ recordId: "ark:/61903/3:1:3Q9M-CSNL-S98H-M" }, LOCAL),
-    ).rejects.toThrow(/image_read|image_transcribe/);
+    ).rejects.toThrow(/image_read/);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
@@ -517,122 +517,6 @@ describe("recordReadTool", () => {
 });
 
 // ─── Sidecar mode (resultsRef) — no network ────────────────────────────────
-
-describe("recordReadTool — sidecar mode (resultsRef)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-read-sidecar-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  const stagedResponse = () => ({
-    results: [
-      {
-        recordId: "ark:/61903/1:1:MXHY-TP4",
-        collectionTitle: "United States Census, 1850",
-        gedcomx: {
-          persons: [
-            {
-              id: "p1",
-              names: [{ given: "Patrick", surname: "Flynn" }],
-              facts: [
-                { type: "Residence", date: "1850", place: "Branch Township, Schuylkill, Pennsylvania" },
-              ],
-            },
-            { id: "p2", names: [{ given: "Thomas", surname: "Flynn" }], facts: [] },
-          ],
-          relationships: [{ type: "ParentChild", parent: "p2", child: "p1" }],
-        },
-      },
-      {
-        recordId: "ark:/61903/1:1:OTHER-REC",
-        gedcomx: { persons: [{ id: "p9", names: [{ given: "Someone", surname: "Else" }] }] },
-      },
-    ],
-  });
-
-  it("resolves a record (with household + relationships) from the sidecar and makes NO live fetch", async () => {
-    const handle = await stageSearchResults({
-      projectPath: dir,
-      tool: "record_search",
-      response: stagedResponse(),
-    });
-    const out = await recordReadTool({
-      recordId: "ark:/61903/1:1:MXHY-TP4",
-      resultsRef: handle!.resultsRef,
-      projectPath: dir,
-    }, LOCAL);
-    expect(out.persons).toHaveLength(2);
-    expect(out.persons!.map((p) => p.names![0].given)).toEqual(["Patrick", "Thomas"]);
-    expect(out.relationships).toHaveLength(1);
-    expect(mockFetch).not.toHaveBeenCalled();
-    // The sidecar returns the staged record as-is — it must NOT re-standardize
-    // places through the resolver (the staged data already carries the search
-    // stage's standardized places). Pins the rule the three comments state.
-    const { resolveStandardPlace } = await import("../../src/utils/place-resolver.js");
-    expect(vi.mocked(resolveStandardPlace)).not.toHaveBeenCalled();
-  });
-
-  it("matches by bare entity id when the caller passes a full ark result (and vice-versa)", async () => {
-    const handle = await stageSearchResults({
-      projectPath: dir,
-      tool: "record_search",
-      response: stagedResponse(),
-    });
-    const out = await recordReadTool({
-      recordId: "MXHY-TP4",
-      resultsRef: handle!.resultsRef,
-      projectPath: dir,
-    }, LOCAL);
-    expect(out.persons).toHaveLength(2);
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  it("errors clearly (pointing at a live read) when the record is not in the sidecar", async () => {
-    const handle = await stageSearchResults({
-      projectPath: dir,
-      tool: "record_search",
-      response: stagedResponse(),
-    });
-    const routine = await recordReadTool({ recordId: "NOPE-99", resultsRef: handle!.resultsRef, projectPath: dir }, LOCAL).catch((e: unknown) => e);
-    expect(routine).toBeInstanceOf(RoutineAnswer);
-    expect((routine as Error).message).toMatch(/not found in staged results/);
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  it("requires projectPath when resultsRef is given", async () => {
-    await expect(
-      recordReadTool({ recordId: "MXHY-TP4", resultsRef: "results/.staging/x.json" }, LOCAL),
-    ).rejects.toThrow(/requires `projectPath`/);
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-
-  it("reads from a finalized results/<log_id>.json sidecar too", async () => {
-    // Finalized sidecar shape: { log_id, tool, retrieved, returned_count, payload }
-    const { mkdir, writeFile } = await import("fs/promises");
-    await mkdir(join(dir, "results"), { recursive: true });
-    await writeFile(
-      join(dir, "results", "log_001.json"),
-      JSON.stringify({
-        log_id: "log_001",
-        tool: "record_search",
-        retrieved: "2026-07-07T00:00:00.000Z",
-        returned_count: 2,
-        payload: stagedResponse(),
-      }),
-      "utf-8",
-    );
-    const out = await recordReadTool({
-      recordId: "MXHY-TP4",
-      resultsRef: "results/log_001.json",
-      projectPath: dir,
-    }, LOCAL);
-    expect(out.persons).toHaveLength(2);
-    expect(mockFetch).not.toHaveBeenCalled();
-  });
-});
 
 describe("record_read names FamilySearch's standards in English for each fact's date", () => {
   const mockedRepIdToStandardPlace = vi.mocked(repIdToStandardPlace);
@@ -1327,8 +1211,8 @@ describe("extractImageArk", () => {
   // 22 of the 538 document-image source urls in the corpus carry a context
   // param (mostly cc=). toArk() strips the query, and a waypoint ark that
   // loses its context can resolve to a NEIGHBOURING page with no error — the
-  // agent then OCRs the wrong scan. image_read/image_transcribe accept the
-  // full URL and already fall back to the bare ark.
+  // agent then OCRs the wrong scan. image_read accepts the
+  // full URL and already falls back to the bare ark.
   it("preserves i=/cc=/groupId= context params from the source url", () => {
     expect(
       extractImageArk({
@@ -1505,136 +1389,46 @@ describe("recordReadTool — imageArk field", () => {
   });
 });
 
-describe("recordReadTool — staging on a live read (#2048 / #2489)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-read-stage-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("stages the live record when projectPath is given, and record_read reads it back from the sidecar", async () => {
-    mockOk(MINIMAL_RECORD);
-    const live = await recordReadTool({ recordId: "ark:/61903/1:1:QVS9-DHDB", projectPath: dir }, LOCAL);
-    expect(live.staged).not.toBeNull();
-    expect(live.staged!.returnedCount).toBe(1);
-    expect(live.stagingError).toBeUndefined();
-
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(await readFile(join(dir, live.staged!.resultsRef), "utf8"));
-    expect(envelope.tool).toBe("record_read");
-    expect(envelope.returned_count).toBe(1);
-    expect(envelope.payload.query).toEqual({ recordId: "ark:/61903/1:1:QVS9-DHDB" });
-    expect(envelope.payload.results[0].recordId).toBe("ark:/61903/1:1:QVS9-DHDB");
-    expect(envelope.payload.results[0].gedcomx.persons?.[0]?.id).toBe("QVS9-DHDB");
-
-    // Sidecar mode finds it by the same id, with no second fetch.
-    const again = await recordReadTool(
-      { recordId: "QVS9-DHDB", resultsRef: live.staged!.resultsRef, projectPath: dir },
-      LOCAL,
-    );
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(again.persons?.[0]?.id).toBe("QVS9-DHDB");
-    expect(again.staged).toBeUndefined(); // a sidecar read stages nothing
-  });
-
-  it("does not stage without projectPath", async () => {
-    mockOk(MINIMAL_RECORD);
-    const live = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
-    expect("staged" in live).toBe(false);
-  });
-
-  it("a staging failure is non-fatal: the record still returns, with staged: null and the reason", async () => {
-    const { writeFile } = await import("fs/promises");
-    await writeFile(join(dir, "results"), "not a directory");
-    mockOk(MINIMAL_RECORD);
-    const live = await recordReadTool({ recordId: "QVS9-DHDB", projectPath: dir }, LOCAL);
-    expect(live.persons?.[0]?.id).toBe("QVS9-DHDB");
-    expect(live.staged).toBeNull();
-    expect(live.stagingError).toMatch(/ENOTDIR|not a directory|EEXIST/i);
-  });
-
-  // imageArk and staging were built independently and met at a merge. They ride
-  // on the same return, so a record that has both a DigitalArtifact source and a
-  // projectPath must carry both — and what is STAGED stays the plain document,
-  // since the sidecar path re-derives imageArk on the way back out.
-  it("carries imageArk alongside staged, and stages the document without it", async () => {
-    mockOk(RECORD_WITH_IMAGE_SOURCE);
-    const live = await recordReadTool({ recordId: "P1", projectPath: dir }, LOCAL);
-
-    expect(live.imageArk).toBe("ark:/61903/3:1:9Q97-YSRZ-GWP");
-    expect(live.staged).not.toBeNull();
-
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(
-      await readFile(join(dir, live.staged!.resultsRef), "utf8"),
-    );
-    expect(envelope.payload.results[0].gedcomx.imageArk).toBeUndefined();
-
-    // ...and the sidecar read re-derives both imageArk and viewerUrl from the
-    // staged document (issue #2854 — the sidecar path must also return viewerUrl).
-    const again = await recordReadTool(
-      { recordId: "P1", resultsRef: live.staged!.resultsRef, projectPath: dir },
-      LOCAL,
-    );
-    expect(again.imageArk).toBe("ark:/61903/3:1:9Q97-YSRZ-GWP");
-    expect(again.viewerUrl).toBe(
-      "https://www.familysearch.org/ark:/61903/3:1:9Q97-YSRZ-GWP"
-    );
-  });
-});
-
 // ─── birthRanges (issue #4127) ─────────────────────────────────────────────
 
 describe("recordReadTool — birthRanges from the stated age", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-read-birth-ranges-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  const stage = (birth: string, age: string, year: string) =>
-    stageSearchResults({
-      projectPath: dir,
-      tool: "record_read",
-      response: {
-        results: [
-          {
-            recordId: "ark:/61903/1:1:TALL-0001",
-            gedcomx: {
-              persons: [
+  /** A live census read of one persona: a birth fact, a census fact in `year`,
+   *  and, unless `age` is undefined, the indexed age as a raw `PR_AGE` field. */
+  const census = (birth: string, age: string | undefined, year: string): GedcomX =>
+    ({
+      persons: [
+        {
+          id: "p1",
+          names: [
+            {
+              nameForms: [
                 {
-                  id: "p1",
-                  names: [{ given: "Edward", surname: "Tallman" }],
-                  facts: [
-                    { type: "Birth", date: birth },
-                    { type: "Census", date: year, place: "Vermont, United States" },
+                  parts: [
+                    { type: "http://gedcomx.org/Given", value: "Edward" },
+                    { type: "http://gedcomx.org/Surname", value: "Tallman" },
                   ],
                 },
               ],
             },
-            indexFields: { p1: { age } },
-          },
-        ],
-      },
-    });
+          ],
+          facts: [
+            { type: "http://gedcomx.org/Birth", date: { original: birth } },
+            { type: "http://gedcomx.org/Census", date: { original: year }, place: { original: "Vermont, United States" } },
+          ],
+          ...(age !== undefined ? { fields: [{ values: [{ labelId: "PR_AGE", text: age }] }] } : {}),
+        },
+      ],
+    }) as unknown as GedcomX;
 
-  const read = async (birth: string, age: string, year: string) => {
-    const handle = await stage(birth, age, year);
-    return recordReadTool(
-      { recordId: "ark:/61903/1:1:TALL-0001", resultsRef: handle!.resultsRef, projectPath: dir },
-      LOCAL,
-    );
+  const read = async (birth: string, age: string | undefined, year: string) => {
+    mockOk(census(birth, age, year));
+    return recordReadTool({ recordId: "ark:/61903/1:1:TALL-0001" }, LOCAL);
   };
 
   it("returns 1838–1839 for the 1850, 1865 and 1910 censuses, beside the bare 1839", async () => {
     for (const [age, year] of [["11", "1850"], ["26", "1865"], ["71", "1910"]]) {
       const out = await read("1839", age, year);
       expect(out.birthRanges).toEqual({ p1: "Bet 1838 and 1839" });
-      expect(out.persons![0].facts![0].date).toBe("1839");
     }
   });
 
@@ -1649,16 +1443,7 @@ describe("recordReadTool — birthRanges from the stated age", () => {
   });
 
   it("returns none when the record carries no age", async () => {
-    const handle = await stageSearchResults({
-      projectPath: dir,
-      tool: "record_search",
-      response: { results: [{ recordId: "ark:/61903/1:1:TALL-0001", gedcomx: { persons: [{ id: "p1", facts: [{ type: "Birth", date: "1839" }] }] } }] },
-    });
-    const out = await recordReadTool(
-      { recordId: "ark:/61903/1:1:TALL-0001", resultsRef: handle!.resultsRef, projectPath: dir },
-      LOCAL,
-    );
-    expect(out.birthRanges).toBeUndefined();
+    expect((await read("1839", undefined, "1850")).birthRanges).toBeUndefined();
   });
 });
 
@@ -1698,30 +1483,17 @@ const RECORD_WITH_SOURCES: GedcomX = {
 } as unknown as GedcomX;
 
 describe("record_read compacts its answer at the MCP boundary only (#4415)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = (await makeLocalProject()).dir;
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("the handler keeps sources and ids for in-process readers, and stages the full document", async () => {
+  it("the handler keeps sources and ids for in-process readers", async () => {
     mockOk(RECORD_WITH_SOURCES);
-    const live = await recordReadTool({ recordId: "QVS9-DHDB", projectPath: dir }, LOCAL);
+    const live = await recordReadTool({ recordId: "QVS9-DHDB" }, LOCAL);
     expect(live.sources?.length).toBeGreaterThan(0);
     expect(live.persons?.[0]?.names?.[0]?.id).toBeDefined();
     expect(live.persons?.[0]?.facts?.[0]?.id).toBeDefined();
-
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(await readFile(join(dir, live.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].gedcomx.sources?.length).toBeGreaterThan(0);
-    expect(envelope.payload.results[0].gedcomx.persons[0].names[0].id).toBeDefined();
   });
 
   it("the record_read tool call answers with the compacted shape", async () => {
     mockOk(RECORD_WITH_SOURCES);
-    const { isError, text } = await callTool("record_read", { recordId: "QVS9-DHDB", projectPath: dir });
+    const { isError, text } = await callTool("record_read", { recordId: "QVS9-DHDB" });
     expect(isError).toBe(false);
     const answer = JSON.parse(text);
     expect(answer.sources).toBeUndefined();
@@ -1788,13 +1560,6 @@ describe("recordReadTool — film number and external image url of a record with
   });
   const CHURCH_HISTORY = "https://history.churchofjesuschrist.org/chd/individual/20437";
 
-  let dir: string;
-  beforeEach(async () => {
-    dir = (await makeLocalProject()).dir;
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
 
   it("gives the root FS_DIGITAL_FILM_NBR as imageGroupNumber when the record has no page image", async () => {
     mockOk(peru({ image: false }));
@@ -1851,83 +1616,80 @@ describe("recordReadTool — film number and external image url of a record with
 
   it("the compacted record_read answer keeps both fields", async () => {
     mockOk(peru({ image: false }));
-    const film = await callTool("record_read", { recordId: PERSONA, projectPath: dir });
+    const film = await callTool("record_read", { recordId: PERSONA });
     expect(film.isError).toBe(false);
     expect(JSON.parse(film.text).imageGroupNumber).toBe("005155907");
 
     mockOk(withSource("http://gedcomx.org/DigitalArtifact", CHURCH_HISTORY));
-    const ext = await callTool("record_read", { recordId: "QVS9-DHDB", projectPath: dir });
+    const ext = await callTool("record_read", { recordId: "QVS9-DHDB" });
     expect(ext.isError).toBe(false);
     expect(JSON.parse(ext.text).externalImageUrl).toBe(CHURCH_HISTORY);
-  });
-
-  it("rides on the live answer only: not staged, and not on a sidecar read", async () => {
-    mockOk(peru({ image: false }));
-    const live = await recordReadTool({ recordId: PERSONA, projectPath: dir }, LOCAL);
-    expect(live.imageGroupNumber).toBe("005155907");
-
-    const { readFile } = await import("fs/promises");
-    const envelope = JSON.parse(await readFile(join(dir, live.staged!.resultsRef), "utf8"));
-    expect(envelope.payload.results[0].gedcomx.imageGroupNumber).toBeUndefined();
-
-    const again = await recordReadTool(
-      { recordId: PERSONA, resultsRef: live.staged!.resultsRef, projectPath: dir },
-      LOCAL,
-    );
-    expect(again.imageGroupNumber).toBeUndefined();
   });
 });
 
 // Issue #4815: a record the project already cites carries `inProject`, in both
 // read modes, and never in a staged sidecar.
-describe("record_read — inProject marks a record the project already cites", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-read-in-project-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  const writeProject = async (recordId: string) => {
-    const { writeFile } = await import("fs/promises");
-    await writeFile(
-      join(dir, "research.json"),
-      JSON.stringify({ log: [], assertions: [{ assertion_id: "a_001", source_id: "src_009", record_id: recordId }] }),
-      "utf-8",
-    );
-  };
-
-  it("marks a live read by ARK, and the staged sidecar carries no inProject", async () => {
-    await writeProject("https://www.familysearch.org/ark:/61903/1:1:QVS9-DHDB?lang=en");
-    mockOk(MINIMAL_RECORD);
-    const out = (await recordReadMcpTool({ recordId: "ark:/61903/1:1:QVS9-DHDB", projectPath: dir }, LOCAL)) as Record<string, any>;
-    expect(out.inProject).toBe("src_009");
-    const staged = await readStagedResults(dir, out.staged.resultsRef);
-    expect(staged).toHaveLength(1);
-    for (const row of staged as object[]) expect(row).not.toHaveProperty("inProject");
-    expect(JSON.stringify(staged)).not.toContain("inProject");
-  });
-
-  it("marks a read from a resultsRef sidecar", async () => {
-    await writeProject("ark:/61903/1:1:QVS9-DHDB");
-    const handle = await stageSearchResults({
-      projectPath: dir,
-      tool: "record_search",
-      response: { results: [{ recordId: "ark:/61903/1:1:QVS9-DHDB", gedcomx: { persons: [{ id: "QVS9-DHDB", names: [] }] } }] },
+describe("record_read holds no project state at the MCP boundary (#4961)", () => {
+  function countingStore(): { store: ProjectStore; calls: string[] } {
+    const calls: string[] = [];
+    const inner = unboundProjectStore("record_read must not touch the project store");
+    const store = new Proxy(inner, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          calls.push(String(prop));
+          return (value as (...a: unknown[]) => unknown).apply(target, args);
+        };
+      },
     });
-    const out = (await recordReadMcpTool(
-      { recordId: "QVS9-DHDB", resultsRef: handle!.resultsRef, projectPath: dir },
-      LOCAL,
-    )) as Record<string, any>;
-    expect(mockFetch).not.toHaveBeenCalled();
-    expect(out.inProject).toBe("src_009");
+    return { store, calls };
+  }
+
+  it("reads live with stale projectPath and resultsRef, and never calls the store", async () => {
+    mockOk(MINIMAL_RECORD);
+    const { store, calls } = countingStore();
+
+    const out = (await runWithProjectStore(store, () =>
+      recordReadMcpTool(
+        { recordId: "ark:/61903/1:1:QVS9-DHDB", ...({ projectPath: "/tmp/old", resultsRef: "results/.staging/x.json" } as object) },
+        LOCAL,
+      ),
+    )) as Record<string, unknown>;
+
+    expect(calls).toEqual([]);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(out).not.toHaveProperty("staged");
+    expect(out).not.toHaveProperty("inProject");
+    expect(out.persons).toBeDefined();
   });
 
-  it("gives an uncited record no key", async () => {
-    await writeProject("ark:/61903/1:1:ZZZZ-999");
-    mockOk(MINIMAL_RECORD);
-    const out = await recordReadMcpTool({ recordId: "QVS9-DHDB", projectPath: dir }, LOCAL);
-    expect(out).not.toHaveProperty("inProject");
+  it("declares no project inputs of its own", () => {
+    const props = recordReadSchema.inputSchema.properties as Record<string, { description?: string }>;
+    expect(Object.keys(props)).toEqual(["recordId"]);
+  });
+});
+
+describe("readRecordLive (#4961, for in-process callers)", () => {
+  it("returns the record document, its raw indexFields and its page image, staging nothing", async () => {
+    mockOk({
+      persons: [
+        {
+          id: "p1",
+          names: [{ nameForms: [{ parts: [{ type: "http://gedcomx.org/Given", value: "Edward" }] }] }],
+          facts: [{ type: "http://gedcomx.org/Census", date: { original: "1850" } }],
+          fields: [{ values: [{ labelId: "PR_AGE", text: "11" }] }],
+        },
+      ],
+    } as unknown as GedcomX);
+    const out = await readRecordLive("ark:/61903/1:1:TALL-0001", LOCAL);
+    expect(out.gedcomx.persons?.[0]?.id).toBe("p1");
+    expect(out.indexFields?.p1?.age).toBe("11");
+    expect(out).not.toHaveProperty("staged");
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an empty record id", async () => {
+    await expect(readRecordLive("  ", LOCAL)).rejects.toThrow(/non-empty recordId/);
   });
 });

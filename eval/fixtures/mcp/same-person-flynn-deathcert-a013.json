@@ -8,15 +8,6 @@
   "response": {
     "score": 0.86,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "P1",
-      "name": "Patrick Flynn",
-      "role": "deceased"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "Patrick Flynn"
-    }
+    "recorded": true
   }
 }

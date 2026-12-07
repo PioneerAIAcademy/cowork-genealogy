@@ -292,7 +292,7 @@ describe("build/http.js store environment", () => {
     expect(r.stderr).toMatch(/invalid value: GENEALOGY_ORPHAN_GRACE_S .*at least 3600/);
   }, TEST_TIMEOUT_MS);
 
-  // The two process-wide limits (self-hosted beta E4). These cases are what
+  // The process-wide limits (self-hosted beta E4). These cases are what
   // stops a PR shipping a fully unit-tested parser that src/http.ts never
   // merges into its exit branch and never hands to either module -- every
   // other test would still be green.
@@ -301,9 +301,9 @@ describe("build/http.js store environment", () => {
     expect(zero.code, zero.stderr).toBe(2);
     expect(zero.stderr).toMatch(/invalid value: GENEALOGY_FS_CALLS_PER_MINUTE/);
 
-    const words = await runHttp({ ...BASE, GENEALOGY_MAX_TRANSCRIPTIONS: "abc" });
+    const words = await runHttp({ ...BASE, GENEALOGY_FS_CALLS_PER_MINUTE: "abc" });
     expect(words.code, words.stderr).toBe(2);
-    expect(words.stderr).toMatch(/invalid value: GENEALOGY_MAX_TRANSCRIPTIONS/);
+    expect(words.stderr).toMatch(/invalid value: GENEALOGY_FS_CALLS_PER_MINUTE/);
 
     const yes = await runHttp({ ...BASE, GENEALOGY_SHARED_COLLECTIONS_CACHE: "yes" });
     expect(yes.code, yes.stderr).toBe(2);
@@ -313,20 +313,17 @@ describe("build/http.js store environment", () => {
   it("names each limit on start-up, and says when each is off", async () => {
     const off = await runHttp(BASE, /listening on .*\n/);
     expect(off.stderr).toMatch(/fs budget: off\n/);
-    expect(off.stderr).toMatch(/transcription cap: off\n/);
     expect(off.stderr).toMatch(/collections cache: per token\n/);
 
     const on = await runHttp(
       {
         ...BASE,
         GENEALOGY_FS_CALLS_PER_MINUTE: "120",
-        GENEALOGY_MAX_TRANSCRIPTIONS: "4",
         GENEALOGY_SHARED_COLLECTIONS_CACHE: "true",
       },
       /listening on .*\n/,
     );
     expect(on.stderr).toMatch(/fs budget: 120 calls\/min\n/);
-    expect(on.stderr).toMatch(/transcription cap: 4 at a time\n/);
     expect(on.stderr).toMatch(/collections cache: shared\n/);
   }, (START_TIMEOUT_MS + TEST_TIMEOUT_MS) * 2);
 
@@ -349,22 +346,6 @@ describe("build/http.js store environment", () => {
     );
     expect(r.stderr).toMatch(/s3 credentials: static keys;/);
     expect(r.stderr).not.toMatch(/ak-sentinel|sk-sentinel/);
-  }, TEST_TIMEOUT_MS);
-});
-
-describe("build/http.js debug holds", () => {
-  it("prints no debug-hold line when neither hold is set", async () => {
-    const r = await runHttp(BASE, /listening on .*\n/);
-    expect(r.stderr).toMatch(/listening on/);
-    expect(r.stderr).not.toMatch(/debug hold|GENEALOGY_DEBUG_/i);
-  }, TEST_TIMEOUT_MS);
-
-  it("names a set hold and its value before listening", async () => {
-    const r = await runHttp({ ...BASE, GENEALOGY_DEBUG_HOLD_AFTER_COMMIT_MS: "45000" }, /listening on .*\n/);
-    expect(r.stderr).toMatch(
-      /debug holds set \(never in production\): GENEALOGY_DEBUG_HOLD_AFTER_COMMIT_MS="45000"\n(.|\n)*listening on/,
-    );
-    expect(r.stderr).not.toMatch(/GENEALOGY_DEBUG_HOLD_BEFORE_COMMIT_MS/);
   }, TEST_TIMEOUT_MS);
 });
 

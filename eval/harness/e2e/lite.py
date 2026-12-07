@@ -11,9 +11,9 @@ disagree:
 
 - ``ANSWER_HIDING_DENIALS``: tools refused by bare name in every lite run. Each reads
   live Family Tree, where the answer the fixture stripped was never removed.
-- ``STARTING_TREE_TOOLS`` (``person_read``, ``person_ancestors``, ``person_warnings``):
-  answered from the fixture's starting tree by the engine (a config key) once that switch
-  lands after issue #4961; refused until then, so no run reads them from live Family Tree.
+- ``person_ancestors`` and every tool that reads a tree person through ``readPerson``
+  (``person_read``, ``person_warnings``) are not refused: the engine answers them from the
+  fixture's starting tree, which the runner writes into the run's own settings folder.
 - ``DENY=`` adds more, per run, by bare name; the run log records the whole list.
 - The run log: ``eval/runlogs/e2e-lite/<slug>/run-<ts>.json`` beside
   ``run-<ts>.final-reply.md`` (the reply, which a grader reads) and ``run-<ts>.ann.json``.
@@ -52,15 +52,9 @@ ANSWER_HIDING_DENIALS: tuple[str, ...] = (
     "tree_gaps",
 )
 
-#: Answered from the fixture's starting tree once the engine switch lands (after issue
-#: #4961); until then refused, so no lite run reads them from live Family Tree.
-#: `person_warnings` reads the person and family through `person_read`'s fetch code after
-#: #4961, and a warning on a relative names the relative, so it comes off with the switch.
-STARTING_TREE_TOOLS: tuple[str, ...] = ("person_read", "person_ancestors", "person_warnings")
-
 #: The record tools an answer-hiding refusal points the model to, less any the run refuses.
 RECORD_TOOLS: tuple[str, ...] = (
-    "record_search", "record_read", "fulltext_search", "image_search", "image_transcribe",
+    "record_search", "record_read", "fulltext_search", "image_search", "image_read",
 )
 
 #: Calls that reach no research data. The FamilySearch sign-in error sends the model to
@@ -68,9 +62,9 @@ RECORD_TOOLS: tuple[str, ...] = (
 #: look like research.
 NON_RESEARCH_TOOLS: tuple[str, ...] = ("auth_status", "login", "logout")
 
-#: Served only by the old stack: issue #4960 drops it. While the server still has it, a
-#: lite run could create a project, snapshot live Family Tree with the stripped answer,
-#: and read it back through the project tools.
+#: Served only by the old stack; the lite server dropped it. A server that still has it
+#: could let a lite run create a project, snapshot live Family Tree with the stripped
+#: answer, and read it back through the project tools.
 OLD_STACK_SENTINEL = "project_create"
 
 #: Built-in Claude Code tools refused by name as well as dropped with ``tools=[]``, so
@@ -117,16 +111,118 @@ def unknown_tools(names: tuple[str, ...], served: frozenset[str] | None = None) 
 
 
 def old_stack_server(served: frozenset[str] | None = None) -> bool:
-    """True while the genealogy server is still the old stack (issue #4960 not landed):
-    a live lite run then would leak the answer, so the runner refuses to start one."""
+    """True when the genealogy server is still the old stack: a live lite run then would
+    leak the answer, so the runner refuses to start one."""
     return OLD_STACK_SENTINEL in (manifest_tool_names() if served is None else served)
 
 
+#: The tools the engine answers from the run's starting tree (``treeFixture``).
+TREE_TOOLS: tuple[str, ...] = ("person_read", "person_ancestors", "person_warnings")
+
+#: The build file that holds the engine's starting-tree switch, beside the server entry,
+#: and the tool builds that must import it: tsc never deletes an old output, so the
+#: switch file can outlive a rebuild of the tools from a branch without it.
+TREE_FIXTURE_BUILD = Path("utils") / "tree-fixture.js"
+TREE_FIXTURE_IMPORTERS = (Path("tools") / "person-read.js", Path("tools") / "person-ancestors.js")
+
+
+def server_lacks_tree_fixture(entry: Path) -> bool:
+    """True when the server build has no starting-tree switch: it would answer the person
+    tools from live Family Tree, which still holds the stripped answer."""
+    build = Path(entry).parent
+    if not (build / TREE_FIXTURE_BUILD).is_file():
+        return True
+    for tool in TREE_FIXTURE_IMPORTERS:
+        try:
+            if "tree-fixture.js" not in (build / tool).read_text(encoding="utf-8"):
+                return True
+        except (OSError, UnicodeDecodeError):
+            return True
+    return False
+
+
+#: Text the CLI sends in place of a tool result too large to pass on whole.
+OVERSIZED_MARKERS = (
+    "<persisted-output>",
+    "<truncated-output>",
+    "exceeds maximum allowed tokens",
+    "Output too large (",
+)
+_SAVED_TO = re.compile(r"saved to:?[ \t]*(\S[^\n]*)")
+_ID_PAIR = re.compile(r'\\?"(?:id|personId|relatedPersonId)\\?"\s*:\s*\\?"([^"\\]+)')
+
+
+def _texts(content: Any) -> list[str]:
+    if isinstance(content, str):
+        return [content]
+    return [b.get("text", "") for b in (content or []) if isinstance(b, dict) and b.get("type") == "text"]
+
+
+def _saved_answer(text: str) -> Any:
+    """The full answer the CLI saved to a file when it replaced one as too large, or None."""
+    for match in _SAVED_TO.finditer(text):
+        rest = match.group(1).strip()
+        first = rest.split()[0] if rest.split() else rest
+        for candidate in dict.fromkeys((rest, rest.rstrip("."), first, first.rstrip("."))):
+            try:
+                saved = json.loads(Path(candidate).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            blocks = _texts(saved) if isinstance(saved, list) else []
+            if blocks and len(blocks) == len(saved):
+                try:
+                    return [json.loads(b) for b in blocks]
+                except ValueError:
+                    continue
+            return saved
+    return None
+
+
+def foreign_person_ids(content: Any, tree_ids: frozenset[str]) -> list[str]:
+    """Ids a person tool's answer names that the starting tree does not hold: the ``id`` of
+    each ``persons`` entry, and every ``personId``/``relatedPersonId`` outside an entry
+    carrying ``error`` (an id ``person_warnings`` could not read, echoed back as asked).
+    Any is proof the server read live Family Tree. ``tree_ids`` is every id the starting
+    tree holds. An answer the CLI replaced as too large is checked from the file it saved,
+    or failing that from every id in the part it shows. A not-found reply or an error
+    names none."""
+    found: list[str] = []
+
+    def walk(node: Any, in_persons: bool = False) -> None:
+        if isinstance(node, dict):
+            if "error" in node:
+                return
+            if in_persons and isinstance(node.get("id"), str):
+                found.append(node["id"])
+            for key, value in node.items():
+                if key in ("personId", "relatedPersonId") and isinstance(value, str):
+                    found.append(value)
+                walk(value, key == "persons")
+        elif isinstance(node, list):
+            for item in node:
+                walk(item, in_persons)
+
+    for text in _texts(content):
+        try:
+            walk(json.loads(text))
+            continue
+        except (TypeError, ValueError):
+            pass
+        if not any(marker in text for marker in OVERSIZED_MARKERS):
+            continue
+        saved = _saved_answer(text)
+        if saved is not None:
+            walk(saved)
+        else:
+            found.extend(_ID_PAIR.findall(text))
+    return sorted({i.strip() for i in found} - tree_ids)
+
+
 def refusal(bare: str, denied: tuple[str, ...]) -> tuple[str, str]:
-    """``(blocked_by, reason)`` for a tool the run refuses by name. An answer-hiding or
-    starting-tree tool says why and names the record tools the run still allows; a
-    ``DENY=`` tool says only that it is not available, which is all that is true of it."""
-    if bare in ANSWER_HIDING_DENIALS or bare in STARTING_TREE_TOOLS:
+    """``(blocked_by, reason)`` for a tool the run refuses by name. An answer-hiding
+    tool says why and names the record tools the run still allows; a ``DENY=`` tool
+    says only that it is not available, which is all that is true of it."""
+    if bare in ANSWER_HIDING_DENIALS:
         open_tools = [t for t in RECORD_TOOLS if t not in denied]
         hint = f" ({', '.join(open_tools)})" if open_tools else ""
         return "lite", (
@@ -137,10 +233,10 @@ def refusal(bare: str, denied: tuple[str, ...]) -> tuple[str, str]:
 
 
 def denied_tools(extra: tuple[str, ...] = ()) -> tuple[str, ...]:
-    """Every tool a lite run refuses by bare name: the answer-hiding set, the
-    starting-tree tools until they are served, then the run's ``DENY=``."""
+    """Every tool a lite run refuses by bare name: the answer-hiding set, then the
+    run's ``DENY=``."""
     out: list[str] = []
-    for name in (*ANSWER_HIDING_DENIALS, *STARTING_TREE_TOOLS, *extra):
+    for name in (*ANSWER_HIDING_DENIALS, *extra):
         if name not in out:
             out.append(name)
     return tuple(out)

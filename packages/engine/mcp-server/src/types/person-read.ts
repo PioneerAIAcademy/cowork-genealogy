@@ -24,11 +24,8 @@ export interface PersonReadToolInput {
   /** Accepted and ignored: attached sources (and, for a non-living subject,
    *  memories) are always read. */
   sourceDescriptions?: boolean;
-  /** Absolute project-folder path. When given, a memory scan transcribed during
-   *  this read is retained under images/ and its ref returned as the source's
-   *  `image_ref`. A path is not a mode flag, so decision 1's "no third flag"
-   *  does not reach it. The read itself is also staged there (see
-   *  `PersonReadResult.staged`). */
+  /** Not on the tool's schema, and the tool ignores it (#4961). `readPerson`
+   *  takes its own `projectPath` for project_create's memory scans. */
   projectPath?: string;
 }
 
@@ -108,10 +105,8 @@ export interface TreeSource {
   /**
    * The memory artifact's own URL, when this source is a memory.
    *
-   * `url` is the human `/memories/<id>` page. `image_transcribe` now accepts it
-   * as `memoryArtifactUrl` and resolves it; `image_read` still does not. The
-   * artifact URL is kept in the response anyway, because it saves the lookup
-   * and is what a budget-skipped memory's retry note names. MUST NEVER REACH `tree.gedcomx.json` -- it is absent from
+   * `url` is the human `/memories/<id>` page; this is the artifact `image_read`
+   * reads as `memoryArtifactUrl`. MUST NEVER REACH `tree.gedcomx.json` -- it is absent from
    * `TREE_SOURCE_FIELDS`, which is what strips it on the write.
    */
   artifact_url?: string;
@@ -155,12 +150,6 @@ export interface PersonReadResult {
    *  partial loss, and "a quiet partial loss of the subject's own parentage is
    *  worse than the refusal it replaces if nobody can see it happened." */
   notes?: string[];
-  /** Set when `projectPath` was given: the handle of this read staged under
-   *  results/.staging/, or `null` when staging failed (`stagingError` says why).
-   *  Absent without `projectPath`. Response-only, like `notes` -- never a tree
-   *  key (`TREE_TOP_LEVEL_FIELDS`). */
-  staged?: { resultsRef: string; returnedCount: number } | null;
-  stagingError?: string;
 }
 
 // ─── FS-extended GEDCOMX (raw API response) ───────────────────────────────

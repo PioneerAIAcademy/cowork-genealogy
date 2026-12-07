@@ -177,7 +177,7 @@ that their task was mis-scoped.
 > `docs/task-lifecycle.md` resolves, and every path, link and `make` target in
 > `docs/` outside `docs/plan/` and `docs/deep-dives/` (this file included). A slash command resolves to
 > `.claude/commands/<name>.md`, `.claude/skills/<name>/SKILL.md`,
-> `packages/engine/plugin/skills/<name>/SKILL.md`, or a named `BUILT_INS` entry.
+> `old-server:packages/engine/plugin/skills/<name>/SKILL.md`, or a named `BUILT_INS` entry.
 > `packages/engine/mcp-server/tests/packaging/adr-links.test.ts` — the same for
 > this file's `Applies to` and `Enforcement`.
 

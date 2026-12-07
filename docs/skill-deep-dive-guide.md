@@ -24,12 +24,12 @@ You need three things open:
 
 | What | Where |
 |---|---|
-| The skill body | `packages/engine/plugin/skills/<skill>/SKILL.md` |
-| Its committed run logs | `eval/runlogs/unit/<skill>/v*.json` |
-| Its tests | `eval/tests/unit/<skill>/*.json` |
+| The skill body | `old-server:packages/engine/plugin/skills/<skill>/SKILL.md` |
+| Its committed run logs | `old-server:eval/runlogs/unit/<skill>/v*.json` |
+| Its tests | `old-server:eval/tests/unit/<skill>/*.json` |
 
 If the skill delegates to an agent (research-exhaustiveness does), open the agent body
-too: `packages/engine/plugin/agents/<agent>.md`.
+too: `old-server:packages/engine/plugin/agents/<agent>.md`.
 
 ---
 

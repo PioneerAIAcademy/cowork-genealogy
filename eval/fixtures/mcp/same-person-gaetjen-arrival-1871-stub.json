@@ -8,15 +8,6 @@
   "response": {
     "score": 0.0014349376,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "p_14145591975",
-      "name": "Herm Gaetjen",
-      "role": "passenger_1"
-    },
-    "treePerson": {
-      "id": "I5",
-      "name": "Hermann Gatjen"
-    }
+    "recorded": true
   }
 }

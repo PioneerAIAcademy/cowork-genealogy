@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { censusMentions, requirePre1880CensusHedge, stagedPre1880UsCensusYears } from "../../src/tools/research-log-append.js";
-import { stagedPayloadColumnFrom } from "../../src/tools/research-log-append.js";
+import { censusMentions, requirePre1880CensusHedge, stagedPre1880UsCensusYears } from "../../src/utils/research-log-write.js";
+import { stagedPayloadColumnFrom } from "../../src/utils/research-log-write.js";
 
 /**
  * Issue #1284's rule, enforced where it binds. Both directions matter equally:

@@ -88,7 +88,7 @@ describe("FsProjectStore specifics", () => {
     "writeBytes replaces a scan whole: a reader that opened the old one still reads it intact",
     async () => {
       // A rewrite in place truncates the file under its readers, so one reading
-      // while image_transcribe re-saves the same scan could get a short image.
+      // while another call re-saves the same scan could get a short image.
       const root = await mkdtemp(join(tmpdir(), "fs-store-"));
       try {
         const store = new FsProjectStore();

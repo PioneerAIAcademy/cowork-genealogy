@@ -95,7 +95,6 @@ def _harness_modules() -> list[Path]:
 def test_no_harness_module_binds_a_stop_hook_or_keeps_the_veto():
     modules = _harness_modules()
     assert HARNESS / "e2e" / "orchestrator.py" in modules
-    assert HARNESS / "run_tests.py" in modules
     offenders = {}
     for path in modules:
         names = _veto_names_in(ast.parse(path.read_text(encoding="utf-8")))

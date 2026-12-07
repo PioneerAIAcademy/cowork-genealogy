@@ -38,10 +38,11 @@
 // notifications never wait, and the worker path is not capped.
 //
 // IMAGE route: `GET /img?t=<token>` serves one page image on the token alone,
-// with no bearer. The connector's `read_project_view` signs it and this door
-// verifies it with the same process key (utils/image-tokens.ts), then reads
-// through a store bound from the token's project id. A token that fails answers
-// the door's ordinary 404, and the door never logs a token.
+// with no bearer. No tool signs one since the connector's project view went
+// (#4960); the door stays for #4984. It verifies a token with the same
+// process key (utils/image-tokens.ts), then reads through a store bound from
+// the token's project id. A token that fails answers the door's ordinary 404,
+// and the door never logs a token.
 //
 // The body is read ONCE for both paths, under `MAX_BODY_BYTES`, because a
 // JSON-RPC batch has to be refused before any tool runs; the parsed value is
@@ -57,7 +58,12 @@
 import http, { type IncomingHttpHeaders, type RequestListener } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { bearerPrincipal, connectorPrincipal, type Principal } from "./auth/principal.js";
+import {
+  bearerPrincipal,
+  connectorPrincipal,
+  type FamilySearchStatus,
+  type Principal,
+} from "./auth/principal.js";
 import type { AppConfig } from "./types/auth.js";
 import { allToolSchemas } from "./tool-schemas.js";
 import { createServer } from "./server.js";
@@ -327,7 +333,7 @@ const NOT_YOUR_PROJECT = {
  */
 export const NOT_YOUR_PROJECT_MESSAGE =
   "This project is not yours, so this call did not run. " +
-  "Use a projectPath that project_list returns.";
+  "Name a project you own, or send the call again without projectPath.";
 export const AUTHORIZATION_UNAVAILABLE_MESSAGE =
   "The server could not check this call just now, so it did not run. " +
   "This is a temporary problem on the server, not a missing project and not a sign-in problem. " +
@@ -337,9 +343,9 @@ export const AUTHORIZATION_UNAVAILABLE_MESSAGE =
  *  The dispatcher turns the thrown Error into an `isError` result, so this
  *  reaches the model as an instruction; it names the argument, not a header. */
 const NO_CONNECTOR_PROJECT_MESSAGE =
-  "This call named no project, so no project is bound: project tools cannot run. " +
-  "Pass projectPath: \"/proj_<16 lowercase hex>\" — one of the paths project_list " +
-  "returns. Tools that take no projectPath still work.";
+  "This call named no project, so no project is bound and this tool could not read one. " +
+  "Name one of your projects as projectPath: \"/proj_<16 lowercase hex>\". " +
+  "Tools that take no projectPath, or take it optionally, still work without one.";
 
 /** What `lookupConnector` returns for an admitted connector token. */
 export interface ConnectorCaller {
@@ -347,8 +353,6 @@ export interface ConnectorCaller {
   userId: string;
   /** The DECRYPTED FamilySearch access token — never the connector token. */
   familySearchToken: string;
-  /** The decrypted OpenRouter key, or null for a user who linked none. */
-  openRouterApiKey: string | null;
 }
 
 /** What `projectOwner` reports. A project with no row is free; one with a NULL
@@ -511,11 +515,8 @@ function connectorProjectPath(body: unknown): ConnectorProject {
  * The config a connector caller acts under.
  *
  * Built from an explicit ALLOW-LIST of operator settings, never by spreading
- * `baseConfig`. Spreading leaks the tools tier's own per-user secrets to every
- * patron: `hosted-config-env.ts` puts the operator's `OPENROUTER_API_KEY` on
- * `baseConfig.openRouterApiKey`, and a caller whose own key is null — every
- * patron who has not linked one — would silently inherit it and bill
- * `image_transcribe` and `volume_bisect` to the operator's account.
+ * `baseConfig`, so a per-user setting added to the tools tier's config never
+ * reaches every patron by default.
  *
  * The line is: settings that describe the DEPLOYMENT are shared; a credential
  * that identifies a PERSON is not. `matcherApiKey` and `matcherUrl` are on the
@@ -528,14 +529,11 @@ export function connectorConfig(baseConfig: AppConfig, caller: ConnectorCaller):
     hosted: true,
     wikiApiUrl: baseConfig.wikiApiUrl,
     popStatsUrl: baseConfig.popStatsUrl,
-    openRouterModel: baseConfig.openRouterModel,
     webPublicUrl: baseConfig.webPublicUrl,
     uploadsEnabled: baseConfig.uploadsEnabled,
     matcher: baseConfig.matcher,
     matcherUrl: baseConfig.matcherUrl,
     matcherApiKey: baseConfig.matcherApiKey,
-    // Per-person. Absent unless THIS caller linked one; never the operator's.
-    ...(caller.openRouterApiKey ? { openRouterApiKey: caller.openRouterApiKey } : {}),
   };
 }
 
@@ -607,18 +605,26 @@ export function toolNameOf(body: unknown): string {
  * Which of a call's FamilySearch statuses the audit line keeps.
  *
  * The FIRST failing one, not the last written. One tool makes many
- * FamilySearch requests -- `person_read` fans out over relatives and
- * transcribes memories five at a time -- so last-write-wins would let any
+ * FamilySearch requests -- `person_read` fans out over relatives --
+ * so last-write-wins would let any
  * later 200 erase a 401 from partway through, and because those requests run
  * concurrently, which status survived would be a race rather than a fact.
  * This line is how an operator sees that a user's FamilySearch session has
- * ended, so the refusal is the part worth keeping.
+ * ended, so the refusal is the part worth keeping. A `"timeout"` is a failure
+ * like any 4xx or 5xx.
  */
-export function keptFamilySearchStatus(current: number | null, next: number): number {
+export function keptFamilySearchStatus(
+  current: FamilySearchStatus | null,
+  next: FamilySearchStatus,
+): FamilySearchStatus {
   if (current === null) return next;
   // A failure already recorded stands; a first failure replaces a success.
-  if (current >= 400) return current;
-  return next >= 400 ? next : current;
+  if (isFailedStatus(current)) return current;
+  return isFailedStatus(next) ? next : current;
+}
+
+function isFailedStatus(status: FamilySearchStatus): boolean {
+  return status === "timeout" || status >= 400;
 }
 
 /** `<issuer>/.well-known/oauth-protected-resource/mcp`, the URL a 401 names. */
@@ -725,8 +731,8 @@ async function handleMcpPost(
    *  token is looked up by again if the call waits; unset on the worker path. */
   let capUserId: string | undefined;
   let capTokenSha256 = "";
-  let familySearchStatus: number | null = null;
-  const recordFamilySearchStatus = (status: number): void => {
+  let familySearchStatus: FamilySearchStatus | null = null;
+  const recordFamilySearchStatus = (status: FamilySearchStatus): void => {
     familySearchStatus = keptFamilySearchStatus(familySearchStatus, status);
   };
 

@@ -3,7 +3,7 @@ import { RoutineAnswer } from "../../src/tool-result.js";
 import {
   researchLogAppend,
   PLAN_ITEM_WITHOUT_PROJECT_NOTE,
-} from "../../src/tools/research-log-append.js";
+} from "../../src/utils/research-log-write.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -56,6 +56,7 @@ import type {
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
 import { readStagedEnvelopeQuery } from "../../src/utils/results-staging.js";
 import type { KinPrefix, KinTerm } from "../../src/types/relative-terms.js";
+import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
@@ -1064,321 +1065,41 @@ describe("recordSearchTool — User-Agent contract", () => {
 });
 
 describe("recordSearchTool — inline compaction", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-search-omit-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
   const oneResult = (): FSSearchResponse => ({
     results: 1,
     index: 0,
     entries: [lincolnEntry()],
   });
 
-  describe("unlogged-search notes (#2056)", () => {
-    // A nil search now writes its own entry through `researchLogAppend`, which
-    // validates the WHOLE project — so a fixture with no tree.gedcomx.json gets
-    // an honest refusal (`nilLogRefused`) rather than a write. Both files, so
-    // these tests exercise the write path they are about (issue #4527).
-    const writeResearch = async (log: unknown[]) => {
-      await writeFile(join(dir, "research.json"), JSON.stringify({ log }, null, 2), "utf-8");
-      await writeFile(
-        join(dir, "tree.gedcomx.json"),
-        JSON.stringify({ persons: [], relationships: [], sources: [] }, null, 2),
-        "utf-8",
-      );
-    };
-
-    it("emits the unlogged-search note when a prior staged search was never finalized", async () => {
-      await writeResearch([]);
-      mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-      const first = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-      expect(first.staged).toBeTruthy();
-      // Nothing logged that first search, so the second one says so.
-      expect(first.unloggedSearches).toBeUndefined();
-
-      mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-      const second = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-      expect(second.unloggedSearches).toContain("1 earlier staged search");
-      expect(second.unloggedSearches).toContain("research_log_append");
-    });
-
-    it("counts the backlog before this call stages, so a first search never accuses itself", async () => {
-      await writeResearch([]);
-      mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-      const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-      expect(out.staged).toBeTruthy();
-      expect(out.unloggedSearches).toBeUndefined();
-    });
-
-    it("serializes both notes before results", async () => {
-      await writeResearch([]);
-      mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-      await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-
-      // Nil second search: both notes fire at once, and both must precede the
-      // largest field — a trailing field is the first thing a size bound drops.
-      mockFetch.mockResolvedValueOnce(
-        makeOkResponse({ results: 0, index: 0, entries: [] }),
-      );
-      const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-      expect(out.unloggedSearches).toBeTruthy();
-      // record_search writes the nil entry itself now (issue #4527), so the id
-      // it returns stands where the ask-the-agent note used to.
-      expect(out.logId).toBeTruthy();
-
-      const keys = Object.keys(out);
-      expect(keys.indexOf("unloggedSearches")).toBeLessThan(keys.indexOf("results"));
-      expect(keys.indexOf("logId")).toBeLessThan(keys.indexOf("results"));
-    });
-
-    it("asks for a negative log entry on a nil projectPath search", async () => {
-      await writeResearch([]);
-      mockFetch.mockResolvedValueOnce(
-        makeOkResponse({ results: 0, index: 0, entries: [] }),
-      );
-      const out = await recordSearchTool({ surname: "Nonesuch", projectPath: dir }, LOCAL);
-      expect(out.staged).toBeNull();
-      // Not a note asking the agent to log it — the entry is on disk, written by
-      // this tool, and its query is the call's own arguments.
-      expect(out.logId).toBeTruthy();
-      const after = JSON.parse(await readFile(join(dir, "research.json"), "utf-8"));
-      const entry = after.log.find((e: any) => e.id === out.logId);
-      expect(entry.tool).toBe("record_search");
-      expect(entry.outcome).toBe("negative");
-      expect(entry.results_examined).toBe(0);
-      expect(entry.written_by).toBe("record_search");
-      expect(entry.query).toEqual({ surname: "Nonesuch" });
-    });
-
-    it("does not ask for a negative log entry when entries failed mapping but matches exist", async () => {
-      // `mapEntry` returns null on a missing represented person or a missing
-      // `entry.id`, so a page can map to zero results while the corpus holds 812
-      // matches. Keying the note on `results.length` alone would order an
-      // `outcome: "negative"` entry for a query that has hits — and the log is
-      // append-only, so a wrong negative can only be corrected by a later append.
-      await writeResearch([]);
-      mockFetch.mockResolvedValueOnce(
-        makeOkResponse({
-          results: 812,
-          index: 0,
-          entries: [{ id: undefined } as unknown as FSSearchEntry],
-        }),
-      );
-      const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-
-      expect(out.results).toHaveLength(0);
-      expect(out.totalMatches).toBe(812);
-      // Matches exist, so this is not a nil: nothing is logged.
-      expect(out.logId).toBeUndefined();
-    });
-
-    it("says nothing about logging when no projectPath was supplied", async () => {
-      mockFetch.mockResolvedValueOnce(
-        makeOkResponse({ results: 0, index: 0, entries: [] }),
-      );
-      const out = await recordSearchTool({ surname: "Nonesuch" }, LOCAL);
-      expect(out.logId).toBeUndefined();
-      expect(out.unloggedSearches).toBeUndefined();
-    });
-
-    it("withholds both notes from the staged payload", async () => {
-      await writeResearch([]);
-      mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-      await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-
-      mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-      const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-      expect(out.unloggedSearches).toBeTruthy();
-
-      const envelope = JSON.parse(
-        await readFile(join(dir, out.staged!.resultsRef), "utf-8"),
-      );
-      // The sidecar records what the search RETURNED, not instructions to the model.
-      expect(envelope.payload.unloggedSearches).toBeUndefined();
-      expect(envelope.payload.logId).toBeUndefined();
-    });
-
-    // ── the nil dedupe (issue #4527, the lead's "A + dedupe fallback") ──
-    // `alreadyLogged` keys on stagedResultsRef, which a nil never has, so
-    // without this a habitual re-log writes a duplicate.
-
-    it("re-logging a nil record_search already wrote returns its id and writes nothing", async () => {
-      await writeResearch([]);
-      mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 0, index: 0, entries: [] }));
-      const out = await recordSearchTool({ surname: "Nonesuch", projectPath: dir }, LOCAL);
-      expect(out.logId).toBeTruthy();
-
-      const again = await researchLogAppend({
-        projectPath: dir,
-        tool: "record_search",
-        query: { surname: "Nonesuch" },
-        outcome: "negative",
-        resultsExamined: 0,
-      });
-      expect(again.ok).toBe(true);
-      if (!again.ok) return;
-      // The single-op form returns the entry; the batch form returns `results`.
-      // Narrow rather than cast: a cast would turn a shape regression into a
-      // silently undefined `logId` and a confusing failure here.
-      if ("results" in again) throw new Error("expected the single-op result");
-      expect(again.logId).toBe(out.logId);
-      expect(again.alreadyLogged).toBe(true);
-      const after = JSON.parse(await readFile(join(dir, "research.json"), "utf-8"));
-      expect(after.log).toHaveLength(1);
-    });
-
-    it("record_search nilling twice on the same query writes BOTH — its own write is never deduped", async () => {
-      // The guard that makes this true is `op.writtenBy !== undefined`. Without
-      // it the tool's second genuine search would be swallowed and never logged.
-      await writeResearch([]);
-      mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 0, index: 0, entries: [] }));
-      const first = await recordSearchTool({ surname: "Nonesuch", projectPath: dir }, LOCAL);
-      mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 0, index: 0, entries: [] }));
-      const second = await recordSearchTool({ surname: "Nonesuch", projectPath: dir }, LOCAL);
-      expect(first.logId).toBeTruthy();
-      expect(second.logId).toBeTruthy();
-      expect(second.logId).not.toBe(first.logId);
-      const after = JSON.parse(await readFile(join(dir, "research.json"), "utf-8"));
-      expect(after.log).toHaveLength(2);
-    });
-
-    it("a hand-logged repeat of an earlier HAND-logged nil still writes", async () => {
-      // The other direction: the dedupe must not block a real repeat search.
-      // Neither entry carries `written_by`, so neither is a dedupe target.
-      await writeResearch([]);
-      const one = await researchLogAppend({
-        projectPath: dir, tool: "record_search", query: { surname: "Byhand" },
-        outcome: "negative", resultsExamined: 0,
-      });
-      const two = await researchLogAppend({
-        projectPath: dir, tool: "record_search", query: { surname: "Byhand" },
-        outcome: "negative", resultsExamined: 0,
-      });
-      expect(one.ok && two.ok).toBe(true);
-      if (!one.ok || !two.ok) return;
-      if ("results" in one || "results" in two) throw new Error("expected the single-op result");
-      expect(two.logId).not.toBe(one.logId);
-      expect(two.alreadyLogged).toBeUndefined();
-      const after = JSON.parse(await readFile(join(dir, "research.json"), "utf-8"));
-      expect(after.log).toHaveLength(2);
-    });
-  });
-
-  it("strips inline results[].gedcomx whenever staging succeeds, keeping the stub", async () => {
+  it("strips inline results[].gedcomx and primaryId, keeping the stub", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
 
-    const out = await recordSearchTool({
-      surname: "Lincoln",
-      projectPath: dir,
-    }, LOCAL);
+    const out = await recordSearchTool({ surname: "Lincoln" }, LOCAL);
 
-    // Staging happened, so the inline gedcomx is dropped unconditionally (no
-    // opt-in flag); the flat stub survives for triage.
-    expect(out.staged).toBeTruthy();
     expect(out.results).toHaveLength(1);
     expect(out.results![0].gedcomx).toBeUndefined();
-    expect(out.results![0].recordId).toBeTruthy();
-    // The answer drops what only the staged file's readers use; the file keeps it.
     expect(out.results![0]).not.toHaveProperty("primaryId");
-    expect(out).not.toHaveProperty("query");
-    expect(out).not.toHaveProperty("paginationCappedAt");
-    const staged = JSON.parse(await readFile(join(dir, out.staged!.resultsRef), "utf-8"));
-    expect(staged.payload.results[0].primaryId).toBe("p_1");
-    expect(staged.payload.query).toMatchObject({ surname: "Lincoln" });
-    expect(staged.payload.paginationCappedAt).toBe(4999);
+    expect(out.results![0].recordId).toBeTruthy();
   });
 
-  it("slims the inline stub when staged: no collectionUrl, no empty treeMatches, title hoisted", async () => {
+  it("slims the stub: no collectionUrl, title hoisted to the response", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
 
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
+    const out = await recordSearchTool({ surname: "Lincoln" }, LOCAL);
 
-    expect(out.staged).toBeTruthy();
     const r = out.results![0];
-    // Derivable / repeated fields are gone from the INLINE projection.
     expect(r.collectionUrl).toBeUndefined();
     expect(r.collectionTitle).toBeUndefined();
-    // …and the repeated title says the same thing once, response-level.
-    expect(Object.keys(out.collections!)).toEqual([r.collectionId!]);
-    expect(out.collections![r.collectionId!]).toBeTruthy();
-    // This fixture carries hints, so treeMatches is real signal and is kept.
+    expect(out.collections).toEqual({ [r.collectionId!]: "Some Collection" });
     expect(r.treeMatches?.length).toBeGreaterThan(0);
-    // rank_search_matches reads primaryId from the staged file, not the answer.
-    expect(r).not.toHaveProperty("primaryId");
   });
 
-  it("ranks host-side when subjectId is supplied, and defaults count to 50", async () => {
-    await writeFile(
-      join(dir, "tree.gedcomx.json"),
-      JSON.stringify({
-        persons: [{ id: "I1", names: [{ preferred: true, given: "A", surname: "B" }], facts: [{ type: "Birth", date: "1900", place: "X" }] }],
-      }),
-      "utf-8",
-    );
+  it("defaults count to 20", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
 
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir, subjectId: "I1" }, LOCAL);
+    await recordSearchTool({ surname: "Lincoln" }, LOCAL);
 
-    // The deep pool is requested only because ranking will cut it back.
-    expect(mockFetch.mock.calls[0][0]).toContain("count=50");
-    expect(out.ranked).toBeTruthy();
-    expect(out.ranked!.subjectId).toBe("I1");
-    expect(out.rankingError).toBeUndefined();
-  });
-
-  it.each([
-    ["1900", true],
-    ["4 Dec 1900", undefined],
-  ])("carries ranked.subjectTooThin through the folded path (birth %j → %j)", async (date, flag) => {
-    await writeFile(
-      join(dir, "tree.gedcomx.json"),
-      JSON.stringify({
-        persons: [{ id: "I1", names: [{ preferred: true, given: "A", surname: "B" }], facts: [{ type: "Birth", date, place: "X" }] }],
-      }),
-      "utf-8",
-    );
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir, subjectId: "I1" }, LOCAL);
-
-    expect(out.rankingError).toBeUndefined();
-    expect(out.ranked!.subjectTooThin).toBe(flag);
-  });
-
-  it("keeps count at 20 when there is no subject to rank against", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-
-    // An unranked deep pool is just more stubs to read — the two are coupled.
     expect(mockFetch.mock.calls[0][0]).toContain("count=20");
-  });
-
-  it("a ranking failure never fails the search", async () => {
-    // No tree.gedcomx.json in this project dir → buildSubjectDoc throws.
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir, subjectId: "I1" }, LOCAL);
-
-    expect(out.ranked).toBeUndefined();
-    expect(out.rankingError).toBeTruthy();
-    // The search itself is intact and usable unranked — the graceful
-    // degradation the two-tool split originally existed to protect.
-    expect(out.results).toHaveLength(1);
-    expect(out.staged).toBeTruthy();
-  });
-
-  it("does not rank when nothing was staged", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", subjectId: "I1" }, LOCAL);
-
-    expect(out.ranked).toBeUndefined();
-    expect(out.rankingError).toBeUndefined();
   });
 
   it("drops treeMatches only when it is empty", async () => {
@@ -1388,394 +1109,8 @@ describe("recordSearchTool — inline compaction", () => {
       makeOkResponse({ results: 1, index: 0, entries: [noHints] }),
     );
 
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
+    const out = await recordSearchTool({ surname: "Lincoln" }, LOCAL);
     expect(out.results![0].treeMatches).toBeUndefined();
-  });
-
-  it("leaves the staged sidecar at full fidelity even though the inline copy is slimmed", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-    expect(out.results![0].collectionUrl).toBeUndefined();
-
-    const staged = JSON.parse(
-      await readFile(join(dir, out.staged!.resultsRef), "utf-8"),
-    );
-    const row = staged.payload.results![0];
-    // The sidecar is what rank_search_matches, record_read and the viewer read.
-    expect(row.gedcomx).toBeTruthy();
-    expect(row.collectionUrl).toBeTruthy();
-    expect(row.collectionTitle).toBeTruthy();
-    expect(row.treeMatches).toBeDefined();
-  });
-
-  it("compacts the answer when staging returned null", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    // A non-existent projectPath makes stageSearchResults throw → staged: null.
-    const out = await recordSearchTool({
-      surname: "Lincoln",
-      projectPath: join(dir, "does-not-exist"),
-    }, LOCAL);
-
-    expect(out.staged).toBeNull();
-    expect(out.stagingError).toBeTruthy();
-    // Every answer is compacted, staged or not (issue #4386).
-    const r = out.results![0];
-    expect(r.gedcomx).toBeUndefined();
-    expect(r.collectionUrl).toBeUndefined();
-    expect(r.collectionTitle).toBeUndefined();
-    expect(out.collections).toEqual({ [r.collectionId!]: "Some Collection" });
-  });
-
-  it("compacts the answer of a search with no projectPath", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({
-      surname: "Lincoln",
-    }, LOCAL);
-
-    expect(out.staged).toBeUndefined();
-    const r = out.results![0];
-    expect(r.gedcomx).toBeUndefined();
-    expect(r.collectionUrl).toBeUndefined();
-    expect(r.collectionTitle).toBeUndefined();
-    expect(out.collections).toEqual({ [r.collectionId!]: "Some Collection" });
-    // The flat stub fields a caller triages on, and record_read's input, stay.
-    expect(r.recordId).toBe("ark:/61903/1:1:QPRC-WPBZ");
-    expect(r).not.toHaveProperty("primaryId");
-    expect(r.personName).toBe("Abraham Lincoln");
-    // Nothing staged, so the query echo is the only copy and stays.
-    expect(out.query).toEqual({ surname: "Lincoln" });
-  });
-});
-
-// Issue #4527's remaining engine-test obligations. These exercise the write
-// THROUGH record_search: the log tool's own suite already covers each rule at
-// its own level, and that is a different claim — it says the rule works when
-// called correctly, not that record_search calls it that way. The escalation
-// note in particular is written between the append and the validate, and only a
-// `writtenBy` op reaches that branch, so no research_log_append test can reach
-// it the way a nil search does.
-describe("recordSearchTool — the nil log write, end to end (#4527)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-search-nil-write-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  const NIL: FSSearchResponse = { results: 0, index: 0, entries: [] };
-  const nilOnce = () => mockFetch.mockResolvedValueOnce(makeOkResponse(NIL));
-  const readResearch = async () =>
-    JSON.parse(await readFile(join(dir, "research.json"), "utf-8"));
-
-  /** A prior nil on `pli_001`, the shape `log[]` holds. */
-  const priorNil = (n: number) => ({
-    id: `log_${String(n).padStart(3, "0")}`,
-    plan_item_id: "pli_001",
-    performed: "2026-01-01T00:00:00.000Z",
-    tool: "record_search",
-    query: {},
-    outcome: "negative",
-    results_examined: 0,
-    external_site: null,
-    results_ref: null,
-  });
-
-  /** A project with one open question and one census plan item, so the
-   *  escalation trigger is reachable; `log` is whatever the test needs before. */
-  const writeProject = async (log: unknown[] = [], withPlan = true) => {
-    await writeFile(
-      join(dir, "research.json"),
-      JSON.stringify(
-        {
-          project: { id: "rp_001", objective: "Test", status: "active", created: "2026-01-01", updated: "2026-01-01" },
-          questions: withPlan
-            ? [
-                {
-                  id: "q_001",
-                  question: "Who were the parents of Patrick Flynn (b. ~1845)?",
-                  rationale: "Primary research objective.",
-                  selection_basis: "objective_decomposition",
-                  priority: "high",
-                  status: "in_progress",
-                  depends_on: [],
-                  unblocks: [],
-                  created: "2026-05-04",
-                  resolved: null,
-                  resolution_assertion_ids: [],
-                  search_stop: {
-                    stopped_because: null,
-                    justification: null,
-                    log_entry_ids: [],
-                    stop_criteria: null,
-                    not_reached: [],
-                  },
-                },
-              ]
-            : [],
-          plans: withPlan
-            ? [
-                {
-                  id: "pl_001",
-                  question_id: "q_001",
-                  status: "active",
-                  created: "2026-05-04",
-                  items: [
-                    {
-                      id: "pli_001",
-                      sequence: 1,
-                      record_type: "census",
-                      jurisdiction: "Schuylkill County, Pennsylvania",
-                      date_range: "1850",
-                      repository: "FamilySearch",
-                      rationale: "The 1850 census places Patrick in a household.",
-                      fallback_for: null,
-                      status: "in_progress",
-                    },
-                  ],
-                },
-              ]
-            : [],
-          log,
-          sources: [],
-          assertions: [],
-          person_evidence: [],
-          conflicts: [],
-          hypotheses: [],
-          timelines: [],
-          proof_summaries: [],
-          evaluations: [],
-        },
-        null,
-        2,
-      ),
-      "utf-8",
-    );
-    await writeFile(
-      join(dir, "tree.gedcomx.json"),
-      JSON.stringify({ persons: [], relationships: [], sources: [] }, null, 2),
-      "utf-8",
-    );
-  };
-
-  it("carries the escalation text in the ENTRY's notes, after the agent's own note", async () => {
-    // The two prior nils on this census plan item make this search the third,
-    // which is the trigger. The note is computed from the log INCLUDING this
-    // entry, so it can only be written after the append — this asserts it
-    // reached the file, not merely the response.
-    await writeProject([priorNil(1), priorNil(2)]);
-    nilOnce();
-    const out = await recordSearchTool(
-      { surname: "Flynn", givenName: "Patrick", projectPath: dir, planItemId: "pli_001", note: "Third variant." },
-      LOCAL,
-    );
-
-    expect(out.logId).toBeTruthy();
-    expect(out.escalationDue).toContain("escalation trigger has fired");
-
-    const entry = (await readResearch()).log.find((e: any) => e.id === out.logId);
-    expect(entry.notes).toContain("escalation trigger has fired");
-    expect(entry.notes).toContain("3 FamilySearch searches for census plan item pli_001");
-    // The agent's pre-search note comes first, the escalation after it.
-    expect(entry.notes.startsWith("Third variant.")).toBe(true);
-    expect(entry.notes.indexOf("Third variant.")).toBeLessThan(
-      entry.notes.indexOf("escalation trigger"),
-    );
-  });
-
-  it("leaves the agent's note alone when the write brings no escalation", async () => {
-    // The other direction: without this, a `notes` field that always appended
-    // something would pass the test above and corrupt every ordinary nil.
-    await writeProject([]);
-    nilOnce();
-    const out = await recordSearchTool(
-      { surname: "Flynn", projectPath: dir, planItemId: "pli_001", note: "First try." },
-      LOCAL,
-    );
-    expect(out.escalationDue).toBeUndefined();
-    const entry = (await readResearch()).log.find((e: any) => e.id === out.logId);
-    expect(entry.notes).toBe("First try.");
-  });
-
-  it("refuses a pinned nil with no unpinned retry, and takes it in a batch with one", async () => {
-    // §8.5 (issue #3854): a zero-hit search pinned to one collection does not
-    // rule the record out. The SEARCH still succeeds — the refusal is reported,
-    // not thrown — and the agent then logs it by hand with the retry.
-    await writeProject([]);
-    nilOnce();
-    const out = await recordSearchTool(
-      { surname: "Flynn", givenName: "Patrick", collectionId: "2000219", projectPath: dir, planItemId: "pli_001" },
-      LOCAL,
-    );
-
-    expect(out.logId).toBeUndefined();
-    expect(out.nilLogRefused).toBeDefined();
-    expect(out.nilLogRefused!.join(" ")).toContain("pinned to");
-    // The search is the answer and is unharmed by the refusal.
-    expect(out.totalMatches).toBe(0);
-    expect((await readResearch()).log).toHaveLength(0);
-
-    // The hand-written batch the message asks for: the pinned nil plus its
-    // unpinned retry, in one call.
-    const batch = await researchLogAppend({
-      projectPath: dir,
-      ops: [
-        {
-          tool: "record_search",
-          query: { surname: "Flynn", givenName: "Patrick", collectionId: "2000219" },
-          outcome: "negative",
-          resultsExamined: 0,
-          planItemId: "pli_001",
-        },
-        {
-          tool: "record_search",
-          query: { surname: "Flynn", givenName: "Patrick" },
-          outcome: "negative",
-          resultsExamined: 0,
-          planItemId: "pli_001",
-        },
-      ],
-    });
-    expect(batch.ok).toBe(true);
-    const after = await readResearch();
-    expect(after.log).toHaveLength(2);
-    // Hand-logged, so neither is a dedupe target for a later identical entry.
-    expect(after.log.every((e: any) => e.written_by === undefined)).toBe(true);
-  });
-
-  it("does not log a pinned nil in a browse-only collection, even with its unpinned retry logged (§8.7)", async () => {
-    // The unpinned retry clears the pinned-nil rule, which is the path that wrote
-    // the tester's negatives: without the browse-only check this nil is logged.
-    await writeProject([{ ...priorNil(1), query: { surname: "Flynn", givenName: "Patrick" } }]);
-    nilOnce();
-    const catalog = new Map([
-      ["2036959", { personCount: 6, recordCount: 0, imageCount: 4302124, title: "Mississippi, Probate Records, 1781-1930" }],
-    ]);
-    const out = await recordSearchTool(
-      { surname: "Flynn", givenName: "Patrick", collectionId: "2036959", projectPath: dir, planItemId: "pli_001" },
-      LOCAL,
-      { loadCatalog: async () => catalog },
-    );
-
-    expect(out.logId).toBeUndefined();
-    expect(out.nilLogRefused!.join(" ")).toContain("browse-only");
-    expect(out.totalMatches).toBe(0);
-    expect((await readResearch()).log).toHaveLength(1);
-  });
-
-  it("gives three nils sent at once three ids, in sequence, with nothing lost", async () => {
-    // Each write takes the project lock in turn. Without that serialization two
-    // of the three would read the same `log[]` and one id would be reused or an
-    // entry dropped — the failure the lock exists to prevent, and the one a
-    // single-call test cannot see.
-    await writeProject([]);
-    mockFetch.mockResolvedValue(makeOkResponse(NIL));
-
-    const outs = await Promise.all(
-      ["Flynn", "Flinn", "Flyn"].map((surname) =>
-        recordSearchTool({ surname, projectPath: dir, planItemId: "pli_001" }, LOCAL),
-      ),
-    );
-
-    const ids = outs.map((o) => o.logId);
-    expect(ids.every(Boolean)).toBe(true);
-    expect(new Set(ids).size).toBe(3);
-    expect([...ids].sort()).toEqual(["log_001", "log_002", "log_003"]);
-
-    const after = await readResearch();
-    expect(after.log).toHaveLength(3);
-    expect(after.log.map((e: any) => e.id)).toEqual(["log_001", "log_002", "log_003"]);
-    // Each entry kept its OWN query — the lock must not let one write's payload
-    // reach another's entry.
-    expect(after.log.map((e: any) => e.query.surname).sort()).toEqual(["Flinn", "Flyn", "Flynn"]);
-  });
-
-  it("keeps planItemId and note out of a results-returning search's staged and logged query", async () => {
-    // They are plumbing, not filters. If either reached the query, every logged
-    // search would claim a filter it never sent — the exact defect this whole
-    // change exists to make impossible.
-    await writeProject([]);
-    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }));
-    const out = await recordSearchTool(
-      { surname: "Lincoln", projectPath: dir, planItemId: "pli_001", note: "Checking the 1850 household." },
-      LOCAL,
-    );
-
-    // A search WITH results stages and is logged by the agent — the tool writes
-    // no entry for it.
-    expect(out.logId).toBeUndefined();
-    expect(out.staged).toBeTruthy();
-
-    // The staged query as `research_log_append` reads it — the boundary that
-    // decides what the log claims was sent. The RAW envelope echo is a different
-    // thing: `echoQuery` copies every supplied input, so it carries
-    // `projectPath` and `subjectId` too and always has. Nothing consumes it
-    // unstripped, which is why the assertion is on the reader and not the file.
-    const staged = await readStagedEnvelopeQuery(dir, out.staged!.resultsRef);
-    expect(staged!.query).not.toHaveProperty("planItemId");
-    expect(staged!.query).not.toHaveProperty("note");
-    expect(staged!.query).toEqual({ surname: "Lincoln" });
-
-    // ...and the raw echo does carry them, so the test above is proving the
-    // strip rather than restating an input the tool never recorded.
-    const envelope = JSON.parse(await readFile(join(dir, out.staged!.resultsRef), "utf-8"));
-    expect(envelope.payload.query).toHaveProperty("planItemId");
-
-    // ...and neither reaches the entry the agent then writes from that staged ref.
-    const logged = await researchLogAppend({
-      projectPath: dir,
-      stagedResultsRef: out.staged!.resultsRef,
-      planItemId: "pli_001",
-      outcome: "positive",
-      resultsExamined: 1,
-    });
-    expect(logged.ok).toBe(true);
-    const entry = (await readResearch()).log.at(-1);
-    expect(entry.query).not.toHaveProperty("planItemId");
-    expect(entry.query).not.toHaveProperty("note");
-    expect(entry.plan_item_id).toBe("pli_001");
-  });
-
-  it("says planItemId was ignored when it arrives with no projectPath", async () => {
-    // Nothing is logged and the search answers normally, so without the note the
-    // plan item is dropped in silence. Same wording build_external_search_url
-    // gives for the same mistake.
-    nilOnce();
-    const out = await recordSearchTool({ surname: "Nonesuch", planItemId: "pli_001" }, LOCAL);
-    expect(out.planItemIdIgnored).toBe(PLAN_ITEM_WITHOUT_PROJECT_NOTE);
-    expect(out.logId).toBeUndefined();
-    const keys = Object.keys(out);
-    expect(keys.indexOf("planItemIdIgnored")).toBeLessThan(keys.indexOf("results"));
-  });
-
-  it("fires that note on a search that FOUND records too — the trigger is the args", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }));
-    const out = await recordSearchTool({ surname: "Lincoln", planItemId: "pli_001" }, LOCAL);
-    expect(out.planItemIdIgnored).toBe(PLAN_ITEM_WITHOUT_PROJECT_NOTE);
-  });
-
-  it("stays silent when planItemId is absent, and when a project WAS given", async () => {
-    // Both directions, so the note cannot become unconditional.
-    mockFetch.mockResolvedValueOnce(makeOkResponse(NIL));
-    expect((await recordSearchTool({ surname: "Nonesuch" }, LOCAL)).planItemIdIgnored).toBeUndefined();
-
-    await writeProject([]);
-    nilOnce();
-    const withProject = await recordSearchTool(
-      { surname: "Nonesuch", projectPath: dir, planItemId: "pli_001" },
-      LOCAL,
-    );
-    expect(withProject.planItemIdIgnored).toBeUndefined();
-    expect(withProject.logId).toBeTruthy();
-
-    // An explicit null plan item is an ad-hoc search, not a mistake.
-    mockFetch.mockResolvedValueOnce(makeOkResponse(NIL));
-    expect(
-      (await recordSearchTool({ surname: "Nonesuch", planItemId: null }, LOCAL)).planItemIdIgnored,
-    ).toBeUndefined();
   });
 });
 
@@ -1884,7 +1219,7 @@ describe("recordSearchTool — the Dixon 100-row page", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it("serializes the page under 40,000 characters with no projectPath", async () => {
+  it("serializes the page under 40,000 characters", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(await dixonPage()));
 
     const out = await recordSearchTool(DIXON_SEARCH, LOCAL);
@@ -1895,23 +1230,6 @@ describe("recordSearchTool — the Dixon 100-row page", () => {
     expect(out.results.every((r) => r.gedcomx === undefined)).toBe(true);
   });
 
-  it("still stages full gedcomx for every row when a project is given", async () => {
-    await writeFile(join(dir, "research.json"), JSON.stringify({ log: [] }), "utf-8");
-    mockFetch.mockResolvedValueOnce(makeOkResponse(await dixonPage()));
-
-    const out = await recordSearchTool({ ...DIXON_SEARCH, projectPath: dir }, LOCAL);
-
-    expect(out.staged).toBeTruthy();
-    expect(out.results.every((r) => r.gedcomx === undefined)).toBe(true);
-    const staged = JSON.parse(
-      await readFile(join(dir, out.staged!.resultsRef), "utf-8"),
-    );
-    expect(staged.payload.results).toHaveLength(100);
-    for (const row of staged.payload.results) {
-      expect(row.gedcomx.persons.length).toBeGreaterThan(0);
-      expect(row.collectionTitle).toBe("United States Census, 1840");
-    }
-  });
 });
 
 // The largest replayed hosted page (issue #4386): a staged, unranked 100-row
@@ -1966,413 +1284,6 @@ describe("record_search's answer — a synthetic 100-row page at the largest hos
     expect(before).toBeGreaterThan(40_000);
     const after = JSON.stringify(compactStagedRecordSearch(page)).length;
     expect(after).toBeLessThan(40_000);
-  });
-});
-
-describe("recordSearchTool — jurisdiction hints on a nil marriage search", () => {
-  let dir: string;
-
-  // A couple who married in one place and later lived in another. The decisive
-  // detail is that the EARLIER jurisdiction belongs to the husband, so a hint
-  // that only consulted the subject would never surface it.
-  const TREE = {
-    persons: [
-      {
-        id: "I1",
-        names: [{ given: "James", surname: "Neal" }],
-        facts: [
-          {
-            type: "Birth",
-            date: "1857",
-            place: "Yell, Arkansas, United States",
-            standard_place: "Yell, Arkansas, United States",
-          },
-        ],
-      },
-      {
-        id: "I2",
-        names: [{ given: "Martha", surname: "Wood" }],
-        facts: [
-          {
-            type: "Residence",
-            date: "1900",
-            place: "Hill, Texas, United States",
-            standard_place: "Hill, Texas, United States",
-          },
-        ],
-      },
-    ],
-    relationships: [
-      { id: "R1", type: "Couple", person1: "I1", person2: "I2", facts: [] },
-    ],
-  };
-
-  const nilResult = (): FSSearchResponse => ({
-    results: 0,
-    index: 0,
-    entries: [],
-  });
-
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-search-juris-"));
-    await writeFile(
-      join(dir, "tree.gedcomx.json"),
-      JSON.stringify(TREE),
-      "utf-8",
-    );
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("points at the other spouse's earlier jurisdiction when the marriage search comes back nil", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(nilResult()));
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      marriagePlace: "Hill, Texas, United States",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.jurisdictionHints).toBeDefined();
-    expect(out.jurisdictionHints?.searchedPlace).toBe(
-      "Hill, Texas, United States",
-    );
-    const places = out.jurisdictionHints?.candidates.map((c) => c.place) ?? [];
-    expect(places).toContain("Yell, Arkansas, United States");
-    // The place already searched is not offered back.
-    expect(places).not.toContain("Hill, Texas, United States");
-  });
-
-  // Widened deliberately after the verification run: a nil-only trigger fired
-  // once, at 121 of 180 minutes, far too late to act on. A search that returns
-  // rows but matches nobody is the same situation as a nil search — the subject
-  // is not in this jurisdiction — so it gets the same hint.
-  it("fires when the search returned rows but ranking matched nobody", async () => {
-    mockFetch
-      .mockResolvedValueOnce(makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }))
-      .mockResolvedValue(matchResponse(0.005));
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      marriagePlace: "Hill, Texas, United States",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.totalMatches).toBe(1);
-    expect(out.ranked?.subjectResolvable).toBe(false);
-    expect(out.jurisdictionHints).toBeDefined();
-  });
-
-  // A candidate the matcher could not score might be the subject, so a page
-  // with one claims no negative and offers no other jurisdiction.
-  it("stays silent when the ranking could not score the rows", async () => {
-    mockFetch.mockResolvedValueOnce(
-      makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }),
-    );
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      marriagePlace: "Hill, Texas, United States",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.totalMatches).toBe(1);
-    expect(out.ranked?.scoringErrors).toBe(1);
-    expect(out.ranked?.subjectResolvable).toBeUndefined();
-    expect(out.ranked?.diagnostic).toMatch(/^1 of the 1 candidates could not be scored/);
-    expect(out.jurisdictionHints).toBeUndefined();
-  });
-
-  it("keeps the search and reports rankingError when the matcher service fails, never asking FamilySearch", async () => {
-    matcherSettingsMock.mockResolvedValue({ backend: "service", url: "http://matcher.test", apiKey: "k".repeat(32) });
-    mockFetch
-      .mockResolvedValueOnce(makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }))
-      .mockResolvedValue({ ok: false, status: 401, statusText: "Unauthorized", json: async () => ({ error: { code: "unauthorized" } }) });
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      marriagePlace: "Hill, Texas, United States",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.totalMatches).toBe(1);
-    expect(out.results).toHaveLength(1);
-    expect(out.ranked).toBeUndefined();
-    expect(out.rankingError).toMatch(/matcher service rejected/);
-    expect(out.jurisdictionHints).toBeUndefined();
-    const urls = mockFetch.mock.calls.map((c) => String(c[0]));
-    expect(urls.some((u) => u.includes("matchTwoExamples"))).toBe(false);
-    expect(urls.filter((u) => u === "http://matcher.test/v1/score")).toHaveLength(1);
-  });
-
-  // Review defect: the exclusion only read `marriagePlace`, but the caller scopes
-  // marriage searches with recordCountry + recordSubdivision instead — 6 of 7
-  // marriage searches in run 6, 4 of 5 in run 5. On that shape `searchedPlace` was
-  // undefined, so nothing was excluded and the state that had just come back empty
-  // was offered back as the top alternative.
-  it("excludes the searched place when scoped by recordCountry + recordSubdivision", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(nilResult()));
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      recordCountry: "United States",
-      recordSubdivision: "Texas",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.jurisdictionHints).toBeDefined();
-    expect(out.jurisdictionHints?.searchedPlace).toBe("Texas, United States");
-    const places = out.jurisdictionHints?.candidates.map((c) => c.place) ?? [];
-    expect(places.filter((p) => /Texas/.test(p))).toEqual([]);
-  });
-
-  // Review: `isMarriageSearch` is true on recordType alone, so nothing used to
-  // require that a place had actually been scoped. Unscoped and country-wide are
-  // the same situation — every candidate the tree can offer was already inside the
-  // search — so the note's "in the place searched" would be false. 9 of 26
-  // marriage-scoped searches across the six runlogs carried no place scope at all.
-  it("stays silent when the marriage search scoped no place at all", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(nilResult()));
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.jurisdictionHints).toBeUndefined();
-  });
-
-  it("stays silent when the marriage search was scoped only to a country", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(nilResult()));
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      recordCountry: "United States",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.jurisdictionHints).toBeUndefined();
-  });
-
-  it("caps the candidate list so it cannot dominate the response", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(nilResult()));
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      marriagePlace: "Nowhere At All",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.jurisdictionHints?.candidates.length).toBeLessThanOrEqual(8);
-  });
-
-  it("stays silent on a nil search that was not about a marriage", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(nilResult()));
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "census",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    expect(out.jurisdictionHints).toBeUndefined();
-  });
-
-  it("stays silent without a subjectId, since there is no one to reason about", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(nilResult()));
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      marriagePlace: "Hill, Texas, United States",
-      projectPath: dir,
-    }, LOCAL);
-
-    expect(out.jurisdictionHints).toBeUndefined();
-  });
-
-  it("does not fail the search when the project has no readable tree", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(nilResult()));
-    await rm(join(dir, "tree.gedcomx.json"), { force: true });
-
-    const out = await recordSearchTool({
-      surname: "Wood",
-      recordType: "marriage",
-      marriagePlace: "Hill, Texas, United States",
-      projectPath: dir,
-      subjectId: "I2",
-    }, LOCAL);
-
-    // Advisory only: an unreadable tree must never turn a good search into an error.
-    expect(out.jurisdictionHints).toBeUndefined();
-    expect(out.totalMatches).toBe(0);
-  });
-});
-
-// The parameter that gates ranking AND the jurisdiction hints above is supplied
-// on 59 of 171 record_search calls across the six committed `jimmie-jewel-neal`
-// runlogs — 0%, 0%, 0%, 100%, 55%, 39% by run. Both features therefore spend
-// most of their life switched off with nothing in the response or the runlog to
-// say so. `rankingSkipped` is the in-band nudge; these tests pin the exact
-// condition and, critically, the key ORDER.
-describe("recordSearchTool — rankingSkipped when no subject was named", () => {
-  let dir: string;
-
-  const oneResult = (): FSSearchResponse => ({
-    results: 1,
-    index: 0,
-    entries: [lincolnEntry()],
-  });
-
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-search-skipped-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  it("emits the note when projectPath was given but subjectId was not", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-
-    expect(out.rankingSkipped).toBeTruthy();
-    expect(out.ranked).toBeUndefined();
-
-    // Pin the wording, not just that a note exists. It rides two thirds of all
-    // searches, and it has already been wrong once — an earlier draft narrowed
-    // the schema's "omit it when" clause to a broad survey and dropped the
-    // second legitimate reason, which is the phrasing that then gets reinforced.
-    expect(out.rankingSkipped).toContain("subjectId");
-    expect(out.rankingSkipped).toContain("broad survey");
-    expect(out.rankingSkipped).toContain("not yet in the tree");
-    // Names what was actually given up, so the note is actionable.
-    expect(out.rankingSkipped).toContain("ranking");
-    expect(out.rankingSkipped).toContain("jurisdiction");    // It rides two thirds of all searches, so it stays short (issue #4386).
-    expect(out.rankingSkipped!.length).toBeLessThanOrEqual(200);
-  });
-
-  it("stays absent once a subject IS named", async () => {
-    await writeFile(
-      join(dir, "tree.gedcomx.json"),
-      JSON.stringify({
-        persons: [{ id: "I1", names: [{ preferred: true, given: "A", surname: "B" }], facts: [{ type: "Birth", date: "1900", place: "X" }] }],
-      }),
-      "utf-8",
-    );
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir, subjectId: "I1" }, LOCAL);
-
-    expect(out.rankingSkipped).toBeUndefined();
-    expect(out.ranked).toBeTruthy();
-  });
-
-  it("stays absent with no projectPath — nothing was on offer to skip", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln" }, LOCAL);
-
-    expect(out.rankingSkipped).toBeUndefined();
-  });
-
-  it("fires on a search that DID find results — the condition is the args, not the outcome", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-
-    expect(out.totalMatches).toBeGreaterThan(0);
-    expect(out.rankingSkipped).toBeTruthy();
-  });
-
-  it("stays silent on a nil search WITH a subject, even though ranking did not run", async () => {
-    // The asymmetry worth pinning: ranking needs `out.staged` too, and a nil
-    // search stages nothing, so ranking is skipped here and yet no note is
-    // emitted — correctly, because the issue's condition is the args alone.
-    // 4 of the 18 subject-carrying calls in run-2026-07-31_13-02-13 are this
-    // case. Absence of the note means "a subject was named", NOT "ranking ran".
-    mockFetch.mockResolvedValueOnce(
-      makeOkResponse({ results: 0, index: 0, entries: [] }),
-    );
-
-    const out = await recordSearchTool({
-      surname: "Lincoln",
-      projectPath: dir,
-      subjectId: "I1",
-    }, LOCAL);
-
-    expect(out.totalMatches).toBe(0);
-    expect(out.staged).toBeNull();
-    expect(out.ranked).toBeUndefined();
-    expect(out.rankingSkipped).toBeUndefined();
-  });
-
-  it("treats a falsy subjectId the same way the ranking gate does", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir, subjectId: "" }, LOCAL);
-
-    // The ranking gate is `input.subjectId &&`, so an empty string skips ranking.
-    // The note has to agree with it or it would report the opposite of what ran.
-    expect(out.ranked).toBeUndefined();
-    expect(out.rankingSkipped).toBeTruthy();
-  });
-
-  it("is withheld from the staged sidecar, but kept on the live response", async () => {
-    // The sidecar becomes results/<logId>.json: shared project state that moves
-    // between machines, recording what the search RETURNED. A model-facing
-    // instruction is not that, and would otherwise be retained on 112 of 171
-    // searches. The live response must still carry it — that is where it is read.
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-
-    expect(out.rankingSkipped).toBeTruthy();
-    expect(out.staged).toBeTruthy();
-
-    const staged = JSON.parse(await readFile(join(dir, out.staged!.resultsRef), "utf-8"));
-    expect(staged.payload.rankingSkipped).toBeUndefined();
-    // Withholding must not disturb the rest of the payload, key order included.
-    expect(staged.payload.results).toHaveLength(1);
-    const text = JSON.stringify(staged.payload);
-    expect(text.indexOf('"query"')).toBeLessThan(text.indexOf('"results"'));
-  });
-
-  it("serializes BEFORE results, so a size-bounded runlog cannot drop it", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(oneResult()));
-
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-
-    // This is the whole point of the field's position. `results` is the largest
-    // field in the response; anything after it is what a head bound cuts first,
-    // which is why `ranked` appears 0 times across the 46 record_search calls in
-    // run-2026-07-31_13-02-13 despite 14 of them being ranked.
-    const keys = Object.keys(out);
-    expect(keys.indexOf("rankingSkipped")).toBeGreaterThan(-1);
-    expect(keys.indexOf("rankingSkipped")).toBeLessThan(keys.indexOf("results"));
-
-    const serialized = JSON.stringify(out);
-    expect(serialized.indexOf('"rankingSkipped"')).toBeLessThan(
-      serialized.indexOf('"results"'),
-    );
   });
 });
 
@@ -2719,7 +1630,7 @@ describe("#1324 relativeTerms", () => {
     });
   });
 
-  it("55. survives the staged slim block, inline and in the sidecar on disk", async () => {
+  it("55. survives the slim block", async () => {
     // The integration the whole design turns on: `gedcomx` is deleted from the
     // staged rows and relativeTerms must outlive it in BOTH copies. Asserting a
     // surviving `unknown` here would prove nothing, so this asserts `present`.
@@ -2731,7 +1642,6 @@ describe("#1324 relativeTerms", () => {
       const result = await recordSearchTool({
         surname: "Sugecz",
         fatherGivenName: "Wm.",
-        projectPath: dir,
       }, LOCAL);
 
       expect(result.results![0].gedcomx).toBeUndefined();
@@ -2739,12 +1649,6 @@ describe("#1324 relativeTerms", () => {
         father: { status: "present", name: "Wm. Neal" },
       });
 
-      const staged = JSON.parse(
-        await readFile(join(dir, result.staged!.resultsRef), "utf-8"),
-      );
-      expect(staged.payload.results![0].relativeTerms).toEqual({
-        father: { status: "present", name: "Wm. Neal" },
-      });
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -2827,126 +1731,41 @@ describe("#1592 batchNumber on results", () => {
     expect(mapEntry(entry)!.batchNumber).toBe("B93070-3");
   });
 
-  it("survives the staged slim block, which is the only case that matters", async () => {
+  it("survives the slim block", async () => {
     const dir = await mkdtemp(join(tmpdir(), "record-search-batch-"));
     try {
       mockFetch.mockResolvedValueOnce(
         makeOkResponse({ results: 1, index: 0, entries: [entryWithBatch("UdeBatchNbr")] }),
       );
-      const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
+      const out = await recordSearchTool({ surname: "Lincoln" }, LOCAL);
 
       // gedcomx is stripped inline — if the batch lived only in there, the
       // enumeration loop would work solely in unlogged exploratory searches.
-      expect(out.staged).toBeTruthy();
       expect(out.results![0].gedcomx).toBeUndefined();
       expect(out.results![0].batchNumber).toBe("M01048-5");
 
       // …and it reaches the sidecar the viewer and rank_search_matches read.
-      const ref = out.staged!.resultsRef;
-      const staged = JSON.parse(
-        await readFile(join(dir, ref.replace(/^\.\//, "")), "utf-8"),
-      );
-      expect(staged.payload.results![0].batchNumber).toBe("M01048-5");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
   });
 
-  it("keeps treeMatches on the annotated row, the shape a subjectId search reads", async () => {
-    // record_search advertises "Family-Tree-person match suggestions" in its own
-    // tool description, and a subject-named search reads `ranked`, not
-    // `results`. Before the stub carried treeMatches, the dominant call shape
-    // silently had none.
-    const dir = await mkdtemp(join(tmpdir(), "record-search-rank-hints-"));
-    try {
-      await writeFile(
-        join(dir, "tree.gedcomx.json"),
-        JSON.stringify({
-          persons: [
-            {
-              id: "I1",
-              names: [{ preferred: true, given: "Abraham", surname: "Lincoln" }],
-              facts: [{ type: "Birth", date: "1809", place: "Hardin, Kentucky, United States" }],
-            },
-          ],
-        }),
-        "utf-8",
-      );
-      mockFetch.mockResolvedValueOnce(
-        makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }),
-      );
-
-      const out = await recordSearchTool({
-        surname: "Lincoln",
-        projectPath: dir,
-        subjectId: "I1",
-      }, LOCAL);
-
-      // Under the #1212 ruling the row IS the row: treeMatches stays where it
-      // always was, and the row now also carries the score. `ranked` has no
-      // matches list to carry it onto.
-      expect(out.results[0].treeMatches?.length).toBeGreaterThan(0);
-      expect(out.results[0].matchScore).not.toBeUndefined();
-      expect((out.ranked as { matches?: unknown }).matches).toBeUndefined();
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("survives the staged slim block alongside role", async () => {
+  it("survives the slim block alongside role", async () => {
     const dir = await mkdtemp(join(tmpdir(), "record-search-role-slim-"));
     try {
       const entry = lincolnEntry();
       mockFetch.mockResolvedValueOnce(
         makeOkResponse({ results: 1, index: 0, entries: [entry] }),
       );
-      const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
+      const out = await recordSearchTool({ surname: "Lincoln" }, LOCAL);
       expect(out.results[0].gedcomx).toBeUndefined();
       expect(out.results[0].role).toBe("Principal");
 
-      const ref = out.staged!.resultsRef;
-      const staged = JSON.parse(
-        await readFile(join(dir, ref.replace(/^\.\//, "")), "utf-8"),
-      );
-      expect(staged.payload.results[0].role).toBe("Principal");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
   });
 
-  it("reaches the annotated row, the shape a subjectId search actually reads", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "record-search-batch-rank-"));
-    try {
-      await writeFile(
-        join(dir, "tree.gedcomx.json"),
-        JSON.stringify({
-          persons: [
-            {
-              id: "I1",
-              names: [{ preferred: true, given: "Abraham", surname: "Lincoln" }],
-              facts: [{ type: "Birth", date: "1809", place: "Hardin, Kentucky, United States" }],
-            },
-          ],
-        }),
-        "utf-8",
-      );
-      mockFetch.mockResolvedValueOnce(
-        makeOkResponse({ results: 1, index: 0, entries: [entryWithBatch("UdeBatchNbr")] }),
-      );
-
-      const out = await recordSearchTool({
-        surname: "Lincoln",
-        projectPath: dir,
-        subjectId: "I1",
-      }, LOCAL);
-
-      expect(out.ranked).toBeTruthy();
-      expect(out.results[0].batchNumber).toBe("M01048-5");
-      expect(out.results[0].matchRank).toBe(1);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
-  });
 });
 
 describe("#2367/#2336 role on results", () => {
@@ -3073,77 +1892,6 @@ describe("recordSearchTool — surnameVariantHints on a search that did not find
     expect(out.surnameVariantHints).toBeUndefined();
   });
 
-  describe("rows returned but ranking matched nobody", () => {
-    let dir: string;
-    const TREE = {
-      persons: [
-        {
-          id: "I2",
-          names: [{ given: "Unna", surname: "Halsteinsdatter" }],
-          facts: [
-            {
-              type: "Birth",
-              date: "May 1745",
-              place: "Meland, Hordaland, Norway",
-              standard_place: "Meland, Hordaland, Norway",
-            },
-          ],
-        },
-      ],
-      relationships: [],
-    };
-
-    beforeEach(async () => {
-      dir = await mkdtemp(join(tmpdir(), "record-search-surname-hint-"));
-      await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(TREE), "utf-8");
-    });
-    afterEach(async () => {
-      await rm(dir, { recursive: true, force: true });
-    });
-
-    // The only branch that stages a sidecar, so the only one where "never staged"
-    // can be shown. The note must not claim the rows are empty: one of them may
-    // be the subject under a different spelling.
-    it("fires, says 'did not identify the subject', precedes results, and is not staged", async () => {
-      mockFetch
-        .mockResolvedValueOnce(makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }))
-        .mockResolvedValue(matchResponse(0.005));
-
-      const out = await recordSearchTool(
-        { surname: "Halsteinsdatter", projectPath: dir, subjectId: "I2" },
-        LOCAL,
-      );
-
-      expect(out.totalMatches).toBe(1);
-      expect(out.ranked?.subjectResolvable).toBe(false);
-      expect(out.surnameVariantHints?.fields[0].variants[0]).toBe("Halsteinsdr");
-      expect(out.surnameVariantHints?.note).toMatch(/did not identify the subject/);
-      expect(out.surnameVariantHints?.note).not.toMatch(/found nobody|no results/i);
-      const keys = Object.keys(out);
-      expect(keys.indexOf("surnameVariantHints")).toBe(keys.indexOf("results") - 1);
-
-      const staged = JSON.parse(
-        await readFile(join(dir, out.staged!.resultsRef), "utf-8"),
-      );
-      expect(JSON.stringify(staged)).not.toContain("surnameVariantHints");
-    });
-
-    it("stays silent when the ranking could not score the rows", async () => {
-      mockFetch.mockResolvedValueOnce(
-        makeOkResponse({ results: 1, index: 0, entries: [lincolnEntry()] }),
-      );
-
-      const out = await recordSearchTool(
-        { surname: "Halsteinsdatter", projectPath: dir, subjectId: "I2" },
-        LOCAL,
-      );
-
-      expect(out.totalMatches).toBe(1);
-      expect(out.ranked?.subjectResolvable).toBeUndefined();
-      expect(out.ranked?.diagnostic).toMatch(/^1 of the 1 candidates could not be scored/);
-      expect(out.surnameVariantHints).toBeUndefined();
-    });
-  });
 });
 
 describe("#3695 Couple-relationship facts in events", () => {
@@ -3198,7 +1946,7 @@ describe("#3695 Couple-relationship facts in events", () => {
     ]);
   });
 
-  it("77. a projectPath search keeps the Couple-derived event, inline and in the sidecar", async () => {
+  it("77. a search keeps the Couple-derived event on the slim row", async () => {
     // Compaction deletes `gedcomx` from the inline rows, so there the
     // Couple's Marriage survives only if it was lifted into `events`.
     const dir = await mkdtemp(join(tmpdir(), "record-search-couple-"));
@@ -3210,17 +1958,12 @@ describe("#3695 Couple-relationship facts in events", () => {
           entries: [householdEntry({ coupleFacts: [marriage("15. Februar 1867", "Arsdorf")] })],
         }),
       );
-      const out = await recordSearchTool({ surname: "Sugecz", projectPath: dir }, LOCAL);
+      const out = await recordSearchTool({ surname: "Sugecz" }, LOCAL);
       const expected = [{ type: "Marriage", date: "15. Februar 1867", place: "Arsdorf" }];
 
-      expect(out.staged).toBeTruthy();
       expect(out.results![0].gedcomx).toBeUndefined();
       expect(out.results![0].events).toEqual(expected);
 
-      const staged = JSON.parse(
-        await readFile(join(dir, out.staged!.resultsRef.replace(/^\.\//, "")), "utf-8"),
-      );
-      expect(staged.payload.results![0].events).toEqual(expected);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -3477,21 +2220,13 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
     expect(page3.hasMore).toBe(false);
   });
 
-  it("stages exactly the page shown on an unranked expansion, starting at the merged offset", async () => {
+  it("returns exactly the page asked for on an expansion, starting at the merged offset", async () => {
     byPlace[PERIOD] = ids("PER", 15);
     byPlace[MODERN] = ids("MOD", 15);
-    const dir = await mkdtemp(join(tmpdir(), "record-search-expand-page-"));
-    try {
-      const all = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 30 }, LOCAL);
-      const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 10, offset: 10, projectPath: dir }, LOCAL);
-      const sidecar = JSON.parse(await readFile(join(dir, out.staged!.resultsRef), "utf-8"));
-      expect(sidecar.payload.results.map((r: { recordId: string }) => r.recordId)).toEqual(
-        all.results.slice(10, 20).map((r) => r.recordId),
-      );
-      expect(sidecar.payload.returned).toBe(10);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    const all = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 30 }, LOCAL);
+    const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 10, offset: 10 }, LOCAL);
+    expect(out.results.map((r) => r.recordId)).toEqual(all.results.slice(10, 20).map((r) => r.recordId));
+    expect(out.returned).toBe(10);
   });
 
   it("standardizes only the rows shown on an unranked expansion", async () => {
@@ -3667,201 +2402,135 @@ describe("recordSearchTool — searches every name of the place (issue #4067)", 
   });
 
   it("reports a nil search only when every name came back empty", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "record-search-expand-nil-"));
-    try {
-      const nil = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, projectPath: dir }, LOCAL);
-      // This dir is not a project, so the write is refused — which is itself
-      // the proof the tool SAW a nil: one of the two nil-log keys is always set
-      // when `isNilSearch` holds, and neither is when it does not.
-      expect(nil.logId ?? nil.nilLogRefused).toBeDefined();
-      byPlace["Rieti, Umbria, Papal States"] = [TARGET];
-      const hit = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, projectPath: dir }, LOCAL);
-      expect(hit.logId ?? hit.nilLogRefused).toBeUndefined();
-      expect(hit.totalMatches).toBe(1);
-    } finally {
-      await rm(dir, { recursive: true, force: true });
+    const nil = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL);
+    expect(nil.totalMatches).toBe(0);
+    byPlace["Rieti, Umbria, Papal States"] = [TARGET];
+    const hit = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD }, LOCAL);
+    expect(hit.totalMatches).toBe(1);
+  });
+
+});
+
+describe("#4961 record_search holds no project state", () => {
+  /** `unboundProjectStore` behind a Proxy that counts every method call, so a
+   *  store access inside a swallowing try/catch is still seen. */
+  function countingStore(): { store: ProjectStore; calls: string[] } {
+    const calls: string[] = [];
+    const inner = unboundProjectStore("record_search must not touch the project store");
+    const store = new Proxy(inner, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          calls.push(String(prop));
+          return (value as (...a: unknown[]) => unknown).apply(target, args);
+        };
+      },
+    });
+    return { store, calls };
+  }
+
+  const stale = { projectPath: "/tmp/old-project", subjectId: "I1", planItemId: "pli_001" } as never;
+
+  it.each([
+    ["a search with rows", { results: 1, index: 0, entries: [lincolnEntry()] }],
+    ["a nil search", { results: 0, index: 0, entries: [] }],
+  ])("%s with stale project arguments never calls the store", async (_label, page) => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(page as FSSearchResponse));
+    const { store, calls } = countingStore();
+
+    const out = await runWithProjectStore(store, () =>
+      recordSearchTool({ surname: "Lincoln", ...(stale as object) }, LOCAL),
+    );
+
+    expect(calls).toEqual([]);
+    for (const key of ["staged", "ranked", "logId", "rankingSkipped", "unloggedSearches", "jurisdictionHints"]) {
+      expect(out).not.toHaveProperty(key);
     }
   });
 
-  describe("with a named subject (ranked)", () => {
-    let dir: string;
-    const TREE = { persons: [{ id: "I1", names: [{ given: "Giuseppa", surname: "Marchetti" }], facts: [{ type: "Death", date: "15 June 1913", place: "Rieti" }] }], relationships: [] };
+  it("keeps FamilySearch's row order", async () => {
+    const a = lincolnEntry();
+    const b = JSON.parse(JSON.stringify(lincolnEntry()));
+    b.id = "BBBB-2222";
+    b.content.gedcomx.persons[0].identifiers["http://gedcomx.org/Persistent"] = [
+      "https://familysearch.org/ark:/61903/1:1:BBBB-2222",
+    ];
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 2, index: 0, entries: [b, a] }));
 
-    beforeEach(async () => {
-      dir = await mkdtemp(join(tmpdir(), "record-search-expand-rank-"));
-      await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify(TREE), "utf-8");
-      // The matcher scores the target high and everyone else low.
-      const base = mockFetch.getMockImplementation()!;
-      mockFetch.mockImplementation(async (input: string | URL, init?: RequestInit) => {
-        if (String(input).includes("matchTwoExamples")) {
-          return matchResponse(String(init?.body ?? "").includes(TARGET) ? 0.99 : 0.05);
-        }
-        return base(input, init);
-      });
-    });
-    afterEach(async () => {
-      await rm(dir, { recursive: true, force: true });
-    });
+    const out = await recordSearchTool({ surname: "Lincoln", ...(stale as object) }, LOCAL);
 
-    it("ranks the whole merged pool before cutting to count, so a deep record still surfaces", async () => {
-      // Rank 8 of the modern search: with 6 names interleaved it sits near merged
-      // position 48, past a 10-row page — only ranking the pool reaches it.
-      byPlace[PERIOD] = ids("PER", 10);
-      byPlace[MODERN] = [...ids("MOD", 7), TARGET, ...ids("MOE", 2)];
-      for (const p of ["Rieti, Roma, Lazio, Italy", "Rieti, Umbria, Umbria, Italy", "Rieti, Perugia, Umbria, Papal States", "Rieti, Umbria, Papal States"]) {
-        byPlace[p] = ids(p.slice(7, 10).toUpperCase().replace(/[^A-Z]/g, "X"), 10);
-      }
+    expect(out.results.map((r) => r.recordId)).toEqual([mapEntry(b)!.recordId, mapEntry(a)!.recordId]);
+    expect(mapEntry(b)!.recordId).not.toBe(mapEntry(a)!.recordId);
+    expect(out.results[0].matchRank).toBeUndefined();
+  });
 
-      const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 10, projectPath: dir, subjectId: "I1" }, LOCAL);
-
-      expect(out.results).toHaveLength(10);
-      expect(out.results[0]!.recordId).toBe(`ark:/61903/1:1:${TARGET}`);
-      expect(out.returned).toBe(10);
-      expect(out.staged?.returnedCount).toBe(10);
-      const sidecar = JSON.parse(await readFile(join(dir, out.staged!.resultsRef), "utf-8"));
-      expect(sidecar.payload.results.length).toBeGreaterThan(10);
-      expect(sidecar.payload.returned).toBe(10);
-    });
-
-    it("caps the ranked pool, keeping every name's best rows", async () => {
-      byPlace[PERIOD] = ids("PER", 60);
-      byPlace[MODERN] = [TARGET, ...ids("MOD", 59)];
-      ["Rieti, Roma, Lazio, Italy", "Rieti, Umbria, Umbria, Italy", "Rieti, Perugia, Umbria, Papal States", "Rieti, Umbria, Papal States"]
-        .forEach((p, i) => { byPlace[p] = ids(`X${i}Y`, 60); });
-      // 6 names x 60 distinct rows = 360 merged, past the 300 ranked pool.
-      const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 60, projectPath: dir, subjectId: "I1" }, LOCAL);
-      expect(out.placeExpansion?.rankedPoolCapped).toBe(true);
-      expect(out.results[0]!.recordId).toBe(`ark:/61903/1:1:${TARGET}`);
-      const sidecar = JSON.parse(await readFile(join(dir, out.staged!.resultsRef), "utf-8"));
-      expect(sidecar.payload.results).toHaveLength(300);
-    });
-
-    it("describes the page shown, not the pool, in the ranking summary", async () => {
-      byPlace[PERIOD] = ids("PER", 20);
-      byPlace[MODERN] = ids("MOD", 20);
-      const base = mockFetch.getMockImplementation()!;
-      mockFetch.mockImplementation(async (input: string | URL, init?: RequestInit) =>
-        String(input).includes("matchTwoExamples") ? matchResponse(0.001) : base(input, init));
-      const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 10, projectPath: dir, subjectId: "I1" }, LOCAL);
-      expect(out.results).toHaveLength(10);
-      expect(out.ranked?.returnedCount).toBe(10);
-      // Nobody scores above the floor here, so the no-match advice fires: it must
-      // not tell the agent to page with an offset the tool refuses.
-      expect(out.ranked?.diagnostic).toMatch(/raise `count` \(up to 100\) or narrow the query/);
-      expect(out.ranked?.diagnostic).not.toMatch(/page deeper/);
-    });
-
-    it("says hasMore on a ranked expansion whenever rows exist past the ones shown", async () => {
-      // Each name is read to `count`, so 20 rows are merged and scored and the best 10
-      // shown, with 20 more unread. `hasMore: false` beside `scoredCount: 20` read as a
-      // contradiction to the model (2026-11-26).
-      byPlace[PERIOD] = ids("PER", 20);
-      byPlace[MODERN] = ids("MOD", 20);
-      const some = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 10, projectPath: dir, subjectId: "I1" }, LOCAL);
-      expect(some.returned).toBe(10);
-      expect(some.ranked?.scoredCount).toBe(20);
-      expect(some.hasMore).toBe(true);
-      // Raising `count`, the remedy, shows them all, and then nothing more exists.
-      const all = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 50, projectPath: dir, subjectId: "I1" }, LOCAL);
-      expect(all.returned).toBe(40);
-      expect(all.hasMore).toBe(false);
-    });
-
-    it("refuses offset on a ranked expansion, which could skip a record between pages", async () => {
-      byPlace[PERIOD] = ids("PER", 60);
-      await expect(
-        recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, offset: 50, projectPath: dir, subjectId: "I1" }, LOCAL),
-      ).rejects.toThrow(/ranked search of every name of the place cannot page/);
-      expect(searchUrls).toHaveLength(0);
-      // Unranked paging, and a ranked first page, still run.
-      await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, offset: 50, projectPath: dir }, LOCAL);
-      await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, projectPath: dir, subjectId: "I1" }, LOCAL);
-      expect(searchUrls.length).toBeGreaterThan(0);
-    });
-
-    it("still cuts to count, in merged order, when ranking fails", async () => {
-      matcherSettingsMock.mockResolvedValue({ backend: "service", url: "http://matcher.test", apiKey: "k".repeat(32) });
-      const base = mockFetch.getMockImplementation()!;
-      mockFetch.mockImplementation(async (input: string | URL, init?: RequestInit) => {
-        if (String(input).startsWith("http://matcher.test")) {
-          return { ok: false, status: 401, statusText: "Unauthorized", json: async () => ({ error: { code: "unauthorized" } }) };
-        }
-        return base(input, init);
-      });
-      byPlace[PERIOD] = ids("PER", 10);
-      byPlace[MODERN] = ids("MOD", 10);
-
-      const out = await recordSearchTool({ ...MARCHETTI, deathPlace: PERIOD, count: 5, projectPath: dir, subjectId: "I1" }, LOCAL);
-
-      expect(out.rankingError).toBeDefined();
-      expect(out.results.map((r) => r.recordId.split(":").pop())).toEqual(["PER00-AAAA", "MOD00-AAAA", "PER01-AAAA", "MOD01-AAAA", "PER02-AAAA"]);
-    });
+  it("declares no project inputs", () => {
+    const props = Object.keys(recordSearchToolSchema.inputSchema.properties);
+    for (const key of ["projectPath", "subjectId", "planItemId", "note"]) {
+      expect(props).not.toContain(key);
+    }
   });
 });
 
-// Issue #4815: a result the project already cites carries `inProject`.
-describe("recordSearchTool — inProject marks a record the project already cites", () => {
-  let dir: string;
-  beforeEach(async () => {
-    dir = await mkdtemp(join(tmpdir(), "record-search-in-project-"));
-  });
-  afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  const strangerEntry = (): FSSearchEntry => {
-    const e = structuredClone(lincolnEntry());
-    e.id = "ZZZZ-999";
-    e.content!.gedcomx!.persons![0].identifiers = {
-      "http://gedcomx.org/Persistent": ["https://familysearch.org/ark:/61903/1:1:ZZZZ-999"],
-    };
-    return e;
-  };
-  const twoResults = (): FSSearchResponse => ({ results: 2, index: 0, entries: [lincolnEntry(), strangerEntry()] });
-
-  const writeProject = async (recordId: string | undefined) => {
-    const assertion: Record<string, unknown> = { assertion_id: "a_001", source_id: "src_009" };
-    if (recordId !== undefined) assertion.record_id = recordId;
-    await writeFile(join(dir, "research.json"), JSON.stringify({ log: [], assertions: [assertion] }, null, 2), "utf-8");
-    await writeFile(join(dir, "tree.gedcomx.json"), JSON.stringify({ persons: [], relationships: [], sources: [] }), "utf-8");
-  };
-
-  it("marks the cited result with its source id and gives the unrelated one no key", async () => {
-    await writeProject("https://www.familysearch.org/ark:/61903/1:1:QPRC-WPBZ?lang=en");
-    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-    const byId = Object.fromEntries(out.results.map((r) => [r.recordId, r]));
-    expect(byId["ark:/61903/1:1:QPRC-WPBZ"].inProject).toBe("src_009");
-    expect(byId["ark:/61903/1:1:ZZZZ-999"]).not.toHaveProperty("inProject");
+describe("#4922 parents on a parent-anchored search", () => {
+  it("lists every parent the record names on a father search", () => {
+    const r = mapEntry(householdEntry(), [{ prefix: "father", given: "Wm." }]);
+    expect(r!.parents).toEqual([
+      { name: "Wm. Neal", sex: "Male" },
+      { name: "Anna Kovacs", sex: "Female" },
+    ]);
   });
 
-  it("never stages the mark: the sidecar rows carry no inProject", async () => {
-    await writeProject("ark:/61903/1:1:QPRC-WPBZ");
-    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-    expect(out.results.some((r) => r.inProject === "src_009")).toBe(true);
-    const envelope = JSON.parse(await readFile(join(dir, out.staged!.resultsRef), "utf-8"));
-    expect(envelope.payload.results).toHaveLength(2);
-    for (const row of envelope.payload.results) expect(row).not.toHaveProperty("inProject");
+  it("lists both on a mother search and on a sex-unknown parent search", () => {
+    for (const prefix of ["mother", "parent"] as const) {
+      const r = mapEntry(householdEntry(), [{ prefix, given: "Anna" }]);
+      expect(r!.parents?.map((p) => p.name)).toEqual(["Wm. Neal", "Anna Kovacs"]);
+    }
   });
 
-  it("marks nothing for a source whose assertions carry no record_id, and the search still succeeds", async () => {
-    await writeProject(undefined);
-    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
-    const out = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-    expect(out.results).toHaveLength(2);
-    for (const r of out.results) expect(r).not.toHaveProperty("inProject");
+  it("is an empty list when the record names no parent", () => {
+    const r = mapEntry(householdEntry({ father: false, mother: false }), [{ prefix: "father", given: "Wm." }]);
+    expect(r!.parents).toEqual([]);
   });
 
-  it("marks nothing with no research.json, and nothing without a projectPath", async () => {
-    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
-    const bare = await recordSearchTool({ surname: "Lincoln", projectPath: dir }, LOCAL);
-    expect(bare.results).toHaveLength(2);
-    for (const r of bare.results) expect(r).not.toHaveProperty("inProject");
+  it("is omitted with no parent search, a spouse search, or a principal-only anchor", () => {
+    expect(mapEntry(householdEntry())!.parents).toBeUndefined();
+    expect(mapEntry(householdEntry(), [{ prefix: "spouse", given: "Spouse0" }])!.parents).toBeUndefined();
+    const noArk = householdEntry();
+    delete (noArk.content!.gedcomx!.persons![0] as { identifiers?: unknown }).identifiers;
+    noArk.id = "ZZZZ-9999";
+    expect(mapEntry(noArk, [{ prefix: "father", given: "Wm." }])!.parents).toBeUndefined();
+  });
 
-    await writeProject("ark:/61903/1:1:QPRC-WPBZ");
-    mockFetch.mockResolvedValueOnce(makeOkResponse(twoResults()));
-    const projectless = await recordSearchTool({ surname: "Lincoln" }, LOCAL);
-    for (const r of projectless.results) expect(r).not.toHaveProperty("inProject");
+  it("is omitted when the record carries no relationship graph", () => {
+    const r = mapEntry(householdEntry({ relationships: "empty" }), [{ prefix: "father", given: "Wm." }]);
+    expect(r!.parents).toBeUndefined();
+  });
+
+  it("survives the slim block on the tool's answer", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 1, index: 0, entries: [householdEntry()] }));
+    const out = await recordSearchTool({ surname: "Sugecz", fatherGivenName: "Wm." }, LOCAL);
+    expect(out.results[0].gedcomx).toBeUndefined();
+    expect(out.results[0].parents?.map((p) => p.name)).toEqual(["Wm. Neal", "Anna Kovacs"]);
+  });
+
+  it("keeps a 100-row parent-anchored page under 40,000 characters", async () => {
+    const entries = Array.from({ length: 100 }, (_, i) => {
+      const e = householdEntry({ spouses: 2, parentsCouple: true });
+      const id = `H${String(i).padStart(3, "0")}-1111`;
+      e.id = id;
+      (e.content!.gedcomx!.persons![0] as { identifiers: Record<string, string[]> }).identifiers = {
+        "http://gedcomx.org/Persistent": [`https://familysearch.org/ark:/61903/1:1:${id}`],
+      };
+      return e;
+    });
+    mockFetch.mockResolvedValueOnce(makeOkResponse({ results: 100, index: 0, entries }));
+
+    const out = await recordSearchTool({ surname: "Sugecz", fatherGivenName: "Wm.", motherGivenName: "Anna", count: 100 }, LOCAL);
+
+    expect(out.results).toHaveLength(100);
+    expect(out.results.every((r) => r.parents?.length === 2 && r.relativeTerms)).toBe(true);
+    expect(JSON.stringify(out).length).toBeLessThan(40_000);
   });
 });

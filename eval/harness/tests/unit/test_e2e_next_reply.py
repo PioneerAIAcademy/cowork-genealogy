@@ -18,7 +18,7 @@ sys.path.insert(0, str(REPO / "eval" / "harness"))
 
 from e2e.turn_loop import MAX_REPLIES, UNATTENDED_CONTINUE, next_reply  # noqa: E402
 
-_MODULE_PATH = REPO / "packages" / "engine" / "plugin" / "hooks" / "step_boundary.py"
+_MODULE_PATH = REPO / "packages" / "engine" / "old-stack-runtime" / "hooks" / "step_boundary.py"
 _spec = importlib.util.spec_from_file_location("_genealogy_step_boundary_e2e", _MODULE_PATH)
 sb = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sb)

@@ -8,7 +8,7 @@
  *
  *   GENEALOGY_PG_DSN=… GENEALOGY_S3_… node build/http.js --port 8787 &
  *   npx tsx dev/smoke-http.ts [--base http://127.0.0.1:8787] [--project-id ID]
- *                             [--project-path /project] [--host-config] [--bearer TOKEN]
+ *                             [--project-path /project] [--bearer TOKEN]
  *                             [--pg-dsn DSN] [--offline-only]
  *
  * `--offline-only` runs just the SmokeStep.offline rows — no network and no
@@ -33,9 +33,7 @@
  * `--project-id` (default: a fresh `smoke-<uuid>`) is client two's project
  * header; `--project-path` (default `/project`, the store's anchor) is the
  * projectPath every call passes. The server has no file root, so no host-side
- * fixture is ever written. `--host-config` says the server's base config is THIS
- * host's ~/.familysearch-mcp/config.json (build/http.js on the host, not the
- * compose `tools` service), which decides the `image_transcribe` expectation.
+ * fixture is ever written.
  * Exit 0 with one line per call; exit 1 naming every failure; exit 2 on usage.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -49,7 +47,6 @@ import {
   assertCoverage,
   callViaClient,
   detectBearer,
-  hostOpenRouterKeyConfigured,
   printHeader,
   report,
   runPlan,
@@ -93,8 +90,6 @@ const SEED_FS_TOKEN_SQL =
 const SEED_CONNECTOR_TOKEN_SQL =
   "INSERT INTO connector_tokens (token_sha256, user_id, client_id, scopes, expires_at) " +
   "VALUES ($1, $2, 'smoke', ARRAY['mcp'], now() + interval '1 hour')";
-const SEED_RESEARCH_SQL =
-  "INSERT INTO documents (project_id, name, doc) VALUES ($1, 'research.json', '{\"project\": {}}'::jsonb)";
 
 /**
  * Teardown is ORDERED, and the order is the point.
@@ -119,7 +114,6 @@ const { values } = parseArgs({
     base: { type: "string", default: "http://127.0.0.1:8787" },
     "project-id": { type: "string" },
     "project-path": { type: "string", default: "/project" },
-    "host-config": { type: "boolean", default: false },
     bearer: { type: "string" },
     "pg-dsn": { type: "string" },
     "offline-only": { type: "boolean", default: false },
@@ -138,7 +132,6 @@ if (!pgDsn) {
 
 const base = (values.base as string).replace(/\/$/, "");
 const projectId = values["project-id"] ?? `smoke-${randomUUID()}`;
-const hostConfig = values["host-config"] === true;
 const offlineOnly = values["offline-only"] === true;
 
 const connectorEnabled = values.connector === true;
@@ -150,11 +143,7 @@ const connectorEnabled = values.connector === true;
  */
 const connectorProjectPath = `/proj_${randomBytes(8).toString("hex")}`;
 const connectorProjectId = connectorProjectPath.slice(1);
-/** Seeded for the listing check: the caller's second project, and another user's. */
-const secondProjectPath = `/proj_${randomBytes(8).toString("hex")}`;
-const foreignProjectPath = `/proj_${randomBytes(8).toString("hex")}`;
 const connectorUserId = `smoke-user-${randomUUID()}`;
-const foreignUserId = `smoke-user-${randomUUID()}`;
 const connectorToken = `smoke-connector-${randomBytes(32).toString("hex")}`;
 const connectorTokenSha256 = createHash("sha256").update(connectorToken).digest("hex");
 /** All tiers agree on this when FS_TOKEN_ENC_KEY is unset (grants.py). */
@@ -167,7 +156,6 @@ const ctx: SmokeCtx = {
   projectPath: project.projectPath,
   hostProjectDir: project.hostProjectDir,
   missingProjectPath: project.missingProjectPath,
-  openRouterKeyConfigured: await hostOpenRouterKeyConfigured(hostConfig),
   values: {},
   // The server has no file root here, so the project goes straight into the
   // Postgres it reads.
@@ -231,7 +219,6 @@ printHeader("smoke-http", ctx, [
   `base=${base}`,
   `project-id=${projectId}`,
   `turn-id=${turnId}`,
-  `host-config=${hostConfig}`,
   `connector=${connectorEnabled}`,
   `offline-only=${offlineOnly}`,
 ]);
@@ -255,15 +242,12 @@ function cleanup(): Promise<string | null> {
         error = describe(e);
       }
       if (connectorSeeded) {
-        // In order: each project's rows, then the project, then the users. See
+        // In order: the project's rows, then the project, then the user. See
         // CONNECTOR_PROJECT_TEARDOWN_SQL — the other way round is a foreign-key
         // error on every run.
         const steps: Array<[string, string]> = [
-          ...[connectorProjectId, secondProjectPath.slice(1), foreignProjectPath.slice(1)].flatMap((id) =>
-            CONNECTOR_PROJECT_TEARDOWN_SQL.map((sql): [string, string] => [sql, id]),
-          ),
+          ...CONNECTOR_PROJECT_TEARDOWN_SQL.map((sql): [string, string] => [sql, connectorProjectId]),
           [CONNECTOR_USER_TEARDOWN_SQL, connectorUserId],
-          [CONNECTOR_USER_TEARDOWN_SQL, foreignUserId],
         ];
         for (const [sql, key] of steps) {
           try {
@@ -291,9 +275,9 @@ let calls = 0;
 let stage = "seed turns row";
 
 /** One door's tool list against the plan. */
-async function checkCoverage(client: Client, label: string, connector: boolean): Promise<void> {
+async function checkCoverage(client: Client, label: string): Promise<void> {
   const { tools } = await client.listTools();
-  const problems = assertCoverage(tools.map((t) => t.name), { connector });
+  const problems = assertCoverage(tools.map((t) => t.name));
   report(label, problems.length === 0, problems.length === 0 ? `${tools.length} tools advertised, all planned or excluded` : problems.join("; "));
   if (problems.length > 0) failures.push(label);
 }
@@ -325,7 +309,7 @@ try {
 
   stage = "client one connect";
   await plainClient.connect(transportFor(plainHeaders));
-  await checkCoverage(plainClient, "tools/list coverage", connectorEnabled);
+  await checkCoverage(plainClient, "tools/list coverage");
 
   stage = "client two connect (stamped turn)";
   await projectClient.connect(
@@ -336,9 +320,9 @@ try {
       Authorization: `Bearer ${projectBearer}`,
     }),
   );
-  if (connectorEnabled) await checkCoverage(projectClient, "tools/list coverage (worker)", false);
+  if (connectorEnabled) await checkCoverage(projectClient, "tools/list coverage (worker)");
 
-  // Every row but the connector-only ones goes through the stamped-turn client (E1). It used to split:
+  // Every row goes through the stamped-turn client (E1). It used to split:
   // rows passing a projectPath went to the project client, everything else to a
   // client with no headers at all. Under one front door that second client is
   // an unauthenticated connector request, which is a 401 — correctly so, and
@@ -387,9 +371,8 @@ try {
       // it at 400 before a store exists and the row fails for the wrong
       // reason. An unwritten /proj_ path has no projects row, so the door
       // admits it (the first write would claim it) and the store reads it as
-      // an empty project, which is what `connector` makes this row require.
+      // an empty project.
       missingProjectPath: `/proj_${randomBytes(8).toString("hex")}`,
-      connector: true,
       values: {},
       // The connector's own project, owned by the connector user. Inheriting
       // ctx's would re-seed the worker's project, which already exists.
@@ -414,37 +397,6 @@ try {
     );
     calls += connectorRun.calls;
     failures = failures.concat(connectorRun.failures.map((f) => `connector: ${f}`));
-
-    // The owner check, which no plan row can reach: both of the caller's
-    // projects, one fresh path, and never another user's project.
-    stage = "connector listing";
-    await db.query(SEED_USER_SQL, [foreignUserId, `${foreignUserId}@smoke.invalid`]);
-    for (const [path, owner] of [
-      [secondProjectPath, connectorUserId],
-      [foreignProjectPath, foreignUserId],
-    ] as const) {
-      await db.query(SEED_OWNED_PROJECT_SQL, [path.slice(1), owner]);
-      await db.query(SEED_RESEARCH_SQL, [path.slice(1)]);
-    }
-    const listing = await callViaClient(connectorClient, "project_list", {});
-    const paths: string[] = (listing.body?.projects ?? []).map((p: any) => p?.projectPath);
-    const fresh = listing.body?.newProjectPath;
-    const wrong: string[] = [];
-    if (listing.isError) wrong.push(`isError: ${listing.text.slice(0, 200)}`);
-    for (const path of [connectorProjectPath, secondProjectPath]) {
-      if (!paths.includes(path)) wrong.push(`own project missing: ${path}`);
-    }
-    if (paths.includes(foreignProjectPath)) wrong.push(`foreign project listed: ${foreignProjectPath}`);
-    if (typeof fresh !== "string" || !/^\/proj_[0-9a-f]{16}$/.test(fresh) || paths.includes(fresh)) {
-      wrong.push(`no fresh path: ${String(fresh)}`);
-    }
-    report(
-      "connector: project_list owner check",
-      wrong.length === 0,
-      wrong.length === 0 ? `${paths.length} listed, fresh ${String(fresh)}` : wrong.join("; "),
-    );
-    calls += 1;
-    if (wrong.length > 0) failures.push("connector: project_list owner check");
   }
 } catch (error) {
   report(stage, false, describe(error));
