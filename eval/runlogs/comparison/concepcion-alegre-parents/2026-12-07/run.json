@@ -1,0 +1,54 @@
+{
+  "test": "concepcion-alegre-parents",
+  "issue": 5070,
+  "issue_url": "https://github.com/PioneerAIAcademy/cowork-genealogy/issues/5070",
+  "closed": "2026-12-07",
+  "run_order": "MCP arm first",
+  "model": "Opus 5.5",
+  "person_id": "G384-ZCZ",
+  "findings_counted": 2,
+  "outcome": "outcome:both-pass",
+  "arms": {
+    "browser": {
+      "passed": true,
+      "findings_met": "2",
+      "wrong_conclusions": "0",
+      "citation_quality": "3",
+      "minutes": "10 (4:44 to 4:54 PM)",
+      "usage_used": "about 1% of the 5-hour session (7% to 8%); weekly unchanged at 2%",
+      "stepped_in": "0",
+      "stopped_early": "no",
+      "files": [
+        "conclusion.md",
+        "closing.md"
+      ]
+    },
+    "mcp": {
+      "passed": true,
+      "findings_met": "2",
+      "wrong_conclusions": "0",
+      "citation_quality": "3",
+      "minutes": "3 (3:38 to 3:41 PM)",
+      "usage_used": "2% of the 5-hour session (5% to 7%, end figure read after the closing questions); weekly 1% to 2%",
+      "stepped_in": "0 (a first start at 3:28 was void: the chat had the old claude.ai Genealogy Research connector on and the installed extension off, so Claude found no tools and did no research; restarted in a new chat)",
+      "stopped_early": "no",
+      "familysearch_pages_opened": "0",
+      "files": [
+        "conclusion.md",
+        "closing.md"
+      ],
+      "build_ids": [
+        "0.1.0+2026-12-07.85b28d38"
+      ]
+    }
+  },
+  "familysearch_visits": [],
+  "failures": [],
+  "diagnosis": {
+    "steps_to_the_answer": "",
+    "what_the_mcp_run_did": "",
+    "what_the_replay_showed": "",
+    "what_changed": "",
+    "what_made_it_pass": ""
+  }
+}

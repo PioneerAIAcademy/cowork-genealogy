@@ -1329,6 +1329,10 @@ judge-report: ## Non-discrimination scan of the UNIT judge over committed run lo
 eval-health: ## Weekly: unit tests below the 95% pass bar, and consistently-partial tests, from committed run logs: make eval-health [SKILL=<name>] [WINDOW=20]. No API calls.
 	cd eval/harness && uv run python -m eval_health_report $(if $(SKILL),--skill $(SKILL),) $(if $(WINDOW),--window $(WINDOW),)
 
+.PHONY: comparison-import
+comparison-import: ## Copy closed comparison-test issues into eval/runlogs/comparison/<test>/<date>/: make comparison-import [ISSUE=<n>] [DRY=1]
+	cd eval/harness && uv run python -m scripts.import_comparison_issue $(if $(ISSUE),--issue $(ISSUE),) $(if $(DRY),--dry-run,)
+
 .PHONY: judge-regrade
 judge-regrade: ## Regrade committed unit run logs against the current judge prompt AND render code (satisfies rule 2b, both halves): make judge-regrade | SKILL=<name> | DRY=1 | SCRATCH=<dir> [SCENARIO="a b"] [SLOT=readme]
 	# Issue #2479 PR 1. Rule 2b blocks on a judge-prompt-only PR; this target

@@ -1,0 +1,2164 @@
+[
+ {
+  "slug": "aleksiy-ivanov-son",
+  "pid": "L8PL-3W8",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "L8P2-JYK",
+    "confidence": 4,
+    "score": 0.9390719,
+    "title": "Person L8P2-JYK"
+   },
+   {
+    "pid": "L8P2-9FX",
+    "confidence": 4,
+    "score": 0.9390719,
+    "title": "Person L8P2-9FX"
+   },
+   {
+    "pid": "L8TG-XK6",
+    "confidence": 4,
+    "score": 0.9365807,
+    "title": "Person L8TG-XK6"
+   },
+   {
+    "pid": "L8TG-DHH",
+    "confidence": 4,
+    "score": 0.9046456,
+    "title": "Person L8TG-DHH"
+   },
+   {
+    "pid": "L8TG-4R6",
+    "confidence": 4,
+    "score": 0.8921689,
+    "title": "Person L8TG-4R6"
+   },
+   {
+    "pid": "L8P2-SLN",
+    "confidence": 4,
+    "score": 0.8878213,
+    "title": "Person L8P2-SLN"
+   },
+   {
+    "pid": "L8PK-K54",
+    "confidence": 4,
+    "score": 0.8878213,
+    "title": "Person L8PK-K54"
+   },
+   {
+    "pid": "LC3Y-KLX",
+    "confidence": 4,
+    "score": 0.8869619,
+    "title": "Person LC3Y-KLX"
+   },
+   {
+    "pid": "LC3Y-L63",
+    "confidence": 4,
+    "score": 0.8869619,
+    "title": "Person LC3Y-L63"
+   },
+   {
+    "pid": "L8TL-K3Z",
+    "confidence": 4,
+    "score": 0.88490397,
+    "title": "Person L8TL-K3Z"
+   },
+   {
+    "pid": "L8PK-KJF",
+    "confidence": 4,
+    "score": 0.8795144,
+    "title": "Person L8PK-KJF"
+   },
+   {
+    "pid": "L8PK-Y18",
+    "confidence": 4,
+    "score": 0.8795144,
+    "title": "Person L8PK-Y18"
+   },
+   {
+    "pid": "L8P2-9KP",
+    "confidence": 4,
+    "score": 0.8792968,
+    "title": "Person L8P2-9KP"
+   },
+   {
+    "pid": "L8P2-JMG",
+    "confidence": 4,
+    "score": 0.8792968,
+    "title": "Person L8P2-JMG"
+   },
+   {
+    "pid": "L8PK-54R",
+    "confidence": 4,
+    "score": 0.8761885,
+    "title": "Person L8PK-54R"
+   },
+   {
+    "pid": "L8PK-JLW",
+    "confidence": 4,
+    "score": 0.8761885,
+    "title": "Person L8PK-JLW"
+   },
+   {
+    "pid": "LC3Y-28R",
+    "confidence": 4,
+    "score": 0.829078,
+    "title": "Person LC3Y-28R"
+   },
+   {
+    "pid": "LC3Y-PYH",
+    "confidence": 4,
+    "score": 0.829078,
+    "title": "Person LC3Y-PYH"
+   },
+   {
+    "pid": "L8PK-16N",
+    "confidence": 4,
+    "score": 0.8285012,
+    "title": "Person L8PK-16N"
+   },
+   {
+    "pid": "L8P2-N73",
+    "confidence": 4,
+    "score": 0.82527983,
+    "title": "Person L8P2-N73"
+   },
+   {
+    "pid": "L8TL-MLZ",
+    "confidence": 4,
+    "score": 0.82498366,
+    "title": "Person L8TL-MLZ"
+   },
+   {
+    "pid": "L8TG-ZSR",
+    "confidence": 4,
+    "score": 0.7778273,
+    "title": "Person L8TG-ZSR"
+   },
+   {
+    "pid": "PHMJ-HJR",
+    "confidence": 4,
+    "score": 0.76530075,
+    "title": "Person PHMJ-HJR"
+   },
+   {
+    "pid": "L8TL-62Q",
+    "confidence": 4,
+    "score": 0.7576138,
+    "title": "Person L8TL-62Q"
+   },
+   {
+    "pid": "L8P2-KYK",
+    "confidence": 4,
+    "score": 0.751056,
+    "title": "Person L8P2-KYK"
+   },
+   {
+    "pid": "L8PK-YB9",
+    "confidence": 4,
+    "score": 0.751056,
+    "title": "Person L8PK-YB9"
+   },
+   {
+    "pid": "L8PK-DYM",
+    "confidence": 4,
+    "score": 0.751056,
+    "title": "Person L8PK-DYM"
+   },
+   {
+    "pid": "L8PK-6NK",
+    "confidence": 4,
+    "score": 0.751056,
+    "title": "Person L8PK-6NK"
+   },
+   {
+    "pid": "LCVY-1V4",
+    "confidence": 4,
+    "score": 0.7448544,
+    "title": "Person LCVY-1V4"
+   },
+   {
+    "pid": "LCVB-7W1",
+    "confidence": 4,
+    "score": 0.7448544,
+    "title": "Person LCVB-7W1"
+   },
+   {
+    "pid": "L8T5-GCZ",
+    "confidence": 4,
+    "score": 0.74452823,
+    "title": "Person L8T5-GCZ"
+   },
+   {
+    "pid": "L8TG-XKM",
+    "confidence": 3,
+    "score": 0.70491284,
+    "title": "Person L8TG-XKM"
+   },
+   {
+    "pid": "L8PK-PYD",
+    "confidence": 3,
+    "score": 0.6976764,
+    "title": "Person L8PK-PYD"
+   },
+   {
+    "pid": "L8TL-T3Y",
+    "confidence": 3,
+    "score": 0.6965636,
+    "title": "Person L8TL-T3Y"
+   },
+   {
+    "pid": "L8P2-DY3",
+    "confidence": 3,
+    "score": 0.69290847,
+    "title": "Person L8P2-DY3"
+   },
+   {
+    "pid": "L8TP-MV6",
+    "confidence": 3,
+    "score": 0.6922011,
+    "title": "Person L8TP-MV6"
+   },
+   {
+    "pid": "LC3Y-KM9",
+    "confidence": 3,
+    "score": 0.6768291,
+    "title": "Person LC3Y-KM9"
+   },
+   {
+    "pid": "LC3Y-K1T",
+    "confidence": 3,
+    "score": 0.66804534,
+    "title": "Person LC3Y-K1T"
+   },
+   {
+    "pid": "L8TL-54D",
+    "confidence": 3,
+    "score": 0.6633085,
+    "title": "Person L8TL-54D"
+   },
+   {
+    "pid": "L8TG-6FK",
+    "confidence": 3,
+    "score": 0.6433128,
+    "title": "Person L8TG-6FK"
+   },
+   {
+    "pid": "L8T5-RT2",
+    "confidence": 3,
+    "score": 0.6330095,
+    "title": "Person L8T5-RT2"
+   },
+   {
+    "pid": "LC3Y-5X9",
+    "confidence": 3,
+    "score": 0.52940434,
+    "title": "Person LC3Y-5X9"
+   },
+   {
+    "pid": "L8TP-H56",
+    "confidence": 3,
+    "score": 0.5189263,
+    "title": "Person L8TP-H56"
+   },
+   {
+    "pid": "L8TL-2SC",
+    "confidence": 3,
+    "score": 0.46566668,
+    "title": "Person L8TL-2SC"
+   }
+  ]
+ },
+ {
+  "slug": "anna-findejsova-daughter",
+  "pid": "P915-7QP",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "anna-macek-son",
+  "pid": "PW3W-LJN",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "antonio-lucas-spouse",
+  "pid": "GK89-82B",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "GK8W-BHR",
+    "confidence": 4,
+    "score": 0.7938941,
+    "title": "Person GK8W-BHR"
+   },
+   {
+    "pid": "MGLW-BZ9",
+    "confidence": 2,
+    "score": 0.28001052,
+    "title": "Person MGLW-BZ9"
+   }
+  ]
+ },
+ {
+  "slug": "carel-kolbe-death",
+  "pid": "G4TS-FV8",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "catharina-gosner-daughter",
+  "pid": "KZS8-RS7",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "97DR-82W",
+    "confidence": 5,
+    "score": 0.9716725,
+    "title": "Person 97DR-82W"
+   },
+   {
+    "pid": "K45L-HHP",
+    "confidence": 3,
+    "score": 0.6920402,
+    "title": "Person K45L-HHP"
+   },
+   {
+    "pid": "97Z1-9CR",
+    "confidence": 3,
+    "score": 0.3756047,
+    "title": "Person 97Z1-9CR"
+   },
+   {
+    "pid": "97Z1-SZZ",
+    "confidence": 2,
+    "score": 0.3018146,
+    "title": "Person 97Z1-SZZ"
+   },
+   {
+    "pid": "97DR-SFK",
+    "confidence": 1,
+    "score": 0.18596458,
+    "title": "Person 97DR-SFK"
+   }
+  ]
+ },
+ {
+  "slug": "chresten-nielsen-daughter",
+  "pid": "KN3K-9Q3",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "M6WQ-J2W",
+    "confidence": 5,
+    "score": 0.99978393,
+    "title": "Person M6WQ-J2W"
+   },
+   {
+    "pid": "MK6Q-J78",
+    "confidence": 3,
+    "score": 0.72395194,
+    "title": "Person MK6Q-J78"
+   },
+   {
+    "pid": "MK6Q-GXN",
+    "confidence": 3,
+    "score": 0.7134195,
+    "title": "Person MK6Q-GXN"
+   }
+  ]
+ },
+ {
+  "slug": "ciriaco-bardales-spouse",
+  "pid": "KNYF-2Z8",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "GYYZ-96J",
+    "confidence": 2,
+    "score": 0.25959462,
+    "title": "Person GYYZ-96J"
+   }
+  ]
+ },
+ {
+  "slug": "clara-gonzalez-daughter",
+  "pid": "GJVV-FHW",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "P3M9-9M1",
+    "confidence": 4,
+    "score": 0.87920856,
+    "title": "Person P3M9-9M1"
+   }
+  ]
+ },
+ {
+  "slug": "concepcion-alegre-parents",
+  "pid": "G384-ZCZ",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "cornelius-booysen-death",
+  "pid": "GWDS-CKP",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "GD2T-3KD",
+    "confidence": 3,
+    "score": 0.5747408,
+    "title": "Person GD2T-3KD"
+   }
+  ]
+ },
+ {
+  "slug": "creszentia-haas-birth",
+  "pid": "9DZX-B29",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "domingo-olivera-parents",
+  "pid": "GN5K-19C",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "GG5Z-HFP",
+    "confidence": 1,
+    "score": 0.16633308,
+    "title": "Person GG5Z-HFP"
+   }
+  ]
+ },
+ {
+  "slug": "dora-dobrotic-son",
+  "pid": "K48B-4CP",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LL38-ZG6",
+    "confidence": 3,
+    "score": 0.7112287,
+    "title": "Person LL38-ZG6"
+   }
+  ]
+ },
+ {
+  "slug": "elio-mendez-marriage",
+  "pid": "PQLG-9J4",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "elisabeth-myslisch-marriage",
+  "pid": "KV1W-XVF",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "L4NZ-CK7",
+    "confidence": 4,
+    "score": 0.8664486,
+    "title": "Person L4NZ-CK7"
+   },
+   {
+    "pid": "KK3L-ZH6",
+    "confidence": 4,
+    "score": 0.7821169,
+    "title": "Person KK3L-ZH6"
+   },
+   {
+    "pid": "KV5P-NM1",
+    "confidence": 3,
+    "score": 0.5967665,
+    "title": "Person KV5P-NM1"
+   },
+   {
+    "pid": "KK94-ZHJ",
+    "confidence": 3,
+    "score": 0.40209612,
+    "title": "Person KK94-ZHJ"
+   },
+   {
+    "pid": "KV5X-SLG",
+    "confidence": 2,
+    "score": 0.3312015,
+    "title": "Person KV5X-SLG"
+   },
+   {
+    "pid": "K2R7-2MV",
+    "confidence": 1,
+    "score": 0.20629317,
+    "title": "Person K2R7-2MV"
+   }
+  ]
+ },
+ {
+  "slug": "elisabetha-sugecz-parents",
+  "pid": "G4C9-Y6C",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "G4N9-RHT",
+    "confidence": 4,
+    "score": 0.78689975,
+    "title": "Person G4N9-RHT"
+   },
+   {
+    "pid": "LK2P-F75",
+    "confidence": 3,
+    "score": 0.71768624,
+    "title": "Person LK2P-F75"
+   },
+   {
+    "pid": "LK25-1K1",
+    "confidence": 3,
+    "score": 0.6630383,
+    "title": "Person LK25-1K1"
+   },
+   {
+    "pid": "L2NN-1TC",
+    "confidence": 1,
+    "score": 0.18752351,
+    "title": "Person L2NN-1TC"
+   }
+  ]
+ },
+ {
+  "slug": "estefania-zambrana-son",
+  "pid": "9QTV-KDZ",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "KGPZ-H1X",
+    "confidence": 5,
+    "score": 0.9996069,
+    "title": "Person KGPZ-H1X"
+   },
+   {
+    "pid": "M96M-9B7",
+    "confidence": 5,
+    "score": 0.99628806,
+    "title": "Person M96M-9B7"
+   }
+  ]
+ },
+ {
+  "slug": "eulogia-gatica-burial",
+  "pid": "LZ3Z-RHM",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "P3PZ-HLC",
+    "confidence": 3,
+    "score": 0.45368046,
+    "title": "Person P3PZ-HLC"
+   }
+  ]
+ },
+ {
+  "slug": "fernando-suarez-marriage",
+  "pid": "GZ6S-8MW",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "friedrich-weber-daughter",
+  "pid": "GTDL-981",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "georg-gajdosch-spouse",
+  "pid": "K69J-F7Y",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "gertrudis-hoffmans-daughter",
+  "pid": "KN19-Q19",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "grigory-kokosha-death",
+  "pid": "GSTD-C4H",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "heinrich-zinsmeister-death",
+  "pid": "KD72-C6D",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "M9BD-S49",
+    "confidence": 3,
+    "score": 0.6984028,
+    "title": "Person M9BD-S49"
+   },
+   {
+    "pid": "99QC-X4P",
+    "confidence": 2,
+    "score": 0.2806519,
+    "title": "Person 99QC-X4P"
+   },
+   {
+    "pid": "9M16-6JQ",
+    "confidence": 1,
+    "score": 0.19030055,
+    "title": "Person 9M16-6JQ"
+   },
+   {
+    "pid": "M9BD-SHM",
+    "confidence": 1,
+    "score": 0.18817322,
+    "title": "Person M9BD-SHM"
+   },
+   {
+    "pid": "MY5C-XDM",
+    "confidence": 1,
+    "score": 0.16449396,
+    "title": "Person MY5C-XDM"
+   }
+  ]
+ },
+ {
+  "slug": "hinrich-burmeister-spouse",
+  "pid": "G8CJ-7VL",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "hugh-mclachlan-marriage",
+  "pid": "KCWN-N2T",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LBMN-F3R",
+    "confidence": 5,
+    "score": 0.97984385,
+    "title": "Person LBMN-F3R"
+   },
+   {
+    "pid": "995B-VZ5",
+    "confidence": 3,
+    "score": 0.6130936,
+    "title": "Person 995B-VZ5"
+   },
+   {
+    "pid": "9M9L-GP3",
+    "confidence": 3,
+    "score": 0.59854907,
+    "title": "Person 9M9L-GP3"
+   }
+  ]
+ },
+ {
+  "slug": "inocencio-gonzales-daughter",
+  "pid": "GY75-S9D",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "MTXD-ZBX",
+    "confidence": 3,
+    "score": 0.72216785,
+    "title": "Person MTXD-ZBX"
+   },
+   {
+    "pid": "KNTQ-MM3",
+    "confidence": 3,
+    "score": 0.68784463,
+    "title": "Person KNTQ-MM3"
+   }
+  ]
+ },
+ {
+  "slug": "inocente-lopez-death",
+  "pid": "L8GW-R6Y",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "isabel-carvajal-daughter",
+  "pid": "LR2Y-X3H",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "isabel-flores-birth",
+  "pid": "GCNR-K3J",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "isabella-inglis-parents",
+  "pid": "KHL9-LKF",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "97DG-FXS",
+    "confidence": 3,
+    "score": 0.61766887,
+    "title": "Person 97DG-FXS"
+   },
+   {
+    "pid": "9Q7G-LZL",
+    "confidence": 2,
+    "score": 0.25442028,
+    "title": "Person 9Q7G-LZL"
+   },
+   {
+    "pid": "KLGS-GR5",
+    "confidence": 1,
+    "score": 0.20476921,
+    "title": "Person KLGS-GR5"
+   }
+  ]
+ },
+ {
+  "slug": "isleifur-isleifsson-spouse",
+  "pid": "KCS6-8SG",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "M36Y-LV1",
+    "confidence": 3,
+    "score": 0.527909,
+    "title": "Person M36Y-LV1"
+   }
+  ]
+ },
+ {
+  "slug": "jacob-klatkiewicz-spouse",
+  "pid": "LDZR-XPT",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "jacobo-clotten-marriage",
+  "pid": "MZ13-TN6",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "MZ1T-565",
+    "confidence": 4,
+    "score": 0.8165803,
+    "title": "Person MZ1T-565"
+   },
+   {
+    "pid": "MNG9-Q56",
+    "confidence": 4,
+    "score": 0.8144133,
+    "title": "Person MNG9-Q56"
+   },
+   {
+    "pid": "MNG9-QGD",
+    "confidence": 3,
+    "score": 0.6996063,
+    "title": "Person MNG9-QGD"
+   },
+   {
+    "pid": "MNG9-HQJ",
+    "confidence": 3,
+    "score": 0.6853586,
+    "title": "Person MNG9-HQJ"
+   },
+   {
+    "pid": "GZ57-47P",
+    "confidence": 3,
+    "score": 0.44846702,
+    "title": "Person GZ57-47P"
+   },
+   {
+    "pid": "MZ1P-3DR",
+    "confidence": 3,
+    "score": 0.43713206,
+    "title": "Person MZ1P-3DR"
+   },
+   {
+    "pid": "MZ1T-5KV",
+    "confidence": 3,
+    "score": 0.37238222,
+    "title": "Person MZ1T-5KV"
+   },
+   {
+    "pid": "MZBB-LQQ",
+    "confidence": 2,
+    "score": 0.30381218,
+    "title": "Person MZBB-LQQ"
+   },
+   {
+    "pid": "MZ1Y-ZYX",
+    "confidence": 1,
+    "score": 0.24916422,
+    "title": "Person MZ1Y-ZYX"
+   },
+   {
+    "pid": "MZ1Y-ZT7",
+    "confidence": 1,
+    "score": 0.22513223,
+    "title": "Person MZ1Y-ZT7"
+   },
+   {
+    "pid": "MNG9-QR6",
+    "confidence": 1,
+    "score": 0.2050427,
+    "title": "Person MNG9-QR6"
+   },
+   {
+    "pid": "MNG9-QT6",
+    "confidence": 1,
+    "score": 0.20264722,
+    "title": "Person MNG9-QT6"
+   },
+   {
+    "pid": "MNG9-QPH",
+    "confidence": 1,
+    "score": 0.16675952,
+    "title": "Person MNG9-QPH"
+   }
+  ]
+ },
+ {
+  "slug": "jakub-wojtczak-death",
+  "pid": "PM7N-7HV",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "9Q62-CD8",
+    "confidence": 4,
+    "score": 0.93110746,
+    "title": "Person 9Q62-CD8"
+   }
+  ]
+ },
+ {
+  "slug": "james-gleason-spouse",
+  "pid": "L4ZG-21Q",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "9WDZ-KKY",
+    "confidence": 4,
+    "score": 0.9038722,
+    "title": "Person 9WDZ-KKY"
+   },
+   {
+    "pid": "27P8-6P9",
+    "confidence": 4,
+    "score": 0.74182487,
+    "title": "Person 27P8-6P9"
+   }
+  ]
+ },
+ {
+  "slug": "jantje-willems-birth",
+  "pid": "K8C9-ZZC",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "MSMJ-B4L",
+    "confidence": 5,
+    "score": 0.9999496,
+    "title": "Person MSMJ-B4L"
+   },
+   {
+    "pid": "9SGR-87X",
+    "confidence": 4,
+    "score": 0.78728074,
+    "title": "Person 9SGR-87X"
+   },
+   {
+    "pid": "9JZC-RXD",
+    "confidence": 3,
+    "score": 0.4969733,
+    "title": "Person 9JZC-RXD"
+   },
+   {
+    "pid": "9SGR-Z5J",
+    "confidence": 2,
+    "score": 0.31180078,
+    "title": "Person 9SGR-Z5J"
+   }
+  ]
+ },
+ {
+  "slug": "jean-cupis-burial",
+  "pid": "K642-XP9",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "jeanne-houdemon-son",
+  "pid": "GDD7-55R",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "john-nielssen-birth",
+  "pid": "KHKC-867",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LQYC-CNS",
+    "confidence": 5,
+    "score": 0.9999963,
+    "title": "Person LQYC-CNS"
+   },
+   {
+    "pid": "LQT3-PMM",
+    "confidence": 5,
+    "score": 0.9999963,
+    "title": "Person LQT3-PMM"
+   },
+   {
+    "pid": "27R1-9CM",
+    "confidence": 5,
+    "score": 0.9999802,
+    "title": "Person 27R1-9CM"
+   },
+   {
+    "pid": "27T8-9CD",
+    "confidence": 5,
+    "score": 0.9999802,
+    "title": "Person 27T8-9CD"
+   },
+   {
+    "pid": "LQT7-MNL",
+    "confidence": 5,
+    "score": 0.99934155,
+    "title": "Person LQT7-MNL"
+   },
+   {
+    "pid": "LQYC-CGJ",
+    "confidence": 5,
+    "score": 0.99934155,
+    "title": "Person LQYC-CGJ"
+   },
+   {
+    "pid": "LQYV-147",
+    "confidence": 5,
+    "score": 0.9993199,
+    "title": "Person LQYV-147"
+   },
+   {
+    "pid": "LQTW-XK4",
+    "confidence": 5,
+    "score": 0.9993199,
+    "title": "Person LQTW-XK4"
+   },
+   {
+    "pid": "M6HD-B7Q",
+    "confidence": 5,
+    "score": 0.9984067,
+    "title": "Person M6HD-B7Q"
+   },
+   {
+    "pid": "27RR-HZB",
+    "confidence": 5,
+    "score": 0.997682,
+    "title": "Person 27RR-HZB"
+   },
+   {
+    "pid": "27T8-9V1",
+    "confidence": 5,
+    "score": 0.997682,
+    "title": "Person 27T8-9V1"
+   },
+   {
+    "pid": "27RY-451",
+    "confidence": 5,
+    "score": 0.98417974,
+    "title": "Person 27RY-451"
+   },
+   {
+    "pid": "27T8-9P1",
+    "confidence": 5,
+    "score": 0.98417974,
+    "title": "Person 27T8-9P1"
+   },
+   {
+    "pid": "27R1-9ZR",
+    "confidence": 2,
+    "score": 0.33626825,
+    "title": "Person 27R1-9ZR"
+   },
+   {
+    "pid": "27T8-SMP",
+    "confidence": 2,
+    "score": 0.33626825,
+    "title": "Person 27T8-SMP"
+   }
+  ]
+ },
+ {
+  "slug": "joseph-david-daughter",
+  "pid": "GNR6-VWS",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LTNN-BW4",
+    "confidence": 1,
+    "score": 0.22886696,
+    "title": "Person LTNN-BW4"
+   }
+  ]
+ },
+ {
+  "slug": "joseph-martassek-parents",
+  "pid": "L8JK-KDK",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "L8JH-FPY",
+    "confidence": 3,
+    "score": 0.65193003,
+    "title": "Person L8JH-FPY"
+   },
+   {
+    "pid": "L68M-CYV",
+    "confidence": 3,
+    "score": 0.5082308,
+    "title": "Person L68M-CYV"
+   },
+   {
+    "pid": "L683-KX4",
+    "confidence": 3,
+    "score": 0.5082308,
+    "title": "Person L683-KX4"
+   },
+   {
+    "pid": "L68Q-2ZF",
+    "confidence": 3,
+    "score": 0.48390928,
+    "title": "Person L68Q-2ZF"
+   }
+  ]
+ },
+ {
+  "slug": "juan-goni-daughter",
+  "pid": "G18D-QZW",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "M4PH-1QK",
+    "confidence": 4,
+    "score": 0.8223016,
+    "title": "Person M4PH-1QK"
+   }
+  ]
+ },
+ {
+  "slug": "juan-rodriguez-son",
+  "pid": "9634-PS9",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "9DYG-TSX",
+    "confidence": 5,
+    "score": 0.99962103,
+    "title": "Person 9DYG-TSX"
+   },
+   {
+    "pid": "9DYG-1S5",
+    "confidence": 5,
+    "score": 0.99962103,
+    "title": "Person 9DYG-1S5"
+   },
+   {
+    "pid": "96NZ-RLV",
+    "confidence": 5,
+    "score": 0.99960274,
+    "title": "Person 96NZ-RLV"
+   },
+   {
+    "pid": "GNYQ-SX2",
+    "confidence": 1,
+    "score": 0.17146912,
+    "title": "Person GNYQ-SX2"
+   },
+   {
+    "pid": "GNYT-Q3K",
+    "confidence": 1,
+    "score": 0.16357204,
+    "title": "Person GNYT-Q3K"
+   }
+  ]
+ },
+ {
+  "slug": "julius-eilertsen-spouse",
+  "pid": "GDCS-WYY",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "GP6H-SSL",
+    "confidence": 1,
+    "score": 0.24460389,
+    "title": "Person GP6H-SSL"
+   }
+  ]
+ },
+ {
+  "slug": "katalin-horak-son",
+  "pid": "LDSJ-SXL",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LDS6-FCL",
+    "confidence": 3,
+    "score": 0.6599045,
+    "title": "Person LDS6-FCL"
+   }
+  ]
+ },
+ {
+  "slug": "kierstin-jonsdotter-daughter",
+  "pid": "K8LX-YMK",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "M95P-2RD",
+    "confidence": 5,
+    "score": 0.9943171,
+    "title": "Person M95P-2RD"
+   },
+   {
+    "pid": "M95P-5ZX",
+    "confidence": 5,
+    "score": 0.99401504,
+    "title": "Person M95P-5ZX"
+   },
+   {
+    "pid": "ML3M-DXV",
+    "confidence": 5,
+    "score": 0.9920942,
+    "title": "Person ML3M-DXV"
+   },
+   {
+    "pid": "MB4T-QN2",
+    "confidence": 5,
+    "score": 0.9918829,
+    "title": "Person MB4T-QN2"
+   },
+   {
+    "pid": "ML3M-83N",
+    "confidence": 5,
+    "score": 0.9906837,
+    "title": "Person ML3M-83N"
+   },
+   {
+    "pid": "MB4T-DSV",
+    "confidence": 5,
+    "score": 0.98988277,
+    "title": "Person MB4T-DSV"
+   },
+   {
+    "pid": "ML39-WY5",
+    "confidence": 5,
+    "score": 0.9873093,
+    "title": "Person ML39-WY5"
+   },
+   {
+    "pid": "MBWH-P39",
+    "confidence": 5,
+    "score": 0.98499,
+    "title": "Person MBWH-P39"
+   },
+   {
+    "pid": "ML39-CLL",
+    "confidence": 5,
+    "score": 0.9706655,
+    "title": "Person ML39-CLL"
+   },
+   {
+    "pid": "97C8-9ZZ",
+    "confidence": 4,
+    "score": 0.9420836,
+    "title": "Person 97C8-9ZZ"
+   },
+   {
+    "pid": "MB4T-CXG",
+    "confidence": 4,
+    "score": 0.9201848,
+    "title": "Person MB4T-CXG"
+   },
+   {
+    "pid": "ML39-3LY",
+    "confidence": 4,
+    "score": 0.85866344,
+    "title": "Person ML39-3LY"
+   },
+   {
+    "pid": "9QL2-53J",
+    "confidence": 4,
+    "score": 0.84365433,
+    "title": "Person 9QL2-53J"
+   },
+   {
+    "pid": "9QL2-R8L",
+    "confidence": 4,
+    "score": 0.8390816,
+    "title": "Person 9QL2-R8L"
+   },
+   {
+    "pid": "K8CJ-B17",
+    "confidence": 4,
+    "score": 0.83644515,
+    "title": "Person K8CJ-B17"
+   },
+   {
+    "pid": "9QL2-5W7",
+    "confidence": 4,
+    "score": 0.7500593,
+    "title": "Person 9QL2-5W7"
+   },
+   {
+    "pid": "ML3M-T2N",
+    "confidence": 4,
+    "score": 0.7421302,
+    "title": "Person ML3M-T2N"
+   },
+   {
+    "pid": "ML3M-NZZ",
+    "confidence": 3,
+    "score": 0.72815317,
+    "title": "Person ML3M-NZZ"
+   },
+   {
+    "pid": "ML39-NWS",
+    "confidence": 3,
+    "score": 0.69621444,
+    "title": "Person ML39-NWS"
+   },
+   {
+    "pid": "ML3M-1T1",
+    "confidence": 3,
+    "score": 0.6959815,
+    "title": "Person ML3M-1T1"
+   },
+   {
+    "pid": "M95P-VDV",
+    "confidence": 3,
+    "score": 0.6833333,
+    "title": "Person M95P-VDV"
+   },
+   {
+    "pid": "KZWB-JNS",
+    "confidence": 3,
+    "score": 0.6694313,
+    "title": "Person KZWB-JNS"
+   },
+   {
+    "pid": "ML3H-ZTH",
+    "confidence": 3,
+    "score": 0.6565573,
+    "title": "Person ML3H-ZTH"
+   },
+   {
+    "pid": "M95P-F2Y",
+    "confidence": 3,
+    "score": 0.6211763,
+    "title": "Person M95P-F2Y"
+   },
+   {
+    "pid": "97C8-MNJ",
+    "confidence": 3,
+    "score": 0.5944092,
+    "title": "Person 97C8-MNJ"
+   },
+   {
+    "pid": "9QL2-54P",
+    "confidence": 3,
+    "score": 0.57303804,
+    "title": "Person 9QL2-54P"
+   },
+   {
+    "pid": "ML39-MM5",
+    "confidence": 3,
+    "score": 0.57252437,
+    "title": "Person ML39-MM5"
+   },
+   {
+    "pid": "KHPK-B7G",
+    "confidence": 3,
+    "score": 0.56503975,
+    "title": "Person KHPK-B7G"
+   },
+   {
+    "pid": "ML39-KTH",
+    "confidence": 3,
+    "score": 0.5528463,
+    "title": "Person ML39-KTH"
+   },
+   {
+    "pid": "ML3M-NGB",
+    "confidence": 3,
+    "score": 0.54046756,
+    "title": "Person ML3M-NGB"
+   },
+   {
+    "pid": "ML3M-NJC",
+    "confidence": 3,
+    "score": 0.5179093,
+    "title": "Person ML3M-NJC"
+   },
+   {
+    "pid": "MLYC-DJV",
+    "confidence": 3,
+    "score": 0.51533675,
+    "title": "Person MLYC-DJV"
+   },
+   {
+    "pid": "MB4T-CJK",
+    "confidence": 3,
+    "score": 0.5029902,
+    "title": "Person MB4T-CJK"
+   },
+   {
+    "pid": "ML39-W8K",
+    "confidence": 3,
+    "score": 0.50264925,
+    "title": "Person ML39-W8K"
+   },
+   {
+    "pid": "KHKP-PXF",
+    "confidence": 3,
+    "score": 0.48705778,
+    "title": "Person KHKP-PXF"
+   },
+   {
+    "pid": "ML39-4N8",
+    "confidence": 3,
+    "score": 0.47504282,
+    "title": "Person ML39-4N8"
+   },
+   {
+    "pid": "M95P-RW6",
+    "confidence": 3,
+    "score": 0.42505,
+    "title": "Person M95P-RW6"
+   },
+   {
+    "pid": "MLGB-2RC",
+    "confidence": 3,
+    "score": 0.40440872,
+    "title": "Person MLGB-2RC"
+   },
+   {
+    "pid": "ML3M-RBB",
+    "confidence": 3,
+    "score": 0.4029877,
+    "title": "Person ML3M-RBB"
+   },
+   {
+    "pid": "ML39-KBZ",
+    "confidence": 3,
+    "score": 0.39838752,
+    "title": "Person ML39-KBZ"
+   },
+   {
+    "pid": "97CZ-14M",
+    "confidence": 3,
+    "score": 0.39437526,
+    "title": "Person 97CZ-14M"
+   },
+   {
+    "pid": "97C8-MM5",
+    "confidence": 3,
+    "score": 0.3926032,
+    "title": "Person 97C8-MM5"
+   },
+   {
+    "pid": "ML3M-DTW",
+    "confidence": 3,
+    "score": 0.3803508,
+    "title": "Person ML3M-DTW"
+   },
+   {
+    "pid": "9QL2-PVG",
+    "confidence": 3,
+    "score": 0.37068027,
+    "title": "Person 9QL2-PVG"
+   },
+   {
+    "pid": "MB4T-D3M",
+    "confidence": 2,
+    "score": 0.33270374,
+    "title": "Person MB4T-D3M"
+   },
+   {
+    "pid": "ML39-W7X",
+    "confidence": 2,
+    "score": 0.33120266,
+    "title": "Person ML39-W7X"
+   },
+   {
+    "pid": "97CZ-171",
+    "confidence": 2,
+    "score": 0.32821286,
+    "title": "Person 97CZ-171"
+   },
+   {
+    "pid": "97CZ-144",
+    "confidence": 2,
+    "score": 0.32435715,
+    "title": "Person 97CZ-144"
+   },
+   {
+    "pid": "ML3M-88P",
+    "confidence": 2,
+    "score": 0.32374737,
+    "title": "Person ML3M-88P"
+   },
+   {
+    "pid": "KCLZ-937",
+    "confidence": 2,
+    "score": 0.32339296,
+    "title": "Person KCLZ-937"
+   }
+  ]
+ },
+ {
+  "slug": "konrad-grubenmann-burial",
+  "pid": "KP47-72Q",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LVG8-WZR",
+    "confidence": 1,
+    "score": 0.20634875,
+    "title": "Person LVG8-WZR"
+   }
+  ]
+ },
+ {
+  "slug": "lucia-skora-parents",
+  "pid": "LHBJ-WSN",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "manoel-oliveira-daughter",
+  "pid": "GHJ6-2WV",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "GN5X-8C2",
+    "confidence": 1,
+    "score": 0.15207356,
+    "title": "Person GN5X-8C2"
+   }
+  ]
+ },
+ {
+  "slug": "maria-bracero-marriage",
+  "pid": "LL4N-82C",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LL4X-1RS",
+    "confidence": 5,
+    "score": 0.9755611,
+    "title": "Person LL4X-1RS"
+   },
+   {
+    "pid": "GZ1G-XBV",
+    "confidence": 1,
+    "score": 0.1616392,
+    "title": "Person GZ1G-XBV"
+   }
+  ]
+ },
+ {
+  "slug": "maria-fuenmayor-parents",
+  "pid": "GMH9-3BJ",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "GF2Z-HBF",
+    "confidence": 4,
+    "score": 0.8499382,
+    "title": "Person GF2Z-HBF"
+   },
+   {
+    "pid": "L5J8-WHH",
+    "confidence": 3,
+    "score": 0.36383787,
+    "title": "Person L5J8-WHH"
+   },
+   {
+    "pid": "PJSK-C6Y",
+    "confidence": 2,
+    "score": 0.33958423,
+    "title": "Person PJSK-C6Y"
+   },
+   {
+    "pid": "LHH4-H64",
+    "confidence": 1,
+    "score": 0.1765588,
+    "title": "Person LHH4-H64"
+   }
+  ]
+ },
+ {
+  "slug": "maria-vazsan-spouse",
+  "pid": "LJTH-GRX",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LJTW-XM5",
+    "confidence": 4,
+    "score": 0.94162875,
+    "title": "Person LJTW-XM5"
+   },
+   {
+    "pid": "LJT8-DDL",
+    "confidence": 4,
+    "score": 0.9395633,
+    "title": "Person LJT8-DDL"
+   },
+   {
+    "pid": "LJTW-X5L",
+    "confidence": 4,
+    "score": 0.9021486,
+    "title": "Person LJTW-X5L"
+   },
+   {
+    "pid": "LJTR-FF1",
+    "confidence": 4,
+    "score": 0.8418575,
+    "title": "Person LJTR-FF1"
+   },
+   {
+    "pid": "LJTW-NH2",
+    "confidence": 4,
+    "score": 0.8285284,
+    "title": "Person LJTW-NH2"
+   },
+   {
+    "pid": "LJTH-54Z",
+    "confidence": 4,
+    "score": 0.80072504,
+    "title": "Person LJTH-54Z"
+   },
+   {
+    "pid": "LJTH-LZS",
+    "confidence": 3,
+    "score": 0.73644096,
+    "title": "Person LJTH-LZS"
+   },
+   {
+    "pid": "LKWZ-XZ6",
+    "confidence": 3,
+    "score": 0.6156417,
+    "title": "Person LKWZ-XZ6"
+   },
+   {
+    "pid": "LKCT-TF2",
+    "confidence": 3,
+    "score": 0.6067049,
+    "title": "Person LKCT-TF2"
+   },
+   {
+    "pid": "LKWZ-CJN",
+    "confidence": 3,
+    "score": 0.4157468,
+    "title": "Person LKWZ-CJN"
+   },
+   {
+    "pid": "LKZW-N74",
+    "confidence": 2,
+    "score": 0.33882785,
+    "title": "Person LKZW-N74"
+   },
+   {
+    "pid": "LKZ4-LPH",
+    "confidence": 2,
+    "score": 0.28946182,
+    "title": "Person LKZ4-LPH"
+   },
+   {
+    "pid": "LJBF-QB9",
+    "confidence": 1,
+    "score": 0.1811178,
+    "title": "Person LJBF-QB9"
+   },
+   {
+    "pid": "LJBF-34B",
+    "confidence": 1,
+    "score": 0.17674202,
+    "title": "Person LJBF-34B"
+   },
+   {
+    "pid": "LKW4-QRP",
+    "confidence": 1,
+    "score": 0.15577413,
+    "title": "Person LKW4-QRP"
+   },
+   {
+    "pid": "LKWW-P6D",
+    "confidence": 1,
+    "score": 0.15477417,
+    "title": "Person LKWW-P6D"
+   }
+  ]
+ },
+ {
+  "slug": "marie-kayser-death",
+  "pid": "GKZY-81X",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "marina-lopez-parents",
+  "pid": "P874-7BV",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "mary-dwyer-father",
+  "pid": "MNFL-T24",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "KLC4-T88",
+    "confidence": 4,
+    "score": 0.88556993,
+    "title": "Person KLC4-T88"
+   },
+   {
+    "pid": "9WXL-S6G",
+    "confidence": 4,
+    "score": 0.784804,
+    "title": "Person 9WXL-S6G"
+   },
+   {
+    "pid": "9Q6Z-6L1",
+    "confidence": 3,
+    "score": 0.72878754,
+    "title": "Person 9Q6Z-6L1"
+   },
+   {
+    "pid": "MNFL-TK9",
+    "confidence": 3,
+    "score": 0.71445197,
+    "title": "Person MNFL-TK9"
+   },
+   {
+    "pid": "M8FM-XYF",
+    "confidence": 3,
+    "score": 0.5725942,
+    "title": "Person M8FM-XYF"
+   },
+   {
+    "pid": "MD9F-G7D",
+    "confidence": 3,
+    "score": 0.5535087,
+    "title": "Person MD9F-G7D"
+   },
+   {
+    "pid": "94MT-37V",
+    "confidence": 1,
+    "score": 0.24122398,
+    "title": "Person 94MT-37V"
+   },
+   {
+    "pid": "P8BF-D16",
+    "confidence": 1,
+    "score": 0.15355986,
+    "title": "Person P8BF-D16"
+   }
+  ]
+ },
+ {
+  "slug": "mary-kavanaugh-son",
+  "pid": "G95C-GFP",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "27VX-P95",
+    "confidence": 3,
+    "score": 0.502336,
+    "title": "Person 27VX-P95"
+   }
+  ]
+ },
+ {
+  "slug": "mary-mcandrew-son",
+  "pid": "G13G-P68",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "9D3Y-223",
+    "confidence": 4,
+    "score": 0.92143804,
+    "title": "Person 9D3Y-223"
+   }
+  ]
+ },
+ {
+  "slug": "matej-janovsky-spouse",
+  "pid": "GMBS-DQZ",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "PX7H-B8S",
+    "confidence": 3,
+    "score": 0.4448624,
+    "title": "Person PX7H-B8S"
+   }
+  ]
+ },
+ {
+  "slug": "matilde-cavagnaro-spouse",
+  "pid": "G4Z4-RJ1",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "9HHN-W2D",
+    "confidence": 3,
+    "score": 0.6401686,
+    "title": "Person 9HHN-W2D"
+   }
+  ]
+ },
+ {
+  "slug": "matyas-muck-son",
+  "pid": "97M5-6H8",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "micaela-salgado-son",
+  "pid": "9XGG-PW4",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "nicola-domenichelli-death",
+  "pid": "G2WX-HZ5",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "nicolasa-cedillo-death",
+  "pid": "GJG6-F2L",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "olaya-guerrero-marriage",
+  "pid": "L17S-LBY",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "owen-morris-parents",
+  "pid": "GWWN-XP9",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LYVV-5C7",
+    "confidence": 3,
+    "score": 0.47492072,
+    "title": "Person LYVV-5C7"
+   }
+  ]
+ },
+ {
+  "slug": "patricio-cherres-son",
+  "pid": "KZ39-T1R",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "L563-PYG",
+    "confidence": 5,
+    "score": 0.9999865,
+    "title": "Person L563-PYG"
+   }
+  ]
+ },
+ {
+  "slug": "patrick-hoban-spouse",
+  "pid": "KK3W-WLT",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "G76Z-286",
+    "confidence": 4,
+    "score": 0.91006756,
+    "title": "Person G76Z-286"
+   }
+  ]
+ },
+ {
+  "slug": "pietro-marchetti-daughter",
+  "pid": "G9WN-C79",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "rozal-sarman-daughter",
+  "pid": "P873-TWP",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "L7RG-12H",
+    "confidence": 4,
+    "score": 0.9202139,
+    "title": "Person L7RG-12H"
+   },
+   {
+    "pid": "L825-HV3",
+    "confidence": 4,
+    "score": 0.8403323,
+    "title": "Person L825-HV3"
+   },
+   {
+    "pid": "PHXJ-N27",
+    "confidence": 3,
+    "score": 0.73870915,
+    "title": "Person PHXJ-N27"
+   },
+   {
+    "pid": "P777-17S",
+    "confidence": 3,
+    "score": 0.61917067,
+    "title": "Person P777-17S"
+   },
+   {
+    "pid": "P36F-96N",
+    "confidence": 3,
+    "score": 0.40990677,
+    "title": "Person P36F-96N"
+   },
+   {
+    "pid": "PF8H-FT8",
+    "confidence": 3,
+    "score": 0.38468912,
+    "title": "Person PF8H-FT8"
+   },
+   {
+    "pid": "PH8X-KKT",
+    "confidence": 2,
+    "score": 0.33972925,
+    "title": "Person PH8X-KKT"
+   },
+   {
+    "pid": "P6JW-TC2",
+    "confidence": 2,
+    "score": 0.33373246,
+    "title": "Person P6JW-TC2"
+   },
+   {
+    "pid": "PHZN-G4M",
+    "confidence": 2,
+    "score": 0.32553467,
+    "title": "Person PHZN-G4M"
+   },
+   {
+    "pid": "G5HS-PV7",
+    "confidence": 2,
+    "score": 0.31189778,
+    "title": "Person G5HS-PV7"
+   },
+   {
+    "pid": "LH9S-VS9",
+    "confidence": 1,
+    "score": 0.18660066,
+    "title": "Person LH9S-VS9"
+   }
+  ]
+ },
+ {
+  "slug": "rozalia-gorog-daughter",
+  "pid": "L7KC-KQT",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "L7V5-BXX",
+    "confidence": 3,
+    "score": 0.6272024,
+    "title": "Person L7V5-BXX"
+   },
+   {
+    "pid": "GHGF-G5W",
+    "confidence": 3,
+    "score": 0.46260598,
+    "title": "Person GHGF-G5W"
+   },
+   {
+    "pid": "L72M-2JY",
+    "confidence": 3,
+    "score": 0.44238925,
+    "title": "Person L72M-2JY"
+   },
+   {
+    "pid": "L4WW-HCK",
+    "confidence": 3,
+    "score": 0.3705019,
+    "title": "Person L4WW-HCK"
+   },
+   {
+    "pid": "L2D1-82D",
+    "confidence": 2,
+    "score": 0.31140956,
+    "title": "Person L2D1-82D"
+   },
+   {
+    "pid": "L725-7G1",
+    "confidence": 2,
+    "score": 0.28541037,
+    "title": "Person L725-7G1"
+   },
+   {
+    "pid": "L721-GB7",
+    "confidence": 1,
+    "score": 0.24564098,
+    "title": "Person L721-GB7"
+   },
+   {
+    "pid": "L4WW-WPP",
+    "confidence": 1,
+    "score": 0.17036407,
+    "title": "Person L4WW-WPP"
+   },
+   {
+    "pid": "PMR3-HNL",
+    "confidence": 1,
+    "score": 0.15079185,
+    "title": "Person PMR3-HNL"
+   }
+  ]
+ },
+ {
+  "slug": "salvador-choc-daughter",
+  "pid": "MGDD-CB5",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "9F7W-FV6",
+    "confidence": 3,
+    "score": 0.56835675,
+    "title": "Person 9F7W-FV6"
+   },
+   {
+    "pid": "KNKC-64K",
+    "confidence": 3,
+    "score": 0.40119866,
+    "title": "Person KNKC-64K"
+   }
+  ]
+ },
+ {
+  "slug": "santiago-gonzalez-son",
+  "pid": "G6MR-VHF",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "sarah-henderson-death",
+  "pid": "GF6Z-JC8",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "sebastiana-sandoval-daughter",
+  "pid": "K2GV-D61",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "sebastiano-mingazzini-son",
+  "pid": "GQSW-B3V",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "simon-heydocker-death",
+  "pid": "GZRZ-TNG",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "susanna-szljacsan-spouse",
+  "pid": "LDK6-6SH",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "LDLM-H16",
+    "confidence": 4,
+    "score": 0.86832976,
+    "title": "Person LDLM-H16"
+   },
+   {
+    "pid": "LDL7-6ZX",
+    "confidence": 4,
+    "score": 0.81159085,
+    "title": "Person LDL7-6ZX"
+   },
+   {
+    "pid": "LDK6-FV4",
+    "confidence": 3,
+    "score": 0.6081581,
+    "title": "Person LDK6-FV4"
+   },
+   {
+    "pid": "LDK6-F99",
+    "confidence": 3,
+    "score": 0.59087044,
+    "title": "Person LDK6-F99"
+   },
+   {
+    "pid": "LDK6-FW2",
+    "confidence": 3,
+    "score": 0.5817982,
+    "title": "Person LDK6-FW2"
+   },
+   {
+    "pid": "LDK2-WRR",
+    "confidence": 2,
+    "score": 0.34173498,
+    "title": "Person LDK2-WRR"
+   },
+   {
+    "pid": "LDK2-WG9",
+    "confidence": 1,
+    "score": 0.16275676,
+    "title": "Person LDK2-WG9"
+   }
+  ]
+ },
+ {
+  "slug": "thomas-seaver-other-wife",
+  "pid": "M38B-2K8",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "thomas-werdmuller-spouse",
+  "pid": "9MF3-9S6",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "tomasa-tassara-birth",
+  "pid": "GW82-2VP",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "PWVZ-C9D",
+    "confidence": 2,
+    "score": 0.2831241,
+    "title": "Person PWVZ-C9D"
+   }
+  ]
+ },
+ {
+  "slug": "umbelina-azevedo-death",
+  "pid": "GXSQ-V3L",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "vasily-romanov-spouse",
+  "pid": "L8TL-4NY",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "L8TG-QQZ",
+    "confidence": 4,
+    "score": 0.8366603,
+    "title": "Person L8TG-QQZ"
+   },
+   {
+    "pid": "L8TP-MV1",
+    "confidence": 3,
+    "score": 0.58099455,
+    "title": "Person L8TP-MV1"
+   },
+   {
+    "pid": "L8TL-VMK",
+    "confidence": 3,
+    "score": 0.55035436,
+    "title": "Person L8TL-VMK"
+   },
+   {
+    "pid": "L8TL-V9L",
+    "confidence": 3,
+    "score": 0.55035436,
+    "title": "Person L8TL-V9L"
+   },
+   {
+    "pid": "L8TL-DZR",
+    "confidence": 3,
+    "score": 0.45558497,
+    "title": "Person L8TL-DZR"
+   },
+   {
+    "pid": "L8TR-QQM",
+    "confidence": 3,
+    "score": 0.42170304,
+    "title": "Person L8TR-QQM"
+   },
+   {
+    "pid": "LCVB-31T",
+    "confidence": 1,
+    "score": 0.24661613,
+    "title": "Person LCVB-31T"
+   },
+   {
+    "pid": "LCVB-CZ1",
+    "confidence": 1,
+    "score": 0.24661613,
+    "title": "Person LCVB-CZ1"
+   },
+   {
+    "pid": "L8TG-GDG",
+    "confidence": 1,
+    "score": 0.24568443,
+    "title": "Person L8TG-GDG"
+   }
+  ]
+ },
+ {
+  "slug": "victoriana-vasquez-marriage",
+  "pid": "GFG9-7H4",
+  "status": 200,
+  "duplicates": [
+   {
+    "pid": "G5NL-ZKC",
+    "confidence": 3,
+    "score": 0.67023367,
+    "title": "Person G5NL-ZKC"
+   },
+   {
+    "pid": "PHTX-WJJ",
+    "confidence": 1,
+    "score": 0.21292928,
+    "title": "Person PHTX-WJJ"
+   }
+  ]
+ },
+ {
+  "slug": "wasyl-kapach-birth",
+  "pid": "L17M-W4Q",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "wendel-weichel-mother",
+  "pid": "G8Q5-BJ1",
+  "status": 204,
+  "duplicates": []
+ },
+ {
+  "slug": "william-sloan-spouse",
+  "pid": "LHG6-L26",
+  "status": 204,
+  "duplicates": []
+ }
+]
