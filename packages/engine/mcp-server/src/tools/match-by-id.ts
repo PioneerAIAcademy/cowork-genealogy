@@ -1,5 +1,5 @@
 import type { Principal } from "../auth/principal.js";
-import { BROWSER_USER_AGENT } from "../constants.js";
+import { BROWSER_USER_AGENT, TOOL_RESULT_CHAR_BUDGET } from "../constants.js";
 import { fsFetch } from "../utils/fs-fetch.js";
 import { describeFetchError } from "../utils/http.js";
 import { toArk } from "../utils/ark.js";
@@ -166,14 +166,29 @@ async function matchById(
   const matches = parsed.filter((m) => m.status !== "pending" || m.confidence >= pendingFloor);
   const dropped = parsed.length - matches.length;
 
-  return {
+  return withinBudget({
     queryArk,
     resultCount: (body.results ?? parsed.length) - dropped,
     returned: matches.length,
     title: body.title ?? `Matches for ${queryArk}`,
     updated: body.updated ?? "",
     matches,
-  };
+  });
+}
+
+// Over the budget, summaries come off from the end of the list: FamilySearch
+// orders the matches strongest first. Every match stays listed.
+function withinBudget<T extends { matches: Array<{ summary?: unknown }>; summariesOmitted?: number }>(
+  result: T,
+): T {
+  const { matches } = result;
+  for (let i = matches.length - 1; i >= 0 && JSON.stringify(result).length > TOOL_RESULT_CHAR_BUDGET; i--) {
+    if (matches[i].summary !== undefined) {
+      delete matches[i].summary;
+      result.summariesOmitted = (result.summariesOmitted ?? 0) + 1;
+    }
+  }
+  return result;
 }
 
 async function matchFetch(
@@ -475,9 +490,6 @@ interface TreeMatchOptions {
 }
 
 function treeMatchOptions(input: TreeMatchInput, cfg: MatchByIdConfig): TreeMatchOptions {
-  if ((input as MatchByIdInput).status !== undefined) {
-    throw new Error(`${cfg.toolName} takes no status. Remove it and call again.`);
-  }
   const { minConfidence, includeSummary, count } = validateOptions(input, cfg.defaultMinConfidence);
   return { minConfidence, includeSummary, count };
 }
@@ -552,14 +564,14 @@ function treeMatchResult(
     .map((entry) => simplifyTreeEntry(entry, options.includeSummary))
     .filter((m): m is TreePersonMatch => m !== null);
   const updated = new Date(feed?.updated ?? NaN);
-  return {
+  return withinBudget<TreePersonMatchResult>({
     queryArk,
     resultCount: matches.length,
     returned: matches.length,
     title: feed?.title ?? `Matches for ${queryArk}`,
     updated: Number.isNaN(updated.getTime()) ? "" : updated.toISOString(),
     matches,
-  };
+  });
 }
 
 function simplifyTreeEntry(entry: TreeMatchFeedEntry, includeSummary: boolean): TreePersonMatch | null {

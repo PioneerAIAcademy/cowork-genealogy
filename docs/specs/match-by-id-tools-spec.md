@@ -99,8 +99,9 @@ returned that person, 22 of them first, and one returned nobody.
 ```
 
 `person_person_matches` and `record_person_matches` take no `status`: the
-tree-match feeds ignore one. Passing it throws "`<tool>` takes no status. Remove
-it and call again."
+tree-match feeds ignore one. The server refuses it before the tool runs, as it
+refuses any argument a tool does not take: "`<tool>` has no parameter `status`;
+the nearest are `id`, `count`, `includeSummary`. Nothing was run: …"
 
 ### `id` — required
 
@@ -425,6 +426,7 @@ The envelope is the same for all four tools. The two record-returning tools:
     published?: string;                                       // ISO timestamp
     summary?: SimplifiedSummary;                              // only when includeSummary=true
   }>;
+  summariesOmitted?: number;  // matches returned without the summary asked for; absent when none
 }
 ```
 
@@ -448,6 +450,7 @@ person.
     title: string;                  // the person's name, with their birth and death
     summary?: SimplifiedGedcomX;    // only when includeSummary=true
   }>;
+  summariesOmitted?: number;        // matches returned without the summary asked for; absent when none
 }
 ```
 
@@ -471,7 +474,8 @@ personas, `4:1:` for tree people.
 
 **The two record-returning tools** pass `entry.content.gedcomx` through. It is
 a single-person GEDCOMX with sourceDescriptions, not a full record GEDCOMX, and
-`toSimplified()` has not been tested against that shape.
+`toSimplified()` has not been tested against that shape. Measured 2026-12-07, a
+summary in this form runs from 2,300 to 7,500 characters.
 
 **The two tools that return tree persons** pass the summary through `toSimplified()`, in
 the simplified form `person_read` returns: the matched person (`principal:
@@ -485,7 +489,23 @@ out: every fact carries its place as text.
 Measured 2026-12-06 on six persons with 1 to 20 possible duplicates at the
 default floor (52 summaries), a summary runs from 600 to 8,300 characters in
 this form, under half its size as FamilySearch sends it. The largest answer of
-20 was 23,000 characters, and 50 matches with summaries came to 57,000.
+20 was 23,000 characters, and 50 matches with all their summaries would come to
+57,000.
+
+**All four tools** hold an answer to `TOOL_RESULT_CHAR_BUDGET` (40,000
+characters). Over it, the tool leaves the summary off matches from the end of
+the list, which FamilySearch orders strongest first on both the match service
+and the feeds, until the answer fits, and counts them in `summariesOmitted`.
+Every match stays listed. `record_read` or `person_read` gives the facts of one
+whose summary was left off. Verified live 2026-12-07, each asked with
+`includeSummary`:
+
+| Call | With all summaries | Returned | Kept a summary | Characters |
+|---|---|---|---|---|
+| `person_person_matches`, 50 duplicates, floor 1 | 57,000 | 50 | 32 | 39,400 |
+| `person_record_matches("KNDX-MKG")` | 69,000 | 16 | 8 | 36,100 |
+| `record_record_matches("QPTX-TMQ2")`, `count` 20 | 82,000 | 20 | 8 | 37,300 |
+| `person_record_matches("LZJW-C31")`, `count` 50 | 210,000 | 50 | 5 | 37,500 |
 
 ---
 
@@ -575,7 +595,7 @@ Mapped output:
 | `minConfidence` out of `[1, 5]`          | Throws "minConfidence must be 1..5."                                                          |
 | `count` out of `[1, 50]`                 | Throws "count must be 1..50."                                                                 |
 | `status[]` contains unknown value        | Throws "Unknown status `<value>`. Expected `accepted`, `pending`, or `rejected`."             |
-| `status` passed to `person_person_matches` or `record_person_matches` | Throws "`<tool_name>` takes no status. Remove it and call again." before any request          |
+| `status` passed to `person_person_matches` or `record_person_matches` | The server refuses it as an argument the tool does not take, before the tool runs |
 | `record_person_matches`: no such record  | Throws the record read's "Record `<id>` was not found in FamilySearch historical records." and posts nothing |
 | `record_person_matches`: the match request answers 400 | Throws "FamilySearch could not match `<ark>` against the Family Tree: `<what FamilySearch said>`" |
 | `person_person_matches`: 204             | Checks the tree-persons endpoint as for a `not-found` link, below                             |
@@ -655,17 +675,21 @@ tools. Skill wiring is downstream work.
     sidecar-internal `p_…` id is still refused.
   - Happy-path parsing of a populated entry (`status` URI → lowercase,
     `id` URL → pid + ark + arkType, `matchInfo[0].collection`).
-  - `includeSummary=true` passes through `content.gedcomx` as `summary`.
+  - `includeSummary=true` passes through `content.gedcomx` as `summary`, and
+    over the size budget the weakest matches are returned without one.
   - `person_record_matches` returns no pending match under confidence 4 at any
     caller floor, keeps accepted and rejected matches at every confidence, and
     `record_record_matches` returns pending matches as before.
   - `person_person_matches`: the request (path, `confidence`, `count`, no
     `includeSummary`, `Accept`), the entry mapping, the title in each form, the
-    summary only when asked and in the simplified form, the dropped entries, and
-    the existence check on a 204.
+    summary only when asked and in the simplified form, the summaries left off
+    the weakest matches over the size budget, the dropped entries, and the
+    existence check on a 204.
   - `record_person_matches`: the record read, then the POST with the record
     unchanged; every id spelling; 204 as zero with no third request; a missing
-    record; a refused record; a refused `status`.
+    record; a refused record; the size budget.
+  - The server refuses a `status` passed to either of those two tools and
+    accepts one for the two record-returning tools.
   - 401 / 400 / 500 / network-error paths produce the spec'd messages.
 - Live smoke (`dev/try-match-by-id.ts`) hits each of the 4 tools.
 - Full `npm test` must pass with all pre-existing tests still green.

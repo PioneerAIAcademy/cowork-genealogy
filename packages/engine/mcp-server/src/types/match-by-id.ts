@@ -40,6 +40,9 @@ export interface MatchByIdResult {
   title: string;
   updated: string;
   matches: MatchByIdMatch[];
+  /** Matches at the end of the list returned without the summary that was asked
+   *  for, to keep the answer within `TOOL_RESULT_CHAR_BUDGET`. Absent when none. */
+  summariesOmitted?: number;
 }
 
 /** Input of the two tools that return tree persons. The tree-match feeds take
@@ -67,6 +70,8 @@ export interface TreePersonMatchResult {
   title: string;
   updated: string;
   matches: TreePersonMatch[];
+  /** As on `MatchByIdResult`. */
+  summariesOmitted?: number;
 }
 
 /** One entry of FamilySearch's tree-match feed (`/platform/tree/persons/{id}/matches`

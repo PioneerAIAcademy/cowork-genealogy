@@ -19,6 +19,8 @@ import {
   personPersonMatches,
   recordRecordMatches,
 } from "../../src/tools/match-by-id.js";
+import { TOOL_RESULT_CHAR_BUDGET } from "../../src/constants.js";
+import { rejectUnknownArgs } from "../../src/utils/unknown-args.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import { fsFetch } from "../../src/utils/fs-fetch.js";
 import { socketFetchFailure } from "../helpers/fetch-failed.js";
@@ -500,6 +502,7 @@ describe("Response parsing", () => {
     expect(m.collection).toBe("https://familysearch.org/platform/collections/records");
     expect(m.published).toBe("2024-09-19T20:07:47.508Z");
     expect(m.summary).toBeDefined();
+    expect(result).not.toHaveProperty("summariesOmitted");
   });
 
   it("passes a per-read time window to the request", async () => {
@@ -508,6 +511,29 @@ describe("Response parsing", () => {
     const call = vi.mocked(fsFetch).mock.calls.at(-1)!;
     expect(call[3]).toBe(12_345);
     expect(call[4]).toEqual({ budgetMs: 6_000 });
+  });
+
+  it("leaves summaries off the weakest matches when the answer would pass the size budget", async () => {
+    mockJson({
+      ...KNDX_RESPONSE,
+      results: 30,
+      entries: Array.from({ length: 30 }, (_, i) => ({
+        ...KNDX_RESPONSE.entries[0],
+        id: `https://familysearch.org/ark:/61903/1:1:QPZP-Y${String(i).padStart(3, "0")}`,
+        score: 0.97 - i / 1000,
+        content: { gedcomx: { sourceDescriptions: [{ titles: [{ value: "x".repeat(2000) }] }] } },
+      })),
+    });
+    const r = await personRecordMatches({ id: "KNDX-MKG", includeSummary: true, count: 50 }, LOCAL);
+    expect(JSON.stringify(r).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(r.resultCount).toBe(30);
+    expect(r.matches.map((m) => m.pid)).toEqual(
+      Array.from({ length: 30 }, (_, i) => `QPZP-Y${String(i).padStart(3, "0")}`),
+    );
+    const kept = r.matches.filter((m) => m.summary !== undefined).length;
+    expect(kept).toBeGreaterThan(0);
+    expect(r.matches.slice(0, kept).every((m) => m.summary !== undefined)).toBe(true);
+    expect(r.summariesOmitted).toBe(30 - kept);
   });
 
   it("omits summary when content.gedcomx is missing", async () => {
@@ -761,6 +787,45 @@ const treePersonExtras = (pid: string) => ({
   living: false,
 });
 
+// A feed of `n` matches, strongest first, each summary the matched person and
+// 12 relatives: about 2,000 characters a match in the simplified form.
+function bigFeed(n: number) {
+  const three = (k: number) => String(k).padStart(3, "0");
+  return {
+    title: "Possible matches of person LZZ9-YL3",
+    results: n,
+    updated: 1782383203196,
+    entries: Array.from({ length: n }, (_, i) => {
+      const id = `B${three(i)}-AAA`;
+      return {
+        id,
+        confidence: 3,
+        score: 0.9 - i / 1000,
+        title: `Person ${id}`,
+        content: {
+          gedcomx: {
+            persons: [
+              {
+                id,
+                principal: true,
+                display: { name: `Match ${String(i).padStart(2, "0")}` },
+                names: [treeName("Match", "Person")],
+                ...treePersonExtras(id),
+              },
+              ...Array.from({ length: 12 }, (_, r) => ({
+                id: `R${three(i)}-${three(r)}`,
+                display: { name: "A Relative" },
+                names: [treeName("A", "Relative")],
+                ...treePersonExtras(`R${three(i)}-${three(r)}`),
+              })),
+            ],
+          },
+        },
+      };
+    }),
+  };
+}
+
 const TREE_FEED = {
   title: "Possible matches of person LZZ9-YL3",
   results: 2,
@@ -956,6 +1021,7 @@ describe("person_person_matches reads the possible-duplicates feed", () => {
     expect(summary.relationships).toEqual([{ type: "Couple", person1: "LZNN-6FY", person2: "97MR-J6B" }]);
     expect(summary).not.toHaveProperty("places");
     expect(JSON.stringify(summary)).not.toContain("api.familysearch.org");
+    expect(withSummary).not.toHaveProperty("summariesOmitted");
   });
 
   it("drops an entry whose id is not a person id or whose confidence is out of range", async () => {
@@ -996,12 +1062,31 @@ describe("person_person_matches reads the possible-duplicates feed", () => {
     });
   });
 
-  it("refuses a status, before any request", async () => {
-    await expect(
-      // @ts-expect-error the tree-side tools take no status
-      personPersonMatches({ id: "LZZ9-YL3", status: ["pending"] }, LOCAL),
-    ).rejects.toThrow(/person_person_matches takes no status/);
-    expect(mockFetch).not.toHaveBeenCalled();
+  it("leaves summaries off the weakest matches when the answer would pass the size budget", async () => {
+    mockJson(bigFeed(30));
+    const r = await personPersonMatches({ id: "LZZ9-YL3", includeSummary: true, count: 50 }, LOCAL);
+    const size = JSON.stringify(r).length;
+    expect(size).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    // Every match stays listed, in FamilySearch's order.
+    expect(r.returned).toBe(30);
+    expect(r.matches.map((m) => m.title)).toEqual(
+      Array.from({ length: 30 }, (_, i) => `Match ${String(i).padStart(2, "0")}`),
+    );
+    // The strongest keep their summaries, and the rest are counted.
+    const kept = r.matches.filter((m) => m.summary).length;
+    expect(kept).toBeGreaterThan(0);
+    expect(r.matches.slice(0, kept).every((m) => m.summary)).toBe(true);
+    expect(r.summariesOmitted).toBe(30 - kept);
+    // No more came off than the budget needed: one more summary would not fit.
+    const oneMore = ',"summary":'.length + JSON.stringify(r.matches[0].summary).length;
+    expect(size + oneMore).toBeGreaterThan(TOOL_RESULT_CHAR_BUDGET);
+  });
+
+  it("counts no summary as omitted when none was asked for", async () => {
+    mockJson(bigFeed(30));
+    const r = await personPersonMatches({ id: "LZZ9-YL3", count: 50 }, LOCAL);
+    expect(r.returned).toBe(30);
+    expect(r).not.toHaveProperty("summariesOmitted");
   });
 
   it("validates minConfidence and count as the other tools do", async () => {
@@ -1146,11 +1231,26 @@ describe("record_person_matches posts the record to the tree-match feed", () => 
     await expect(recordPersonMatches({ id: "Q279-HRRX" }, LOCAL)).rejects.toThrow(/login tool/);
   });
 
-  it("refuses a status, before any request", async () => {
-    await expect(
-      // @ts-expect-error the tree-side tools take no status
-      recordPersonMatches({ id: "Q279-HRRX", status: ["accepted"] }, LOCAL),
-    ).rejects.toThrow(/record_person_matches takes no status/);
-    expect(mockFetch).not.toHaveBeenCalled();
+  it("holds an answer with summaries to the size budget too", async () => {
+    mockJson(RECORD);
+    mockJson(bigFeed(30));
+    const r = await recordPersonMatches({ id: "Q279-HRRX", includeSummary: true, count: 50 }, LOCAL);
+    expect(JSON.stringify(r).length).toBeLessThanOrEqual(TOOL_RESULT_CHAR_BUDGET);
+    expect(r.returned).toBe(30);
+    expect(r.summariesOmitted).toBeGreaterThan(0);
+  });
+});
+
+// `status` is a parameter of the two tools that return records. The server
+// refuses an argument a tool does not take before the tool runs.
+describe("status is a parameter of the record-returning tools only", () => {
+  it.each(["person_person_matches", "record_person_matches"])("the server refuses a status passed to %s", (tool) => {
+    const refusal = rejectUnknownArgs(tool, { id: "LZZ9-YL3", status: ["pending"] });
+    expect(refusal).toContain(`${tool} has no parameter \`status\``);
+    expect(refusal).toContain("Nothing was run");
+  });
+
+  it.each(["person_record_matches", "record_record_matches"])("%s takes one", (tool) => {
+    expect(rejectUnknownArgs(tool, { id: "KNDX-MKG", status: ["pending"] })).toBeNull();
   });
 });
