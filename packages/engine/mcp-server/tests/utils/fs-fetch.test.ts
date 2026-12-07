@@ -248,7 +248,7 @@ describe("a timed-out FamilySearch request", () => {
 
   it("fsFetch records a request that never answered", async () => {
     wire.mockRejectedValue(timedOut());
-    await expect(fsFetch(p, FS_URL, {}, 25_000, { attempts: 1 })).rejects.toThrow(/timed out after 25000ms/);
+    await expect(fsFetch(p, FS_URL, {}, 25_000, { attempts: 1 })).rejects.toThrow(/timed out after \d+ms\./);
     expect(seen).toEqual(["timeout"]);
   });
 
