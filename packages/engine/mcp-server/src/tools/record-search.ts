@@ -1218,10 +1218,10 @@ export async function recordSearchTool(
     return withKeyBeforeResults(answer, "countryName", {
       asked: input.recordCountry,
       note:
-        `No country in FamilySearch's place list goes by "${input.recordCountry}", ` +
+        `No place in FamilySearch's place list goes by "${input.recordCountry}", ` +
         "and recordCountry matches only FamilySearch's own country names, so this 0 " +
         "says nothing about the records. Look the country up with place_search and " +
-        "send its standardPlace.",
+        "send its own name, the first part of its standardPlace.",
     });
   }
   return answer;

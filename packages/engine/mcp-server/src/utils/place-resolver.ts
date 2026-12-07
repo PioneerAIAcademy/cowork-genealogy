@@ -753,9 +753,10 @@ export async function familySearchPlace(name: string): Promise<FamilySearchPlace
 }
 
 /** What FamilySearch calls the country a text names. `standard`: the text is
- *  already the full name of one of its countries. `renamed`: the text is
- *  another name of a country whose full name is `name` ("Czech Republic" is
- *  "Czechia"). `unknown`: no country FamilySearch lists goes by the text. */
+ *  already the own name of a place FamilySearch lists (England, whose full name
+ *  is "England, United Kingdom"). `renamed`: the text is another name of a
+ *  country whose own name is `name` ("Czech Republic" is "Czechia"). `unknown`:
+ *  no place goes by the text and no country has it as another name. */
 export type CountryName =
   | { kind: "standard" }
   | { kind: "renamed"; name: string }
@@ -765,6 +766,10 @@ export type CountryName =
  *  are checked; a name other than a country's own is found within the first
  *  few. */
 const COUNTRY_LISTINGS_CHECKED = 3;
+
+/** Place types a record's country can be: Puerto Rico is a "Dependency or
+ *  Protectorate", and records are indexed under it. */
+const COUNTRY_TYPES: ReadonlySet<string> = new Set(["Country", "Dependency or Protectorate"]);
 
 /**
  * What FamilySearch calls the country `text` names, case and accents aside,
@@ -777,17 +782,20 @@ export async function familySearchCountryName(text: string): Promise<CountryName
   if (cached !== undefined) return cached;
   let verdict: CountryName = { kind: "unknown" };
   try {
-    const countries = (await searchPlace(text)).filter(
-      (e) => e.type === "Country" && !e.fullName.includes(","),
-    );
-    if (countries.some((e) => foldPlaceName(e.fullName) === key)) {
+    // The index files a record under the country's own name ("England"), not
+    // its full name ("England, United Kingdom"). Any place by the text's name
+    // makes it `standard`: a town that shares it costs the rerun, never a false
+    // "no such country".
+    const entries = await searchPlace(text);
+    if (entries.some((e) => foldPlaceName(e.name) === key)) {
       verdict = { kind: "standard" };
     } else {
+      const countries = entries.filter((e) => COUNTRY_TYPES.has(e.type));
       for (const country of countries.slice(0, COUNTRY_LISTINGS_CHECKED)) {
         if (!country.placeId) continue;
         const { names } = await getPlaceListing(country.placeId);
         if (names.some((n) => foldPlaceName(n.name) === key)) {
-          verdict = { kind: "renamed", name: country.fullName };
+          verdict = { kind: "renamed", name: country.name };
           break;
         }
       }

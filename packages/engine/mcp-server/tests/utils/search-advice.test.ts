@@ -54,6 +54,16 @@ describe("childSurnameNote", () => {
     expect(note).not.toContain("instead");
   });
 
+  it("fires with no recordType or one that holds births, and stays silent for any other", () => {
+    const search = { surname: "Jičinský", fatherGivenName: "Václav" };
+    for (const recordType of ["birth", "vital_record", "church"]) {
+      expect(childSurnameNote({ ...search, recordType })).toBeDefined();
+    }
+    for (const recordType of ["marriage", "death", "census", "cemetery", "other"]) {
+      expect(childSurnameNote({ ...search, recordType })).toBeUndefined();
+    }
+  });
+
   it("stays silent with no surname, a blank one, or no parent named", () => {
     expect(childSurnameNote({ givenName: "František", fatherSurname: "Jičinský", recordCountry: "Czechia" })).toBeUndefined();
     expect(childSurnameNote({ surname: "  ", fatherGivenName: "Václav" })).toBeUndefined();
@@ -128,7 +138,6 @@ describe("searchAdvice", () => {
       {
         surname: "Moen",
         fatherGivenName: "Hans",
-        recordType: "census",
         residenceYearFrom: 1865,
         residenceYearTo: 1865,
         residencePlace: "Ringsaker, Hedmark, Norway",

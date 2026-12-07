@@ -2345,14 +2345,39 @@ describe("familySearchCountryName: what FamilySearch calls a country", () => {
     expect(mockGetPlaceListing).not.toHaveBeenCalled();
   });
 
-  it("is unknown when no country goes by the text, and ignores a place below a country", async () => {
-    mockSearchPlace.mockResolvedValue([
-      entry({ placeRepId: "2006", placeId: "2006", fullName: "Bohemia, Czechoslovakia", type: "Country" }),
-      ...czechSearch.slice(0, 2),
-    ]);
+  it("is unknown when no place goes by the text and no country has it as another name", async () => {
+    mockSearchPlace.mockResolvedValue(czechSearch);
     mockGetPlaceListing.mockResolvedValue({ reps: [], names: [{ lang: "en", name: "Czechia" }] });
     expect(await familySearchCountryName("Czech Repulic")).toEqual({ kind: "unknown" });
-    expect(mockGetPlaceListing).not.toHaveBeenCalledWith("2006");
+    expect(mockGetPlaceListing).toHaveBeenCalledTimes(3);
+  });
+
+  // Shaped as the live place search answers them (2026-12-07): England's full
+  // name carries its parent, and Puerto Rico is not typed "Country".
+  it("is standard for a country whose full name carries a parent, or that is not typed Country", async () => {
+    mockSearchPlace.mockResolvedValueOnce([
+      entry({ placeRepId: "267", placeId: "267", fullName: "England, United Kingdom", type: "Country" }),
+      entry({ placeRepId: "3617489", placeId: "3617489", fullName: "England, Lonoke, Arkansas, United States" }),
+    ]);
+    expect(await familySearchCountryName("England")).toEqual({ kind: "standard" });
+    mockSearchPlace.mockResolvedValueOnce([
+      entry({ placeRepId: "303", placeId: "303", fullName: "Puerto Rico", type: "Dependency or Protectorate" }),
+    ]);
+    expect(await familySearchCountryName("puerto rico")).toEqual({ kind: "standard" });
+    expect(mockGetPlaceListing).not.toHaveBeenCalled();
+  });
+
+  it("renames to a country's own name, not its full name, and checks a dependency's names", async () => {
+    mockSearchPlace.mockResolvedValueOnce([
+      entry({ placeRepId: "267", placeId: "267", fullName: "England, United Kingdom", type: "Country" }),
+    ]);
+    mockGetPlaceListing.mockResolvedValueOnce({ reps: [], names: [{ lang: "en", name: "Angleterre" }] });
+    expect(await familySearchCountryName("Angleterre")).toEqual({ kind: "renamed", name: "England" });
+    mockSearchPlace.mockResolvedValueOnce([
+      entry({ placeRepId: "303", placeId: "303", fullName: "Puerto Rico", type: "Dependency or Protectorate" }),
+    ]);
+    mockGetPlaceListing.mockResolvedValueOnce({ reps: [], names: [{ lang: "en", name: "Porto Rico" }] });
+    expect(await familySearchCountryName("Porto Rico")).toEqual({ kind: "renamed", name: "Puerto Rico" });
   });
 
   it("is null when the lookup fails, and asks again next time", async () => {

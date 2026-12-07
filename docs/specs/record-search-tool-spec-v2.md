@@ -855,7 +855,9 @@ the parents' names on every search and never reached it; a search with
 `fatherSurname` and no `surname` returns it.
 
 So a search that carries `surname` and any `father*`, `mother*` or `parent*`
-name is answered with a note saying so. It fires whatever the search returned,
+name, with no `recordType` or one that holds births (`birth`, `vital_record`,
+`church`), is answered with a note saying so. A marriage, death, census or other
+search, where the person is not a newborn, gets none. It fires whatever the search returned,
 since the records `surname` drops are never counted. Like the other notes it
 states what the search leaves out and gives no next search.
 
@@ -892,22 +894,30 @@ reached the record returned 0.
 
 So when a search with `recordCountry` returns `totalMatches: 0`,
 `recordSearchTool` asks `familySearchCountryName` (`utils/place-resolver.ts`)
-what FamilySearch calls that country. It runs the place search on the text,
-keeps the entries of type `Country` with no parent jurisdiction, and:
+what FamilySearch calls that country. It runs the place search on the text.
+The index files a record under the country's own name (`England`), not its full
+name (`England, United Kingdom`), so names are compared with each place's own
+name:
 
-- **standard** — one of them has the text as its full name. The 0 stands and
-  no key is added.
-- **renamed** — the text is another of one country's names, read from that
-  country's place listing (the first three countries are checked). The whole
-  search runs again under the country's full name, and the answer is that
-  search's, with `query.recordCountry` showing the name searched:
+- **standard** — a place the search returns has the text as its own name,
+  whatever its type: England (type `Country`, full name `England, United
+  Kingdom`), Puerto Rico (type `Dependency or Protectorate`). The 0 stands and
+  no key is added. A town that shares the text also makes it standard, which
+  costs the rerun but never claims a real name is wrong.
+- **renamed** — no place has the text as its own name, and it is another of
+  the names of one of the first three entries typed `Country` or `Dependency or
+  Protectorate`, read from that place's listing. The whole search runs again
+  under that place's own name, and the answer is that search's, with
+  `query.recordCountry` showing the name searched:
   ```json
   "countryName": { "asked": "Czech Republic", "searchedAs": "Czechia", "note": "FamilySearch's index files this country's records under \"Czechia\", ..." }
   ```
-- **unknown** — no country goes by the text. The 0 stands, and the note says it
-  is no answer and to look the country up with `place_search`:
+- **unknown** — no place goes by the text and no country has it as another
+  name. The 0 stands, and the note says it is no answer, and to look the country
+  up with `place_search` and send its own name, the first part of its
+  `standardPlace`:
   ```json
-  "countryName": { "asked": "Czech Repulic", "note": "No country in FamilySearch's place list goes by \"Czech Repulic\", ..." }
+  "countryName": { "asked": "Czech Repulic", "note": "No place in FamilySearch's place list goes by \"Czech Repulic\", ..." }
   ```
 - A failed lookup adds nothing and leaves the 0 as it is.
 
@@ -1829,6 +1839,7 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 91 | `parents` survives the slim block, and a 100-row parent-anchored page with `relativeTerms` and `parents` on every row stays under the 40k-character budget (`TOOL_RESULT_CHAR_BUDGET`) | The new field's size cost |
 | 92 | A 0 under a country's other name (`Czech Republic`) is searched again under FamilySearch's name (`Czechia`), with `countryName` before `results`; an unknown name adds a note and no second search; FamilySearch's own name, a failed lookup, a search with results, or no `recordCountry` add nothing | `countryName` |
 | 93 | `childSurname` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search that names no parent | `childSurname` |
+| 94 | `familySearchCountryName` calls England (full name `England, United Kingdom`) and Puerto Rico (a dependency) standard, renames to a country's own name, and `childSurname` is silent for a marriage, death or census `recordType` | Own-name comparison; record-type scope |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also

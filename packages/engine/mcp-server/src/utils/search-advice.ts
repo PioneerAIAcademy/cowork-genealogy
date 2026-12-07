@@ -79,14 +79,19 @@ export const CHILD_SURNAME_NOTE =
   "person has no surname, and a baptism or birth entry often gives the child only a given name, " +
   "with the family name on the parent, so those entries are not in this answer whatever it returned.";
 
+/** The `recordType` values whose records include births and baptisms. */
+const BIRTH_RECORD_TYPES: ReadonlySet<string> = new Set(["birth", "vital_record", "church"]);
+
 /**
- * The note on a search that carries `surname` and names a parent, or
- * `undefined`. It fires whatever the search returned: the records `surname`
- * drops are never counted.
+ * The note on a search that carries `surname` and names a parent, with no
+ * `recordType` or one that holds births, or `undefined`. It fires whatever the
+ * search returned: the records `surname` drops are never counted.
  */
 export function childSurnameNote(input: SearchAdviceInput): ChildSurnameNote | undefined {
   const surname = text(input.surname);
   if (!surname || !namesAny(input, PARENTS)) return undefined;
+  const recordType = text(input.recordType);
+  if (recordType !== undefined && !BIRTH_RECORD_TYPES.has(recordType)) return undefined;
   return { searched: surname, note: CHILD_SURNAME_NOTE };
 }
 
