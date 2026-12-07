@@ -154,7 +154,7 @@ protected nothing the tool does not, and it still cost a retype of every page
 2026-10-16 staging nothing. `image_transcribe` now requires `projectPath`,
 stages the page and returns `staged.resultsRef`, `digest` and `found`, never the
 text. Callers call it directly, read a page with `sidecar_read`, and hand the
-ref to `record-structurer` (`image-transcribe-tool-spec.md` §5.5). The run logs
+ref to `record-structurer`. The run logs
 recorded before the change keep the agent's name; the harness keeps it in
 `DEDICATED_AGENT_NAMES` so they replay unchanged.
 

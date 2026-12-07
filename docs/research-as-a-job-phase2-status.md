@@ -291,7 +291,7 @@ days after project-status converted.
    Three tests, all green before the edit. Two wordings were tried; the second failed
    the same way. **Removing an offer needs a replacement stop — it is a design change,
    not a wording change.** Both rows are back on the ledger in
-   `packages/engine/mcp-server/tests/packaging/overridden-offers.test.ts` carrying this.
+   `old-server:packages/engine/mcp-server/tests/packaging/overridden-offers.test.ts` carrying this.
 2. **`sdk_stream_silence` is a risk that rises with duration — NOT a predictor.**
    ~~"tracks test duration … every test that has hit it is in that suite's top five by
    median duration"~~ **— refuted 2026-09-30 by the re-run, and both halves of the

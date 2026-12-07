@@ -216,8 +216,7 @@ corpus is slower than a plain JSON read. The call is retried by `fetchWithRetry`
 first attempt, so timeouts are effectively single-attempt — a slow success
 becomes a hard failure at the default with nothing behind it. Across the committed e2e run logs, 5 of 47 calls ran past 30s, the
 slowest at 56s. Re-measure rather than re-guess if the sidecar's retrieval
-changes; the method is in `image-transcribe-tool-spec.md`'s timeout-budget
-section.
+changes, from the per-call durations in the committed e2e run logs.
 
 ---
 
@@ -286,7 +285,7 @@ the `wiki_search` dispatch arm in `createServer`. `src/tool-schemas.ts` —
 ```typescript
 {
   name: "wiki_search",
-  description: "Search the FamilySearch Wiki for genealogy guidance. Use this when the user asks how to find records (birth, marriage, death, census, immigration, military, church), how to research ancestors from a specific country or region, or how to use FamilySearch resources. Returns up to 20 matching wiki sections, most relevant first, as references: page_title, section_heading and source_url. Pass includeText: true to also get each section's text as chunk_text. With includeText the answer is capped at 24,000 characters: a section whose text repeats an earlier one carries same_text_as (the 0-based position of that earlier result) instead, and the lowest-placed results that do not fit come back as references without chunk_text.",
+  description: "Search the FamilySearch Wiki for genealogy guidance. Returns up to 20 matching wiki sections, most relevant first, as references: page_title, section_heading and source_url. Pass includeText: true to also get each section's text as chunk_text. With includeText the answer is capped at 24,000 characters: a section whose text repeats an earlier one carries same_text_as (the 0-based position of that earlier result) instead, and the lowest-placed results that do not fit come back as references without chunk_text.",
   inputSchema: {
     type: "object",
     properties: {

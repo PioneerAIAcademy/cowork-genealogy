@@ -3,7 +3,7 @@
  * place, kept at the project root so skills read real collection ids instead of
  * recalling them (issue #2995; external-links-search-tool-spec.md, "Stored list").
  *
- * Host-written only: `external_links_search` writes it, `research_query` and
+ * Host-written only: `external_links_search` wrote it (it keeps no project state now), `research_query` and
  * `project_context` read it, `research_append`, `build_external_search_url` and
  * `research_log_append` refuse a collection it does not hold,
  * `build_external_search_url` refuses a site-wide build for a place it has no

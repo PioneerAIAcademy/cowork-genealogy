@@ -130,10 +130,6 @@ Arabic and Hebrew, and Eastern European records.
     "includeFacets": {
       "type": "boolean",
       "description": "When true, include facet counts for collection, place, year, and record type. Default false."
-    },
-    "projectPath": {
-      "type": "string",
-      "description": "Absolute path to the active project. When supplied, the tool stages its verbatim response host-side and returns a `staged` handle (see Result staging below); pass `staged.resultsRef` to `research_log_append`. Without it no transcript is kept. Omit only for a throwaway exploratory search that will not be logged."
     }
   },
   "required": []
@@ -240,18 +236,6 @@ interface FulltextSearchResponse {
   returned: number;
   offset: number;
   hasMore: boolean;
-  /** Present only when this project holds staged search responses that no
-   *  research.json log entry accounts for. Advisory — refuses nothing.
-   *  Serialized before `results` and withheld from the staged payload;
-   *  contract and rationale in record-search-tool-spec-v2.md. */
-  unloggedSearches?: string;
-  /** Present only when `projectPath` was supplied AND the upstream total
-   *  (`data.results`) is 0. Not keyed on `results.length` alone: that is the
-   *  post-`mapEntry` set, and `mapEntry` drops an entry with no `entry.id`, so
-   *  a page that fails mapping empties `results` while `totalResults` is
-   *  non-zero. What distinguishes this tool from external_links_search is only
-   *  that no host filter narrows the inline copy — the mapping path is shared. */
-  nilSearchNeedsLog?: string;
   /** Present only when the call named an `imageGroupNumber`, the search
    *  returned nothing, AND the groupNumber endpoint reports that group as not
    *  full-text searchable. The nil was then guaranteed before the query ran, so
@@ -274,23 +258,18 @@ interface FulltextSearchResponse {
   notFulltextSearchable?: string;
 
   // Search advice (see "Search advice" below). Each is serialized before
-  // `results` and withheld from the staged payload.
+  // `results`.
   nameFieldRetry?: string;
   tooManyResults?: string;
   wordListRead?: string;
   results: FulltextResult[];
   facets?: FulltextFacet[];
-  /** Present only when `projectPath` was supplied. `null` if staging failed.
-   *  See "Result staging" below for the strip/reachability contract. */
-  staged?: { resultsRef: string; returnedCount: number } | null;
-  /** Present only when staging was attempted and threw. */
-  stagingError?: string;
 }
 ```
 
 ## Search advice
 
-Three notes say how to search next. All are computed by one pure function,
+Three notes state a fact about the search; none says what to do next. All are computed by one pure function,
 `fulltextAdvice(input, totalResults)` in `src/utils/fulltext-advice.ts`, from the
 call's own arguments and the upstream total. The eval mock runs the same compiled
 function (`eval/harness/harness/mock_mcp.py`), so the tool and the mock cannot
@@ -298,25 +277,23 @@ disagree.
 
 | Field | Fires when | Says |
 |---|---|---|
-| `nameFieldRetry` | `keywords` sent, total is 0, and none of `name`, `nlQuery`, `place`, `collectionId`, `imageGroupNumber`, `yearFrom`, `yearTo`, `recordType`, `recordPlace0`-`recordPlace3` sent | The Name field searches a different index: if no earlier search found this person and the name has not been sent in `name`, send it once before reporting the person not found. |
-| `tooManyResults` | `keywords` sent, no `nlQuery`, total above 500, and `offset` absent or 0 | Do not add another `+required` term. Add probable words without `+`, or scope to one collection from an `includeFacets` response. Probable words do not lower the total. |
-| `wordListRead` | no `nlQuery`, `offset` absent or 0, and `keywords` or `name` carries a letter outside ASCII (an accented vowel, ñ, ß, a non-Latin script); any total | The records are probably not in English: if `{Language}_Genealogical_Word_List` has not been read with `wiki_read` in this task, read it before reporting, check the search terms against the abbreviations and spellings it lists, and say which were checked. |
+| `nameFieldRetry` | `keywords` sent, total is 0, and none of `name`, `nlQuery`, `place`, `collectionId`, `imageGroupNumber`, `yearFrom`, `yearTo`, `recordType`, `recordPlace0`-`recordPlace3` sent | This keywords search found nothing. The Name field searches a different index. |
+| `tooManyResults` | `keywords` sent, no `nlQuery`, total above 500, and `offset` absent or 0 | More than 500 results. |
+| `wordListRead` | no `nlQuery`, `offset` absent or 0, and `keywords` or `name` carries a letter outside ASCII (an accented vowel, ñ, ß, a non-Latin script); any total | This query has a letter English does not use, so the records are probably not in English. |
 
 "Sent" means a non-blank string or a finite number, as `buildUrl` reads its
-arguments. `includeFacets`, `count` and `projectPath` gate no note. A nil held
+arguments. `includeFacets` and `count` gate no note. A nil held
 by a filter carries no `nameFieldRetry`: that search is repeated without the filter
 first.
 
 The function is stateless, so `nameFieldRetry` also fires on a variant spelling
-that found nothing after another spelling found the person. Its text carries the
-condition ("if no earlier search in this task found this person") for that case.
+that found nothing after another spelling found the person.
 
 `wordListRead` is keyed on the spelling the caller chose, because the upstream
 answer carries no language. A query for a non-English record spelled in plain
-ASCII gets no note, and the tool cannot see whether the page was already read,
-so the text carries that condition too.
+ASCII gets no note.
 
-No note depends on `projectPath`. All are advisory and refuse nothing.
+All are advisory and refuse nothing.
 
 ## Given-name variant queries
 
@@ -326,39 +303,21 @@ as its own `keywords` query (or the most likely variants as separate
 `name` calls). `m.queryRequireDefault=on` is always sent, requiring at
 least one term to appear in the document.
 
-## Result staging
+## No project state
 
-When `projectPath` is supplied (the normal case — the skill makes it
-mandatory), the tool stages its verbatim response to `results/.staging/` and
-returns a `staged` handle, per
-[`search-result-staging-spec.md`](./search-result-staging-spec.md). Staging is
-purely additive and best-effort: a staging failure never fails a successful
-search (it sets `staged: null` and `stagingError`).
-
-The sidecar is the full response: every `textDocument`, every entity, every
-field. Staging serializes it before Answer compaction runs, so nothing below
-reaches it. Note `record_read` cannot re-read a fulltext sidecar (it matches on
-`recordId` + `gedcomx`, which a fulltext result has neither of). `sidecar_read`
-reads the transcript back one hit at a time, from the staged or the finalized
-sidecar: `<resultsRef>#hits` lists the hits as JSON Lines (`hitIndex`, `hitId`,
-`title`, `recordDate`, `recordPlace`, `hasTranscript`, `ref`), with no
-transcript text, and `<resultsRef>#<hit id>` returns that hit's `textDocument`,
-paged. A bare fulltext ref is refused (`sidecar-read-tool-spec.md`).
-`extraction_append` extracts a hit from the same `textDocument`, cited to the
-logged `fulltext_search` entry (`research-append-tool-spec.md` §11.7).
-
-`projectPath` is not forwarded to the upstream API; it only drives staging.
+The tool takes no `projectPath`. It stages nothing, reads no staged backlog and
+adds no note asking for a log entry. The behaviour it had before lives at the
+`old-server` tag. Transcripts are therefore returned nowhere: every answer is
+compacted (below) and `textDocument` is dropped from every row.
 
 ## Answer compaction
 
-Every answer, staged or not, goes through `compactStagedFulltextSearch`
-(`src/utils/staged-compaction.ts`), after staging. The eval mock runs the same
-compiled function on its canned responses, with or without `projectPath`. It
-is idempotent: a second pass changes nothing.
+Every answer goes through `compactStagedFulltextSearch`
+(`src/utils/staged-compaction.ts`). The eval mock runs the same compiled
+function on its canned responses. It is idempotent: a second pass changes nothing.
 
 1. **`textDocument` is dropped from every result.** One deed transcript alone
-   ran to 36.7k characters, and an unstaged count-2 page came to 51k. Without
-   `projectPath` no transcript is kept anywhere; the caller re-runs with it.
+   ran to 36.7k characters, and a count-2 page came to 51k.
 2. **`names`, `places` and `dates` are normalized**: trimmed, inner whitespace
    collapsed, and case-insensitive repeats dropped, keeping the first spelling.
 3. **Each list is capped**: 60 names, 15 places, 10 dates. A shortened list
@@ -488,7 +447,7 @@ query shape.
 | `dev/try-fulltext-search.ts` | Create — smoke test |
 | `tests/tools/fulltext-search.test.ts` | Create — unit tests |
 | `src/utils/fulltext-searchable.ts` | Create — the group searchability lookup, shared with `volume_search` |
-| `src/utils/results-staging.ts` | Modify — `NOT_FULLTEXT_SEARCHABLE_NOTE`, beside the tool's other model-facing notes |
+| `src/utils/fulltext-searchable.ts` | Modify — `NOT_FULLTEXT_SEARCHABLE_NOTE`, beside the searchability lookup that sets it |
 | `src/utils/staged-compaction.ts` | Modify — `compactStagedFulltextSearch`, the Answer compaction steps |
 | `src/utils/fulltext-advice.ts` | Create — `fulltextAdvice`, the three search-advice notes, shared with the eval mock |
 

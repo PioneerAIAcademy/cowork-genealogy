@@ -47,14 +47,6 @@ def skills_dir(tmp_path):
     return dest
 
 
-def test_search_wikipedia_includes_wikipedia_search():
-    tools = compute_allowed_tools("search-wikipedia", PLUGIN_SKILLS)
-    assert "mcp__genealogy__wikipedia_search" in tools
-    assert "Read" in tools
-    assert "Write" in tools
-    assert "Skill" in tools
-
-
 def test_baseline_always_present():
     tools = compute_allowed_tools("search-wikipedia", PLUGIN_SKILLS)
     for required in ("Read", "Glob", "Grep", "Skill"):
@@ -172,12 +164,6 @@ def test_referenced_but_missing_agent_is_ignored(tmp_path):
 # that there is nothing to escalate to. These assert the grant is GONE, so a
 # re-added `@plugin:` pointer to an image_read holder fails here rather than
 # silently restoring a 700 KB-capped path.
-
-
-def test_search_images_does_not_union_image_read():
-    tools = compute_allowed_tools("search-images", PLUGIN_SKILLS)
-    assert "mcp__genealogy__image_transcribe" in tools
-    assert "mcp__genealogy__image_read" not in tools
 
 
 # --- Sub-skill union (issue #1012) -----------------------------------------
@@ -382,13 +368,6 @@ def test_opting_in_to_one_callee_does_not_grant_another(tmp_path):
     assert "mcp__genealogy__catalog_search" not in tools
 
 
-def test_declaring_a_callee_the_skill_never_invokes_is_an_error(skills_dir):
-    with pytest.raises(ValueError, match="never invokes"):
-        compute_allowed_tools(
-            "caller-skill", skills_dir, run_skills={"timeline"}
-        )
-
-
 # --- Preflight: permission is not existence --------------------------------
 
 
@@ -555,63 +534,6 @@ def test_session_grants_every_registered_mcp_tool(tmp_path, monkeypatch):
 
 
 # --- Advisory validator (issue #1748) ----------------------------------------
-
-
-def test_tool_allowlist_validator_warns_instead_of_failing():
-    """test_tool_allowlist is advisory: undeclared tools emit a warning,
-    not an AssertionError. The session grants all tools (issue #1748)."""
-    import warnings
-    from validators.test_universal import test_tool_allowlist
-
-    tool_calls = [
-        {"tool": "mcp__genealogy__wikipedia_search", "args": {}},
-        {"tool": "mcp__genealogy__undeclared_tool", "args": {}},
-    ]
-    frontmatter = {"name": "test-skill", "allowed-tools": ["wikipedia_search"]}
-    test = {"type": "positive", "skill": "test-skill"}
-
-    # Must NOT raise AssertionError.
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        test_tool_allowlist(tool_calls, frontmatter, test, attempted_mcp_calls=[])
-
-    # Must emit a warning naming the undeclared tool.
-    msgs = [str(w.message) for w in caught]
-    assert any("undeclared_tool" in m for m in msgs), (
-        f"expected a warning about undeclared_tool; got: {msgs}"
-    )
-
-
-def test_tool_allowlist_warns_on_attempted_mcp_calls_only():
-    """A tool that appears only in attempted_mcp_calls (denied/aborted before
-    the mock could serve it) must still be checked against the skill's
-    allowed-tools.  Without the union, this undeclared call slips past
-    silently because it never reaches tool_calls."""
-    import warnings
-    from validators.test_universal import test_tool_allowlist
-
-    # tool_calls has only a declared tool — no warning from this alone.
-    tool_calls = [
-        {"tool": "mcp__genealogy__wikipedia_search", "args": {}},
-    ]
-    # The undeclared tool was attempted but denied before reaching tool_calls.
-    attempted_mcp_calls = [
-        {"tool": "mcp__genealogy__secret_tool", "args": {}},
-    ]
-    frontmatter = {"name": "test-skill", "allowed-tools": ["wikipedia_search"]}
-    test = {"type": "positive", "skill": "test-skill"}
-
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        test_tool_allowlist(
-            tool_calls, frontmatter, test,
-            attempted_mcp_calls=attempted_mcp_calls,
-        )
-
-    msgs = [str(w.message) for w in caught]
-    assert any("secret_tool" in m for m in msgs), (
-        f"expected a warning about secret_tool from attempted_mcp_calls; got: {msgs}"
-    )
 
 
 # ---- an agent-keyed suite declares the AGENT's tools (issue #1253) --------

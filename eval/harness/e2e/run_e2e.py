@@ -33,7 +33,7 @@ from e2e.orchestrator import (
     McpUnavailableError,
     run_e2e_test,
 )
-from e2e.env import ENV_FILE, load_env_file, stage_openrouter_key
+from e2e.env import ENV_FILE, load_env_file
 from e2e.report import print_rollup
 from e2e.result import E2eResult, is_committable_run
 
@@ -222,7 +222,6 @@ FAILING_OUTCOMES = frozenset({"fail", "skipped", "ungraded"})
 
 def main(argv: list[str] | None = None) -> int:
     load_env_file()  # make ANTHROPIC_API_KEY from eval/.env available to the judge
-    stage_openrouter_key()  # bridge OPENROUTER_API_KEY -> ~/.familysearch-mcp/config.json for the MCP subprocess (spec §6.5)
     parser = argparse.ArgumentParser(
         prog="e2e.run_e2e",
         description="Run one e2e test against the GPS research flow.",
@@ -268,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help=(
             "Override the main thread's reasoning effort (the session's --effort). "
-            "Default: packages/engine/plugin/main-thread.json's, which every platform "
+            "Default: packages/engine/old-stack-runtime/main-thread.json's, which every platform "
             "runs. Agents keep their own `effort:`, which outranks the session's."
         ),
     )

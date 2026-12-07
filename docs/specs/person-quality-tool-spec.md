@@ -24,7 +24,6 @@ code is HTTP-only — it does not import any FamilySearch internal code.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `personId` | string | Yes | Tree-person id. A FamilySearch person id (e.g. `"KD96-TV2"`) is scored; any other id is answered without a network call — see "Non-FamilySearch ids" below. camelCase at the MCP boundary, per repo convention. |
-| `projectPath` | string | No | Absolute path of the project folder. With it, a project's own tree id is resolved to the person's FamilySearch link — see "Non-FamilySearch ids" below. |
 | `detail` | boolean | No | Opt in to the disagreements between attached sources. Defaults to `false`, and when it is off the response carries no `detail`. |
 
 Example:
@@ -46,9 +45,7 @@ Before any token is read or network call made, the tool decides what to score
 | Input | Answer |
 |---|---|
 | `personId` is a FamilySearch person id | scored as given |
-| a project id, `projectPath` given, the person's `ark` is a `4:1:` tree link | scored under the FamilySearch id inside that link |
-| a project id, `projectPath` given, no `4:1:` link, the person has a name | `{ ok: false, reason: "not_familysearch_id", errors: ["<Name> isn't linked to FamilySearch, so there's no FamilySearch quality score."] }` |
-| anything else — no `projectPath`, person not in the tree, tree unreadable, no name, or a `4:1:` link whose id is not a FamilySearch id (a link exists, so "isn't linked" would be false) | the same shape with `"No FamilySearch quality score was retrieved for this person."` |
+| anything else | `{ ok: false, reason: "not_familysearch_id", errors: ["No FamilySearch quality score was retrieved for this person."] }` |
 
 **What counts as a FamilySearch person id.** Four characters, a hyphen, three
 characters, drawn from A–Z and 0–9 minus the vowels, compared case-insensitively
@@ -57,21 +54,9 @@ after trimming (`isFamilySearchPersonId`, `src/utils/fs-id.ts`, shared with
 the e2e fixtures and the person-quality/person-read MCP fixtures passes (846, none
 rejected, 2026-09-24).
 
-**Why a project id is resolved.** `init-project` gives each person it imports from
-FamilySearch a local id **and** keeps the FamilySearch link in `ark`
-(`{"id": "I1", "ark": "ark:/61903/4:1:MKVT-7XR"}`, 21 of 25 imported people in its
-newest committed run), and callers pass the local id. Without resolution those
-people never got a score. Only a `4:1:` link is a tree person; a `1:1:` link is a
-record persona and has no quality score.
-
-**Why the answer for an unlinked person is a sentence, by name.** A caller relaying
-the answer needs a true reason. With only "no score was retrieved", the check-warnings
-skill (before it dropped this tool) supplied its own reason in 4 of 4 runs, in id jargon ("I1 is a local project
-ID, not a FamilySearch person ID"), and once falsely ("does not have a FamilySearch
-ID"). With the project tree in hand the tool can state the true reason in plain
-words. It names the person, never the id or its type; the name is built from the
-preferred name's given and surname, not `getPersonName`, whose fallback prints the
-id.
+**No project id is resolved.** The tool reads no project: a project's own id
+(`I1`) is no longer looked up in its tree, so it gets the sentence above. The
+lookup lives at the `old-server` tag.
 
 **Why before the token, and never a throw.** FamilySearch's quality service scores a
 person it already holds; asked for `I1` it answers

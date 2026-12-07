@@ -25,7 +25,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from e2e.env import load_env_file, stage_openrouter_key
+from e2e.env import load_env_file
 from harness.main_thread import MAIN_THREAD
 from e2e.orchestrator import (
     DEFAULT_MCP_SERVER_ENTRY,
@@ -309,7 +309,6 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
     load_env_file()
-    stage_openrouter_key()
     parser = argparse.ArgumentParser(
         prog="e2e.run_single_ask",
         description="Run the single-ask e2e panel (one ordinary turn per fixture).",

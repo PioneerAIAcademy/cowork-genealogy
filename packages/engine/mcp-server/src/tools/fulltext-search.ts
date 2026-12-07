@@ -13,17 +13,9 @@ import type {
   FSFulltextFacetItem,
 } from "../types/fulltext-search.js";
 
-import {
-  stageSearchResults,
-  unloggedStagedSearches,
-  formatUnloggedRefs,
-  UNLOGGED_SEARCHES_NOTE,
-  NIL_SEARCH_NEEDS_LOG_NOTE,
-  NOT_FULLTEXT_SEARCHABLE_NOTE,
-} from "../utils/results-staging.js";
 import { compactStagedFulltextSearch } from "../utils/staged-compaction.js";
 import { fulltextAdvice } from "../utils/fulltext-advice.js";
-import { fetchFulltextSearchable } from "../utils/fulltext-searchable.js";
+import { fetchFulltextSearchable, NOT_FULLTEXT_SEARCHABLE_NOTE } from "../utils/fulltext-searchable.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 
 export type { FulltextSearchInput } from "../types/fulltext-search.js";
@@ -282,13 +274,6 @@ export async function fulltextSearchTool(
     .map(mapEntry)
     .filter((r): r is FulltextResult => r !== null);
 
-  // Read BEFORE this call stages its own response, or the count includes the search
-  // being answered now and fires on the first search of every session.
-  const unloggedStaged =
-    input.projectPath !== undefined
-      ? await unloggedStagedSearches(input.projectPath, "fulltext_search")
-      : [];
-
   // A nil on an image group the volume metadata reports as NOT full-text
   // searchable is a fact about the volume, not about the person. The session
   // behind issue #1988 ran exactly this search against a group already returned
@@ -300,9 +285,7 @@ export async function fulltextSearchTool(
     // Truthiness, NOT `!== undefined`: `buildUrl` gates the `q.groupName`
     // filter the same way, so an empty string runs an UNSCOPED full-corpus
     // search. Gated on `!== undefined` the note then told the caller a nil from
-    // the whole corpus was a fact about a volume it never searched -- and, on a
-    // `projectPath` call, contradicted `nilSearchNeedsLog` in the same response,
-    // discarding a real negative finding.
+    // the whole corpus was a fact about a volume it never searched.
     input.imageGroupNumber &&
     results.length === 0 &&
     (data.results ?? 0) === 0
@@ -325,24 +308,8 @@ export async function fulltextSearchTool(
     returned: results.length,
     offset: data.index ?? input.offset ?? 0,
     hasMore: data.links?.next?.href != null,
-    // Both notes precede `results` — a field after the largest one is the first
+    // The notes precede `results` — a field after the largest one is the first
     // thing a size bound drops. Contract: record-search-tool-spec-v2.md.
-    ...(unloggedStaged.length > 0
-      ? {
-          unloggedSearches: UNLOGGED_SEARCHES_NOTE.replace(
-            "{n}",
-            String(unloggedStaged.length),
-          ).replace("{refs}", formatUnloggedRefs(unloggedStaged.map((s) => s.ref))),
-        }
-      : {}),
-    // `results` is the post-`mapEntry` set —
-    // `mapEntry` returns null on a missing `entry.id` and those nulls are filtered
-    // out above — so an empty `results` means nothing survived mapping, not that
-    // the search found nothing. `totalResults` (`data.results`) is independent, so
-    // gate on it: a `negative` entry for a query with matches is the worse error.
-    ...(input.projectPath !== undefined && results.length === 0 && (data.results ?? 0) === 0
-      ? { nilSearchNeedsLog: NIL_SEARCH_NEEDS_LOG_NOTE }
-      : {}),
     // Precedes `results` with the other notes, for the same size-bound reason.
     ...(notSearchableNote ? { notFulltextSearchable: notSearchableNote } : {}),
     ...fulltextAdvice({ ...input }, data.results ?? 0),
@@ -353,34 +320,7 @@ export async function fulltextSearchTool(
     out.facets = mapFacets(data.facets);
   }
 
-  // Host-side result staging (search-result-staging-spec.md). Purely additive
-  // and best-effort: a staging failure never fails a successful search.
-  if (input.projectPath !== undefined) {
-    try {
-      // The notes are withheld from what gets staged, as record_search withholds
-      // `rankingSkipped`: the sidecar records what the search RETURNED, and these
-      // are instructions to the model. Destructuring a copy leaves `out` — and so
-      // its key order — untouched.
-      const {
-        unloggedSearches: _backlog,
-        nilSearchNeedsLog: _nilNote,
-        nameFieldRetry: _nameNote,
-        tooManyResults: _manyNote,
-        wordListRead: _wordListNote,
-        ...persistable
-      } = out;
-      out.staged = await stageSearchResults({
-        projectPath: input.projectPath,
-        tool: "fulltext_search",
-        response: persistable,
-      });
-    } catch (error) {
-      out.staged = null;
-      out.stagingError = error instanceof Error ? error.message : String(error);
-    }
-  }
-
-  // Every answer, staged or not: an unstaged count-2 page with its transcripts
+  // Every answer: a count-2 page with its transcripts
   // came to 51k. What is cut and why is documented on
   // `compactStagedFulltextSearch`. It lives in `utils/` because the eval harness
   // runs the same function on its canned responses; mirroring it in Python would
@@ -401,9 +341,8 @@ export const fulltextSearchToolSchema = {
     "No fuzzy matching — use + to require terms, otherwise default is OR. " +
     "Coverage is an incomplete, continuously growing subset of FamilySearch's images — " +
     "weighted toward English-language records from the Americas, the UK and Australasia, " +
-    "and weaker on non-Latin scripts and continental Europe. Verify coverage before reading " +
-    "a nil result as absence: the document may be unsearchable rather than missing. " +
-    "Each result is a triage stub with no transcript (with projectPath the transcripts are staged at staged.resultsRef). " +
+    "and weaker on non-Latin scripts and continental Europe. " +
+    "Each result is a triage stub with no transcript. " +
     "A long names, places or dates list keeps the entries sharing the most words with highlightTerms, then those nearest them, " +
     "and namesCount, placesCount or datesCount gives the full count. " +
     "Requires authentication — call the login tool first if not logged in.",
@@ -419,13 +358,12 @@ export const fulltextSearchToolSchema = {
       name: {
         type: "string",
         description:
-          "Search within name fields only. Do not prefix terms with + (m.queryRequireDefault requires at least one term to match). " +
-          "Use get_name_variants to get explicit variant forms before querying.",
+          "Search within name fields only. Do not prefix terms with + (m.queryRequireDefault requires at least one term to match).",
       },
       place: {
         type: "string",
         description:
-          "Search within place fields. Note: place matches collection metadata and can cause false positives. Prefer post-filtering.",
+          "Search within place fields. Note: place matches collection metadata and can cause false positives.",
       },
       nlQuery: {
         type: "string",
@@ -489,11 +427,6 @@ export const fulltextSearchToolSchema = {
         type: "boolean",
         description:
           "When true, include facet counts for collection, place, year, and record type in the response. Default false.",
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the active project directory. Supply it whenever the search will be logged (the normal case): the tool then stages its raw results host-side and returns a `staged.resultsRef` handle; pass that to `research_log_append` as `stagedResultsRef` so the results are retained without you re-serializing them. Without it no transcript is kept. Only omit it for a throwaway exploratory search you are certain you will not log.",
       },
     },
   },

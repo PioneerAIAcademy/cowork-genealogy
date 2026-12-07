@@ -18,22 +18,13 @@ export const FULLTEXT_ADVICE_KEYS = ["nameFieldRetry", "tooManyResults", "wordLi
 export const TOO_MANY_RESULTS = 500;
 
 export const NAME_FIELD_RETRY_NOTE =
-  "This keywords search found nothing. The Name field searches a different index. If no earlier " +
-  "search in this task found this person, and you have not yet sent the name in `name` (no `+`, " +
-  "no place or year filters), send it once before reporting the person not found.";
+  "This keywords search found nothing. The Name field searches a different index.";
 
 export const TOO_MANY_RESULTS_NOTE =
-  "More than 500 results. Do not add another `+required` term: it drops records that lack that " +
-  "exact word. Add probable words without `+` (occupation, an associate's name, a place word) so " +
-  "likely records rise to the top, or scope to one collection from an `includeFacets` response. " +
-  "Probable words do not lower the total; once they are in, triage the top hits.";
+  "More than 500 results.";
 
 export const WORD_LIST_READ_NOTE =
-  "This query has a letter English does not use, so the records are probably not in English. If " +
-  "you have not yet read that language's `{Language}_Genealogical_Word_List` wiki page with " +
-  "`wiki_read` in this task, read it before you report. Transcripts carry the abbreviations and " +
-  "spellings it lists: check your search terms against them, search any that would change the " +
-  "query, and say in your report which you checked.";
+  "This query has a letter English does not use, so the records are probably not in English.";
 
 /** A letter outside ASCII: an accented vowel, ñ, ß, a non-Latin script. */
 const NON_ENGLISH_LETTER = /[^\u0000-\u007f]/u;

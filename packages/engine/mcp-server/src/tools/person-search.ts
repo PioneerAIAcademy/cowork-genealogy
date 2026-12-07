@@ -345,12 +345,9 @@ export const personSearchToolSchema = {
     "or place, or a relative's name; sex and exact-match toggles don't " +
     "count). Additional fields narrow the ranking. Returns a ranked list of " +
     "candidate tree persons, each with a tree-person ID and simplified " +
-    "GedcomX (name + facts), so the user can pick which one to research. To " +
-    "expand a chosen match into parents, siblings, spouses, and children, " +
-    "call " +
-    "person_read. Requires authentication — call the " +
-    "login tool first if not logged in. For ambiguous place names, call the " +
-    "place_search tool first. " +
+    "GedcomX (name + facts), so the user can pick which one to research. " +
+    "Requires authentication — call the " +
+    "login tool first if not logged in. " +
     "EXACT-MATCH TOGGLES: without an `*Exact` flag a name field also matches " +
     "fuzzy spellings, and it keeps persons where that field is EMPTY — for " +
     "`givenName` and for a father's, mother's, parent's or spouse's name " +
@@ -365,15 +362,15 @@ export const personSearchToolSchema = {
     type: "object",
     properties: {
       givenName: { type: "string", description: "Given (first) name. Counts as a qualifying 'other' field alongside the required surname." },
-      surname: { type: "string", description: "Family name. Required on every search, and must be accompanied by at least one other search field (a given name, a life-event year/place, or a relative's name). `sex` and `*Exact` toggles do not count. Send a particle surname as written, spaces and all (`van der Linde`) — do not quote it, concatenate it, or split it across `surname`/`surnameAlt`. Whether spacing or the particle changes the result set is measured on the RECORD index only (section K); it is not measured on this endpoint." },
+      surname: { type: "string", description: "Family name. Required on every search, and must be accompanied by at least one other search field (a given name, a life-event year/place, or a relative's name). `sex` and `*Exact` toggles do not count. Send a particle surname as written, spaces and all (`van der Linde`)." },
       sex: { type: "string", enum: ["Male", "Female", "Unknown"], description: "Sex of the person. Case-insensitive on input — `'male'` is normalized to `'Male'`. Does not satisfy the surname-plus-one rule on its own." },
       givenNameExact: { type: "boolean", description: "Restrict the given name to its exact spelling. Excludes diminutives — pass a variant as its own `givenName` instead." },
-      surnameExact: { type: "boolean", description: "Restrict the surname to its exact spelling. Fuzzy matching is what bridges a misspelling, so this can drop the target; use only with a spelling you have confirmed." },
+      surnameExact: { type: "boolean", description: "Restrict the surname to its exact spelling. Fuzzy matching is what bridges a misspelling, so this can drop the target." },
 
       birthYearFrom: { type: "number", description: "Lower bound of the birth-year range. 4-digit year (e.g., 1809). Must be paired with `birthYearTo`." },
       birthYearTo: { type: "number", description: "Upper bound of the birth-year range. 4-digit year. Must be paired with `birthYearFrom`. For a single year, set From and To equal." },
       birthYearExact: { type: "boolean", description: "With `true`, only objects whose indexed date is inside the range survive. Unqualified, a range also admits objects whose estimated date range overlaps it. Objects with no indexed date at all are reached by neither." },
-      birthPlace: { type: "string", description: "Birth place name. For ambiguous place names, call the `place_search` tool first." },
+      birthPlace: { type: "string", description: "Birth place name." },
       birthPlaceExact: { type: "boolean", description: "Stop upward expansion to parent jurisdictions. Outside the rule above — expansion, not fuzz — and measured against the record index, not this endpoint." },
 
       deathYearFrom: { type: "number", description: "Lower bound of the death-year range. 4-digit year. Must be paired with `deathYearTo`." },

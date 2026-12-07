@@ -8,15 +8,6 @@
   "response": {
     "score": 0.02,
     "recordSource": "projection",
-    "recorded": true,
-    "recordPersona": {
-      "id": null,
-      "name": "Bridget Flynn",
-      "role": "child_2"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "Patrick Flynn"
-    }
+    "recorded": true
   }
 }

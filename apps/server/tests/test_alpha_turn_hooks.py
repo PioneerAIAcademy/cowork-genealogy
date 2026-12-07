@@ -254,7 +254,7 @@ def test_the_hosted_flag_is_the_one_the_plugin_hook_reads():
     so this loads the hook from the repo and checks its behaviour under the server's name."""
     import importlib.util
 
-    path = Path(__file__).resolve().parents[3] / "packages/engine/plugin/hooks/no_project_route.py"
+    path = Path(__file__).resolve().parents[3] / "packages/engine/old-stack-runtime/hooks/no_project_route.py"
     spec = importlib.util.spec_from_file_location("_no_project_route", path)
     hook = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hook)
@@ -263,7 +263,7 @@ def test_the_hosted_flag_is_the_one_the_plugin_hook_reads():
     assert hook.decision(payload, {}) != {}
 
     # The guard reads the same flag to deny the hosted main thread a built-in agent.
-    path = Path(__file__).resolve().parents[3] / "packages/engine/plugin/hooks/guard_project_files.py"
+    path = Path(__file__).resolve().parents[3] / "packages/engine/old-stack-runtime/hooks/guard_project_files.py"
     spec = importlib.util.spec_from_file_location("_guard_project_files", path)
     guard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(guard)
@@ -280,7 +280,7 @@ def test_the_sources_sentence_is_the_one_the_plugin_hook_adds(tmp_path):
 
     from app.agent.continue_policy import SOURCES_GUIDANCE
 
-    path = Path(__file__).resolve().parents[3] / "packages/engine/plugin/hooks/no_project_route.py"
+    path = Path(__file__).resolve().parents[3] / "packages/engine/old-stack-runtime/hooks/no_project_route.py"
     spec = importlib.util.spec_from_file_location("_no_project_route", path)
     hook = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hook)
@@ -300,7 +300,7 @@ def test_the_routing_sentence_is_the_one_the_plugin_hook_adds(tmp_path):
 
     from app.agent.continue_policy import ROUTING_GUIDANCE
 
-    path = Path(__file__).resolve().parents[3] / "packages/engine/plugin/hooks/no_project_route.py"
+    path = Path(__file__).resolve().parents[3] / "packages/engine/old-stack-runtime/hooks/no_project_route.py"
     spec = importlib.util.spec_from_file_location("_no_project_route", path)
     hook = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hook)

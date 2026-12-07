@@ -82,7 +82,7 @@ describe("resolveFsImageInput — ark URL query-param forwarding", () => {
   // Some 3:1:/3:2: ARKs are waypoints into a multi-image film/register — the
   // bare ARK can resolve to the wrong image within that group. FamilySearch's
   // own browser URL disambiguates with i=/cc=/groupId= query params, which
-  // must be forwarded onto the resolved URL image_read/image_transcribe
+  // must be forwarded onto the resolved URL image_read
   // actually fetch. A fallback (the same ARK without those params) is offered
   // whenever params were forwarded, so fetchFsImageBytes can recover if
   // forwarding them turns out to be wrong for this particular ARK.

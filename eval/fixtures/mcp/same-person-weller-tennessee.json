@@ -8,15 +8,6 @@
   "response": {
     "score": 0.78,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "CP1",
-      "name": "William Weller",
-      "role": "head"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "William Weller"
-    }
+    "recorded": true
   }
 }

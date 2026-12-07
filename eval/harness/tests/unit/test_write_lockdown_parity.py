@@ -4,7 +4,7 @@ The raw-write lockdown — deny `Write`/`Edit`/`NotebookEdit` on `research.json`
 and `tree.gedcomx.json` — exists in three implementations, in three packages,
 that cannot import each other:
 
-    packages/engine/plugin/hooks/guard_project_files.py   ships into the VM
+    packages/engine/old-stack-runtime/hooks/guard_project_files.py   ships into the VM
     apps/server/app/agent/real_agent.py                   hosted control plane
     eval/harness/e2e/orchestrator.py                      e2e harness
 
@@ -46,7 +46,7 @@ REPO = Path(__file__).resolve().parents[4]
 IMPLEMENTATIONS: list[tuple[str, Path, str]] = [
     (
         "plugin-hook",
-        REPO / "packages/engine/plugin/hooks/guard_project_files.py",
+        REPO / "packages/engine/old-stack-runtime/hooks/guard_project_files.py",
         "protected_target",
     ),
     (

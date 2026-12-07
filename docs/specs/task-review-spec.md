@@ -328,8 +328,8 @@ line in the staleness check:
   the same gap `docs/architecture.md` §9.4 records for plugin agents.
 - **The trigger-disambiguation cases are not run.** The `evals/` sets under
   `.claude/skills/triage-standup/` are advisory: `eval/triggering/build_eval_set.py`
-  derives its query set from `eval/tests/unit/` and resolves skills under
-  `packages/engine/plugin/skills/` only, so it cannot see a hand-written set under
+  derives its query set from `old-server:eval/tests/unit/` and resolves skills under
+  `old-server:packages/engine/plugin/skills/` only, so it cannot see a hand-written set under
   `.claude/skills/`. They document the intended boundary; nothing enforces it.
   Wiring them is unplanned work that also asks whether they are worth keeping.
 - **Nothing checks that a verdict was applied.** The `reviewed` label says an

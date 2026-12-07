@@ -288,12 +288,6 @@ mcp-viewer-sweep: $(JS_DEPS) $(ENGINE_DEPS) ## Render the MCP App page's cards a
 	pnpm --filter mcp-viewer exec vitest run --config vitest.sweep.config.ts
 
 # `cd … && pwd` rather than abspath: Cowork project folders often hold spaces.
-.PHONY: viewer
-viewer: mcp-viewer-build $(ENGINE_DEPS) ## Open the MCP App viewer in a browser tab: make viewer PROJECT=<folder> [PORT=8090]
-	@test -n "$(PROJECT)" || { echo "usage: make viewer PROJECT=<folder> [PORT=8090]"; exit 2; }
-	@test -d "$(PROJECT)" || { echo "make viewer: no such folder: $(PROJECT)"; exit 2; }
-	root="$$(cd "$(PROJECT)" && pwd)" && cd $(ENGINE_DIR) && \
-	  npx tsx viewer/cli.ts --local --root "$$root" $(if $(PORT),--port $(PORT))
 
 # ── Quality / tests ──────────────────────────────────────────────
 .PHONY: typecheck
@@ -519,8 +513,8 @@ probe-gateway-path: $(ENGINE_BUILD) ## P3b probe: the CLI behind a non-anthropic
 # exits 0 (Compose v5.1.4) and abandons the wait before the worker is healthy.
 PROTO_COMPOSE := docker compose -f apps/server/proto/docker-compose.yml
 
-# apps/server/proto/env.sh, sourced first, exports the model keys only (ANTHROPIC_API_KEY
-# and OPENROUTER_API_KEY: the caller's, else eval/.env), never echoed; a changed key
+# apps/server/proto/env.sh, sourced first, exports the model key only (ANTHROPIC_API_KEY:
+# the caller's, else eval/.env), never echoed; a changed key
 # recreates the worker. The FamilySearch grant is the dev-login patron's: `make
 # proto-grant` once per stack (U3), after which the web tier keeps it fresh.
 .PHONY: proto-up
@@ -821,7 +815,7 @@ proto-store-test: proto-up-store ## D6–8 store: PgS3ProjectStore conformance +
 
 # U15: the whole engine suite with every tool's project I/O on PgS3ProjectStore
 # (PROTO_STORE=pg: tests/setup/proto-store.ts installs tests/helpers/pg-routing-store.ts),
-# failing on any skipped test, then the harness's --store pg cases, then
+# failing on any skipped test, then
 # proto-store-test's keyless arm. CI's twin is engine-tests.yml's vitest-pg job.
 # Static keys, with exported AWS_* unset as above.
 .PHONY: engine-test-pg
@@ -830,10 +824,6 @@ engine-test-pg: proto-up-store $(ENGINE_DEPS) ## U15: engine vitest suite on the
 	  PROTO_PG_DSN=$(PROTO_PG_DSN) PROTO_S3_ENDPOINT=http://localhost:9000 \
 	  PROTO_S3_BUCKET=projects PROTO_S3_ACCESS_KEY=proto PROTO_S3_SECRET_KEY=protoproto \
 	  npm test
-	cd eval/harness && env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY \
-	  PROTO_PG_DSN=$(PROTO_PG_DSN) PROTO_S3_ENDPOINT=http://localhost:9000 \
-	  PROTO_S3_BUCKET=projects PROTO_S3_ACCESS_KEY=proto PROTO_S3_SECRET_KEY=protoproto \
-	  uv run --frozen pytest -q -rs tests/unit/test_pg_store_switch.py
 	$(MAKE) proto-store-test
 
 .PHONY: engine-test
@@ -850,8 +840,7 @@ engine-smoke-stdio: $(ENGINE_BUILD) ## Drive the built engine over stdio and cal
 # smoke passes one fresh project id (SMOKE_PROJECT_ID overrides it) with the anchor
 # /project as every call's projectPath. Default: build/http.js on a free loopback port for
 # the duration of the run, killed by the trap on every exit path, with the compose store's
-# GENEALOGY_* values; its base config is this host's config.json, hence
-# --host-config. BASE=http://127.0.0.1:8787 runs the same smoke against the compose `tools`
+# GENEALOGY_* values. BASE=http://127.0.0.1:8787 runs the same smoke against the compose `tools`
 # service instead (proto-drive's BASE= switch), whose config.json is {"hosted": true}. The
 # tool server admits a project request only for the bearer stamped on an open turn of that
 # project (U4), so both arms pass --pg-dsn and the smoke seeds (then deletes) a stamped
@@ -909,7 +898,7 @@ else
 	  trap 'kill $$pid 2>/dev/null; wait $$pid 2>/dev/null' EXIT; \
 	  for i in $$(seq 1 30); do kill -0 $$pid 2>/dev/null || break; curl -sf --max-time 0.5 "http://127.0.0.1:$$port/healthz" >/dev/null && break; sleep 0.5; done; \
 	  curl -sf --max-time 2 "http://127.0.0.1:$$port/healthz" >/dev/null || { echo "engine-smoke-http: build/http.js did not answer /healthz on :$$port within 30 s" >&2; exit 1; }; \
-	  npx tsx dev/smoke-http.ts --base "http://127.0.0.1:$$port" --project-id "$$id" --project-path /project --host-config $(smoke_offline_flag) $(smoke_connector_flag) --pg-dsn '$(PROTO_PG_DSN)' || status=$$?; \
+	  npx tsx dev/smoke-http.ts --base "http://127.0.0.1:$$port" --project-id "$$id" --project-path /project $(smoke_offline_flag) $(smoke_connector_flag) --pg-dsn '$(PROTO_PG_DSN)' || status=$$?; \
 	  $(smoke_http_pg_counts); \
 	  exit $$status
 endif
@@ -1106,7 +1095,7 @@ optimize-skill: ## Tune a skill's SKILL.md description from its tests' trigger q
 	  --model "$(if $(MODEL),$(MODEL),claude-sonnet-4-6)" --results-dir ../runlogs/optimizer --verbose
 
 .PHONY: e2e-preflight
-e2e-preflight: ## Check a machine is ready to run e2e tests (FS login, built server, API key, deps, live MCP connection, OpenRouter key, live FS search ~60s)
+e2e-preflight: ## Check a machine is ready to run e2e tests (FS login, built server, API key, deps, live MCP connection, live FS search ~60s)
 	cd eval/harness && uv run python -m e2e.preflight
 
 .PHONY: e2e-login
@@ -1189,7 +1178,7 @@ malachi-wipe: ## Delete Postgres and MinIO data: CONFIRM=yes. Keeps backups and 
 	$(MALACHI) wipe
 
 .PHONY: malachi-rehearsal
-malachi-rehearsal: ## Bring the whole stack up, through every target but malachi-prune, on this Mac under its own name; cleans up after itself
+malachi-rehearsal: ## Bring the whole stack up, through every target but malachi-prune, on this machine under its own name; cleans up after itself
 	apps/server/proto/malachi/rehearsal.sh
 
 # ── Source screen (issue #3408) ──
@@ -1282,7 +1271,8 @@ e2e-lite-run: $(ENGINE_BUILD) ## Run one lite e2e run: Opus 5.5 with the genealo
 	# Override: AGENT_MODEL (default claude-opus-5-5), EFFORT_LEVEL (default: the CLI's own),
 	# MAX_BUDGET_USD (a hard stop; default none: the fixture's max_cost_usd only labels the
 	# run cost_cap, as e2e-test-spec.md §6). The judge is the fixture's own. Live runs are
-	# refused while the server is still the old stack (issue #4960); DRY_RUN=1 runs then too,
+	# refused while the server is still the old stack (issue #4960) or its build has no
+	# starting-tree switch; DRY_RUN=1 runs then too,
 	# needing only a Claude sign-in.
 	@test -n "$(TEST)" || (echo "TEST=<slug> is required" >&2; exit 2)
 	cd eval/harness && uv run python -m e2e.run_lite --test $(TEST) $(if $(DENY),--deny $(DENY),) $(if $(DRY_RUN),--dry-run,) $(if $(AGENT_MODEL),--agent-model $(AGENT_MODEL),) $(if $(EFFORT_LEVEL),--effort-level $(EFFORT_LEVEL),) $(if $(MAX_BUDGET_USD),--max-budget-usd $(MAX_BUDGET_USD),)
@@ -1831,12 +1821,8 @@ mcpb: ## Build the .mcpb desktop extension
 	node scripts/build-mcpb.mjs
 
 .PHONY: plugin
-plugin: ## Build the Cowork plugin .zip
+plugin: ## Build the skills plugin .zip
 	node scripts/package-plugin.mjs
-
-.PHONY: plugin-connector
-plugin-connector: ## Build the one-install connector plugin (its .mcp.json names the tool server) into releases/plugin-marketplace/ and releases/genealogy-plugin-connector.zip: make plugin-connector VERSION=x.y.z MARKETPLACE=<name> SERVER_URL=https://<host>/mcp
-	node scripts/package-plugin.mjs --connector --version '$(VERSION)' --marketplace '$(MARKETPLACE)' --server-url '$(SERVER_URL)'
 
 .PHONY: cowork-install
 cowork-install: mcpb plugin ## Build BOTH artifacts and print the install click-path (Windows: eval\CoworkInstall.bat)
@@ -1853,9 +1839,9 @@ cowork-install: mcpb plugin ## Build BOTH artifacts and print the install click-
 	@printf '   offers only Uninstall: click it, confirm, then Install. That clears\n'
 	@printf '   a key saved under Configure (a key in ~/.familysearch-mcp/config.json\n'
 	@printf '   stays); paste it again there.\n\n'
-	@printf '2. Plugin (.zip):  Claude Desktop -> Customize -> Plugins -> Yours ->\n'
-	@printf '   REMOVE any existing Genealogy Research plugin (... -> Remove),\n'
-	@printf '   then + Add -> Upload plugin -> pick this file:\n'
+	@printf '2. Plugin (.zip):  Claude Desktop -> Settings -> Plugins ->\n'
+	@printf '   REMOVE any existing Genealogy Research plugin, then\n'
+	@printf '   Browse plugins -> Add -> Upload plugin -> pick this file:\n'
 	@printf '     %s\n' '$(CURDIR)/releases/genealogy-plugin.zip'
 	@printf '   -> Upload\n\n'
 	@printf '3. Fully QUIT Claude Desktop (Cmd+Q on a Mac, Ctrl+Q on Linux), then\n'
@@ -1863,7 +1849,8 @@ cowork-install: mcpb plugin ## Build BOTH artifacts and print the install click-
 	@ls -l releases/genealogy-mcp.mcpb releases/genealogy-plugin.zip 2>/dev/null || true
 
 # The prototype's three Elastic Beanstalk source bundles (U12, docs/plan/familysearch-handoff.md),
-# every dependency vendored: releases/eb-{web,worker,tools}.zip + releases/eb-bundles.json. The
+# every dependency vendored: releases/eb-{web,tools}.zip + releases/eb-bundles.json (eb-worker.zip
+# only with --tiers worker: it ships no plugin agents since #5041). The
 # builder stages outside the repo and needs node >= 22 with the engine's npm, the pnpm workspace
 # installed (which takes Node 22.22.2+ on 22, 24.15+ on 24, or 26+), and the network (PyPI, npm,
 # the RDS truststore). pip is the version the AL2023 Python 3.12 platform ships; pyyaml is
@@ -1873,10 +1860,10 @@ cowork-install: mcpb plugin ## Build BOTH artifacts and print the install click-
 EB_PIP    := 26.2.1
 EB_PYYAML := 6.0.3
 EB_PLATFORM ?= linux/amd64
-EB_ZIPS   := releases/eb-web.zip releases/eb-worker.zip releases/eb-tools.zip
+EB_ZIPS   := releases/eb-web.zip releases/eb-tools.zip
 
 .PHONY: eb-bundles
-eb-bundles: ## Build the three Beanstalk bundles (web, worker, tools) into releases/: make eb-bundles [ARGS="--arch x86_64"]
+eb-bundles: ## Build the web and tools Beanstalk bundles into releases/ (the worker only with ARGS="--tiers worker"): make eb-bundles [ARGS="--arch x86_64"]
 	EB_CALLER_PATH="$$PATH" uv run --no-project --python 3.12 --with pip==$(EB_PIP) python scripts/eb_bundles/build.py $(ARGS)
 
 .PHONY: eb-bundles-verify

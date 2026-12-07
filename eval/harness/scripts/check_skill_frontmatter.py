@@ -1,56 +1,35 @@
 #!/usr/bin/env python3
-"""GH Action: lint every plugin skill's + agent's frontmatter.
+"""Lint the frontmatter of every skill in the plugin.
 
-Checks the parts of a skill's / agent's Markdown frontmatter that, if wrong,
-break the artifact before it can run or get the whole plugin rejected by
-Cowork's loader at install time.
+Checks the parts of a skill's Markdown frontmatter that, if wrong, break the
+skill before it can run or get the whole plugin refused when it is uploaded.
 
 Hard rules (fail the build, exit 1):
-  - `name` present, kebab-case, <=64 chars, and equal to the directory name
-    (skills) or the file stem (agents).
+  - `name` present, kebab-case, <=64 chars, and equal to the skill's
+    directory name.
   - `description` present, non-empty, <=1024 chars, and free of angle
     brackets (`<` / `>`). The *full folded value* is checked, including
-    plain multi-line scalars and `>-`/`|` block scalars — Cowork enforces
-    both limits on the folded value, and these are exactly the two failures
-    that used to escape to install time: an over-length multi-line
-    description, and a `<placeholder>` sitting on a continuation line. The
-    1024 cap is an Agent SDK limit, not a house style — over it the entry
-    fails to load, silently. (A tight description also triggers more
-    precisely, since every description is resident in the orchestrator's
-    context and they compete for attention on every turn, but that is a
-    reason to stay well under the cap, not the reason the cap exists.)
-    Angle brackets can collide with
-    prompt scaffolding — write "before 1850" in the description, not
-    "<1850" (the body may use `<`). See docs/skill-authoring-guide.md §3.
+    plain multi-line scalars and `>-`/`|` block scalars: both limits apply
+    to the folded value, so an over-length multi-line description and a
+    `<placeholder>` on a continuation line are both caught. Write
+    "before 1850" in the description, not "<1850" (the body may use `<`).
 
-Scope: `packages/engine/plugin/` only, and deliberately not `.claude/`.
-The repo's own `.claude/skills/` and `.claude/agents/` are *developer*
-tooling read by a Claude Code session in this repo; nothing stages them
-into an Agent SDK run. The `.claude/skills/` tree the SDK does see is a
-temp-dir mirror of `packages/engine/plugin/skills/` built per test by
-`eval/harness/harness/workspace.py`, and the hosted path loads the plugin
-via `plugins=[{"type": "local", ...}]`. So the SDK limits above do not
-reach `.claude/` and two of those descriptions have long exceeded 1024
-while loading fine. Do not "fix" that by widening this check; the reason
-they are exempt is the load path, not an oversight.
-
-Soft rules (warning annotation only, never block) — skills only:
+Soft rules (warning annotation only, never block):
   - Unrecognized top-level frontmatter key (catches typos like
     `descrption:` or `allowed_tools:` with an underscore).
   - An `allowed-tools` entry that doesn't resolve to a real MCP tool
-    (sourced from packages/engine/mcp-server/manifest.json). The skill
-    could not call it — it would be denied at runtime. (The fixture side
-    of allowed-tools drift is covered by check_tool_coverage.py.)
+    (sourced from packages/engine/mcp-server/manifest.json).
 
-The gate is on from the start: the corpus passes today, so there's no
-backlog to grandfather in. A PR that introduces a hard violation fails.
+Scope: `packages/engine/plugin/skills/` only, and deliberately not
+`.claude/skills/`. Those are developer tooling read by a Claude Code session
+in this repo; they are not uploaded to Claude, so the limits above do not
+reach them.
 
-Run by .github/workflows/check-runlogs.yml, and by scripts/package-plugin.sh
-as a pre-zip gate. Self-contained: stdlib only (the workflow installs no
-dependencies — same reason check_tool_coverage.py hand-parses frontmatter
-instead of importing yaml). The frontmatter parser folds multi-line and
-block scalars itself; it assumes single-paragraph descriptions (no blank
-lines inside the value), which the corpus follows.
+Run by the `vitest` job in .github/workflows/engine-tests.yml, and by
+scripts/package-plugin.mjs before it packs (`make plugin`). Self-contained:
+stdlib only. The frontmatter parser folds multi-line and block scalars
+itself; it assumes single-paragraph descriptions (no blank lines inside the
+value).
 """
 
 from __future__ import annotations
@@ -66,7 +45,6 @@ REPO_ROOT = HARNESS_DIR.parents[1]
 
 PLUGIN_DIR = REPO_ROOT / "packages" / "engine" / "plugin"
 SKILLS_DIR = PLUGIN_DIR / "skills"
-AGENTS_DIR = PLUGIN_DIR / "agents"
 MANIFEST = REPO_ROOT / "packages" / "engine" / "mcp-server" / "manifest.json"
 
 DESCRIPTION_MAX = 1024
@@ -194,7 +172,7 @@ def parse_frontmatter(md_path: Path) -> dict | None:
 
 
 def name_violations(name: str | None, what: str, expected: str) -> list[str]:
-    """Hard-rule checks on a `name` field. Shared by skills and agents."""
+    """Hard-rule checks on a `name` field."""
     if not name:
         return [f"{what} is missing a `name`."]
     errs: list[str] = []
@@ -213,7 +191,7 @@ def name_violations(name: str | None, what: str, expected: str) -> list[str]:
 
 
 def description_violations(desc: str | None, what: str) -> list[str]:
-    """Hard-rule checks on a `description` field. Shared by skills and agents.
+    """Hard-rule checks on a `description` field.
 
     `desc` is the full folded value from parse_frontmatter, so these fire on
     multi-line and block-scalar descriptions, not just single-line ones.
@@ -266,7 +244,6 @@ def main() -> int:
     hard = 0
     soft = 0
     skills_checked = 0
-    agents_checked = 0
 
     # Skills ----------------------------------------------------------------
     for skill_dir in sorted(SKILLS_DIR.iterdir()):
@@ -312,33 +289,6 @@ def main() -> int:
                         file=rel,
                     )
 
-    # Agents ----------------------------------------------------------------
-    # Plugin agents (packages/engine/plugin/agents/<name>.md) carry the same
-    # name/description frontmatter and are subject to the same Cowork limits,
-    # so they get the shared hard rules. Their `tools`/`model` keys differ
-    # from skills, so the skill-only soft checks (KNOWN_KEYS, allowed-tools)
-    # are intentionally not applied here.
-    if AGENTS_DIR.is_dir():
-        for agent_md in sorted(AGENTS_DIR.glob("*.md")):
-            stem = agent_md.stem
-            rel = f"packages/engine/plugin/agents/{agent_md.name}"
-            agents_checked += 1
-
-            fm = parse_frontmatter(agent_md)
-            if fm is None:
-                hard += 1
-                gh_error(
-                    f"agent `{stem}` has no YAML frontmatter block.", file=rel
-                )
-                continue
-
-            for msg in name_violations(fm["name"], f"agent `{stem}`", stem):
-                hard += 1
-                gh_error(msg, file=rel)
-            for msg in description_violations(fm["description"], f"agent `{stem}`"):
-                hard += 1
-                gh_error(msg, file=rel)
-
     print()
     if manifest_tools is None:
         print(
@@ -346,8 +296,6 @@ def main() -> int:
             "resolution check."
         )
     scope = f"{skills_checked} skill(s)"
-    if agents_checked:
-        scope += f" + {agents_checked} agent(s)"
     if hard or soft:
         print(
             f"Frontmatter lint: {hard} hard violation(s) (fail the build), "

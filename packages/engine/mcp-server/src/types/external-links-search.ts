@@ -47,12 +47,6 @@ export interface ExternalLinksSearchResult {
   // response is self-describing alongside `totalForPlace`.
   returned: number;
   results: PlaceExternalLink[];
-  // True when INLINE_CAP cut `results`. The stored list holds the full set; page
-  // it with research_query or narrow with `host`.
+  // True when INLINE_CAP cut `results`; narrow with `host`.
   inlineCapped?: true;
-  // Present when `projectPath` named a project: the file and the places whose
-  // entries this fetch wrote.
-  stored?: { file: string; places: string[] };
-  // Why the stored list could not be written. The search itself succeeded.
-  collectionsError?: string;
 }

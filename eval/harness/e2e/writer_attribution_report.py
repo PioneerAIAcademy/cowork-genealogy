@@ -70,7 +70,6 @@ from e2e.runlog_selection import (
 )
 from harness.context_policy import _guard
 from harness.ownership import load_manifest, rows
-from harness.ts_consts import ts_string_list
 from harness.workspace import DEFAULT_PLUGIN_AGENTS, DEFAULT_PLUGIN_SKILLS
 
 #: The agent_type the model falls back to when a `@plugin:<agent>` delegation
@@ -91,18 +90,37 @@ HOOK_ROUTED_TOOLS: frozenset[str] = frozenset(
 TREE_ROW_VIA: dict[str, str] = dict(_HOOK_ROUTING["treeRowsVia"])
 
 
-def writer_tools() -> set[str]:
-    """Every tool the ENGINE ships that writes a project document.
+#: Every tool the engine shipped that wrote a project document, frozen when the
+#: project tools left the server: `OK_FALSE_IS_FAILURE` minus
+#: `NOT_A_DOCUMENT_WRITER` in `src/tool-result.ts` at the `old-server` tag. The
+#: corpus this report reads was recorded against that engine, so its writers,
+#: not today's, are the ones a run's calls are classified by.
+OLD_SERVER_WRITER_TOOLS: frozenset[str] = frozenset({
+    "build_external_search_url",
+    "evaluation_append",
+    "extraction_append",
+    "image_transcribe",
+    "materialize_facts",
+    "merge_tree_persons",
+    "project_create",
+    "record_search",
+    "research_append",
+    "research_log_append",
+    "timeline_build",
+    "tree_correct",
+    "tree_edit",
+    "tree_forget",
+})
 
-    `OK_FALSE_IS_FAILURE` minus `NOT_A_DOCUMENT_WRITER`, read out of
-    `src/tool-result.ts` -- the vocabulary the packaging guard uses. Never the
-    manifest's own `writerTools`: a newly shipped writer that no row lists yet
-    would then be filtered out here and read as "0 UNLISTED", which is the one
-    gap this report exists to surface.
+
+def writer_tools() -> set[str]:
+    """Every tool that wrote a project document in the recorded corpus.
+
+    Never the manifest's own `writerTools`: a writer that no row lists would
+    then be filtered out here and read as "0 UNLISTED", which is the one gap
+    this report exists to surface.
     """
-    return set(ts_string_list("OK_FALSE_IS_FAILURE")) - set(
-        ts_string_list("NOT_A_DOCUMENT_WRITER")
-    )
+    return set(OLD_SERVER_WRITER_TOOLS)
 
 
 def _names(row: dict, ident: str, tool: str) -> bool:

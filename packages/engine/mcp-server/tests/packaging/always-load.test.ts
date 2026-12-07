@@ -4,17 +4,7 @@ import { listTools } from "../helpers/list-tools.js";
 
 // Pins the tools exempt from ToolSearch deferral. Changing the set is a
 // cost decision: re-measure against the e2e corpus and update this list with it.
-const PINNED = [
-  "project_context",
-  // Added for reachability: the research router calls it first in every
-  // conversation that names no projectPath, so deferring it would put a
-  // ToolSearch round trip in front of every new conversation.
-  "project_list",
-  "record_read",
-  "research_append",
-  "research_log_append",
-  "research_query",
-];
+const PINNED = ["record_read"];
 
 const KEY = "anthropic/alwaysLoad";
 

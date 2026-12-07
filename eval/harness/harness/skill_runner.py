@@ -80,7 +80,7 @@ from harness.skill_stubs import (
 
 _STEP_BOUNDARY = (
     Path(__file__).resolve().parents[3]
-    / "packages" / "engine" / "plugin" / "hooks" / "step_boundary.py"
+    / "packages" / "engine" / "old-stack-runtime" / "hooks" / "step_boundary.py"
 )
 
 

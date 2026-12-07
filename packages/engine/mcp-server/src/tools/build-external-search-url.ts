@@ -8,18 +8,6 @@
 
 import { coerceJsonArg } from "../utils/coerce-json-arg.js";
 import { isFourDigitYear, isHttpUrl, isNonNegativeInteger } from "../utils/search-helpers.js";
-import { researchLogAppend, PLAN_ITEM_WITHOUT_PROJECT_NOTE } from "./research-log-append.js";
-import { classifyProjectPath, readProjectJson } from "../utils/project-io.js";
-import type { ProjectLinks } from "../utils/project-links.js";
-import {
-  collectionKey,
-  EXTERNAL_COLLECTIONS_FILE,
-  loadStoredCollectionUrls,
-  loadStoredPlaces,
-  storeFault,
-  namesCollection,
-  placeIsStored,
-} from "../utils/external-collections-store.js";
 
 export type ExternalSearchSite =
   | "ancestry"
@@ -100,8 +88,6 @@ export type BuildExternalSearchUrlResult =
       url: string;
       handoffLine: string;
       summaryStart: string;
-      /** What else the researcher's part must hold. */
-      alsoInSummary: string;
       notes: string[];
       access: AccessClassification;
     }
@@ -111,64 +97,10 @@ export type BuildExternalSearchUrlResult =
   | { ok: false; reason: "outside_coverage"; errors: string[] }
   | { ok: false; reason: "no_attributes"; errors: string[] };
 
-// What the MCP tool returns: the pure build, plus the in-flight log entry it
-// wrote when given a `projectPath` (spec §6).
-export interface BuildExternalSearchUrlToolInput extends BuildExternalSearchUrlInput {
-  projectPath?: string;
-  planItemId?: string | null;
-  // The place the search is about, as external_links_search takes it. Required
-  // for a site-wide build (no `baseUrl`) inside a project, which is refused
-  // until that place or one containing it is stored (issue #4410).
-  standardPlace?: string;
-  // `false` when nothing is awaiting a capture (results already in hand, a
-  // search the researcher reports, an unattended run): build and check, write
-  // no in-flight entry. Default `true`. Every call carries a project
-  // (server.ts's gate), so this, not an omitted projectPath, is how a build
-  // says nothing is awaiting a capture.
-  awaitingCapture?: boolean;
-  // Required with `awaitingCapture: false`: which of the three cases this is.
-  notAwaitedBecause?: NotAwaitedReason;
-  // Not advertised (unknown-args.ts ACCEPTED_ALIASES): the delegation's own
-  // field, which Haiku passes through. "no" (or false) reads as
-  // `awaitingCapture: false, notAwaitedBecause: "no_user_present"` unless
-  // `awaitingCapture: true` is sent; any other value changes nothing.
-  userPresent?: unknown;
-}
-
-export const NOT_AWAITED_REASONS = ["results_in_hand", "researcher_reports_result", "no_user_present"] as const;
-export type NotAwaitedReason = (typeof NOT_AWAITED_REASONS)[number];
-// A link the researcher is about to open and capture IS awaited. On Haiku the
-// bare flag was passed on such hand-offs (2 of 10 on a browse site), which left
-// them unlogged, so the caller has to say which case it is.
-export const NOT_AWAITED_REASON_REQUIRED =
-  "awaitingCapture: false needs notAwaitedBecause, one of: results_in_hand (the results page is " +
-  "already in the delegation or an upload), researcher_reports_result (the researcher ran the search " +
-  "and is telling you what it showed), no_user_present (the delegation says nobody is there to open the link). A link the researcher will " +
-  "open and capture is none of these: leave awaitingCapture out, and the tool logs the hand-off.";
-
-export const NOT_AWAITING_CAPTURE_NOTE =
-  "No in-flight entry written: log this search yourself with research_log_append.";
-export const PLAN_ITEM_NOT_AWAITING_NOTE =
-  "planItemId was not recorded, because no entry was written: pass it on your own research_log_append call.";
-
-export type BuildExternalSearchUrlToolResult =
-  | ({
-      ok: true;
-      url: string;
-      handoffLine: string;
-      summaryStart: string;
-      alsoInSummary: string;
-      notes: string[];
-      access: AccessClassification;
-      logId?: string;
-      captureSteps?: string;
-    })
-  | Exclude<BuildExternalSearchUrlResult, { ok: true }>
-  | { ok: false; reason: "place_not_fetched"; errors: string[] }
-  | { ok: false; reason: "log_write_failed"; errors: string[] }
-  | { ok: false; reason: "invalid_awaiting_capture"; errors: string[] }
-  | { ok: false; reason: "not_awaited_reason_required"; errors: string[] }
-  | { ok: false; reason: "unknown_plan_item"; errors: string[] };
+// The MCP tool's input and answer: the pure build. It reads and writes no
+// project state (#4961): no in-flight log entry, no place or plan-item checks.
+export type BuildExternalSearchUrlToolInput = BuildExternalSearchUrlInput;
+export type BuildExternalSearchUrlToolResult = BuildExternalSearchUrlResult;
 
 // ─── Value validators (spec §3.7) ────────────────────────────────────────────
 //
@@ -788,20 +720,6 @@ const BROWSE_SITE_ROOT_STEPS: Partial<Record<ExternalSearchSite, string>> = {
     "open the place search (Suchen → Ortssuche, https://data.matricula-online.eu/de/suchen/), type the " +
     "town as Ort, then confirm the diocese in the parish result before opening it",
 };
-// For the agent only: what FamilySearch itself holds was told to the caller and
-// left out of the researcher's part (the same-collection sentence in 2 of 3
-// tries of one committed test, the film in about 3 of 23 runs, on Haiku).
-export const FS_HOLDINGS_REMINDER =
-  "If collections_search returned this same collection, the sentence saying FamilySearch holds it too " +
-  "is written in the researcher's part, below summaryStart. A caller line saying so does not replace it.";
-export const BROWSE_SITE_FILM_REMINDER =
-  FS_HOLDINGS_REMINDER +
-  " The same goes for a FamilySearch film of this register that catalog_search kept: its " +
-  "`filmForYear.line`, word for word (`FamilySearch has filmed this register: ...`). A film number is " +
-  "what the researcher asks a FamilySearch Center for, so it is never left out.";
-// For the agent only: how to skip the route next time.
-const BROWSE_SITE_ROOT_AGENT_TAIL =
-  " — or pass the parish page from the wiki or locality guide as baseUrl to link straight to it";
 
 function isSupportedSite(site: string): site is ExternalSearchSite {
   return (SUPPORTED_SITES as string[]).includes(site);
@@ -971,11 +889,9 @@ const SITE_NOTES: Partial<Record<ExternalSearchSite, string>> = {
     "that never loads is the network being blocked, not evidence the record is missing",
   blm_glo:
     "federal land only: patents for the 30 public-land states — the 13 original states and TX, KY, TN, " +
-    "VT, ME, WV and HI granted their own land, so look for state land-office and county deed records " +
-    "there; this search is limited to land patents — for land-status records, survey plats or " +
+    "VT, ME, WV and HI granted their own land; this search is limited to land patents — for land-status records, survey plats or " +
     "warrant files, change the Document Category filter on the site; the names go in one free-text " +
-    "search, so a patent indexed under initials or a middle name may not match the full given name — " +
-    "re-run with the surname alone before treating no result as absence",
+    "search, so a patent indexed under initials or a middle name may not match the full given name",
   digital_newspaper_archive:
     "this archive's URL carries no date filter — tell the user which date range to set in the site's own UI. " +
     "The access classification is this class's default, NOT checked against this archive: if it turns out to " +
@@ -1526,7 +1442,7 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
         reason: "outside_coverage",
         errors: [
           `searchStartYear/searchEndYear ${window.start}–${window.end} lie entirely outside Chronicling America's ` +
-            `${first}–${last} digitised page corpus — route to the state/regional archive for the place or a paid site`,
+            `${first}–${last} digitised page corpus`,
         ],
       };
     }
@@ -1540,8 +1456,7 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
         reason: "outside_coverage",
         errors: [
           `${US_STATE_NAMES[code].replace(/\b(?!of\b)\w/g, (c) => c.toUpperCase())} is not a public-land state — BLM GLO holds no federal land patents there, ` +
-            "so a search could only return a nil that is not evidence of absence; search that state's own " +
-            "land office and county deed records instead",
+            "so a search could only return a nil that is not evidence of absence",
         ],
       };
     }
@@ -1577,7 +1492,7 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
   if (siteNote) notes.push(siteNote);
   if (BROWSE_SITES.has(site) && (!baseUrl || isBrowseSiteRoot(site, baseUrl))) {
     notes.push(
-      `no parish URL supplied — this is ${site}'s site root; ${BROWSE_SITE_ROOT_STEPS[site]}${BROWSE_SITE_ROOT_AGENT_TAIL}`,
+      `no parish URL supplied — this is ${site}'s site root; ${BROWSE_SITE_ROOT_STEPS[site]}`,
     );
   }
 
@@ -1613,7 +1528,6 @@ export function buildExternalSearchUrl(input: BuildExternalSearchUrlInput): Buil
     url,
     handoffLine,
     summaryStart: summaryStartFor(handoffLine),
-    alsoInSummary: BROWSE_SITES.has(site) ? BROWSE_SITE_FILM_REMINDER : FS_HOLDINGS_REMINDER,
     notes,
     access: SITE_ACCESS[site],
   };
@@ -1636,178 +1550,11 @@ export function summaryStartFor(handoffLine: string): string {
 
 // ─── The tool: build, then log the hand-off (spec §6) ─────────────────────────
 
-/** Why a `planItemId` is refused, or `undefined`: no plan in the project holds
- *  an item with that id. An invented id (`pli_none`, seen on Haiku) was written
- *  to the log as a reference to nothing. An unreadable research.json is left to
- *  the log write, which reports it. */
-async function unknownPlanItemError(projectPath: string, planItemId: unknown): Promise<string | undefined> {
-  let research: any;
-  try {
-    research = await readProjectJson(projectPath, "research.json");
-  } catch {
-    return undefined;
-  }
-  const plans = Array.isArray(research?.plans) ? research.plans : [];
-  const held = plans.some((p: any) => Array.isArray(p?.items) && p.items.some((i: any) => i?.id === planItemId));
-  if (held) return undefined;
-  return (
-    `planItemId ${JSON.stringify(planItemId)} is not an item of any plan in this project. ` +
-    "Leave planItemId out for a search no plan item covers, or pass the id of the plan item this search executes."
-  );
-}
-
-/** Why a collection-specific `baseUrl` is refused, or `undefined`. With a project
- *  in hand the collection must be one FamilySearch curated for some place, stored
- *  in `external-collections.json` (lead ruling, 2026-10-23): a recalled collection
- *  id sends the researcher to the wrong records. A site's or an archive's own
- *  search url names no collection and is not checked. */
-async function uncuratedBaseUrlError(projectPath: string, baseUrl: string): Promise<string | undefined> {
-  if (!namesCollection(baseUrl)) return undefined;
-  // Outside a project there is no stored list to check against, and the URL
-  // still serves a standalone search (spec §5).
-  if ((await classifyProjectPath(projectPath)) !== "project") return undefined;
-  const ways =
-    "Omit baseUrl for a site-wide search, or use a stored collection's url from " +
-    "research_query({section: \"external_collections\", place, recordType}).";
-  const stored = await loadStoredCollectionUrls(projectPath);
-  const fault = storeFault(stored);
-  if (fault) throw fault;
-  if ("error" in stored) {
-    return `baseUrl cannot be checked: ${EXTERNAL_COLLECTIONS_FILE} could not be read (${stored.error}). ${ways}`;
-  }
-  const keys = stored.keys;
-  if (keys.has(collectionKey(baseUrl))) return undefined;
-  return keys.size === 0
-    ? `baseUrl ${baseUrl} names a collection, and nothing is stored in ${EXTERNAL_COLLECTIONS_FILE} yet. ` +
-        `Fetch the place with external_links_search({standardPlace, projectPath}) first, or omit baseUrl for a site-wide search.`
-    : `baseUrl ${baseUrl} names a collection that is not in ${EXTERNAL_COLLECTIONS_FILE}. ${ways}`;
-}
-
-/** Why a site-wide build (no `baseUrl`) is refused, or `undefined`. Inside a
- *  project the place must have been looked up with `external_links_search` first,
- *  so a curated collection for it is never skipped unseen (lead ruling,
- *  2026-11-10, issue #4410). A lookup that finds nothing stores an empty entry,
- *  so the gate is always satisfiable in one call. The agent still chooses
- *  between a curated link and a site-wide search. */
-async function placeNotFetchedError(projectPath: string, standardPlace: unknown): Promise<string | undefined> {
-  if ((await classifyProjectPath(projectPath)) !== "project") return undefined;
-  const place = typeof standardPlace === "string" ? standardPlace.trim() : "";
-  if (place === "") {
-    return (
-      "standardPlace is required for a site-wide search inside a project (no baseUrl). Pass the place " +
-      "the search is about, look it up with external_links_search({standardPlace, projectPath}) if it is " +
-      "not in project_context's externalCollections, then build again."
-    );
-  }
-  const next = `Call external_links_search(${JSON.stringify({ standardPlace: place, projectPath })}) first, then build again.`;
-  const stored = await loadStoredPlaces(projectPath);
-  const fault = storeFault(stored);
-  if (fault) throw fault;
-  if ("error" in stored) {
-    return `"${place}" cannot be checked: ${EXTERNAL_COLLECTIONS_FILE} could not be read (${stored.error}). ${next}`;
-  }
-  if (placeIsStored(stored.places, place)) return undefined;
-  return (
-    `"${place}" has never been looked up for curated collections, and neither has any place containing it, ` +
-    `so a site-wide search could miss a collection FamilySearch lists for it. ${next}`
-  );
-}
-
-// The build stays pure and synchronous; this wrapper adds the one write. With a
-// `projectPath` it appends the in-flight `external_site` entry — `outcome:
-// "partial"`, `capture_received: false` — through `researchLogAppend` itself,
-// so `project_context`'s `awaitingUser` sees every URL handed to the user.
+/** The `build_external_search_url` tool call: the pure build of its arguments. */
 export async function buildExternalSearchUrlTool(
   input: BuildExternalSearchUrlToolInput,
-  links: ProjectLinks = {},
 ): Promise<BuildExternalSearchUrlToolResult> {
-  const noUser = (input?.userPresent === "no" || input?.userPresent === false) && input?.awaitingCapture !== true;
-  const awaitingCapture = noUser ? false : input?.awaitingCapture;
-  const notAwaitedBecause = noUser ? (input?.notAwaitedBecause ?? "no_user_present") : input?.notAwaitedBecause;
-  if (awaitingCapture !== undefined && awaitingCapture !== null && typeof awaitingCapture !== "boolean") {
-    return {
-      ok: false,
-      reason: "invalid_awaiting_capture",
-      errors: [`awaitingCapture must be true or false, got ${JSON.stringify(awaitingCapture)}.`],
-    };
-  }
-  if (awaitingCapture === false && !NOT_AWAITED_REASONS.includes(notAwaitedBecause as NotAwaitedReason)) {
-    return { ok: false, reason: "not_awaited_reason_required", errors: [NOT_AWAITED_REASON_REQUIRED] };
-  }
-  const result = buildExternalSearchUrl(input);
-  if (!result.ok) return result;
-  const projectPath = input?.projectPath;
-  // The text "null" is the absent id (research_log_append reads it the same way).
-  const planItemId = input?.planItemId === "null" || input?.planItemId === "" ? null : input?.planItemId;
-  if (projectPath === undefined || projectPath === null || projectPath === "") {
-    if (planItemId !== undefined && planItemId !== null) {
-      result.notes.push(PLAN_ITEM_WITHOUT_PROJECT_NOTE);
-    }
-    return result;
-  }
-
-  const baseUrl = typeof input.baseUrl === "string" ? input.baseUrl.trim() : "";
-  if (baseUrl !== "") {
-    const refusal = await uncuratedBaseUrlError(projectPath, baseUrl);
-    if (refusal) return { ok: false, reason: "invalid_base_url", errors: [refusal] };
-  } else {
-    // Site-wide on every site, the archion/matricula root fallback included.
-    const refusal = await placeNotFetchedError(projectPath, input.standardPlace);
-    if (refusal) return { ok: false, reason: "place_not_fetched", errors: [refusal] };
-  }
-
-  // Any other shape (a `q_` id, free text) is research_log_append's refusal.
-  if (typeof planItemId === "string" && planItemId.startsWith("pli_")) {
-    const refusal = await unknownPlanItemError(projectPath, planItemId);
-    if (refusal) return { ok: false, reason: "unknown_plan_item", errors: [refusal] };
-  }
-
-  if (awaitingCapture === false) {
-    result.notes.push(NOT_AWAITING_CAPTURE_NOTE);
-    if (planItemId !== undefined && planItemId !== null) result.notes.push(PLAN_ITEM_NOT_AWAITING_NOTE);
-    return { ...result, captureSteps: captureSteps(links.uploadUrl) };
-  }
-
-  const attributes = coerceJsonArg(input.attributes);
-  const query =
-    attributes !== null && typeof attributes === "object" && !Array.isArray(attributes)
-      ? { ...(attributes as Record<string, unknown>) }
-      : {};
-  const noteParts = [
-    typeof input.baseUrl === "string" && input.baseUrl.trim() !== "" ? `baseUrl: ${input.baseUrl.trim()}` : null,
-    input.locale ? `locale: ${input.locale}` : null,
-  ].filter((n): n is string => n !== null);
-
-  const logged = await researchLogAppend({
-    projectPath,
-    tool: "external_site",
-    query,
-    outcome: "partial",
-    resultsExamined: 0,
-    planItemId: planItemId ?? null,
-    notes: noteParts.length > 0 ? noteParts.join("; ") : null,
-    externalSite: { site: input.site, urlGenerated: result.url, captureReceived: false },
-  });
-  if (!logged.ok) {
-    return { ok: false, reason: "log_write_failed", errors: logged.errors };
-  }
-  if (!("logId" in logged)) {
-    return { ok: false, reason: "log_write_failed", errors: ["log write returned no logId"] };
-  }
-  const notes = [...result.notes, ...logged.validation.warnings];
-  if (logged.escalationDue) notes.push(logged.escalationDue);
-  return { ...result, notes, logId: logged.logId, captureSteps: captureSteps(links.uploadUrl) };
-}
-
-/** The researcher's capture steps for a hand-off awaiting a capture, written here
- *  so a caller pastes them rather than composing them. The upload place is the
- *  project's upload page when the web tier serves one, else "here". */
-export function captureSteps(uploadUrl: string | undefined): string {
-  const where = uploadUrl ? `at ${uploadUrl}` : "here";
-  return (
-    "After the page loads, scroll to the bottom and back to the top, press Cmd+P (Mac) or " +
-    `Ctrl+P (Windows), choose Save as PDF, and upload it ${where}. Log in first if the page asks.`
-  );
+  return buildExternalSearchUrl(input);
 }
 
 // ─── MCP schema ──────────────────────────────────────────────────────────────
@@ -1820,8 +1567,7 @@ export const buildExternalSearchUrlSchema = {
     "`baseUrl` (a FamilySearch-curated collection link) to append parameters " +
     "onto it instead of building a fresh site-wide search — required for " +
     "digital_newspaper_archive, which has no fixed site-wide URL. archion and " +
-    "matricula are browse sites: pass the parish page as `baseUrl` (from the wiki " +
-    "or locality guide) and it comes back unchanged with the browse path in " +
+    "matricula are browse sites: pass the parish page as `baseUrl` and it comes back unchanged with the browse path in " +
     "`notes`. blm_glo (BLM General Land Office) searches federal land patents by " +
     "surname, given name and `usState`, and refuses a state that is not a " +
     "public-land state as `outside_coverage`. Pass `locale: " +
@@ -1829,22 +1575,10 @@ export const buildExternalSearchUrlSchema = {
     "note, for any other site). You decide which record type/event the search " +
     "targets and how to resolve any conflicts[] entry on a disputed field; the " +
     "tool only templates the URL. On success the response's `access` field " +
-    "classifies the site as `free`, `free_bot_protected`, or `subscription` — " +
-    "read it from here, not from memory, when telling the user what access " +
-    "the search needs. `handoffLine` is the finished hand-off line for the " +
-    "researcher, carrying the same URL (and, for a browse site's root, the route to the parish): " +
-    "paste it whole and never retype the URL. " +
-    "`summaryStart` is for search-external-sites only: a `---` line with `handoffLine` under it, " +
-    "the first lines of its researcher part. Other callers ignore it. " +
-    "It also appends the search's " +
-    "in-flight `external_site` log entry (outcome partial, captureReceived false) " +
-    "to research.json and returns its `logId` — do not log that hand-off again. " +
-    "Inside a project it returns `captureSteps`, the researcher's capture steps, to paste word for word. " +
-    "With `awaitingCapture: false` it writes no entry and returns no `logId`. " +
-    "Inside a project a site-wide search (no `baseUrl`) needs `standardPlace`, and is " +
-    "refused (`place_not_fetched`) until external_links_search has looked up that place " +
-    "or one containing it. " +
-    "It makes no network call.",
+    "classifies the site as `free`, `free_bot_protected`, or `subscription`. `handoffLine` is the finished hand-off line for the " +
+    "researcher, carrying the same URL (and, for a browse site's root, the route to the parish). " +
+    "`summaryStart` is a `---` line with `handoffLine` under it. " +
+    "It makes no network call and writes nothing.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -1871,41 +1605,6 @@ export const buildExternalSearchUrlSchema = {
           "Country-domain variant. \"uk\" builds against ancestry.co.uk or " +
           "findmypast.co.uk instead of the .com default; has no effect on any " +
           "other site, or when `baseUrl` is supplied.",
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute project-folder path. The tool logs the URL as an in-flight " +
-          "hand-off awaiting the researcher's capture and returns its `logId`, unless " +
-          "`awaitingCapture` is false.",
-      },
-      awaitingCapture: {
-        type: "boolean",
-        description:
-          "Pass false when nothing is awaiting a capture: the results are already in hand, the " +
-          "researcher is reporting a search they ran, or nobody is present to capture. The tool " +
-          "then writes no in-flight entry; log the search yourself. Default true. Never false for a " +
-          "link the researcher will open and capture.",
-      },
-      notAwaitedBecause: {
-        type: "string",
-        enum: [...NOT_AWAITED_REASONS],
-        description:
-          "Required with `awaitingCapture: false`: results_in_hand (the results page is already in the " +
-          "delegation or an upload), researcher_reports_result (the researcher ran the search and reports " +
-          "what it showed), no_user_present (the delegation says nobody is there to open the link).",
-      },
-      planItemId: {
-        type: ["string", "null"],
-        description: "The `pli_` plan item this search executes, recorded on the logged hand-off, or null for an ad-hoc search.",
-      },
-      standardPlace: {
-        type: "string",
-        description:
-          "The standard place the search is about, as passed to external_links_search (e.g. " +
-          "'Hampshire, Massachusetts, United States'). Required with projectPath when baseUrl is " +
-          "omitted: the site-wide search is refused until external_links_search has looked up this " +
-          "place or one containing it. Not checked when baseUrl is given or outside a project.",
       },
       attributes: {
         type: "object",

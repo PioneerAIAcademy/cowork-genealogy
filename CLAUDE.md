@@ -14,26 +14,24 @@ make correct changes; on conflict, this file wins.
 ## What this project is
 
 **Only the MCP-lite server is under active work (lead, 2026-12-03).** MCP-lite is the
-genealogy MCP server used on its own in Claude: the model holds the server's tools and
-nothing else, with no plugin, no project, no `research.json` and no `tree.gedcomx.json`
-(`docs/specs/e2e-test-spec.md` §17). It handles research tasks and verify
+genealogy MCP server used on its own in Claude: the model holds the server's tools, with
+no agents, no hooks, no project, no `research.json` and no `tree.gedcomx.json`
+(`docs/specs/e2e-test-spec.md` §17). Skills may go with it: `packages/engine/plugin/` is a
+skills-only plugin (`make plugin`), and a skill is added there only by the steps in
+`docs/comparison-testing-guide.md`, "Adding or improving a skill". It handles research tasks and verify
 tasks. While it is tested it runs on `malachi` behind the `Genealogy Research` connector;
 it moves to FamilySearch hardware before a public alpha. The hosted web alpha
 (`apps/web`, `apps/server/app/`), the FamilySearch hosted prototype's worker
-(`apps/server/proto/worker/`) and the Cowork plugin (`packages/engine/plugin/`) are no
-longer worked on: do not build, file or recommend work for them. The old server is kept
+(`apps/server/proto/worker/`) and the old Cowork plugin's agents, hooks and orchestrator
+(removed from main) are no longer worked on: do not build, file or recommend work for them. The old server is kept
 at the `old-server` tag. Much of this file still describes the old stack until it is
 rewritten for the lite server; where it conflicts with this paragraph, this paragraph wins.
 
-A Claude Cowork plugin + desktop extension for genealogy research.
-We ship two separate artifacts from this single repo:
-
-- A TypeScript MCP server packaged as a `.mcpb` desktop extension
-  (runs on the host)
-- A Cowork plugin folder packaged as a `.zip` (runs in the Cowork VM)
-
-These two pieces are tightly coupled and must be developed together,
-which is why they live in one repo. The search-agent prototype adds three
+A desktop extension for genealogy research: a TypeScript MCP server of 39
+stateless tools, packaged as a `.mcpb` (runs on the host). The Cowork plugin's
+agents, hooks and skills were removed from main; the old research stack lives only at the
+`old-server` git tag (`docs/old-server.md`). Sections below that describe the plugin, its
+agents, skills and hooks describe that old stack. The search-agent prototype adds three
 Elastic Beanstalk source bundles, web, worker and tools (`make eb-bundles`;
 `docs/plan/familysearch-handoff.md`).
 
@@ -41,12 +39,10 @@ Elastic Beanstalk source bundles, web, worker and tools (`make eb-bundles`;
 
 The beta runs on one server, `malachi`, behind the `Genealogy Research` connector, with
 no test server, and only the lead deploys to it. So everyone tests their own branch, in
-their own Claude account, before it reaches anyone else: a skill, agent or hook through
-their own uploaded plugin on that connector; an MCP tool through the branch's `.mcpb` in
-a Cowork task with a folder, with the connector switched off meanwhile; a card or the
-case file in `make viewer`'s browser tab. A tool change is written once in `src/`, and
-the `.mcpb` and the server both run it. Only what exists on the connector alone, such as
-cards inside Claude, connector sign-in, uploads and owner checks, is first tried on the
+their own Claude account, before it reaches anyone else: an MCP tool through the branch's
+`.mcpb` in Claude Desktop, with the connector switched off meanwhile. A tool change is
+written once in `src/`, and the `.mcpb` and the server both run it. Only what exists on
+the connector alone, such as connector sign-in, is first tried on the
 live server, so the lead backs up before every deploy, undoes a bad one by redeploying
 the previous commit, and deploys nothing during the demo or its rehearsals. Recipes:
 [DEVELOPMENT.md](./DEVELOPMENT.md), "Testing a change before it reaches anyone".
@@ -115,13 +111,11 @@ locked-out audience.
   below (no `package.json` of its own; not a pnpm workspace member).
 - `packages/engine/mcp-server/` — TypeScript source for the MCP server. Compiles to
   `packages/engine/mcp-server/build/`. The `.mcpb` is built from this.
-- `packages/engine/plugin/` — The Cowork plugin folder. Packaged as a .zip directly,
-  no compilation step.
+- `packages/engine/old-stack-runtime/` — five runtime files (`main-thread.json` and four
+  hooks) the hosted alpha, the worker and the old e2e path still load. Not shipped.
 - `apps/mcp-viewer/` — the MCP App page: research cards drawn inside Claude. The tools
-  image builds it and the connector serves it (`docs/specs/project-view-tools-spec.md`);
-  the `.mcpb` and `eb-tools.zip` carry no page. `make viewer` serves it through the thin
-  server `packages/engine/mcp-server/viewer/`, which ships in no artifact
-  (`docs/plan/mcp-app-viewer.md`).
+  image builds it; no tool serves it any more, since the connector's view tools were
+  removed from main (`docs/old-server.md`).
 - `small-and-simple/` — single-purpose functions (a few FamilySearch calls and
   an LLM call each) for FamilySearch to run inside its own Node server.
   Independent of everything else here: own `package.json` and lockfile, imports
@@ -254,8 +248,7 @@ to make changes, not what each individual tool/skill does.
 Tool implementations live in `packages/engine/mcp-server/src/tools/`. Their schemas are
 listed in `packages/engine/mcp-server/src/tool-schemas.ts` (`allToolSchemas`, the list
 every surface gets and `manifest.json` must equal); `src/server.ts`
-(`createServer(principal)`) imports that list, adds the two connector-only tools for a
-connector caller and dispatches calls, and the
+(`createServer(principal)`) imports that list and dispatches calls, and the
 entrypoints only connect a transport: `src/index.ts` (stdio, the `.mcpb`) and
 `src/http.ts` (the prototype's Streamable HTTP server, compose service `tools`).
 It is ONE front door with two paths (self-hosted beta E1). A request carrying
@@ -267,23 +260,12 @@ MCP request is the **connector** path: the bearer is looked up by its sha256 in
 `connector_tokens`, the principal carries the user's id, `surface` and their
 decrypted FamilySearch token, the project comes from the call's own
 `/proj_<16 hex>` `projectPath`, and a refusal is 401 with `WWW-Authenticate`.
-`GET /img?t=<token>` serves one page image on a signed token alone, with no bearer
-(`docs/specs/project-view-tools-spec.md`). Per-tool
+Per-tool
 behavioral contracts are in
 `docs/specs/<tool>-tool-spec.md`, and a spec can land before the tool
 does. Implementation plans for unbuilt work are in `docs/plan/`.
-Skills live in `packages/engine/plugin/skills/<skill>/SKILL.md`. Every activity starts a
-project, including one with no person in it (lead, 2026-11-19, narrowing the 2026-10-15
-rule): `server.ts` refuses a call to any tool but `project_create`, `project_list`,
-`project_context`, `project_exists`, `login`, `logout`, `auth_status` and `tree_gaps` (the tree survey, which
-writes nothing and runs with no project in folder mode; lead, 2026-11-23) that names no project, and a
-person-less project comes from `project_create` with no `personId`, not through
-`init-project`. Research on a named person still needs a FamilySearch person ID:
-`init-project` never searches by name, and with no ID it creates nothing and asks for
-one; a project with no person refuses `research_append`'s `questions` append. `research`
-is the only front door — its routing table sends a first message with no project to
-`init-project` (a person), or to `project_create` and then `tree-survey` or
-`search-images` (no person), so nothing prefixes an opener onto the user's first message.
+There is no project gate: no tool requires a project, and none creates one. Some kept
+tools still stage into a `projectPath` when given one, until that staging is removed too.
 
 The host artifact is the `.mcpb` desktop extension, built from
 `packages/engine/mcp-server/` with the `@anthropic-ai/mcpb` CLI. Its `manifest.json` is the
@@ -292,6 +274,8 @@ install contract — including a `tools` array that must stay in sync with
 `docs/specs/mcpb-package-spec.md`.
 
 ### Cowork plugin agents
+
+Removed from main; see `docs/old-server.md`.
 
 Cowork plugin agents live in `packages/engine/plugin/agents/`. These are agent `.md` files
 consumed by the Cowork runtime — they are distinct from Claude Code
@@ -382,6 +366,8 @@ runtime refuse the agent outright rather than merely narrowing it. Why, the two
 incidents, and what the probe retired: ADR-0004.
 
 ### Plugin hooks (`packages/engine/plugin/hooks/`)
+
+Removed from main; see `docs/old-server.md`.
 
 The plugin's hooks are the **only** guardrails that reach Cowork and the connector:
 the guard, `guard_project_files.py`, and the step gate, `step_gate_hook.py`, both on
@@ -687,13 +673,9 @@ Two distinct config sources:
    it: the user, the e2e harness or the hosted control plane does.
    **Do not** introduce env-var fallbacks — the files are the sole
    sources. New per-user keys go on `AppConfig` in `src/types/auth.ts`
-   and are read via `loadConfig(principal)`. One exception: the `.mcpb`'s
-   settings ask for the OpenRouter key (`user_config` in `manifest.json`,
-   on the extension's Configure page in Claude Desktop), whose only
-   channel is an environment variable, so
-   `src/index.ts` layers `GENEALOGY_OPENROUTER_API_KEY` over `config.json`
-   at start-up (`installConfigFromEnv`, `localPrincipal`). No getter reads
-   the environment; do not add a second `user_config` field without the
+   and are read via `loadConfig(principal)`. No getter reads the
+   environment, and the `.mcpb` asks nothing at install (no `user_config`
+   in `manifest.json`); do not add a `user_config` field without the
    lead's say.
 
 Currently recognized fields in `~/.familysearch-mcp/config.json` (per-user):
@@ -703,13 +685,12 @@ Currently recognized fields in `~/.familysearch-mcp/config.json` (per-user):
 | `wikiApiUrl` | `wiki_search`, `wiki_read`, `wiki_place_page` | When using any wiki tool | Base URL of the upstream `wiki-query-api` FastAPI. Local dev: `"http://localhost:8000"`. Read by `getWikiApiUrl(principal)` in `src/auth/config.ts`. Trailing slash is stripped. Defaults to `DEFAULT_WIKI_API_URL`. |
 | `popStatsUrl` | `place_population` | Optional | Base URL of the Pop Stats API. Read directly in `src/tools/place-population.ts`; defaults to `DEFAULT_POP_STATS_URL` when absent. |
 | `hosted` | `login` and the auth errors | Set by the hosted control plane, not by the user | `true` marks a sandbox where the loopback OAuth flow cannot complete, so auth errors point at the web app's "Reconnect FamilySearch" button instead of the `login` tool. Absent on the desktop `.mcpb`. Written by `hosted_config()` in `apps/server/app/fs_oauth.py`. |
-| `openRouterApiKey` | `image_transcribe` | When transcribing images | OpenRouter API key for host-side VLM OCR. Read by `getOpenRouterApiKey(principal)` in `src/auth/config.ts` (config-only — never `process.env`). Set by the user on the `.mcpb`'s Configure page in Claude Desktop (layered over `config.json`, and winning over it) or directly in `config.json`. The e2e harness bridges it from `eval/.env`; the hosted server bridges it from its own env into the sandbox's config.json. Throws an LLM-instruction "no key" error when absent, naming both places to set it. |
-| `openRouterModel` | `image_transcribe` | Optional | Override the OCR model. Read by `getOpenRouterModel(principal)` in `src/auth/config.ts`; defaults to `DEFAULT_OPENROUTER_MODEL` (`google/gemini-3.7-flash`) when absent. |
-| `webPublicUrl` | `project_context`, `read_project_view`, the viewer page's `resources/read` | Optional | The self-hosted beta web tier's public origin. Set with `uploadsEnabled` and a store that has a `projectId`, it gives `uploadUrl` (`src/utils/project-links.ts`). It is also the origin of the connector's page image links and the page's `resourceDomains` (`src/tools/project-view.ts`); unset, the connector signs no image link. The hosted tool server reads it from `WEB_PUBLIC_URL` (`src/hosted-config-env.ts`), trimmed; one that is not a plain http(s) URL with no `#`, `?`, credentials, backslash, space or control character refuses start-up. |
-| `uploadsEnabled` | `project_context` | Optional | `true` adds `uploadUrl`. From `UPLOADS_ENABLED`: `true`/`false` only, anything else refuses start-up. |
+| `webPublicUrl` | No kept tool (its readers were removed from main) | Optional | The self-hosted beta web tier's public origin. The hosted tool server reads it from `WEB_PUBLIC_URL` (`src/hosted-config-env.ts`), trimmed; one that is not a plain http(s) URL with no `#`, `?`, credentials, backslash, space or control character refuses start-up. |
+| `uploadsEnabled` | No kept tool (its reader was removed from main) | Optional | `true` adds `uploadUrl`. From `UPLOADS_ENABLED`: `true`/`false` only, anything else refuses start-up. |
 | `matcher` | `same_person`, `rank_search_matches`, `record_search` when it ranks | Optional | `"familysearch"` (the default) or `"service"`. Read by `getMatcherSettings(principal)` in `src/auth/config.ts`. Any other value throws. No fallback between them. The alpha's control plane, and the beta's tool server, set it from `MATCHER_URL` and `MATCHER_API_KEY`; a developer sets it by hand. |
 | `matcherUrl` | as `matcher` | When `matcher` is `"service"` | Base URL of the matcher service (`POST /v1/score`). Trailing slash stripped. No default. |
 | `matcherApiKey` | as `matcher` | When `matcher` is `"service"` | This caller's bearer key. Never echoed; the run-log and feedback redactors drop its value. |
+| `treeFixture` | `person_ancestors` and every `readPerson` caller (`person_read`, `person_warnings`) | Set by the lite e2e runner only | A starting tree, inline, that those tools answer from instead of Family Tree. Read by `getTreeFixtureSetting(principal)` in `src/auth/config.ts`, shaped by `src/utils/tree-fixture.ts`. The runner writes it into a settings folder of the run's own, never the operator's (`e2e-test-spec.md` §17.3). Ignored for a bearer. |
 
 Each `get*` helper throws an LLM-instruction error when its required
 field is missing — the error message tells Claude what to put in the
@@ -750,7 +731,7 @@ Rules that follow from this:
 - Python skill scripts read snake_case JSON natively, which is the
   other reason persisted documents are snake_case.
 - **A camelCase field on a flat tool response is correct and stays.**
-  `imageRef` on `image_read` and `image_transcribe` is on the right side of
+  `imageRef` on `image_read` is on the right side of
   this line and must not be "fixed" — ruled 2026-09-21. What made
   `person_read`'s `artifactUrl` a slip was that it sat **inside** `TreeSource`,
   whose every other field is snake_case; a lone camelCase key among snake_case
@@ -774,16 +755,9 @@ request's `Authorization: Bearer` (never `LOCAL`) — the worker path from the
 `X-Genealogy-Project-Id` header (claim-fenced and owner-checked, U6/U4), every
 other MCP request from a `connector_tokens` lookup against the caller's own
 `/proj_<16 hex>` path (E1), and a new tool's arm goes in
-`server.ts`, never in an entrypoint. A new tool lists `projectPath` in `required` unless it manages projects or
-sign-in (`src/utils/project-gate.ts`; `tests/packaging/project-gate.test.ts`). A new tool also needs a row in
+`server.ts`, never in an entrypoint. A new tool takes no `projectPath`. A new tool also needs a row in
 `dev/smoke-calls.ts`: `make engine-smoke-http` fails on an advertised tool it
 neither calls nor lists as an exclusion.
-
-A **connector-only** tool stays out of `allToolSchemas` and `manifest.json`. Its schema
-lives with the tool (`src/tools/project-view.ts`), `createServer` adds it for a connector
-principal alone, its `dev/smoke-calls.ts` row carries `connectorOnly: true`, and the
-dispatch chain holds no string literal of its name, because
-`tests/packaging/manifest.test.ts` reads each one as a dispatch case.
 
 Use generic tool names with provider parameters when scaling, not
 one tool per provider. For example, when we add real APIs, use
@@ -940,7 +914,7 @@ Where to look first:
   state (`research.json`, `tree.gedcomx.json`, `results/`, `images/`). Tools
   reach it through `src/utils/project-io.ts` (`readProjectJson`,
   `atomicWriteJson(projectPath, ref, obj)`, `withProjectLock`),
-  `results-staging.ts` and `image-store.ts`, or call `getProjectStore()` for a
+  and `results-staging.ts`, or call `getProjectStore()` for a
   raw read; refs are project-relative, never absolute paths. The desktop and
   both harnesses run `FsProjectStore`; a hosted deployment installs another
   backend with `setProjectStore()` and no tool changes. A shared server binds a
@@ -977,18 +951,17 @@ Where to look first:
   Response so the caller's existing `!response.ok` error path is preserved.
   Use `fetchWithRetry` for new call sites; `fetchWithTimeout` is still
   exported for the handful of excluded sites that manage their own retry or
-  carry timeouts too long for the budget (`image_transcribe` 180s,
-  `fs-image-fetch` 90s, `match-engine`). Node's global `fetch`
+  carry timeouts too long for the budget (`fs-image-fetch` 90s,
+  `match-engine`). Node's global `fetch`
   never times out on its own; a stalled upstream connection
-  (FamilySearch/Imperva, the wiki-query-api sidecar, OpenRouter) hangs the
+  (FamilySearch/Imperva, the wiki-query-api sidecar) hangs the
   call forever otherwise. This file is the only one allowed to call the global
   `fetch` directly (enforced by `tests/packaging/no-bare-fetch.test.ts`).
-  Default timeout 30s; pass a longer one as the third argument (180s for
-  `image_transcribe`'s OCR call, 90s for `fs-image-fetch.ts`'s multi-MB scan,
+  Default timeout 30s; pass a longer one as the third argument (90s for
+  `fs-image-fetch.ts`'s multi-MB scan,
   60s for `wiki_search` and `collections_search`; `wikipedia_search`'s three
   requests share one 55s deadline, under the Cowork bridge's 60s abort). Size a
-  raise from the measured e2e corpus, not by guessing — the worked method is in
-  `docs/specs/image-transcribe-tool-spec.md`. The
+  raise from the measured e2e corpus, not by guessing. The
   budget covers headers **and** body — size it for the whole transfer, not the
   round-trip to first byte. A body still streaming when the clock fires is
   aborted mid-read, and the wrapper turns that into the same readable error,
@@ -1001,7 +974,7 @@ Where to look first:
   changed (the control plane may have pushed a fresh one). They never refresh
   on a 401. Use `fsFetch` for most FS endpoints; `fsFetchWithTimeout` for
   `match-engine.ts` and `fs-image-fetch.ts` which manage their own retry.
-  Non-FS services (wiki, Pop Stats, OpenRouter) keep using `fetchWithRetry` /
+  Non-FS services (wiki, Pop Stats) keep using `fetchWithRetry` /
   `fetchWithTimeout` directly.
 - **`src/utils/place-resolver.ts`** — the shared resolver between a
   `standardPlace` name and FamilySearch IDs: `resolveStandardPlace`,

@@ -442,8 +442,8 @@ nests a block per cycle, and the header snapshots the score at copy time.
   `OWNERSHIP_TABLE` is not invented — it is `docs/specs/schemas/ownership.json`,
   loaded by `eval/harness/harness/ownership.py` and frozen in
   `test_ownership_manifest.py`. The three mappings the `judge_context` quotes are
-  correct. Outside that test (`eval/tests/unit/tree-edit/person-merge-stub-into-fs-person.json`)
-  the bare token appears only in `docs/specs/unit-test-spec-v2.md` and as an echo
+  correct. Outside that test (`old-server:eval/tests/unit/tree-edit/person-merge-stub-into-fs-person.json`)
+  the bare token appears only in `old-server:docs/specs/unit-test-spec-v2.md` and as an echo
   of the same test in one committed run log — the earlier "three other places"
   counted this document and that echo. mercyokum
   said so on 2026-08-24 and the body still carries the original wording, so

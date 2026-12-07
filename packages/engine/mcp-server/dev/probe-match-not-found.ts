@@ -85,6 +85,15 @@
  * KD96-TV5 reads not-found because KW66-5VV has no record either, not because
  * it is restricted.
  *
+ * Measured 2026-12-06 — the tree collection answers nothing. Every `tree` row
+ * below, the two populated controls (1:1:QPTX-TMQ2 and 4:1:275H-YL3) included,
+ * returns results:0 with a `tree-id` link, and its `self` link shows the request
+ * rewritten to `collection=cet&…&treeId=<id>`. The possible-duplicates feed
+ * (`/platform/tree/persons/275H-YL3/matches`) lists 10 for the same person on
+ * the same token. person_person_matches and record_person_matches read the
+ * tree-match feeds now (spec, "Endpoints"), so the `tree` rows are kept as the
+ * record of what this service answered and no tool sends them.
+ *
  * Record-persona side: NOT ESTABLISHED. No independent retirement/merge oracle
  * exists for a 1:1: persona — person_read/person_quality are tree-only,
  * record_read distinguishes only found vs 404 (a 404 cannot prove prior

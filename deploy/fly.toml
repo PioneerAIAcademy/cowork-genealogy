@@ -35,8 +35,8 @@ primary_region = "iad"
   # connects to directly via /connect (sandbox-as-server; config.py has no such
   # field). Ably was dropped. See docs/realtime-architecture.md.
   FAMILYSEARCH_WEB_ENABLED = "true"
-  # The main thread's model and effort are set in packages/engine/plugin/main-thread.json,
-  # and each agent's in its own agents/<name>.md; nothing here sets either.
+  # The main thread's model and effort are set in packages/engine/old-stack-runtime/main-thread.json;
+  # nothing here sets either.
   # Main-thread prompt-cache lifetime (`config.py` prompt_cache_ttl_main): 1h since
   # 2026-10-25. Alpha only; create-time only.
   PROMPT_CACHE_TTL_MAIN = "1h"

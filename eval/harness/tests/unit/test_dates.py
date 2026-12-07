@@ -76,15 +76,6 @@ def test_no_year_returns_none():
     assert extract_year("no digits here") is None
 
 
-def test_reexport_is_identity_equal():
-    """validators_lib re-exports the canonical objects, not copies — so
-    `from validators_lib import extract_year` callers get this exact code."""
-    from validators import validators_lib
-
-    assert validators_lib.extract_year is extract_year
-    assert validators_lib.EMBEDDED_YEAR_RE is EMBEDDED_YEAR_RE
-
-
 # --- author._birth_year: precedence, fallback, int coercion -----------------
 
 def _person_with_birth(**fact_fields):
