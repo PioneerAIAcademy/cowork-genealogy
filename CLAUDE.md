@@ -14,21 +14,23 @@ make correct changes; on conflict, this file wins.
 ## What this project is
 
 **Only the MCP-lite server is under active work (lead, 2026-12-03).** MCP-lite is the
-genealogy MCP server used on its own in Claude: the model holds the server's tools and
-nothing else, with no plugin, no project, no `research.json` and no `tree.gedcomx.json`
-(`docs/specs/e2e-test-spec.md` §17). It handles research tasks and verify
+genealogy MCP server used on its own in Claude: the model holds the server's tools, with
+no agents, no hooks, no project, no `research.json` and no `tree.gedcomx.json`
+(`docs/specs/e2e-test-spec.md` §17). Skills may go with it: `packages/engine/plugin/` is a
+skills-only plugin (`make plugin`), and a skill is added there only by the steps in
+`docs/comparison-testing-guide.md`, "Adding or improving a skill". It handles research tasks and verify
 tasks. While it is tested it runs on `malachi` behind the `Genealogy Research` connector;
 it moves to FamilySearch hardware before a public alpha. The hosted web alpha
 (`apps/web`, `apps/server/app/`), the FamilySearch hosted prototype's worker
-(`apps/server/proto/worker/`) and the Cowork plugin (removed from main) are no
-longer worked on: do not build, file or recommend work for them. The old server is kept
+(`apps/server/proto/worker/`) and the old Cowork plugin's agents, hooks and orchestrator
+(removed from main) are no longer worked on: do not build, file or recommend work for them. The old server is kept
 at the `old-server` tag. Much of this file still describes the old stack until it is
 rewritten for the lite server; where it conflicts with this paragraph, this paragraph wins.
 
 A desktop extension for genealogy research: a TypeScript MCP server of 39
-stateless tools, packaged as a `.mcpb` (runs on the host). The Cowork plugin
-was removed from main; the old research stack lives only at the `old-server`
-git tag (`docs/old-server.md`). Sections below that describe the plugin, its
+stateless tools, packaged as a `.mcpb` (runs on the host). The Cowork plugin's
+agents, hooks and skills were removed from main; the old research stack lives only at the
+`old-server` git tag (`docs/old-server.md`). Sections below that describe the plugin, its
 agents, skills and hooks describe that old stack. The search-agent prototype adds three
 Elastic Beanstalk source bundles, web, worker and tools (`make eb-bundles`;
 `docs/plan/familysearch-handoff.md`).
