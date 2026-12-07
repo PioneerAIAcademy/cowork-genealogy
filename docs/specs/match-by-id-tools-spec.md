@@ -91,7 +91,7 @@ returned that person, 22 of them first, and one returned nobody.
 ```typescript
 {
   id: string;                                         // required
-  minConfidence?: 1 | 2 | 3 | 4 | 5;                  // default 1 for person_record_matches, 2 for the others
+  minConfidence?: 1 | 2 | 3 | 4 | 5;                  // default 1 for person_record_matches, 3 for person_person_matches, 2 for the other two
   status?: Array<"accepted" | "pending" | "rejected">; // default all three; the two record-returning tools only
   includeSummary?: boolean;                           // default false
   count?: number;                                     // 1..50, default 20
@@ -163,9 +163,12 @@ tree person):
 Integer 1..5. Higher = stronger matches only. FS API default is 1.
 `person_record_matches` defaults to **1**: it lists the records a person has,
 and a record accepted at confidence 1 is still attached, so a floor of 2 left
-it out of "what records are attached" with nothing saying so. The other three
-tools default to **2** to filter out the weakest noise while still surfacing
-plausible candidates. A caller that wants only strong matches passes the floor
+it out of "what records are attached" with nothing saying so.
+`person_person_matches` defaults to **3**: few of the possible duplicates
+FamilySearch lists at confidence 2 are the same person. Measured 2026-12-06 on
+88 tree persons, 63 of the 264 possible duplicates listed were at confidence 1
+or 2. The other two tools default to **2** to filter out the weakest noise
+while still surfacing plausible candidates. A caller that wants only strong matches passes the floor
 (`search-hints` and `tree_gaps` pass 4). The two tools that return tree persons
 send the floor as `confidence`, always, because the feeds' own default is 5.
 
@@ -486,8 +489,8 @@ URL beside `resourceId`, and the tool rewrites each to `#<resourceId>` so the
 converter resolves it. And the summary's `places` (ids and coordinates) are left
 out: every fact carries its place as text.
 
-Measured 2026-12-06 on six persons with 1 to 20 possible duplicates at the
-default floor (52 summaries), a summary runs from 600 to 8,300 characters in
+Measured 2026-12-06 on six persons with 1 to 20 possible duplicates at a floor
+of 2 (52 summaries), a summary runs from 600 to 8,300 characters in
 this form, under half its size as FamilySearch sends it. The largest answer of
 20 was 23,000 characters, and 50 matches with all their summaries would come to
 57,000.

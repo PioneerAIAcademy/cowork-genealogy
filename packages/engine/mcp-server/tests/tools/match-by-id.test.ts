@@ -915,14 +915,14 @@ const TREE_FEED = {
 const treeEntry = (over: Record<string, unknown>) => ({ ...TREE_FEED.entries[1], ...over });
 
 describe("person_person_matches reads the possible-duplicates feed", () => {
-  it("asks the tree-persons endpoint for the person's matches, at confidence 2 and up", async () => {
+  it("asks the tree-persons endpoint for the person's matches, at confidence 3 and up", async () => {
     mockJson(TREE_FEED);
     await personPersonMatches({ id: "LZZ9-YL3" }, LOCAL);
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [raw, init] = mockFetch.mock.calls[0];
     const url = new URL(raw);
     expect(url.origin + url.pathname).toBe("https://api.familysearch.org/platform/tree/persons/LZZ9-YL3/matches");
-    expect(Object.fromEntries(url.searchParams)).toEqual({ confidence: "2", count: "20" });
+    expect(Object.fromEntries(url.searchParams)).toEqual({ confidence: "3", count: "20" });
     expect(init.method).toBeUndefined();
     const hdrs = new Headers(init.headers as HeadersInit);
     expect(hdrs.get("Accept")).toBe("application/x-gedcomx-atom+json");

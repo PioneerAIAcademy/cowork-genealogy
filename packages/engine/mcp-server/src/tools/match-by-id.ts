@@ -465,7 +465,7 @@ const CFG_RP: MatchByIdConfig = {
 };
 const CFG_PP: MatchByIdConfig = {
   toolName: "person_person_matches",
-  defaultMinConfidence: 2,
+  defaultMinConfidence: 3,
   expectedPrefix: "4:1:",
   siblingTool: "record_person_matches",
 };
@@ -718,7 +718,16 @@ export const personPersonMatchesSchema = {
     "FamilySearch matches to them. " +
     "Input: a tree personId or 4:1: ARK. " +
     "Requires authentication — call the login tool first if not logged in.",
-  inputSchema: TREE_MATCH_INPUT_SCHEMA,
+  inputSchema: {
+    ...TREE_MATCH_INPUT_SCHEMA,
+    properties: {
+      ...TREE_MATCH_INPUT_SCHEMA.properties,
+      minConfidence: {
+        ...TREE_MATCH_INPUT_SCHEMA.properties.minConfidence,
+        description: "Lowest match confidence to return (1..5). Default 3.",
+      },
+    },
+  },
 } as const;
 
 export const recordRecordMatchesSchema = {
