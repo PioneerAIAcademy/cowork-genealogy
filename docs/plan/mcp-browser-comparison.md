@@ -62,7 +62,7 @@ The repo has 186 tests in eval/tests/e2e: 114 record-hint and 72 strip (29 marke
    | The person's page now shows the wrong match the hinted record suggests | `nancy-davis-marriage`, `robert-lord-children`, `thomas-hanrahan-marriage` |
    | The person's page now holds the fact that decides the answer | `marie-badoux-daughter` |
 
-   A test stays when its answer is on another Family Tree person, such as a duplicate of the test's person. That person is in the live tree both arms research, and finding them is part of the research. Each arm's `closing.md` names the other tree persons its conclusion uses and how it found them. Fifteen tests are known to be in that state, from a read of the live tree on 2026-12-06:
+   A test stays when its answer is on another Family Tree person, such as a duplicate of the test's person. That person is in the live tree both arms research, and finding them is part of the research. The arms need not be shown the same possible duplicates: `person_person_matches` may list more of them than the website does, and that counts for the tool. Each arm's `closing.md` names the other tree persons its conclusion uses and how it found them. Fifteen tests are known to be in that state, from a read of the live tree on 2026-12-06:
 
    | Where a finding the key counts is | Tests |
    | --- | --- |
