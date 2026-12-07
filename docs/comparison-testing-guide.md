@@ -34,9 +34,9 @@ Every test runs on your own build of the server and of its skills, made from
 3. Install it. In Claude Desktop open Settings, then Desktop app, and click
    Manage next to Extensions. If an older Genealogy Research is listed there,
    remove it. Drag `releases/genealogy-mcp.mcpb` onto the page, click Install, and
-   confirm. Double-clicking the file opens the same install screen. Leave the
-   OpenRouter key blank. If Desktop app has no Extensions row, tell the lead: the
-   organization has extensions turned off.
+   confirm. Double-clicking the file opens the same install screen. If Desktop
+   app has no Extensions row, tell the lead: the organization has extensions
+   turned off.
 4. Build the skills: `make plugin`. On Windows, run `eval\BuildPlugin.bat`. Read
    what it prints.
    - It says the plugin is empty: there is nothing to install.

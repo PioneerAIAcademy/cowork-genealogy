@@ -1,12 +1,8 @@
 #!/usr/bin/env node
-// Packages the skills plugin at releases/genealogy-plugin.zip, or with
-// --connector, a versioned marketplace layout and connector zip.
+// Packages the skills plugin at releases/genealogy-plugin.zip.
 //
-// The plugin holds skills only. The connector build is ONE install: it adds a
-// `.mcp.json` at the plugin's root naming the remote tool server (--server-url),
-// so installing the plugin brings its connector with it. The plain build never
-// carries one: there the tools come from the connector a person already has, or
-// from the .mcpb desktop extension.
+// The plugin holds skills only and names no tool server: the tools come from
+// the .mcpb desktop extension, or from a connector the person already has.
 //
 // Cross-platform (Node) replacement for the former package-plugin.sh, so it
 // runs natively wherever Node does -- no bash, and no `zip` binary (Git Bash
@@ -14,8 +10,8 @@
 // writer (zlib deflate + a hand-built ZIP container), so there is nothing for
 // a Windows genealogist to install beyond Node itself.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { deflateRawSync } from "node:zlib";
@@ -30,7 +26,7 @@ const OUT = join(RELEASES, "genealogy-plugin.zip");
 // packed. Pinned by tests/packaging/skills-plugin.test.ts.
 const INCLUDE = [".claude-plugin", "skills"];
 
-const options = parseOptions();
+refuseArguments();
 
 // Gate: validate skill frontmatter (description <=1024 chars, no angle
 // brackets, valid name) BEFORE building a zip Claude would reject at upload
@@ -39,7 +35,7 @@ const options = parseOptions();
 // enforces it.
 validateFrontmatter();
 
-console.log(options.connector ? "Packaging connector plugin..." : "Packaging skills plugin...");
+console.log("Packaging skills plugin...");
 const entries = pluginEntries();
 const skills = entries.map((e) => /^skills\/([^/]+)\/SKILL\.md$/.exec(e.name)?.[1]).filter(Boolean);
 console.log(
@@ -50,88 +46,28 @@ console.log(
 const pluginJson = entries.find((e) => e.name === ".claude-plugin/plugin.json");
 if (!pluginJson) throw new Error(".claude-plugin/plugin.json not found in the plugin tree");
 const plugin = JSON.parse(pluginJson.data.toString("utf8"));
-if (options.connector) {
-  packageConnector(entries, pluginJson, plugin, options);
-} else {
-  // Stamp the zipped plugin.json (in memory — the tracked file stays at its base
-  // version) with the same build id shape the .mcpb carries, so a tester's two
-  // installed artifacts can be told apart by build (#2126). The engine cannot
-  // compare the two at runtime (host vs VM); the stamp is for humans and the
-  // agent to quote.
-  plugin.version = buildVersion(plugin.version, gitStamp(ROOT));
-  pluginJson.data = Buffer.from(JSON.stringify(plugin, null, 2) + "\n", "utf8");
-  console.log(`Stamped plugin.json version: ${plugin.version}`);
-  mkdirSync(RELEASES, { recursive: true });
-  writeFileSync(OUT, buildZip(entries));
-  console.log(`Done. Created ${OUT} (${entries.length} files)`);
-}
+// Stamp the zipped plugin.json (in memory — the tracked file stays at its base
+// version) with the same build id shape the .mcpb carries, so a tester's two
+// installed artifacts can be told apart by build (#2126). The engine cannot
+// compare the two at runtime (host vs VM); the stamp is for humans and the
+// agent to quote.
+plugin.version = buildVersion(plugin.version, gitStamp(ROOT));
+pluginJson.data = Buffer.from(JSON.stringify(plugin, null, 2) + "\n", "utf8");
+console.log(`Stamped plugin.json version: ${plugin.version}`);
+mkdirSync(RELEASES, { recursive: true });
+writeFileSync(OUT, buildZip(entries));
+console.log(`Done. Created ${OUT} (${entries.length} files)`);
 
 // ---- helpers --------------------------------------------------------------
 
-function parseOptions() {
+// The packager takes no arguments. One it does not know is refused, never ignored.
+function refuseArguments() {
   try {
-    const { values } = parseArgs({
-      strict: true,
-      options: {
-        connector: { type: "boolean" },
-        version: { type: "string" },
-        marketplace: { type: "string" },
-        out: { type: "string" },
-        "server-url": { type: "string" },
-      },
-    });
-    const connectorOnly = [values.version, values.marketplace, values.out, values["server-url"]];
-    if (!values.connector && connectorOnly.some((v) => v !== undefined)) {
-      throw new Error("--version, --marketplace, --server-url and --out require --connector");
-    }
-    if (values.connector) {
-      if (!values.version || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(values.version)) {
-        throw new Error("--connector requires --version x.y.z (numeric semver, no leading zeros)");
-      }
-      if (!values.marketplace || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(values.marketplace)) {
-        throw new Error("--connector requires a kebab-case --marketplace name");
-      }
-      if (!isServerUrl(values["server-url"])) {
-        throw new Error(
-          "--connector requires --server-url https://<host>/mcp, the tool server's public URL " +
-            "exactly as users reach it: https, a lowercase host, the path /mcp, and nothing else",
-        );
-      }
-      if (values.out === "") throw new Error("--out must not be empty");
-    }
-    return values;
+    parseArgs({ strict: true, options: {} });
   } catch (error) {
     console.error(error.message);
     process.exit(1);
   }
-}
-
-/**
- * The tool server's URL as the `.mcp.json` will carry it. Only the canonical
- * spelling is accepted (it must survive `new URL` unchanged), so the URL a
- * user's Claude connects to is byte for byte the one the server's metadata
- * names: a typo here ships in every install and fails at sign-in.
- */
-function isServerUrl(value) {
-  if (typeof value !== "string") return false;
-  let url;
-  try {
-    url = new URL(value);
-  } catch {
-    return false;
-  }
-  return url.protocol === "https:" && value === `${url.origin}/mcp`;
-}
-
-/** The server's name in `.mcp.json`. Claude builds each tool's name from it
- *  (`mcp__Genealogy_Research__…`), and every agent's `tools:` lists that
- *  spelling from the same manifest field (tests/packaging/agent-tool-names.test.ts). */
-function connectorServerName() {
-  const manifest = JSON.parse(readFileSync(join(ROOT, "packages", "engine", "mcp-server", "manifest.json"), "utf8"));
-  if (typeof manifest.display_name !== "string" || !manifest.display_name) {
-    throw new Error("packages/engine/mcp-server/manifest.json has no display_name");
-  }
-  return manifest.display_name;
 }
 
 function pluginEntries() {
@@ -141,64 +77,6 @@ function pluginEntries() {
     data: readFileSync(abs),
     mtime: statSync(abs).mtime,
   }));
-}
-
-function packageConnector(entries, pluginJson, plugin, { version, marketplace, out, "server-url": serverUrl }) {
-  out = out === undefined ? join(RELEASES, "plugin-marketplace") : resolve(out);
-  if (isWithin(out, ROOT) || isWithin(PLUGIN, out)) {
-    console.error("--out must not be the repo root, an ancestor of it, or inside packages/engine/plugin");
-    process.exit(1);
-  }
-  if (existsSync(join(out, ".git"))) {
-    console.error("--out is a git checkout; refusing to delete it");
-    process.exit(1);
-  }
-  if (existsSync(out) && readdirSync(out).length && !existsSync(join(out, ".claude-plugin", "marketplace.json"))) {
-    console.error("--out is non-empty and has no .claude-plugin/marketplace.json; refusing to delete it");
-    process.exit(1);
-  }
-  if (!plugin.author) {
-    console.error(".claude-plugin/plugin.json must have an author for the marketplace owner");
-    process.exit(1);
-  }
-  plugin.version = version;
-  pluginJson.data = Buffer.from(JSON.stringify(plugin, null, 2) + "\n", "utf8");
-  // The shape Claude connected from in the live test (issue #3529, item 14): an
-  // http server at the plugin's root, under the name the agents' tool lists use.
-  const mcpJson = { mcpServers: { [connectorServerName()]: { type: "http", url: serverUrl } } };
-  entries.push({
-    name: ".mcp.json",
-    data: Buffer.from(JSON.stringify(mcpJson, null, 2) + "\n", "utf8"),
-    mtime: pluginJson.mtime,
-  });
-  rmSync(out, { recursive: true, force: true });
-  for (const { name, data } of entries) {
-    const dest = join(out, "plugins", "genealogy-research", name);
-    mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, data);
-  }
-  const manifest = {
-    name: marketplace,
-    // The one plugin's own description; `claude plugin validate` warns on a marketplace without one.
-    description: plugin.description,
-    owner: plugin.author,
-    plugins: [{
-      name: "genealogy-research",
-      source: "./plugins/genealogy-research",
-      description: plugin.description,
-      version,
-    }],
-  };
-  mkdirSync(join(out, ".claude-plugin"), { recursive: true });
-  writeFileSync(join(out, ".claude-plugin", "marketplace.json"), JSON.stringify(manifest, null, 2) + "\n");
-  const zip = join(dirname(out), "genealogy-plugin-connector.zip");
-  writeFileSync(zip, buildZip(entries));
-  console.log(`Done. Created ${out} and ${zip} (${entries.length} files)`);
-}
-
-function isWithin(parent, child) {
-  const path = relative(parent, child);
-  return path === "" || (path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path));
 }
 
 function walk(dir) {

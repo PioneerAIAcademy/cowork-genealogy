@@ -39,6 +39,11 @@ describe("the plugin holds skills only", () => {
     expect(packed).toEqual([".claude-plugin", "skills"]);
   });
 
+  it("packs no tool server beside them", () => {
+    const packager = readFileSync(join(REPO_ROOT, "scripts", "package-plugin.mjs"), "utf-8");
+    expect(packager).not.toMatch(/\.mcp\.json|mcpServers/);
+  });
+
   it("is named genealogy-skills", () => {
     const plugin = JSON.parse(readFileSync(join(REPO_ROOT, PLUGIN, ".claude-plugin", "plugin.json"), "utf-8"));
     expect(plugin.name).toBe("genealogy-skills");

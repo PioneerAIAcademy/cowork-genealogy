@@ -55,8 +55,7 @@ The repo has 186 tests in eval/tests/e2e: 114 record-hint and 72 strip (29 marke
 1. **Only the record-hint tests.** Both arms research live FamilySearch: the browser sees the live tree, and so does the server. A strip test removed the answer from the starting tree, but the answer is still in the live tree.
 2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the live tree now holds the answer, or the wrong answer the hinted record suggests, on the person or on a duplicate record of the person. A hand check of the tests whose notes name another Family Tree person dropped six, because that person's page shows a finding the key counts: `adelaida-martinez-mother`, `elsa-heikkinen-birth`, `manuela-abarca-son`, `paerai-teupooihi-spouse`, `victoriano-macatangay-parents` and `william-mcallister-son`.
 3. **Size each test for one sitting.** Each arm should finish in about 2 hours or less.
-4. **Hold the tests that cite a page image.** In 23 of the other 94 tests a finding the key counts cites a page image, and in 3 of those it cites nothing else. A tester's build cannot read a page image until `image_read` is rebuilt, so these issues are filed after that.
-5. **Every other qualifying test gets an issue.** Issues are unassigned, and a genealogist takes one at a time.
+4. **Every qualifying test gets an issue.** Issues are unassigned, and a genealogist takes one at a time.
 
 The record-hint tests are 6 easy, 68 medium and 40 hard. Only 8 are in the United States, and in 40 the hinted record is a different person, so the right answer is "no". The strip tests cover the ground this pool does not, and they run on the lite runner (see "Adding things back").
 
@@ -254,7 +253,7 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 - [ ] Remove the earlier plugin for the whole organization, if it was made available there.
 - [ ] Decide whether to turn the built-in browser off for the organization during the round (Organization settings, Capabilities). With it off, a closed Chrome stops a run. With it on, the run carries on in a browser that is signed in to nothing.
 - [ ] Check whether installing a new build over the old one sets the extension's tool permissions back to Blocked.
-- [ ] File the 23 held page-image tests once `image_read` is rebuilt. Until then a tester's build cannot read a page image: `image_transcribe` needs an OpenRouter key, and the guide tells testers to leave the key blank.
+- [ ] Check on a screen that a tester's build reads a page image with `image_read`, before the 23 tests whose key cites a page image are filed.
 - [ ] Check that `main` holds `person_record_matches` to pending matches at 4 and 5 before the first test runs.
 - [ ] Check on a screen where a person's FamilySearch page shows Latest Changes.
 - [ ] Check on a screen that a plugin can be turned off in Settings, Plugins without removing it, and that typing `/` in the message box lists a plugin's skills.
