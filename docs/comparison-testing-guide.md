@@ -110,7 +110,10 @@ Assign it to yourself. Do not open its answer key.
 
 The issue says which arm runs first. Keep Chrome open.
 
-1. Start a new conversation in Claude Desktop and attach a new, empty folder.
+1. Make a new, empty folder outside the repository, such as
+   `comparison-tests/<test id>-mcp` in your Documents folder. The repository
+   holds the answer keys, so the folder must not be inside it. Start a new
+   conversation in Claude Desktop and add that folder from the message box.
 2. Pick the model the issue names.
 3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
 4. Click the **+** under the message box, then Plugins, then Connectors. Turn
