@@ -1,12 +1,6 @@
 /**
- * A lowered `timeoutMs` must bound the whole image-list call (`listGroupImageIds`,
- * which `volume_bisect` and `image_search` share), not just each
- * HTTP request inside it (volume-bisect-tool-spec §8).
- *
- * This is the half `probe-budget.test.ts` structurally cannot cover. That one
- * recomputes the worst case from the constants and asserts the sum — it pins the
- * attempt COUNTS, and it assumed without checking that one attempt costs
- * `IMAGE_SEARCH_TIMEOUT_MS`. It did not: `fsFetch` delegates to `fetchWithRetry`,
+ * A lowered `timeoutMs` must bound the whole image-list call (`listGroupImageIds`),
+ * not just each HTTP request inside it. `fsFetch` delegates to `fetchWithRetry`,
  * whose default budget is 10s over 3 attempts, so a 6s timeout bounded each
  * request while the call ran to 10s. Measured with a hanging `fetch` on
  * 2026-09-30: 10,001ms over 2 requests uncapped, 6,001ms over 1 capped.
@@ -54,8 +48,7 @@ beforeEach(() => {
 describe("image_search retry budget", () => {
   it("spends one request when the caller lowers the timeout", async () => {
     // A split Natural Group resolves its id without a network call, so every
-    // request counted here belongs to `fetchChildren` — the leg volume_bisect
-    // sizes its budget on.
+    // request counted here belongs to `fetchChildren`.
     await expect(
       listGroupImageIds("004516861_001_M9S4-SQB", LOCAL, { timeoutMs: 40 }),
     ).rejects.toThrow();

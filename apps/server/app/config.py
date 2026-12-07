@@ -49,8 +49,7 @@ class Settings(BaseSettings):
     # ANTHROPIC_API_KEY, which is written into the sandbox by
     # agent_secrets.write_secrets on every connect — this
     # is written into the sandbox's ~/.familysearch-mcp/config.json on connect
-    # (fs_oauth.write_config, sessions.create_project). See
-    # docs/specs/image-transcribe-tool-spec.md §6.5.
+    # (fs_oauth.write_config, sessions.create_project).
     openrouter_api_key: str | None = None
     # Base URLs for the two hosted sidecar services the engine calls (the wiki
     # query API behind wiki_search/wiki_read/wiki_place_page, and the Pop Stats

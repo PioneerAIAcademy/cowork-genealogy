@@ -16,10 +16,8 @@ import {
 import {
   fetchMemories,
   fetchPortraitId,
-  fetchStoryText,
   filterSourceStyle,
   isStoryText,
-  isTranscribable,
   rankForTranscription,
   type Memory,
 } from "../utils/memories.js";
@@ -30,7 +28,6 @@ import {
 } from "../utils/relative-sources.js";
 import { VITAL_PRIMARY_TYPES } from "../utils/merge-gedcomx.js";
 import { mapWithConcurrency } from "../utils/place-resolver.js";
-import { imageTranscribeTool } from "./image-transcribe.js";
 import { relationshipEndpoints } from "../utils/relationship-endpoints.js";
 import type {
   GedcomX,
@@ -81,8 +78,8 @@ export const personReadToolSchema = {
     "record link carries a title and link but no citation — `record_read` " +
     "returns the citation. For a non-living subject it also returns " +
     "source-style memories (scanned wills, certificates, obituaries) as a " +
-    "title and links (`url`, `artifact_url`) with no text: `image_transcribe` " +
-    "(memoryArtifactUrl) reads one. " +
+    "title and links (`url`, `artifact_url`) with no text: `image_read` " +
+    "(memoryArtifactUrl) shows one. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -122,7 +119,7 @@ export async function personReadTool(input: PersonReadToolInput, principal: Prin
   }
   const { result: full } = await readPerson(
     personId.trim(),
-    { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
+    { relativeSources: false, subjectEdgeSourcesOnly: true },
     principal,
   );
   return trimPersonReadForModel(full);
@@ -280,37 +277,27 @@ export interface PersonReadOutcome {
 
 /**
  * The whole FamilySearch read behind `person_read`: the tree read, the subject
- * first, the relatives' and the edges' sources, the memories and their
- * transcription. Everything but staging. Shared so `project_create` reads a
+ * first, the relatives' and the edges' sources, and the memories as title and
+ * links. Everything but staging. Shared so `project_create` reads a
  * person through the same code rather than calling another tool.
  *
  * `opts.deadline` is the read's wall-clock budget; it defaults to
- * `OCR_PHASE_BUDGET_MS` from now, the budget `person_read` has always used.
- *
- * `opts.relativeSourcesFirst`: memory transcription starts only once the relatives'
- * and the edges' source reads have settled, so OCR spends only what they leave of the
- * budget. `project_create` sets it: a relative's sources are structure there (a record
- * attached to two people is one source cited on both), and an untranscribed memory
- * already has a read-later path.
+ * `PERSON_READ_BUDGET_MS` from now, the budget `person_read` has always used.
  */
 export async function readPerson(
   personId: string,
   opts: {
     deadline?: number;
     relativeSources?: boolean;
-    /** `false`: memories come back as title and links, never transcribed. */
-    memoryText?: boolean;
     /** `true`: read only the descriptions cited on edges that name the subject. */
     subjectEdgeSourcesOnly?: boolean;
-    relativeSourcesFirst?: boolean;
   },
   principal: Principal,
 ): Promise<PersonReadOutcome> {
   const relativeSources = opts.relativeSources !== false;
-  const memoryText = opts.memoryText !== false;
   // Anchored HERE, before the tree read, so the read and the memories paging
   // are spent inside the same budget the 60s bridge abort measures.
-  const deadline = opts.deadline ?? Date.now() + OCR_PHASE_BUDGET_MS;
+  const deadline = opts.deadline ?? Date.now() + PERSON_READ_BUDGET_MS;
   const pid = personId.trim();
   const fixture = await loadTreeFixture(principal);
   if (fixture) return fixturePersonRead(fixture, pid);
@@ -345,10 +332,9 @@ export async function readPerson(
   // for every merged subject -- no memories, no note, no error, indistinguishable
   // from a person who simply has none.
   // Issue #1689 Half 3: the relatives' own attached sources. STARTED BEFORE the
-  // memories merge is awaited, so the two reads overlap. They share one deadline, and
-  // run in sequence the memories phase can consume all of it -- OCR waits out the full
-  // budget -- after which every relative is skipped and the response carries a note
-  // saying so instead of their sources.
+  // memories merge is awaited, so the two reads overlap. They share one deadline; a
+  // relative the deadline cuts off is skipped and the response carries a note saying so
+  // instead of their sources.
   const relativeIds = relativeSources ? relativesWithRefs(result, resolvedId) : [];
   const relativesPending: Promise<RelativeSourcesResult> =
     relativeIds.length > 0
@@ -385,11 +371,6 @@ export async function readPerson(
       resolvedId,
       result.sources,
       principal,
-      deadline,
-      memoryText,
-      opts.relativeSourcesFirst
-        ? Promise.all([relativesPending, edgeDescriptionsPending])
-        : undefined,
     ));
   }
 
@@ -431,6 +412,14 @@ export async function readPerson(
 }
 
 /**
+ * The read's wall-clock budget, sized under the Cowork device bridge's 60s abort on
+ * every MCP call (docs/architecture.md, "Other environment differences that bite").
+ * Anchored at `readPerson` ENTRY, so the tree read, the sibling fan-out, the
+ * relatives' sources and the memories paging are all spent inside it.
+ */
+export const PERSON_READ_BUDGET_MS = 40_000;
+
+/**
  * Fetch, filter and merge this person's memories into the tree sources.
  *
  * FAIL-SOFT BY CONTRACT. A memories outage must never fail the read: project
@@ -438,178 +427,10 @@ export async function readPerson(
  * about. Any throw here returns the tree sources untouched, logged to stderr.
  * Recorded in the spec's error table as a deliberate silent degradation.
  */
-/**
- * The transcription phase's wall-clock budget, for the WHOLE phase rather than
- * per memory.
- *
- * Sized under the Cowork device bridge's 60s abort on every MCP call
- * (docs/architecture.md, "Other environment differences that bite"). An
- * unbudgeted phase does not cost a transcription -- it costs the whole person
- * read, which in Cowork is init-project's first real call.
- *
- * The deadline is anchored at `personReadTool` ENTRY, not at phase entry, so
- * the tree read, THE SIBLING FAN-OUT, and the memories paging are all spent
- * INSIDE it. The fan-out belongs in that list and an earlier version of this
- * comment omitted it: it issues one `relatives=true` read per parent, bounded
- * at SIBLING_FANOUT_CONCURRENCY, and every one of them is on this clock. A
- * subject with several slow parents therefore leaves the memories phase less
- * time, which is lossless -- untranscribed memories come back as metadata with
- * a note -- but it is a real interaction and not a theoretical one. That is what the
- * 60s abort actually measures. Anchored at phase entry the budget was 40s on
- * top of whatever the read had already used -- a slow tree read plus sequential
- * paging (each a `fetchWithRetry`: 30s timeout, 10s retry budget) could put the
- * call past 60s and lose everything, which is the one outcome this exists to
- * prevent. When little or no time is left the phase transcribes nothing and
- * every memory comes back as a metadata entry with a note, which is the
- * documented lossless fallback rather than a new failure mode.
- *
- * image_transcribe measures p50 18.7s / p90 40.6s / max 50.1s over 59 live
- * reads (2026-09-08, current default model). So 40s clears a typical scan and
- * abandons a pathological one, which is the intended trade. Do NOT re-size this
- * from OCR_TIMEOUT_MS (180s), which is a hang-catcher, nor from the spec's old
- * p90 79s figure, which came from run-log timelines measured per SDK message
- * rather than per tool call.
- */
-export const OCR_PHASE_BUDGET_MS = 40_000;
-
-/**
- * In-flight transcriptions. A bandwidth ceiling for simultaneous multi-MB
- * downloads, NOT a limit on how much work gets done -- there is deliberately no
- * count cap (ruled 2026-09-15 on probe item 10: the risk is artifact size, not
- * count, and the 14.4MB outlier is audio, which the filter drops before OCR is
- * ever reached).
- */
-const OCR_CONCURRENCY = 5;
-
-/**
- * Transcribe the kept memories in place, under one phase budget.
- *
- * Every failure degrades to a metadata-only entry and NOTHING here throws: no
- * OpenRouter key, an OCR error, a per-image timeout, a 403 on the artifact --
- * person_read must never fail for an OCR reason. That is acceptance 6's
- * fail-soft rule extended to this leg.
- *
- * Whatever the budget did not reach comes back as metadata with a note saying
- * so, rather than being dropped. The note goes on the source itself because
- * decision 2 fixed the top level at {persons, relationships, sources} with
- * nothing for a consumer to switch on, and `notes` is already carried here and
- * already excluded from the tree write. (Decision 2 was worded as "no new key";
- * the 2026-09-21 endpoint-closure ruling since added a conditional top-level
- * `notes[]`. It carries no discriminator either, so what decision 2 protects is
- * intact -- but do not read this comment as saying the top level can never gain
- * a key.)
- */
-async function transcribeMemories(
-  kept: Memory[],
-  sources: TreeSource[],
-  principal: Principal,
-  deadline: number,
-): Promise<void> {
-  const byId = new Map(sources.map((s) => [s.id, s]));
-
-  /**
-   * Workers publish here rather than writing straight to the sources.
-   *
-   * The phase stops at the deadline whether or not every worker has finished,
-   * so a straggler can still settle after person_read has returned its result.
-   * Writing to the source objects directly would mutate a payload the caller
-   * already holds; writing here means a late finisher updates a map nobody
-   * reads again.
-   */
-  const finished = new Map<
-    string,
-    { text?: string; notes?: string[] }
-  >();
-
-  const work = mapWithConcurrency(kept, OCR_CONCURRENCY, async (m) => {
-    // Never START work the budget cannot pay for.
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) return;
-    try {
-      if (isStoryText(m)) {
-        if (!m.artifactUrl) return void finished.set(m.id, {});
-        const text = await fetchStoryText(m);
-        finished.set(
-          m.id,
-          text ? { text } : { notes: ["Story text unavailable."] },
-        );
-        return;
-      }
-      // Nothing to transcribe is not a failure: no artifact URL, or media the
-      // OCR leg cannot read. Recorded as done-with-nothing so it does not
-      // later read as something the budget failed to reach.
-      if (!isTranscribable(m) || !m.artifactUrl) return void finished.set(m.id, {});
-      const out = await imageTranscribeTool(
-        { memoryArtifactUrl: m.artifactUrl },
-        principal,
-        // Cap this call at what is left of the phase so a straggler aborts its
-        // own OCR fetch rather than running on after the phase gave up on it.
-        // This does NOT reach the artifact download leg, which carries its own
-        // 90s budget -- which is why the phase-level stop below exists too.
-        { ocrTimeoutMs: remaining },
-      );
-      finished.set(m.id, {
-        ...(out.transcription.trim() ? { text: out.transcription } : {}),
-        ...(out.truncated && out.truncationNotice
-          ? { notes: [out.truncationNotice] }
-          : {}),
-      });
-    } catch (err) {
-      // Deliberately swallowed, per memory. mapWithConcurrency runs its workers
-      // under Promise.all, so a rejection here would abandon the others mid-
-      // flight -- the same escape that made the portrait leg outlive the call.
-      process.stderr.write(
-        `person_read: transcription failed for memory ${m.id}: ${String(err)}\n`,
-      );
-      finished.set(m.id, {
-        notes: [
-          "Not transcribed: the transcription attempt failed.",
-        ],
-      });
-    }
-  });
-
-  // The phase-level stop. Checking the budget only before starting an item
-  // bounds nothing once several are already in flight, and the per-call cap
-  // above cannot reach the artifact download's own 90s timeout. This is what
-  // actually holds the read under the Cowork bridge's 60s abort.
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const expiry = new Promise<void>((resolve) => {
-    timer = setTimeout(resolve, Math.max(0, deadline - Date.now()));
-  });
-  try {
-    await Promise.race([work, expiry]);
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-
-  for (const m of kept) {
-    const source = byId.get(m.id);
-    if (!source) continue;
-    const result = finished.get(m.id);
-    if (!result) {
-      // Not reached before the budget expired. It still comes back -- as
-      // metadata, saying why, per decision 4.
-      source.notes = [
-        ...(source.notes ?? []),
-        "Not transcribed: the read's transcription budget ran out. Transcribe " +
-          "it directly with image_transcribe (memoryArtifactUrl).",
-      ];
-      continue;
-    }
-    if (result.text) source.text = result.text;
-    if (result.notes) source.notes = [...(source.notes ?? []), ...result.notes];
-  }
-}
-
 async function mergeMemories(
   pid: string,
   treeSources: TreeSource[],
   principal: Principal,
-  deadline: number,
-  memoryText = true,
-  /** Transcription waits for this to settle (`relativeSourcesFirst`). Never rejects. */
-  transcribeAfter?: Promise<unknown>,
 ): Promise<{ sources: TreeSource[]; kinds: Record<string, MemoryKind> }> {
   try {
     // allSettled, NOT all. Both of these go through fetchWithRetry, which
@@ -636,10 +457,6 @@ async function mergeMemories(
     // (tree `SD_PERSON_KWCJ-RN4` vs memory `3475`, 0 overlap on both persons
     // sampled). An id-keyed dedupe could never fire, so it is not written.
     const memorySources = kept.map(toTreeSource);
-    if (memoryText) {
-      if (transcribeAfter) await transcribeAfter;
-      await transcribeMemories(kept, memorySources, principal, deadline);
-    }
     const kinds: Record<string, MemoryKind> = {};
     for (const m of kept) kinds[m.id] = isStoryText(m) ? "story" : "document";
     return { sources: [...treeSources, ...memorySources], kinds };
@@ -801,10 +618,8 @@ function toTreeSource(m: Memory): TreeSource {
     title: m.title,
     ...(m.url !== undefined ? { url: m.url } : {}),
     // `url` is the human /memories/<id> page; the artifact lives at a different
-    // host entirely. Without this the note telling the agent to retry with
-    // `image_transcribe(memoryArtifactUrl)` named a value the response did not
-    // contain, so following the instruction threw "Unrecognized
-    // memoryArtifactUrl". Response-only, exactly like `text` and `notes`:
+    // host entirely, and `image_read(memoryArtifactUrl)` takes this value.
+    // Response-only, exactly like `text` and `notes`:
     // `TREE_SOURCE_FIELDS` does not list it, so it cannot reach the tree write.
     ...(m.artifactUrl !== undefined ? { artifact_url: m.artifactUrl } : {}),
   };

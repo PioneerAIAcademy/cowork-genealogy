@@ -79,7 +79,7 @@ describe("no fs import outside the project store", () => {
     expect(
       offenders,
       `fs imported outside src/store/ — read and write project state through ` +
-        `getProjectStore() (or the utils/project-io, results-staging, image-store ` +
+        `getProjectStore() (or the utils/project-io and results-staging ` +
         `helpers) instead:\n${offenders.join("\n")}`,
     ).toEqual([]);
   });

@@ -49,7 +49,6 @@ describe("the seeded project", () => {
     projectPath: "/proj_0123456789abcdef",
     hostProjectDir: null,
     missingProjectPath: "/proj_fedcba9876543210",
-    openRouterKeyConfigured: false,
     values: {},
     seedProject: async () => {},
   };

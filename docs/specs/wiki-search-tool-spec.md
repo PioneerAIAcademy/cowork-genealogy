@@ -216,8 +216,7 @@ corpus is slower than a plain JSON read. The call is retried by `fetchWithRetry`
 first attempt, so timeouts are effectively single-attempt — a slow success
 becomes a hard failure at the default with nothing behind it. Across the committed e2e run logs, 5 of 47 calls ran past 30s, the
 slowest at 56s. Re-measure rather than re-guess if the sidecar's retrieval
-changes; the method is in `image-transcribe-tool-spec.md`'s timeout-budget
-section.
+changes, from the per-call durations in the committed e2e run logs.
 
 ---
 

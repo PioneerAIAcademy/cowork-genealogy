@@ -1178,12 +1178,11 @@ def _settings_of(env):
 def test_the_run_settings_hold_the_operators_keys_and_the_starting_tree(tmp_path, monkeypatch, _settings_dir):
     (_settings_dir / "config.json").write_text(json.dumps({"wikiApiUrl": "http://w"}), encoding="utf-8")
     before = (_settings_dir / "config.json").read_bytes()
-    monkeypatch.setenv("OPENROUTER_API_KEY", "or-key")
     fixture_dir, tree = _tree_fixture_dir(tmp_path)
     with run_lite.run_settings(fixture_dir) as env:
         assert env["HOME"] == env["USERPROFILE"]
         config = json.loads((_settings_of(env) / "config.json").read_text(encoding="utf-8"))
-        assert config == {"wikiApiUrl": "http://w", "openRouterApiKey": "or-key", "treeFixture": tree}
+        assert config == {"wikiApiUrl": "http://w", "treeFixture": tree}
         assert (_settings_of(env) / "tokens.json").read_bytes() == (_settings_dir / "tokens.json").read_bytes()
         home = Path(env["HOME"])
     assert (_settings_dir / "config.json").read_bytes() == before

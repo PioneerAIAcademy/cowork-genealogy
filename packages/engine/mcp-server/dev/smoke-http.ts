@@ -8,7 +8,7 @@
  *
  *   GENEALOGY_PG_DSN=… GENEALOGY_S3_… node build/http.js --port 8787 &
  *   npx tsx dev/smoke-http.ts [--base http://127.0.0.1:8787] [--project-id ID]
- *                             [--project-path /project] [--host-config] [--bearer TOKEN]
+ *                             [--project-path /project] [--bearer TOKEN]
  *                             [--pg-dsn DSN] [--offline-only]
  *
  * `--offline-only` runs just the SmokeStep.offline rows — no network and no
@@ -33,9 +33,7 @@
  * `--project-id` (default: a fresh `smoke-<uuid>`) is client two's project
  * header; `--project-path` (default `/project`, the store's anchor) is the
  * projectPath every call passes. The server has no file root, so no host-side
- * fixture is ever written. `--host-config` says the server's base config is THIS
- * host's ~/.familysearch-mcp/config.json (build/http.js on the host, not the
- * compose `tools` service), which decides the `image_transcribe` expectation.
+ * fixture is ever written.
  * Exit 0 with one line per call; exit 1 naming every failure; exit 2 on usage.
  */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -49,7 +47,6 @@ import {
   assertCoverage,
   callViaClient,
   detectBearer,
-  hostOpenRouterKeyConfigured,
   printHeader,
   report,
   runPlan,
@@ -117,7 +114,6 @@ const { values } = parseArgs({
     base: { type: "string", default: "http://127.0.0.1:8787" },
     "project-id": { type: "string" },
     "project-path": { type: "string", default: "/project" },
-    "host-config": { type: "boolean", default: false },
     bearer: { type: "string" },
     "pg-dsn": { type: "string" },
     "offline-only": { type: "boolean", default: false },
@@ -136,7 +132,6 @@ if (!pgDsn) {
 
 const base = (values.base as string).replace(/\/$/, "");
 const projectId = values["project-id"] ?? `smoke-${randomUUID()}`;
-const hostConfig = values["host-config"] === true;
 const offlineOnly = values["offline-only"] === true;
 
 const connectorEnabled = values.connector === true;
@@ -161,7 +156,6 @@ const ctx: SmokeCtx = {
   projectPath: project.projectPath,
   hostProjectDir: project.hostProjectDir,
   missingProjectPath: project.missingProjectPath,
-  openRouterKeyConfigured: await hostOpenRouterKeyConfigured(hostConfig),
   values: {},
   // The server has no file root here, so the project goes straight into the
   // Postgres it reads.
@@ -225,7 +219,6 @@ printHeader("smoke-http", ctx, [
   `base=${base}`,
   `project-id=${projectId}`,
   `turn-id=${turnId}`,
-  `host-config=${hostConfig}`,
   `connector=${connectorEnabled}`,
   `offline-only=${offlineOnly}`,
 ]);

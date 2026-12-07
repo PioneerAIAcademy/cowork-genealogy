@@ -178,8 +178,7 @@ export async function fsFetch(
  * With no retry loop of its own, a paused connector user waits at most the
  * default retry budget, and only while the request keeps time to run
  * (`pauseWaitAllowance`); the wait comes out of `timeoutMs`, so the call never
- * runs longer than its caller sized it (volume_bisect's legs sum to fit
- * Cowork's 60 s abort). Its own 429 records the pause.
+ * runs longer than its caller sized it. Its own 429 records the pause.
  */
 export async function fsFetchWithTimeout(
   principal: Principal,

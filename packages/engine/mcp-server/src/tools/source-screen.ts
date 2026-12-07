@@ -41,10 +41,9 @@ import { introducedByLink } from "../utils/persona-copy.js";
 import { buildFromStagedRead, TreeBuildError } from "../utils/person-read-tree.js";
 import { VITAL_EVENT, yearsOf } from "../utils/fact-agreement.js";
 import { extractRecord } from "../utils/record-extract.js";
+import { standardizePlaces as realStandardizePlaces } from "../utils/gedcomx-convert.js";
 import { personaFor, selectSubjectPersona } from "../utils/record-persona-select.js";
 import { collectSourceRefs } from "../utils/tree-person.js";
-import { preferredName } from "../utils/name-helpers.js";
-import { imageTranscribeTool } from "./image-transcribe.js";
 import { readPerson as realReadPerson } from "./person-read.js";
 import { readRecordLive } from "./record-read.js";
 
@@ -65,32 +64,21 @@ export const RECORD_READ_CONCURRENCY = 4;
 export const MISATTRIBUTED_BELOW = 0.5;
 /** A score from `MISATTRIBUTED_BELOW` up to this is the grey band: weak. */
 export const WEAK_BELOW = 0.8;
+/** The attachments' places are standardized, beside the matcher call, within
+ *  this much of the call's entry, so check h compares "Doylestown, Pa" with
+ *  "Doylestown, Bucks, Pennsylvania" as one place. One not resolved in time
+ *  stays as written. */
+export const PLACE_DEADLINE_MS = 34_000;
 /** The matcher call (a, c, g) finishes within this much of the call's entry. */
 export const MATCHER_DEADLINE_MS = 40_000;
-/** Every image read finishes within this much of the call's entry (Cowork
- *  aborts an MCP call at 60 s). */
-export const OCR_DEADLINE_MS = 52_000;
-/** Image reads at once: a transcription slot cap is shared with other users. */
-export const OCR_CONCURRENCY = 2;
-
-/** Whether an attachment gets the page-image read (check e): a, c or g called
- *  it misattributed, b raised any warning (an implausible one included — a wrong
- *  year in the index is what b sees first), or h names a contradiction. */
-export function flaggedForImage(mis: readonly string[], soft: readonly string[], contradicts?: readonly string[]): boolean {
-  return [...mis, ...soft].some((m) => m.startsWith("b:")) || mis.some((m) => /^[acg]:/.test(m)) || (contradicts?.length ?? 0) > 0;
-}
-
-export const ALL_CHECKS: readonly SourceScreenCheck[] = ["a", "b", "c", "e", "g", "h"];
+export const ALL_CHECKS: readonly SourceScreenCheck[] = ["a", "b", "c", "g", "h"];
 
 export interface SourceScreenOptions {
   /** The checks to run; all by default. Not on the MCP schema: the dev
    *  measurement script passes it to score a check's absence. */
   checks?: readonly SourceScreenCheck[];
   matchPairs?: typeof realMatchPairs;
-  imageTranscribe?: typeof imageTranscribeTool;
   now?: () => number;
-  /** The image reads' deadline from entry; `OCR_DEADLINE_MS` by default. */
-  deadlineMs?: number;
   /** The matcher call's deadline from entry; `MATCHER_DEADLINE_MS` by default. */
   matcherDeadlineMs?: number;
   /** The person and family read; `readPerson` by default. */
@@ -101,6 +89,10 @@ export interface SourceScreenOptions {
   personReadDeadlineMs?: number;
   /** The record reads' deadline from entry; `RECORD_READ_DEADLINE_MS` by default. */
   recordReadDeadlineMs?: number;
+  /** Standardizes places in place; `standardizePlaces` by default. */
+  standardizePlaces?: typeof realStandardizePlaces;
+  /** The place standardization's deadline from entry; `PLACE_DEADLINE_MS` by default. */
+  placeDeadlineMs?: number;
 }
 
 /** One attached record as a live read returns it. */
@@ -114,11 +106,10 @@ export const sourceScreenToolSchema = {
   name: "source_screen",
   description:
     "Screen every source attached to one FamilySearch person and return one verdict per attachment: " +
-    "misattributed, indexing_error, contradicts (naming the other attachment), weak, fine, or " +
+    "misattributed, contradicts (naming the other attachment), weak, fine, or " +
     "not_scored with its reason. Read-only: it changes nothing and removes nothing. It reads the " +
     "person, their family and each attached indexed record from FamilySearch, scores each record " +
-    "against the person minus what only that record supports, and reads the page image only for " +
-    "an attachment the rules already flagged.",
+    "against the person minus what only that record supports.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -149,8 +140,6 @@ interface Row {
   parties?: Array<{ personId: string; personaId: string }>;
   mis: string[];
   soft: string[];
-  /** The vital events (birth, death) of the record facts b's warnings rest on. */
-  bEvents?: string[];
 }
 
 function notScored(row: Row, reason: SourceScreenNotScored, sentence: string): void {
@@ -169,11 +158,9 @@ export async function sourceScreenTool(
 ): Promise<SourceScreenResponse> {
   const now = opts.now ?? Date.now;
   const enteredAt = now();
-  const deadline = enteredAt + (opts.deadlineMs ?? OCR_DEADLINE_MS);
   const matcherDeadline = enteredAt + (opts.matcherDeadlineMs ?? MATCHER_DEADLINE_MS);
   const on = new Set(opts.checks ?? ALL_CHECKS);
   const matchPairs = opts.matchPairs ?? realMatchPairs;
-  const transcribe = opts.imageTranscribe ?? imageTranscribeTool;
 
   const personId = typeof input?.personId === "string" ? input.personId.trim() : "";
   if (personId === "") return { ok: false, errors: ["`personId` must be a non-empty FamilySearch person ID."] };
@@ -184,7 +171,7 @@ export async function sourceScreenTool(
   const read = await withDeadline(
     (opts.readPerson ?? realReadPerson)(
       personId,
-      { relativeSources: true, relativeSourcesFirst: true, memoryText: false, deadline: personDeadline },
+      { relativeSources: true, deadline: personDeadline },
       principal,
     ),
     personDeadline - now(),
@@ -284,6 +271,18 @@ export async function sourceScreenTool(
     );
     for (const a of assertions) research.assertions.push({ ...a, id: `a_${research.assertions.length + 1}`, source_id: sourceId });
   });
+
+  // ── standard places for the records' places, for h: a live read carries none. Looked up
+  //    beside the matcher call, and copied onto the assertions only just before h ──
+  const unplaced = on.has("h")
+    ? research.assertions.filter((a: any) => typeof a.place === "string" && a.place.trim() !== "" && !a.standard_place)
+    : [];
+  const probes = unplaced.map((a: any) => ({ place: a.place as string, standard_place: undefined as string | undefined }));
+  const placeLeft = enteredAt + (opts.placeDeadlineMs ?? PLACE_DEADLINE_MS) - now();
+  const placesLooked =
+    probes.length > 0 && placeLeft > 0
+      ? withDeadline((opts.standardizePlaces ?? realStandardizePlaces)(probes as any), placeLeft)
+      : Promise.resolve();
 
   // ── which tree person each persona is, from the tree's own attachments ──
   const attachers = new Map<string, Set<string>>();
@@ -445,7 +444,6 @@ export async function sourceScreenTool(
   };
 
   // ── the per-attachment rules ──
-  const treeName = fullName(preferredName(person.names));
   for (const row of scored) {
     const sig: SourceScreenSignals = row.out.signals;
     const p = plan.get(row)!;
@@ -464,7 +462,6 @@ export async function sourceScreenTool(
       const loo = leaveOneOut(tree, supportFor(pid), row.recordBares!);
       const warns = introducedByLink(research, loo, first.record_id, first.record_role, pid);
       sig.b = { impossible: warns.filter((w) => w.impossible).map((w) => w.sentence), implausible: warns.filter((w) => !w.impossible).map((w) => w.sentence) };
-      row.bEvents = [...new Set(warns.flatMap((w) => w.recordFactTypes.map(foldFactType)).filter((t) => t === "birth" || t === "death"))];
       for (const w of sig.b.impossible) row.mis.push(`b: ${w}`);
       for (const w of sig.b.implausible) row.soft.push(`b: ${w}`);
     }
@@ -498,6 +495,11 @@ export async function sourceScreenTool(
 
   // ── h: attachments that contradict each other ──
   if (on.has("h")) {
+    await placesLooked;
+    // Copied once, here: a lookup that finishes after the deadline writes only to its probe.
+    unplaced.forEach((a: any, i: number) => {
+      if (probes[i].standard_place) a.standard_place = probes[i].standard_place;
+    });
     const vitals = new Map<Row, any[]>(scored.map((r) => [r, vitalAssertions(r.assertions ?? [])]));
     for (let i = 0; i < scored.length; i++) {
       for (let j = i + 1; j < scored.length; j++) {
@@ -535,60 +537,16 @@ export async function sourceScreenTool(
     }
   }
 
-  // ── e: the page image, for a disputed vital fact on a flagged attachment ──
-  const flagged = scored.filter((r) => flaggedForImage(r.mis, r.soft, r.out.contradicts));
-  if (on.has("e")) {
-    const sourcesById = new Map<string, any>(arr(research?.sources).map((s) => [s?.id, s]));
-    const reads: Array<{ row: Row; imageArk: string; lookingFor: string; fact: string }> = [];
-    for (const row of flagged) {
-      const disputed = disputedFact(person, row, treeName);
-      if (!disputed) {
-        row.out.signals.e = { not_run: "no_disputed_fact" };
-        continue;
-      }
-      const imageArk = sourcesById.get(row.assertions?.[0]?.source_id)?.image_ark;
-      if (typeof imageArk !== "string" || imageArk === "") {
-        row.out.signals.e = { not_run: "no_image: the record's source has no page image" };
-        continue;
-      }
-      reads.push({ row, imageArk, ...disputed });
-    }
-    await mapWithConcurrency(reads, OCR_CONCURRENCY, async ({ row, imageArk, lookingFor, fact }) => {
-      const remaining = Math.floor(deadline - now());
-      if (remaining <= 0) {
-        row.out.signals.e = { not_run: "budget" };
-        return;
-      }
-      const out = await withDeadline(transcribe({ ark: imageArk, lookingFor }, principal, { budgetMs: remaining }), remaining);
-      if (out === "timeout") row.out.signals.e = { not_run: "budget" };
-      else if ("err" in out) {
-        const msg = out.err instanceof Error ? out.err.message : String(out.err);
-        row.out.signals.e = { not_run: /already running .*transcription/i.test(msg) ? `slot_limit: ${msg}` : `error: ${msg}` };
-      } else if (out.r.found) row.out.signals.e = { lookingFor, fact, found: out.r.found };
-      else row.out.signals.e = { not_run: "no_answer: the image read gave no FOUND / NOT FOUND" };
-    });
-  }
-
   // ── verdicts ──
   for (const row of scored) {
-    const e = row.out.signals.e;
-    const confirmed = e && "found" in e && e.found === "FOUND";
     let verdict: SourceScreenVerdict;
-    if (confirmed) verdict = "indexing_error";
-    else if (row.mis.length > 0) verdict = "misattributed";
+    if (row.mis.length > 0) verdict = "misattributed";
     else if ((row.out.contradicts?.length ?? 0) > 0) verdict = "contradicts";
     else if (row.soft.length > 0) verdict = "weak";
     else verdict = "fine";
     const reasons = [...row.mis, ...row.soft];
     for (const c of row.out.signals.h?.contradicts ?? []) {
       if (row.out.contradicts?.includes(c.sourceId)) reasons.push(`h: ${c.fact} disagrees with ${c.sourceId}.`);
-    }
-    if (e && "found" in e) {
-      reasons.push(
-        e.found === "FOUND"
-          ? `e: the page shows "${e.lookingFor}" as the tree has it, so the index is what differs.`
-          : `e: the page does not show "${e.lookingFor}"; the index stands.`,
-      );
     }
     const unscored = row.out.signals.a;
     if (verdict === "fine" && unscored && "not_run" in unscored && unscored.not_run === "budget") {
@@ -597,7 +555,6 @@ export async function sourceScreenTool(
     }
     row.out.verdict = verdict;
     if (verdict === "misattributed") row.out.linkCap = "speculative";
-    else if (verdict === "indexing_error") row.out.linkCap = "possible";
     row.out.reasons = reasons;
   }
 
@@ -655,28 +612,4 @@ async function withDeadline<T>(p: Promise<T>, ms: number): Promise<{ r: T } | { 
   const out = await Promise.race([p.then((r) => ({ r }), (err: unknown) => ({ err })), timeout]);
   clearTimeout(timer);
   return out;
-}
-
-/**
- * The vital fact an image read can settle for this attachment, and what to look
- * for: a birth or death year or place — one this row's h contradictions or b
- * warnings name, or, when a, c or g marked it misattributed, any — where this
- * record's own stated value disagrees with the tree's. Undefined when there is none — a name alone, or an index that
- * already agrees with the tree on the fact, is nothing the page can settle.
- */
-function disputedFact(person: SimplifiedPerson, row: Row, treeName: string): { lookingFor: string; fact: string } | undefined {
-  const named = (row.out.signals.h?.contradicts ?? []).filter((c) => row.out.contradicts?.includes(c.sourceId)).map((c) => c.fact);
-  const scored = row.mis.some((m) => /^[acg]:/.test(m)) ? ["birth year", "birth place", "death year", "death place"] : [];
-  const candidates = [...new Set([...named, ...(row.bEvents ?? []).map((e) => `${e} year`), ...scored])];
-  for (const fact of candidates) {
-    const [event, aspect] = fact.split(" ") as [string, "year" | "place"];
-    const mine = (row.assertions ?? []).filter((a) => foldFactType(a?.fact_type) === event);
-    for (const t of (person.facts ?? []).filter((f) => foldFactType(f.type) === event)) {
-      if (!mine.some((a) => factsDisagree(t, a)[aspect])) continue;
-      const value = aspect === "year" ? String(yearsOf(t)?.[0] ?? "") : String(t.place ?? "").trim();
-      if (value === "") continue;
-      return { fact, lookingFor: `${treeName}, ${event}${aspect === "place" ? " place" : ""} ${value}` };
-    }
-  }
-  return undefined;
 }
