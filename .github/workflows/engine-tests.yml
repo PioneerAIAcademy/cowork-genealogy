@@ -100,6 +100,12 @@ jobs:
       - name: Build the .mcpb and verify the bundle
         run: make mcpb && ./scripts/verify-mcpb.sh
 
+      # The plugin carries the skills. The lint is a step of its own because the
+      # packager runs it only when it finds a Python, and says so in a warning
+      # rather than failing.
+      - name: Lint the plugin's skills and build the plugin zip
+        run: python3 eval/harness/scripts/check_skill_frontmatter.py && make plugin
+
   # U15: the same suite with every tool's project I/O on PgS3ProjectStore —
   # `PROTO_STORE=pg` installs tests/helpers/pg-routing-store.ts as the process
   # store (tests/setup/proto-store.ts), and the run fails on any skipped test

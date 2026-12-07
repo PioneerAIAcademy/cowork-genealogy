@@ -3,8 +3,8 @@
   "name": "genealogy-mcp",
   "display_name": "Genealogy Research",
   "version": "0.1.0",
-  "description": "Host-side genealogy research tools for Claude Cowork: FamilySearch records, places, the FamilySearch Wiki, and OAuth login.",
-  "long_description": "An MCP server that gives Claude host-side access to genealogy research tools: FamilySearch record and full-text search, place lookup with historical population data, FamilySearch Wiki retrieval, Wikipedia summaries, and a FamilySearch OAuth login flow. Network-dependent work runs here on the host; it pairs with the Genealogy Research Cowork plugin that runs inside the sandboxed VM.",
+  "description": "Genealogy research tools for Claude: FamilySearch records, places, the FamilySearch Wiki, and OAuth login.",
+  "long_description": "An MCP server that gives Claude genealogy research tools: FamilySearch record and full-text search, place lookup with historical population data, FamilySearch Wiki retrieval, Wikipedia summaries, and a FamilySearch OAuth login flow. It runs on this computer.",
   "author": {
     "name": "Pioneer AI Academy",
     "url": "https://github.com/PioneerAIAcademy/cowork-genealogy"
