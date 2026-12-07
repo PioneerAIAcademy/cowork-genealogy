@@ -245,7 +245,7 @@ def hosted_config_for(settings) -> dict:
 async def write_config(sandbox, config: dict) -> None:
     """Inject per-user MCP config (~/.familysearch-mcp/config.json) into a
     sandbox at CONFIG_PATH — the file channel the engine reads config-only for
-    the OpenRouter key (image-transcribe-tool-spec.md §6.5), the wiki URL, etc.
+    the OpenRouter key, the wiki URL, etc.
     Sibling of write_tokens: the control plane owns provisioning this file, the
     same way it provisions tokens.json.
 

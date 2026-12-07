@@ -4,7 +4,6 @@
 // (tests/packaging/manifest.test.ts) imports it to assert manifest.tools and
 // every surface's tools/list stay in sync. Keeping it in its own module means the test can read the list without
 // importing index.ts, which connects the stdio transport as a side effect.
-import { volumeBisectSchema } from "./tools/volume-bisect.js";
 import { catalogSearchSchema } from "./tools/catalog-search.js";
 import { wikipediaSearchSchema } from "./tools/wikipedia.js";
 import {
@@ -21,7 +20,6 @@ import { populationToolSchema } from "./tools/place-population.js";
 import { externalLinksSearchToolSchema } from "./tools/external-links-search.js";
 import { localitySurveySchema } from "./tools/locality-survey.js";
 import { imageReadToolSchema } from "./tools/image-read.js";
-import { imageTranscribeToolSchema } from "./tools/image-transcribe-mcp.js";
 import { recordSearchToolSchema } from "./tools/record-search.js";
 import { personSearchToolSchema } from "./tools/person-search.js";
 import { personAncestorsToolSchema } from "./tools/person-ancestors.js";
@@ -72,7 +70,6 @@ export const READ_ONLY: ReadonlySet<string> = new Set([
   "image_index",
   "image_read",
   "image_search",
-  "image_transcribe",
   "locality_survey",
   "person_ancestors",
   "person_person_matches",
@@ -92,7 +89,6 @@ export const READ_ONLY: ReadonlySet<string> = new Set([
   "source_attachments",
   "source_screen",
   "tree_gaps",
-  "volume_bisect",
   "volume_search",
   "wiki_place_page",
   "wiki_read",
@@ -102,7 +98,6 @@ export const READ_ONLY: ReadonlySet<string> = new Set([
 
 export const allToolSchemas = [
   catalogSearchSchema,
-  volumeBisectSchema,
   wikipediaSearchSchema,
   placeSearchToolSchema,
   placeSearchAllToolSchema,
@@ -116,7 +111,6 @@ export const allToolSchemas = [
   externalLinksSearchToolSchema,
   localitySurveySchema,
   imageReadToolSchema,
-  imageTranscribeToolSchema,
   recordSearchToolSchema,
   personSearchToolSchema,
   personAncestorsToolSchema,

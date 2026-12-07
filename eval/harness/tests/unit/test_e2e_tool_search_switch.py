@@ -136,7 +136,6 @@ def _record_run(monkeypatch):
 
     monkeypatch.setattr(run_e2e, "_run_one", _fake_run_one)
     monkeypatch.setattr(run_e2e, "load_env_file", lambda *a, **k: None)
-    monkeypatch.setattr(run_e2e, "stage_openrouter_key", lambda *a, **k: None)
     return calls
 
 

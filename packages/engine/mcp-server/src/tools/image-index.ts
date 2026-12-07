@@ -143,7 +143,7 @@ function parseImage(input: ImageIndexInput): ParsedImage {
         "imageArk).",
     );
   }
-  // The id alone, as image_read and image_transcribe also take it.
+  // The id alone, as image_read also takes it.
   const ark = UNPREFIXED_IMAGE_ID_RE.test(text) ? `ark:/61903/3:1:${text}` : toArk(text);
   if (/^ark:\/61903\/1:[12]:/.test(ark)) {
     throw new Error(

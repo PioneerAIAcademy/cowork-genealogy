@@ -73,7 +73,7 @@ const USERS: Record<string, { userId: string; familySearchToken: string }> = {
 };
 const lookupConnector = vi.fn(async (tokenSha256: string) => {
   for (const [token, who] of Object.entries(USERS)) {
-    if (sha256(token) === tokenSha256) return { ...who, openRouterApiKey: null };
+    if (sha256(token) === tokenSha256) return { ...who };
   }
   return null;
 });
@@ -235,7 +235,7 @@ describe("the connector door with no project", () => {
         "record_search",
         "record_read",
         "place_search",
-        "image_transcribe",
+        "image_read",
       ]),
     );
     expect(lookupConnector).toHaveBeenCalledTimes(2);

@@ -38,15 +38,6 @@ export const CLIENT_ID_PACKAGING_ERROR =
 
 export const DEFAULT_WIKI_API_URL = "https://malachi.taild68f1b.ts.net/wiki";
 
-// Default OCR model for image_transcribe. Overridable per-user via
-// `openRouterModel` in config.json (swap the slug without a rebuild). The LLM
-// does not choose the model — it is not a tool parameter.
-//
-// Do NOT "update to the latest Gemini" by reaching for `:batch` — that sibling
-// slug runs against a batch queue, and batch latency blows the 60s Cowork
-// device-bridge abort that §5.7 of the spec sizes this call against.
-export const DEFAULT_OPENROUTER_MODEL = "google/gemini-3.7-flash";
-
 // What to tell the LLM when FamilySearch auth is unusable in the HOSTED runtime.
 // The `login` tool's loopback flow cannot complete there: the callback listener
 // binds the sandbox's 127.0.0.1:1837, while the registered redirect resolves on
@@ -68,13 +59,6 @@ export const HOSTED_LOGIN_UNAVAILABLE =
   "FamilySearch tool itself reported a sign-in problem, ask the user to click " +
   "the Reconnect button at the top of the app, then continue. An image that " +
   "fails with 403 is most likely restricted, not a sign-in problem.";
-
-export const OPENROUTER_API_KEY_MISSING_MESSAGE =
-  "No OpenRouter API key is configured. Tell the user to get one at " +
-  "https://openrouter.ai/keys and enter it in Claude Desktop under Settings → " +
-  "Desktop app → Extensions → Genealogy Research → Configure, or add it to " +
-  "~/.familysearch-mcp/config.json as the \"openRouterApiKey\" field. " +
-  "Do not ask the user to paste the key into the chat.";
 
 // ── A CONNECTOR caller (self-hosted beta E3) ────────────────────────────────
 // A user in claude.ai or Desktop Chat, reaching this server through the
@@ -142,30 +126,6 @@ export function connectorLogoutMessage(principal: Principal): string {
     `Signing out happens at ${connectorWebOrigin(principal) ?? "the Genealogy Research site"}: tell the user to sign out there. ` +
     "That also disconnects Claude from Genealogy Research until they reconnect."
   );
-}
-
-/** A connector caller has no settings page and no config file: on this beta
- *  the key that reads images is put on an account by its administrator. */
-export const CONNECTOR_OPENROUTER_KEY_MISSING_MESSAGE =
-  "Reading images is not turned on for this account, so this image was not transcribed. " +
-  "Tell the user it is turned on per account by the beta's administrator, and carry on " +
-  "without this image. Do not ask the user to paste a key into the chat.";
-
-// The one variable the stdio entrypoint reads. manifest.json's `user_config`
-// asks for the key on the extension's Configure page in Claude Desktop, and its
-// `mcp_config.env` hands the answer over under this name — an environment
-// variable is the only channel `user_config` has.
-export const INSTALL_OPENROUTER_KEY_ENV = "GENEALOGY_OPENROUTER_API_KEY";
-
-/**
- * What the install dialog collected, as config for `localPrincipal`. A field
- * left blank arrives empty or as the unsubstituted `${user_config...}`
- * placeholder (the mcpb reference loader keeps a variable it has no value for);
- * both mean "not set", so `config.json` still applies.
- */
-export function installConfigFromEnv(env: NodeJS.ProcessEnv): AppConfig {
-  const key = env[INSTALL_OPENROUTER_KEY_ENV]?.trim();
-  return key && !key.startsWith("${") ? { openRouterApiKey: key } : {};
 }
 
 /**
@@ -266,30 +226,6 @@ export async function getWikiApiUrl(principal: Principal): Promise<string> {
   const config = await loadConfig(principal);
   const url = config.wikiApiUrl?.trim().replace(/\/$/, "");
   return url || DEFAULT_WIKI_API_URL;
-}
-
-// OpenRouter key resolution is config-only (no env-var fallback, per the repo
-// rule): the server reads it here in every runtime, and no tool reaches for it in
-// the environment. Each runtime fills the config before that: e2e and the hosted
-// sandbox write config.json at the orchestration layer, the prototype's two
-// container entrypoints layer their own environment over it (hosted-config-env.ts),
-// and the desktop stdio entrypoint layers the install dialog's answer over it
-// (installConfigFromEnv) — see docs/specs/image-transcribe-tool-spec.md, "Key
-// provisioning across runtimes".
-export async function getOpenRouterApiKey(principal: Principal): Promise<string> {
-  const config = await loadConfig(principal);
-  const key = config.openRouterApiKey?.trim();
-  if (!key) {
-    throw new Error(
-      isConnector(principal) ? CONNECTOR_OPENROUTER_KEY_MISSING_MESSAGE : OPENROUTER_API_KEY_MISSING_MESSAGE,
-    );
-  }
-  return key;
-}
-
-export async function getOpenRouterModel(principal: Principal): Promise<string> {
-  const config = await loadConfig(principal);
-  return config.openRouterModel?.trim() || DEFAULT_OPENROUTER_MODEL;
 }
 
 /** The `treeFixture` setting, or undefined. A bearer never has one: only the lite e2e

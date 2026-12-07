@@ -116,7 +116,7 @@ export interface PersonWarningsRead {
 async function readFromFamilySearch(personId: string, principal: Principal): Promise<PersonWarningsRead> {
   const { result, resolvedId } = await readPerson(
     personId,
-    { relativeSources: false, memoryText: false, subjectEdgeSourcesOnly: true },
+    { relativeSources: false, subjectEdgeSourcesOnly: true },
     principal,
   );
   return { tree: result, resolvedId };

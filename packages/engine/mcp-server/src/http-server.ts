@@ -58,7 +58,12 @@
 import http, { type IncomingHttpHeaders, type RequestListener } from "node:http";
 import { createHash, randomBytes } from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { bearerPrincipal, connectorPrincipal, type Principal } from "./auth/principal.js";
+import {
+  bearerPrincipal,
+  connectorPrincipal,
+  type FamilySearchStatus,
+  type Principal,
+} from "./auth/principal.js";
 import type { AppConfig } from "./types/auth.js";
 import { allToolSchemas } from "./tool-schemas.js";
 import { createServer } from "./server.js";
@@ -348,8 +353,6 @@ export interface ConnectorCaller {
   userId: string;
   /** The DECRYPTED FamilySearch access token — never the connector token. */
   familySearchToken: string;
-  /** The decrypted OpenRouter key, or null for a user who linked none. */
-  openRouterApiKey: string | null;
 }
 
 /** What `projectOwner` reports. A project with no row is free; one with a NULL
@@ -512,11 +515,8 @@ function connectorProjectPath(body: unknown): ConnectorProject {
  * The config a connector caller acts under.
  *
  * Built from an explicit ALLOW-LIST of operator settings, never by spreading
- * `baseConfig`. Spreading leaks the tools tier's own per-user secrets to every
- * patron: `hosted-config-env.ts` puts the operator's `OPENROUTER_API_KEY` on
- * `baseConfig.openRouterApiKey`, and a caller whose own key is null — every
- * patron who has not linked one — would silently inherit it and bill
- * `image_transcribe` and `volume_bisect` to the operator's account.
+ * `baseConfig`, so a per-user setting added to the tools tier's config never
+ * reaches every patron by default.
  *
  * The line is: settings that describe the DEPLOYMENT are shared; a credential
  * that identifies a PERSON is not. `matcherApiKey` and `matcherUrl` are on the
@@ -529,14 +529,11 @@ export function connectorConfig(baseConfig: AppConfig, caller: ConnectorCaller):
     hosted: true,
     wikiApiUrl: baseConfig.wikiApiUrl,
     popStatsUrl: baseConfig.popStatsUrl,
-    openRouterModel: baseConfig.openRouterModel,
     webPublicUrl: baseConfig.webPublicUrl,
     uploadsEnabled: baseConfig.uploadsEnabled,
     matcher: baseConfig.matcher,
     matcherUrl: baseConfig.matcherUrl,
     matcherApiKey: baseConfig.matcherApiKey,
-    // Per-person. Absent unless THIS caller linked one; never the operator's.
-    ...(caller.openRouterApiKey ? { openRouterApiKey: caller.openRouterApiKey } : {}),
   };
 }
 
@@ -608,18 +605,26 @@ export function toolNameOf(body: unknown): string {
  * Which of a call's FamilySearch statuses the audit line keeps.
  *
  * The FIRST failing one, not the last written. One tool makes many
- * FamilySearch requests -- `person_read` fans out over relatives and
- * transcribes memories five at a time -- so last-write-wins would let any
+ * FamilySearch requests -- `person_read` fans out over relatives --
+ * so last-write-wins would let any
  * later 200 erase a 401 from partway through, and because those requests run
  * concurrently, which status survived would be a race rather than a fact.
  * This line is how an operator sees that a user's FamilySearch session has
- * ended, so the refusal is the part worth keeping.
+ * ended, so the refusal is the part worth keeping. A `"timeout"` is a failure
+ * like any 4xx or 5xx.
  */
-export function keptFamilySearchStatus(current: number | null, next: number): number {
+export function keptFamilySearchStatus(
+  current: FamilySearchStatus | null,
+  next: FamilySearchStatus,
+): FamilySearchStatus {
   if (current === null) return next;
   // A failure already recorded stands; a first failure replaces a success.
-  if (current >= 400) return current;
-  return next >= 400 ? next : current;
+  if (isFailedStatus(current)) return current;
+  return isFailedStatus(next) ? next : current;
+}
+
+function isFailedStatus(status: FamilySearchStatus): boolean {
+  return status === "timeout" || status >= 400;
 }
 
 /** `<issuer>/.well-known/oauth-protected-resource/mcp`, the URL a 401 names. */
@@ -726,8 +731,8 @@ async function handleMcpPost(
    *  token is looked up by again if the call waits; unset on the worker path. */
   let capUserId: string | undefined;
   let capTokenSha256 = "";
-  let familySearchStatus: number | null = null;
-  const recordFamilySearchStatus = (status: number): void => {
+  let familySearchStatus: FamilySearchStatus | null = null;
+  const recordFamilySearchStatus = (status: FamilySearchStatus): void => {
     familySearchStatus = keptFamilySearchStatus(familySearchStatus, status);
   };
 

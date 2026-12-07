@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { readLimitsEnv } from "../../src/store/limits-env.js";
 
-// The two process-wide limits build/http.js starts from (self-hosted beta E4).
-// Both off unless set, so an unset environment must read as "off" and an
+// The process-wide settings build/http.js starts from (self-hosted beta E4).
+// Each off unless set, so an unset environment must read as "off" and an
 // unusable one must reach the caller's exit-2 branch -- never the other way
 // round.
 
@@ -10,28 +10,23 @@ describe("readLimitsEnv", () => {
   it("is off, and valid, when nothing is set", () => {
     const r = readLimitsEnv({});
     expect(r.fsCallsPerMinute).toBeUndefined();
-    expect(r.maxTranscriptions).toBeUndefined();
     expect(r.sharedCollectionsCache).toBeUndefined();
     expect(r.invalid).toEqual([]);
   });
 
   it("is off when set to empty or whitespace, not invalid", () => {
     const r = readLimitsEnv({
-      GENEALOGY_FS_CALLS_PER_MINUTE: "",
-      GENEALOGY_MAX_TRANSCRIPTIONS: "   ",
+      GENEALOGY_FS_CALLS_PER_MINUTE: "   ",
+      GENEALOGY_SHARED_COLLECTIONS_CACHE: "",
     });
     expect(r.fsCallsPerMinute).toBeUndefined();
-    expect(r.maxTranscriptions).toBeUndefined();
+    expect(r.sharedCollectionsCache).toBeUndefined();
     expect(r.invalid).toEqual([]);
   });
 
   it("reads whole numbers, with surrounding space", () => {
-    const r = readLimitsEnv({
-      GENEALOGY_FS_CALLS_PER_MINUTE: "120",
-      GENEALOGY_MAX_TRANSCRIPTIONS: " 4 ",
-    });
+    const r = readLimitsEnv({ GENEALOGY_FS_CALLS_PER_MINUTE: " 120 " });
     expect(r.fsCallsPerMinute).toBe(120);
-    expect(r.maxTranscriptions).toBe(4);
     expect(r.invalid).toEqual([]);
   });
 
@@ -84,18 +79,18 @@ describe("readLimitsEnv", () => {
   it("names every invalid variable, not just the first", () => {
     const r = readLimitsEnv({
       GENEALOGY_FS_CALLS_PER_MINUTE: "abc",
-      GENEALOGY_MAX_TRANSCRIPTIONS: "-2",
+      GENEALOGY_SHARED_COLLECTIONS_CACHE: "yes",
     });
     expect(r.invalid).toEqual([
       "GENEALOGY_FS_CALLS_PER_MINUTE",
-      "GENEALOGY_MAX_TRANSCRIPTIONS",
+      "GENEALOGY_SHARED_COLLECTIONS_CACHE",
     ]);
   });
 
   it("reads each variable independently", () => {
-    const r = readLimitsEnv({ GENEALOGY_MAX_TRANSCRIPTIONS: "4" });
+    const r = readLimitsEnv({ GENEALOGY_SHARED_COLLECTIONS_CACHE: "true" });
     expect(r.fsCallsPerMinute).toBeUndefined();
-    expect(r.maxTranscriptions).toBe(4);
+    expect(r.sharedCollectionsCache).toBe(true);
     expect(r.invalid).toEqual([]);
   });
 });

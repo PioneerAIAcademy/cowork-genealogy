@@ -73,7 +73,6 @@ and why.
 - **It doesn't change FamilySearch.** It works on a copy of the tree in your
   project folder; anything you want on FamilySearch, you change there
   yourself.
-- **It reads at most 20 page scans from any one film in a project.**
 - **Transcriptions of handwriting contain errors.** Check names, dates and
   numbers against the image before you rely on them. Old German script
   (Kurrent or Sütterlin) reads poorly.
@@ -84,10 +83,6 @@ and why.
 - **Claude Desktop**, with Cowork.
 - **A FamilySearch account** (free). It asks you to sign in the first time it
   needs one.
-- **An OpenRouter API key**, to read page scans. Get one at
-  <https://openrouter.ai/keys>; you paste it in after you install. OpenRouter
-  charges per use. Without a key it can't read page scans or transcribe
-  FamilySearch memories, and hint reviews are less complete.
 
 ## Install
 
@@ -118,10 +113,6 @@ next to Extensions → **Advanced settings** → **Install extension** → selec
 `genealogy-mcp.mcpb` → **Install**. Claude Desktop warns that Anthropic hasn't
 verified the extension; click **Install** again to allow it.
 
-Then, on the Extensions page, click **Configure** next to Genealogy Research.
-Paste your OpenRouter key into **OpenRouter API key** and click **Save**, or
-leave it blank. To change the key later, come back to this page.
-
 ### 3. Restart Claude Desktop
 
 Quit Claude Desktop completely and reopen it. Closing the window isn't enough. On
@@ -147,9 +138,7 @@ The Viewer isn't signed yet, so your computer warns you about it the first time.
 
 Build the MCP server again and install it as in step 2.
 While the old copy is installed, Claude Desktop offers only **Uninstall**:
-click it, confirm, then click **Install**. Uninstalling also removes an
-OpenRouter key saved under **Configure**, so paste it in again there; a key in
-`~/.familysearch-mcp/config.json` stays. A plugin installed from an older
+click it, confirm, then click **Install**. A plugin installed from an older
 release is no longer published; remove it (Customize → Plugins → **Yours** →
 **…** next to it → **Remove**). Then restart Claude Desktop. Install the new Research Viewer over the
 old one; on a Mac, run the Terminal command again.

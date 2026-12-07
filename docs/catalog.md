@@ -16,7 +16,7 @@ Agents sections below describe that old stack.
 
 ## MCP tools
 
-The MCP server exposes 41 tools, the same list on every surface.
+The MCP server exposes 39 tools, the same list on every surface.
 
 ### FamilySearch records and places
 
@@ -31,18 +31,17 @@ The MCP server exposes 41 tools, the same list on every surface.
 | `image_index` | Lists the records FamilySearch has indexed on one page image (its `3:1:` ARK or viewer URL), reading each record for the persona arks and names on it; capped per call with `nextOffset`, and marked unordered (`ordered: false`) because the list's order is not verified as the page's line order | OAuth |
 | `person_search` | FamilySearch Family Tree search for a person — ranked candidate tree persons to pick and research (chains into `person_read`) | OAuth |
 | `fulltext_search` | Full-text search of FS AI-transcribed document images — finds non-principal mentions (witnesses, neighbors, heirs) | OAuth |
-| `image_search` | Counts the images in one image group (digitized volume) given its image group number and returns their ids as ranges — feeds `image_transcribe` / `image_read`. With `item` / `itemImage` on a bare film number, resolves a "DGS 004528134, Item 5, Image 10" citation to its image ID. (Place + year-range volume discovery lives in `volume_search`.) | OAuth |
+| `image_search` | Counts the images in one image group (digitized volume) given its image group number and returns their ids as ranges — feeds `image_read`. With `item` / `itemImage` on a bare film number, resolves a "DGS 004528134, Item 5, Image 10" citation to its image ID. (Place + year-range volume discovery lives in `volume_search`.) | OAuth |
 | `same_person` | Asks FamilySearch whether two people are the same — a 0–1 score. Takes either two GedcomX documents, or project references (`projectPath`, `assertionId`, `treePersonId`) and assembles both sides itself, recording the score it computed | OAuth |
 | `person_record_matches` | Historical-record matches for a tree person (accepted/pending/rejected; a pending match only at confidence 4 or 5) | OAuth |
 | `record_person_matches` | Tree-person matches for a historical record persona | OAuth |
 | `person_person_matches` | Possible-duplicate tree-person matches for a tree person | OAuth |
 | `record_record_matches` | Other historical records describing the same individual | OAuth |
-| `person_read` | FamilySearch Family Tree person data — relatives (including **siblings**, fetched via each parent) and the subject's attached sources (relatives carry only names and vital facts and no sources, and a source with a record link carries the link but no citation, which `record_read` returns), and for a non-living subject their source-style **memories** (scanned wills, certificates, obituaries) as a title and links, with no text (`image_transcribe` reads one) | OAuth |
+| `person_read` | FamilySearch Family Tree person data — relatives (including **siblings**, fetched via each parent) and the subject's attached sources (relatives carry only names and vital facts and no sources, and a source with a record link carries the link but no citation, which `record_read` returns), and for a non-living subject their source-style **memories** (scanned wills, certificates, obituaries) as a title and links, with no text (`image_read` shows one) | OAuth |
 | `tree_gaps` | Survey a FamilySearch tree for holes it likely has records for (parents missing before a line ends, couples with no children, gaps between births, a wife with no surname, a person with no birth date or place, a deceased adult with no spouse or death date) across up to 8 generations of ancestors and 4 of descendants; returns the holes with a search year range, place, one single-fact research `question` per hole, collection coverage (with census years and place level) and `pendingHints` (how many of FamilySearch's pending record hints are about the event the hole is missing, read from the collection title, with a census counted only if taken in the hole's window), holes with a fitting hint first, never the tree; living people never carry a hole | OAuth |
 | `person_ancestors` | FamilySearch Family Tree pedigree — a person (or, when no ID is given, the logged-in user) plus up to N generations of ancestors, each tagged with its Ahnentafel (ascendancy) number; relationships are endpoint-closed, and `notes[]` reports any edge dropped for naming a person not returned | OAuth |
 | `source_attachments` | Check whether source ARKs are already attached to tree persons | OAuth |
 | `volume_search` | Search FamilySearch's Records Management Service for digitized volumes (image groups) by place and year range, optionally filtered to one or more `recordTypeGroups` (selecting a group also returns the groups nested beneath it) — returns coverage metadata, `recordSearchablePercent`, and `fulltextSearchable` per volume, 50 volumes a page by default (`pageSize` 1–50). With `summary: true` on the first page it also counts every matching volume by record-type group (browse-only and full-text-only included), and the page defaults to 10 volumes. With `omitSearchable: true` it drops already-searchable volumes out of `results` into one-line entries in `searchableOmitted`, for a caller planning a browse | OAuth |
-| `volume_bisect` | Bisect a browse-only image volume toward a target year — reads **one** page per call, folds its year into the bracket built from the readings so far, and returns the narrowed bracket plus the next image to probe. Refuses a bare image-group prefix (use `volume_search` to pick a sub-volume first) | OAuth + OpenRouter |
 | `external_links_search` | FS-curated third-party genealogy URLs by place; optional year filter | None |
 | `locality_survey` | One call runs locality-guide's whole records survey for a place and period: population, collections, volumes and outside links (the place and its parent below county level), the Catalog, the four wiki place pages and the vital-records page, chosen to fit one answer; with a project, stages it for `research_append`'s `surveyRef` | OAuth |
 
@@ -71,9 +70,8 @@ The MCP server exposes 41 tools, the same list on every surface.
 | `place_population` | Historical population data + indexed record counts | None |
 | `place_distance` | Distance between two FamilySearch places | None |
 | `image_read` | Read a FamilySearch image by imageId (NUMBER_NUMBER) or by ark (a document-image ARK, resolver URL, or resolved distribution URL) and return bytes + metadata; optional `projectPath` saves the scan and returns `imageRef`. Refuses scans over ~700 KB raw. Kept for the Issue #28 OCR-comparison pipeline — no skill or agent calls it, and the eval harness denies it on the main thread. | OAuth |
-| `image_transcribe` | OCR a FamilySearch image by imageId or ark, a memory (its artifact URL or its `photos/artifacts/<id>` / `memories/<id>` page URL), or an **uploaded image/PDF inside the project folder** (`file`, e.g. `uploads/scan.jpg` — no FamilySearch login) host-side (Gemini Flash via OpenRouter). In a project the page is staged and the tool returns `staged.resultsRef`, a `digest` and `found`, not the text. With no project it returns the text inline and saves nothing (a `file` still needs a project). No bytes cross the MCP transport; inputs over 14 MiB are refused with the remedy. | OpenRouter (+ OAuth for imageId/ark) |
 | `person_warnings` | Flags impossible or unlikely facts (death before birth, event after death, implausibly young parent) for a person and their one-hop relatives. Reads tree.gedcomx.json from the local project; offline except one check that looks up place coordinates and is skipped when the lookup fails | None |
-| `source_screen` | One verdict per source attached to a FamilySearch person — misattributed, indexing error, contradicts another attachment, weak, fine, or not scored with its reason — Takes a FamilySearch person ID and reads the person, their family and each attached record live. Scores each record against the person minus what only that record supports, and reads the page image only for an attachment the rules already flagged. Read-only: removes nothing | OAuth (+ OpenRouter for flagged image reads) |
+| `source_screen` | One verdict per source attached to a FamilySearch person — misattributed, indexing error, contradicts another attachment, weak, fine, or not scored with its reason — Takes a FamilySearch person ID and reads the person, their family and each attached record live. Scores each record against the person minus what only that record supports, and reads the page image only for an attachment the rules already flagged. Read-only: removes nothing | OAuth |
 | `get_name_variants` | Look up a given name's alternate forms (nicknames, diminutives, formal forms) from a bundled bidirectional table. Given names only, no caller yet | None |
 
 ### Auth (FamilySearch OAuth 2.0 + PKCE)
@@ -97,15 +95,6 @@ sidecar APIs (Pop Stats and `wiki-query-api`); the compiled-in defaults point at
 a developer's host, publicly reachable through Tailscale Funnel, so every install
 reaches it. `wikiApiUrl` and `popStatsUrl` in `~/.familysearch-mcp/config.json`
 override them (CLAUDE.md, "External service dependencies").
-
-The `image_transcribe` tool OCRs page scans host-side via OpenRouter
-(default model `google/gemini-3.7-flash`). It needs an
-OpenRouter API key, entered on the extension's Configure page in Claude Desktop or saved in
-`~/.familysearch-mcp/config.json` (`openRouterApiKey`); if the key is missing
-or rejected, the error directs the user to one of those two places (never a
-tool call). The e2e harness and the
-hosted web server bridge the key from their own environment (see
-CLAUDE.md).
 
 Tool specs live in `docs/specs/<tool>-tool-spec.md`.
 

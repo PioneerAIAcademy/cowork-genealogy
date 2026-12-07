@@ -64,6 +64,7 @@ import {
 import { allToolSchemas } from "../../src/tool-schemas.js";
 import { HOSTED_REAUTH_INSTRUCTION, getMatcherSettings } from "../../src/auth/config.js";
 import { connectorPrincipal } from "../../src/auth/principal.js";
+import type { AppConfig } from "../../src/types/auth.js";
 import { configFromEnv } from "../../src/hosted-config-env.js";
 import { CONNECTOR_REFUSAL_NOTE } from "../../src/tool-result.js";
 import { processImageTokens } from "../../src/utils/image-tokens.js";
@@ -150,7 +151,7 @@ const CONNECTOR_USERS: Record<string, { userId: string; familySearchToken: strin
 const lookupConnector = vi.fn(async (tokenSha256: string) => {
   for (const [token, who] of Object.entries(CONNECTOR_USERS)) {
     if (createHash("sha256").update(token, "utf8").digest("hex") === tokenSha256) {
-      return { ...who, openRouterApiKey: null };
+      return { ...who };
     }
   }
   return null;
@@ -679,37 +680,6 @@ describe("tool server over Streamable HTTP", () => {
     }
   });
 
-  it("4b. the image cap is counted per project: A's 21st image refuses without fetching, B's is fetched (#3010)", async () => {
-    const idA = `capa-${randomUUID()}`;
-    const idB = `capb-${randomUUID()}`;
-    const [a, b] = await Promise.all([
-      connect({ [PROJECT_HEADER]: idA, Authorization: "Bearer tok-A" }),
-      connect({ [PROJECT_HEADER]: idB, Authorization: "Bearer tok-B" }),
-    ]);
-    await Promise.all([seed(idA, "Alpha"), seed(idB, "Beta")]);
-    // A has already read 20 distinct images from the group, in its own log.
-    const group = "004261111";
-    const lines = Array.from({ length: 20 }, (_, i) =>
-      JSON.stringify({ image_group: group, image_id: `${group}_${String(i + 1).padStart(5, "0")}`, tool: "image_read", at: "2026-10-01T00:00:00Z" }),
-    );
-    await mkdir(join(root, idA, "results"), { recursive: true });
-    await writeFile(join(root, idA, "results", "image-browse.jsonl"), lines.join("\n") + "\n");
-
-    upstream.calls.length = 0;
-    const next = `${group}_00021`;
-    const refusedA = await a.callTool({ name: "image_read", arguments: { imageId: next } });
-    expect(refusedA.isError).toBe(true);
-    expect(textOf(refusedA)).toMatch(/Image cap reached/);
-    expect(upstream.calls.filter((c) => c.authorization === "Bearer tok-A")).toHaveLength(0);
-
-    const fetchedB = await b.callTool({ name: "image_read", arguments: { imageId: next } });
-    expect(textOf(fetchedB)).not.toMatch(/Image cap reached/);
-    expect(upstream.calls.filter((c) => c.authorization === "Bearer tok-B").length).toBeGreaterThan(0);
-    // B's next image: counted against B's own project, never A's full group.
-    const bareB = await b.callTool({ name: "image_read", arguments: { imageId: `${group}_00022` } });
-    expect(textOf(bareB)).not.toMatch(/Image cap reached/);
-  });
-
   describe("E1. the connector door", () => {
     const rpc = (body: unknown, headers: Record<string, string> = {}) =>
       fetch(`${base}/mcp`, {
@@ -1056,48 +1026,34 @@ describe("tool server over Streamable HTTP", () => {
       expect(keptFamilySearchStatus(200, 401)).toBe(401);
       // Among successes the first still stands; only a failure displaces one.
       expect(keptFamilySearchStatus(200, 204)).toBe(200);
+      // A timeout is a failure: it displaces a success and is never displaced.
+      expect(keptFamilySearchStatus(200, "timeout")).toBe("timeout");
+      expect(keptFamilySearchStatus("timeout", 200)).toBe("timeout");
+      expect(keptFamilySearchStatus("timeout", 403)).toBe("timeout");
+      expect(keptFamilySearchStatus(403, "timeout")).toBe(403);
     });
 
-    it("never hands the operator's per-person credentials to a connector caller", () => {
-      // baseConfig carries the TOOLS TIER's own OPENROUTER_API_KEY. Spreading
-      // it into the connector principal would bill every patron's
-      // transcriptions to the operator's account — and openrouter_key_enc is
-      // null for every patron who has not linked one, so that is not an edge
-      // case, it is the default path.
+    it("builds a connector caller's config from the allow-list, never by spreading the base", () => {
+      // A setting the tools tier holds that is not on the allow-list never reaches a patron.
       const base = {
-        openRouterApiKey: "operator-key-sentinel",
         wikiApiUrl: "https://wiki.example",
         matcherUrl: "https://matcher.example",
         matcherApiKey: "matcher-key",
-        openRouterModel: "a/model",
-      };
-      const noKey = connectorConfig(base, {
-        userId: "u_1",
-        familySearchToken: "fs",
-        openRouterApiKey: null,
-      });
-      expect(noKey.openRouterApiKey).toBeUndefined();
-      expect(JSON.stringify(noKey)).not.toContain("operator-key-sentinel");
+        treeFixture: { sentinel: "operator-only-sentinel" },
+      } as AppConfig;
+      const config = connectorConfig(base, { userId: "u_1", familySearchToken: "fs" });
+      expect(JSON.stringify(config)).not.toContain("operator-only-sentinel");
       // Deployment-level settings ARE shared: this server's own credential to
       // a sibling service is not the caller's, like wikiApiUrl.
-      expect(noKey.wikiApiUrl).toBe("https://wiki.example");
-      expect(noKey.matcherApiKey).toBe("matcher-key");
-      expect(noKey.openRouterModel).toBe("a/model");
-      expect(noKey.hosted).toBe(true);
-
-      // A caller who HAS linked one gets their own, never the operator's.
-      const own = connectorConfig(base, {
-        userId: "u_2",
-        familySearchToken: "fs",
-        openRouterApiKey: "patron-key",
-      });
-      expect(own.openRouterApiKey).toBe("patron-key");
+      expect(config.wikiApiUrl).toBe("https://wiki.example");
+      expect(config.matcherApiKey).toBe("matcher-key");
+      expect(config.hosted).toBe(true);
     });
 
     it("leaves a connector caller on FamilySearch's matcher when the deployment names no service", async () => {
       // The config the door builds, read by the getter ranking uses. On malachi,
       // which sets no MATCHER_URL, this pair failed every ranked search.
-      const caller = { userId: "u_1", familySearchToken: "fs", openRouterApiKey: null };
+      const caller = { userId: "u_1", familySearchToken: "fs" };
       const none = connectorPrincipal({
         accessToken: "fs",
         userId: "u_1",
@@ -1789,7 +1745,6 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       lookupConnector.mockImplementationOnce(async () => ({
         userId: "u_A",
         familySearchToken: "fs-tok-A-replaced",
-        openRouterApiKey: null,
       }));
       upstream.calls.length = 0;
     } finally {
@@ -1814,7 +1769,6 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       lookupConnector.mockImplementationOnce(async () => ({
         userId: "u_B",
         familySearchToken: "fs-tok-B",
-        openRouterApiKey: null,
       }));
     } finally {
       await release(gated, held);
@@ -1850,7 +1804,7 @@ describe("E4. per-user limits on the connector door (#3999)", () => {
       lookupConnector.mockImplementationOnce(async () => {
         lookupStarted = true;
         await new Promise<void>((resolve) => (answerLookup = resolve));
-        return { userId: "u_A", familySearchToken: "fs-tok-A", openRouterApiKey: null };
+        return { userId: "u_A", familySearchToken: "fs-tok-A" };
       });
       await release(gated, held);
       await vi.waitFor(() => expect(lookupStarted).toBe(true));

@@ -215,7 +215,7 @@ POSIX_MODES = sys.platform != "win32"
 
 @pytest.mark.skipif(shutil.which("sh") is None, reason="env.sh needs a POSIX shell")
 def test_env_sh_exports_the_model_keys_and_mints_no_token(tmp_path):
-    """U3: the worker bears the patron's grant, so env.sh exports the two model keys and
+    """U3: the worker bears the patron's grant, so env.sh exports the model key and
     nothing else -- no token file, no refresh. The stand-in npx records any call: the old
     script ran `npx tsx dev/fs-token.ts`, which reached FamilySearch and rotated the
     operator's refresh token."""
@@ -227,28 +227,28 @@ def test_env_sh_exports_the_model_keys_and_mints_no_token(tmp_path):
     npx.chmod(0o755)
     # A stand-in for eval/.env, so the test never reads the real one.
     dotenv = tmp_path / "dotenv"
-    dotenv.write_text("ANTHROPIC_API_KEY=k-from-dotenv\nOPENROUTER_API_KEY=or-from-dotenv\n", encoding="utf-8")
+    dotenv.write_text("ANTHROPIC_API_KEY=k-from-dotenv\n", encoding="utf-8")
     token_file = tmp_path / "fs-token"
     base_env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path), "PROTO_ENV_FILE": str(dotenv),
                 "PROTO_TOKEN_FILE": str(token_file)}
 
     def source(**shell_vars: str) -> subprocess.CompletedProcess:
         # The caller's values are UNEXPORTED shell variables, so only the script's own
-        # `export` makes them reach the worker's `up`; stdout is one printenv per key
-        # (exported values only; BSD printenv prints just its first argument), stderr is
+        # `export` makes them reach the worker's `up`; stdout is the printenv of the key
+        # (exported values only), stderr is
         # the script's own output, which must never carry a value.
         prefix = "".join(f"{k}={shlex.quote(v)}; " for k, v in shell_vars.items())
-        cmd = prefix + ". apps/server/proto/env.sh; printenv ANTHROPIC_API_KEY; printenv OPENROUTER_API_KEY"
+        cmd = prefix + ". apps/server/proto/env.sh; printenv ANTHROPIC_API_KEY"
         return subprocess.run(["sh", "-c", cmd], cwd=ROOT, env=base_env, capture_output=True, text=True,
                               encoding="utf-8")
 
-    r = source(ANTHROPIC_API_KEY="k", OPENROUTER_API_KEY="or-key-1", FS_ACCESS_TOKEN="tok-1")
+    r = source(ANTHROPIC_API_KEY="k-key-1", FS_ACCESS_TOKEN="tok-1")
     assert r.returncode == 0, r.stderr
-    assert r.stdout.split() == ["k", "or-key-1"], "the caller's keys, exported for the worker's up"
-    assert "ANTHROPIC_API_KEY set" in r.stderr and "OPENROUTER_API_KEY set" in r.stderr, r.stderr
-    assert "or-key-1" not in r.stderr and "k\n" not in r.stderr and "tok-1" not in r.stderr, "never echoed"
+    assert r.stdout.split() == ["k-key-1"], "the caller's key, exported for the worker's up"
+    assert "ANTHROPIC_API_KEY set" in r.stderr, r.stderr
+    assert "k-key-1" not in r.stderr and "tok-1" not in r.stderr, "never echoed"
     r = source()
-    assert r.stdout.split() == ["k-from-dotenv", "or-from-dotenv"], "both keys read from the dotenv and exported"
+    assert r.stdout.split() == ["k-from-dotenv"], "the key read from the dotenv and exported"
     assert "from-dotenv" not in r.stderr, "never echoed"
     assert "FS token" not in r.stderr and "fs-token" not in r.stderr, r.stderr
     assert not calls.exists(), f"env.sh ran npx: {calls.read_text(encoding='utf-8') if calls.exists() else ''}"
