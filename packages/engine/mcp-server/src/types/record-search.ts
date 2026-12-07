@@ -6,7 +6,7 @@ import type { RankSearchMatchesResult } from "./rank-search-matches.js";
 import type { RelativeTerms } from "./relative-terms.js";
 import type { SurnameVariantHints } from "../utils/surname-variant-hints.js";
 import type { CensusNote } from "../utils/census-note.js";
-import type { ChildrenSearchNote, PatronymicSearchNote } from "../utils/search-advice.js";
+import type { ChildSurnameNote, ChildrenSearchNote, PatronymicSearchNote } from "../utils/search-advice.js";
 
 export interface FSDisplay {
   name?: string;
@@ -424,6 +424,9 @@ export interface RecordSearchToolResponse {
   // On a surname search that found nobody in a country whose records index
   // people under patronymics: the search to send next. Same placement.
   patronymicSearch?: PatronymicSearchNote;
+  // On a search that carries `surname` and names a parent: that `surname`
+  // drops a child indexed by given name only. Same placement.
+  childSurname?: ChildSurnameNote;
   // On a search that found nothing under a `recordCountry` FamilySearch's
   // index does not use: the name it was searched under instead, or that no
   // country goes by it. Same placement. See `recordSearchTool`.

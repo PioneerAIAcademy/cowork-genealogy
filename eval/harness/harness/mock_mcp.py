@@ -533,7 +533,7 @@ SURNAME_VARIANT_HINTS_KEY = "surnameVariantHints"
 _SURNAME_HINTS_JS = _MCP_BUILD / "utils" / "surname-variant-hints.js"
 
 # What record_search adds to an answer to say how to search next:
-# `patronymicSearch`, `childrenSearch` and `census`. Computed by the compiled
+# `patronymicSearch`, `childSurname`, `childrenSearch` and `census`. Computed by the compiled
 # `searchAdvice` from the call's own arguments and the answer's counts, so no
 # fixture carries a copy.
 _SEARCH_ADVICE_JS = _MCP_BUILD / "utils" / "search-advice.js"

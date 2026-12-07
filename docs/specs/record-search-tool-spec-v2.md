@@ -608,7 +608,7 @@ Strict surname + birth-place match:
 ### Key order
 
 `placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
-`childrenSearch`, `patronymicSearch`, `countryName`) are serialized **before `results`**.
+`childrenSearch`, `patronymicSearch`, `childSurname`, `countryName`) are serialized **before `results`**.
 `results` is by far the largest field, so anything after it is the first thing a
 size bound drops.
 
@@ -842,6 +842,29 @@ Fires when **all** of:
 "patronymicSearch": { "searched": "Moen", "note": "This search carried a surname and found nobody. ..." }
 ```
 
+### `childSurname` — a surname search that names a parent
+
+`surname` drops every record whose searched person has no surname (see
+`surnameExact`). A baptism or birth entry often gives the child only a given
+name, with the family name on the parent, so a search that carries `surname`
+and names a parent cannot return those entries however many it finds. Live:
+the 26 June 1867 baptism of František at Rohovládova Bělá
+(`ark:/61903/1:1:6PF8-X6GC`) indexes the child as "František" and the father as
+"Váčlav Jičinsky". A comparison test's MCP arm sent `surname: "Jičinský"` with
+the parents' names on every search and never reached it; a search with
+`fatherSurname` and no `surname` returns it.
+
+So a search that carries `surname` and any `father*`, `mother*` or `parent*`
+name is answered with a note saying so. It fires whatever the search returned,
+since the records `surname` drops are never counted. Like the other notes it
+states what the search leaves out and gives no next search.
+
+Computed by `childSurnameNote(input)` in `utils/search-advice.ts`.
+
+```json
+"childSurname": { "searched": "Jičinský", "note": "This search carries `surname` and names a parent. ..." }
+```
+
 ### `childrenSearch` — a parent search held to one collection or place
 
 A search that names a parent and no child, and carries a `collectionId`, a
@@ -855,7 +878,7 @@ Computed by `childrenSearchNote(input)` in `utils/search-advice.ts`.
 "childrenSearch": { "heldBy": ["collectionId"], "note": "This search names a parent and no child, ..." }
 ```
 
-All three are advisory, serialized before `surnameVariantHints` and `results`. The eval mock runs the compiled `searchAdvice`, so a unit run
+All four are advisory, serialized before `surnameVariantHints` and `results`. The eval mock runs the compiled `searchAdvice`, so a unit run
 sees what production sends for the arguments the agent used.
 
 ### `countryName` — a search that found nothing under a country name the index does not use
@@ -1679,10 +1702,10 @@ either and importing from the other would make the two mutually importing.
 ### `packages/engine/mcp-server/src/utils/search-advice.ts`
 
 - `searchAdvice(input, out)` — everything `record_search` adds to say how to
-  search next, keyed `patronymicSearch`, `childrenSearch`, `census`
+  search next, keyed `patronymicSearch`, `childSurname`, `childrenSearch`, `census`
   (`SEARCH_ADVICE_KEYS`, the serialization order). The eval mock runs it out of
   the compiled build.
-- `patronymicSearchNote(input, out)`, `childrenSearchNote(input)`.
+- `patronymicSearchNote(input, out)`, `childSurnameNote(input)`, `childrenSearchNote(input)`.
 
 ### `packages/engine/mcp-server/src/utils/census-note.ts`
 
@@ -1805,6 +1828,7 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 90 | `parents` lists every parent the record names on a `father*`, `mother*` or `parent*` search; empty when none; omitted with no parent search, on a spouse search, on a principal-only anchor, and with no relationship graph | Tells one couple's children from another's |
 | 91 | `parents` survives the slim block, and a 100-row parent-anchored page with `relativeTerms` and `parents` on every row stays under the 40k-character budget (`TOOL_RESULT_CHAR_BUDGET`) | The new field's size cost |
 | 92 | A 0 under a country's other name (`Czech Republic`) is searched again under FamilySearch's name (`Czechia`), with `countryName` before `results`; an unknown name adds a note and no second search; FamilySearch's own name, a failed lookup, a search with results, or no `recordCountry` add nothing | `countryName` |
+| 93 | `childSurname` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search that names no parent | `childSurname` |
 
 Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also

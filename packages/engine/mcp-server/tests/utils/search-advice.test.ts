@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  childSurnameNote,
   childrenSearchNote,
   patronymicSearchNote,
   searchAdvice,
@@ -32,6 +33,32 @@ describe("childrenSearchNote", () => {
     expect(childrenSearchNote({ ...PARENTS, givenName: "Theresia", collectionId: "5000012" })).toBeUndefined();
     expect(childrenSearchNote({ surname: "Meyer", collectionId: "3015626" })).toBeUndefined();
     expect(childrenSearchNote({ surname: "Meyer", spouseGivenName: "Anna", collectionId: "3015626" })).toBeUndefined();
+  });
+});
+
+describe("childSurnameNote", () => {
+  it("fires on a surname search that names a parent, by any parent field", () => {
+    for (const parent of [
+      { fatherGivenName: "Václav" },
+      { motherGivenName: "Anna", motherSurname: "Macek" },
+      { parentSurname: "Jičinský" },
+    ]) {
+      expect(childSurnameNote({ surname: "Jičinský", givenName: "František", ...parent })?.searched).toBe("Jičinský");
+    }
+  });
+
+  it("says what `surname` drops and gives no retry recipe (#4962)", () => {
+    const note = childSurnameNote({ surname: "Jičinský", fatherGivenName: "Václav" })?.note ?? "";
+    expect(note).toContain("drops every record whose searched person has no surname");
+    expect(note).not.toContain("`fatherSurname`");
+    expect(note).not.toContain("instead");
+  });
+
+  it("stays silent with no surname, a blank one, or no parent named", () => {
+    expect(childSurnameNote({ givenName: "František", fatherSurname: "Jičinský", recordCountry: "Czechia" })).toBeUndefined();
+    expect(childSurnameNote({ surname: "  ", fatherGivenName: "Václav" })).toBeUndefined();
+    expect(childSurnameNote({ surname: "Jičinský", givenName: "František", spouseGivenName: "Anna" })).toBeUndefined();
+    expect(childSurnameNote({ surname: "Jičinský", fatherGivenName: "  " })).toBeUndefined();
   });
 });
 
