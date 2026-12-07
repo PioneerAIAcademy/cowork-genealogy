@@ -458,7 +458,6 @@ def _main_with(monkeypatch, tmp_path, capsys, aborted, final_research=FIXTURE_SA
     monkeypatch.setattr(rsa, "run_single_ask_turn", fake_turn)
     monkeypatch.setattr(rsa, "build_workspace", fake_workspace)
     monkeypatch.setattr(rsa, "load_env_file", lambda: None)
-    monkeypatch.setattr(rsa, "stage_openrouter_key", lambda: None)
     entry = tmp_path / "index.js"
     entry.write_text("", encoding="utf-8")
     fixtures = tmp_path / "fixtures"
@@ -1029,7 +1028,6 @@ def test_main_grades_an_empty_folder_run_with_its_offer(monkeypatch, tmp_path, c
     monkeypatch.setattr(rsa, "run_single_ask_turn", fake_turn)
     monkeypatch.setattr(rsa, "build_workspace", fake_workspace)
     monkeypatch.setattr(rsa, "load_env_file", lambda: None)
-    monkeypatch.setattr(rsa, "stage_openrouter_key", lambda: None)
     entry = tmp_path / "index.js"
     entry.write_text("", encoding="utf-8")
     fixtures = tmp_path / "fixtures"
@@ -1114,7 +1112,6 @@ def _main_known(monkeypatch, tmp_path, capsys, calls_by_fixture, known):
     monkeypatch.setattr(rsa, "run_single_ask_turn", fake_turn)
     monkeypatch.setattr(rsa, "build_workspace", fake_workspace)
     monkeypatch.setattr(rsa, "load_env_file", lambda: None)
-    monkeypatch.setattr(rsa, "stage_openrouter_key", lambda: None)
     entry = tmp_path / "index.js"
     entry.write_text("", encoding="utf-8")
     fixtures = tmp_path / "fixtures"

@@ -34,10 +34,6 @@ import { localitySurveyTool } from "./tools/locality-survey.js";
 import type { LocalitySurveyInput } from "./types/locality-survey.js";
 import type { ExternalLinksSearchResult } from "./types/external-links-search.js";
 import { imageReadTool, type ImageReadInput } from "./tools/image-read.js";
-import { imageTranscribeMcpTool } from "./tools/image-transcribe-mcp.js";
-import { volumeBisectTool } from "./tools/volume-bisect.js";
-import type { ImageTranscribeInput, ImageTranscribeToolResponse } from "./types/image-transcribe.js";
-import type { VolumeBisectInput } from "./types/volume-bisect.js";
 import { recordSearchTool } from "./tools/record-search.js";
 import type { RecordSearchToolResponse } from "./types/record-search.js";
 import type { RecordSearchInput } from "./types/record-search.js";
@@ -285,33 +281,7 @@ export function createServer(principal: Principal): Server {
     if (request.params.name === "image_read") {
       try {
         const args = request.params.arguments as unknown as ImageReadInput;
-        const { imageData, metadata } = await imageReadTool(args, principal);
-        return {
-          content: [
-            { type: "image", data: imageData, mimeType: metadata.mimeType },
-            { type: "text", text: JSON.stringify(metadata) },
-          ],
-        };
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-    if (request.params.name === "volume_bisect") {
-      try {
-        const args = request.params.arguments as unknown as VolumeBisectInput;
-        const result = await volumeBisectTool(args, principal);
-        return { content: [{ type: "text", text: JSON.stringify(result) }] };
-      } catch (error) {
-        return thrownToolResult(error);
-      }
-    }
-
-    if (request.params.name === "image_transcribe") {
-      try {
-        const args = request.params.arguments as unknown as ImageTranscribeInput;
-        // A document writer since issue #4721 (it logs its own read).
-        const result: ImageTranscribeToolResponse & OkFalseResult = await imageTranscribeMcpTool(args, principal);
-        return writerToolResult(result);
+        return { content: await imageReadTool(args, principal) };
       } catch (error) {
         return thrownToolResult(error);
       }

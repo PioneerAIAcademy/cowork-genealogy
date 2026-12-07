@@ -348,8 +348,6 @@ export interface ConnectorCaller {
   userId: string;
   /** The DECRYPTED FamilySearch access token — never the connector token. */
   familySearchToken: string;
-  /** The decrypted OpenRouter key, or null for a user who linked none. */
-  openRouterApiKey: string | null;
 }
 
 /** What `projectOwner` reports. A project with no row is free; one with a NULL
@@ -512,11 +510,8 @@ function connectorProjectPath(body: unknown): ConnectorProject {
  * The config a connector caller acts under.
  *
  * Built from an explicit ALLOW-LIST of operator settings, never by spreading
- * `baseConfig`. Spreading leaks the tools tier's own per-user secrets to every
- * patron: `hosted-config-env.ts` puts the operator's `OPENROUTER_API_KEY` on
- * `baseConfig.openRouterApiKey`, and a caller whose own key is null — every
- * patron who has not linked one — would silently inherit it and bill
- * `image_transcribe` and `volume_bisect` to the operator's account.
+ * `baseConfig`, so a per-user setting added to the tools tier's config never
+ * reaches every patron by default.
  *
  * The line is: settings that describe the DEPLOYMENT are shared; a credential
  * that identifies a PERSON is not. `matcherApiKey` and `matcherUrl` are on the
@@ -529,14 +524,11 @@ export function connectorConfig(baseConfig: AppConfig, caller: ConnectorCaller):
     hosted: true,
     wikiApiUrl: baseConfig.wikiApiUrl,
     popStatsUrl: baseConfig.popStatsUrl,
-    openRouterModel: baseConfig.openRouterModel,
     webPublicUrl: baseConfig.webPublicUrl,
     uploadsEnabled: baseConfig.uploadsEnabled,
     matcher: baseConfig.matcher,
     matcherUrl: baseConfig.matcherUrl,
     matcherApiKey: baseConfig.matcherApiKey,
-    // Per-person. Absent unless THIS caller linked one; never the operator's.
-    ...(caller.openRouterApiKey ? { openRouterApiKey: caller.openRouterApiKey } : {}),
   };
 }
 
@@ -608,8 +600,8 @@ export function toolNameOf(body: unknown): string {
  * Which of a call's FamilySearch statuses the audit line keeps.
  *
  * The FIRST failing one, not the last written. One tool makes many
- * FamilySearch requests -- `person_read` fans out over relatives and
- * transcribes memories five at a time -- so last-write-wins would let any
+ * FamilySearch requests -- `person_read` fans out over relatives --
+ * so last-write-wins would let any
  * later 200 erase a 401 from partway through, and because those requests run
  * concurrently, which status survived would be a race rather than a fact.
  * This line is how an operator sees that a user's FamilySearch session has

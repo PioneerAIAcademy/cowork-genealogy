@@ -4,16 +4,13 @@
 // item 10). The worker and the desktop must read exactly as they did.
 import { describe, expect, it } from "vitest";
 import {
-  CONNECTOR_OPENROUTER_KEY_MISSING_MESSAGE,
   HOSTED_LOGIN_UNAVAILABLE,
   HOSTED_REAUTH_INSTRUCTION,
   HOSTED_SESSION_MANAGED_MESSAGE,
-  OPENROUTER_API_KEY_MISSING_MESSAGE,
   connectorLoginMessage,
   connectorLogoutMessage,
   connectorReauthMessage,
   connectorSignInUrl,
-  getOpenRouterApiKey,
   isConnector,
   rejectedTokenMessage,
 } from "../../src/auth/config.js";
@@ -119,27 +116,5 @@ describe("login and logout for a connector caller", () => {
 
   it("logout is unchanged for the worker", async () => {
     expect(await logoutTool({}, worker)).toEqual({ success: false, message: HOSTED_SESSION_MANAGED_MESSAGE });
-  });
-});
-
-describe("a missing OpenRouter key", () => {
-  it("tells a connector caller it is turned on per account, and names no settings page or file", async () => {
-    await expect(getOpenRouterApiKey(connector())).rejects.toThrow(CONNECTOR_OPENROUTER_KEY_MISSING_MESSAGE);
-    expect(CONNECTOR_OPENROUTER_KEY_MISSING_MESSAGE).toBe(
-      "Reading images is not turned on for this account, so this image was not transcribed. " +
-        "Tell the user it is turned on per account by the beta's administrator, and carry on " +
-        "without this image. Do not ask the user to paste a key into the chat.",
-    );
-    for (const banned of [/config\.json/, /Claude Desktop/, /Extensions/, /openrouter\.ai/]) {
-      expect(CONNECTOR_OPENROUTER_KEY_MISSING_MESSAGE).not.toMatch(banned);
-    }
-  });
-
-  it("is unchanged for the worker and the desktop, and a key that is set is returned", async () => {
-    await expect(getOpenRouterApiKey(worker)).rejects.toThrow(OPENROUTER_API_KEY_MISSING_MESSAGE);
-    await expect(getOpenRouterApiKey(localPrincipal({ openRouterApiKey: "  " }))).rejects.toThrow(
-      OPENROUTER_API_KEY_MISSING_MESSAGE,
-    );
-    expect(await getOpenRouterApiKey(connector({ openRouterApiKey: "or-key" }))).toBe("or-key");
   });
 });

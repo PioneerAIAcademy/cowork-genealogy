@@ -6,7 +6,7 @@ import { principalFromHeaders } from "../../src/http-server.js";
 // most is the last block: no input, however malformed, yields LOCAL — that
 // fallback would let an unauthenticated request act as the host's own user.
 
-const baseConfig = { wikiApiUrl: "https://wiki.example", openRouterApiKey: "or-key" };
+const baseConfig = { wikiApiUrl: "https://wiki.example", popStatsUrl: "https://pop.example" };
 
 function bearerOf(headers: IncomingHttpHeaders): { token: string; hosted: unknown } {
   const p = principalFromHeaders(headers, baseConfig);

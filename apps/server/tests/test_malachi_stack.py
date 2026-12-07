@@ -188,7 +188,7 @@ def shape_violations(doc: dict) -> list[str]:
             out.append(f"uploads: {name}'s UPLOADS_ENABLED comes from the env file and defaults to false")
     if tools.get("GENEALOGY_SHARED_COLLECTIONS_CACHE") != "true":
         out.append("collections: tools must share one catalog cache across patrons")
-    for key in ("GENEALOGY_FS_CALLS_PER_MINUTE", "GENEALOGY_MAX_TRANSCRIPTIONS"):
+    for key in ("GENEALOGY_FS_CALLS_PER_MINUTE",):
         if tools.get(key) != f"${{{key}:-}}":
             out.append(f"limits: tools' {key} comes from the env file")
     if tools.get("WEB_PUBLIC_URL", "").split(":")[0] != "${PUBLIC_URL":
@@ -377,7 +377,7 @@ DEFECTS: list[tuple[str, str, Callable[[dict], None]]] = [
     ("shape", "uploads default to on", _set_env("web", "UPLOADS_ENABLED", "${UPLOADS_ENABLED:-true}")),
     ("shape", "uploads off in tools alone", _drop_env("tools", "UPLOADS_ENABLED")),
     ("shape", "collections cache per token", _drop_env("tools", "GENEALOGY_SHARED_COLLECTIONS_CACHE")),
-    ("shape", "a limit the env file cannot reach", _drop_env("tools", "GENEALOGY_MAX_TRANSCRIPTIONS")),
+    ("shape", "a limit the env file cannot reach", _drop_env("tools", "GENEALOGY_FS_CALLS_PER_MINUTE")),
     ("shape", "links from a second setting", _set_env("tools", "WEB_PUBLIC_URL", "${WEB_PUBLIC_URL:-}")),
     ("shape", "no links", _drop_env("tools", "WEB_PUBLIC_URL")),
     ("shape", "no sign-in routes on web", _drop_env("web", "OAUTH_ISSUER")),
@@ -479,7 +479,7 @@ def test_the_template_carries_no_secret_and_no_port():
                 "ALLOWED_EMAILS", "WIKI_API_URL", "POP_STATS_URL", "FS_REDIRECT_URI",
                 "GENEALOGY_SIGNIN_CALLS_PER_MINUTE", "OPENROUTER_SEED_KEY", "OPENROUTER_SEED_AT_CONNECT",
                 "CHECK_EMAIL",
-                "GENEALOGY_FS_CALLS_PER_MINUTE", "GENEALOGY_MAX_TRANSCRIPTIONS"):
+                "GENEALOGY_FS_CALLS_PER_MINUTE"):
         assert values[key] == "", key
     assert values["UPLOADS_ENABLED"] == "false"
     assert values["DATA_DIR"] == "/home/data/genealogy-beta"

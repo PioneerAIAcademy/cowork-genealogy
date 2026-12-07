@@ -39,8 +39,8 @@ afterAll(() => {
   vi.mocked(Date.now).mockRestore();
 });
 
-/** Mirrors `OCR_PHASE_BUDGET_MS` in person-read.ts. */
-const OCR_PHASE_BUDGET_MS = 40_000;
+/** Mirrors `PERSON_READ_BUDGET_MS` in person-read.ts. */
+const PERSON_READ_BUDGET_MS = 40_000;
 
 beforeEach(() => {
   clockOffset = 0;
@@ -97,7 +97,7 @@ describe.each([
    * THE CLOCK HAS TO MOVE, or this file cannot see the bug that matters.
    *
    * An earlier version caught only `Date.now() + 999_999_999`. It did NOT catch the
-   * realistic defect — a fresh `Date.now() + OCR_PHASE_BUDGET_MS` anchored at the call
+   * realistic defect — a fresh `Date.now() + PERSON_READ_BUDGET_MS` anchored at the call
    * site, AFTER the tree read. With an instant mocked fetch, that second budget lands
    * within milliseconds of the first, so every assertion passed; review made exactly
    * that edit and all 2580 tool tests stayed green.
@@ -134,7 +134,7 @@ describe.each([
     // An equality bound here rejected that variant, so the floor that actually matters
     // (the phase must get usable time, not an expired deadline) is the next test's
     // `remaining > 0`, where it belongs.
-    expect(deadline - before).toBeLessThan(OCR_PHASE_BUDGET_MS + 5_000);
+    expect(deadline - before).toBeLessThan(PERSON_READ_BUDGET_MS + 5_000);
   });
 
   it("gives the phase what is LEFT of the budget, not a fresh one", async () => {
@@ -144,7 +144,7 @@ describe.each([
     await readPerson("SUBJ-001", {}, LOCAL);
     const deadline = mocked.mock.calls[0][2] as number;
     const remaining = deadline - Date.now();
-    expect(remaining).toBeLessThan(OCR_PHASE_BUDGET_MS - 10_000);
+    expect(remaining).toBeLessThan(PERSON_READ_BUDGET_MS - 10_000);
     expect(remaining).toBeGreaterThan(0);
   });
 });

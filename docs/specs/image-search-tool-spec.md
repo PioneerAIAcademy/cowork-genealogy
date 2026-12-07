@@ -98,12 +98,9 @@ Genealogists cite an image as "DGS 004528134, Item 5, Image 10", counting
 images within the item, while the image tools take the film-wide id
 (`004528134_00632`). `item` and `itemImage` do the conversion inside this tool.
 
-**Why `image_search` only (lead, 2026-09-29).** Adding the same pair to
-`image_transcribe` would widen a second, paid-OCR contract and the
-`image-reader` agent's input for the sake of one saved call. `image_search`
-already branches on bare versus split group numbers, so the resolution lives
-in one function, and the `imageId` it returns goes straight to
-`image_transcribe` / `image_read`.
+**Why `image_search` only (lead, 2026-09-29).** `image_search` already
+branches on bare versus split group numbers, so the resolution lives in one
+function, and the `imageId` it returns goes straight to `image_read`.
 
 **What "Item N" counts.** `item` is the position among the film's image
 groups (the RMS numbering), not the Catalog's item number. A Catalog item
@@ -185,8 +182,7 @@ image's **apid** to its **image ID**:
 The tool keeps the **values** (the image IDs), discards the apid keys,
 and sorts the values ascending (the trailing 5-digit sequence yields
 page order). That sorted list is `listGroupImageIds`'s answer, the one
-source of a group's full list: `image_search` folds it into ranges, and
-`volume_bisect` indexes its positions against it in-process.
+source of a group's full list: `image_search` folds it into ranges.
 
 ### Defective responses
 
@@ -310,7 +306,7 @@ internally — the caller no longer constructs the URL.
         minimum: 1,
         description:
           "With item: the image counted within that item (1 = the item's first " +
-          "image). Returned as imageId, ready for image_read or image_transcribe.",
+          "image). Returned as imageId, ready for image_read.",
       },
     },
     required: ["imageGroupNumber"],
@@ -365,7 +361,7 @@ No caching. A volume's image set can change as new images are digitized.
 |------|--------|
 | `src/types/image-search.ts` | Rewrite — reduce to `ImageSearchInput` (`{ imageGroupNumber: string }`), `ImageSearchResult` (`{ imageCount, imageIdRanges, truncated? }` plus the `item` fields), `ImageIdRange`, and the `children/names` response type (`Record<string, string>`). Remove the old RMS-search and places-lookup types. |
 | `src/tools/image-search.ts` | Rewrite — resolution logic (split vs. apid), `children/names` fetch, value extraction + sort, schema export. Remove `placeIdToRepIds` (relocated to `place-search.ts` for `volume_search`) and `repIdToPlaceId` (deleted — no consumers). |
-| `src/utils/image-group.ts` | The resolution (split vs. apid) and a group's metadata fetch, shared with `image_transcribe`, which reads its film's coverage place there (`image-transcribe-tool-spec.md` §5.5.1). |
+| `src/utils/image-group.ts` | The resolution (split vs. apid) and a group's metadata fetch. |
 | `src/tool-schemas.ts` | Keep `imageSearchSchema` in `allToolSchemas` (now the image lister). |
 | `src/index.ts` | Update the `image_search` handler to the new I/O. |
 | `manifest.json` | Keep `{ "name": "image_search" }`. |
@@ -429,8 +425,7 @@ old answer (every id in one array under a 13-character key wrapper) for a
 group past 2,778 images crossed the 50,000-character line above which Claude
 Code saves a tool result to a file and hands the agent a preview
 (`docs/specs/catalog-search-tool-spec.md`, "Answer size" → "Why"). The full list bought the agent
-nothing: it may read at most `IMAGE_BROWSE_CAP` = 20 pages of a group per
-project (`src/utils/browse-budget.ts`), and in every sample and fixture the ids
+nothing: in every sample and fixture the ids
 form one unbroken run. A run answers in about 75 characters whatever its
 length, and an id inside it is computed, not looked up.
 
@@ -452,7 +447,7 @@ node -e 'const id=i=>"004884748_"+String(i).padStart(5,"0");const s=n=>JSON.stri
 The 75 and 19,054 are measured by tests 19 and 20.
 
 The apid keys from the `children/names` map are dropped because
-`image_read` and `image_transcribe` consume the `imageId` (the DGS
+`image_read` consumes the `imageId` (the DGS
 identifier) directly; the apid (ARK identifier) is not needed for that path.
 
 ### Resolution rule, restated

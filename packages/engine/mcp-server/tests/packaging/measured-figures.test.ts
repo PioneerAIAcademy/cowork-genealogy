@@ -596,7 +596,7 @@ describe("measured figures stay traceable to the probe artifact", () => {
   }
 
   it("reaches every model-read tool description", () => {
-    expect(TOOL_DESCRIPTION_SURFACES.length, "tool descriptions").toBeGreaterThan(39);
+    expect(TOOL_DESCRIPTION_SURFACES.length, "tool descriptions").toBeGreaterThan(37);
     expect(TOOL_DESCRIPTION_SURFACES.some((t) => t.text.length === 0), "a tool with no description text").toBe(false);
   });
 

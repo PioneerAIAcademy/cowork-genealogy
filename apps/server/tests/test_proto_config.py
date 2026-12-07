@@ -288,9 +288,9 @@ def test_tools_and_worker_read_one_store():
         # one. They are listed here rather than exempted from the set: this
         # assertion is what would catch a GENEALOGY_PROJECT_ID being added, and
         # that only works while the set stays closed.
-        "GENEALOGY_FS_CALLS_PER_MINUTE", "GENEALOGY_MAX_TRANSCRIPTIONS",
+        "GENEALOGY_FS_CALLS_PER_MINUTE",
         "GENEALOGY_SHARED_COLLECTIONS_CACHE",
-    }, "the five store variables, the anchor and the three E4 settings, and no GENEALOGY_PROJECT_ID: the id is per request"
+    }, "the five store variables, the anchor and the two E4 settings, and no GENEALOGY_PROJECT_ID: the id is per request"
 
 
 def test_compose_runs_the_worker_with_dev_paths_and_names_its_tool_server():
@@ -380,7 +380,7 @@ def test_the_tiers_share_one_fs_token_encryption_key():
 
 
 def test_tools_carries_the_per_user_config_the_engine_reads():
-    """The shared service is where image_transcribe's key has to be: the two headers it
+    """The shared service is where the per-user config has to be: the two headers it
     reads carry no config. The engine's PER_USER_ENV names the keys http.js reads from its
     environment, and a key there that compose does not pass makes that tool fail on the
     prototype only, so the service's environment is held to the engine's list rather than

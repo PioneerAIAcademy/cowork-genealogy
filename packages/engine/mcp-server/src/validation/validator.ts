@@ -1391,9 +1391,8 @@ function validateResearch(data: any, report: ValidationReport): ResearchIds {
     // retires. `false` lives in the tool's in-process cap store, never here. And
     // `true` is only meaningful with real text to qualify — `true` beside an
     // empty/null transcription is the state a model produces when it ASSERTS the
-    // flag rather than the tool deriving it, and the tool never emits it (a
-    // zero-content capped read throws instead of returning `truncated: true`,
-    // image-transcribe.ts) — so the persisted writer rejects it too.
+    // flag rather than the tool deriving it, and the tool that read pages never
+    // emitted it — so the persisted writer rejects it too.
     if ("image_ark" in src && typeof src.image_ark !== "string") {
       addError(report, sp, "image_ark must be a string: the ARK of the page the record sits on.");
     }

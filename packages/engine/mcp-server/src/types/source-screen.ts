@@ -8,9 +8,9 @@ export interface SourceScreenInput {
 
 /** The checks, by the letters the spec names them. f is not built; d was
  *  measured and dropped (spec, "Measurement"). */
-export type SourceScreenCheck = "a" | "b" | "c" | "e" | "g" | "h";
+export type SourceScreenCheck = "a" | "b" | "c" | "g" | "h";
 
-export type SourceScreenVerdict = "misattributed" | "indexing_error" | "contradicts" | "weak" | "fine" | "not_scored";
+export type SourceScreenVerdict = "misattributed" | "contradicts" | "weak" | "fine" | "not_scored";
 
 export type SourceScreenNotScored = "unreadable" | "unindexed" | "ambiguous_party" | "reused_hint_no_persona" | "budget";
 
@@ -34,9 +34,6 @@ export interface SourceScreenSignals {
   b?: { impossible: string[]; implausible: string[] };
   /** Relationship-level parties scored, and stated relationships the tree contradicts. */
   c?: { parties: PartyScore[]; disagreements: string[] };
-  /** The page image read for the disputed vital fact (flagged attachments only):
-   *  `fact` is e.g. "birth year", `lookingFor` the tree's value of it. */
-  e?: { lookingFor: string; fact: string; found: "FOUND" | "NOT FOUND" } | NotRun;
   /** Every other tree person linked to a persona of this record, scored. */
   g?: { checked: PartyScore[]; failing: PartyScore[] };
   /** Other attachments whose birth or death year or place disagrees with this one. */
@@ -52,9 +49,8 @@ export interface SourceScreenAttachment {
   level: "person" | "relationship";
   verdict: SourceScreenVerdict;
   /** The highest confidence a link to this record may carry: `speculative`
-   *  for a misattributed record, `possible` for an indexing error. Absent
-   *  otherwise. person-evidence caps its link here. */
-  linkCap?: "speculative" | "possible";
+   *  for a misattributed record. Absent otherwise. */
+  linkCap?: "speculative";
   /** One sentence per signal that fired, or the not-scored reason. */
   reasons: string[];
   /** The source ids of attachments this one contradicts (check h). */

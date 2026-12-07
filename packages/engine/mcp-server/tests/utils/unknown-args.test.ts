@@ -53,10 +53,17 @@ describe("rejectUnknownArgs through the server (#3736)", () => {
     expect(r.text).not.toContain("to address one item");
   });
 
-  it("refuses image_read's memoryArtifactUrl, which its schema does not list", async () => {
+  it("passes image_read's memoryArtifactUrl to the tool, whose host check refuses a URL off FamilySearch", async () => {
     const r = await callTool("image_read", { memoryArtifactUrl: "https://example.org/x" });
     expect(r.isError).toBe(true);
-    expect(r.text).toContain("image_read has no parameter `memoryArtifactUrl`");
+    expect(r.text).not.toContain("has no parameter");
+    expect(r.text).toContain("Unrecognized memoryArtifactUrl");
+  });
+
+  it("refuses a key image_read's schema does not list", async () => {
+    const r = await callTool("image_read", { imageId: "004884748_02613", scale: 0.5 });
+    expect(r.isError).toBe(true);
+    expect(r.text).toContain("image_read has no parameter `scale`");
   });
 });
 
@@ -153,7 +160,6 @@ describe("rejectUnknownArgs: what it lets through", () => {
   it("accepts exactly these aliases: adding one is a deliberate edit here", () => {
     expect(ACCEPTED_ALIASES).toEqual({
       image_read: ["imageArk"],
-      image_transcribe: ["imageArk"],
     });
   });
 
@@ -161,9 +167,8 @@ describe("rejectUnknownArgs: what it lets through", () => {
     expect(rejectUnknownArgs("build_external_search_url", { site: "ancestry", userPresent: "no" })).not.toBeNull();
   });
 
-  it("accepts imageArk on the two image tools, and nowhere else", () => {
+  it("accepts imageArk on image_read, and nowhere else", () => {
     expect(rejectUnknownArgs("image_read", { imageArk: "ark:/61903/3:1:X" })).toBeNull();
-    expect(rejectUnknownArgs("image_transcribe", { imageArk: "ark:/61903/3:1:X" })).toBeNull();
     expect(rejectUnknownArgs("image_search", { imageGroupNumber: "1", imageArk: "ark:/61903/3:1:X" })).not.toBeNull();
   });
 

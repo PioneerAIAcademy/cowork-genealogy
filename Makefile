@@ -513,8 +513,8 @@ probe-gateway-path: $(ENGINE_BUILD) ## P3b probe: the CLI behind a non-anthropic
 # exits 0 (Compose v5.1.4) and abandons the wait before the worker is healthy.
 PROTO_COMPOSE := docker compose -f apps/server/proto/docker-compose.yml
 
-# apps/server/proto/env.sh, sourced first, exports the model keys only (ANTHROPIC_API_KEY
-# and OPENROUTER_API_KEY: the caller's, else eval/.env), never echoed; a changed key
+# apps/server/proto/env.sh, sourced first, exports the model key only (ANTHROPIC_API_KEY:
+# the caller's, else eval/.env), never echoed; a changed key
 # recreates the worker. The FamilySearch grant is the dev-login patron's: `make
 # proto-grant` once per stack (U3), after which the web tier keeps it fresh.
 .PHONY: proto-up
@@ -840,8 +840,7 @@ engine-smoke-stdio: $(ENGINE_BUILD) ## Drive the built engine over stdio and cal
 # smoke passes one fresh project id (SMOKE_PROJECT_ID overrides it) with the anchor
 # /project as every call's projectPath. Default: build/http.js on a free loopback port for
 # the duration of the run, killed by the trap on every exit path, with the compose store's
-# GENEALOGY_* values; its base config is this host's config.json, hence
-# --host-config. BASE=http://127.0.0.1:8787 runs the same smoke against the compose `tools`
+# GENEALOGY_* values. BASE=http://127.0.0.1:8787 runs the same smoke against the compose `tools`
 # service instead (proto-drive's BASE= switch), whose config.json is {"hosted": true}. The
 # tool server admits a project request only for the bearer stamped on an open turn of that
 # project (U4), so both arms pass --pg-dsn and the smoke seeds (then deletes) a stamped
@@ -899,7 +898,7 @@ else
 	  trap 'kill $$pid 2>/dev/null; wait $$pid 2>/dev/null' EXIT; \
 	  for i in $$(seq 1 30); do kill -0 $$pid 2>/dev/null || break; curl -sf --max-time 0.5 "http://127.0.0.1:$$port/healthz" >/dev/null && break; sleep 0.5; done; \
 	  curl -sf --max-time 2 "http://127.0.0.1:$$port/healthz" >/dev/null || { echo "engine-smoke-http: build/http.js did not answer /healthz on :$$port within 30 s" >&2; exit 1; }; \
-	  npx tsx dev/smoke-http.ts --base "http://127.0.0.1:$$port" --project-id "$$id" --project-path /project --host-config $(smoke_offline_flag) $(smoke_connector_flag) --pg-dsn '$(PROTO_PG_DSN)' || status=$$?; \
+	  npx tsx dev/smoke-http.ts --base "http://127.0.0.1:$$port" --project-id "$$id" --project-path /project $(smoke_offline_flag) $(smoke_connector_flag) --pg-dsn '$(PROTO_PG_DSN)' || status=$$?; \
 	  $(smoke_http_pg_counts); \
 	  exit $$status
 endif
@@ -1096,7 +1095,7 @@ optimize-skill: ## Tune a skill's SKILL.md description from its tests' trigger q
 	  --model "$(if $(MODEL),$(MODEL),claude-sonnet-4-6)" --results-dir ../runlogs/optimizer --verbose
 
 .PHONY: e2e-preflight
-e2e-preflight: ## Check a machine is ready to run e2e tests (FS login, built server, API key, deps, live MCP connection, OpenRouter key, live FS search ~60s)
+e2e-preflight: ## Check a machine is ready to run e2e tests (FS login, built server, API key, deps, live MCP connection, live FS search ~60s)
 	cd eval/harness && uv run python -m e2e.preflight
 
 .PHONY: e2e-login

@@ -19,7 +19,6 @@ import { homedir, tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import {
   HOSTED_REAUTH_INSTRUCTION,
-  OPENROUTER_API_KEY_MISSING_MESSAGE,
 } from "../src/auth/config.js";
 
 export type SmokeMode = "no-bearer" | "bearer";
@@ -48,8 +47,6 @@ export interface SmokeCtx {
   hostProjectDir: string | null;
   /** A path under projectPath that holds no project. */
   missingProjectPath: string;
-  /** Whether the server holds an OpenRouter key; null when this host cannot tell (a remote server). */
-  openRouterKeyConfigured: boolean | null;
   /** Values read back from earlier steps (e.g. the evaluations sidecar `file_path`). */
   values: Record<string, unknown>;
   /** Write `seedDocuments()` into the project, as the driver's store holds it.
@@ -182,11 +179,6 @@ function reauth(res: CallResult, ctx: SmokeCtx): Expectation {
   };
 }
 
-function keyMissing(res: CallResult): Expectation {
-  const ok = res.isError && carries(res, OPENROUTER_API_KEY_MISSING_MESSAGE);
-  return { ok, detail: ok ? "isError with OPENROUTER_API_KEY_MISSING_MESSAGE" : brief(res) };
-}
-
 // ─── The plan ────────────────────────────────────────────────────────────────
 
 const tokenStep = (tool: string, args: Record<string, unknown>): SmokeStep => ({
@@ -268,7 +260,7 @@ export const CALL_PLAN: readonly SmokeStep[] = [
   tokenStep("image_search", { imageGroupNumber: "004884748" }),
   // The one shape measured to answer (issue #4632): the Peru page with its cc.
   tokenStep("image_index", { imageId: "ark:/61903/3:1:33SQ-GYY1-B2G", collectionId: "1803958" }),
-  tokenStep("volume_search", { standardPlace: "England" }),
+  tokenStep("volume_search", { standardPlace: "England, United Kingdom" }),
   tokenStep("same_person", {
     gedcomx1: { persons: [{ id: "A" }] },
     primaryId1: "A",
@@ -293,38 +285,6 @@ export const CALL_PLAN: readonly SmokeStep[] = [
     },
   },
   tokenStep("image_read", { imageId: REAL_IMAGE_ID }),
-  {
-    // getOpenRouterApiKey runs before the FamilySearch fetch.
-    tool: "image_transcribe",
-    // Reaches FamilySearch with the caller's token, like every tokenStep, but
-    // carries its own expectation rather than `reauth`.
-    familySearch: true,
-    args: () => ({ imageId: REAL_IMAGE_ID }),
-    expect: (res, ctx) => {
-      if (ctx.openRouterKeyConfigured === false) return keyMissing(res);
-      if (ctx.openRouterKeyConfigured === null) {
-        const missing = keyMissing(res);
-        return missing.ok ? missing : reauth(res, ctx);
-      }
-      return reauth(res, ctx);
-    },
-  },
-  {
-    // Same key-before-fetch ordering as image_transcribe. Deliberately given a
-    // BARE prefix: the refusal is argument validation and returns before any
-    // network leg, so the smoke never spends a billed OCR probe. The happy path
-    // needs a real Natural Group name and is dev/try-volume-bisect.ts's job.
-    tool: "volume_bisect",
-    // Offline: the bare image-group prefix is refused by assertSplitGroup in
-    // the exported wrapper, before the transcription slot and before any
-    // network leg, so this row reaches no upstream.
-    offline: true,
-    args: () => ({ imageGroupNumber: "004516861", targetYear: 1695 }),
-    expect: (res) => ({
-      ok: res.isError === true && carries(res, "volume_search"),
-      detail: brief(res),
-    }),
-  },
   // The Catalog search service answers 401 with an empty body when no bearer
   // is sent, so this is a token tool despite the catalogue being public data.
   // NOTE: unlike the rows above, this one does NOT reach getValidToken before
@@ -550,14 +510,3 @@ export async function detectBearer(explicit?: string): Promise<string | null> {
   return null;
 }
 
-/**
- * Whether the server holds an OpenRouter key. `hostConfig` says the server reads
- * THIS host's ~/.familysearch-mcp/config.json; otherwise (the compose service)
- * null: its config.json is `{"hosted": true}`, but compose passes
- * OPENROUTER_API_KEY from env.sh when eval/.env has one, and this host cannot see it.
- */
-export async function hostOpenRouterKeyConfigured(hostConfig: boolean): Promise<boolean | null> {
-  if (!hostConfig) return null;
-  const config = await readHostJson("config.json");
-  return typeof config?.openRouterApiKey === "string" && config.openRouterApiKey.length > 0;
-}

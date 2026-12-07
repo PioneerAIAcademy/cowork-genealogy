@@ -88,7 +88,7 @@ has one definition.
 `image_transcribe` follows the inline-strip rule below (since 2026-10-16): once staged it drops
 `transcription` and returns `staged`, `digest` and `found`, and its readers use `sidecar_read`.
 person_read's memories leg calls the function in-process, below the MCP boundary where the strip
-is applied, and keeps the text (`image-transcribe-tool-spec.md` §5.5).
+is applied, and keeps the text.
 
 For the search tools staging is **purely additive and back-compatible**: no
 `projectPath` → nothing is staged and no `staged` handle is returned. What the
@@ -205,8 +205,8 @@ part of `staged`.
   results: [ { id, source, content_type, size_bytes, model, transcription, truncated?, found?, image_ref? } ] }`,
   where `id` is the FamilySearch identifier or `capture:<basename>` for an uploaded file (the
   extraction id convention, as `record-structurer` uses it), and `source` is the query's input
-  plus, for an `imageId` or `ark`, `place`: the image group's coverage place
-  (`image-transcribe-tool-spec.md` §5.5.1). The tool also returns a `digest` beside the handle.
+  plus, for an `imageId` or `ark`, `place`: the image group's coverage place.
+  The tool also returns a `digest` beside the handle.
 - `record_read` — `payload: { query: { recordId }, results: [ { recordId, gedcomx, indexFields? } ] }`:
   `record_search`'s element shape plus one field, so `record_read({ recordId, resultsRef })` still
   reads it back unchanged.
@@ -555,7 +555,7 @@ output change.
   guidance entirely.
 - `validate-project-refactor-spec.md` — unaffected; the staged file is not a sidecar
   until finalized, and the orphan check already ignores the subdir.
-- `image-transcribe-tool-spec.md` §5.4/§5.5, `record_read` and `person-read-tool-spec.md` — the three acquisition producers. **Ownership boundary:** this spec and those tools own the writer, the envelope
+- `image_transcribe` (removed), `record_read` and `person-read-tool-spec.md` — the three acquisition producers. **Ownership boundary:** this spec and those tools own the writer, the envelope
   and finalize. *Reading a staged transcription's full text back* is the consumer's design —
   the caller hands `staged.resultsRef` to `record-structurer`, which reads the text through a
   paged reader. `sidecar_read` is

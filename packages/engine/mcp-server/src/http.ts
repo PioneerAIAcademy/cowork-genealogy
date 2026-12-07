@@ -35,14 +35,12 @@
 // request and answers 503 while either is unreachable, never exiting; `GET /livez`
 // probes neither and answers 200.
 //
-// Two process-wide limits are read here too (store/limits-env.ts, self-hosted
-// beta E4), each OFF unless set, so an unset environment behaves as it always
-// has: GENEALOGY_FS_CALLS_PER_MINUTE, a sliding-60s FamilySearch request budget
-// for the whole process, and GENEALOGY_MAX_TRANSCRIPTIONS, a cap on concurrent
-// transcriptions (set it at 5 or above -- person_read transcribes five memories
-// at a time). Either set to anything but a whole number in range joins the same
-// invalid-value line and exit 2 above; otherwise one stderr line names each, or
-// says "off". GENEALOGY_SHARED_COLLECTIONS_CACHE=true makes collections_search's
+// One process-wide limit is read here too (store/limits-env.ts, self-hosted
+// beta E4), OFF unless set, so an unset environment behaves as it always has:
+// GENEALOGY_FS_CALLS_PER_MINUTE, a sliding-60s FamilySearch request budget for
+// the whole process. Set to anything but a whole number in range it joins the
+// same invalid-value line and exit 2 above; otherwise one stderr line names it,
+// or says "off". GENEALOGY_SHARED_COLLECTIONS_CACHE=true makes collections_search's
 // catalog cache one for the process rather than one slot per token; unset or
 // false keeps it per token, and anything but true/false is exit 2 the same way.
 //
@@ -62,7 +60,6 @@ import { authorizeAttempt, createPgS3Backend, PgS3ProjectStore, readyLabel,
 } from "./store/pg-s3-project-store.js";
 import { readLimitsEnv } from "./store/limits-env.js";
 import { configureFsBudget } from "./utils/fs-budget.js";
-import { configureTranscriptionCap } from "./utils/ocr.js";
 import { collectionsCacheMode, configureCollectionsCache } from "./tools/collections-search.js";
 import { readPgS3Env } from "./store/pg-s3-env.js";
 import { loadSasClient, SasClientMissing, SasObjectInvalid, SasPgCredentials } from "./store/pg-credentials.js";
@@ -100,18 +97,17 @@ if (invalidEnv.length > 0) {
       "(GENEALOGY_S3_FORCE_PATH_STYLE takes true or false; the GENEALOGY_ORPHAN_* variables whole seconds, " +
       "the grace at least 3600, the interval at most 2147483; " +
       "GENEALOGY_PG_SAS_OBJECT and GENEALOGY_PG_DSN are exclusive; " +
-      "GENEALOGY_FS_CALLS_PER_MINUTE and GENEALOGY_MAX_TRANSCRIPTIONS whole numbers above 0; " +
+      "GENEALOGY_FS_CALLS_PER_MINUTE a whole number above 0; " +
       "GENEALOGY_SHARED_COLLECTIONS_CACHE true or false)\n",
   );
   process.exit(2);
 }
 // The one LOCAL read in this entrypoint: the process-wide config file
-// (~/.familysearch-mcp/config.json — sidecar URLs, OpenRouter key, hosted
+// (~/.familysearch-mcp/config.json — sidecar URLs, matcher settings, hosted
 // flag). Every tool call binds a per-request bearer instead (http-server.ts).
 //
-// The environment overlays it (hosted-config-env.ts): a container receives the
-// OpenRouter key as environment, so without the overlay `image_transcribe` has no key
-// here. Read before the backend is built, so a bad value refuses start-up as above.
+// The environment overlays it (hosted-config-env.ts): a container receives its
+// settings as environment. Read before the backend is built, so a bad value refuses start-up as above.
 let baseConfig: AppConfig;
 try {
   baseConfig = configFromEnv(process.env, await loadConfig(LOCAL));
@@ -153,20 +149,13 @@ const { intervalS, graceS } = storeEnv.orphanSweep;
 process.stderr.write(
   intervalS > 0 ? `orphan sweep: every ${intervalS} s, grace ${graceS} s\n` : "orphan sweep: off\n",
 );
-// `invalid` was non-empty above and exited 2, so neither value is `null` here.
+// `invalid` was non-empty above and exited 2, so the value is not `null` here.
 // Narrowed explicitly rather than cast: this is the point the parser's three
 // states collapse to two, and it should be visible.
 const fsPerMinute = limitsEnv.fsCallsPerMinute ?? undefined;
-const maxTranscriptions = limitsEnv.maxTranscriptions ?? undefined;
 configureFsBudget({ perMinute: fsPerMinute });
 process.stderr.write(
   fsPerMinute !== undefined ? `fs budget: ${fsPerMinute} calls/min\n` : "fs budget: off\n",
-);
-configureTranscriptionCap({ max: maxTranscriptions });
-process.stderr.write(
-  maxTranscriptions !== undefined
-    ? `transcription cap: ${maxTranscriptions} at a time\n`
-    : "transcription cap: off\n",
 );
 configureCollectionsCache({ shared: limitsEnv.sharedCollectionsCache === true });
 process.stderr.write(`collections cache: ${collectionsCacheMode()}\n`);

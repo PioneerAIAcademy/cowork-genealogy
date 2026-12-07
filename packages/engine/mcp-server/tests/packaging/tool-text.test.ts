@@ -56,13 +56,6 @@ const UNFOLLOWED_EDGES: ReadonlyArray<{ from: string; to: string }> = [
   // locality_survey takes one constant (VALIDATOR_ENUMS) from the validator and calls none of its checks. Behind the
   // import sit the validator's own text, results-staging.ts, person-id-refs.ts and project-io.ts.
   { from: "src/tools/locality-survey.ts", to: "src/validation/validator.ts" },
-  // The image cap counts against the bound store's project when there is one: browse-budget.ts classifies a
-  // projectPath and reads and appends the project's log through the store, and catches every error from either, so
-  // nothing they say reaches a caller; image-store.ts reads the store's projectId, the key of the cap, and calls
-  // nothing else. Behind the imports sit project-io.ts and the file store.
-  { from: "src/utils/browse-budget.ts", to: "src/utils/project-io.ts" },
-  { from: "src/utils/browse-budget.ts", to: "src/store/project-store.ts" },
-  { from: "src/utils/image-store.ts", to: "src/store/project-store.ts" },
 ];
 
 // ─── The real tree ──────────────────────────────────────────────────────────

@@ -1,7 +1,6 @@
 import { bundledDataPath, readBundledText } from "./bundled-data.js";
 import { normalizeString } from "./string-similarity.js";
 
-/** The table behind image_transcribe's hidden expansion (expandLookingFor). */
 export const GIVEN_NAME_VARIANTS_PATH = bundledDataPath("given-name-variants.json");
 
 /** The table behind get_name_variants (issue #2325). */
@@ -30,13 +29,6 @@ interface NameFamily {
   allForms: string[];
 }
 
-interface NameExpansionResult {
-  expanded: string;
-  expansions: Record<string, string[]>;
-  /** The same forms keyed by the name as the caller wrote it ("Eliza"). */
-  byWrittenName: Record<string, string[]>;
-}
-
 interface LoadedTable {
   // Bidirectional lookup: normalized name → NameFamily (formal name + all forms).
   map: Map<string, NameFamily>;
@@ -44,8 +36,7 @@ interface LoadedTable {
   error: string | null;
 }
 
-// One lazily built table per path, module-level cached (same pattern as
-// seenInProcess in utils/browse-budget.ts).
+// One lazily built table per path, module-level cached.
 const tables = new Map<string, LoadedTable>();
 
 function buildTable(tablePath: string): LoadedTable {
@@ -247,112 +238,4 @@ export function lookupNameVariants(
   const { map, error } = ensureNicknameTableLoaded(tablePath);
   if (error && opts.strict) throw new Error(error);
   return map.get(normalizeString(name)) ?? [];
-}
-
-// Words that are both given-name variants and common English words.
-// For these, expandLookingFor requires an adjacent capitalized token
-// (another proper name) before expanding — "29 MAY 1774" does not
-// expand, but "May Thornton" does.  Validated against the 180 real
-// lookingFor values in eval/ (clack391 round-2 B3).
-const AMBIGUOUS_WORDS = new Set([
-  "may", "will", "bill", "jack", "beth", "frank", "chuck",
-  "rick", "dick", "bob", "ed", "ted", "ned", "hank", "harry",
-  "art", "pat", "gene", "ray", "rod", "grant", "rich",
-]);
-
-function hasAdjacentCapital(tokens: string[], index: number): boolean {
-  const prev = index > 0 ? tokens[index - 1] : undefined;
-  const next = index < tokens.length - 1 ? tokens[index + 1] : undefined;
-  return (prev !== undefined && /^[A-Z]/.test(prev)) ||
-         (next !== undefined && /^[A-Z]/.test(next));
-}
-
-/**
- * Given a lookingFor string, expand recognized given names and return
- * an expanded string listing all variant forms for image_transcribe's VLM
- * prompt. Includes all forms (including period-containing scribal abbreviations)
- * since the VLM reads natural language, not query syntax.
- *
- * Returns null if no expansion applies.
- */
-export function expandLookingFor(lookingFor: string): NameExpansionResult | null {
-  // Strip the punctuation that sits beside a name in free text ("Lee, Eliza,
-  // father James", "(Eliza)") so the token matches the table (issue #4587).
-  // A trailing period is kept: the table's scribal forms carry one ("Jas.").
-  const tokens = lookingFor
-    .split(/\s+/)
-    .map((t) => t.replace(/^[("'[“‘]+/, "").replace(/[,;:!?)"'\]”’]+$/, ""))
-    .filter(Boolean);
-  if (tokens.length === 0) return null;
-
-  const alsoKnownAs: string[] = [];
-  const expansions: Record<string, string[]> = {};
-  const byWrittenName: Record<string, string[]> = {};
-
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i];
-    // Only expand tokens that look like proper names (start with uppercase).
-    // Lowercase words like "will", "may" match the table but are ordinary
-    // English — expanding them corrupts the VLM prompt.
-    if (token.length > 0 && token.charAt(0) === token.charAt(0).toLowerCase()) continue;
-
-    // Ambiguous words (names that double as common English) need an
-    // adjacent capitalized token to confirm they are used as a name.
-    // "29 MAY 1774" → no adjacent capital → skip.
-    // "May Thornton" → "Thornton" starts with T → expand.
-    if (AMBIGUOUS_WORDS.has(token.replace(/\.$/, "").toLowerCase()) && !hasAdjacentCapital(tokens, i)) continue;
-
-    // A sentence-final name ("daughter of James.") is not a scribal form.
-    let name = token;
-    let family = lookupNameFamily(name);
-    if (!family && name.endsWith(".")) {
-      name = name.slice(0, -1);
-      family = lookupNameFamily(name);
-    }
-    if (!family) continue;
-
-    const originalNorm = normalizeString(name);
-    const others = family.allForms.filter(
-      (f) => normalizeString(f) !== originalNorm
-    );
-    if (others.length === 0) continue;
-
-    alsoKnownAs.push(...others);
-    expansions[family.formal] = others;
-    byWrittenName[name] = others;
-  }
-
-  if (alsoKnownAs.length === 0) return null;
-
-  // Deduplicate (in case multiple tokens resolve to overlapping families)
-  const unique = [...new Set(alsoKnownAs)];
-
-  return {
-    expanded: `${lookingFor} (also known as ${unique.join(", ")})`,
-    expansions,
-    byWrittenName,
-  };
-}
-
-/**
- * Which of each sought name's other forms appear on a page, as whole words,
- * case-insensitively: `{ Eliza: ["Elizabeth"] }`. Names with no form on the
- * page are left out; null when none has one.
- */
-export function formsOnPage(
-  byWrittenName: Record<string, string[]>,
-  text: string,
-): Record<string, string[]> | null {
-  const out: Record<string, string[]> = {};
-  for (const [name, forms] of Object.entries(byWrittenName)) {
-    const present = forms.filter((form) => {
-      // "12 MAY 1821" or "last will" is not the name May or Will.
-      if (AMBIGUOUS_WORDS.has(form.toLowerCase())) return false;
-      const escaped = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const tail = form.endsWith(".") ? "" : "(?![A-Za-z])";
-      return new RegExp(`(?<![A-Za-z])${escaped}${tail}`, "i").test(text);
-    });
-    if (present.length > 0) out[name] = present;
-  }
-  return Object.keys(out).length > 0 ? out : null;
 }
