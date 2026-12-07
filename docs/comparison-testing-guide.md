@@ -111,7 +111,7 @@ Assign it to yourself. Do not open its answer key.
 The issue says which arm runs first. Keep Chrome open.
 
 1. Make a new, empty folder outside the repository, such as
-   `comparison-tests/<test id>-mcp` in your Documents folder. The repository
+   `comparison-tests/<test id>-<arm>` in your Documents folder. The repository
    holds the answer keys, so the folder must not be inside it. Start a new
    conversation in Claude Desktop. Click the **+** under the message box, then
    Add folder, and choose that folder.

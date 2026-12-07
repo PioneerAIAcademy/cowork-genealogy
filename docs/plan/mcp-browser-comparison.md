@@ -36,7 +36,7 @@ Rules that keep the comparison fair:
 - **Same question in both arms.** Claude does the research, so what matters is what Claude can see. One question per genealogist removes any difference in difficulty between two questions.
 - **Each arm is told its tools.** The prompts share everything but one line. A visit to FamilySearch.org in the MCP arm then means the tools did not serve, not that Claude preferred the website.
 - **The website is not blocked in the MCP arm.** A researcher who adds the server still has the browser. Each time Claude opens FamilySearch.org with the server on, the genealogist records the page and what Claude wanted there. Those visits are the coverage result.
-- **The browser arm has none of our skills.** The tester turns the plugin off and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. A browser run that names one does not count, and the import script refuses it.
+- **The browser arm has none of our skills.** The tester turns the plugin off and checks, before the run, that the conversation lists no genealogy skill. After the run Claude names every genealogy skill it had and every skill it loaded. Claude's own browser skill, `chrome-browser`, is expected. A browser run that names a genealogy skill does not count, and the import script refuses it.
 - **Counterbalanced order.** Each issue says which arm runs first. Half the issues start with the MCP arm.
 - **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
@@ -53,7 +53,20 @@ The repo has 186 tests in eval/tests/e2e: 114 record-hint and 72 strip (29 marke
 ### Which tests qualify
 
 1. **Only the record-hint tests.** Both arms research live FamilySearch: the browser sees the live tree, and so does the server. A strip test removed the answer from the starting tree, but the answer is still in the live tree.
-2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the live tree now holds the answer, or the wrong answer the hinted record suggests, on the person or on a duplicate record of the person. A hand check of the tests whose notes name another Family Tree person dropped six, because that person's page shows a finding the key counts: `adelaida-martinez-mother`, `elsa-heikkinen-birth`, `manuela-abarca-son`, `paerai-teupooihi-spouse`, `victoriano-macatangay-parents` and `william-mcallister-son`. The first run dropped a seventh, `francis-fisher-spouse`: its marriage is on a duplicate profile that the test's notes do not name. FamilySearch's own list of possible duplicates (`/platform/tree/persons/<id>/matches`), read for every remaining test's person on 2026-12-06, names one for 16 of them, and in six the duplicate shows a finding the key counts: `asgeir-brinjolfsson-birth`, `claudia-almada-birth`, `heinrich-dewus-children-death`, `nicolas-uhres-birth`, `pierre-tullier-son` and `rafael-reyes-daughter`. Those six are dropped too, which leaves 88. Step 7 of the guide drops any other when a run finds its answer on another person.
+2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the live tree now holds the answer, or the wrong answer the hinted record suggests, on the person or on a duplicate record of the person. The checks so far dropped 26 of the 114, which leaves 88:
+
+   | Why dropped | Tests |
+   | --- | --- |
+   | The person was merged into another | `gust-huhtala-spouse`, `ignacio-alvarado-daughter`, `katherine-smith-birth`, `mari-nagy-marriage`, `maria-stockburger-son`, `susanna-dawson-marriage` |
+   | A record the key cites is now attached to the person | `joao-sousa-death` |
+   | The live tree now shows the wrong match the hinted record suggests | `nancy-davis-marriage`, `robert-lord-children`, `thomas-hanrahan-marriage` |
+   | The live tree now holds the fact that decides the answer | `marie-badoux-daughter` |
+   | The answer is on a duplicate of the person under the same parents | `pedro-chaves-spouse`, `pierre-desobry-spouse` |
+   | Another Family Tree person, named in the test's notes, shows a finding the key counts | `adelaida-martinez-mother`, `elsa-heikkinen-birth`, `manuela-abarca-son`, `paerai-teupooihi-spouse`, `victoriano-macatangay-parents`, `william-mcallister-son` |
+   | The first run in both arms found the marriage on a duplicate the notes do not name | `francis-fisher-spouse` |
+   | A possible duplicate that FamilySearch lists (`/platform/tree/persons/<id>/matches`, read on 2026-12-06) shows a finding the key counts | `asgeir-brinjolfsson-birth`, `claudia-almada-birth`, `heinrich-dewus-children-death`, `nicolas-uhres-birth`, `pierre-tullier-son`, `rafael-reyes-daughter` |
+
+   Step 7 of the guide drops any other when a run finds its answer on another person.
 3. **Size each test for one sitting.** Each arm should finish in about 2 hours or less.
 4. **Every qualifying test gets an issue.** Issues are unassigned, and a genealogist takes one at a time.
 
@@ -100,7 +113,7 @@ only for other websites.
 | Times I had to step in, and why | | |
 | Stopped before Claude finished (why) | | |
 | Server build (the `buildId` from the closing message) | not used | |
-| Genealogy skills Claude named in its closing reply | (must be none) | |
+| Skills Claude named in its closing reply | (no genealogy skill) | |
 | Answer was already on another Family Tree record (which) | | |
 | FamilySearch.org pages opened in Chrome | not counted | |
 
