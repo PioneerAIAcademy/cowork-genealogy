@@ -48,8 +48,8 @@ Every test runs on your own build of the server and of its skills, made from
 6. Allow the tools. Open Settings, then Plugins, then Genealogy Research. Under
    Desktop extensions, click Settings next to Genealogy Research. Under Tool
    permissions, set both **Read-only tools** and **Other tools** to **Always
-   allow**. Do this after every install: a new build sets the tools it changed
-   back, and Claude cannot call a tool that is Blocked.
+   allow**. Do this after every install: installing a new build can set some
+   tools back, and Claude cannot call a tool that is Blocked.
 7. Sign in to FamilySearch. In a new chat send `Call the login tool.` and sign in
    when the browser opens.
 

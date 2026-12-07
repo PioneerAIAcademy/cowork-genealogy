@@ -40,7 +40,7 @@ Rules that keep the comparison fair:
 - **Counterbalanced order.** Each issue says which arm runs first. Half the issues start with the MCP arm.
 - **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
-- **Both arms see the same hints.** The website shows a pending record match as a hint only at 4 or 5, and `person_record_matches` returns a pending match only at 4 or 5 too. Each test was drawn from a match FamilySearch scored 3, which neither arm sees. FamilySearch has added matches since: read live on 2026-12-06, 18 of the 95 remaining tests have a hint at 4 or 5 to a record the key's counted finding cites, and 3 more have one to a record the key calls wrong. Both arms see those.
+- **Both arms see the same hints.** The website shows a pending record match as a hint only at 4 or 5, and `person_record_matches` returns a pending match only at 4 or 5 too. Each test was drawn from a match FamilySearch scored 3, which neither arm sees. FamilySearch has added matches since: read live on 2026-12-06, 17 of the 94 remaining tests have a hint at 4 or 5 to a record the key's counted finding cites, and 3 more have one to a record the key calls wrong. Both arms see those.
 - **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened, and a run that opened github.com does not count.
 - **Nothing changes on FamilySearch.** The prompt says so. Both arms run on "Automatically approve", the default, where Claude checks each action against what it was asked. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything.
@@ -53,7 +53,7 @@ The repo has 186 tests in eval/tests/e2e: 114 record-hint and 72 strip (29 marke
 ### Which tests qualify
 
 1. **Only the record-hint tests.** Both arms research live FamilySearch: the browser sees the live tree, and so does the server. A strip test removed the answer from the starting tree, but the answer is still in the live tree.
-2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the live tree now holds the answer, or the wrong answer the hinted record suggests, on the person or on a duplicate record of the person. A hand check of the tests whose notes name another Family Tree person dropped six, because that person's page shows a finding the key counts: `adelaida-martinez-mother`, `elsa-heikkinen-birth`, `manuela-abarca-son`, `paerai-teupooihi-spouse`, `victoriano-macatangay-parents` and `william-mcallister-son`.
+2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the live tree now holds the answer, or the wrong answer the hinted record suggests, on the person or on a duplicate record of the person. A hand check of the tests whose notes name another Family Tree person dropped six, because that person's page shows a finding the key counts: `adelaida-martinez-mother`, `elsa-heikkinen-birth`, `manuela-abarca-son`, `paerai-teupooihi-spouse`, `victoriano-macatangay-parents` and `william-mcallister-son`. The first run dropped a seventh, `francis-fisher-spouse`: its marriage is on a duplicate profile that the test's notes do not name. Other tests may hold the same, and step 7 of the guide drops one when a run finds it.
 3. **Size each test for one sitting.** Each arm should finish in about 2 hours or less.
 4. **Every qualifying test gets an issue.** Issues are unassigned, and a genealogist takes one at a time.
 
@@ -248,10 +248,8 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 
 ## Before Monday
 
-- [ ] Run one test in each arm yourself, end to end, before handing it to anyone.
 - [ ] Write the script that copies a closed issue into its run folder, and try it on the first finished test.
 - [ ] Decide whether to turn the built-in browser off for the organization during the round (Organization settings, Capabilities). With it off, a closed Chrome stops a run. With it on, the run carries on in a browser that is signed in to nothing.
-- [ ] Check on a screen where a person's FamilySearch page shows Latest Changes.
 - [ ] Check on a screen that a plugin can be turned off in Settings, Plugins without removing it, and that typing `/` in the message box lists a plugin's skills.
 - [ ] Where Claude Desktop shows plan usage, so the genealogists record it the same way.
 - [ ] That the conversation view in Claude Desktop shows enough of each tool call for a genealogist to diagnose a failure, and whether a shared conversation link carries the tool calls.
