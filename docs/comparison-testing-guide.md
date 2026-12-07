@@ -153,15 +153,20 @@ this arm.
 3. Check that `conclusion.md` is in the folder.
 4. **Browser arm**, after `conclusion.md` is written, send: `List every skill
    available to you whose name contains "genealogy", and every skill you loaded
-   in this conversation. Then list every website you opened.` Copy the skills
-   into the results table. Claude's own browser skill, `chrome-browser`, is
+   in this conversation. Then list every website you opened. Then list every
+   Family Tree person your conclusion uses, other than the person in the
+   research question: give each ID and how you found that person, or say none.`
+   Copy the skills into the results table. Claude's own browser skill, `chrome-browser`, is
    expected there. If the reply names a genealogy skill, the run does not count:
    turn the plugin off and run the browser arm again in a new conversation.
 5. **MCP arm**, after `conclusion.md` is written, send: `List each time you
    opened familysearch.org in the browser in this conversation. For each, say
    what you needed and why you did not get it from the Genealogy Research tools.
    Then list every other website you opened. Then name every skill you loaded.
-   Then call auth_status and give me its buildId exactly as returned.`
+   Then list every Family Tree person your conclusion uses, other than the
+   person in the research question: give each ID and how you found that person,
+   or say none. Then call auth_status and give me its buildId exactly as
+   returned.`
    Copy the list into the issue, and the skills and the `buildId` into the
    results table. The server and the skills change as fixes go in, and these two
    rows say what this run tested.
@@ -189,9 +194,9 @@ Genealogy Research and the plugin switched. Use nothing you learned in the first
 4. Give each conclusion its citation score: **3** when every source it relies on
    has a citation that leads to the record, **2** when some do, **1** when a
    source it relies on has none.
-5. If a run found the answer already on another Family Tree person, such as a
-   duplicate of this person, write that person's ID in the results table, in
-   that arm's column. The test still counts.
+5. Copy the Family Tree persons Claude named in each closing reply into the
+   results table, in that arm's column, with how it found each, or write
+   "none". A test whose answer was on another tree person still counts.
 6. Put the outcome label on the issue. It records the first run of each arm, and
    it stays as it is when a later rerun passes:
 

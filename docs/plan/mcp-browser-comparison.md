@@ -62,7 +62,7 @@ The repo has 186 tests in eval/tests/e2e: 114 record-hint and 72 strip (29 marke
    | The person's page now shows the wrong match the hinted record suggests | `nancy-davis-marriage`, `robert-lord-children`, `thomas-hanrahan-marriage` |
    | The person's page now holds the fact that decides the answer | `marie-badoux-daughter` |
 
-   A test stays when its answer is on another Family Tree person, such as a duplicate of the test's person. Both arms see that person, and finding them is part of the research. The results table records, for each arm, the person the answer was found on. Fifteen tests are known to be in that state, from a read of the live tree on 2026-12-06:
+   A test stays when its answer is on another Family Tree person, such as a duplicate of the test's person. That person is in the live tree both arms research, and finding them is part of the research. Each arm's closing reply names the other tree persons its conclusion uses and how it found them, and the results table records that. Fifteen tests are known to be in that state, from a read of the live tree on 2026-12-06:
 
    | Where a finding the key counts is | Tests |
    | --- | --- |
@@ -116,7 +116,7 @@ only for other websites.
 | Stopped before Claude finished (why) | | |
 | Server build (the `buildId` from the closing message) | not used | |
 | Skills Claude named in its closing reply | (no genealogy skill) | |
-| Answer was already on another Family Tree person (ID) | | |
+| Other tree persons Claude named in its closing reply, and how it found them (or none) | | |
 | FamilySearch.org pages opened in Chrome | not counted | |
 
 ### FamilySearch.org in the MCP arm
