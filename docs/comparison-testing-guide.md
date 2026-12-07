@@ -116,7 +116,7 @@ The issue says which arm runs first. Keep Chrome open.
    conversation in Claude Desktop. Click the **+** under the message box, then
    Add folder, and choose that folder.
 2. Pick Opus 5.5, the model every issue names, and check that its effort is set
-   to High.
+   to high.
 3. Set the approval mode, in the menu on the message box, to **Automatically approve**.
 4. Click the **+** under the message box, then Plugins, then Connectors. Turn
    Claude in Chrome **on**. Turn Genealogy Research **off** for the browser arm
