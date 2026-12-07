@@ -189,9 +189,9 @@ Genealogy Research and the plugin switched. Use nothing you learned in the first
 4. Give each conclusion its citation score: **3** when every source it relies on
    has a citation that leads to the record, **2** when some do, **1** when a
    source it relies on has none.
-5. If either run found the answer already on another Family Tree person, such as
-   a duplicate of this person, write that person's ID in the results table and
-   close the issue. The test is dropped.
+5. If a run found the answer already on another Family Tree person, such as a
+   duplicate of this person, write that person's ID in the results table, in
+   that arm's column. The test still counts.
 6. Put the outcome label on the issue. It records the first run of each arm, and
    it stays as it is when a later rerun passes:
 

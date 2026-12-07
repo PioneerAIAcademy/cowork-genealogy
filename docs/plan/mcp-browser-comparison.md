@@ -40,7 +40,7 @@ Rules that keep the comparison fair:
 - **Counterbalanced order.** Each issue says which arm runs first. Half the issues start with the MCP arm.
 - **No carry-over between runs.** Memory and past-chat search are off, the earlier plugin and the connector are removed, and each run gets its own new folder and conversation.
 - **The genealogist does not steer.** They answer Claude's questions only from the issue, never from what the first run found, and they do not read the answer key until both runs are done.
-- **Both arms see the same hints.** The website shows a pending record match as a hint only at 4 or 5, and `person_record_matches` returns a pending match only at 4 or 5 too. Each test was drawn from a match FamilySearch scored 3, which neither arm sees. FamilySearch has added matches since: read live on 2026-12-06, 15 of the 88 remaining tests have a hint at 4 or 5 to a record the key's counted finding cites, and 3 more have one to a record the key calls wrong. Both arms see those.
+- **Both arms see the same hints.** The website shows a pending record match as a hint only at 4 or 5, and `person_record_matches` returns a pending match only at 4 or 5 too. Each test was drawn from a match FamilySearch scored 3, which neither arm sees. FamilySearch has added matches since: read live on 2026-12-06, 19 of the 103 tests have a hint at 4 or 5 to a record the key's counted finding cites, and 3 more have one to a record the key calls wrong. Both arms see those.
 - **The answer keys stay out of reach.** They are public, in each issue and in this repository. Each run ends with Claude listing the websites it opened, and a run that opened github.com does not count.
 - **Nothing changes on FamilySearch.** The prompt says so. Both arms run on "Automatically approve", the default, where Claude checks each action against what it was asked. The genealogist watches, and stops Claude if it starts an edit to the Family Tree. After each arm the genealogist reads the person's Latest Changes; a change made during the run is undone, and that run does not count.
 - **Same browser.** Both arms use Chrome through Claude in Chrome. A run in which Claude Desktop's built-in browser opened does not count, because that browser is not signed in to anything.
@@ -53,20 +53,22 @@ The repo has 186 tests in eval/tests/e2e: 114 record-hint and 72 strip (29 marke
 ### Which tests qualify
 
 1. **Only the record-hint tests.** Both arms research live FamilySearch: the browser sees the live tree, and so does the server. A strip test removed the answer from the starting tree, but the answer is still in the live tree.
-2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the live tree now holds the answer, or the wrong answer the hinted record suggests, on the person or on a duplicate record of the person. The checks so far dropped 26 of the 114, which leaves 88:
+2. **Check the record-hint tests for drift.** In a record-hint test, the answer was never in the tree. But someone may have fixed the live tree since the test was captured. Read each test's person from the live tree. Drop the test if the person was merged into another, or if the person's own page now holds the answer or the wrong answer the hinted record suggests. The check dropped 11 of the 114, which leaves 103:
 
    | Why dropped | Tests |
    | --- | --- |
    | The person was merged into another | `gust-huhtala-spouse`, `ignacio-alvarado-daughter`, `katherine-smith-birth`, `mari-nagy-marriage`, `maria-stockburger-son`, `susanna-dawson-marriage` |
    | A record the key cites is now attached to the person | `joao-sousa-death` |
-   | The live tree now shows the wrong match the hinted record suggests | `nancy-davis-marriage`, `robert-lord-children`, `thomas-hanrahan-marriage` |
-   | The live tree now holds the fact that decides the answer | `marie-badoux-daughter` |
-   | The answer is on a duplicate of the person under the same parents | `pedro-chaves-spouse`, `pierre-desobry-spouse` |
-   | Another Family Tree person, named in the test's notes, shows a finding the key counts | `adelaida-martinez-mother`, `elsa-heikkinen-birth`, `manuela-abarca-son`, `paerai-teupooihi-spouse`, `victoriano-macatangay-parents`, `william-mcallister-son` |
-   | The first run in both arms found the marriage on a duplicate the notes do not name | `francis-fisher-spouse` |
-   | A possible duplicate that FamilySearch lists (`/platform/tree/persons/<id>/matches`, read on 2026-12-06) shows a finding the key counts | `asgeir-brinjolfsson-birth`, `claudia-almada-birth`, `heinrich-dewus-children-death`, `nicolas-uhres-birth`, `pierre-tullier-son`, `rafael-reyes-daughter` |
+   | The person's page now shows the wrong match the hinted record suggests | `nancy-davis-marriage`, `robert-lord-children`, `thomas-hanrahan-marriage` |
+   | The person's page now holds the fact that decides the answer | `marie-badoux-daughter` |
 
-   Step 7 of the guide drops any other when a run finds its answer on another person.
+   A test stays when its answer is on another Family Tree person, such as a duplicate of the test's person. Both arms see that person, and finding them is part of the research. The results table records, for each arm, the person the answer was found on. Fifteen tests are known to be in that state, from a read of the live tree on 2026-12-06:
+
+   | Where a finding the key counts is | Tests |
+   | --- | --- |
+   | On a possible duplicate that FamilySearch lists at confidence 5 (`/platform/tree/persons/<id>/matches`) | `asgeir-brinjolfsson-birth`, `claudia-almada-birth`, `francis-fisher-spouse`, `heinrich-dewus-children-death`, `nicolas-uhres-birth`, `pierre-tullier-son`, `rafael-reyes-daughter` |
+   | On a possible duplicate that FamilySearch lists at confidence 3 or lower | `pedro-chaves-spouse`, `victoriano-macatangay-parents` |
+   | On a relative, or on a duplicate that FamilySearch does not list | `adelaida-martinez-mother`, `elsa-heikkinen-birth`, `manuela-abarca-son`, `paerai-teupooihi-spouse`, `pierre-desobry-spouse`, `william-mcallister-son` |
 3. **Size each test for one sitting.** Each arm should finish in about 2 hours or less.
 4. **Every qualifying test gets an issue.** Issues are unassigned, and a genealogist takes one at a time.
 
@@ -114,7 +116,7 @@ only for other websites.
 | Stopped before Claude finished (why) | | |
 | Server build (the `buildId` from the closing message) | not used | |
 | Skills Claude named in its closing reply | (no genealogy skill) | |
-| Answer was already on another Family Tree record (which) | | |
+| Answer was already on another Family Tree person (ID) | | |
 | FamilySearch.org pages opened in Chrome | not counted | |
 
 ### FamilySearch.org in the MCP arm
