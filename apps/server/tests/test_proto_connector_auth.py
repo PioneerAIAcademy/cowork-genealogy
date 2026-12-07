@@ -531,8 +531,8 @@ async def test_a_new_users_plain_sign_in_is_refused_and_writes_no_row(connector_
     async with _client(store) as c:
         r = await _plain_sign_in(c)
     assert r.status_code == 403 and "no account here yet" in r.text
-    # Where to go instead: the connector in Claude's Connectors, not a plugin to install.
-    assert "under Customize, then Connectors" in r.text and "plugin" not in r.text.lower()
+    # Where to go instead: the connector in Claude's settings, not a plugin to upload.
+    assert "under Settings, then Plugins; connecting it" in r.text and "upload plugin" not in r.text.lower()
     assert store.users == users and store.grants == {} and auth.COOKIE_NAME not in r.cookies
 
 

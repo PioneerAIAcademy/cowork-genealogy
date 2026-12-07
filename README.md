@@ -139,8 +139,8 @@ The Viewer isn't signed yet, so your computer warns you about it the first time.
 Build the MCP server again and install it as in step 2.
 While the old copy is installed, Claude Desktop offers only **Uninstall**:
 click it, confirm, then click **Install**. A plugin installed from an older
-release is no longer published; remove it (Customize → Plugins → **Yours** →
-**…** next to it → **Remove**). Then restart Claude Desktop. Install the new Research Viewer over the
+release is no longer published; remove it (Settings → Plugins, then open the
+plugin and remove it). Then restart Claude Desktop. Install the new Research Viewer over the
 old one; on a Mac, run the Terminal command again.
 
 ### Building from source

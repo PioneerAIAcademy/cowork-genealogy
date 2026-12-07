@@ -72,14 +72,14 @@ def _setup_steps(connector_url: str | None) -> str:
         naming = f"Name it {name} and enter <code>{escape(connector_url)}</code>."
     else:
         naming = f"Name it {name}. The connector address is not configured on this server."
-    return f"""<p><strong>Tested the earlier beta?</strong> Remove its plugin first. In Claude, open Customize,
-then Plugins, then Yours. Open the {name} plugin's menu and choose Remove. It calls tools this server no
+    return f"""<p><strong>Tested the earlier beta?</strong> Remove its plugin first. In Claude, open Settings,
+then Plugins. Open the {name} plugin and remove it. It calls tools this server no
 longer has. Start a new chat afterwards.</p>
 <ol>
-<li>In Claude, open Customize, then Connectors. Choose + Add, then Add custom connector. {naming} Keep the OAuth
+<li>In Claude, open Settings, then Plugins, then Browse plugins. Choose Add, then Add custom connector. {naming} Keep the OAuth
 client on "Use Claude's published identity". If {name} is already listed, keep it and go to step 2.</li>
 <li>Connect it and sign in with FamilySearch. That one connection covers claude.ai and Claude Desktop.</li>
-<li>Under Connectors, open {name} and set each of its tool groups to <strong>Always allow</strong>. Chosen at a
+<li>In Settings, then Plugins, open {name} and set each of its tool groups to <strong>Always allow</strong>. Chosen at a
 prompt in Claude Desktop it is not saved, and Claude then asks before every call.</li>
 </ol>"""
 
@@ -121,7 +121,7 @@ approve in the browser.</li>
 <li><strong>Feedback.</strong> Email it with the conversation pasted in, because this server does not store your
 conversations. Placeholder: the feedback address has not been supplied yet.</li>
 <li><strong>Team and Enterprise plans.</strong> An Owner or Primary Owner adds the connector under Organization
-settings, then Connectors: Add, then Custom, then Web. Each person then opens Customize, then Connectors,
+settings, then Connectors: Add, then Custom, then Web. Each person then opens Settings, then Plugins,
 finds it (tagged Custom) and chooses Connect.</li>
 </ul>
 """

@@ -57,9 +57,9 @@ echo    offers only Uninstall: click it, confirm, then Install. That clears
 echo    a key saved under Configure ^(a key in .familysearch-mcp\config.json
 echo    stays^); paste it again there.
 echo.
-echo 2. Plugin ^(.zip^): Claude Desktop -^> Customize -^> Plugins -^> Yours -^>
-echo    REMOVE any existing Genealogy Research plugin ^(... -^> Remove^),
-echo    then + Add -^> Upload plugin -^> pick this file:
+echo 2. Plugin ^(.zip^): Claude Desktop -^> Settings -^> Plugins -^>
+echo    REMOVE any existing Genealogy Research plugin, then
+echo    Browse plugins -^> Add -^> Upload plugin -^> pick this file:
 echo      %CD%\releases\genealogy-plugin.zip
 echo    -^> Upload
 echo.

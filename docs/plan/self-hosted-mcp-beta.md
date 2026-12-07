@@ -194,7 +194,7 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 
 **W2 Sign-in.**
 - **Users** are keyed by FamilySearch id, with a unique index. Email stays required and unique: an identity with no email, or with one another user has, is refused with a message.
-- **The browser session** stays the `wb_session` cookie. With chat off it lasts 24 hours; with chat on, 30 days, as today. `/auth/logout` ends it on the server, with every other session the user holds and their connector tokens, so signing out also disconnects Claude until the user reconnects, from the Reconnect card in the conversation or under Customize → Connectors.
+- **The browser session** stays the `wb_session` cookie. With chat off it lasts 24 hours; with chat on, 30 days, as today. `/auth/logout` ends it on the server, with every other session the user holds and their connector tokens, so signing out also disconnects Claude until the user reconnects, from the Reconnect card in the conversation or under Settings → Plugins.
 - **Requests:**
   - the consent POST needs a same-origin `Origin`, and a missing or null `Origin` is refused there;
   - `/token` takes no `Origin` check, because it carries no cookie and the code and the PKCE verifier authenticate it;
@@ -272,10 +272,10 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 
 **D3 Release.** `make malachi-deploy REF=<sha>` deploys one commit, after `make malachi-backup`. Web and tools come from that commit, and there is no plugin zip. Freeze tool schemas before the acceptance run. In the one redeploy measured, a new chat took the changed definitions with the connector left in place and approvals held (P0.2 item 5). After each deploy, run one record search in Claude: the signed-in calls in `make malachi-check` reach no search. The lead deploys the lite connector no earlier than 2026-12-07, and only once the `old-server` tag exists on origin. A rollback is `make malachi-deploy REF=<previous sha>`, and a tester who removed the plugin would need it again.
 
-**D4 Onboarding page.** A note above the steps is for a tester of the earlier beta: remove its plugin first (Customize, then Plugins, then Yours, then Remove), because it calls tools the server no longer has, and start a new chat.
-1. In Claude, open Customize, then Connectors, choose + Add, then Add custom connector. Name it `Genealogy Research` and enter the connector address, `<PUBLIC_URL>/mcp`. Keep the OAuth client on "Use Claude's published identity", the only one the server accepts. If `Genealogy Research` is already listed, keep it.
+**D4 Onboarding page.** A note above the steps is for a tester of the earlier beta: remove its plugin first (Settings, then Plugins, then open the plugin and remove it), because it calls tools the server no longer has, and start a new chat.
+1. In Claude, open Settings, then Plugins, then Browse plugins, choose Add, then Add custom connector. Name it `Genealogy Research` and enter the connector address, `<PUBLIC_URL>/mcp`. Keep the OAuth client on "Use Claude's published identity", the only one the server accepts. If `Genealogy Research` is already listed, keep it.
 2. Connect it and sign in. That one connection covers claude.ai and Desktop.
-3. Under Connectors, open `Genealogy Research` and set each of its tool groups to "Always allow" (lead, 2026-11-26). Chosen at a prompt in Desktop Chat it is not saved.
+3. In Settings, then Plugins, open `Genealogy Research` and set each of its tool groups to "Always allow" (lead, 2026-11-26). Chosen at a prompt in Desktop Chat it is not saved.
 
 The signed-out page gives the note and these three steps, then its own sign-in link: connecting from Claude creates the account, so the page's sign-in is not a step. With no `OAUTH_ISSUER` the tier serves no connector, and step 1 says the connector address is not configured instead of giving one.
 
@@ -287,7 +287,7 @@ The page also says:
 - **No desktop extension** on that Claude account: turn it off under Settings → Desktop app → Extensions on each computer, or use a second Claude account.
 - **Signing in again:** when FamilySearch ends a session, the tool's message gives a sign-in link; sign in, then say "continue" and the call that failed runs again. In Desktop Chat the link is plain text and needs copying into a browser. When the connector token itself expires, Desktop Chat shows a "Reconnect a connector to keep using it" card in the conversation: click Reconnect, approve in the browser, and carry on. claude.ai and the phone were not tested.
 - **Feedback:** where to email it, with the conversation pasted in.
-- **Team and Enterprise plans:** an Owner or Primary Owner adds the connector under Organization settings, then Connectors (Add, then Custom, then Web). Each person then opens Customize, then Connectors, finds it and chooses Connect. Not measured on an organization account.
+- **Team and Enterprise plans:** an Owner or Primary Owner adds the connector under Organization settings, then Connectors (Add, then Custom, then Web). Each person then opens Settings, then Plugins, finds it and chooses Connect. Not measured on an organization account.
 
 **L1 Policies (issue #4880, in the icebox until the lead has the text).** A short privacy policy and terms, published by GeneFun, Inc. at `/privacy` and `/terms`, accepted on the consent page.
 
@@ -318,7 +318,7 @@ The first invited user waits for all of these. The target is that every gate pas
    2. answer a question using `record_search`, `record_read` and `image_transcribe`;
    3. record the session and the commit (`auth_status` reports the build id, which names it).
 
-   The run also confirms what the onboarding page says and nothing measured has settled: the Customize, then Connectors, labels; whether a connector the plugin alone brought survives removing the plugin; how many tool groups the lite list shows; the OAuth client labels; the Team and Enterprise path; and whether an open chat takes the new tool list. `image_transcribe` needs the account's OpenRouter key seeded, which a new user gets at first connect.
+   The run also confirms what the onboarding page says and nothing measured has settled: the Settings, then Plugins, labels; whether a connector the plugin alone brought survives removing the plugin; how many tool groups the lite list shows; the OAuth client labels; the Team and Enterprise path; and whether an open chat takes the new tool list. `image_transcribe` needs the account's OpenRouter key seeded, which a new user gets at first connect.
 3. **Approvals (settled by the acceptance run in gate 2).** After "Always allow" once per tool, an agent's call to that tool does not prompt, in the same task or a new one. If it prompts, launch waits for a fix. Measured (P0.2 item 2): set on the connector's page it holds; chosen at a prompt in Desktop Chat it does not save. D4 tells users to set it on the page (lead, 2026-11-26). The page has no single control: it has three group controls, Interactive, Read-only and Other. With all three set on a new account (2026-11-26), three first turns in new chats ran 47 tool calls, 42 of them in agents, with no prompt.
 4. **FamilySearch's approval** is in, and the cross-account sign-in test (P0.2 item 6) has passed, as it did on 26 November. Then the lead seeds keys, and the acceptance account transcribes a FamilySearch page image and an uploaded page image within E5's time budget (part of issue #4885). In the 26 November rehearsal a user created at first connect, seeded by `OPENROUTER_SEED_AT_CONNECT`, read both: a FamilySearch index card and an uploaded JPEG. An uploaded PNG with a transparent background came back as a blank image.
 5. **What users rely on is done:** E3, E4's per-user limits, S2, G5, D2 and L1. D2 is issue #4867, and L1, with the feedback address on the pages, is issue #4880. The rest are done. Two more are due before invited users and are not gates: routine answers shown as red errors (issue #4865), and the question card and four step cards (issues #4857 to #4861).

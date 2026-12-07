@@ -416,8 +416,8 @@ what you see, and save the headless run for the verdict.
    It builds both and prints where to install each: the `.mcpb` in Claude
    Desktop → Settings → Desktop app → Extensions → Advanced settings → Install
    extension (while an old copy is installed it offers only Uninstall:
-   uninstall, then install), and the `.zip` in Customize → Plugins → Yours, **removing
-   any existing Genealogy Research plugin first**, via + Add → Upload plugin.
+   uninstall, then install), and the `.zip` in Settings → Plugins, **removing
+   any existing Genealogy Research plugin first**, via Browse plugins → Add → Upload plugin.
    Then **fully quit and reopen** Claude Desktop. Redo this after any MCP-server or skill change; without it
    `/research` degrades to guessing, which is a missing install, not a
    `/research` bug. (Full rules:

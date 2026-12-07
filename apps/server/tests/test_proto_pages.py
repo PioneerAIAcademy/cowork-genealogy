@@ -65,7 +65,8 @@ async def test_the_setup_steps_are_add_then_connect_then_always_allow():
     steps = text[text.index("<ol>"):text.index("</ol>")]
     order = [steps.index("Add custom connector"), steps.index("Connect it"), steps.index("Always allow")]
     assert order == sorted(order) and steps.count("<li>") == 3
-    assert "plugin" not in steps.lower(), "the list adds a connector; the plugin is only the note above it"
+    assert "upload plugin" not in steps.lower() and "remove" not in steps.lower(), \
+        "the list adds a connector; the plugin to remove is only the note above it"
     assert "add-custom-connector" not in text and "Add the custom connector" not in text
     assert "auth/" not in steps, "this page's own sign-in is not a setup step: connecting creates the account"
 
@@ -73,7 +74,8 @@ async def test_the_setup_steps_are_add_then_connect_then_always_allow():
 async def test_a_tester_of_the_earlier_beta_is_told_to_remove_its_plugin_first():
     text = (await _home(FakeStore(), user=None)).text
     assert "Remove its plugin first" in text and text.index("Remove its plugin first") < text.index("<ol>")
-    assert "Customize" in text and "Yours" in text and "Start a new chat afterwards" in text
+    assert "open Settings,\nthen Plugins" in text and "Customize" not in text
+    assert "plugin and remove it" in text and "Start a new chat afterwards" in text
 
 
 def test_the_address_is_shown_as_given_escaped_and_cannot_be_forgotten():
