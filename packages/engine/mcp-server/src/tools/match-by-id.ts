@@ -53,7 +53,13 @@ interface MatchByIdConfig {
   siblingTool: string;
   /** The floor when the caller passes no minConfidence. */
   defaultMinConfidence: number;
+  /** A pending match under this confidence is never returned. Unset: no such floor. */
+  pendingMinConfidence?: number;
 }
+
+// FamilySearch's website shows a pending record match as a hint at confidence 4
+// and 5 only, and person_record_matches returns the same ones.
+const HINT_MIN_CONFIDENCE = 4;
 
 async function matchById(
   input: MatchByIdInput,
@@ -64,11 +70,19 @@ async function matchById(
   const started = Date.now();
   const queryArk = normalizeId(input.id, cfg);
   const { minConfidence, status, includeSummary, count } = validateOptions(input, cfg.defaultMinConfidence);
+  const pendingFloor = cfg.pendingMinConfidence ?? 1;
+  // Asked for pending matches alone, FamilySearch applies the pending floor, so
+  // the page and its total are exact. Asked for them beside another status, the
+  // one floor FamilySearch takes has to stay the caller's, and the pending rows
+  // under the pending floor are dropped from the page below.
+  const upstreamFloor = status.every((s) => s === "pending")
+    ? Math.max(minConfidence, pendingFloor)
+    : minConfidence;
 
   const url = new URL(API_URL);
   url.searchParams.set("collection", cfg.collection);
   url.searchParams.set("id", queryArk);
-  url.searchParams.set("minConfidence", String(minConfidence));
+  url.searchParams.set("minConfidence", String(upstreamFloor));
   url.searchParams.set("includeSummary", includeSummary ? "true" : "false");
   url.searchParams.set("count", String(count));
   for (const s of status) url.searchParams.append("status", s);
@@ -150,13 +164,15 @@ async function matchById(
     );
   }
 
-  const matches = body.entries
+  const parsed = body.entries
     .map(simplifyEntry)
     .filter((m): m is MatchByIdMatch => m !== null);
+  const matches = parsed.filter((m) => m.status !== "pending" || m.confidence >= pendingFloor);
+  const dropped = parsed.length - matches.length;
 
   return {
     queryArk,
-    resultCount: body.results ?? matches.length,
+    resultCount: (body.results ?? parsed.length) - dropped,
     returned: matches.length,
     title: body.title ?? `Matches for ${queryArk}`,
     updated: body.updated ?? "",
@@ -396,6 +412,7 @@ async function throwForBadStatus(
 const CFG_PR: MatchByIdConfig = {
   toolName: "person_record_matches",
   defaultMinConfidence: 1,
+  pendingMinConfidence: HINT_MIN_CONFIDENCE,
   collection: "records",
   expectedPrefix: "4:1:",
   siblingTool: "record_record_matches",
@@ -480,7 +497,8 @@ const PERSON_RECORD_INPUT_SCHEMA = {
     ...INPUT_SCHEMA.properties,
     minConfidence: {
       ...INPUT_SCHEMA.properties.minConfidence,
-      description: "Lowest match confidence to return (1..5). Default 1: every match.",
+      description:
+        "Lowest match confidence to return (1..5). Default 1. A pending match is returned only at 4 or 5.",
     },
   },
 } as const;
@@ -490,7 +508,8 @@ export const personRecordMatchesSchema = {
   description:
     "Return historical-record matches for a tree person. " +
     'Input: a tree personId (e.g. "KNDX-MKG") or 4:1: ARK. ' +
-    "Returns accepted/pending/rejected record matches by default. " +
+    "Returns accepted/pending/rejected record matches by default; a pending " +
+    "match is returned only at confidence 4 or 5. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: PERSON_RECORD_INPUT_SCHEMA,
 } as const;

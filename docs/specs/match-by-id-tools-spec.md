@@ -110,6 +110,21 @@ tools default to **2** to filter out the weakest noise while still surfacing
 plausible candidates. A caller that wants only strong matches passes the floor
 (`search-hints` and `tree_gaps` pass 4).
 
+`person_record_matches` returns a **pending** match only at confidence 4 or 5,
+whatever floor the caller passes (`HINT_MIN_CONFIDENCE`). Those are the matches
+FamilySearch's website shows as hints, so the tool shows no hint the website
+would not. The e2e record-hint tests were drawn from confidence-3 matches, and a
+tool that returned them would hand over the record each of those tests asks the
+researcher to find. Accepted and rejected matches keep the caller's floor: an
+attached record is listed at any confidence.
+
+- Asked for `["pending"]` alone, the tool sends FamilySearch the higher of the
+  caller's floor and 4.
+- Asked for pending beside another status, it sends the caller's floor and drops
+  the pending matches under 4 from the page it gets back. `returned` can then be
+  lower than `count`, and `resultCount` is FamilySearch's total less the matches
+  dropped from that page.
+
 ### `status` — optional
 
 Array of zero or more of `"accepted"`, `"pending"`, `"rejected"`.
@@ -318,7 +333,8 @@ Same shape for all four tools:
 ```typescript
 {
   queryArk: string;     // The full ARK we actually sent (after normalization)
-  resultCount: number;  // body.results — total matches at this status/confidence
+  resultCount: number;  // body.results — total matches at this status/confidence,
+                        // less pending matches under 4 dropped from this page
   returned: number;     // entries.length — what came back in this response
   title: string;        // body.title — e.g. "Matches for ark:/61903/4:1:KNDX-MKG"
   updated: string;      // body.updated — ISO timestamp of the last index refresh
@@ -485,6 +501,9 @@ tools. Skill wiring is downstream work.
   - Happy-path parsing of a populated entry (`status` URI → lowercase,
     `id` URL → pid + ark + arkType, `matchInfo[0].collection`).
   - `includeSummary=true` passes through `content.gedcomx` as `summary`.
+  - `person_record_matches` returns no pending match under confidence 4 at any
+    caller floor, keeps accepted and rejected matches at every confidence, and
+    the other three tools return pending matches as before.
   - 401 / 400 / 500 / network-error paths produce the spec'd messages.
 - Live smoke (`dev/try-match-by-id.ts`) hit each of the 4 tools against
   the verified Lincoln + Washington ARKs.
