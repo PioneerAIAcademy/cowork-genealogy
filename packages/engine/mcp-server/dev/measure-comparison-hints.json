@@ -1,0 +1,1612 @@
+[
+ {
+  "slug": "adelaida-martinez-mother",
+  "pid": "GRS9-MCH",
+  "pos": [
+   "DMJK-BWMM",
+   "F2BL-3XN",
+   "FLSQ-1NP",
+   "FLSQ-VWB",
+   "XS61-CNFW"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "aleksiy-ivanov-son",
+  "pid": "L8PL-3W8",
+  "pos": [],
+  "avoid": [
+   "3QSQ-G99H",
+   "6V7Y-N9K6",
+   "6V7Y-N9KF",
+   "6V7Y-N9KQ",
+   "6V7Y-N9KZ",
+   "6V7Y-N9VJ"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "anna-findejsova-daughter",
+  "pid": "P915-7QP",
+  "pos": [
+   "3QS7-89S1",
+   "6PJZ-ZBSM"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "anna-macek-son",
+  "pid": "PW3W-LJN",
+  "pos": [],
+  "avoid": [
+   "6PF8-X6G8",
+   "6PF8-X6GC",
+   "6PF8-X6GZ",
+   "6PFD-Q43C"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "antonio-lucas-spouse",
+  "pid": "GK89-82B",
+  "pos": [],
+  "avoid": [
+   "65RW-V553",
+   "65RW-V559",
+   "65RW-V55S",
+   "65Y2-YP94",
+   "6B2L-FKD5",
+   "6B2L-FKDG",
+   "6B2L-FKDP",
+   "6B9G-1FR9",
+   "6BCT-KZMJ",
+   "6BCT-KZMK",
+   "6BCT-KZMV",
+   "6BCY-B2F4",
+   "6BCY-B2FH",
+   "6BCY-B2FW",
+   "6YGB-P2V2",
+   "6YGB-P2VG",
+   "6YGB-P2VL",
+   "6YGB-P2VP"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "asgeir-brinjolfsson-birth",
+  "pid": "KHJ9-95M",
+  "pos": [
+   "8HTT-9DZM",
+   "8LRG-VQMM",
+   "FGPJ-H29",
+   "WGS1-CX2M"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "carel-kolbe-death",
+  "pid": "G4TS-FV8",
+  "pos": [
+   "3Q9M-CSK6",
+   "6P1Y-82HK"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "catharina-gosner-daughter",
+  "pid": "KZS8-RS7",
+  "pos": [
+   "XLG8-6ZS"
+  ],
+  "avoid": [
+   "X5C1-98R",
+   "X5C1-9D3",
+   "X5CB-B31",
+   "X5CB-B3T",
+   "X5CB-PCM",
+   "X5CB-RL2",
+   "X5CB-RLK"
+  ],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "XLG8-6Z9",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "chresten-nielsen-daughter",
+  "pid": "KN3K-9Q3",
+  "pos": [
+   "QG8V-2DDT"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "ciriaco-bardales-spouse",
+  "pid": "KNYF-2Z8",
+  "pos": [
+   "6D38-BQ8G",
+   "6D38-BQ8L",
+   "6KNJ-27P8",
+   "XSGQ-CNSC",
+   "Z9YP-SKN2"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "clara-gonzalez-daughter",
+  "pid": "GJVV-FHW",
+  "pos": [
+   "Q2S2-PCBP"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "claudia-almada-birth",
+  "pid": "G5RB-GL5",
+  "pos": [
+   "M4WC-C2Z"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "concepcion-alegre-parents",
+  "pid": "G384-ZCZ",
+  "pos": [
+   "33SQ-GRG8",
+   "X9PK-5YNN"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "cornelius-booysen-death",
+  "pid": "GWDS-CKP",
+  "pos": [
+   "7453-9H2M"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "creszentia-haas-birth",
+  "pid": "9DZX-B29",
+  "pos": [
+   "C4GZ-FYZM",
+   "QP3D-5ZR5",
+   "WXK5-XQ6Z"
+  ],
+  "avoid": [
+   "7MF8-6C3Z",
+   "NJB1-3BM"
+  ],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "QP3D-5ZR5",
+    "confidence": 5
+   },
+   {
+    "pid": "C4GZ-FYZM",
+    "confidence": 5
+   },
+   {
+    "pid": "WXK5-XQ6Z",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "domingo-olivera-parents",
+  "pid": "GN5K-19C",
+  "pos": [
+   "DHD2-RYMM",
+   "QVJ3-6GZM",
+   "QVJQ-P1N7",
+   "QVJW-7HR1",
+   "QVJW-7HRB"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "DHD2-RYMM",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "dora-dobrotic-son",
+  "pid": "K48B-4CP",
+  "pos": [
+   "3QS7-L99C",
+   "QKMG-HJF5",
+   "QKMG-HJFG"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "elio-mendez-marriage",
+  "pid": "PQLG-9J4",
+  "pos": [
+   "XSX4-1KWV"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "elisabeth-myslisch-marriage",
+  "pid": "KV1W-XVF",
+  "pos": [
+   "6ZM2-5QNZ",
+   "6ZM2-63Q4",
+   "6ZM2-J635",
+   "6ZMF-97V3",
+   "NZ3C-T8Z"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "6ZM2-J63T",
+    "confidence": 5
+   },
+   {
+    "pid": "NZ3C-T8D",
+    "confidence": 5
+   },
+   {
+    "pid": "6ZM2-63QC",
+    "confidence": 5
+   },
+   {
+    "pid": "6ZM2-5QND",
+    "confidence": 4
+   }
+  ]
+ },
+ {
+  "slug": "elisabetha-sugecz-parents",
+  "pid": "G4C9-Y6C",
+  "pos": [
+   "QKMN-FHFV",
+   "QKMN-XK63"
+  ],
+  "avoid": [
+   "QKMN-L8XZ",
+   "QKMN-LM5B",
+   "QKMN-LNLM",
+   "QKMN-X845",
+   "QKMN-X84P",
+   "QKMN-X84R",
+   "QKMN-XYB2",
+   "QKMN-XYBK",
+   "QKMN-XYBL"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "elsa-heikkinen-birth",
+  "pid": "M76V-5PF",
+  "pos": [
+   "QLVK-ZPHR"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "estefania-zambrana-son",
+  "pid": "9QTV-KDZ",
+  "pos": [
+   "QL7X-YN65"
+  ],
+  "avoid": [
+   "QGJC-FX3Y"
+  ],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "QL7X-YNX3",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "eulogia-gatica-burial",
+  "pid": "LZ3Z-RHM",
+  "pos": [
+   "6PVG-GDQP"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "fernando-suarez-marriage",
+  "pid": "GZ6S-8MW",
+  "pos": [
+   "6DDW-L7XF",
+   "QG2B-LVHQ"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "francis-fisher-spouse",
+  "pid": "LZZ9-YL3",
+  "pos": [
+   "Q279-HRRC",
+   "Q27M-D67V"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "Q279-HRRX",
+    "confidence": 4
+   }
+  ]
+ },
+ {
+  "slug": "friedrich-weber-daughter",
+  "pid": "GTDL-981",
+  "pos": [
+   "D43D-J23Z",
+   "D43D-J2MM",
+   "D43H-7DN2",
+   "D4WC-V9PZ"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "georg-gajdosch-spouse",
+  "pid": "K69J-F7Y",
+  "pos": [
+   "XL6G-HFM"
+  ],
+  "avoid": [
+   "FMS8-6G8",
+   "FMS8-6GC",
+   "FMS8-6GZ",
+   "FMS8-XF3",
+   "FMS8-XF7",
+   "FMS8-XFQ",
+   "FMSZ-MBF",
+   "FMSZ-MBN",
+   "FMSZ-MBX"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "gertrudis-hoffmans-daughter",
+  "pid": "KN19-Q19",
+  "pos": [
+   "QL69-GBJC"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "grigory-kokosha-death",
+  "pid": "GSTD-C4H",
+  "pos": [
+   "33SQ-GPQ7",
+   "FNGV-JL3",
+   "KX55-44K",
+   "KXPB-DG6"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "heinrich-dewus-children-death",
+  "pid": "9VX4-1C3",
+  "pos": [
+   "Q5SZ-J9LG",
+   "Q5SZ-SH23",
+   "Q5SZ-SH27",
+   "Q5SZ-SH29",
+   "Q5SZ-SH2H"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "heinrich-zinsmeister-death",
+  "pid": "KD72-C6D",
+  "pos": [
+   "JWBL-QXJ"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "hinrich-burmeister-spouse",
+  "pid": "G8CJ-7VL",
+  "pos": [
+   "QPV4-2MW3",
+   "QPV4-G7GT",
+   "QPV4-RPBS",
+   "QPV4-RS8D",
+   "QPVH-33NS"
+  ],
+  "avoid": [
+   "QPV4-RPBH",
+   "QPV4-RPYG",
+   "QPV4-RS8L",
+   "QPV4-RS8N",
+   "QPV4-VL59",
+   "QPV4-VLP6",
+   "QPV4-VLPG",
+   "QPVH-MYG1"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "hugh-mclachlan-marriage",
+  "pid": "KCWN-N2T",
+  "pos": [
+   "VB78-JSC",
+   "VYYQ-ZGH",
+   "XSF1-FGNL",
+   "XTK4-QYM"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "XSF1-FGN5",
+    "confidence": 4
+   }
+  ]
+ },
+ {
+  "slug": "inocencio-gonzales-daughter",
+  "pid": "GY75-S9D",
+  "pos": [
+   "6CB7-Y7JB",
+   "6CB7-Y7JY"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "inocente-lopez-death",
+  "pid": "L8GW-R6Y",
+  "pos": [
+   "33SQ-GTRF",
+   "3QHK-1Q52",
+   "655Y-1SYB",
+   "6ZN7-Q5R4",
+   "QP7K-XNNN",
+   "QPHJ-JVY1"
+  ],
+  "avoid": [
+   "33S7-9TRK",
+   "QGF2-WRZP",
+   "QP7Z-BTQK"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "isabel-carvajal-daughter",
+  "pid": "LR2Y-X3H",
+  "pos": [
+   "6BT8-1TRV"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "isabel-flores-birth",
+  "pid": "GCNR-K3J",
+  "pos": [
+   "666Y-8VPJ",
+   "XWM9-CGG8"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "isabella-inglis-parents",
+  "pid": "KHL9-LKF",
+  "pos": [
+   "X9T4-M2N2"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "X9T4-M2N2",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "isleifur-isleifsson-spouse",
+  "pid": "KCS6-8SG",
+  "pos": [
+   "3Q9M-CSDW",
+   "6JYM-KK28",
+   "8H25-4MT2",
+   "8H2R-TGMM",
+   "FG58-V8X"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "jacob-klatkiewicz-spouse",
+  "pid": "LDZR-XPT",
+  "pos": [
+   "3Q9M-CSXV",
+   "6FZ9-J8PJ",
+   "6FZ9-J8PK",
+   "6FZ9-J8PN"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "jacobo-clotten-marriage",
+  "pid": "MZ13-TN6",
+  "pos": [
+   "D6JH-MXW2"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "jakub-wojtczak-death",
+  "pid": "PM7N-7HV",
+  "pos": [],
+  "avoid": [
+   "6KML-34VT",
+   "K71Y-ZVG",
+   "QKPK-M4T8",
+   "VZGY-L1L"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "james-gleason-spouse",
+  "pid": "L4ZG-21Q",
+  "pos": [],
+  "avoid": [
+   "F4NM-W85",
+   "F4NM-W8G",
+   "F4NM-W8P",
+   "M9TJ-BGM",
+   "M9TJ-BL1",
+   "M9TJ-BLB",
+   "M9TJ-BLT",
+   "M9TJ-BLY",
+   "N47V-Z54",
+   "N47V-Z57",
+   "N47V-Z5C",
+   "N47V-Z5H",
+   "N47V-Z5W",
+   "N47V-Z5Z",
+   "NWCJ-F72"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "jantje-willems-birth",
+  "pid": "K8C9-ZZC",
+  "pos": [],
+  "avoid": [
+   "3QSQ-G9WL",
+   "4G7B-5Y3Z",
+   "4G7B-5YMM",
+   "4G7B-5YW2",
+   "4GW3-SX6Z",
+   "4GW3-SXN2",
+   "4GW3-SXZM",
+   "H5T5-QW2M",
+   "H5TP-6GPZ",
+   "QLD5-F418",
+   "QLD5-F4BM",
+   "QLD5-YM62",
+   "QLRY-B3VZ"
+  ],
+  "kind": "wrong answer",
+  "hints": [
+   {
+    "pid": "H5TP-6GT2",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "jean-cupis-burial",
+  "pid": "K642-XP9",
+  "pos": [
+   "DRKL-YZMM"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "jeanne-houdemon-son",
+  "pid": "GDD7-55R",
+  "pos": [
+   "6ZQJ-FPG4"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "john-nielssen-birth",
+  "pid": "KHKC-867",
+  "pos": [
+   "683T-XFQ9",
+   "DDCG-V3ZM"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "joseph-david-daughter",
+  "pid": "GNR6-VWS",
+  "pos": [
+   "XSMQ-X77"
+  ],
+  "avoid": [
+   "XSMM-7L4",
+   "XSMM-7L7",
+   "XSMM-7LW"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "joseph-martassek-parents",
+  "pid": "L8JK-KDK",
+  "pos": [
+   "6N98-SCLC",
+   "V171-T6D"
+  ],
+  "avoid": [
+   "6N98-SCL8",
+   "V171-KT2",
+   "V171-T68"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "juan-goni-daughter",
+  "pid": "G18D-QZW",
+  "pos": [
+   "664D-73X6",
+   "664D-BN3Y",
+   "664F-CCKG",
+   "664F-K5Y6",
+   "664X-T9CT",
+   "66H2-BVGK",
+   "66H2-K9PB",
+   "C9D5-X63Z",
+   "C9D5-X6W2",
+   "C9DL-1Z2M",
+   "H6WW-Z5T2"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "664D-73X8",
+    "confidence": 5
+   },
+   {
+    "pid": "664X-T9C5",
+    "confidence": 5
+   },
+   {
+    "pid": "664F-K5Y8",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "juan-rodriguez-son",
+  "pid": "9634-PS9",
+  "pos": [
+   "N3M1-19Q",
+   "S3HY-691S",
+   "VTJ3-PBJ"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "N3M1-197",
+    "confidence": 4
+   }
+  ]
+ },
+ {
+  "slug": "julius-eilertsen-spouse",
+  "pid": "GDCS-WYY",
+  "pos": [
+   "3QHK-Q3P5",
+   "3QHV-13P5",
+   "68WM-2WVL",
+   "68WM-Z75R"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "katalin-horak-son",
+  "pid": "LDSJ-SXL",
+  "pos": [
+   "KDVC-BPB"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "kierstin-jonsdotter-daughter",
+  "pid": "K8LX-YMK",
+  "pos": [
+   "VWHS-WHD"
+  ],
+  "avoid": [
+   "VWH9-GL6",
+   "VWH9-GLF",
+   "VWH9-GLX",
+   "VWH9-Z5T",
+   "VWH9-ZHD"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "konrad-grubenmann-burial",
+  "pid": "KP47-72Q",
+  "pos": [
+   "6F88-WZBR",
+   "6FZ1-148K"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "lucia-skora-parents",
+  "pid": "LHBJ-WSN",
+  "pos": [
+   "X54T-461"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "manoel-oliveira-daughter",
+  "pid": "GHJ6-2WV",
+  "pos": [
+   "6XWC-328L",
+   "6XWH-BNG7"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "6XWH-BNGZ",
+    "confidence": 4
+   }
+  ]
+ },
+ {
+  "slug": "manuela-abarca-son",
+  "pid": "G7XQ-GMG",
+  "pos": [
+   "QL6V-B2FY"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "maria-bracero-marriage",
+  "pid": "LL4N-82C",
+  "pos": [
+   "QVJH-YRN1",
+   "QVJX-8L5R"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "maria-fuenmayor-parents",
+  "pid": "GMH9-3BJ",
+  "pos": [
+   "QVMV-ZVBD"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "maria-vazsan-spouse",
+  "pid": "LJTH-GRX",
+  "pos": [],
+  "avoid": [
+   "QVNW-69C8",
+   "QVNW-6H51",
+   "QVNW-6HR9",
+   "QVNW-6HRM",
+   "QVNW-6T76",
+   "QVNW-6T7D",
+   "QVNW-6T7X",
+   "QVNW-6XP5",
+   "QVNW-6XPG",
+   "QVNW-6XPP",
+   "QVNW-D14B",
+   "QVNW-D14T",
+   "QVNW-D14Y"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "marie-kayser-death",
+  "pid": "GKZY-81X",
+  "pos": [
+   "3QS7-L9WM",
+   "6PX5-KV4H"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "marina-lopez-parents",
+  "pid": "P874-7BV",
+  "pos": [
+   "3Q9M-CS18",
+   "66H3-5D6G",
+   "6KHD-YBR7",
+   "6RPF-Q4K7"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "mary-dwyer-father",
+  "pid": "MNFL-T24",
+  "pos": [
+   "6PX3-ZXF8",
+   "MH6J-DFT"
+  ],
+  "avoid": [
+   "FC61-HM9",
+   "FHHH-872",
+   "FHHH-87G",
+   "FHHH-87K",
+   "FHHH-87L"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "mary-kavanaugh-son",
+  "pid": "G95C-GFP",
+  "pos": [
+   "NWZ7-TFK"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "mary-mcandrew-son",
+  "pid": "G13G-P68",
+  "pos": [],
+  "avoid": [
+   "F4RF-FJ1",
+   "F4RF-FV9",
+   "F4RF-FVM"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "matej-janovsky-spouse",
+  "pid": "GMBS-DQZ",
+  "pos": [
+   "3QSQ-G93W",
+   "657F-1961",
+   "657F-KZ8N",
+   "QG1P-HL64"
+  ],
+  "avoid": [
+   "657F-1SW2",
+   "657F-1SWB",
+   "657F-1SWR",
+   "657F-BZDD",
+   "657F-BZDF",
+   "657F-BZDV",
+   "657F-YVF4",
+   "657F-YVF8",
+   "657F-YVFX",
+   "QG1P-686M",
+   "QG1P-686W",
+   "QG1P-68DD",
+   "QG1P-68DG",
+   "QG1P-68DT",
+   "QG1P-68DV",
+   "QG1P-QKZ6",
+   "QG1P-QKZ7",
+   "QG1P-QKZC",
+   "QG1P-QKZG",
+   "QG1P-QKZN"
+  ],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "657F-19X9",
+    "confidence": 5
+   },
+   {
+    "pid": "657F-KZ8K",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "matilde-cavagnaro-spouse",
+  "pid": "G4Z4-RJ1",
+  "pos": [],
+  "avoid": [
+   "6BHW-1HG3",
+   "6BHW-1HGM",
+   "6BHW-1HLY",
+   "QVR6-Q9DC",
+   "X3L8-MFLR",
+   "X3TM-QP9L",
+   "X3TM-QP9Y",
+   "X3TM-QPSS"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "matyas-muck-son",
+  "pid": "97M5-6H8",
+  "pos": [
+   "9392-9ZVZ",
+   "VJRW-GQR",
+   "VJRW-GQY"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "micaela-salgado-son",
+  "pid": "9XGG-PW4",
+  "pos": [
+   "KXP9-FP6"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "nicola-domenichelli-death",
+  "pid": "G2WX-HZ5",
+  "pos": [
+   "3Q9M-C336",
+   "6NZZ-HLRL",
+   "6ZB1-TVLX",
+   "6ZYD-6L8N"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "nicolas-uhres-birth",
+  "pid": "GYGJ-D1C",
+  "pos": [
+   "3QS7-8971",
+   "659M-7Z13",
+   "6BD5-5ZXB",
+   "6PBG-1Q63",
+   "6PBP-9LZV",
+   "6PBP-Z4Y6",
+   "6PBR-163T",
+   "6PBR-JWBD"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "6BD5-5ZXB",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "nicolasa-cedillo-death",
+  "pid": "GJG6-F2L",
+  "pos": [
+   "X7FM-RFHS",
+   "X7FM-YRGN"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "olaya-guerrero-marriage",
+  "pid": "L17S-LBY",
+  "pos": [
+   "6R89-44PS",
+   "XLLN-5JM"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "owen-morris-parents",
+  "pid": "GWWN-XP9",
+  "pos": [
+   "45V3-6N2",
+   "45VS-5PZ",
+   "KDDP-KL4",
+   "KDDP-KLH",
+   "SGDS-D7Z",
+   "X7JG-Y45"
+  ],
+  "avoid": [
+   "M7DT-1C2",
+   "M7DT-1CK",
+   "M7DT-1CL",
+   "M7DT-1CV",
+   "V555-VP5",
+   "V555-VPG",
+   "V555-VPL",
+   "V555-VPP",
+   "V555-VPR",
+   "V555-VPT"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "paerai-teupooihi-spouse",
+  "pid": "LCX2-LKN",
+  "pos": [
+   "D955-NRW2"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "patricio-cherres-son",
+  "pid": "KZ39-T1R",
+  "pos": [
+   "33SQ-G5JB",
+   "8HQ2-1DW2",
+   "8HQL-MNW2",
+   "D4KR-P1PZ"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "D4KR-P1T2",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "patrick-hoban-spouse",
+  "pid": "KK3W-WLT",
+  "pos": [
+   "F26H-XH5"
+  ],
+  "avoid": [
+   "DX6P-6YT2",
+   "F264-DXS",
+   "F26H-XHR",
+   "F26H-XHT",
+   "F2GT-LY2",
+   "F2GT-LYF",
+   "F2GT-LYJ",
+   "F2GT-LYK",
+   "F2GT-LYN",
+   "F2GT-LYV",
+   "KMLR-1S6",
+   "KMLR-1SX",
+   "XLPP-H96",
+   "XLPP-H9F",
+   "XLPP-H9X"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "pedro-chaves-spouse",
+  "pid": "2761-R34",
+  "pos": [
+   "9Q97-YSRZ",
+   "QJRM-GV8V",
+   "QP84-TH55"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "QJRM-GV8V",
+    "confidence": 4
+   }
+  ]
+ },
+ {
+  "slug": "pierre-desobry-spouse",
+  "pid": "L6L3-BB8",
+  "pos": [
+   "8NW1-RP6Z",
+   "8NW5-26T2"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "pierre-tullier-son",
+  "pid": "GPX7-28P",
+  "pos": [
+   "3Q9M-C3W5",
+   "3Q9M-C3WK",
+   "8NJ5-TT2M",
+   "8NJL-KK3Z",
+   "8NJR-PDMM",
+   "DPJ5-4QW2"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "8NJ5-TTZM",
+    "confidence": 5
+   },
+   {
+    "pid": "8NJL-KKW2",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "pietro-marchetti-daughter",
+  "pid": "G9WN-C79",
+  "pos": [
+   "Q2B5-RGQ2",
+   "Q2HC-8Y9F",
+   "Q2HC-CWMP"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "Q2HC-CWMB",
+    "confidence": 4
+   }
+  ]
+ },
+ {
+  "slug": "rafael-reyes-daughter",
+  "pid": "MTNY-RXQ",
+  "pos": [
+   "33S7-9TRR"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "rozal-sarman-daughter",
+  "pid": "P873-TWP",
+  "pos": [],
+  "avoid": [
+   "9Q97-YS8R",
+   "XZ6D-FZR",
+   "XZ6D-FZT",
+   "XZ6D-FZY"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "rozalia-gorog-daughter",
+  "pid": "L7KC-KQT",
+  "pos": [
+   "6V15-LZ5H",
+   "XZFM-6F2"
+  ],
+  "avoid": [
+   "XZ1Y-W4J",
+   "XZ1Y-W4K",
+   "XZ1Y-W4V"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "salvador-choc-daughter",
+  "pid": "MGDD-CB5",
+  "pos": [
+   "3QHJ-M745",
+   "FL48-S1R",
+   "XS7R-WRSY"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "santiago-gonzalez-son",
+  "pid": "G6MR-VHF",
+  "pos": [
+   "8DNC-SBZM",
+   "8YX3-T5N2"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "sarah-henderson-death",
+  "pid": "GF6Z-JC8",
+  "pos": [
+   "276Q-ZXZ",
+   "JKW2-LBP"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "sebastiana-sandoval-daughter",
+  "pid": "K2GV-D61",
+  "pos": [
+   "QG3Q-RMGM"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "sebastiano-mingazzini-son",
+  "pid": "GQSW-B3V",
+  "pos": [
+   "6L1G-W3MS"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "simon-heydocker-death",
+  "pid": "GZRZ-TNG",
+  "pos": [
+   "6VYC-Q99N",
+   "6VYC-Q9SH",
+   "6VYC-QM1Z",
+   "S3HY-DBPS"
+  ],
+  "avoid": [
+   "6VYC-29XS",
+   "6VYC-Q9W5",
+   "6VYH-2WKD",
+   "6VYH-4T54",
+   "6VYH-61Z5",
+   "6VYH-6C3N",
+   "6VYH-BLRG",
+   "6VYH-C1S3",
+   "6VYH-GT9D"
+  ],
+  "kind": "wrong answer",
+  "hints": [
+   {
+    "pid": "6VYH-C1S7",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "susanna-szljacsan-spouse",
+  "pid": "LDK6-6SH",
+  "pos": [
+   "33SQ-GRQ4",
+   "KHQN-KC7",
+   "KHQN-MSB",
+   "KHQN-MSY",
+   "KHQN-MWR",
+   "KHQN-Q3X",
+   "KHQN-RFY",
+   "KHQN-VGS"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "KHQN-VG9",
+    "confidence": 4
+   }
+  ]
+ },
+ {
+  "slug": "thomas-seaver-other-wife",
+  "pid": "M38B-2K8",
+  "pos": [],
+  "avoid": [
+   "FCMF-89D",
+   "FHYV-2LV",
+   "Q29P-SC1K",
+   "V589-VH5"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "thomas-werdmuller-spouse",
+  "pid": "9MF3-9S6",
+  "pos": [
+   "66JR-7TSH"
+  ],
+  "avoid": [
+   "66J5-RH82",
+   "66J5-RH8N",
+   "66J5-RH8V",
+   "66JB-RGNM",
+   "66JP-SL8F",
+   "66JR-6N8J",
+   "66JR-6N8K",
+   "66JR-6N8V",
+   "66JR-7TS5",
+   "66JR-7TSJ",
+   "66JR-8G4Q",
+   "66JR-8G4W",
+   "66JR-8GWB",
+   "66JR-CYCD",
+   "66JR-CYCF",
+   "66JR-CYCJ",
+   "66JR-FL15",
+   "66JR-FL1K",
+   "66JR-FL1L",
+   "66JR-MQD3",
+   "66JR-MQD4",
+   "66JR-MQDM",
+   "66JR-QXJ5",
+   "66JR-QXJG",
+   "66JR-QXJP",
+   "66JR-XK9C",
+   "66JR-ZV31",
+   "66JR-ZV3G",
+   "66JR-ZV3Y"
+  ],
+  "kind": "wrong answer",
+  "hints": [
+   {
+    "pid": "66JB-RGN9",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "tomasa-tassara-birth",
+  "pid": "GW82-2VP",
+  "pos": [
+   "MW49-LB1",
+   "MW49-LB5",
+   "MW49-LBB",
+   "MW49-LBR",
+   "MW49-LBT",
+   "MW49-LBY"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "umbelina-azevedo-death",
+  "pid": "GXSQ-V3L",
+  "pos": [],
+  "avoid": [
+   "77F3-D8T2",
+   "794X-QD3Z",
+   "7975-85ZM",
+   "79FM-TFZM"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "vasily-romanov-spouse",
+  "pid": "L8TL-4NY",
+  "pos": [],
+  "avoid": [
+   "33SQ-GR1P",
+   "KX4H-8N5",
+   "KX4H-8NT",
+   "KX4H-PK1",
+   "KX4H-PKB",
+   "KX4H-PKY",
+   "KXTQ-X56",
+   "KXTQ-X5D",
+   "KXTQ-X5X"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "victoriana-vasquez-marriage",
+  "pid": "GFG9-7H4",
+  "pos": [
+   "684J-1Y17",
+   "684J-8WXW",
+   "684J-DSBM",
+   "684J-DSBS",
+   "684J-LXF8",
+   "684X-KYNG",
+   "9392-VB9H",
+   "JC8N-Y3P",
+   "QG71-GYY1",
+   "QGQT-KZY4",
+   "QGWJ-3HQ9",
+   "QGWN-N5CM",
+   "XQFP-JG15",
+   "XQZ8-RJT9"
+  ],
+  "avoid": [],
+  "kind": "answer",
+  "hints": [
+   {
+    "pid": "XQZ8-RJTW",
+    "confidence": 5
+   },
+   {
+    "pid": "684J-1Y1C",
+    "confidence": 5
+   },
+   {
+    "pid": "684X-KYNB",
+    "confidence": 5
+   },
+   {
+    "pid": "QG71-R9GF",
+    "confidence": 5
+   },
+   {
+    "pid": "QGQT-KZB2",
+    "confidence": 5
+   }
+  ]
+ },
+ {
+  "slug": "victoriano-macatangay-parents",
+  "pid": "GV6J-VZC",
+  "pos": [
+   "6664-TBR7"
+  ],
+  "avoid": [],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "wasyl-kapach-birth",
+  "pid": "L17M-W4Q",
+  "pos": [
+   "QPR9-YLYV"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "wendel-weichel-mother",
+  "pid": "G8Q5-BJ1",
+  "pos": [
+   "3Q9M-C395",
+   "QP51-QH2Y",
+   "QVGH-T5TC"
+  ],
+  "avoid": [],
+  "kind": "no pending match",
+  "hints": []
+ },
+ {
+  "slug": "william-mcallister-son",
+  "pid": "LZDC-MJN",
+  "pos": [
+   "FRQS-TZ1"
+  ],
+  "avoid": [
+   "FRQS-T8M",
+   "FRQS-TZB",
+   "QPKB-8F6F",
+   "QPKB-8F6N",
+   "QPKB-8F6X"
+  ],
+  "kind": "pending, unrelated to key",
+  "hints": []
+ },
+ {
+  "slug": "william-sloan-spouse",
+  "pid": "LHG6-L26",
+  "pos": [],
+  "avoid": [
+   "FMV5-LZ2",
+   "FMV5-LZ5",
+   "FMV5-LZG",
+   "FMV5-LZK",
+   "FMV5-LZL",
+   "FMV5-LZP",
+   "MWL7-5DR",
+   "Q2CB-C9MN"
+  ],
+  "kind": "no pending match",
+  "hints": []
+ }
+]

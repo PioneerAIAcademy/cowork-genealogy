@@ -167,7 +167,7 @@ it out of "what records are attached" with nothing saying so.
 `person_person_matches` defaults to **3**: few of the possible duplicates
 FamilySearch lists at confidence 2 are the same person. Measured 2026-12-06 on
 88 tree persons, 63 of the 264 possible duplicates listed were at confidence 1
-or 2. The other two tools default to **2** to filter out the weakest noise
+or 2 (`dev/measure-comparison-duplicates.ts`). The other two tools default to **2** to filter out the weakest noise
 while still surfacing plausible candidates. A caller that wants only strong matches passes the floor
 (`search-hints` and `tree_gaps` pass 4). The two tools that return tree persons
 send the floor as `confidence`, always, because the feeds' own default is 5.
