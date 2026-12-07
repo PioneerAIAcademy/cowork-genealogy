@@ -45,14 +45,16 @@ Every test runs on your own build of the server and of its skills, made from
      plugins, then Add, then Upload plugin, and pick
      `releases/genealogy-plugin.zip`.
 5. Quit Claude Desktop completely and open it again.
-6. Sign in to FamilySearch. In a new chat send `Call the login tool.` and sign in
+6. Allow the tools. Open Settings, then Plugins, then Genealogy Research. Under
+   Desktop extensions, click Settings next to Genealogy Research. Under Tool
+   permissions, change both **Read-only tools** and **Other tools** from Blocked
+   to **Always allow**. Claude cannot call a tool that is left Blocked.
+7. Sign in to FamilySearch. In a new chat send `Call the login tool.` and sign in
    when the browser opens.
-7. In Settings, then Plugins, open Genealogy Research and set each of its tool
-   groups to **Always allow**. Chosen at a prompt in a chat it is not saved, and
-   Claude then asks before every call.
 
-Do items 1 to 5 again at the start of each day you test. Fixes merge into `main`
-every day, and each issue records which build its runs used.
+Do items 1 to 6 again at the start of each day you test. In item 6, check that
+both are still Always allow. Fixes merge into `main` every day, and each issue
+records which build its runs used.
 
 ### 4. Install Claude in Chrome
 
@@ -89,7 +91,7 @@ all three replies match "You are set up if". There is nothing to send to anyone.
 
 | Check | Do this | You are set up if | If not |
 |---|---|---|---|
-| The server | Click the **+** under the message box, then Plugins, then Connectors, and turn Genealogy Research on. Send: `Call auth_status and show me what it returns. Then list the names of your Genealogy Research tools.` | The reply shows `loggedIn: true` and a `buildId`, and the list has `record_search` but no `project_create`. | `loggedIn: false`: do item 6 of step 3 again. No tools listed: Genealogy Research is off in this chat, or step 3 did not install it. `project_create` is listed: an old build is installed, so do step 3 again. |
+| The server | Click the **+** under the message box, then Plugins, then Connectors, and turn Genealogy Research on. Send: `Call auth_status and show me what it returns. Then list the names of your Genealogy Research tools.` | The reply shows `loggedIn: true` and a `buildId`, and the list has `record_search` but no `project_create`. | `loggedIn: false`: do item 7 of step 3 again. No tools listed: Genealogy Research is off in this chat, its tools are still Blocked (item 6 of step 3), or step 3 did not install it. `project_create` is listed: an old build is installed, so do step 3 again. |
 | The browser | In the same menu turn Claude in Chrome on and Genealogy Research off. Send: `Use Claude in Chrome to open familysearch.org and tell me the name of the signed-in account.` When Claude asks to use the site, choose "Always allow actions on this site". | A tab opens in Chrome and the reply gives your name. | A browser opens inside Claude Desktop: do step 5 again and check Chrome is open. The reply says nobody is signed in: do step 7. |
 | The old plugin | In either chat send: `List every skill and agent you have whose name starts with genealogy-research.` | The reply says there are none. | Any are listed: do step 1 again, then start a new chat. |
 
@@ -266,7 +268,7 @@ comes first. A skill is for method that no tool can supply.
    issue and ask for the change, with a unit test.
 2. The change must help any family. It adds no surname, place, ID or collection
    from this test to tool code or to a tool's description.
-3. Build and install it from your branch: items 2, 3 and 5 of setup step 3.
+3. Build and install it from your branch: items 2, 3, 5 and 6 of setup step 3.
 4. Run the MCP arm again in a new conversation with a new folder. End with the
    MCP arm's closing message from step 5 and record its `buildId` with the rerun.
    A build with changes you have not committed ends in `.dirty`.
