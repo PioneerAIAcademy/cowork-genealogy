@@ -1,4 +1,5 @@
 import type { Principal } from "../auth/principal.js";
+import { RoutineAnswer } from "../tool-result.js";
 import {
   resolveFsImageInput,
   fetchFsImageBytes,
@@ -7,138 +8,106 @@ import {
   type FsImageInput,
 } from "../utils/fs-image-fetch.js";
 import { imageViewerUrl } from "../utils/ark.js";
-import { saveSourceImage } from "../utils/image-store.js";
-import { checkImageBrowseCap, recordImageBrowse } from "../utils/browse-budget.js";
-import { connectorUserId } from "../utils/user-limits.js";
-
-// The MCP transport between this server and the calling agent caps a single
-// response near 1 MiB. Base64 inflates raw bytes by ~33%, so this floor on
-// the RAW bytes (700 KB raw → ~933 KB base64) keeps one image_read response
-// under that ceiling. Scans over this floor should use image_transcribe
-// instead, which OCRs host-side and returns text — no bytes cross the
-// transport, so no cap applies.
-const MAX_INLINE_IMAGE_BYTES = 700_000;
+import { memoryPageId, resolveMemoryArtifactUrl } from "../utils/memories.js";
+import { MAX_INLINE_IMAGE_BYTES, checkCrop, shapeImage, type Crop } from "../utils/image-fit.js";
 
 export interface ImageReadInput extends FsImageInput {
   /** Another name for `ark`: record_read returns a page image under it.
    *  Folded into `ark` before anything else reads the input. */
   imageArk?: string;
-  /** Absolute project-folder path. When given, the fetched JPEG is saved
-   *  under images/<key>.jpg and its project-relative path returned as
-   *  `imageRef`, mirroring image_transcribe's save behavior. */
-  projectPath?: string;
+  crop?: Crop;
 }
 
 export interface ImageReadResult {
   url: string;
-  /** FamilySearch viewer URL for the image. Present for imageId and ark inputs;
-   *  absent for memoryArtifactUrl (issue #2854). */
+  /** FamilySearch viewer URL for the image. Absent for a Memory. */
   viewerUrl?: string;
   mimeType: string;
   sizeBytes: number;
-  /** Project-relative path of the saved scan (images/<key>.jpg), present only
-   *  when projectPath was supplied and the save succeeded. */
-  imageRef?: string;
+  /** The page's own pixel size. */
+  pageWidth?: number;
+  pageHeight?: number;
+  /** The returned image's pixel size. */
+  width?: number;
+  height?: number;
+  /** The part of the page returned, as fractions of its width and height. */
+  region?: Crop;
 }
 
-export async function imageReadTool(input: ImageReadInput, principal: Principal): Promise<{
-  imageData: string;
-  metadata: ImageReadResult;
-}> {
-  // self-hosted beta E5 (issue #3996): refused for a connector caller, before
-  // any fetch or cap check. The tool stays advertised (docs/specs/image-read-spec.md),
-  // so the caller still learns about it and is pointed at image_transcribe,
-  // which reads the scan host-side and returns text instead.
-  if (connectorUserId(principal) !== undefined) {
-    throw new Error(
-      "image_read is not available on this connection. Use image_transcribe instead — " +
-        "it reads the scan host-side and returns text, with no size limit.",
-    );
-  }
+type Content =
+  | { type: "image"; data: string; mimeType: string }
+  | { type: "text"; text: string }
+  | { type: "resource"; resource: { uri: string; mimeType: string; blob: string } };
+
+const base64 = (bytes: Uint8Array): string => Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64");
+const round = (n: number): number => Math.round(n * 1000) / 1000;
+
+export async function imageReadTool(input: ImageReadInput, principal: Principal): Promise<Content[]> {
   input = foldImageArkInput(input, "image_read");
-  const { url, label, fallbackUrl, memoryShape } = resolveFsImageInput(
-    input,
-    "image_read",
-  );
+  const crop = input.crop === undefined ? undefined : checkCrop(input.crop);
 
-  // The hard image cap (spec image-transcribe §5.8): refuse before the fetch.
-  const browse = await checkImageBrowseCap(input, input.projectPath, "image_read", principal);
+  // A Memories page URL names no bytes: look the artifact up first, so the
+  // synchronous resolver below only ever sees a bytes URL.
+  const pageId = input.memoryArtifactUrl !== undefined ? memoryPageId(input.memoryArtifactUrl) : null;
+  const forFetch =
+    pageId !== null ? { ...input, memoryArtifactUrl: await resolveMemoryArtifactUrl(pageId, principal) } : input;
+  const { url, label, fallbackUrl, memoryShape } = resolveFsImageInput(forFetch, "image_read");
 
-  // `memoryShape` must be forwarded, not defaulted. `ImageReadInput extends
-  // FsImageInput`, so a direct call can carry `memoryArtifactUrl` (server.ts
-  // refuses it, as an unadvertised key, on the MCP path) -- dropping the flag sent the
-  // FamilySearch bearer to an artifact URL that needs no credential, and made a
-  // PDF artifact fail as "Expected an image response".
-  const { bytes, contentType, sizeBytes, resolvedUrl } = await fetchFsImageBytes(
-    url,
-    fallbackUrl,
-    principal,
-    memoryShape
-  );
-  await recordImageBrowse(browse);
+  const { bytes, contentType, resolvedUrl } = await fetchFsImageBytes(url, fallbackUrl, principal, memoryShape);
 
-  // Refuse oversized images before encoding — returning them would overflow
-  // the MCP transport buffer and crash the session (see MAX_INLINE_IMAGE_BYTES).
-  if (sizeBytes > MAX_INLINE_IMAGE_BYTES) {
-    const mb = (sizeBytes / 1_000_000).toFixed(1);
-    throw new Error(
-      `FamilySearch image ${label} is ${mb} MB — too large to return inline. ` +
-        `The MCP transport caps a single response near 1 MB and base64 encoding inflates ` +
-        `the image by ~33%, so returning it would crash the session. OCR it with ` +
-        `image_transcribe instead (it reads the scan host-side and returns text, with no ` +
-        `size limit), or read the indexed record with record_read / record_search.`
-    );
-  }
+  const viewerUrl = imageViewerUrl({ imageId: input.imageId, ark: input.ark }, extractImageContextQuery);
 
-  // Convert binary buffer to base64
-  let binary = "";
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  const imageData = btoa(binary);
-
-  // Persist the scan for a retained source, mirroring image_transcribe's save
-  // (best-effort: a save failure omits imageRef rather than losing the read).
-  let imageRef: string | undefined;
-  if (input.projectPath) {
-    try {
-      imageRef = await saveSourceImage({
-        projectPath: input.projectPath,
-        imageKey: label,
-        bytes,
-      });
-    } catch {
-      imageRef = undefined;
+  if (contentType === "application/pdf") {
+    if (crop) throw new RoutineAnswer(`${label} is a PDF, which cannot be cropped. Ask without crop.`);
+    if (bytes.length > MAX_INLINE_IMAGE_BYTES) {
+      throw new RoutineAnswer(
+        `${label} is a PDF of ${(bytes.length / 1_000_000).toFixed(1)} MB, too large to return ` +
+          `(the limit is ${MAX_INLINE_IMAGE_BYTES / 1000} KB). Open it at ${resolvedUrl}.`,
+      );
     }
+    const metadata: ImageReadResult = { url: resolvedUrl, mimeType: contentType, sizeBytes: bytes.length };
+    return [
+      { type: "resource", resource: { uri: resolvedUrl, mimeType: contentType, blob: base64(bytes) } },
+      { type: "text", text: JSON.stringify(metadata) },
+    ];
   }
 
-  const viewerUrl = imageViewerUrl(
-    { imageId: input.imageId, ark: input.ark },
-    extractImageContextQuery,
-  );
-
-  return {
-    imageData,
-    metadata: {
-      url: resolvedUrl,
-      ...(viewerUrl ? { viewerUrl } : {}),
-      mimeType: contentType,
-      sizeBytes,
-      ...(imageRef ? { imageRef } : {}),
+  const shaped = shapeImage(bytes, contentType, label, crop);
+  const metadata: ImageReadResult = {
+    url: resolvedUrl,
+    ...(viewerUrl ? { viewerUrl } : {}),
+    mimeType: shaped.mimeType,
+    sizeBytes: shaped.bytes.length,
+    ...(shaped.pageWidth !== undefined ? { pageWidth: shaped.pageWidth, pageHeight: shaped.pageHeight } : {}),
+    ...(shaped.width !== undefined ? { width: shaped.width, height: shaped.height } : {}),
+    region: {
+      left: round(shaped.region.left),
+      top: round(shaped.region.top),
+      right: round(shaped.region.right),
+      bottom: round(shaped.region.bottom),
     },
   };
+  return [
+    { type: "image", data: base64(shaped.bytes), mimeType: shaped.mimeType },
+    { type: "text", text: JSON.stringify(metadata) },
+  ];
 }
+
+const cropSide = (side: string): object => ({
+  type: "number",
+  minimum: 0,
+  maximum: 1,
+  description: `The crop's ${side} edge, as a fraction of the page.`,
+});
 
 export const imageReadToolSchema = {
   name: "image_read",
   description:
-    "Fetch a FamilySearch distribution image and return it as image data. " +
-    "Provide exactly one of imageId or ark. Use imageId (from image_search) " +
-    "when you have one; use ark when you only have a document-image ARK " +
-    "(e.g. from fulltext_search's id field), a resolver URL for one, or an " +
-    "already-resolved distribution URL. " +
-    "A FamilySearch Memories PAGE url (familysearch.org/photos/artifacts/<id> " +
-    "or /memories/<id>) is not resolved here — use image_transcribe. " +
+    "Fetch a FamilySearch page image or a Memory and return it to read. Provide exactly one of imageId, ark or " +
+    "memoryArtifactUrl. The whole page comes back shrunk to fit the model's image limits, with its pixel size. " +
+    "To read small or faint writing, call again with crop: a box given as fractions of the whole page (0 to 1), " +
+    "read off the full-page image; to zoom inside a crop, map through its `region`. The crop comes back at the highest resolution the limits allow, slightly " +
+    "widened, and `region` says which part of the page it covers. A PDF Memory comes back as the PDF. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -155,7 +124,7 @@ export const imageReadToolSchema = {
         description:
           "A FamilySearch document-image ARK, when no imageId is available " +
           "— ark:/61903/3:1:... or 3:2:... (e.g. from fulltext_search's " +
-          "`id`), a bare 3:1:.../3:2:... id, an unprefixed XXXX-XXXX-XXXX-X " +
+          "`id` or record_read's `imageArk`), a bare 3:1:.../3:2:... id, an unprefixed XXXX-XXXX-XXXX-X " +
           "id (treated as 3:1:), a full resolver URL for one, " +
           "or an already-resolved DeepZoomCloud (ending in /$dist) or DGS " +
           "(dgs:.../dist.jpg) distribution URL. " +
@@ -166,13 +135,22 @@ export const imageReadToolSchema = {
           "a citation), pass the FULL URL including them, not just the bare ARK — " +
           "those parameters are preserved and select the correct image.",
       },
-      projectPath: {
+      memoryArtifactUrl: {
         type: "string",
         description:
-          "Optional absolute path to the project folder. When set, the fetched " +
-          "page scan is saved under images/ and its project-relative path is " +
-          "returned as imageRef, so a retained source can cite it (image_filename) " +
-          "for viewer display.",
+          "A FamilySearch Memory: its page URL (https://www.familysearch.org/photos/artifacts/<id> or " +
+          "/memories/<id>, as person_read's memory sources give it) or its file URL on sg30p0.familysearch.org.",
+      },
+      crop: {
+        type: "object",
+        description: "Optional. The part of the page to return, as fractions of its width and height.",
+        properties: {
+          left: cropSide("left"),
+          top: cropSide("top"),
+          right: cropSide("right"),
+          bottom: cropSide("bottom"),
+        },
+        required: ["left", "top", "right", "bottom"],
       },
     },
   },

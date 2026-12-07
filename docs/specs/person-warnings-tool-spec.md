@@ -3,8 +3,11 @@
 ## Overview
 
 A deterministic MCP tool that checks person data for impossible or unlikely
-genealogical facts. Reads `tree.gedcomx.json` from a project directory. No
-authentication required. Deterministic and offline except for one check:
+genealogical facts. Reads the person and their family from the FamilySearch
+Family Tree through `person_read`'s own read (`readPerson`, with `person_read`'s
+options), builds the simplified tree in memory and runs the checks on it. It reads
+and writes no project (the project-folder form lives at the `old-server` tag).
+Requires authentication. Deterministic once the person is read, except for one check:
 `hasBirthFarFromParentsResidence` looks up place coordinates online, and is
 skipped silently when a lookup fails or runs out of time (§ Birthplace far from
 the parents' residence).
@@ -37,9 +40,8 @@ mob."
 
 - `personId` identifies the **target/anchor** — it is *not* a scope
   filter and there is no "check every person in the file" mode.
-- The `tree.gedcomx.json` file may contain everyone gathered for the
-  project so far (potentially many people across generations). The tool
-  does **not** check the whole file — only the anchor's mob.
+- The read holds the anchor and their family. The tool checks only the
+  anchor's mob.
 - **Single-person warnings** (e.g. `hasEventAfterDeath1`,
   `hasAgeRangeGreaterThan120`) report on the anchor person.
 - **Relationship warnings** (e.g. `earliestChildBirthToBirthMale14`)
@@ -64,33 +66,16 @@ The relative-variant tags in § Warning Definitions are the evidence.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `projectPath` | string | Yes | Absolute path to the directory containing `tree.gedcomx.json`. |
-| `personId` | string \| string[] | Yes | The anchor person to check: a tree person id, or a FamilySearch id a tree person's `ark` links to. Names the target; warnings are evaluated over this person and their one-hop relatives. A list (or a JSON-array string) of up to 50 ids is the list form — see § List form |
+| `personId` | string \| string[] | Yes | The anchor person to check: a FamilySearch person id. Names the target; warnings are evaluated over this person and their one-hop relatives. A list (or a JSON-array string) of up to 50 ids is the list form — see § List form |
 
 Example:
 ```json
-{ "projectPath": "/home/user/projects/flynn", "personId": "I1" }
+{ "personId": "KWCJ-RN4" }
 ```
 
-**Resolving `personId`.** A tree person whose `id` equals
-`personId` wins. Otherwise the anchor is the one tree person whose `ark` names
-the trimmed `personId`, read by `treePidOfArk` (`src/utils/ark.ts`, shared with
-`project_create`'s staged build): a `4:1:` ark in any spelling — bare, behind a
-resolver URL, or a bare `4:1:` prefix — or a FamilySearch tree-person URL, with
-percent escapes decoded, surrounding space trimmed, any query string ignored,
-and compared case-insensitively. A `1:1:` record-persona ark never matches. Two
-persons linked to the same FamilySearch id is a pending merge, so the tool
-throws naming both ids rather than picking one; no match throws
-`Person '<id>' not found in tree.gedcomx.json.` init-project keys imported
-persons `I1`, `I2`… and keeps the FamilySearch id in `ark`, so a caller that
-holds only the FamilySearch id — source-evaluation, auditing a profile —
-reaches them without reading the tree. Measured on a source-evaluation unit run
-(`v2_2026-10-09_17-07-52`): told to read the tree and pass its own
-id, the agent skipped the read in two of three tests and passed the FamilySearch
-id, which a tree keyed `I1` refused. `person_quality` resolves the other way
-(local id → FamilySearch id) for the same reason.
-
----
+**Resolving `personId`.** The anchor is the person the read resolved to: for a
+merged FamilySearch person, the surviving id. A list reads each id separately; an
+id whose read fails answers its own `error` (§ List form).
 
 ## Output
 
@@ -121,8 +106,9 @@ list form never changes it.
 | `warningCount` | number | Distinct warnings across every entry — the sum of the entries' `warningCount` |
 | `results` | object[] | One entry per id, in request order |
 
-Each entry is either `{ personId, error }` — the id resolved to nothing, or to
-two persons (the same message the single-id call throws) — or:
+Each entry is either `{ personId, error }` — the id's FamilySearch read failed
+(the same message the single-id call throws), or the call's read budget ran out
+before it was read (`LIST_READ_TIMED_OUT`) — or:
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -131,6 +117,13 @@ two persons (the same message the single-id call throws) — or:
 | `warnings` | object[] | This anchor's warnings that no earlier entry already reported |
 | `alreadyReported` | number | This anchor's warnings left out because an earlier entry reported the same problem |
 | `birthplaceCheck` | `"checked"` \| `"not_checked"` \| `"not_applicable"` | The far-birthplace check (§ Birthplace far from the parents' residence): ran to an answer; could not, because a place did not resolve in the budget; or the anchor's circle had no birth/residence pair to check |
+
+**The reads.** Each id is its own FamilySearch read. They run
+`LIST_READ_CONCURRENCY` (5) at a time inside one `LIST_READ_BUDGET_MS` (25 s)
+budget, so the reads and the place-lookup budget after them stay inside the 60 s
+per-call cap; an id the budget runs out before answers its own `error`. A single-id
+call caps its one read at the same 25 s, so a read that hangs throws that error's
+message rather than outlasting the call; its checks are unchanged.
 
 Why a list needs more than a loop over the single call — these are the four
 protections, each pinned in `tests/tools/person-warnings-list.test.ts` and each
@@ -234,33 +227,28 @@ implementation is checked against.
   name: "person_warnings",
   description:
     "Check a person for impossible or unlikely genealogical data (e.g., death " +
-    "before birth, parent too young, event after death). Reads " +
-    "tree.gedcomx.json from the local project — no authentication required; " +
-    "may look up place coordinates online, and skips that check when the " +
-    "lookup fails. personId is the anchor person; warnings are evaluated " +
-    "over that person and their one-hop relatives.",
+    "before birth, parent too young, event after death). Reads the person and " +
+    "their family from the FamilySearch Family Tree; requires authentication — " +
+    "call the login tool first if not logged in. May look up place " +
+    "coordinates online, and skips that check when the lookup fails. personId " +
+    "is the anchor person; warnings are evaluated over that person and their " +
+    "one-hop relatives.",
   inputSchema: {
     type: "object" as const,
     properties: {
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the directory containing tree.gedcomx.json.",
-      },
       personId: {
         type: ["string", "array"],
         items: { type: "string" },
         description:
-          "The anchor person to check: a tree person id (e.g. I1), or a " +
-          "FamilySearch id (e.g. KWCJ-RN4) that a tree person's ark links to. " +
+          "The anchor person to check: a FamilySearch person id (e.g. KWCJ-RN4). " +
           "Warnings are evaluated over this person and their one-hop relatives. " +
           "A list of up to 50 ids checks each in one call and answers `results`, " +
           "one entry per id: its warnings (a warning an earlier id already " +
           "reported is counted in `alreadyReported`, not repeated), " +
-          "`birthplaceCheck`, or an `error` for an id not in the tree.",
+          "`birthplaceCheck`, or an `error` for an id that could not be read.",
       },
     },
-    required: ["personId", "projectPath"],
+    required: ["personId"],
   },
 }
 ```
@@ -757,14 +745,16 @@ often several siblings on one day and sometimes as adults. So:
   `similarChildren`, `similarChildrenConflictingDates`, `similarSpouses` and
   `similarSpousesConflictingDates` set a person's christening aside only when
   BOTH persons have such a Birth and none of that person's christenings falls
-  within a Birth of the other's, comparing only dates bounded at both ends (an
-  open-ended `Bef 1850` meets every date on its open side, so it cannot show that
-  one record was copied from the other): a son born 1818 and baptised 1850 no longer
-  overlaps a brother of a similar name born 1830, so the two are not reported as
-  one child recorded twice, while a duplicate built from the 1850 baptism, entered
-  from it alone or with `1850` as its Birth, still meets that baptism and is still
-  reported. One shape reads as main did: a younger son of a similar name born in
-  the year the elder was baptised reads as a duplicate. A pair of similarly named
+  within a Birth of the other's, comparing an open-ended date by the date it names
+  (`Bef 6 Jun 1850` by 6 Jun 1850, `Aft 1825` by 1825, with the Old Style year
+  before 1752 as for any other date), since its open side meets every date: a son
+  born 1818 and baptised 1850 no longer overlaps a brother of a similar name born
+  1830, so the two are not reported as one child recorded twice, while a duplicate
+  built from the 6 Jun 1850 baptism, entered from it alone or with `1850`,
+  `Bef 6 Jun 1850` or `Bef 1850` as its Birth, still meets that baptism and is still
+  reported. A `Bef 1851` Birth names a later year than the baptism and reads as a
+  different child. One shape reads as main did: a younger son of a similar name
+  born in the year the elder was baptised reads as a duplicate. A pair of similarly named
   spouses can move between the two spouse tags. Both gate, and a write that dates
   or narrows one spouse's Birth can move the pair to
   `similarSpousesConflictingDates` and be refused for it where it was allowed
@@ -835,9 +825,8 @@ reading of them. Every other tag reads as before.
 | `tooManyMothers2` | implausible | Two or more female parents | As above |
 | `tooManyParents3` | implausible | Three or more biological parents, at least one with no sex recorded (which `tooManyFathers2` and `tooManyMothers2` cannot count) | A duplicate parent, or a step link recorded as biological |
 
-The three parent counts above skip set-aside and ruled-out parents. A parent whose edge reads **set aside** (a weaker claim, or a denial below the proof bar, beside a concluded parent of the same slot whose own edge is in the tree) or **ruled out** (a `disproved` claim covers it) in a proof summary's claims is not counted, so an import set aside in favour of the concluded parent no longer reads as a rival. With no claims nothing is skipped. `person_warnings` reads
-`research.json` for this, in the single-id and list forms, and fails open to counting every parent when the file is
-absent or does not parse; `merge_warnings` applies it to the merged mob, and the write gate to both sides of its
+The three parent counts above skip set-aside and ruled-out parents. A parent whose edge reads **set aside** (a weaker claim, or a denial below the proof bar, beside a concluded parent of the same slot whose own edge is in the tree) or **ruled out** (a `disproved` claim covers it) in a proof summary's claims is not counted, so an import set aside in favour of the concluded parent no longer reads as a rival. With no claims nothing is skipped. `person_warnings` reads no
+project and skips no parent (no claims reach it); `merge_warnings` applies it to the merged mob, and the write gate to both sides of its
 subtraction (`tree-edit-tool-spec.md` §6).
 | `missingFactsAndRelatives` | implausible | Empty stub: no facts other than `GenderChange`, and no relatives | An unfinished record |
 | `hasBlankName` | implausible | A name entry carries a blank (empty-string) given name or surname part — distinct from a name part that is simply absent (see `missingSurnames`/`missingGivenNamesWithoutExactBirthLikeDate`) | An incomplete record |
@@ -1151,6 +1140,15 @@ spouses, so a relative form could never fire.
 
 ---
 
+## Test-fixture mode
+
+The person and family are read through `readPerson`, so when the local config carries
+`treeFixture` they come from that tree and no Family Tree endpoint is reached
+(`person-read-tool-spec.md`, "Test-fixture mode"). Place coordinates are still looked up
+in the FamilySearch Places API, which is not Family Tree.
+
+---
+
 ## Error Handling
 
 ### Why data-level conditions now throw
@@ -1183,14 +1181,8 @@ is worth recording so it isn't "fixed" back later by mistake:
 
 | Condition | Behavior |
 |-----------|----------|
-| `projectPath` not provided | Throw: `"projectPath is required"` |
 | `personId` not provided | Throw: `"personId is required"` |
-| `tree.gedcomx.json` is invalid JSON | Throw: `"Failed to parse tree.gedcomx.json: {parseError}"` |
-| `projectPath` is a real directory holding **neither** project file | **throw** `NO_PROJECT_REFUSAL`; `server.ts`'s gate refuses the call first, naming `project_create` and init-project (`guardrail-enforcement-spec.md` §5); called directly the tool fails with `NO_PROJECT_REFUSAL`, marked `isError`, with no `reason`. The tool classifies the directory itself, so a folder with no tree gets this message rather than a raw path error |
-| `projectPath` is not an existing directory | Throw: `"projectPath does not exist: {projectPath}"` |
-| `tree.gedcomx.json` not found at path, in a folder that *does* hold `research.json` | Throw: `"tree.gedcomx.json not found at {projectPath}. Run person_read first to populate the tree file."` — a broken project stays loud, and this message is the more useful one |
-| `personId` not found | Throw: `"Person '{personId}' not found in tree.gedcomx.json."` |
-| File has no `persons` array | Throw: `"No persons found in tree.gedcomx.json."` |
+| The FamilySearch read fails | Throw the read's own error (`person_read`'s messages) |
 | Date is unparseable | `getStandardDate` returns `null`, warning check skips the fact silently |
 
 The throw-vs-return behaviour above shipped. The `no_project` return row
@@ -1203,7 +1195,7 @@ diagnostic-field alternative to throwing was not adopted.
 
 ### `packages/engine/mcp-server/src/types/person-warnings.ts`
 
-- `PersonWarningsInput` — `{ projectPath: string; personId: string | string[] }`
+- `PersonWarningsInput` — `{ personId: string | string[] }`
 - `PersonWarning` — the warning object shape
 - `PersonWarningsList`, `PersonWarningsListEntry`, `BirthplaceCheck` — the list form's output
 - `PersonWarningsResult` — the output shape, single or list
@@ -1542,14 +1534,9 @@ cd packages/engine/mcp-server && npm run build && npm test
 npx @modelcontextprotocol/inspector node build/index.js
 ```
 
-- Call `person_warnings({ projectPath: "/path/to/project", personId: "I1" })`
-  — checks the anchor and its one-hops
-- Call `person_warnings({ projectPath: "/path/to/project" })` — throws
-  (personId is required)
-- Call `person_warnings({ projectPath: "/nonexistent", personId: "I1" })`
-  — throws file-not-found
-- Call `person_warnings({ projectPath: "/path/to/project", personId: "ZZZZ" })`
-  — throws person-not-found
+- Call `person_warnings({ personId: "KWCJ-RN4" })` — checks the anchor and its
+  one-hops, read from FamilySearch
+- Call `person_warnings({})` — throws (personId is required)
 
 ### Manual Layer 2 (Claude Code)
 

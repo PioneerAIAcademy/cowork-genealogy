@@ -8,15 +8,6 @@
   "response": {
     "score": 0.58,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "F1",
-      "name": "Thomas [surname not indexed]",
-      "role": "father_of_groom"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "Thomas Flynn"
-    }
+    "recorded": true
   }
 }

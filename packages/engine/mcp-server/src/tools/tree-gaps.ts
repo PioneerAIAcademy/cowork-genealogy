@@ -89,23 +89,17 @@ export const treeGapsToolSchema = {
     "the person are about the event the hole is missing; holes with such a " +
     "hint come first, then the rest nearest the root first. Living " +
     "people never carry a " +
-    "hole. If personId is omitted it uses the logged-in user; for anyone " +
-    "else, call person_search first. Reads only; writes nothing. Requires " +
+    "hole. If personId is omitted it uses the logged-in user. Reads only; writes nothing. Requires " +
     "authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
     properties: {
-      projectPath: {
-        type: "string",
-        description:
-          "Optional. The survey reads FamilySearch only and writes nothing, so it runs with no project.",
-      },
       personId: {
         type: "string",
         description:
           'FamilySearch tree-person ID of the root (e.g. "LZJW-C31"). Omit to ' +
           "use the logged-in user's own tree person. Omit ONLY for " +
-          "self-requests; resolve a named person with person_search first.",
+          "self-requests.",
       },
       ancestorGenerations: {
         type: "integer",

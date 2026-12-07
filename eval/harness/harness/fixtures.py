@@ -25,7 +25,7 @@ class InvalidFixtureError(Exception):
 
 
 #: Tools whose input schema has no properties, so a fixture's `args` is `{}`.
-NO_ARGUMENT_TOOLS: frozenset[str] = frozenset({"project_list"})
+NO_ARGUMENT_TOOLS: frozenset[str] = frozenset({"auth_status"})
 
 
 def load_fixtures(names: list[str], fixtures_dir: Path) -> list[dict[str, Any]]:

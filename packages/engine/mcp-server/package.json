@@ -19,7 +19,9 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "open": "^11.0.0"
+    "jpeg-js": "^0.4.4",
+    "open": "^11.0.0",
+    "pngjs": "^7.0.0"
   },
   "overrides": {
     "@modelcontextprotocol/sdk": {
@@ -30,6 +32,7 @@
     "@anthropic-ai/mcpb": "^2.1.2",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.23.1",
+    "@types/pngjs": "^6.0.5",
     "tsx": "^4.23.1",
     "typescript": "^5.0.0",
     "vitest": "^4.1.10",

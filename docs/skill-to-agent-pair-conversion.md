@@ -3,7 +3,7 @@
 **We no longer keep skills at all — only agents.** A conversion ends with the
 agent authored and `skills/<name>/` deleted in the same PR. There is no
 skill-agent pair and no thin routing skill (lead ruling 2026-09-22, recorded in
-`docs/specs/unit-test-spec.md`; restated by chesworthrm on PR #3000,
+`old-server:docs/specs/unit-test-spec.md`; restated by chesworthrm on PR #3000,
 2026-09-29). Worked cases: `citation` (#2799, PR #2861), `person-evidence`,
 `search-wikipedia` (#2795), `proof-conclusion` (#2822), `question-selection`
 (#2115, PR #3000).
@@ -64,7 +64,7 @@ that stayed in prose, and the order that avoids finding out the expensive way.
 **This is the rule that governs every conversion, and it reverses what the
 first two were built on.**
 
-The lead ruled on 2026-08-31 that `/research` spawns a paired agent **directly**
+The lead ruled on 2026-08-31 that the `research` skill spawns a paired agent **directly**
 — the Invoke cell of its routing table spells `@plugin:<agent>`, the same form
 the file already used for the mentor. The routing skill was left on disk at the
 time, as two things only: the entry point for a user who names it, and the entry
@@ -91,14 +91,14 @@ the conversion merges. Two reasons, and either alone is sufficient: the
 conversion keeps its own acceptance check instead of sharing one with a routing
 change, and the paid `research` run is not split across two changes.
 
-If another open PR already carries a fresh `eval/runlogs/unit/research/` log,
+If another open PR already carries a fresh `old-server:eval/runlogs/unit/research/` log,
 wait for it and rebase — the branch that has already paid lands first.
 
 Adding the cell does not re-bill PRs that edit the agent. `research`'s snapshot
 already fingerprints every staged agent's `name`, `description`, `tools` and
 `disallowedTools`, whether or not a cell names it. So a frontmatter edit to any
 agent gates `research`, and a body-only edit gates it only for an agent a
-`research` test runs through `execution.run_agents` (`docs/specs/unit-test-spec.md`,
+`research` test runs through `execution.run_agents` (`old-server:docs/specs/unit-test-spec.md`,
 "`run_agents`").
 
 ### Everything load-bearing goes in the agent
@@ -177,10 +177,10 @@ calls naming either pair; a new committed e2e run moves this):
 
 ### The agent bears the cost of a caller it cannot constrain
 
-`packages/engine/plugin/agents/proof-conclusion.md` already carries the defense —
+`old-server:packages/engine/plugin/agents/proof-conclusion.md` already carries the defense —
 it names the attack string and rules that a delegation phrased as a destination
 is not a finding that the preconditions hold.
-`packages/engine/plugin/agents/research-exhaustiveness.md` carries no equivalent.
+`old-server:packages/engine/plugin/agents/research-exhaustiveness.md` carries no equivalent.
 A conversion is not finished until the agent has one.
 
 Write it as a standing property of the agent, not as a reply to one phrasing. The
@@ -364,7 +364,7 @@ then 58,541, then 57,229), so a candidate measured against it crosses in either
 direction without anyone touching the candidate. Nor do agent bodies only grow:
 roughly a quarter of that file's committed revisions shrank it.
 
-`docs/specs/unit-test-spec.md` carries the ruling — the variable is anchoring,
+`old-server:docs/specs/unit-test-spec.md` carries the ruling — the variable is anchoring,
 not length, and plugin agents are exempt from the decay argument entirely
 because they run in fresh context per invocation. ADR-0003 says the same from
 the other side: reopen a size argument only on a measurement that body size
@@ -384,7 +384,7 @@ skill-then-agent path while production research grades the agent alone — a pai
 could be green on every unit test and still be wrong in the loop, invisibly.
 
 A test may now carry `input.delegation` instead of `input.user_message`
-(`docs/specs/unit-test-spec.md` §5.2.1). The harness stages the agents and **no
+(`old-server:docs/specs/unit-test-spec.md` §5.2.1). The harness stages the agents and **no
 skills**, has a bare main thread relay the delegation verbatim into
 `Agent{subagent_type: "<skill>"}`, and decides the outcome on the spawn rather
 than on `skills_invoked`. **The delete-the-skill acceptance check is therefore a
@@ -522,7 +522,7 @@ up while the body ran on the main thread, and each cost a run to find.
    the router can copy "everything after the final `---`" without judging what
    is researcher-facing. The router prints only that, verbatim, and appends the
    hand-back literal issue #2292 rules; it never summarizes, and no label or
-   field name reaches the researcher. In the autonomous `/research` loop that
+   field name reaches the researcher. In the autonomous the `research` skill loop that
    relayed tail is also the phase's narration line, so the router writes no
    separate one in its place (issue #3862: with both rules side by side, 0 of 85
    e2e relays survived). The router is still told to relay verbatim, but since
@@ -530,7 +530,7 @@ up while the body ran on the main thread, and each cost a run to find.
    meaning, not word for word: rewording and added text pass, a dropped or
    changed finding fails. `agents/citation.md`'s "Return contract"
    is the worked form, and
-   `packages/engine/mcp-server/tests/packaging/agent-return-contract.test.ts`
+   `old-server:packages/engine/mcp-server/tests/packaging/agent-return-contract.test.ts`
    refuses an agent body without the heading once its name leaves that test's
    pending list. Two agents are EXCLUDED from the contract rather than
    pending: under lead ruling "PS return: A" (2026-09-24, issue #2793),
@@ -608,7 +608,7 @@ up while the body ran on the main thread, and each cost a run to find.
   extractor per record, so the list above did not describe it. **The ruling that
   kept its fan-out loop in the skill (#2491, 2026-09-15) is moot: both the skill and
   the agent are retired, and extraction runs in code through `extraction_append`.**
-  It was tested — moving the loop into `/research` (Shape B) vs leaving it in the
+  It was tested — moving the loop into the `research` skill (Shape B) vs leaving it in the
   skill (Shape A) — and the measured effect ceiling was ~0.1%:
   `record-extraction/SKILL.md` was ~15.5 KB (~4k tokens),
   invoked 0–2× per run (0× in 50 committed runs, 1× in 105, 2× in 17), against a

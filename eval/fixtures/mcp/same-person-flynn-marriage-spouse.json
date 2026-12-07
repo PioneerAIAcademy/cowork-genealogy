@@ -8,15 +8,6 @@
   "response": {
     "score": 0.79,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "MP1",
-      "name": "Thomas Flynn",
-      "role": "principal"
-    },
-    "treePerson": {
-      "id": "I2",
-      "name": "Thomas Flynn"
-    }
+    "recorded": true
   }
 }

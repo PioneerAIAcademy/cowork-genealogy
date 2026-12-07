@@ -60,7 +60,7 @@ jobs:
 
           touched=""
           for w in "${WATCHED[@]}"; do
-            if printf '%s\n' "$files" | grep -qxF "$w"; then
+            if grep -qxF "$w" <<<"$files"; then
               touched="${touched:+${touched} }${w}"
             fi
           done

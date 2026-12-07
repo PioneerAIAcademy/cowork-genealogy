@@ -18,13 +18,12 @@ half-made.
 
 ## 2. Input
 
-`{ standardPlace, startYear?, endYear?, projectPath? }`
+`{ standardPlace, startYear?, endYear?, question? }`
 
 - `standardPlace` — the place as delegated, from `place_search`. A trailing ` (Type)` is kept
   for the calls that resolve the place (`Halifax, Nova Scotia, Canada (Independent City)`); every
   level, wiki slug and climb is built from the **place name**, the string without it.
 - `startYear`, `endYear` — whole years; `endYear` ≥ `startYear`.
-- `projectPath` — stages the whole answer and stores the outside links (§6).
 
 ## 3. The calls
 
@@ -105,8 +104,7 @@ vital-records page 25,000, outside links 32,000, the rest 20,000).
   `content` string in page order, beside `url`, `found`, `totalChars` and the `omitted` headings.
 - `guideHeadings` lists the guide's three prose sections, so the agent writes the guide under
   them whatever the survey found, and `recordTypes` lists the `locality_record_type` values the
-  entry owes one `record_types` row or more each (research-append-tool-spec §5.14). The staged
-  answer's `catalog.levels[]` becomes the entry's `catalog` rows when it is saved with `surveyRef`.
+  entry owes one `record_types` row or more each (research-append-tool-spec §5.14).
 - A final fit loop re-ranks into a smaller share, then drops the data parts' last rows.
 
 **The heading lists** were measured, not guessed. Over the 336 pages 151 saved e2e guides read
@@ -117,16 +115,14 @@ and 70% of the used text. Replayed at a 28,000-character share, the guides' matc
 from 22.7% (first lists) to 34.4%, and used sections kept from 24% to 56%.
 `dev/probe-wiki-section-use.py` and `dev/replay-wiki-section-rules.py` reproduce both.
 
-## 6. With a project
+## 6. No project state
 
-- The whole answer, untrimmed, is staged as `{ query, results: [answer] }` through
-  `stageSearchResults`, and `staged.resultsRef` returned. `research_append` takes it as
-  `surveyRef` on a `localities` write and writes `pages_read` and `volume_summary` from it
-  (`research-append-tool-spec.md` §5.14). A staging failure is `stagingError`.
-- Each outside-links level is stored with its own rows (one `recordExternalCollections` call per
-  level, under the string that level fetched with), only when it settled inside the deadline. The
-  cross-level dedup applies to the answer only: storing deduplicated rows would replace a shared
-  parent's entry with a partial list.
+The tool reads and writes no project: it stages nothing, returns no `staged` ref or `next`
+instruction, and stores no outside links. The behaviour it had before lives at the
+`old-server` tag. The answer is the inline one above, under `TOOL_RESULT_CHAR_BUDGET`, with
+every part it computes. `observeFull` (a dependency, not an input) lets
+`dev/try-locality-survey-capture.ts` see the whole answer before the budget cut; it stores
+nothing.
 
 ## 7. The eval mock
 

@@ -42,8 +42,6 @@ export interface AppConfig {
   hosted?: boolean;
   wikiApiUrl?: string;
   popStatsUrl?: string;
-  openRouterApiKey?: string;
-  openRouterModel?: string;
   /** The web tier's public origin. Set with `uploadsEnabled`, `project_context`
    *  returns `uploadUrl` (`<origin>/upload/<id>`) for a store that knows its
    *  project id (src/utils/project-links.ts). It is also the origin of the connector's
@@ -58,4 +56,8 @@ export interface AppConfig {
   matcherUrl?: string;
   /** This caller's bearer key for the matcher service; required when `matcher` is `"service"`. */
   matcherApiKey?: string;
+  /** A starting tree (simplified GedcomX) that `person_ancestors` and every `readPerson`
+   *  caller answer from instead of Family Tree. Written only by the lite e2e runner, into a
+   *  per-run settings folder; ignored for a bearer (src/utils/tree-fixture.ts). */
+  treeFixture?: unknown;
 }

@@ -18,9 +18,9 @@ vi.mock("../../src/utils/place-resolver.js", async (importOriginal) => {
   return { ...actual, resolveStandardPlace: vi.fn().mockResolvedValue(null) };
 });
 
-import { START_PROJECT_RULE } from "../../src/utils/project-io.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import { personReadTool, readPerson, trimPersonReadForModel } from "../../src/tools/person-read.js";
+import { personReadTool, personReadToolSchema, readPerson, trimPersonReadForModel } from "../../src/tools/person-read.js";
+import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 import { getValidToken } from "../../src/auth/refresh.js";
 import type { GedcomXSourceReference } from "../../src/types/gedcomx.js";
 import type { FSTreeResponse, PersonReadResult } from "../../src/types/person-read.js";
@@ -1350,6 +1350,41 @@ describe("personReadTool — sibling fan-out", () => {
     expect(out.relationships.some((r) => r.parent === COP)).toBe(false);
   });
 
+  it("holds no project state: a stale projectPath stages nothing and the store is never called (#4961)", async () => {
+    route({
+      [SUBJECT]: subjectBody(),
+      [DAD]: { persons: [person(DAD, "Dad")], relationships: [], childAndParentsRelationships: [] },
+      [MUM]: { persons: [person(MUM, "Mum")], relationships: [], childAndParentsRelationships: [] },
+    });
+    const calls: string[] = [];
+    const inner = unboundProjectStore("person_read must not touch the project store");
+    const store = new Proxy(inner, {
+      get(target, prop, receiver) {
+        const value = Reflect.get(target, prop, receiver);
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          calls.push(String(prop));
+          return (value as (...a: unknown[]) => unknown).apply(target, args);
+        };
+      },
+    });
+
+    const out = (await runWithProjectStore(store, () =>
+      personReadTool({ personId: SUBJECT, ...({ projectPath: "/tmp/old-project" } as object) }, LOCAL),
+    )) as unknown as Record<string, unknown>;
+
+    expect(calls).toEqual([]);
+    expect(out).not.toHaveProperty("staged");
+    expect(out).not.toHaveProperty("stagingError");
+    expect(out.persons).toBeDefined();
+  });
+
+  it("declares no project input of its own (#4961)", () => {
+    const props = personReadToolSchema.inputSchema.properties as Record<string, { description?: string }>;
+    expect(props.projectPath).toBeUndefined();
+    expect(Object.keys(props).sort()).toEqual(["personId", "relatives", "sourceDescriptions"]);
+  });
+
   it("omits notes[] entirely on a clean read", async () => {
     // The key is absent, not empty: every caller that never triggers a drop
     // sees the unchanged three-key shape.
@@ -1362,8 +1397,8 @@ describe("personReadTool — sibling fan-out", () => {
       { personId: SUBJECT, relatives: true },
       LOCAL,
     );
-    expect(out.notes).toEqual([START_PROJECT_RULE]);
-    expect(Object.keys(out).sort()).toEqual(["notes", "persons", "relationships", "sources"]);
+    expect(out.notes).toBeUndefined();
+    expect(Object.keys(out).sort()).toEqual(["persons", "relationships", "sources"]);
   });
 
   it("holds the fan-out at FOUR parent reads in flight, and still reads all five", async () => {
@@ -1683,124 +1718,6 @@ describe("personReadTool — sibling fan-out", () => {
   });
 });
 
-
-describe("personReadTool — staging the read (#2944)", () => {
-  let dir: string;
-  beforeEach(async () => {
-    const { mkdtemp } = await import("fs/promises");
-    const { tmpdir } = await import("os");
-    const { join } = await import("path");
-    dir = await mkdtemp(join(tmpdir(), "person-read-stage-"));
-  });
-  afterEach(async () => {
-    const { rm } = await import("fs/promises");
-    await rm(dir, { recursive: true, force: true });
-  });
-
-  async function envelopeOf(ref: string) {
-    const { readFile } = await import("fs/promises");
-    const { join } = await import("path");
-    return JSON.parse(await readFile(join(dir, ref), "utf8"));
-  }
-
-  it("stages the read when projectPath is given, and the staged document is what was returned", async () => {
-    mockOk(WITH_RELATIVES);
-    const out = await personReadTool(
-      { personId: " KNDX-MKG ", relatives: true, projectPath: dir },
-      LOCAL,
-    );
-    expect(out.staged).not.toBeNull();
-    expect(out.staged!.resultsRef).toMatch(/^results\/\.staging\/[0-9a-f-]+\.json$/);
-    expect(out.staged!.returnedCount).toBe(1);
-    expect(out.stagingError).toBeUndefined();
-
-    const envelope = await envelopeOf(out.staged!.resultsRef);
-    expect(envelope.tool).toBe("person_read");
-    expect(envelope.returned_count).toBe(1);
-    expect(envelope.payload.query).toEqual({
-      personId: "KNDX-MKG",
-      relatives: true,
-      sourceDescriptions: true,
-    });
-    expect(envelope.payload.results).toHaveLength(1);
-    expect(envelope.payload.results[0].personId).toBe("KNDX-MKG");
-    const { staged: _s, stagingError: _e, ...returned } = out;
-    expect(envelope.payload.results[0].gedcomx).toEqual(returned);
-  });
-
-  it("does not stage without projectPath", async () => {
-    mockOk(PERSON_ONLY);
-    const out = await personReadTool({ personId: "KNDX-MKG" }, LOCAL);
-    expect("staged" in out).toBe(false);
-    expect("stagingError" in out).toBe(false);
-  });
-
-  it.each(["", "   "])("does not stage for a blank projectPath (%j)", async (blank) => {
-    mockOk(PERSON_ONLY);
-    const out = await personReadTool({ personId: "KNDX-MKG", projectPath: blank }, LOCAL);
-    expect("staged" in out).toBe(false);
-    expect("stagingError" in out).toBe(false);
-  });
-
-  it("a staging failure is non-fatal: the person still returns, with staged: null and the reason", async () => {
-    const { writeFile } = await import("fs/promises");
-    const { join } = await import("path");
-    await writeFile(join(dir, "results"), "not a directory");
-    mockOk(PERSON_ONLY);
-    const out = await personReadTool({ personId: "KNDX-MKG", projectPath: dir }, LOCAL);
-    expect(out.persons[0].id).toBe("KNDX-MKG");
-    expect(out.staged).toBeNull();
-    expect(out.stagingError).toMatch(/ENOTDIR|not a directory|EEXIST/i);
-  });
-
-  it("a projectPath that does not exist is a staging failure, not a scaffolded folder", async () => {
-    const { join } = await import("path");
-    const { existsSync } = await import("fs");
-    const missing = join(dir, "no-such-project");
-    mockOk(PERSON_ONLY);
-    const out = await personReadTool({ personId: "KNDX-MKG", projectPath: missing }, LOCAL);
-    expect(out.persons[0].id).toBe("KNDX-MKG");
-    expect(out.staged).toBeNull();
-    expect(out.stagingError).toMatch(/does not exist/);
-    expect(existsSync(missing)).toBe(false);
-  });
-
-  // Issue #3384: an over-limit result reaches the model as a preview of the head
-  // of `JSON.stringify(result)` (server.ts), so the ref must be the first key.
-  it("serializes `staged` first, so the ref survives a truncated preview", async () => {
-    mockOk(WITH_RELATIVES);
-    const out = await personReadTool({ personId: "KNDX-MKG", projectPath: dir }, LOCAL);
-    expect(Object.keys(out)[0]).toBe("staged");
-    expect(JSON.stringify(out)).toMatch(/^\{"staged":\{"resultsRef":"results\/\.staging\/[0-9a-f-]+\.json"/);
-  });
-
-  it("serializes a staging failure first too: staged: null, then the reason", async () => {
-    const { writeFile } = await import("fs/promises");
-    const { join } = await import("path");
-    await writeFile(join(dir, "results"), "not a directory");
-    mockOk(PERSON_ONLY);
-    const out = await personReadTool({ personId: "KNDX-MKG", projectPath: dir }, LOCAL);
-    expect(JSON.stringify(out)).toMatch(/^\{"staged":null,"stagingError":"/);
-  });
-
-  it("keys the staged element by the post-redirect id for a merged person", async () => {
-    mockStatus(301, "https://api.familysearch.org/platform/tree/persons/GDZW-NZZ");
-    mockOk({
-      persons: [
-        {
-          id: "GDZW-NZZ",
-          living: false,
-          gender: { type: "http://gedcomx.org/Male" },
-          names: [{ nameForms: [{ parts: [{ type: "http://gedcomx.org/Given", value: "Resolved" }] }] }],
-        },
-      ],
-    });
-    const out = await personReadTool({ personId: "K2QT-J56", projectPath: dir }, LOCAL);
-    const envelope = await envelopeOf(out.staged!.resultsRef);
-    expect(envelope.payload.query.personId).toBe("K2QT-J56");
-    expect(envelope.payload.results[0].personId).toBe("GDZW-NZZ");
-  });
-});
 
 describe("personReadTool — person-level source refs (#2696)", () => {
   const TAG = (t: string) => ({ resource: `http://gedcomx.org/${t}` });
@@ -2546,7 +2463,7 @@ describe("personReadTool — relationship sources on the edges (#3229)", () => {
     });
     expect(descriptionReads()).toEqual([`${DESCRIPTIONS}/SRC-M`]);
     // A read that lost nothing says nothing, and adds no top-level key.
-    expect(Object.keys(out).sort()).toEqual(["notes", "persons", "relationships", "sources"]);
+    expect(Object.keys(out).sort()).toEqual(["persons", "relationships", "sources"]);
   });
 
   it("puts a child-and-parents relationship's ref on BOTH parent edges", async () => {
@@ -2709,7 +2626,7 @@ describe("personReadTool — relationship sources on the edges (#3229)", () => {
     expect("sources" in second).toBe(false);
     expect(out.sources.map((s) => s.id)).toEqual(["SRC-OK"]);
     // Visible, not silent: a count in the response, the ids on stderr.
-    expect(out.notes).toEqual([expect.stringMatching(/^2 of 3 source descriptions .*could not be read/), START_PROJECT_RULE]);
+    expect(out.notes).toEqual([expect.stringMatching(/^2 of 3 source descriptions .*could not be read/)]);
     const log = stderr.mock.calls.map((c) => String(c[0])).join("");
     expect(log).toContain("SRC-GONE");
     expect(log).toContain("SRC-DOWN");
@@ -2754,7 +2671,7 @@ describe("personReadTool — relationship sources on the edges (#3229)", () => {
     expect(descriptionReads()).toEqual([]);
     // Pruned like any dangling ref, and not reported: there was nothing to read.
     expect("sources" in out.relationships[0]).toBe(false);
-    expect(out.notes).toEqual([START_PROJECT_RULE]);
+    expect(out.notes).toBeUndefined();
   });
 });
 
@@ -2851,7 +2768,7 @@ describe("person_read's answer is trimmed for the model (#4384)", () => {
     expect("sources" in kid).toBe(false);
     expect(out.sources.map((s) => s.id)).toEqual(["SUBJ-SRC"]);
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(out.notes).toEqual([START_PROJECT_RULE]);
+    expect(out.notes).toBeUndefined();
   });
 
   it("cuts a relative's residence from the answer, but not from project_create's read (#4420)", async () => {

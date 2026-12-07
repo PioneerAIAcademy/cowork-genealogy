@@ -67,7 +67,7 @@ uses freely: *assertion*, *source*, *proof summary*, *tier*, *exhaustiveness*,
 | **assertion** | One evidence claim extracted from one source, persisted in `research.json`. |
 | **proof summary / `ps_id`** | The written argument resolving one research question, carrying a confidence **tier**: `proved`, `probable`, `possible`, `not_proved`, or `disproved` (a closed enum — `enums.schema.json`). "Tier ≥ probable" in §4 means `proved` or `probable`. |
 | **sidecar** | A raw search payload stored at `results/<log_id>.json` instead of inside `research.json`, so the co-edited file stays small (§6.1). |
-| **staging** | The host-side write of a sidecar into `results/.staging/` by the search tool that produced it, later finalized by `research_log_append` (§6.1). Acquisition tools stage through the same envelope: `record_read` and `image_transcribe` (which `extraction_append` logs with the read's own ref when it extracts from it; an `image_transcribe` entry with no ref is refused unless it records a failed call), and `person_read`, whose staged read is evidence only: `project_create` reads the person itself (`personId`) and builds the starting tree from that read, and checks a hand-entered fact against staged reads before citing it to the FamilySearch Family Tree. |
+| **staging** | The host-side write of a sidecar into `results/.staging/` by the search tool that produced it, later finalized by `research_log_append` (§6.1). Acquisition tools stage through the same envelope: `record_read` (which `extraction_append` logs with the read's own ref when it extracts from it) and `person_read`, whose staged read is evidence only: `project_create` reads the person itself (`personId`) and builds the starting tree from that read, and checks a hand-entered fact against staged reads before citing it to the FamilySearch Family Tree. |
 | **projection** | A compact, filtered read of a large document — what `project_context` and `research_query` return instead of the whole file (§6.3). |
 | **compaction** | When a long session's context is summarized to fit the window. Skill bodies can be evicted by it — the reason §3.1 exists. |
 | **fixture** | Two different things. `eval/fixtures/mcp/` holds **mocked tool responses** for unit runs; `eval/tests/e2e/<slug>/` holds a **benchmark case** (a starting project plus expected findings). |
@@ -220,7 +220,7 @@ are relative to `packages/engine/mcp-server/` unless shown otherwise.)*
 
 | Component | Count | Where | What it is for |
 |---|---|---|---|
-| **MCP tools** — `src/tools/`, advertised on every surface via `allToolSchemas` in `src/tool-schemas.ts`, plus the two connector-only tools in `src/tools/project-view.ts` | every tool in `allToolSchemas`, plus those two on the connector | host | Network access (FamilySearch, the wiki sidecar, OpenRouter OCR) and **validate-before-persist** writes to project state. Invariants live here because a tool contract cannot be argued past. |
+| **MCP tools** — `src/tools/`, advertised on every surface via `allToolSchemas` in `src/tool-schemas.ts`, plus the two connector-only tools in `src/tools/project-view.ts` | every tool in `allToolSchemas`, plus those two on the connector | host | Network access (FamilySearch, the wiki sidecar) and **validate-before-persist** writes to project state. Invariants live here because a tool contract cannot be argued past. |
 | **Skills** — `packages/engine/plugin/skills/<name>/SKILL.md` | **2** | VM, in the session's own context | Judgment and procedure: GPS doctrine, routing, when-to-stop criteria. A skill folder may also carry `references/` (§3.3) and `templates/`. |
 | **Plugin agents** — `packages/engine/plugin/agents/*.md` | **31** | VM, **fresh context** | Heavy or capability-restricted work delegated off the main thread. Each spawns with **no session state** — only its own `tools:` allow-list and its `model:` pin. (`disallowedTools:` was deleted from all five on 2026-08-30 — §5.2.) |
 
@@ -561,7 +561,7 @@ agents.**
 
 | Surface | Honored where | Today |
 |---|---|---|
-| **Main thread** `model` + `effort` | hosted alpha and beta, both harnesses — not Cowork | `packages/engine/plugin/main-thread.json`: `claude-sonnet-4-6` at `medium`. Read by `apps/server/app/agent/main_thread.py` (the alpha's runner and control plane, the beta worker) and `eval/harness/harness/main_thread.py` (both harnesses), and passed as `ClaudeAgentOptions(model=, effort=)`, the `--model` / `--effort` flags. Nothing else sets either: no `fly.toml` key, no environment variable, no per-project model. The control-plane image copies the file (`deploy/Dockerfile`); the Cowork zip leaves it out |
+| **Main thread** `model` + `effort` | hosted alpha and beta, both harnesses — not Cowork | `packages/engine/plugin/main-thread.json`: `claude-sonnet-5-5` at `low` (lead, 2026-11-30: Haiku 5.5 caused too many problems on the research skill). Read by `apps/server/app/agent/main_thread.py` (the alpha's runner and control plane, the beta worker) and `eval/harness/harness/main_thread.py` (both harnesses), and passed as `ClaudeAgentOptions(model=, effort=)`, the `--model` / `--effort` flags. Nothing else sets either: no `fly.toml` key, no environment variable, no per-project model. The control-plane image copies the file (`deploy/Dockerfile`); the Cowork zip leaves it out |
 | **Agent `model:`** | Cowork, hosted, both harnesses | every agent names one (`tests/packaging/agent-model-effort.test.ts`). `tree-survey`, `where-else-to-search`, `evaluate-search-results`, `historical-context` → `claude-sonnet-5-5`; `init-project`, `research-plan`, `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `survey-surname`, `search-images`, `translation`, `search-hints`, `hypothesis-tracking`, `citation`, `timeline`, `record-structurer`, `conflict-resolution`, `search-full-text`, `check-warnings`, `question-selection`, `source-evaluation`, `person-evidence`, `search-external-sites`, `convert-dates`, `tree-edit`, `research-exhaustiveness`, `locality-guide`, `search-records`, `gps-mentor`, `proof-conclusion` → `claude-haiku-5-5` |
 | **Skill `model:` / `effort:`** | nowhere | a skill cannot set either, and none declares one |
 | **Agent `effort:`** | Cowork, hosted, both harnesses — Cowork and Claude Code verified live 2026-08-25 | every agent names one. `search-wikipedia`, `search-familysearch-wiki`, `validate-schema`, `tree-survey`, `init-project`, `where-else-to-search`, `translation`, `tree-edit`, `hypothesis-tracking`, `search-external-sites`, `timeline`, `record-structurer`, `conflict-resolution`, `convert-dates`, `check-warnings`, `evaluate-search-results`, `locality-guide`, `research-plan`, `search-records`, `source-evaluation`, `person-evidence`, `search-full-text`, `search-hints`, `research-exhaustiveness`, `question-selection`, `survey-surname`, `gps-mentor`, `proof-conclusion` → `low`; `search-images`, `citation` → `medium`; every other agent → `high`. It outranks the session's `--effort` and a `.claude/settings.json` `effortLevel` (CLI 2.1.308, `apps/server/dev/probe_effort_capture.py`, 2026-11-03) |
@@ -717,18 +717,10 @@ Architecturally:
   caller keeps `isError` on it; a project-read catch does this with
   `faultIfProjectRead(e, result)`, since `readProjectJson` throws a `ProjectReadFault`
   for a failed store or a corrupt file and a plain `Error` for a missing one.
-- **If your tool reads the project files** — list `projectPath` in `required`
-  (it is added for you in `src/tool-schemas.ts` unless the tool is one of the
-  six in `src/utils/project-gate.ts`): `server.ts` refuses a call with no
-  project before the tool runs, so the tool carries no no-project branch. Add
-  the tool to `CALLS` in
-  `tests/tools/no-project.test.ts` — that list is backed by a derivation test
-  that traces each tool's imports transitively and flags any project-reading tool
-  absent from both `CALLS` and `OPTIONAL_PROJECT_TOOLS`. Read and write through the
-  `project-io` / `results-staging` / `image-store` helpers or `getProjectStore()`
-  (`src/store/`), with project-relative refs — never `fs` and never an absolute
-  path. A tool that imports `fs` fails `tests/packaging/no-fs-outside-store.test.ts`,
-  because the same tool has to work under a backend that is not a directory.
+- **No tool reads or writes project files.** `tests/tools/no-project.test.ts`
+  traces each tool's imports and fails on one that reaches a project module,
+  unless `OPTIONAL_PROJECT_TOOLS` lists it with its reason. A tool that imports
+  `fs` fails `tests/packaging/no-fs-outside-store.test.ts`.
 - **Also touch, and nothing will tell you if you don't:** `src/types/<name>.ts`
   (shared response types), `dev/try-<name>.ts` (a one-shot live-API smoke script
   — your only real debugger when the MCP harness swallows errors),
@@ -1522,7 +1514,7 @@ enforcing-vs-shadow status.
   spawn check, which can make the runtime refuse the agent — see §5.2.
 - **Rebuild only where it matters.** The unit harness and Claude Code read your
   working tree — no rebuild. Cowork runs the uploaded `.zip`: `make plugin`, then
-  **remove the old plugin before uploading the new one** (Customize → Plugins → Yours),
+  **remove the old plugin before uploading the new one** (Settings → Plugins),
   then fully quit and reopen Claude Desktop.
   Full table: `docs/skill-lifecycle.md` → "Rebuilding and reinstalling", which
   opens by calling this "the single most common way to spend an hour testing a
@@ -1605,11 +1597,10 @@ trustworthy rather than merely present:
 
 | Location | What |
 |---|---|
-| `results/.staging/<uuid>.json` | a search response staged by its producer, pending `research_log_append` finalizing it; or an acquisition read (`record_read`, `image_transcribe`, `person_read`), finalized when it is logged with its ref, as `extraction_append` does for the read it extracts from; `project_create` reads the `person_read` one, which is never logged. 24h TTL. |
+| `results/.staging/<uuid>.json` | a search response staged by its producer, pending `research_log_append` finalizing it; or an acquisition read (`record_read`, `person_read`), finalized when it is logged with its ref, as `extraction_append` does for the read it extracts from; `project_create` reads the `person_read` one, which is never logged. 24h TTL. |
 | `results/.scores/<sha256(record_id)>.json` | the `same_person` attestation: every score the tool actually computed, keyed by (record, assertion, tree person), so a `match_score` on a link can be checked against a call that happened. Each entry names its `scorer` (`familysearch` or `service`) and `model`. No TTL. |
 | `images/`, `results/match-scores.jsonl` | retained page scans; `rank_search_matches`' append-only calibration trail, each line naming its `scorer` and `model`. |
-| `results/image-browse.jsonl` | the image cap's log: one line per distinct `imageId` first read through `image_read`, `image_transcribe` or `volume_bisect`, so the 20-per-group cap survives a restart (`image-transcribe-tool-spec.md` §5.8). Append-only, best-effort, no TTL. |
-| `external-collections.json` (project root) | FamilySearch's curated external collections per place, written by `external_links_search` given a `projectPath`, read back by `research_query` (`external_collections`) and `project_context`, enforced by `research_append`, `build_external_search_url` and `research_log_append` (each refuses a collection it does not hold), and shown in the viewer's Collections section (Electron `project:collections-updated`; hosted and proto `document_updated` named for the file) and on the connector case file's Sources page, in the Other websites group, one closed list per place that has any rows. At the root rather than in `research.json`, because the hosted viewer re-sends `research.json` whole on every write. Not schema-validated (API data); raw writes denied like the two project documents (`external-links-search-tool-spec.md`, "Stored list"). |
+| `external-collections.json` (project root) | FamilySearch's curated external collections per place. `external_links_search` no longer writes it (the tool keeps no project state); read back by `research_query` (`external_collections`) and `project_context`, enforced by `research_append`, `build_external_search_url` and `research_log_append` (each refuses a collection it does not hold), and shown in the viewer's Collections section (Electron `project:collections-updated`; hosted and proto `document_updated` named for the file) and on the connector case file's Sources page, in the Other websites group, one closed list per place that has any rows. At the root rather than in `research.json`, because the hosted viewer re-sends `research.json` whole on every write. Not schema-validated (API data); raw writes denied like the two project documents (`external-links-search-tool-spec.md`, "Stored list"). |
 
 **The dot-directories are load-bearing, not cosmetic.** The validator's orphan
 check lists `results/` non-recursively and errors on any top-level `*.json` no
@@ -1632,8 +1623,8 @@ answer whether staged or not, drops `textDocument`, caps its `names`, `places`
 and `dates` lists and records their full counts, cuts them further while the
 page is over `TOOL_RESULT_CHAR_BUDGET`, and hoists `collectionTitle` into a
 `collections` map (`fulltext-search-tool-spec.md`, "Answer compaction"); both leave
-name/date/place stubs for triage. `external_links_search` stages nothing since
-2026-10: its durable copy is `external-collections.json` (above). **The full payload travels
+name/date/place stubs for triage. `external_links_search` stages nothing and
+keeps no project state. **The full payload travels
 search tool → disk → log-append and never round-trips through the model**
 (`search-result-staging-spec.md`).
 
@@ -1690,7 +1681,8 @@ edit and re-emit.**
 > **14 of the 17** `research.json` sections — missing `project`,
 > `researcher_profile`, and `warning_justifications`. On the tree side,
 > `project_context` returns a fixed projection of tree persons (id, name, gender,
-> one-hop family), but there is **no query surface over `tree.gedcomx.json`** the way
+> one-hop family) — by default the subjects and their one-hop family, every person
+> under `include: ["persons"]` — but there is **no query surface over `tree.gedcomx.json`** the way
 > `research_query` gives one over `research.json`.
 >
 > **That gap is not why `Read` cannot be revoked, and the arithmetic matters
@@ -1857,7 +1849,7 @@ workbench locally"); this section is the shape.
 | `packages/schema` | **single source** of `research.json` + simplified-GedcomX TS types and JSON Schemas. Consumed by viewer-ui, web, and server. Mirrors the engine's schemas (§6.4). |
 | `packages/viewer-ui` | the extracted renderer — App, the section components in `src/components/sections/`, shared components, `ResearchDataProvider`. **Transport-agnostic** via a `ResearchTransport` interface (`src/transport.ts`). |
 | `apps/electron` | the desktop viewer, consuming `viewer-ui` over an **IPC** transport. |
-| `apps/mcp-viewer` | the MCP App page: research cards drawn inside Claude. The page ships in the tools image, built by `apps/server/proto/tools/Dockerfile`, and the connector serves it as `ui://genealogy/viewer-<hash>.html`, versioned by the page itself (`docs/specs/project-view-tools-spec.md`). The `.mcpb` and `eb-tools.zip` carry no page. `make viewer` serves it through the thin server in `packages/engine/mcp-server/viewer/`, which ships in no artifact. |
+| `apps/mcp-viewer` | the MCP App page: research cards drawn inside Claude. The page ships in the tools image, built by `apps/server/proto/tools/Dockerfile`, and the connector serves it as `ui://genealogy/viewer-<hash>.html`, versioned by the page itself (`docs/specs/project-view-tools-spec.md`). The `.mcpb` and `eb-tools.zip` carry no page. Its tools left the server with the dropped project tools, so nothing on main serves it. |
 | `apps/web` | React + Vite client: login, session list, chat sidebar, and the shared viewer over a **WebSocket + REST** transport. With `VITE_SESSION_TRANSPORT=sse` (`make web-proto`) the same client runs over **SSE + REST** against the search-agent prototype's web tier (`apps/server/proto/web`); the `SessionConnection` interface is the seam. |
 | `apps/server` | the **FastAPI control plane** (Python/uv): auth + allowlist, session/sandbox orchestration behind a vendor-neutral `SandboxProvider`, and `app/agent/` (the in-sandbox `agent_runner`, mock + real). |
 
@@ -2102,13 +2094,8 @@ Other environment differences that bite:
   budget above 60s is therefore aspirational in Cowork: the call is aborted with
   `tool "…" timed out after 60s` before the tool's own budget fires, and its
   eventual result is discarded. The harnesses and the hosted control plane
-  register the server over stdio and are **not** capped (committed e2e run
-  logs carry `image_transcribe`'s own 180s timeout as a result, so calls ran
-  past 60s there). `image_transcribe`'s `OCR_TIMEOUT_MS = 180s` is the first
-  budget this bites (though measured 2026-09-08, none of 59 live reads exceeded
-  60s — p50 18.7s, max 50.1s; see the spec's Timeout budget section), but
-  it is not specific to that tool — `IMAGE_FETCH_TIMEOUT_MS` (90s) and the 60s
-  budgets in `wiki-search.ts`/`collections-search.ts` sit at or above the
+  register the server over stdio and are **not** capped. `IMAGE_FETCH_TIMEOUT_MS`
+  (90s) and the 60s budgets in `wiki-search.ts`/`collections-search.ts` sit at or above the
   ceiling too (`wikipedia.ts` shares one 55s deadline across its requests). **No automated check reaches this** — neither harness
   goes through the bridge — so it is only observable in a live Cowork session.
 
@@ -2196,7 +2183,7 @@ outside `apps/server/` needs a line in `server-tests.yml`'s `PATTERNS`, which a 
 | `make e2e-run TEST=<fixture>` | one fixture against **live FamilySearch**. Order of magnitude: single-digit dollars and about an hour, with a long tail either way | everything outside that fixture. A capped or timed-out run is the expensive tail, not an exception — and runs that abort before a `ResultMessage` record **no cost at all**, so any total is a floor. **Re-derive rather than quote:** `make e2e-latency` reads per-fixture cost and wall-clock off the committed logs. Nothing recomputes a corpus-wide median — `make e2e-corpus`'s spend line reports recorded / estimated / unrecoverable **totals**, not a per-run central tendency — so a figure written into prose here is a hand-maintained copy, which is why this cell no longer carries one. |
 | `make matcher-accuracy` | the **matcher's ranking** over the record-hint fixtures whose `fixture.json` `hint.identity` is `same` or `different`, each pair scored through `matchPairs` (`packages/engine/mcp-server/src/utils/matcher.ts`, the call `same_person` and ranking make, so it measures whichever matcher config.json names): the AUC, the confusion table at the person-evidence bands (score > 0.7 and > 0.4), and the pairs those bands misrank. Needs a FamilySearch login (`make e2e-login`), so no CI job runs it. Exits non-zero when the AUC falls below `MIN_AUC` (default 0.65), and when nothing was scored, a class is empty or a labelled fixture could not be scored (e2e spec §3.6.2) | `unresolved`, `null` and draft hints — listed as skipped, never scored; the inputs `rank_search_matches` hands the matcher (a staged search hit, not a `record_read` of the hinted persona); FamilySearch's own hint ranking; whether an agent acts on the score. A floor, not a pinned value: a matcher change that lowers the AUC but stays above `MIN_AUC` passes |
 | `make e2e-single-ask [TEST=<slug>]` | one **ordinary turn** per fixture (`eval/tests/e2e-single-ask/`) against live FamilySearch: which unit the main thread ran first (or that none did), that no research job started, that the expected source or log entry was saved (or, for an "answer already attached" ask, that none was), that named tools were or were not called, and, where a fixture asks, that the turn ended on a "Continue with …?" offer — deterministic, no judge. A fixture with no starting files starts in an empty folder, as most first messages do, and every turn gets Cowork's routing sentence. Live and billed | the hosted alpha's own system prompt, which differs from the harness's; Cowork's plugin-namespaced loader; anything past the first turn. Spec §16 |
-| `make e2e-lite-run TEST=<slug>` | one fixture as an **MCP-lite run**: Opus 5.5 holding only the genealogy server, no plugin, no project, one turn, graded from its final reply by the reply judge, with the answer-hiding tools refused and the run written to the lite run-log folder. `DRY_RUN=1` prints what it would send. Live and billed, and refused while the server is still the old stack | the old stack and its tree; whether the reply judge's labels are right, which only grading the runs checks; per-call timing. Spec §17 |
+| `make e2e-lite-run TEST=<slug>` | one fixture as an **MCP-lite run**: Opus 5.5 holding only the genealogy server, no plugin, no project, one turn, graded from its final reply by the reply judge, with the answer-hiding tools refused, the person tools answering from the fixture's starting tree through a settings folder of the run's own, and the run written to the lite run-log folder. `DRY_RUN=1` prints what it would send. Live and billed, and refused while the server is still the old stack | the old stack and its tree; whether the reply judge's labels are right, which only grading the runs checks; per-call timing. Spec §17 |
 | `make e2e-lite-grade RUN=<run-<ts>.json>` | an **old-stack run graded from its final reply** by the same reply judge, written to the lite run-log folder so it compares with a lite run on the same footing. One judge call | the old run's tree grade and files, which it never touches; a log before harness schema 8, or one whose calls carry no thread tag, whose reply cannot be told from a subagent's; a run ending on the CLI's API-error text, which is not a reply. Spec §17 |
 
 ### 9.2 The lint layer

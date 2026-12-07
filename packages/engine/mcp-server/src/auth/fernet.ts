@@ -1,5 +1,5 @@
 // Fernet, the half of it this server needs: decrypting the FamilySearch access
-// token and the OpenRouter key the web tier wrote (self-hosted beta E1).
+// token the web tier wrote (self-hosted beta E1).
 //
 // Not a general Fernet library and not a dependency: ~60 lines of `node:crypto`
 // against a spec that has not changed since 2013, versus a package in the

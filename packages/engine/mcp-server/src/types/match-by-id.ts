@@ -1,3 +1,10 @@
+import type {
+  GedcomXPerson,
+  GedcomXPlaceDescription,
+  GedcomXRelationship,
+  SimplifiedGedcomX,
+} from "./gedcomx.js";
+
 export type MatchStatus = "accepted" | "pending" | "rejected";
 export type MatchArkType = "1:1:" | "4:1:";
 export type MatchConfidence = 1 | 2 | 3 | 4 | 5;
@@ -33,10 +40,83 @@ export interface MatchByIdResult {
   title: string;
   updated: string;
   matches: MatchByIdMatch[];
-  /** Set only on a tree-person answer with zero matches because FamilySearch
-   *  holds no match data for a person who exists. Absent on every ordinary
-   *  result, so a caller that never reads it is unaffected. */
-  note?: string;
+  /** Matches at the end of the list returned without the summary that was asked
+   *  for, to keep the answer within `TOOL_RESULT_CHAR_BUDGET`. Absent when none. */
+  summariesOmitted?: number;
+}
+
+/** Input of the two tools that return tree persons. The tree-match feeds take
+ *  no status. */
+export type TreeMatchInput = Omit<MatchByIdInput, "status">;
+
+/** A Family Tree person FamilySearch matched to the tree person or the record
+ *  asked about. `title` is the person's name with their birth and death. */
+export interface TreePersonMatch {
+  ark: string;
+  pid: string;
+  arkType: "4:1:";
+  confidence: MatchConfidence;
+  score: number;
+  title: string;
+  /** The matched person and their relatives, when `includeSummary` is true. */
+  summary?: SimplifiedGedcomX;
+}
+
+export interface TreePersonMatchResult {
+  queryArk: string;
+  /** The same as `returned`: FamilySearch gives no total for tree matches. */
+  resultCount: number;
+  returned: number;
+  title: string;
+  updated: string;
+  matches: TreePersonMatch[];
+  /** As on `MatchByIdResult`. */
+  summariesOmitted?: number;
+}
+
+/** One entry of FamilySearch's tree-match feed (`/platform/tree/persons/{id}/matches`
+ *  and `/platform/tree/matches`). `id` is a bare person id, the feed's `updated`
+ *  is epoch milliseconds, and `content.gedcomx` is the matched person with their
+ *  relatives, each relationship naming its persons by URL. */
+export interface TreeMatchFeedEntry {
+  id?: string;
+  confidence?: number;
+  score?: number;
+  title?: string;
+  content?: { gedcomx?: TreeMatchSummary };
+}
+
+export interface TreeMatchFeed {
+  entries?: TreeMatchFeedEntry[];
+  results?: number;
+  title?: string;
+  updated?: number;
+}
+
+export interface TreeMatchRef {
+  resource?: string;
+  resourceId?: string;
+}
+
+export interface TreeMatchSummary {
+  persons?: Array<
+    GedcomXPerson & {
+      display?: {
+        name?: string;
+        birthDate?: string;
+        birthPlace?: string;
+        deathDate?: string;
+        deathPlace?: string;
+      };
+    }
+  >;
+  relationships?: Array<
+    Omit<GedcomXRelationship, "person1" | "person2"> & {
+      person1?: TreeMatchRef;
+      person2?: TreeMatchRef;
+    }
+  >;
+  places?: GedcomXPlaceDescription[];
 }
 
 export interface MatchApiMatchInfo {

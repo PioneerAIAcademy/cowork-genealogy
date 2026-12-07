@@ -19,8 +19,14 @@ the orchestrator's fixture loading and result helpers and adds no branch to it.
 
 Exit codes: 0 every run graded; 1 a run ended ungraded (no reply, the host slept, the
 judge failed); 2 a run never happened (a missing fixture, no Claude sign-in, no judge
-key, the old-stack server, the server or the tool surface failing at session start, or
-every call to an allowed tool failing).
+key, no FamilySearch sign-in, the old-stack server, the server or the tool surface
+failing at session start, or every call to an allowed tool failing).
+
+The genealogy server reads its settings from a folder of the run's own
+(``run_settings``): a copy of the operator's ``config.json`` and ``tokens.json``, with
+``treeFixture`` set to the fixture's starting tree, so ``person_ancestors`` and every tool
+reading a tree person through ``readPerson`` answer from that tree. The operator's own
+``~/.familysearch-mcp`` is never written, except a refreshed sign-in copied back.
 """
 from __future__ import annotations
 
@@ -28,9 +34,12 @@ import argparse
 import asyncio
 import json
 import os
+import shutil
 import sys
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -48,17 +57,19 @@ from claude_agent_sdk import (
 
 from e2e import judge as judge_module
 from e2e import provenance
-from e2e.env import load_env_file, stage_openrouter_key
+from e2e.env import load_env_file
 from e2e.lite import (
     BUILTIN_BACKSTOP,
     DEFAULT_LITE_MODEL,
     DEFAULT_LITE_RUNLOGS,
     LITE_SCHEMA_VERSION,
     MCP_PREFIX,
+    TREE_TOOLS,
     bare_tool_name,
     denied_tools,
     every_usable_call_failed,
     final_reply,
+    foreign_person_ids,
     is_lite_log,
     lite_log_paths,
     lite_prompt,
@@ -68,7 +79,9 @@ from e2e.lite import (
     off_surface_tools,
     old_stack_server,
     parse_deny,
+    real_pid,
     refusal,
+    server_lacks_tree_fixture,
     subject_pid,
     unknown_tools,
 )
@@ -97,10 +110,27 @@ from harness.sdk_query import close_query, open_query
 DEFAULT_FIXTURES = REPO_ROOT / "eval" / "tests" / "e2e"
 
 #: A run that never happened: nothing to grade or keep.
-NEVER_HAPPENED = frozenset({"mcp_unavailable", "lite_tool_surface"})
+#: ``tree_fixture_ignored``: a person tool answered with someone the starting tree does
+#: not hold, so the server read live Family Tree; the run is discarded.
+NEVER_HAPPENED = frozenset({"mcp_unavailable", "lite_tool_surface", "tree_fixture_ignored"})
 
 #: Stops a reply is not graded after, as the old stack leaves them ungraded (§6).
 UNGRADED_STOPS = frozenset({"host_slept"})
+
+#: The operator's FamilySearch settings, which their Claude Desktop also reads. A lite run
+#: copies them into a folder of its own and never writes here, but for a refreshed sign-in.
+REAL_SETTINGS_DIR = Path.home() / ".familysearch-mcp"
+
+STARTING_TREE = "starting-tree.gedcomx.json"
+
+#: A run's settings folder older than this, whose lock no run holds, was left by a run
+#: that was killed: removed.
+STALE_SETTINGS_SECONDS = 24 * 3600
+#: The file a run holds locked in its settings folder for as long as it runs.
+LOCK_FILE = "run.lock"
+
+#: Stand-in for the per-run folder in a dry run's report, which builds no folder.
+DRY_RUN_HOME = "<the run's own settings folder>"
 
 #: Messages read after the tool-call cap fires, waiting for the turn's ResultMessage
 #: (the run's cost); past this the run ends without it.
@@ -116,6 +146,7 @@ def build_lite_options(
     max_turns: int,
     max_budget_usd: float | None,
     pretool_hook: Any = None,
+    server_env: dict[str, str] | None = None,
 ) -> ClaudeAgentOptions:
     """The SDK options of a lite run (spec §17.3), one builder for the run and the dry run.
 
@@ -126,13 +157,14 @@ def build_lite_options(
     ``max_budget_usd`` is the CLI's own spend cap, ``None`` (the default) for none: the
     fixture's cost cap is then a label, as in §6. ``effort`` passes through; ``None``
     is the CLI's own default, not the plugin's main-thread setting. The only hook is the
-    run's PreToolUse hook: no relay, routing or sources note.
+    run's PreToolUse hook: no relay, routing or sources note. ``server_env`` points the
+    server at the run's own settings folder (``run_settings``).
     """
     return ClaudeAgentOptions(
         cwd=str(workspace),
         setting_sources=[],
         tools=[],
-        mcp_servers=genealogy_mcp_config(mcp_server_entry),
+        mcp_servers=genealogy_mcp_config(mcp_server_entry, server_env),
         strict_mcp_config=True,
         allowed_tools=["mcp__genealogy"],
         disallowed_tools=list(BUILTIN_BACKSTOP),
@@ -149,6 +181,143 @@ def build_lite_options(
             else {}
         ),
     )
+
+
+def sign_in_problem(real_dir: Path | None = None) -> str | None:
+    """Why a live run cannot start for want of a FamilySearch sign-in, or None."""
+    real_dir = real_dir or REAL_SETTINGS_DIR
+    if (real_dir / "tokens.json").is_file():
+        return None
+    return (
+        f"no FamilySearch sign-in: {real_dir / 'tokens.json'} does not exist. "
+        "Run `make e2e-login` (eval\\Login.bat on Windows) first."
+    )
+
+
+@contextmanager
+def run_settings(fixture_dir: Path, *, real_dir: Path | None = None) -> Iterator[dict[str, str]]:
+    """A settings folder of the run's own; yields the server environment that points at it.
+
+    It holds the operator's ``config.json`` (plus ``treeFixture`` = the fixture's
+    starting tree) and a copy of their
+    ``tokens.json``. The operator's folder is read, never written, except one case: when
+    FamilySearch refreshed the sign-in during the run and nothing else changed the real
+    file meanwhile, the refreshed one is copied back. A sign-in the run deleted (``logout``)
+    deletes nothing of theirs. The folder is removed on exit; if it cannot be, stderr names it.
+    """
+    real_dir = real_dir or REAL_SETTINGS_DIR
+    if problem := sign_in_problem(real_dir):
+        raise RuntimeError(problem)
+    real_tokens = real_dir / "tokens.json"
+    snapshot = real_tokens.read_bytes()
+    config: dict[str, Any] = {}
+    real_config = real_dir / "config.json"
+    if real_config.is_file():
+        try:
+            parsed = json.loads(real_config.read_text(encoding="utf-8"))
+            if isinstance(parsed, dict):
+                config = parsed
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            config = {}
+    config["treeFixture"] = run_tree(fixture_dir)[0]
+
+    remove_stale_settings()
+    home = Path(tempfile.mkdtemp(prefix="lite-home-"))
+    settings = home / ".familysearch-mcp"
+    run_tokens = settings / "tokens.json"
+    lock = None
+    try:
+        lock = open(home / LOCK_FILE, "w+b")
+        lock.write(b"\0")
+        lock.flush()
+        _lock(lock)
+        settings.mkdir(mode=0o700)
+        (settings / "config.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        run_tokens.write_bytes(snapshot)
+        yield {"HOME": str(home), "USERPROFILE": str(home)}
+    finally:
+        try:
+            if run_tokens.is_file():
+                refreshed = run_tokens.read_bytes()
+                if refreshed != snapshot and real_tokens.is_file() and real_tokens.read_bytes() == snapshot:
+                    staged = real_tokens.with_name("tokens.json.lite-run")
+                    try:
+                        staged.write_bytes(refreshed)
+                        os.chmod(staged, 0o600)
+                        os.replace(staged, real_tokens)
+                    finally:
+                        staged.unlink(missing_ok=True)
+        except OSError as e:
+            print(f"lite run: could not copy a refreshed FamilySearch sign-in back: {e}", file=sys.stderr)
+        if lock is not None:
+            try:
+                _unlock(lock)
+            except OSError:
+                pass
+            lock.close()
+        try:
+            shutil.rmtree(home)
+        except OSError as e:
+            print(
+                f"lite run: could not remove {home}, which holds a copy of the FamilySearch "
+                f"sign-in; delete it by hand ({e})",
+                file=sys.stderr,
+            )
+
+
+def _lock(handle: Any) -> None:
+    """Lock the handle's first byte for this handle alone; OSError when another holds it."""
+    handle.seek(0)
+    if os.name == "nt":
+        import msvcrt
+
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def _unlock(handle: Any) -> None:
+    handle.seek(0)
+    if os.name == "nt":
+        import msvcrt
+
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
+def _held(lock_path: Path) -> bool:
+    """True when a run still holds the lock in its settings folder."""
+    if not lock_path.is_file():
+        return False
+    try:
+        with open(lock_path, "r+b") as handle:
+            _lock(handle)
+            _unlock(handle)
+    except OSError:
+        return True
+    return False
+
+
+def remove_stale_settings(now: float | None = None) -> None:
+    """Remove the settings folders of runs killed before they could (each holds a copy of
+    the sign-in): older than ``STALE_SETTINGS_SECONDS`` and locked by no run, so a run
+    still going, a laptop's sleep included, keeps its folder. Say so on stderr."""
+    now = time.time() if now is None else now
+    for old in Path(tempfile.gettempdir()).glob("lite-home-*"):
+        try:
+            if not old.is_dir() or now - old.stat().st_mtime < STALE_SETTINGS_SECONDS:
+                continue
+            if _held(old / LOCK_FILE):
+                continue
+            shutil.rmtree(old)
+            print(f"lite run: removed {old}, a settings folder a killed run left behind", file=sys.stderr)
+        except OSError as e:
+            print(f"lite run: could not remove the stale settings folder {old} ({e})", file=sys.stderr)
 
 
 def _deny(reason: str) -> dict[str, Any]:
@@ -171,6 +340,8 @@ async def run_lite_turn(
     effort: str | None = None,
     max_budget_usd: float | None = None,
     denied: tuple[str, ...] = (),
+    server_env: dict[str, str] | None = None,
+    tree_ids: frozenset[str] | None = None,
 ) -> dict[str, Any]:
     """Ask the run's one question and return its record: ``tool_calls`` (the shape
     every e2e log uses), ``narration``, ``usage``, ``aborted_reason``, ``error``,
@@ -232,6 +403,7 @@ async def run_lite_turn(
         max_turns=fixture.caps.max_turns,
         max_budget_usd=max_budget_usd,
         pretool_hook=pretool,
+        server_env=server_env,
     )
 
     last_progress = {"t": time.monotonic()}
@@ -291,6 +463,15 @@ async def run_lite_turn(
                         summary = _summarize_tool_response(block.content, tool_name=entry["tool"] if entry else None)
                         if entry is not None:
                             apply_tool_result(entry, block, summary)
+                            if tree_ids is not None and bare_tool_name(entry["tool"]) in TREE_TOOLS:
+                                if foreign := foreign_person_ids(block.content, tree_ids):
+                                    state["aborted"] = "tree_fixture_ignored"
+                                    state["error"] = (
+                                        f"{bare_tool_name(entry['tool'])} answered with person(s) the starting "
+                                        f"tree does not hold ({', '.join(foreign)}): the server read live "
+                                        "Family Tree, not the run's treeFixture"
+                                    )
+                                    return
                         progressed = True
             elif isinstance(message, ResultMessage):
                 usage.update({
@@ -418,12 +599,72 @@ async def run_lite_turn(
     }
 
 
+def _starting_research(fixture_dir: Path) -> dict[str, Any] | None:
+    path = fixture_dir / "starting-research.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def run_tree(fixture_dir: Path) -> tuple[dict[str, Any], list[str]]:
+    """The starting tree the run's person tools answer from, and what was changed in it.
+
+    The person the fixture was snapshotted from (``source_pid``) goes first: the engine
+    gives the first person the sources nothing in the tree cites. A tree keyed by local
+    ids (``I1``) that does not hold the prompt's FamilySearch ID gives it to the question's
+    subject, so the person tools find the person the prompt names."""
+    tree = json.loads((fixture_dir / STARTING_TREE).read_text(encoding="utf-8"))
+    persons = [p for p in tree.get("persons") or [] if isinstance(p, dict) and isinstance(p.get("id"), str)]
+    if not persons:
+        return tree, []
+    changes: list[str] = []
+    ids = {p["id"] for p in persons}
+    raw = json.loads((fixture_dir / "fixture.json").read_text(encoding="utf-8"))
+    source = real_pid(raw.get("source_pid"))
+    pid = fixture_pid(fixture_dir)
+    if pid is not None and pid not in ids and pid == source:
+        subjects = ((_starting_research(fixture_dir) or {}).get("project") or {}).get("subject_person_ids") or []
+        local = next((sid for sid in subjects if sid in ids), persons[0]["id"])
+        for person in persons:
+            if person["id"] == local:
+                person["id"] = pid
+        for rel in tree.get("relationships") or []:
+            for end in ("parent", "child", "person1", "person2"):
+                if isinstance(rel, dict) and rel.get(end) == local:
+                    rel[end] = pid
+        changes.append(f"{local} is {pid}, the prompt's FamilySearch ID")
+    if source is not None and persons[0]["id"] != source and any(p["id"] == source for p in persons):
+        tree["persons"] = sorted(tree["persons"], key=lambda p: not (isinstance(p, dict) and p.get("id") == source))
+        changes.append(f"{source}, the person the tree was snapshotted from, first")
+    return tree, changes
+
+
+def starting_tree_ids(fixture_dir: Path) -> frozenset[str]:
+    """Every id the run's starting tree holds (persons, names, facts, relationships,
+    sources): all a person tool answering from it can name."""
+    ids: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("id"), str):
+                ids.add(node["id"].strip())
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(run_tree(fixture_dir)[0])
+    return frozenset(ids)
+
+
+def tree_fixture_path(slug: str) -> str:
+    """The starting tree the person tools answer from, as the run log names it."""
+    return f"eval/tests/e2e/{slug}/{STARTING_TREE}"
+
+
 def fixture_pid(fixture_dir: Path) -> str | None:
     """The question's subject as a FamilySearch ID (``lite.subject_pid``), or None."""
     raw = json.loads((fixture_dir / "fixture.json").read_text(encoding="utf-8"))
-    research_path = fixture_dir / "starting-research.json"
-    research = json.loads(research_path.read_text(encoding="utf-8")) if research_path.is_file() else None
-    return subject_pid(raw, research)
+    return subject_pid(raw, _starting_research(fixture_dir))
 
 
 def dry_run_report(
@@ -451,6 +692,7 @@ def dry_run_report(
         max_turns=fixture.caps.max_turns,
         max_budget_usd=max_budget_usd,
         pretool_hook=_stand_in_hook,
+        server_env={"HOME": DRY_RUN_HOME, "USERPROFILE": DRY_RUN_HOME},
     )
     return {
         "test_id": fixture.id,
@@ -463,6 +705,12 @@ def dry_run_report(
         "disallowed_tools": list(options.disallowed_tools),
         "denied_tools": list(denied),
         "fixture_blocked_tools": sorted(fixture.blocked_tools),
+        "tree_tools_answer_from": tree_fixture_path(fixture.id),
+        "server_settings": (
+            "a folder of the run's own: a copy of config.json and tokens.json, with "
+            "treeFixture set to the starting tree; the operator's is not written"
+        ),
+        "server_env": options.mcp_servers["genealogy"].get("env"),
         "tool_search": (options.env or {}).get("ENABLE_TOOL_SEARCH"),
         "max_turns": options.max_turns,
         "max_budget_usd": options.max_budget_usd,
@@ -487,13 +735,18 @@ async def run_one(
     max_budget_usd: float | None,
     judge_model: str | None,
     deny: tuple[str, ...] = (),
+    settings_dir: Path | None = None,
 ) -> tuple[Path, str | None]:
-    """Run, grade and write one fixture. Returns (log path, aborted_reason when ungraded)."""
+    """Run, grade and write one fixture. Returns (log path, aborted_reason when ungraded).
+    ``settings_dir`` is the operator's FamilySearch settings folder (a test points it away)."""
     fixture = load_fixture(fixture_dir)
     pid = fixture_pid(fixture_dir)
     prompt = lite_prompt(fixture.researcher_question, pid)
     denied = denied_tools(deny)
-    with tempfile.TemporaryDirectory(prefix=f"e2e-lite-{fixture.id}-", ignore_cleanup_errors=True) as tmp:
+    with (
+        tempfile.TemporaryDirectory(prefix=f"e2e-lite-{fixture.id}-", ignore_cleanup_errors=True) as tmp,
+        run_settings(fixture_dir, real_dir=settings_dir) as server_env,
+    ):
         workspace = Path(tmp) / "workspace"
         workspace.mkdir()
         record = await run_lite_turn(
@@ -505,6 +758,8 @@ async def run_one(
             effort=effort,
             max_budget_usd=max_budget_usd,
             denied=denied,
+            server_env=server_env,
+            tree_ids=starting_tree_ids(fixture_dir),
         )
 
     aborted = record["aborted_reason"]
@@ -545,6 +800,8 @@ async def run_one(
         "max_budget_usd": max_budget_usd,
         "denied_tools": list(denied),
         "fixture_blocked_tools": sorted(fixture.blocked_tools),
+        "tree_fixture": tree_fixture_path(fixture.id),
+        "tree_fixture_changes": run_tree(fixture_dir)[1],
         "prompt": prompt,
         "subject_pid": pid,
         "final_reply": reply,
@@ -713,12 +970,22 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     load_env_file()
-    stage_openrouter_key()
+    if problem := sign_in_problem():
+        print(problem, file=sys.stderr)
+        return 2
+    if server_lacks_tree_fixture(args.mcp_server_entry):
+        print(
+            f"Refusing a live lite run: the server build at {args.mcp_server_entry} has no "
+            "starting-tree switch, so the person tools would read live Family Tree. Rebuild "
+            "it (npm run build in packages/engine/mcp-server, or make e2e-lite-run).",
+            file=sys.stderr,
+        )
+        return 2
     if old_stack_server():
         print(
             "Refusing a live lite run: the genealogy server is still the old stack (it serves "
-            "project_create, which issue #4960 drops). On it a run could snapshot live Family "
-            "Tree with the stripped answer. Use --dry-run until #4960 lands.",
+            "project_create, which the lite server dropped). On it a run could snapshot live "
+            "Family Tree with the stripped answer. Rebuild the server from main.",
             file=sys.stderr,
         )
         return 2

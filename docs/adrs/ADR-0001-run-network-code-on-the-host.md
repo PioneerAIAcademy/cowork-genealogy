@@ -10,7 +10,7 @@
 - **Deciders:** Dallan Quass
 - **Supersedes:** —
 - **Superseded by:** —
-- **Applies to:** `packages/engine/mcp-server`, `packages/engine/plugin`
+- **Applies to:** `packages/engine/mcp-server`
 - **Related:** `docs/architecture.md` §2, `CLAUDE.md` § "Architecture you must understand"
 
 ## Context
@@ -104,7 +104,7 @@ stale on 2026-08-02 (#1161). Review is now the sole check.
 
 **Partial — the architectural rule is convention; only its packaging is tested.**
 
-> `packages/engine/mcp-server/tests/packaging/plugin-hooks.test.ts` — asserts the
+> `old-server:packages/engine/mcp-server/tests/packaging/plugin-hooks.test.ts` — asserts the
 > hooks directory ships and runs the real guard script.
 > `packages/engine/mcp-server/tests/packaging/manifest.test.ts` — asserts the
 > advertised tool list matches the registry.

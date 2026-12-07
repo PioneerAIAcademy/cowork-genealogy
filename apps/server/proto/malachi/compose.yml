@@ -95,7 +95,7 @@ services:
   # --no-access-log: uvicorn's access log prints the query string, sign-in codes included.
   # WEB_DIST_DIR: the image bakes web-dist, so only an explicit blank serves no SPA.
   # OPENSSL_armcap: the cryptography wheel needs it in a VM on Apple silicon; x86 ignores it.
-  # OPENROUTER_LINKING_ENABLED: a linked key reaches image_transcribe, so here only
+  # OPENROUTER_LINKING_ENABLED: no tool reads a linked key any more, so here only
   # `make malachi-openrouter` puts one on a user's row, or, with
   # OPENROUTER_SEED_AT_CONNECT true, the connector's consent does for a user it creates.
   web:
@@ -169,7 +169,6 @@ services:
       UPLOADS_ENABLED: ${UPLOADS_ENABLED:-false}
       GENEALOGY_SHARED_COLLECTIONS_CACHE: "true"
       GENEALOGY_FS_CALLS_PER_MINUTE: ${GENEALOGY_FS_CALLS_PER_MINUTE:-}
-      GENEALOGY_MAX_TRANSCRIPTIONS: ${GENEALOGY_MAX_TRANSCRIPTIONS:-}
       FS_TOKEN_ENC_KEY: ${FS_TOKEN_ENC_KEY:?set in the env file}
       WIKI_API_URL: ${WIKI_API_URL:-}
       POP_STATS_URL: ${POP_STATS_URL:-}

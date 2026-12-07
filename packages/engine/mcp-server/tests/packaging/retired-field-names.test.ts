@@ -93,12 +93,6 @@ const ALLOWED: Record<string, string> = {
     "the retired-identifier registry — byte-identical copy of the above",
 
   // ── Back-compat readers of the frozen run-log corpus ──
-  "eval/harness/harness/record_basis.py":
-    "the back-compat reader itself — maps the retired value set onto the new one",
-  "eval/harness/scripts/measure_negative_evidence.py":
-    "reads the frozen run-log corpus, which still carries the retired spelling",
-  "eval/harness/tests/unit/test_record_basis_compat.py":
-    "tests the back-compat reader, so it must name the retired spelling",
   "packages/engine/mcp-server/dev/probe_craftnotes_uptake.py":
     "reads the frozen run-log corpus, which still carries the retired spelling",
   "packages/engine/mcp-server/src/utils/record-basis.ts":
@@ -110,10 +104,6 @@ const ALLOWED: Record<string, string> = {
     "the page's planted test project, with one assertion in the legacy spelling to test that reader",
   "packages/engine/mcp-server/tests/utils/record-basis.test.ts":
     "tests the back-compat reader, so it must name the retired spelling",
-  "packages/engine/mcp-server/tests/tools/research-append.test.ts":
-    "one case feeds the ref-less added-person gate a legacy-spelled negative assertion, " +
-    "to prove it is read as absent evidence and not refused; without the retired " +
-    "spelling the case cannot be built",
   "packages/engine/mcp-server/tests/utils/record-persona.test.ts":
     "one case feeds the record-side projection a legacy-spelled assertion, to " +
     "prove it is still excluded from a projected persona; without the retired " +
@@ -276,8 +266,6 @@ const ALLOWED2: Record<string, string> = {
     "the retirement registry — byte-identical copy of the above",
 
   // ── Back-compat readers for legacy research.json documents ──
-  "packages/engine/mcp-server/src/tools/research-append.ts":
-    "claimedConflictResolution() falls back to the retired shape for documents written before #2539",
   "packages/engine/mcp-server/src/utils/question-stop.ts":
     "isStopGateSatisfied() accepts the legacy exhaustive_declaration.declared=true shape via LEGACY_STOP_GATE",
   "packages/viewer-ui/src/components/sections/QuestionsSection.tsx":
@@ -317,12 +305,6 @@ const ALLOWED2: Record<string, string> = {
   "eval/harness/tests/unit/test_e2e_context_block.py":
     "two test function names (test_exhaustive_declaration_claim_is_blocked, " +
     "test_exhaustive_declaration_claim_is_allowed) retain the old name for attribution",
-  "eval/harness/validators/test_question_selection.py":
-    "one test function name (test_new_question_exhaustive_declaration_unstarted) retains the old name for attribution",
-  "eval/harness/validators/test_research_exhaustiveness.py":
-    "one test function name (test_no_exhaustive_declaration) retains the old name for attribution",
-  "eval/harness/tests/unit/test_research_exhaustiveness_wiki_fetch_validator.py":
-    "imports the validator function test_no_exhaustive_declaration by name to pin d3c's tag (#4323)",
 
   // ── Rename attribution comments — cite the old name to document the rename ──
   "eval/harness/e2e/guardrail_shadow_report.py":
@@ -330,8 +312,6 @@ const ALLOWED2: Record<string, string> = {
 
   // ── Active live specs that name the retired field in rename-note prose ──
   // These specs retain the old name only in '→ renamed …' attribution notes.
-  "docs/specs/research-append-tool-spec.md":
-    "contains rename-note attribution strings that cite the old field name (e.g. '(renamed from exhaustive_declaration)')",
   "docs/specs/research-schema-spec.md":
     "contains rename-note attribution strings citing the old field name",
   "docs/specs/guardrail-enforcement-spec.md":
@@ -344,7 +324,7 @@ const ALLOWED2: Record<string, string> = {
     "byte-identical copy of docs/specs/schemas/research.schema.json — same rename note",
   "packages/engine/mcp-server/src/validation/validator.ts":
     "carries a rename-note comment citing the old field name in the RESEARCH_SHAPES entry",
-  "packages/engine/plugin/hooks/guard_project_files.py":
+  "packages/engine/old-stack-runtime/hooks/guard_project_files.py":
     "carries a rename-note comment citing the old field name in OWNED_DECLARATIONS",
 
   // ── Dated records and captures ──

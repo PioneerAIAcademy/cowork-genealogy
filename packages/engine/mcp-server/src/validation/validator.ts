@@ -81,7 +81,7 @@ const CLOSED_ENUMS = {
     // not to reach rather than one it could not.
     "deferred",
   ]),
-  person_evidence_confidence: new Set(["confident", "probable", "speculative"]),
+  person_evidence_confidence: PERSON_EVIDENCE_CONFIDENCE,
   project_status: new Set(["active", "paused", "completed"]),
   priority: new Set(["high", "medium", "low"]),
   question_kind: new Set(["enumerative", "targeted"]),
@@ -132,13 +132,8 @@ const CLOSED_ENUMS = {
 // the whole summary. That is CLAUDE.md's third silent-pass mode (a field-name
 // match colliding with an unrelated key). The Python table this mirrors
 // (test_proof_conclusion.py `_TIER_RANK`) is safe because it uses .get(k, -1).
-export const PROOF_TIER_RANK = new Map<string, number>([
-  ["disproved", 0],
-  ["not_proved", 1],
-  ["possible", 2],
-  ["probable", 3],
-  ["proved", 4],
-]);
+export { PROOF_TIER_RANK } from "./proof-tiers.js";
+import { PERSON_EVIDENCE_CONFIDENCE, PROOF_TIER_RANK } from "./proof-tiers.js";
 
 /** How much of a non-string narrative an error message quotes. */
 const NARRATIVE_VALUE_PREFIX_CHARS = 60;
@@ -1396,9 +1391,8 @@ function validateResearch(data: any, report: ValidationReport): ResearchIds {
     // retires. `false` lives in the tool's in-process cap store, never here. And
     // `true` is only meaningful with real text to qualify — `true` beside an
     // empty/null transcription is the state a model produces when it ASSERTS the
-    // flag rather than the tool deriving it, and the tool never emits it (a
-    // zero-content capped read throws instead of returning `truncated: true`,
-    // image-transcribe.ts) — so the persisted writer rejects it too.
+    // flag rather than the tool deriving it, and the tool that read pages never
+    // emitted it — so the persisted writer rejects it too.
     if ("image_ark" in src && typeof src.image_ark !== "string") {
       addError(report, sp, "image_ark must be a string: the ARK of the page the record sits on.");
     }

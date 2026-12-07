@@ -41,9 +41,9 @@ const DEFAULT_IMPERFECT_FUDGE_DAYS = 365;
  * within a Birth of the other's (`pairBirthReadExclusions`), the rule
  * `person_warnings` applies to every read of a child's latest birth. Otherwise
  * the christenings stay, so a duplicate built from the other record's baptism
- * (entered from it alone, or with its date as the Birth) still meets that
- * baptism. The earliest read keeps Java's family: a later christening cannot
- * move it.
+ * (entered from it alone, or with its date as the Birth, `Bef` it or not) still
+ * meets that baptism. The earliest read keeps Java's family: a later christening
+ * cannot move it.
  */
 function latestBirthReadDay(person: SimplifiedPerson, other: SimplifiedPerson, fudge: number): number | null {
   return getLatest(

@@ -16,7 +16,7 @@ from pathlib import Path
 from harness.context_policy import ROUTING_NOTE, SOURCES_NOTE, sources_note_hook
 
 _HARNESS = Path(__file__).resolve().parents[2]
-_HOOK = _HARNESS.parents[1] / "packages" / "engine" / "plugin" / "hooks" / "no_project_route.py"
+_HOOK = _HARNESS.parents[1] / "packages" / "engine" / "old-stack-runtime" / "hooks" / "no_project_route.py"
 
 
 def _options_kwargs(path: Path) -> dict:

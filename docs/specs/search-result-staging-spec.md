@@ -21,9 +21,7 @@ The sidecar payload is the verbatim response of `record_search` / `fulltext_sear
 — produced on the host, where the search ran. ("Verbatim" is the *transport's*
 contract: `stageSearchResults` persists exactly what it is handed and knows nothing
 about any caller's field names. A caller may withhold a field by handing over a
-copy — `record_search` does this for `rankingSkipped`, which is a model-facing
-instruction about how to call the tool rather than part of the record of what the
-search returned. See `record-search-tool-spec-v2.md` § `rankingSkipped`.) Today the LLM has to re-emit that
+copy.) Today the LLM has to re-emit that
 whole payload to persist it (`research-log-protocol.md` tells it to "write in
 ~40-result chunks" because a single `Write` stalls past ~50 results). That
 re-serialization is the exact failure the read/write-tool direction exists to kill,
@@ -39,9 +37,10 @@ than taking it as an argument.
 
 ## 2. Scope
 
-The sidecar-producing search tools: **`record_search`** and **`fulltext_search`**
-— the tools whose payloads become `results/` sidecars per
-`research-log-protocol.md`. The staging logic is a shared util so adding a
+The sidecar-producing search tool: **`fulltext_search`** — the tool whose
+payloads become `results/` sidecars per `research-log-protocol.md`.
+`record_search` was a producer until it lost all of its project state; every `record_search` mention below describes that earlier behaviour,
+kept at the `old-server` tag. The staging logic is a shared util so adding a
 producer is a one-line opt-in.
 
 **`external_links_search` no longer stages (2026-10).** It was added as a
@@ -89,7 +88,7 @@ has one definition.
 `image_transcribe` follows the inline-strip rule below (since 2026-10-16): once staged it drops
 `transcription` and returns `staged`, `digest` and `found`, and its readers use `sidecar_read`.
 person_read's memories leg calls the function in-process, below the MCP boundary where the strip
-is applied, and keeps the text (`image-transcribe-tool-spec.md` §5.5).
+is applied, and keeps the text.
 
 For the search tools staging is **purely additive and back-compatible**: no
 `projectPath` → nothing is staged and no `staged` handle is returned. What the
@@ -206,8 +205,8 @@ part of `staged`.
   results: [ { id, source, content_type, size_bytes, model, transcription, truncated?, found?, image_ref? } ] }`,
   where `id` is the FamilySearch identifier or `capture:<basename>` for an uploaded file (the
   extraction id convention, as `record-structurer` uses it), and `source` is the query's input
-  plus, for an `imageId` or `ark`, `place`: the image group's coverage place
-  (`image-transcribe-tool-spec.md` §5.5.1). The tool also returns a `digest` beside the handle.
+  plus, for an `imageId` or `ark`, `place`: the image group's coverage place.
+  The tool also returns a `digest` beside the handle.
 - `record_read` — `payload: { query: { recordId }, results: [ { recordId, gedcomx, indexFields? } ] }`:
   `record_search`'s element shape plus one field, so `record_read({ recordId, resultsRef })` still
   reads it back unchanged.
@@ -556,7 +555,7 @@ output change.
   guidance entirely.
 - `validate-project-refactor-spec.md` — unaffected; the staged file is not a sidecar
   until finalized, and the orphan check already ignores the subdir.
-- `image-transcribe-tool-spec.md` §5.4/§5.5, `record_read` and `person-read-tool-spec.md` — the three acquisition producers. **Ownership boundary:** this spec and those tools own the writer, the envelope
+- `image_transcribe` (removed), `record_read` and `person-read-tool-spec.md` — the three acquisition producers. **Ownership boundary:** this spec and those tools own the writer, the envelope
   and finalize. *Reading a staged transcription's full text back* is the consumer's design —
   the caller hands `staged.resultsRef` to `record-structurer`, which reads the text through a
   paged reader. `sidecar_read` is

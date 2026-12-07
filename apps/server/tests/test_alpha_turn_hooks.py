@@ -240,12 +240,12 @@ def test_the_alpha_system_prompt_tells_the_agent_what_the_researcher_can_see(tmp
     opts = real_agent.build_options(tmp_path)
     assert real_agent.RESEARCHER_VIEW_NOTE in opts.system_prompt["append"]
     note = real_agent.RESEARCHER_VIEW_NOTE
-    # Issue #4684: the agent told a researcher to drag a PDF into the chat.
-    assert "To upload files, the researcher uses the 📎 button below the message box" in note
-    assert "selects all the files at once" in note
-    assert "dragging a file in or pasting it does not work" in note
-    assert "The 📎 button is off while you are working and comes back when you end your turn and wait for their reply" in note
-    assert "so say so when you ask for files" in note
+    # Issue #4684: the agent told a researcher to drag a PDF into the chat, which the app
+    # did not support. Issue #4683 made 📎, drop and paste work, during a turn too.
+    assert "the researcher clicks the 📎 button below the message box, drags the files onto the chat, or pastes them into the message box" in note
+    assert "They can do this while you are working, and you receive their message about the files at your next step" in note
+    assert "does not work" not in note
+    assert "off while you are working" not in note
 
 
 def test_the_hosted_flag_is_the_one_the_plugin_hook_reads():
@@ -254,7 +254,7 @@ def test_the_hosted_flag_is_the_one_the_plugin_hook_reads():
     so this loads the hook from the repo and checks its behaviour under the server's name."""
     import importlib.util
 
-    path = Path(__file__).resolve().parents[3] / "packages/engine/plugin/hooks/no_project_route.py"
+    path = Path(__file__).resolve().parents[3] / "packages/engine/old-stack-runtime/hooks/no_project_route.py"
     spec = importlib.util.spec_from_file_location("_no_project_route", path)
     hook = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hook)
@@ -263,7 +263,7 @@ def test_the_hosted_flag_is_the_one_the_plugin_hook_reads():
     assert hook.decision(payload, {}) != {}
 
     # The guard reads the same flag to deny the hosted main thread a built-in agent.
-    path = Path(__file__).resolve().parents[3] / "packages/engine/plugin/hooks/guard_project_files.py"
+    path = Path(__file__).resolve().parents[3] / "packages/engine/old-stack-runtime/hooks/guard_project_files.py"
     spec = importlib.util.spec_from_file_location("_guard_project_files", path)
     guard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(guard)
@@ -280,7 +280,7 @@ def test_the_sources_sentence_is_the_one_the_plugin_hook_adds(tmp_path):
 
     from app.agent.continue_policy import SOURCES_GUIDANCE
 
-    path = Path(__file__).resolve().parents[3] / "packages/engine/plugin/hooks/no_project_route.py"
+    path = Path(__file__).resolve().parents[3] / "packages/engine/old-stack-runtime/hooks/no_project_route.py"
     spec = importlib.util.spec_from_file_location("_no_project_route", path)
     hook = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hook)
@@ -300,7 +300,7 @@ def test_the_routing_sentence_is_the_one_the_plugin_hook_adds(tmp_path):
 
     from app.agent.continue_policy import ROUTING_GUIDANCE
 
-    path = Path(__file__).resolve().parents[3] / "packages/engine/plugin/hooks/no_project_route.py"
+    path = Path(__file__).resolve().parents[3] / "packages/engine/old-stack-runtime/hooks/no_project_route.py"
     spec = importlib.util.spec_from_file_location("_no_project_route", path)
     hook = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hook)

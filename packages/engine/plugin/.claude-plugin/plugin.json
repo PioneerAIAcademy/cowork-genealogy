@@ -1,7 +1,7 @@
 {
-  "name": "genealogy-research",
+  "name": "genealogy-skills",
   "version": "0.0.1",
-  "description": "Genealogy research plugin for genealogy research — Wikipedia lookups, historical context, FamilySearch records, and more.",
+  "description": "Skills for genealogy research with the Genealogy Research tools.",
   "author": {
     "name": "Genealogy Research Team"
   }

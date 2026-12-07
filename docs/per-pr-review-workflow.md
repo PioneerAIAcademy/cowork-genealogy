@@ -29,7 +29,7 @@ This plan captures a deliberate shift in how skill evaluation is reviewed.
 
 ## 1. Context
 
-The current eval workflow (defined across `docs/specs/unit-test-spec.md` §10, `docs/skill-mcp-testing-plan.md` Appendix A–B, and `docs/specs/eval-crud-ui-spec.md` §6) assumes a scatter-gather pattern:
+The current eval workflow (defined across `old-server:docs/specs/unit-test-spec.md` §10, `docs/skill-mcp-testing-plan.md` Appendix A–B, and `docs/specs/eval-crud-ui-spec.md` §6) assumes a scatter-gather pattern:
 
 - Tests are authored continuously via the CRUD UI.
 - Each run log can accumulate **multiple** `.ann.<username>.json` files (one per junior reviewer).
@@ -189,7 +189,7 @@ The corrected_score is the *final* human verdict after senior PR review. If a ju
 > owes every dimension of every test. Plus one warn-only check on
 > `judge_prompt_hash` drift.
 
-**Decision:** A new workflow at `.github/workflows/check-runlogs.yml` runs on every PR. It enforces **at most one run log added per skill subdirectory** under `eval/runlogs/unit/<skill>/<model>/`. Optimizer runs at `eval/runlogs/optimizer/` are excluded.
+**Decision:** A new workflow at `.github/workflows/check-runlogs.yml` runs on every PR. It enforces **at most one run log added per skill subdirectory** under `old-server:eval/runlogs/unit/<skill>/<model>/`. Optimizer runs at `old-server:eval/runlogs/optimizer/` are excluded.
 
 Failure messages tell the team how to fix (delete extra run logs from the branch).
 
@@ -229,7 +229,7 @@ There is no statistical gate, no noise-band calculation, no `--baseline-noise` m
 
 ### 2.11 Optimizer runs are quarantined
 
-**Decision:** Description-optimizer and body-optimizer runs (master plan Appendix C) live under `eval/runlogs/optimizer/<skill>/<model>/<timestamp>.json` — distinct from `eval/runlogs/unit/`. They are:
+**Decision:** Description-optimizer and body-optimizer runs (master plan Appendix C) live under `old-server:eval/runlogs/optimizer/<skill>/<model>/<timestamp>.json` — distinct from `old-server:eval/runlogs/unit/`. They are:
 
 - Excluded from the GitHub Action's runlog-count check (§2.8).
 - Excluded from the cross-PR comparison view (§2.10).
@@ -244,13 +244,13 @@ When body-optimizer runs produce a candidate SKILL.md edit, that edit goes throu
 
 **Decision:** Document the procedure as a copy-pasteable numbered list in `eval/CLAUDE.md`:
 
-> 1. Pull latest main. Edit `packages/engine/plugin/skills/<skill>/SKILL.md` and/or tests via the CRUD UI.
+> 1. Pull latest main. Edit `old-server:packages/engine/plugin/skills/<skill>/SKILL.md` and/or tests via the CRUD UI.
 > 2. Run the harness for the skill:
 >    ```bash
 >    make eval-skill SKILL=<name>   # rebuilds the engine if stale, then runs
 >    # or: cd eval/harness && uv run python run_tests.py --skill <name>
 >    ```
->    The harness writes the run log to `eval/runlogs/unit/<skill>/<model>/<timestamp>.json`.
+>    The harness writes the run log to `old-server:eval/runlogs/unit/<skill>/<model>/<timestamp>.json`.
 > 3. Open the CRUD UI Results section. Pick the new run log. Review LLM scores per dimension per test.
 > 4. Enter corrections for every dimension of the tests the UI marks as sampled — the others read `not sampled` and need nothing. The CRUD UI writes `<timestamp>.ann.json` alongside the run log.
 > 5. Commit all artifacts: SKILL.md edits, test changes, run log, `.ann` file. Push the PR.
@@ -265,7 +265,7 @@ Most PRs land in 1-2 review rounds. 3+ rounds is a signal to escalate — the sk
 **Two small decisions:**
 
 - **Judge crashes → re-run before annotation.** When the LLM judge fails entirely on any test in the run (missing API key, transient API error, parse failure after the harness's built-in retries), the resulting run log has dimensions with no `llm_score`. The CRUD UI refuses to open such a run log for annotation, displaying a clear message that the team must re-run the harness first. Persistent crashes (re-runs keep failing) escalate to the senior engineer rather than landing partial PRs. Judge crashes are expected to be rare given the harness's existing retry-with-backoff.
-- **Existing run logs:** Start fresh. Historical run logs under `eval/runlogs/unit/` from before this workflow lands remain on disk for archeology but do not feed cross-PR comparison.
+- **Existing run logs:** Start fresh. Historical run logs under `old-server:eval/runlogs/unit/` from before this workflow lands remain on disk for archeology but do not feed cross-PR comparison.
 
 **Doc impact:** `unit-test-spec.md` §7 (judge-crash → re-run requirement); `eval-crud-ui-spec.md` §6 (annotation view refuses partial-judge run logs).
 
@@ -275,7 +275,7 @@ Most PRs land in 1-2 review rounds. 3+ rounds is a signal to escalate — the sk
 
 | Document | Sections to edit | Type |
 |---|---|---|
-| `docs/specs/unit-test-spec.md` | §7 (1-3 grading, judge-crash decision), §10 (run log: `test_content_hash` per test, `.ann` schema, run-log-per-skill rule, optimizer dir) | Substantial |
+| `old-server:docs/specs/unit-test-spec.md` | §7 (1-3 grading, judge-crash decision), §10 (run log: `test_content_hash` per test, `.ann` schema, run-log-per-skill rule, optimizer dir) | Substantial |
 | `docs/specs/eval-crud-ui-spec.md` | §3 (edit flow with hash-change warning, default corrected_score = llm_score), §6 Results section (numeric per-dimension annotation, comparison view with side-by-side weighted mean + histograms + 0.3-delta within-variance marker + hash-change markers, annotation view refuses partial-judge run logs), §6 Adjudication view (delete) | Substantial |
 | `docs/skill-mcp-testing-plan.md` | Appendix A (drop escalation taxonomy), Appendix B (onboarding selection task, full rewrite), Appendix C (optimizer output location), Team Structure (volunteer pool concept), §4 Senior review (drop sampling math) | Substantial |
 | `eval/CLAUDE.md` | `.ann` per-PR convention, drop `.adj` convention, junior workflow sequence (§2.12), CI-enforcement note | Small-medium |

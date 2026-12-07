@@ -35,7 +35,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { LOCAL } from "../src/auth/principal.js";
 import { recordSearchTool } from "../src/tools/record-search.js";
-import { buildSubjectDoc } from "../src/tools/rank-search-matches.js";
+import { buildSubjectDoc } from "../src/utils/search-ranking.js";
 import { sourceAttachmentsTool } from "../src/tools/source-attachments.js";
 import { readStagedResults } from "../src/utils/results-staging.js";
 import { scorePair } from "../src/utils/match-engine.js";

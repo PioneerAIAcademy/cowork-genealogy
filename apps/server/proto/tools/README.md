@@ -45,11 +45,11 @@ run on a laptop with `~/.aws` signs with the developer's profile); `GENEALOGY_S3
 required variable, exactly one of the two keys, or a path-style value other than
 `true`/`false` is one stderr line and exit 2 before `listen`; otherwise one stderr line names
 the credential mode (`static keys` or `SDK default chain`), the region and the endpoint. The
-process also reads two limits, each off unless set (`readLimitsEnv`, self-hosted beta E4): `GENEALOGY_FS_CALLS_PER_MINUTE`, a sliding-60s FamilySearch request budget for the whole process, and `GENEALOGY_MAX_TRANSCRIPTIONS`, a cap on concurrent transcriptions (set it at 5 or above — `person_read` transcribes five memories at a time). Either set to anything but a whole number above 0 is exit 2 before `listen`, on the same line as the store variables; otherwise one stderr line names each, or says `off`. A third setting, `GENEALOGY_SHARED_COLLECTIONS_CACHE`, takes `true` or `false`: `true` makes `collections_search`'s catalog cache one for the whole process instead of one slot per token, and unset or `false` keeps it per token. Any other value is exit 2 the same way, and the start-up line reads `collections cache: shared` or `per token`.
+process also reads one limit, off unless set (`readLimitsEnv`, self-hosted beta E4): `GENEALOGY_FS_CALLS_PER_MINUTE`, a sliding-60s FamilySearch request budget for the whole process. Set to anything but a whole number above 0 it is exit 2 before `listen`, on the same line as the store variables; otherwise one stderr line names it, or says `off`. A second setting, `GENEALOGY_SHARED_COLLECTIONS_CACHE`, takes `true` or `false`: `true` makes `collections_search`'s catalog cache one for the whole process instead of one slot per token, and unset or `false` keeps it per token. Any other value is exit 2 the same way, and the start-up line reads `collections cache: shared` or `per token`.
 
 The connector door (self-hosted beta E1) reads two more, neither
-`GENEALOGY_`-prefixed. `FS_TOKEN_ENC_KEY` decrypts the FamilySearch token and
-OpenRouter key the web tier wrote; unset or blank it falls back to the same
+`GENEALOGY_`-prefixed. `FS_TOKEN_ENC_KEY` decrypts the FamilySearch token the
+web tier wrote; unset or blank it falls back to the same
 development default as `apps/server/proto/grants.py`, because compose passes
 `${FS_TOKEN_ENC_KEY:-}` to web, worker and tools and **all three must agree byte
 for byte** — a tier on a different key reads the others' tokens as
@@ -113,6 +113,10 @@ call that ends in a throw after a 429 or 5xx answer records that status for the 
 `fs_status`. Anonymous FamilySearch calls (place lookups, public memory artifacts and
 story text) are not paused, and neither is switching a session's current tree back after
 a call that switched it (a 429 on it still pauses the user).
+
+A call's `fs_status` is its first failing FamilySearch status, or its first status when
+none failed. A request that timed out, waiting for the answer or reading its body, records
+`timeout`, which counts as a failure; `-` means no FamilySearch request was made.
 
 The door reads each request body once, capped at **1 MiB**, and answers 413 past
 it. The cap binds the worker's writes too, because the body must be read to
@@ -218,7 +222,7 @@ smoke names all three.
   ```
   make engine-smoke-http                                  # builds, starts build/http.js on the compose store on a free port, kills it after
   BASE=http://127.0.0.1:8787 make engine-smoke-http       # against the compose service
-  node smoke/dev/smoke-http.js --base URL --pg-dsn DSN [--project-id ID] [--project-path /project] [--host-config] [--bearer TOKEN]   # from an unzipped eb-tools.zip: Node >= 22, no checkout, npm or registry
+  node smoke/dev/smoke-http.js --base URL --pg-dsn DSN [--project-id ID] [--project-path /project] [--bearer TOKEN]   # from an unzipped eb-tools.zip: Node >= 22, no checkout, npm or registry
   ```
 
   Two clients. The first presents the connector token under `--connector`, otherwise the
@@ -235,9 +239,7 @@ smoke names all three.
   sha256, which it deletes on every exit path (SIGINT and SIGTERM included). Both Makefile
   arms pass `--pg-dsn` (`PROTO_PG_DSN`, or `NODE_PG_DSN`, the URL form node-postgres parses, on the `BASE=` arm), and the Makefile
   prints the per-table psql counts under that id after the run, `turns` 0 once the seeded
-  row is gone. `--host-config` says the server's `baseConfig` is
-  this host's `~/.familysearch-mcp/config.json` (the default arm; not the `BASE=` arm,
-  whose compose `config.json` is `{"hosted": true}`). The smoke fails if any advertised
+  row is gone. The smoke fails if any advertised
   tool is neither called nor a named exclusion, if a named exclusion is not advertised, or
   if a connector-only tool is advertised anywhere but the connector.
 

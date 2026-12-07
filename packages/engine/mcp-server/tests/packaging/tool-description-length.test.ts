@@ -62,7 +62,7 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
  * The ceiling is SIZED FROM THE ONE-LINERS ACTUALLY WRITTEN, not guessed. The
  * three longest descriptions are `record_search.givenNameExact` at
  * **238**, `record_search.surnameExact` at **237**, and
- * `record_search.birthPlaceExact` at **226**. Both `birthYearExact` toggles now
+ * `record_search.residenceYearExact` at **217**. Both `birthYearExact` toggles now
  * sit just below them at **214** (tied), so neither makes the top three, and since
  * #1771 there is no exemption. Before #1409 six toggles exceeded the old ceiling:
  * 475, 402, 375, 341, 269, 255.
@@ -72,7 +72,8 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
  * `birthYearExact` when only one is exempt — right answer, wrong method. The "fix"
  * then over-corrected, promoting `person_search.birthYearExact` into third at a
  * quoted 209; re-measured it is 214 (after #1771's year-clause edit), still below `birthPlaceExact`'s 226, so
- * `birthPlaceExact` is third after all. `DOCUMENTED_LONGEST` below has carried the
+ * `birthPlaceExact` was third after all, until #4962 cut its advice clause (226 -> 183)
+ * and left `residenceYearExact` third. `DOCUMENTED_LONGEST` below has carried the
  * right list throughout — the assertion binds those executable figures, not this
  * prose, which is how the prose could drift here while the test stayed green.
  *
@@ -140,7 +141,7 @@ const CEILING = 250;
 const DOCUMENTED_LONGEST: Array<[string, number]> = [
   ["record_search.givenNameExact", 238],
   ["record_search.surnameExact", 237],
-  ["record_search.birthPlaceExact", 226],
+  ["record_search.residenceYearExact", 217],
 ];
 /** Smallest description that exceeded the ceiling before #1409 shortened it. */
 const SMALLEST_HISTORICAL_OFFENDER = 255;
@@ -211,14 +212,38 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // 17995 -> 18009: that sentence now points at research_query (`sourceId`), which
   // returns a source's assertions, instead of project_context, which returns only
   // their count (+14 chars; 2970 tool-level + 15039 params, measured independently).
-  ["record_search", 18009],
+  // 18009 -> 14981: #4961 removes the tool's own `projectPath`, `subjectId`,
+  // `planItemId` and `note` parameters and the `inProject` sentence, and `count`
+  // no longer describes a subject-coupled default, and `recordType` no longer
+  // calls its extra types a plan item's (2810 tool-level + 12171 params,
+  // measured independently, with the `projectPath` tool-schemas.ts then injected).
+  // 14981 -> 13499: #4962 deletes the research-method sentences (call place_search /
+  // collections_search / volume_search first, how to read a county total or a nil,
+  // when to set a toggle) from the description and parameters, rewording nothing
+  // (2433 tool-level + 11066 params, measured independently).
+  // 13499 -> 13494: the five stray periods those deletions left on the place
+  // parameters ("Death place name..") go (2433 tool-level + 11061 params).
+  // 13494 -> 13330: the lite cut (#4960) dropped the AGENT_ONLY_NOTE that opened the
+  // tool-level description (115 chars) and the injected `projectPath` (49), measured
+  // independently (2318 tool-level + 11012 params).
+  // 13330 -> 13299: `batchNumber` no longer says `ranked[]` stubs carry it; there
+  // is no `ranked` since #4961 (2318 tool-level + 10981 params, measured independently).
+  ["record_search", 13299],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured
   // independently (1230 tool-level + 4051 params), not copied from the failure
   // message. 5281 -> 5330: it gained the required `projectPath` (49 chars), which every tool
   // outside the six project-free ones now carries (utils/project-gate.ts).
-  ["person_search", 5330],
+  // 5330 -> 4852: the tool tells the model what it does and returns, nothing about
+  // method (#4962). Gone: the sentences that route to person_read and place_search
+  // (tool level and `birthPlace`), the `surnameAlt` clause and the "section K"
+  // measurement note on `surname`, and the "use only with a spelling you have
+  // confirmed" tail of `surnameExact`. Measured independently from the compiled
+  // allToolSchemas (1079 tool-level + 3773 params), not copied from the failure message.
+  // 4852 -> 4803: the lite cut dropped the project gate and the `projectPath` it
+  // injected (49 chars).
+  ["person_search", 4803],
 ];
 
 /**

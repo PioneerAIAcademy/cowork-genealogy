@@ -62,7 +62,7 @@ import { join } from "path";
 import { getValidToken } from "../src/auth/refresh.js";
 import { scorePair } from "../src/utils/match-engine.js";
 import { mapWithConcurrency, withRetry } from "../src/utils/place-resolver.js";
-import { buildSubjectDoc } from "../src/tools/rank-search-matches.js";
+import { buildSubjectDoc } from "../src/utils/search-ranking.js";
 import { readStagedResults } from "../src/utils/results-staging.js";
 import type { SimplifiedGedcomX } from "../src/types/gedcomx.js";
 import type { RecordSearchResult } from "../src/types/record-search.js";

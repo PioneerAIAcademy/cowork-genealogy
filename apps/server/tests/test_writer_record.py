@@ -282,9 +282,14 @@ def test_every_engine_document_writer_is_characterised():
     records NULL -- which is how `tree_forget`, `timeline_build` and
     `build_external_search_url` were missed until review. Derived from
     `tool-result.ts`, adding a writer there fails here until it is characterised.
+
+    A subset, not equality: the project writers left the engine, but the worker
+    still characterises the calls of the old-stack engine it was built against
+    (the `old-server` tag), so their rows stay.
     """
-    writers = _ts_list("OK_FALSE_IS_FAILURE") - _ts_list("NOT_A_DOCUMENT_WRITER")
-    assert set(_WRITERS) == writers, {
-        "missing": sorted(writers - set(_WRITERS)),
-        "extra": sorted(set(_WRITERS) - writers),
-    }
+    ok_false = _ts_list("OK_FALSE_IS_FAILURE")
+    assert ok_false, "nothing read out of tool-result.ts"
+    # Empty since #4961: no kept tool writes a project document. A writer added to
+    # the engine fails here until the worker characterises it.
+    writers = ok_false - _ts_list("NOT_A_DOCUMENT_WRITER")
+    assert writers <= set(_WRITERS), {"missing": sorted(writers - set(_WRITERS))}
