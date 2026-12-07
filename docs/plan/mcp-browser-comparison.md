@@ -262,7 +262,6 @@ Two things need work first. The MCP fixtures recorded the old tools' shapes, so 
 
 ## Still to check
 
-- [ ] Run `make comparison-import` on the first closed test and commit its run folder.
 - [ ] Before the first skill merges: check on a screen that typing `/` in the message box lists a plugin's skills, that a disabled plugin's skills leave that list, and that the plugin's More actions button turns it back on.
 
 ## Later
