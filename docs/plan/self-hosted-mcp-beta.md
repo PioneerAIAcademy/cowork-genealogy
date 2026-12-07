@@ -275,7 +275,7 @@ Desktop 4.23118 and 5.1231. Items 6, 8 and 9 run before the first invited user.
 **D4 Onboarding page.** A note above the steps is for a tester of the earlier beta: remove its plugin first (Settings, then Plugins, then open the plugin and remove it), because it calls tools the server no longer has, and start a new chat.
 1. In Claude, open Settings, then Plugins, then Browse plugins, choose Add, then Add custom connector. Name it `Genealogy Research` and enter the connector address, `<PUBLIC_URL>/mcp`. Keep the OAuth client on "Use Claude's published identity", the only one the server accepts. If `Genealogy Research` is already listed, keep it.
 2. Connect it and sign in. That one connection covers claude.ai and Desktop.
-3. Under Connectors, open `Genealogy Research` and set each of its tool groups to "Always allow" (lead, 2026-11-26). Chosen at a prompt in Desktop Chat it is not saved.
+3. In Settings, then Plugins, open `Genealogy Research` and set each of its tool groups to "Always allow" (lead, 2026-11-26). Chosen at a prompt in Desktop Chat it is not saved.
 
 The signed-out page gives the note and these three steps, then its own sign-in link: connecting from Claude creates the account, so the page's sign-in is not a step. With no `OAUTH_ISSUER` the tier serves no connector, and step 1 says the connector address is not configured instead of giving one.
 
