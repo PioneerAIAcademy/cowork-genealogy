@@ -123,9 +123,8 @@ EXTRACTION_APPEND = "extraction_append"
 _EXTRACTED_STATUS_RE = re.compile(r'status\\*"\s*:\s*\\*"extracted\\*"')
 LOG_APPEND = "research_log_append"
 
-# Marker substrings the old stack's `sourcesWithoutAssertionsWarning`
-# (research-append.ts) and `logWithoutPersistenceWarning` (research-log-write.ts)
-# wrote. Both producers are gone, so the strings in committed runs are fixed.
+# Marker substrings the old stack's `sourcesWithoutAssertionsWarning` and
+# `logWithoutPersistenceWarning` wrote. Both producers are gone, so the strings in committed runs are fixed.
 SRC_NO_ASSERT_MARKER = "zero assertions drawn from them"
 LOG_NO_PERSIST_MARKER = "logged with a positive outcome but no sources"
 

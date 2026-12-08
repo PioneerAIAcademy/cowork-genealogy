@@ -12,10 +12,8 @@ import { recordBasisOf, LEGACY_RECORD_BASIS } from "../../src/utils/record-basis
  * legacy document returns `undefined`, and a "this person was NOT in this
  * record" assertion would then materialize as though the record had stated it.
  *
- * Schema-wise the legacy document is already tolerated —
- * `validation/introduced-errors.ts` (#1572) demotes pre-existing errors to
- * warnings — but that tolerance layer says nothing about code that reads a
- * VALUE, which is what this module is for.
+ * Tolerating the legacy document says nothing about code that reads a VALUE,
+ * which is what this module is for.
  */
 describe("recordBasisOf", () => {
   it("returns the new field when present", () => {

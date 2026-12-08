@@ -164,8 +164,7 @@ Behavior:
 - **`projectPath` present but `results.length === 0`** (nil search) → no staging,
   `staged: null`. Nil searches retain nothing (`research-schema-spec.md` §5.4.1).
 
-A shared util — e.g. `src/utils/results-staging.ts` `stageSearchResults({
-projectPath, tool, response })` — owns the write, the token, and pruning (§7), so
+A shared util — `stageSearchResults({ projectPath, tool, response })` — owns the write, the token, and pruning (§7), so
 both producers call one code path.
 
 > Adding `projectPath` to a search tool is the same project-folder access pattern

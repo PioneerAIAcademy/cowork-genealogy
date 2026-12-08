@@ -762,8 +762,8 @@ the snake_case rename.
 `SUPPORTED_SITES` (and the `site` enum in the MCP schema) is **derived from
 `Object.keys(SITE_BASE_URL)`** (plus `digital_newspaper_archive`, handled
 separately since it has no fixed base URL) — deliberately **not** from the
-shared `VALIDATOR_ENUMS.external_site` enum in `src/validation/validator.ts`,
-even though that enum is the closed list `research_log_append` validates
+`external_site` enum in `docs/specs/schemas/enums.schema.json`,
+even though that enum is the closed list `research_log_append` validated
 persisted `site` values against. An early draft derived `SUPPORTED_SITES`
 from the enum directly; the enum reserves room for launch-scope sites this
 tool has no `siteWideParams` case for yet (§3.10), so a site valid under the
