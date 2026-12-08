@@ -1787,6 +1787,39 @@ describe("#2367/#2336 role on results", () => {
   });
 });
 
+// Issue #5100: a children search with the father's given name exact returned
+// 24 births and dropped every child whose father was indexed with a middle
+// initial, the child that answered the question among them.
+describe("recordSearchTool — a parent's exact given name on a children search", () => {
+  it("is not sent when the search names a parent and no child", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: true, fatherSurname: "Flynn" },
+      LOCAL,
+    );
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("q.fatherGivenName=Patrick");
+    expect(url).not.toContain("q.fatherGivenName.exact");
+    expect(out.exactRelativeName?.leftOff).toEqual(["fatherGivenNameExact"]);
+  });
+
+  it("is sent when the search names the person", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    const out = await recordSearchTool(
+      { givenName: "Mary", surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: true },
+      LOCAL,
+    );
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.fatherGivenName.exact=on");
+    expect(out.exactRelativeName?.leftOff).toBeUndefined();
+  });
+
+  it("leaves a spouse's exact given name as it is", async () => {
+    mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
+    await recordSearchTool({ surname: "Flynn", spouseGivenName: "Mary", spouseGivenNameExact: true }, LOCAL);
+    expect(mockFetch.mock.calls[0][0] as string).toContain("q.spouseGivenName.exact=on");
+  });
+});
+
 // The rule for each part is unit-tested in tests/utils/search-advice.test.ts and
 // census-note.test.ts. This is the tool-level half: the response carries them.
 describe("recordSearchTool — search advice is attached to the response", () => {
@@ -1798,7 +1831,7 @@ describe("recordSearchTool — search advice is attached to the response", () =>
     );
     expect(out.patronymicSearch?.searched).toBe("Moen");
     expect(out.childSurname?.searched).toBe("Moen");
-    expect(out.exactRelativeName?.flags).toEqual(["fatherGivenNameExact"]);
+    expect(out.exactRelativeName?.leftOff).toEqual(["fatherGivenNameExact"]);
     expect(out.childrenSearch?.heldBy).toEqual(["collectionId"]);
     expect(out.census?.schedules[0].year).toBe(1850);
     const keys = Object.keys(out);

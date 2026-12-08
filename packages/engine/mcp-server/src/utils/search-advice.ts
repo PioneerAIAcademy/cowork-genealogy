@@ -31,6 +31,8 @@ export interface ChildSurnameNote {
 export interface ExactRelativeNameNote {
   /** The `*GivenNameExact` arguments the search set with that given name. */
   flags: string[];
+  /** Those of `flags` the tool did not send, because the search looks for a parent's children. */
+  leftOff?: string[];
   note: string;
 }
 
@@ -110,21 +112,50 @@ export const EXACT_RELATIVE_NAME_NOTE =
   "Exact keeps only records that give this relative exactly this given name, so a record that gives " +
   "a middle name or initial as well (`Mary A.` for `Mary`) is not in this answer whatever it returned.";
 
+export const EXACT_PARENT_NAME_LEFT_OFF_NOTE =
+  "Exact would keep only records that give the parent exactly this given name, and a child's record " +
+  "often gives a middle name or initial as well (`Mary A.` for `Mary`), so this answer holds the " +
+  "records that give the name with or without one.";
+
+const exactFlagsSet = (input: SearchAdviceInput, roles: readonly string[]): string[] =>
+  roles
+    .filter((r) => input[`${r}GivenNameExact`] === true && text(input[`${r}GivenName`]) !== undefined)
+    .map((r) => `${r}GivenNameExact`);
+
+/** The search names a parent and no child: it looks for that parent's children. */
+const looksForChildren = (input: SearchAdviceInput): boolean =>
+  namesAny(input, PARENTS) && text(input.givenName) === undefined;
+
+/**
+ * The `fatherGivenNameExact`, `motherGivenNameExact` and `parentGivenNameExact`
+ * arguments `record_search` does not send, because the search names a parent and
+ * no child; empty otherwise.
+ */
+export function exactFlagsLeftOff(input: SearchAdviceInput): string[] {
+  return looksForChildren(input) ? exactFlagsSet(input, PARENTS) : [];
+}
+
+const quoted = (flags: string[]): string => flags.map((f) => `\`${f}\``).join(", ");
+
 /**
  * The note on a search that sets `fatherGivenNameExact`, `motherGivenNameExact`,
  * `parentGivenNameExact` or `spouseGivenNameExact` with that given name, or
- * `undefined`. It fires whatever the search returned: the records exact drops
- * are never counted.
+ * `undefined`: which of them the tool left off and which it sent, and what each
+ * means for the answer. It fires whatever the search returned.
  */
 export function exactRelativeNameNote(input: SearchAdviceInput): ExactRelativeNameNote | undefined {
-  const flags = RELATIVES.filter(
-    (r) => input[`${r}GivenNameExact`] === true && text(input[`${r}GivenName`]) !== undefined,
-  ).map((r) => `${r}GivenNameExact`);
+  const flags = exactFlagsSet(input, RELATIVES);
   if (flags.length === 0) return undefined;
-  return {
-    flags,
-    note: `This search sets ${flags.map((f) => `\`${f}\``).join(", ")}. ${EXACT_RELATIVE_NAME_NOTE}`,
-  };
+  const leftOff = exactFlagsLeftOff(input);
+  const sent = flags.filter((f) => !leftOff.includes(f));
+  const parts: string[] = [];
+  if (leftOff.length > 0) {
+    parts.push(
+      `This search names a parent and no child, so ${quoted(leftOff)} was not sent. ${EXACT_PARENT_NAME_LEFT_OFF_NOTE}`,
+    );
+  }
+  if (sent.length > 0) parts.push(`This search sets ${quoted(sent)}. ${EXACT_RELATIVE_NAME_NOTE}`);
+  return { flags, ...(leftOff.length > 0 ? { leftOff } : {}), note: parts.join(" ") };
 }
 
 /** The surname ends in an abbreviation of -datter/-dotter after the genitive s:

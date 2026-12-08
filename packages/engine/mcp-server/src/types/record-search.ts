@@ -413,8 +413,8 @@ export interface RecordSearchToolResponse {
   // drops a child indexed by given name only. Same placement.
   childSurname?: ChildSurnameNote;
   // On a search that holds a father's, mother's, parent's or spouse's given
-  // name to its exact form: that exact drops a record giving a middle name or
-  // initial too. Same placement.
+  // name to its exact form: which flags the tool left off (a parent's, when the
+  // search names no child) and what any it sent drops. Same placement.
   exactRelativeName?: ExactRelativeNameNote;
   // On a search that found nothing under a `recordCountry` FamilySearch's
   // index does not use: the name it was searched under instead, or that no
