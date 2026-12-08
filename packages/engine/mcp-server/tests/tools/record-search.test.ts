@@ -1790,20 +1790,22 @@ describe("#2367/#2336 role on results", () => {
 // The rule for each part is unit-tested in tests/utils/search-advice.test.ts and
 // census-note.test.ts. This is the tool-level half: the response carries them.
 describe("recordSearchTool — search advice is attached to the response", () => {
-  it("carries patronymicSearch, childSurname, childrenSearch and census, in that order, before results", async () => {
+  it("carries patronymicSearch, childSurname, exactRelativeName, childrenSearch and census, in that order, before results", async () => {
     mockFetch.mockResolvedValueOnce(makeOkResponse(emptyResponse()));
     const out = await recordSearchTool(
-      { surname: "Moen", fatherGivenName: "Hans", recordCountry: "Norway", collectionId: "1401638" },
+      { surname: "Moen", fatherGivenName: "Hans", fatherGivenNameExact: true, recordCountry: "Norway", collectionId: "1401638" },
       LOCAL,
     );
     expect(out.patronymicSearch?.searched).toBe("Moen");
     expect(out.childSurname?.searched).toBe("Moen");
+    expect(out.exactRelativeName?.flags).toEqual(["fatherGivenNameExact"]);
     expect(out.childrenSearch?.heldBy).toEqual(["collectionId"]);
     expect(out.census?.schedules[0].year).toBe(1850);
     const keys = Object.keys(out);
     const at = (k: string) => keys.indexOf(k);
     expect(at("patronymicSearch")).toBeGreaterThan(-1);
-    expect([at("patronymicSearch"), at("childSurname"), at("childrenSearch"), at("census")]).toEqual([
+    expect([at("patronymicSearch"), at("childSurname"), at("exactRelativeName"), at("childrenSearch"), at("census")]).toEqual([
+      at("results") - 5,
       at("results") - 4,
       at("results") - 3,
       at("results") - 2,
@@ -1816,6 +1818,7 @@ describe("recordSearchTool — search advice is attached to the response", () =>
     const out = await recordSearchTool({ surname: "Lincoln", givenName: "Abraham" }, LOCAL);
     expect(out.patronymicSearch).toBeUndefined();
     expect(out.childSurname).toBeUndefined();
+    expect(out.exactRelativeName).toBeUndefined();
     expect(out.childrenSearch).toBeUndefined();
     expect(out.census).toBeUndefined();
   });

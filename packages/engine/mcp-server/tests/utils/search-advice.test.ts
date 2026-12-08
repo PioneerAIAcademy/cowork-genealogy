@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   childSurnameNote,
   childrenSearchNote,
+  EXACT_RELATIVE_NAME_NOTE,
+  exactRelativeNameNote,
   patronymicSearchNote,
   searchAdvice,
   SEARCH_ADVICE_KEYS,
@@ -72,6 +74,41 @@ describe("childSurnameNote", () => {
   });
 });
 
+describe("exactRelativeNameNote", () => {
+  it("names each relative's given name held to its exact form", () => {
+    for (const role of ["father", "mother", "parent", "spouse"]) {
+      const note = exactRelativeNameNote({ surname: "Flynn", [`${role}GivenName`]: "Mary", [`${role}GivenNameExact`]: true });
+      expect(note?.flags).toEqual([`${role}GivenNameExact`]);
+      expect(note?.note).toBe(`This search sets \`${role}GivenNameExact\`. ${EXACT_RELATIVE_NAME_NOTE}`);
+    }
+  });
+
+  it("names every flag a search sets, in one note", () => {
+    const note = exactRelativeNameNote({
+      surname: "Flynn",
+      fatherGivenName: "Patrick",
+      fatherGivenNameExact: true,
+      motherGivenName: "Mary",
+      motherGivenNameExact: true,
+    });
+    expect(note?.flags).toEqual(["fatherGivenNameExact", "motherGivenNameExact"]);
+    expect(note?.note).toContain("`fatherGivenNameExact`, `motherGivenNameExact`.");
+  });
+
+  it("says what exact drops", () => {
+    expect(EXACT_RELATIVE_NAME_NOTE).toContain("middle name or initial");
+  });
+
+  it("is silent without the flag, with the flag off, or with no name for it to hold", () => {
+    expect(exactRelativeNameNote({ surname: "Flynn", fatherGivenName: "Patrick" })).toBeUndefined();
+    expect(exactRelativeNameNote({ surname: "Flynn", fatherGivenName: "Patrick", fatherGivenNameExact: false })).toBeUndefined();
+    expect(exactRelativeNameNote({ surname: "Flynn", fatherGivenNameExact: true })).toBeUndefined();
+    expect(exactRelativeNameNote({ surname: "Flynn", fatherGivenName: "  ", fatherGivenNameExact: true })).toBeUndefined();
+    expect(exactRelativeNameNote({ surname: "Flynn", fatherSurname: "Flynn", fatherSurnameExact: true })).toBeUndefined();
+    expect(exactRelativeNameNote({ givenName: "Patrick", surname: "Flynn", givenNameExact: true })).toBeUndefined();
+  });
+});
+
 describe("patronymicSearchNote", () => {
   const NIL = { totalMatches: 0 };
   const MOEN = { surname: "Moen", givenName: "Anders", recordCountry: "Norway" };
@@ -138,6 +175,7 @@ describe("searchAdvice", () => {
       {
         surname: "Moen",
         fatherGivenName: "Hans",
+        fatherGivenNameExact: true,
         residenceYearFrom: 1865,
         residenceYearTo: 1865,
         residencePlace: "Ringsaker, Hedmark, Norway",

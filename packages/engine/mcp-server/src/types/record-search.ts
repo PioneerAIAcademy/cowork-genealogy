@@ -6,7 +6,7 @@ import type { RankSearchMatchesResult } from "./rank-search-matches.js";
 import type { RelativeTerms } from "./relative-terms.js";
 import type { SurnameVariantHints } from "../utils/surname-variant-hints.js";
 import type { CensusNote } from "../utils/census-note.js";
-import type { ChildSurnameNote, ChildrenSearchNote, PatronymicSearchNote } from "../utils/search-advice.js";
+import type { ChildSurnameNote, ChildrenSearchNote, ExactRelativeNameNote, PatronymicSearchNote } from "../utils/search-advice.js";
 
 export interface FSDisplay {
   name?: string;
@@ -412,6 +412,10 @@ export interface RecordSearchToolResponse {
   // On a search that carries `surname` and names a parent: that `surname`
   // drops a child indexed by given name only. Same placement.
   childSurname?: ChildSurnameNote;
+  // On a search that holds a father's, mother's, parent's or spouse's given
+  // name to its exact form: that exact drops a record giving a middle name or
+  // initial too. Same placement.
+  exactRelativeName?: ExactRelativeNameNote;
   // On a search that found nothing under a `recordCountry` FamilySearch's
   // index does not use: the name it was searched under instead, or that no
   // country goes by it. Same placement. See `recordSearchTool`.
