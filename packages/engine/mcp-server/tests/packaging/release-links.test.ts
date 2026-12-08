@@ -5,14 +5,14 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
 /**
- * README download links ↔ the release workflows.
+ * README download links ↔ the release workflow.
  *
- * `.github/workflows/cowork-release.yml` (MCP server, plugin) and
- * `.github/workflows/electron-release.yml` (Research Viewer) each upload their
+ * `.github/workflows/electron-release.yml` (Research Viewer) uploads its
  * `ASSETS` to the release tagged `TAG`, and README.md's Install section links
  * straight to `releases/download/<TAG>/<file>`. Renaming the tag or a file on
  * one side only leaves every new user's first click on a 404, with the
- * workflow still green.
+ * workflow still green. No workflow publishes the `.mcpb` any more: the README
+ * says to build it.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -27,7 +27,6 @@ const readWorkflow = (name: string) =>
 const assetsOf = (w: ReleaseWorkflow) =>
   w.env.ASSETS.split(/\s+/).filter(Boolean).map((p) => basename(p));
 
-const cowork = readWorkflow("cowork-release.yml");
 const viewer = readWorkflow("electron-release.yml");
 const readme = readFileSync(join(projectRoot, "README.md"), "utf8");
 const builder = parse(
@@ -39,12 +38,10 @@ const DOWNLOAD_RE =
 
 describe("README download links", () => {
   const links = [...readme.matchAll(DOWNLOAD_RE)].map((m) => ({ tag: m[1], file: m[2] }));
-  const published = [...assetsOf(cowork), ...assetsOf(viewer)];
+  const published = assetsOf(viewer);
 
-  it("the workflows publish the install files to one release", () => {
-    expect(cowork.env.TAG).toBeTruthy();
-    expect(viewer.env.TAG).toBe(cowork.env.TAG);
-    expect(assetsOf(cowork).sort()).toEqual(["genealogy-mcp.mcpb", "genealogy-plugin.zip"]);
+  it("the workflow publishes the viewer installers", () => {
+    expect(viewer.env.TAG).toBeTruthy();
     expect(assetsOf(viewer).sort()).toEqual([
       "research-viewer-mac.dmg",
       "research-viewer-windows-setup.exe",
@@ -63,16 +60,16 @@ describe("README download links", () => {
     expect(uploaded.sort()).toEqual(assetsOf(viewer).sort());
   });
 
-  it("name the tag the workflows publish to", () => {
+  it("name the tag the workflow publishes to", () => {
     expect(links.length, "README has no release download links").toBeGreaterThan(0);
     for (const link of links) {
-      expect(link.tag, `README links ${link.file} under a tag the workflows do not publish`).toBe(
-        cowork.env.TAG,
+      expect(link.tag, `README links ${link.file} under a tag the workflow does not publish`).toBe(
+        viewer.env.TAG,
       );
     }
   });
 
-  it("link every file the workflows publish, and nothing else", () => {
+  it("link every file the workflow publishes, and nothing else", () => {
     expect([...new Set(links.map((l) => l.file))].sort()).toEqual([...published].sort());
   });
 });

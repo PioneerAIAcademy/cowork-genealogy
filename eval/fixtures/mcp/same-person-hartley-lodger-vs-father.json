@@ -7,15 +7,6 @@
   "response": {
     "score": 0.0004876458,
     "recordSource": "projection",
-    "recorded": true,
-    "recordPersona": {
-      "id": null,
-      "name": "William Hartley",
-      "role": "lodger"
-    },
-    "treePerson": {
-      "id": "I2",
-      "name": "Joseph Hartley"
-    }
+    "recorded": true
   }
 }

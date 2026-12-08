@@ -1023,137 +1023,6 @@ describe("eval/fixtures/mcp response shapes match the tools' return types", () =
   });
 });
 
-// ─── a project-arm same_person fixture names whom it scored ─────────────────
-//
-// The shape check above accepts a fixture that fits ANY member of the handler's
-// return union. `SamePersonResult`, the explicit arm's, is still a member and
-// still carries the API's echo fields, so a project-arm fixture written before
-// the project arm had a type of its own fits it and passes. That is the one
-// question a union cannot ask: a call that carries a `projectPath` is a
-// project-arm call (`isProjectForm`), whatever the response looks like.
-//
-// A fixture's `args` is a predicate the harness matches against the call, one
-// dotted path at a time, and a path the call lacks fails the match. So a fixture
-// can serve a project-arm call unless its predicate requires a key only the
-// explicit arm's call carries. That is what selects it here, not the presence of
-// any one project key: a predicate of `{"treePersonId": "I1"}` or
-// `{"projectPath": "~"}` serves project-arm calls and names no `assertionId`.
-
-const SAME_PERSON_ECHO_FIELDS = ["queryArk", "candidateArk", "apiTitle", "updated"];
-const SAME_PERSON_PARTY_FIELDS = ["recordPersona", "treePerson"];
-/** The keys of `SamePersonExplicitInput`, which a project-arm call does not carry. */
-const SAME_PERSON_EXPLICIT_ONLY_KEYS = ["gedcomx1", "primaryId1", "gedcomx2", "primaryId2"];
-
-/** Whether a fixture's `args` predicate can match a project-arm call: it is an
- *  object, and none of its dotted paths starts at an explicit-arm-only key. */
-function servesProjectArm(args: unknown): boolean {
-  if (typeof args !== "object" || args === null || Array.isArray(args)) return false;
-  return !Object.keys(args).some((path) =>
-    SAME_PERSON_EXPLICIT_ONLY_KEYS.includes(path.replace(/^args\./, "").split(".")[0]),
-  );
-}
-
-/** What is wrong with the response of a `same_person` fixture that can serve a
- *  project-arm call, or null when it is a project-arm answer. Fixtures that
- *  cannot are not judged: the explicit arm's carry `primaryId1` and the like, and
- *  the relatives result and `{ error }` are other members of the same return. */
-function projectArmFixtureProblem(args: unknown, response: unknown): string | null {
-  if (!servesProjectArm(args)) return null;
-  if (typeof response !== "object" || response === null || Array.isArray(response)) {
-    return "response is not an object";
-  }
-  if (isErrorEnvelope(response) || "matchRelatives" in response) return null;
-  const keys = Object.keys(response);
-  const echoed = SAME_PERSON_ECHO_FIELDS.filter((k) => keys.includes(k));
-  const unnamed = SAME_PERSON_PARTY_FIELDS.filter((k) => !keys.includes(k));
-  const parts: string[] = [];
-  if (echoed.length) parts.push(`still echoes the API's ${echoed.join(", ")}`);
-  if (unnamed.length) parts.push(`does not name whom it scored (no ${unnamed.join(", ")})`);
-  return parts.length ? parts.join("; ") : null;
-}
-
-describe("same_person fixtures that call the project arm carry the project result shape", () => {
-  const projectArm = fixtures.filter((f) => f.tool === "same_person" && servesProjectArm(f.args));
-
-  it("has fixtures to check: a zero-length scan proves nothing", () => {
-    expect(projectArm.length).toBeGreaterThan(0);
-  });
-
-  it("every one names whom it scored and echoes none of the API's framing", () => {
-    const bad = projectArm
-      .map((f) => ({ name: f.name, problem: projectArmFixtureProblem(f.args, f.response) }))
-      .filter((r) => r.problem !== null)
-      .map((r) => `${r.name}: ${r.problem}`);
-    expect(
-      bad,
-      "a project-arm answer is { score, recordSource, recorded, recordPersona, " +
-        "treePerson } and nothing the API echoes. The union check above cannot see a " +
-        "fixture in the old shape, because the explicit arm still fits it",
-    ).toEqual([]);
-  });
-
-  it("rejects the old shape and a half-converted one, and accepts every other arm's answer", () => {
-    const named = {
-      recordPersona: { id: "P1", name: "Patrick Flynn", role: "child_1" },
-      treePerson: { id: "I1", name: "Patrick Flynn" },
-    };
-    const projectArgs = { assertionId: "~", treePersonId: "I1" };
-    const core = { score: 0.5, recordSource: "record_read", recorded: true };
-    const echo = {
-      queryArk: "ark:/61903/1:1:MXHY-TP4", candidateArk: "ark:/61903/4:1:KWCJ-RN4",
-      apiTitle: "Matches for ark:/61903/1:1:MXHY-TP4", updated: "2026-05-21T00:00:00Z",
-    };
-
-    // The three ways the bad thing passes the union check
-    expect(projectArmFixtureProblem(projectArgs, { score: 0.5, ...echo }))
-      .toMatch(/queryArk, candidateArk, apiTitle, updated/);
-    expect(projectArmFixtureProblem(projectArgs, { ...core, ...named, candidateArk: "x" }))
-      .toMatch(/still echoes the API's candidateArk/);
-    expect(projectArmFixtureProblem(projectArgs, { ...core, recordPersona: named.recordPersona }))
-      .toMatch(/no treePerson/);
-    expect(projectArmFixtureProblem(projectArgs, core)).toMatch(/no recordPersona, treePerson/);
-
-    // And what must stay accepted
-    expect(projectArmFixtureProblem(projectArgs, { ...core, ...named })).toBeNull();
-    // the explicit arm names `primaryId1` and the like, and still echoes
-    expect(projectArmFixtureProblem({ primaryId1: "I1", primaryId2: "I2" }, { score: 0.5, ...echo }))
-      .toBeNull();
-    expect(projectArmFixtureProblem({ "args.primaryId1": "~" }, { score: 0.5, ...echo }))
-      .toBeNull();
-    // the relatives result and the failure envelope are other members of the same return
-    expect(projectArmFixtureProblem({ ...projectArgs, matchRelatives: true }, { matchRelatives: true, matches: [] }))
-      .toBeNull();
-    expect(projectArmFixtureProblem(projectArgs, { error: "same_person: no assertion 'a_9'" })).toBeNull();
-  });
-
-  it("selects a project-arm fixture by the arm, not by an `assertionId` in its predicate", () => {
-    const oldShape = {
-      score: 0.5,
-      queryArk: "ark:/61903/1:1:MXHY-TP4", candidateArk: "ark:/61903/4:1:KWCJ-RN4",
-      apiTitle: "Matches for ark:/61903/1:1:MXHY-TP4", updated: "2026-05-21T00:00:00Z",
-    };
-    // each serves project-arm calls and names no `assertionId`; the union check
-    // passes all of them, since the explicit arm's member fits the old shape
-    for (const args of [
-      { treePersonId: "I1" },
-      { projectPath: "~" },
-      { "args.treePersonId": "~" },
-      { recordRole: "father" },
-      { matchRelatives: false },
-    ]) {
-      expect(servesProjectArm(args), JSON.stringify(args)).toBe(true);
-      expect(projectArmFixtureProblem(args, oldShape), JSON.stringify(args)).toMatch(/still echoes/);
-    }
-    // a predicate that requires an explicit-arm key serves no project-arm call
-    for (const args of [{ primaryId1: "~" }, { "args.gedcomx2.persons": "~" }, { primaryId2: "I2", matchRelatives: true }]) {
-      expect(servesProjectArm(args), JSON.stringify(args)).toBe(false);
-    }
-    expect(servesProjectArm(undefined)).toBe(false);
-    expect(servesProjectArm(null)).toBe(false);
-    expect(servesProjectArm(["assertionId"])).toBe(false);
-  });
-});
-
 // ─── no fixture serves a field the matcher shim removed ─────────────────────
 //
 // The shape check above reads top-level keys, so it fails a top-level `matched`
@@ -1164,7 +1033,6 @@ describe("same_person fixtures that call the project arm carry the project resul
 // them teaches the eval a field neither matcher returns.
 
 const RETIRED_MATCHER_FIELDS: Record<string, readonly string[]> = {
-  rank_search_matches: ["matchConfidence"],
   record_search: ["matchConfidence"],
   same_person: ["matched", "confidence"],
 };
@@ -1196,7 +1064,7 @@ describe("no fixture serves a field the matcher shim removed", () => {
     }
   });
 
-  it("finds none in a ranking stub, a record_search row or a relatives triple", () => {
+  it("finds none in a record_search row (or its ranked block) or a relatives triple", () => {
     const bad = fixtures.flatMap((f) =>
       retiredMatcherFields(f.tool, f.response).map((path) => `${f.name}: ${path}`),
     );
@@ -1204,8 +1072,6 @@ describe("no fixture serves a field the matcher shim removed", () => {
   });
 
   it("rejects each one at any depth, and accepts what the tools still return", () => {
-    expect(retiredMatcherFields("rank_search_matches", { matches: [{ matchScore: 0.9, matchConfidence: 5 }] }))
-      .toEqual(["response.matches[0].matchConfidence"]);
     expect(retiredMatcherFields("record_search", { results: [{ recordId: "r", matchConfidence: 5 }] }))
       .toEqual(["response.results[0].matchConfidence"]);
     expect(retiredMatcherFields("record_search", { ranked: { matches: [{ matchConfidence: 5 }] } }))
@@ -1219,8 +1085,6 @@ describe("no fixture serves a field the matcher shim removed", () => {
 
     // FamilySearch's own search confidence on a record_search row is not the matcher's
     expect(retiredMatcherFields("record_search", { results: [{ recordId: "r", score: 1.2, confidence: 4, matchScore: 0.9 }] }))
-      .toEqual([]);
-    expect(retiredMatcherFields("rank_search_matches", { matches: [{ matchScore: null, relativeTerms: {} }] }))
       .toEqual([]);
     expect(retiredMatcherFields("same_person", { matchRelatives: true, matches: [{ score: 0.9, preScore: 0.5 }] }))
       .toEqual([]);

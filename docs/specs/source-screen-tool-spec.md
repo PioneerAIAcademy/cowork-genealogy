@@ -2,8 +2,8 @@
 
 ## Overview
 
-`source_screen` reports one verdict per source attached to one tree person:
-likely misattributed, likely an indexing error, contradicts another attachment
+`source_screen` reports one verdict per source attached to one FamilySearch person:
+likely misattributed, contradicts another attachment
 (naming it), weak, fine, or not scored with its reason. It answers "are the
 sources on this profile right?" for the `source-evaluation` agent, and gives
 `person-evidence` a verdict for an attachment link it would otherwise re-judge.
@@ -16,42 +16,55 @@ dropped with removal itself, so capability stays split by tool identity
 (ADR-0006): every agent that may screen holds only a reader.
 
 It is a new tool, not a `person_warnings` mode: `person_warnings` is offline and
-returns a warnings list, while this tool calls the matcher and OpenRouter and
+returns a warnings list, while this tool calls the matcher and
 returns one row per attachment. A mode would give one tool two return shapes.
 
 ## Input
 
 | Parameter | Type | Required | Notes |
 |---|---|---|---|
-| `projectPath` | string | yes | The project directory. |
-| `personId` | string | yes | A tree person id, or a FamilySearch id a tree person's `ark` links to (resolved as `person_warnings` resolves it, by `findAnchor`). |
+| `personId` | string | yes | A FamilySearch person ID. A merged person is screened under its surviving id. |
+
+There is no `projectPath`: the tool needs no project.
 
 `checks` is **not** on the MCP schema. `sourceScreenTool(input, principal,
-{ checks })` takes a subset of `a b c e g h` so the measurement script can
-score each check's absence. Tests also inject `matchPairs`, `imageTranscribe`,
-`now`, `deadlineMs` and `matcherDeadlineMs`.
+{ checks })` takes a subset of `a b c g h` so the measurement script can
+score each check's absence. Tests also inject `readPerson`, `readRecord`,
+`matchPairs`, `standardizePlaces`, `now` and each deadline.
 
-## Precondition: person mode has run
+## Precondition: none, the tool reads live
 
-The tool's input is the project after `extraction_append({ projectPath,
-personId })`: the tree, the extracted assertions, and the attachment links that
-call wrote. **It never extracts and never fetches a record**: each record is read
-from the sidecar of the `record_read` log entry person mode wrote
-(`log[].results_ref`). If the person has indexed attachments and none of them
-has such a sidecar, the call returns `{ ok: false, errors }` naming
-`extraction_append({ projectPath, personId })`. A single record without one is a
-per-attachment `not_scored: unreadable`, not a whole-call failure.
+The tool reads everything it screens from FamilySearch in the one call:
 
-With no project at `projectPath` the answer is `noProjectResult("read")`.
+1. **The person and family:** `readPerson(personId, { relativeSources: true })`, the code `person_read`
+   uses, built into a simplified tree in memory by `buildFromStagedRead`
+   (`src/utils/person-read-tree.ts`) with no place retry. A living person, a read
+   past `PERSON_READ_DEADLINE_MS`, or a read with no subject is `{ ok: false,
+   errors }`.
+2. **The records:** every attached `1:1:` record is read live four at a time
+   (`readRecordLive`: `record_read`'s fetch and conversion, with the index
+   fields, no staging) by `RECORD_READ_DEADLINE_MS`. A record known by several
+   persona ARKs is one record.
+3. **Assertions and links, in memory:** each record runs through
+   `extractRecord` (`src/utils/record-extract.ts`), and each persona is linked
+   to a tree person by `claimPersonas` (`src/utils/attachment-claims.ts`): the
+   claim step person mode used, ported whole, plus one rule: the person's own
+   attachment persona links to the person even when another tree person also
+   cites it. Nothing is written.
 
 ## Output
 
 ```
 { ok: true, personId, attachments: [{ sourceId, recordId, level, verdict,
-  reasons[], contradicts?: [sourceId], personaId?, signals }], counts: { <verdict>: n } }
+  reasons[], contradicts?: [sourceId], personaId?, signals }], counts: { <verdict>: n },
+  notes?: [string] }
 ```
 
-- `sourceId` is the tree source id; `recordId` the `1:1:` persona ARK the
+- `personId` is the screened FamilySearch person ID; `sourceId` the
+  FamilySearch source-description id. Every person and source id in the answer,
+  reasons and signals included, is a FamilySearch id, never the in-memory tree's
+  `I`/`S` id. The FamilySearch Family Tree source the tree build adds to every
+  fact is not an attachment and gets no row. `recordId` the `1:1:` persona ARK the
   attachment names (null when it names none); `level` is `person` for the
   person's own, name and fact refs, `relationship` for a ref on a Couple or
   ParentChild relationship the person is an endpoint of (a source on both is
@@ -61,9 +74,12 @@ With no project at `projectPath` the answer is `noProjectResult("read")`.
 - `signals` carries each check's raw result (below), or `{ not_run: reason }`
   for a check that could not run.
 - `counts` tallies verdicts over every attachment, not-scored included.
+- `notes` names what the family read skipped in time (relatives' sources,
+  relationship source descriptions), so an attachment the read could not see,
+  or a thinner check g, is said rather than silent.
 
-`ok: false` is the call's failure (person not in the tree, person mode not run,
-unreadable project files), so the tool is in `OK_FALSE_IS_FAILURE` and its
+`ok: false` is the call's failure (an empty `personId`, a living person, a
+family read that failed or ran past its deadline), so the tool is in `OK_FALSE_IS_FAILURE` and its
 dispatch arm goes through `writerToolResult`. It writes no project document, so
 it is also in `NOT_A_DOCUMENT_WRITER`, and it is `READ_ONLY`.
 
@@ -74,10 +90,10 @@ Decided first, before any check:
 | Reason | When |
 |---|---|
 | `unindexed` | The tree source's url holds no `1:1:` record ARK: an image, a document, or a link to another site. |
-| `unreadable` | Person mode holds no read of the record. |
+| `unreadable` | FamilySearch would not return the record. |
+| `budget` | The record was not read by `RECORD_READ_DEADLINE_MS`, or the matcher did not finish by `MATCHER_DEADLINE_MS` and no other check flagged the attachment: it was never scored, so it is not called `fine`. |
 | `reused_hint_no_persona` | The record was read, but no persona of it carries the attachment's ARK. |
-| `ambiguous_party` | A relationship-level source where `selectSubjectPersona` cannot choose the person's persona, or any other party's. |
-| `unlinked` | The chosen persona has no live `person_evidence` link to the person — person mode skips a persona two tree persons claim. A link that a checked link superseded still counts: any live link does, whatever its rationale. |
+| `ambiguous_party` | A relationship-level source where `selectSubjectPersona` cannot choose the person's persona, or any other party's; or the person's own refs cite two personas of one record. |
 
 ## Support inference (`src/utils/attachment-support.ts`)
 
@@ -86,7 +102,8 @@ be read off the tree, and `withoutRecordSourced` (which reads cited refs) remove
 nothing on an import. `supportOf(tree, research, personId)` maps each of the
 person's tree names and facts, and each relationship they are an endpoint of, to
 the records whose live assertions, linked to the person by a live link, agree
-with it:
+with it. The links are the in-memory ones `claimPersonas` makes (above), not
+stored `person_evidence`:
 
 - **Facts:** same type, with `birthplace`/`deathplace` folded into their event
   (`VITAL_EVENT`); years within `YEAR_TOLERANCE` (`yearsOf`); places agreeing at
@@ -132,30 +149,6 @@ review.
   only from a stated relationship: a census with no relationship column states
   none, so its positional `head_of_household` label and a "Household of" title
   give no role (KW8N-2TB, 2026-11-01).
-- **e. Image read, for a disputed vital fact on a flagged attachment.**
-  Decided (Richard, 2026-10-27): OCR runs only on attachments the rules already
-  flagged — a, c or g marked it misattributed, b raised any warning (an implausible
-  one included: a wrong year in the index is what b sees first), or h named a
-  contradiction — truth sets included (`flaggedForImage`, the eligibility gate).
-  A flagged attachment is read only for a **specific disputed fact on this
-  attachment**: a birth or death year or place where this record's own stated
-  value differs from the tree's. The candidate facts are the ones this row's
-  contradictions name (`contradicts[]`, after the misattribution filter in h),
-  then the events of the record facts a b warning rests on (their year), then,
-  when a, c or g marked it misattributed, any birth or death year or place. The
-  first candidate whose stated value disagrees with the tree's is read, with
-  `lookingFor` the person's name and the tree's value of that fact
-  (`John Boyer, birth 1852`, `John Boyer, birth place Pennsylvania`). With no
-  such fact — a flag that names only a name, or an index that already agrees
-  with the tree on the fact — there is no read: `e: { not_run:
-  "no_disputed_fact" }`. A census age is not a stated birth year, so it is never
-  the disputed value. The read is `imageTranscribeTool` on the research
-  source's `image_ark` **without a `projectPath`**, so nothing is staged or
-  saved. `FOUND` — the page shows the tree's value of a fact this row's index
-  states differently — is `indexing_error`, and `signals.e` names the `fact`;
-  `NOT FOUND` leaves the verdict on the rules. No key, no image, a refused
-  transcription slot, an error, or no answer is `e: { not_run }` and the
-  verdict stands on the rules.
 - **g. Every person the record touches.** Each other tree person holding a live
   `person_evidence` link to any persona of the record, whatever its rationale
   (the person and c's relationship parties excepted), is scored as in a against
@@ -168,31 +161,36 @@ review.
   year or place disagree (the same comparators; a census birth as its window)
   each get `contradicts`, naming the other — except that a disagreement with an
   attachment a, b, c or g already marks misattributed is that attachment's
-  finding alone: it names the other, and the other is not `contradicts` for it
-  and is not image-read for it. `signals.h` still records every disagreement.
+  finding alone: it names the other, and the other is not `contradicts` for it.
+  `signals.h` still records every disagreement.
   Without this, one wrong record marks every right record that disagrees with it
   `contradicts`, a false alarm on each.
+  A live record read carries no standard place, so before h the records' places
+  are standardized (`standardizePlaces`, `src/utils/gedcomx-convert.ts`),
+  beside the matcher call and under `PLACE_DEADLINE_MS`, and copied onto the
+  assertions just before h. Places agree when either spelling pair agrees, so
+  "Doylestown, Pa" and "Doylestown, Bucks, Pennsylvania" are one place. A place
+  not resolved in time stays as written. An abbreviation the resolver misreads
+  is still compared raw: "Washington Co., O." (Ohio) resolves to Washington,
+  Maine, and disagrees with "Ohio" either way (273D-F9Z, 2026-12-06).
 
 ## Verdict
 
 In order, first match wins:
 
 1. `not_scored` — a reason from the table above.
-2. `indexing_error` — e found on the page the tree's value of a vital fact this
-   attachment's index states differently.
-3. `misattributed` — a below `MISATTRIBUTED_BELOW`, b impossible, c: a party
+2. `misattributed` — a below `MISATTRIBUTED_BELOW`, b impossible, c: a party
    below the threshold or a contradicted relationship, or g: another linked
    tree person below the threshold.
-4. `contradicts` — h alone.
-5. `weak` — a in the grey band (`MISATTRIBUTED_BELOW` ≤ score < `WEAK_BELOW`),
+3. `contradicts` — h alone.
+4. `weak` — a in the grey band (`MISATTRIBUTED_BELOW` ≤ score < `WEAK_BELOW`),
    or any soft signal.
-6. `fine`.
+5. `fine`.
 
 `contradicts[]` is reported whatever the verdict.
 
 `linkCap` is the highest confidence a link to the record may carry:
-`speculative` on `misattributed`, `possible` on `indexing_error`, absent
-otherwise. person-evidence never links above it. It is a field, not a rule for
+`speculative` on `misattributed`, absent otherwise. person-evidence never links above it. It is a field, not a rule for
 the agent to derive, because the rule stated in prose alone held in only some
 runs of `ut_person_evidence_smc`.
 
@@ -213,29 +211,25 @@ Planted fixtures (`dev/source-screen-fixtures.json`, 23 copies: 11 wrong-person
 plants, 3 index edits, 10 must-not-flag edits), snapshot 2026-11-20, scored by
 `dev/source-screen.ts score`:
 
-| planted type | n | baseline | source_screen, no image read | source_screen |
-|---|---|---|---|---|
-| easy_wrong_person (recall) | 3 | 3 | 3 | 3 |
-| hard_wrong_person (recall) | 3 | 2 | 3 | 3 |
-| sr_jr_swap (recall) | 3 | 3 | 3 | 3 |
-| relative_clash (recall) | 2 | 2 | 2 | 2 |
-| indexing_error (recall) | 3 | 0 | 0 | 1 |
-| spelling_variant (false alarms) | 2 | 2 | 2 | 2 |
-| nickname (false alarms) | 2 | 2 | 1 | 1 |
-| maiden_married (false alarms) | 2 | 2 | 1 | 1 |
-| census_age_drift (false alarms) | 2 | 2 | 0 | 0 |
-| patronymic (false alarms) | 2 | 2 | 0 | 0 |
+| planted type | n | baseline | source_screen |
+|---|---|---|---|
+| easy_wrong_person (recall) | 3 | 3 | 3 |
+| hard_wrong_person (recall) | 3 | 2 | 3 |
+| sr_jr_swap (recall) | 3 | 3 | 3 |
+| relative_clash (recall) | 2 | 2 | 2 |
+| indexing_error (recall) | 3 | 0 | 0 |
+| spelling_variant (false alarms) | 2 | 2 | 2 |
+| nickname (false alarms) | 2 | 2 | 1 |
+| maiden_married (false alarms) | 2 | 2 | 1 |
+| census_age_drift (false alarms) | 2 | 2 | 0 |
+| patronymic (false alarms) | 2 | 2 | 0 |
 
 The baseline's wrong-person catches all rest on its by-construction
-multi-attached signal; this tool's do not. Two of the three index edits are in
-index-only collections (a death index and the SSDI), which have no page image,
-so check e cannot settle them. Of the 217 flagged attachments, 166 named no
-disputed vital fact and were not read; of the reads attempted, 1 found the tree's
-value on the page (the planted baptism), 14 did not, 22 were cut by the time
-budget, 4 failed, 1 gave no answer, and 9 records had no image.
+multi-attached signal; this tool's do not. The screen has no indexing-error
+verdict: telling an indexing error from a wrong record needs the page, which
+the caller reads with `image_read`.
 
-**Every check earns its place** — each scored with and without, no image read,
-on an earlier build of the same planted set:
+**Every check earns its place** — each scored with and without, on an earlier build of the same planted set:
 
 | without | wrong-person caught (of 11) | false alarms (of 10) | result |
 |---|---|---|---|
@@ -248,7 +242,7 @@ on an earlier build of the same planted set:
 | g (every person the record touches) | 10 | 4 | kept, unmeasured: no wrong-family cluster plant |
 
 **Uncurated sample (item 6).** 30 persons drawn at random (seed 20261120) from
-the e2e fixtures' `source_pid`s, snapshot 2026-11-20, no image read: 313
+the e2e fixtures' `source_pid`s, snapshot 2026-11-20: 313
 attachments — 131 fine, 38 weak, 7 contradicts, 97 misattributed, 40 not scored;
 21 of the 30 persons have at least one misattributed. a raised 81 of the 97, b
 22, c 21, h 17. Read by hand, a random 8 of the 97 split: records whose facts put
@@ -270,33 +264,37 @@ must-not-flag type. The 100-person truth set was not available for this run.
 
 ## Time budget
 
-Cowork aborts every MCP call at 60 s. One clock starts at the call's entry. All
-matcher pairs (a, c, g) go in **one** `matchPairs` call, which must finish by
-`MATCHER_DEADLINE_MS = 30_000`; unfinished, every pair is `a: { not_run:
-"budget" }` and every c party and g pair `{ score: null, not_run: "budget" }` (the matcher
-offers no abort, so its requests are abandoned, not cancelled). The image reads
-then run two at a time (`OCR_CONCURRENCY`, so a `GENEALOGY_MAX_TRANSCRIPTIONS`
-cap shared with other users is not taken whole) and must finish by
-`OCR_DEADLINE_MS = 45_000`. Each read gets `{ budgetMs: deadline − now }`, an
-internal `imageTranscribeTool` option that bounds the image fetch (one attempt)
-and the OCR together, so an overrun is aborted rather than left billing. A read
-unfinished at the deadline, or not started before it, marks that attachment's
-`e: { not_run: "budget" }` and its verdict stands on the rules. A
-transcription-slot refusal is `e: { not_run: "slot_limit: …" }`.
+Cowork aborts every MCP call at 60 s. One clock starts at the call's entry, and
+the reads now share it with the scoring:
+
+| Phase | Deadline from entry | Past it |
+|---|---|---|
+| Person and family read | `PERSON_READ_DEADLINE_MS = 15_000` | the call fails |
+| Record reads, four at a time | `RECORD_READ_DEADLINE_MS = 28_000` | that record is `not_scored: budget` |
+| Place standardization, beside the matcher call | `PLACE_DEADLINE_MS = 34_000` | an unresolved place stays as written |
+| The one `matchPairs` call (a, c, g) | `MATCHER_DEADLINE_MS = 40_000` | every pair `not_run: "budget"`; an attachment nothing else flagged is `not_scored: budget` |
+
+Measured 2026-12-02 (`dev/probe-source-screen-budget.ts`, nine profiles of
+`dev/source-screen-fixtures.json`, 6 to 25 indexed records): family read 2.2 to
+10.9 s, record reads 1.1 to 13.3 s. A live screen of GT7C-5XZ (19 records)
+finished its matcher call in 20.3 s; KD96-TV2 on a slower day reached the
+matcher at 28.4 s with 70 pairs and ran out, which is why an unscored attachment
+is `not_scored: budget`. The matcher offers no abort, so its requests are
+abandoned, not cancelled. Standardizing 154 places of 218N-WSD took 0.2 s
+(2026-12-06), within the matcher call's 10.4 s.
 
 ## Read-only
 
-The tool writes nothing: not `research.json`, the tree, `results/` or `images/`.
-It reads sidecars with `readStagedResults`, scores with `matchPairs` (which
-records nothing), and transcribes with no `projectPath`. A test pins every
-project file byte-identical across a call that runs every check, OCR included.
+The tool writes nothing and needs no project: every input is read from
+FamilySearch and held in memory. It scores with `matchPairs`, which records
+nothing. A test runs a call with every check under `unboundProjectStore`, so any
+project read or write fails it.
 
 ## Sites
 
 `src/tools/source-screen.ts`, `src/types/source-screen.ts`,
-`src/utils/attachment-support.ts`; `allToolSchemas` and `READ_ONLY`
+`src/utils/attachment-support.ts`, `src/utils/attachment-claims.ts`; `allToolSchemas` and `READ_ONLY`
 (`src/tool-schemas.ts`); the `server.ts` arm; `OK_FALSE_IS_FAILURE` and
 `NOT_A_DOCUMENT_WRITER`; `manifest.json`; `dev/smoke-calls.ts`;
-`dev/try-source-screen.ts`; the plugin hook's `AGENT_ONLY_TOOLS` (held by
-`source-evaluation` and `person-evidence`). The eval harness serves it from
+`dev/try-source-screen.ts`; `dev/probe-source-screen-budget.ts`. The eval harness serves it from
 fixtures like any network tool: it is not a live tool there.

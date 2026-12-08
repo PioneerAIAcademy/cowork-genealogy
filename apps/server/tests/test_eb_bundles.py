@@ -278,9 +278,8 @@ def good(tier: str) -> dict[str, tuple[bytes, int]]:
                 "proto/pg_credentials.py": (b"", f),
                 "proto/sql/001_schema.sql": (b"", f),
                 "proto/worker/worker.py": (b"", f), "proto/worker/options.py": (b"", f),
-                "plugin/.claude-plugin/plugin.json": (b"{}", f), "plugin/hooks/hooks.json": (b"{}", f),
-                "plugin/hooks/step_boundary.py": (b"", f),
-                "plugin/agents/citation.md": (b"", f), "plugin/skills/research/SKILL.md": (b"", f)}
+                "plugin/main-thread.json": (b"{}", f),
+                "plugin/hooks/step_boundary.py": (b"", f)}
     return {**common,
             "Procfile": (b"web: node build/http.js --host 127.0.0.1 --port 8080\n", f),
             ".ebextensions/01-tools.config": (_config({"PORT": "8080", "NODE_EXTRA_CA_CERTS": CA}), f),

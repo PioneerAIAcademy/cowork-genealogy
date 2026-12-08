@@ -11,6 +11,8 @@ mirror) and the tool server's commit, which the worker reaches through the fence
 race runs here: a proxy over a real connection holds the newer claim at its commit
 (``CommitGate``), the stale attempt's write runs into it, and the release comes only once
 ``pg_stat_activity`` shows that write waiting on the claim -- never inferred from a sleep.
+The race through the tool server's commit is not run here: the lite tool list has no tool
+that writes a project document, so the door cases below call ``convert_calendar``.
 
 U4: the tool server's door sits in front of the fence. A project request is admitted only
 when its bearer's sha256 is the one the attempt stamped (``worker.STAMP_BEARER_SQL``) on that
@@ -44,7 +46,6 @@ from tests._proto_pg import PROTO, database, session, sql, turn
 from tests._proto_tools import call_tool, http_statuses, result_text, spawn_tool_server
 
 WAIT_S = 10.0
-ANCHOR = "/project"
 BEARER = "t"
 
 
@@ -166,10 +167,9 @@ def seed_project(dsn: str, project_id: str) -> None:
         sql(dsn, "INSERT INTO documents (project_id, name, doc) VALUES (%s, %s, %s)", (project_id, name, Jsonb(doc)))
 
 
-def log_entry(name: str) -> dict:
-    """A write with no existence pre-check: it reaches the store's commit every time."""
-    return {"projectPath": ANCHOR, "tool": "record_search", "query": {"givenName": name},
-            "outcome": "negative", "resultsExamined": 0, "resultsAvailable": 0}
+# Any tool shows the door's answer: the door refuses before a tool runs. The lite server has
+# no tool that writes research.json, so the door cases call one that writes nothing.
+CALENDAR = ("convert_calendar", {"date": {"year": 1750, "month": 2, "day": 10}, "corrections": {"osNsYear": True}})
 
 
 async def lock_waiter(dsn: str, pattern: str, what: str) -> None:
@@ -209,72 +209,13 @@ def assert_forbidden(server, hdrs: dict[str, str], name: str, args: dict) -> Non
     asyncio.run(refused_at_door(server, hdrs, name, args))
 
 
-def assert_refused(result, epoch: int) -> None:
-    """A stale write's answer names why: the guard emitted, it did not merely fail."""
-    text = result_text(result)
-    assert result.isError, f"a write the fence must refuse was not refused: {text}"
-    assert "newer attempt" in text and f"epoch {epoch}" in text, text
-
-
-# ── 3.1 the Done-when: a stale write through a second tool server is a no-op ─────────
-
-
-def test_a_stale_write_through_a_second_tool_server_is_a_no_op(pg_dsn, servers):
-    s1, s2 = servers
-    row = seeded(pg_dsn)
-    pid = row["project_id"]
-
-    async def scenario() -> None:
-        # Worker A claims the turn; worker B's redelivery claims it while A still runs, and
-        # is held at its commit.
-        a = claim(pg_dsn, row, 1)
-        assert a.epoch == 1 and a.message["text"] == "go"
-        stamp(pg_dsn, row, a.epoch)
-        b_claim = GatedClaim(pg_dsn, row, 2)
-        try:
-            # A's write starts against the committed epoch 1, so its BEGIN pre-check passes,
-            # and its commit-time fence must wait on B's uncommitted claim.
-            stale = asyncio.create_task(call_tool(s1, headers(row, a.epoch), "research_log_append", log_entry("alpha")))
-            await lock_waiter(pg_dsn, "%claim_epoch%FOR SHARE%",
-                              "A's commit-time fence never waited on B's uncommitted claim")
-        finally:
-            b = b_claim.finish()
-        assert b.epoch == 2 and b.message["text"] == "go"
-        assert_refused(await stale, 1)
-
-        # U4: B's claim cleared A's stamp and B has not stamped yet: the door refuses A.
-        await refused_at_door(s1, headers(row, 1), "research_log_append", log_entry("alpha"))
-        stamp(pg_dsn, row, b.epoch)
-
-        # A's retry after B's claim committed and B stamped the same bearer: past the door,
-        # refused at its BEGIN pre-check.
-        assert_refused(await call_tool(s1, headers(row, 1), "research_log_append", log_entry("alpha")), 1)
-        live = await call_tool(s2, headers(row, b.epoch), "research_log_append", log_entry("bravo"))
-        assert not live.isError, result_text(live)
-
-        # A real parallel write through both servers: the live one lands, the stale one does not.
-        stale_log, live_log = await asyncio.gather(
-            call_tool(s1, headers(row, 1), "research_log_append", log_entry("Alpha")),
-            call_tool(s2, headers(row, b.epoch), "research_log_append", log_entry("Bravo")),
-        )
-        assert_refused(stale_log, 1)
-        assert not live_log.isError, result_text(live_log)
-
-    asyncio.run(scenario())
-    docs = documents(pg_dsn, pid)
-    names = [name for name, _, _ in docs]
-    assert "research.json" in names, docs
-    research = next(doc for name, _, doc in docs if name == "research.json")
-    assert '"givenName": "bravo"' in research and '"givenName": "Bravo"' in research, research
-    assert not any("alpha" in doc.lower() for _, _, doc in docs), "a superseded attempt's write landed"
-    assert epoch_of(pg_dsn, row["turn_id"]) == 2
-
-
 def test_a_fence_naming_another_project_s_turn_is_refused(pg_dsn, servers):
     """U4: a live turn's bearer and fence sent with another project's header is a 403 at the
     door, and so is the other patron's turn with this bearer, and a project request with no
-    fence at all -- there is no turn to match. None of them writes. The legitimate
-    direction: the caller's own stamped turn, fenced, on its own project writes."""
+    fence at all -- there is no turn to match. The legitimate direction: the caller's own
+    stamped turn, fenced, on its own project gets a tool call. The tool is convert_calendar,
+    which writes nothing, so this asserts the door's refusals and not a document set: no kept
+    tool writes a project document a refusal could have let through."""
     s1, _ = servers
     theirs = seeded(pg_dsn)
     live = claim(pg_dsn, theirs, 1)
@@ -283,22 +224,17 @@ def test_a_fence_naming_another_project_s_turn_is_refused(pg_dsn, servers):
     own = claim(pg_dsn, ours, 1)
     stamp(pg_dsn, ours, own.epoch, "t-ours")
     mine = ours["project_id"]
-    before = documents(pg_dsn, mine)
 
     async def scenario():
         forged = options.tool_server_headers(project_id=mine, bearer="t-theirs", turn_id=theirs["turn_id"],
                                              claim_epoch=live.epoch)
-        await refused_at_door(s1, forged, "research_log_append", log_entry("forged"))
-        await refused_at_door(s1, headers(ours, own.epoch, "t-theirs"), "research_log_append", log_entry("borrowed"))
-        await refused_at_door(s1, {"Authorization": "Bearer t-ours", options.PROJECT_ID_HEADER: mine},
-                              "research_log_append", log_entry("plain"))
-        assert documents(pg_dsn, mine) == before, "a refused request wrote"
-        return await call_tool(s1, headers(ours, own.epoch, "t-ours"), "research_log_append", log_entry("fenced"))
+        await refused_at_door(s1, forged, *CALENDAR)
+        await refused_at_door(s1, headers(ours, own.epoch, "t-theirs"), *CALENDAR)
+        await refused_at_door(s1, {"Authorization": "Bearer t-ours", options.PROJECT_ID_HEADER: mine}, *CALENDAR)
+        return await call_tool(s1, headers(ours, own.epoch, "t-ours"), *CALENDAR)
 
     fenced = asyncio.run(scenario())
     assert not fenced.isError, result_text(fenced)
-    research = [doc for name, _, doc in documents(pg_dsn, mine) if name == "research.json"][0]
-    assert research.count('"fenced"') == 1 and '"forged"' not in research and '"plain"' not in research
 
 
 # ── 3.2 the worker's own writes are fenced on real rows ───────────────────────────────
@@ -436,7 +372,6 @@ def test_a_fenced_batch_never_holds_the_turn_lock_across_an_await(pg_dsn):
 def test_a_sweep_close_fences_the_attempt_it_gave_up_on(pg_dsn, servers, monkeypatch):
     s1, _ = servers
     row = seeded(pg_dsn)
-    seed_docs = documents(pg_dsn, row["project_id"])
     assert claim(pg_dsn, row, 1).epoch == 1
     stamp(pg_dsn, row, 1)
     sql(pg_dsn, "UPDATE turns SET claimed_at = now() - interval '1 hour' WHERE turn_id = %s", (row["turn_id"],))
@@ -447,8 +382,7 @@ def test_a_sweep_close_fences_the_attempt_it_gave_up_on(pg_dsn, servers, monkeyp
     assert sql(pg_dsn, "SELECT completed_at IS NOT NULL, claim_epoch FROM turns WHERE turn_id = %s",
                (row["turn_id"],)) == [(True, 2)]
     # U4: the turn is closed, so its own bearer and fence are a 403 at the door.
-    assert_forbidden(s1, headers(row, 1), "research_log_append", log_entry("survivor"))
-    assert documents(pg_dsn, row["project_id"]) == seed_docs
+    assert_forbidden(s1, headers(row, 1), *CALENDAR)
 
 
 def web_store():
@@ -466,7 +400,6 @@ def test_a_web_tier_fail_turn_fences_a_claimed_attempt(pg_dsn, servers):
     legitimate direction: failing a row already closed keeps its closer's outcome and epoch."""
     s1, _ = servers
     row = seeded(pg_dsn)
-    seed_docs = documents(pg_dsn, row["project_id"])
     tid = row["turn_id"]
     assert claim(pg_dsn, row, 1).epoch == 1
     stamp(pg_dsn, row, 1)
@@ -474,8 +407,7 @@ def test_a_web_tier_fail_turn_fences_a_claimed_attempt(pg_dsn, servers):
     assert sql(pg_dsn, "SELECT completed_at IS NOT NULL, outcome, claim_epoch FROM turns WHERE turn_id = %s",
                (tid,)) == [(True, "enqueue_failed", 2)], "the web tier's fail_turn did not fence the claim"
 
-    assert_forbidden(s1, headers(row, 1), "research_log_append", log_entry("ghost"))  # U4: closed, so the door
-    assert documents(pg_dsn, row["project_id"]) == seed_docs
+    assert_forbidden(s1, headers(row, 1), *CALENDAR)  # U4: closed, so the door
     stale = PgSessionStore(pg_dsn, row["project_id"], turn_id=tid, claim_epoch=1)
     with pytest.raises(RuntimeError, match="superseded"):
         asyncio.run(stale.append(key(row), entries("after_fail")))

@@ -8,15 +8,6 @@
   "response": {
     "score": 0.00005003057,
     "recordSource": "projection",
-    "recorded": true,
-    "recordPersona": {
-      "id": null,
-      "name": "",
-      "role": "heir_1"
-    },
-    "treePerson": {
-      "id": "I1",
-      "name": "Patrick Flynn"
-    }
+    "recorded": true
   }
 }

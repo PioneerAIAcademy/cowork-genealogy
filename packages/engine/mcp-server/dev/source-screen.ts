@@ -6,7 +6,7 @@
  *   snapshot --pids <file> --out <dir> [--sample N] [--seed S] [--no-same-person]
  *   baseline --snapshot <dir> [--threshold T]
  *   plant    --spec <file> --out <dir> [--no-same-person]
- *   screen   --snapshot <dir> [--without <check>]... [--image-read]
+ *   screen   --snapshot <dir> [--without <check>]...
  *   score    --spec <file> --findings <jsonl> [--findings <jsonl> ...]
  *
  * `screen` builds each copy's project after planting, in the copy's own
@@ -15,9 +15,7 @@
  * `records/` first. It then calls `source_screen` and writes the raw answer to
  * `<stem>/<copy>.json` and the flagged attachments to `<stem>.jsonl`, where
  * `<stem>` is `screen`, or `screen-without-<checks>` with `--without`. The
- * matcher is live. Without `--image-read`, check e is dropped and the principal
- * carries an empty OpenRouter key, so no page image is read; with it, the key
- * comes from `~/.familysearch-mcp/config.json` (or the install env variable).
+ * matcher is live.
  *
  * `snapshot`, `plant` and `screen` are the network stages; `baseline` and
  * `score` read files. The truth set is restricted: every path argument must lie
@@ -42,12 +40,8 @@ import {
 import { dirname, isAbsolute, join, relative, resolve, basename, sep } from "path";
 import { fileURLToPath } from "url";
 import { localPrincipal, type Principal } from "../src/auth/principal.js";
-import { getOpenRouterApiKey, installConfigFromEnv } from "../src/auth/config.js";
-import { runExtractionAppend, type ExtractionAppendDeps, type ExtractionBatchResult } from "../src/tools/extraction-append.js";
-import { EMPTY_SECTIONS, HOUSE_RESEARCHER_PROFILE } from "../src/tools/project-create.js";
 import { ALL_CHECKS, sourceScreenTool, type SourceScreenOptions } from "../src/tools/source-screen.js";
 import type { SourceScreenCheck, SourceScreenResponse, SourceScreenVerdict } from "../src/types/source-screen.js";
-import { stageSearchResults } from "../src/utils/results-staging.js";
 import { personReadTool } from "../src/tools/person-read.js";
 import { recordReadTool } from "../src/tools/record-read.js";
 import { sourceAttachmentsTool } from "../src/tools/source-attachments.js";
@@ -251,16 +245,15 @@ export async function fetchCompiledTree(ark: string, principal: Principal): Prom
   return res.json();
 }
 
-/** An empty OpenRouter key: person_read then transcribes no memory scan, so no
- *  restricted image goes to OpenRouter. */
-export function liveTools(principal: Principal = localPrincipal({ openRouterApiKey: "" }), tree?: string): Tools {
+export function liveTools(principal: Principal = localPrincipal({}), tree?: string): Tools {
   return {
     personRead: (personId) => personReadTool({ personId }, principal),
     recordRead: (ark) => recordReadTool({ recordId: ark }, principal),
     sourceAttachments: (uris) => sourceAttachmentsTool({ uris }, principal, { treeId: tree }),
     personQuality: (personId) => personQualityTool({ personId, detail: true }, principal),
-    personWarnings: (projectPath, personId) =>
-      personWarningsTool({ projectPath, personId }, { placeCoords: async () => null }),
+    // person_warnings reads the person from FamilySearch now (#4961); the folder is unused.
+    personWarnings: (_projectPath, personId) =>
+      personWarningsTool({ personId }, principal, { placeCoords: async () => null }),
     samePerson: (input) => samePerson(input, principal),
     compiledTreeRead: (ark) => fetchCompiledTree(ark, principal),
   };
@@ -1258,7 +1251,6 @@ async function plantOne(ctx: Ctx, f: FixtureSpecEntry): Promise<void> {
 /** The verdicts that are findings, as the kinds `scoreFindings` reads. */
 export const SCREEN_KIND: Partial<Record<SourceScreenVerdict, string>> = {
   misattributed: "misattributed",
-  indexing_error: "indexing",
   contradicts: "source_conflict",
 };
 
@@ -1284,52 +1276,23 @@ export function screenRows(copy: string, answer: SourceScreenResponse): FindingR
   return rows;
 }
 
-/** The research.json `project_create` writes, for one subject, before any search. */
-export function researchSkeleton(subjectId: string, today = new Date().toISOString().slice(0, 10)): Json {
-  const research: Json = {
-    project: {
-      id: "rp_001",
-      objective: `Screen the sources attached to ${subjectId}.`,
-      subject_person_ids: [subjectId],
-      status: "active",
-      created: today,
-      updated: today,
-    },
-  };
-  for (const section of EMPTY_SECTIONS) research[section] = [];
-  research.researcher_profile = { ...HOUSE_RESEARCHER_PROFILE };
-  return research;
-}
-
-/** A `record_read` over the snapshot: the copy's `records/` first, then the
- *  shared cache, staged into the copy's project as a live read stages it. */
-export function snapshotReader(snapshot: string, copy: string): ExtractionAppendDeps {
+/** The copy's snapshot as `source_screen`'s two reads: its person read, and
+ *  each record from the snapshot's record cache. Nothing is fetched. */
+export function snapshotReads(snapshot: string, copy: string): Pick<SourceScreenOptions, "readPerson" | "readRecord"> {
+  const dir = personsDir(snapshot, copy);
   return {
-    readRecord: (async ({ recordId, projectPath }: { recordId: string; projectPath?: string }) => {
-      const bare = arkToBareId(recordId);
-      const record = readRecord(snapshot, copy, bare);
+    readPerson: (async () => {
+      const read: PersonReadResult = readJson(join(dir, "person-read.json"));
+      return { result: read, resolvedId: readJson(join(dir, "audit.json")).subject_id, memoryKinds: {}, relativeSourcesSkipped: [] };
+    }) as unknown as SourceScreenOptions["readPerson"],
+    readRecord: async (recordId: string) => {
+      const record = readRecord(snapshot, copy, arkToBareId(recordId));
       if (!record) throw new Error(`Record ${recordId} was not found in FamilySearch historical records.`);
       if (record.is_error) throw new Error(String(record.error));
       const { birthRanges: _b, ...gedcomx } = recordGedcomx(record);
-      const staged = await stageSearchResults({
-        projectPath: projectPath!,
-        tool: "record_read",
-        response: { query: { recordId }, results: [{ recordId: `ark:/61903/1:1:${bare}`, gedcomx }] },
-      });
-      return { ...record, staged };
-    }) as ExtractionAppendDeps["readRecord"],
+      return { gedcomx, ...(typeof record.imageArk === "string" ? { imageArk: record.imageArk } : {}) };
+    },
   };
-}
-
-/** Make the copy's directory a project and run person mode over it. A copied
- *  research.json or results/ (a plant copies its host whole) is replaced. */
-export async function buildCopyProject(snapshot: string, copy: string, principal: Principal): Promise<ExtractionBatchResult> {
-  const dir = personsDir(snapshot, copy);
-  const audit: AuditList = readJson(join(dir, "audit.json"));
-  rmSync(join(dir, "research.json"), { force: true });
-  rmSync(join(dir, "results"), { recursive: true, force: true });
-  writeJson(join(dir, "research.json"), researchSkeleton(audit.subject_id));
-  return runExtractionAppend({ projectPath: dir, personId: audit.subject_id }, snapshotReader(snapshot, copy), principal);
 }
 
 export const screenStem = (without: readonly string[] = []) =>
@@ -1338,11 +1301,10 @@ export const screenStem = (without: readonly string[] = []) =>
 export interface ScreenOpts {
   snapshot: string;
   without?: SourceScreenCheck[];
-  imageRead?: boolean;
-  /** Default: the local principal, with an empty OpenRouter key unless `imageRead`. */
+  /** Default: the local principal. */
   principal?: Principal;
-  /** Test seams: the matcher and the image read. */
-  screen?: Pick<SourceScreenOptions, "matchPairs" | "imageTranscribe">;
+  /** Test seam: the matcher. */
+  screen?: Pick<SourceScreenOptions, "matchPairs">;
 }
 
 export interface ScreenLedger {
@@ -1350,12 +1312,11 @@ export interface ScreenLedger {
   finished?: string;
   stem: string;
   checks: SourceScreenCheck[];
-  image_read: boolean;
   copies: number;
   screened: number;
   /** Copies with no snapshot to build from: not ready, living, or person_read failed. */
   skipped: number;
-  /** Person mode or the tool answered ok:false or threw; scored as missing. */
+  /** The tool answered ok:false or threw; scored as missing. */
   failed: number;
   counts: Partial<Record<SourceScreenVerdict, number>>;
   rows: number;
@@ -1364,15 +1325,14 @@ export interface ScreenLedger {
 export async function runScreen(o: ScreenOpts): Promise<ScreenLedger> {
   const without = o.without ?? [];
   for (const c of without) if (!ALL_CHECKS.includes(c)) throw new Error(`--without ${c}: not a check (${ALL_CHECKS.join(", ")})`);
-  const checks = ALL_CHECKS.filter((c) => !without.includes(c) && (o.imageRead || c !== "e"));
-  const principal = o.principal ?? (o.imageRead ? localPrincipal(installConfigFromEnv(process.env)) : localPrincipal({ openRouterApiKey: "" }));
-  if (o.imageRead && checks.includes("e")) await getOpenRouterApiKey(principal);
+  const checks = ALL_CHECKS.filter((c) => !without.includes(c));
+  const principal = o.principal ?? localPrincipal({});
   const run: RunJson = readJson(join(o.snapshot, "run.json"));
   const stem = screenStem(without);
   const answers = join(o.snapshot, stem);
   rmSync(answers, { recursive: true, force: true });
   const ledger: ScreenLedger = {
-    started: new Date().toISOString(), stem, checks: [...checks], image_read: Boolean(o.imageRead),
+    started: new Date().toISOString(), stem, checks: [...checks],
     copies: 0, screened: 0, skipped: 0, failed: 0, counts: {}, rows: 0,
   };
   const rows: FindingRow[] = [];
@@ -1386,12 +1346,8 @@ export async function runScreen(o: ScreenOpts): Promise<ScreenLedger> {
     }
     let answer: SourceScreenResponse;
     try {
-      const built = await buildCopyProject(o.snapshot, copy, principal);
-      if (!built.ok) answer = { ok: false, errors: [`person mode: ${(built.errors ?? []).join(" ")}`] };
-      else {
-        const subject: string = readJson(join(dir, "audit.json")).subject_id;
-        answer = await sourceScreenTool({ projectPath: dir, personId: subject }, principal, { ...o.screen, checks });
-      }
+      const subject: string = readJson(join(dir, "audit.json")).subject_id;
+      answer = await sourceScreenTool({ personId: subject }, principal, { ...o.screen, ...snapshotReads(o.snapshot, copy), checks });
     } catch (e) {
       answer = { ok: false, errors: [e instanceof Error ? e.message : String(e)] };
     }
@@ -1588,9 +1544,9 @@ export function formatScores(file: FindingsFile, scores: TypeScore[]): string {
 // ─── cli ────────────────────────────────────────────────────────────────────
 
 /** Value-less flags besides the `--no-*` ones. */
-const BOOL_FLAGS = new Set(["--image-read"]);
+const BOOL_FLAGS = new Set<string>();
 /** Which subcommands take each value-less flag. */
-const BOOL_ALLOWED: Record<string, string[]> = { "--no-same-person": ["snapshot", "plant"], "--image-read": ["screen"] };
+const BOOL_ALLOWED: Record<string, string[]> = { "--no-same-person": ["snapshot", "plant"] };
 
 export function parseArgs(argv: string[]): { cmd: string; flags: Record<string, string[]>; bools: Set<string> } {
   const [cmd, ...rest] = argv;
@@ -1694,7 +1650,6 @@ export async function main(argv: string[], tools?: Tools): Promise<number> {
     const ledger = await runScreen({
       snapshot: one("--snapshot"),
       without: (flags["--without"] ?? []) as SourceScreenCheck[],
-      imageRead: bools.has("--image-read"),
     });
     console.log(JSON.stringify(ledger, null, 2));
     return 0;

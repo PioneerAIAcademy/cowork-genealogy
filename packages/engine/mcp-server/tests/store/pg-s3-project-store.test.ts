@@ -115,7 +115,7 @@ describe("PgS3ProjectStore without a stack", () => {
     }
   });
 
-  it("exposes its projectId — the identity the image-store cap keys on for patron isolation (#2457 B2)", async () => {
+  it("exposes its projectId — the identity a process-lifetime cache keys on for patron isolation (#2457 B2)", async () => {
     // The shared-process cap isolation (truncatedImageKey) keys on the bound
     // store's `projectId`. If an isolating backend omitted the optional field it
     // would silently fall back to the shared anchor projectPath and collide, so

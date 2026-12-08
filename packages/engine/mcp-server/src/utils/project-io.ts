@@ -50,25 +50,26 @@ export function withProjectLock<T>(projectPath: string, fn: () => Promise<T>): P
   return getProjectStore().withTransaction(projectPath, fn);
 }
 
-// There is no project. Every activity starts one (lead, 2026-11-19), so a call
-// with no project is refused, never answered as standalone work. The text names
-// both routes that start one. `server.ts`'s gate returns it before any tool runs;
-// the tool-level fallbacks below carry the same words, so a tool called directly
-// (a dev script, a unit test) refuses the same way.
-const NO_PROJECT_BASE = "This folder is not a research project — there is no research.json here.";
+// This server keeps no project and cannot start one. A call that names no
+// projectPath runs standalone; `server.ts`'s gate refuses one whose projectPath
+// holds no project (`notAProjectRefusal`) before any tool runs. The tool-level
+// fallbacks below carry the same rule, so a tool called directly (a dev script, a
+// unit test) refuses the same way. None of these words may name a tool this
+// server does not advertise.
 
-/** The refusal, and the one place that says how to start a project. */
+/** The one place that says what this server does without a project. */
 export const START_PROJECT_RULE =
-  "Every activity needs a project. For an activity with no person in it (a page read, a record " +
-  "set's names, a surname survey), call project_create with the researcher's request as " +
-  "objective and no personId. Anything about one named person (one record or event of theirs, " +
-  "their family, or research on them) is research on that person: start init-project with " +
-  "their FamilySearch person ID; with no ID, ask for it and create nothing.";
+  "This server keeps no research project and cannot start one, so nothing from this call " +
+  "was saved. A tool whose projectPath is optional runs without it.";
 
-/** What a call with no project, or no projectPath, is told. */
-export const NO_PROJECT_REFUSAL = `No project: ${START_PROJECT_RULE} Then pass its projectPath.`;
+/** What a call whose projectPath holds no project is told by a tool itself. */
+export const NO_PROJECT_REFUSAL = `No project: ${START_PROJECT_RULE}`;
 
-export const NO_PROJECT_MESSAGE_CONTEXT = `${NO_PROJECT_BASE} ${START_PROJECT_RULE}`;
+/** What `server.ts`'s gate tells a call whose projectPath holds no project. */
+export const notAProjectRefusal = (projectPath: unknown): string =>
+  `projectPath ${JSON.stringify(projectPath)} is not a research project, so this call did not ` +
+  "run and nothing was written. This server cannot start a project: send the call again " +
+  "without projectPath.";
 
 export const MISSING_PROJECT_PATH_MESSAGE = "projectPath is required";
 
@@ -82,9 +83,8 @@ export const missingProjectDirMessage = (projectPath: unknown): string =>
 
 /**
  * Raised by `readProjectJson` when `projectPath` is a real directory holding
- * neither project file. `project_context`, which runs with no project, answers
- * it; every other tool is refused earlier by `server.ts`'s gate, so here it is an
- * ordinary failure carrying the same words.
+ * neither project file. A call through `server.ts` is refused earlier by its
+ * gate, so here it is an ordinary failure for a tool called directly.
  */
 export class NoProjectError extends Error {
   constructor() {
@@ -106,9 +106,18 @@ export class NoProjectError extends Error {
  * holding one half of a project is a BROKEN project, not a missing one, and
  * must stay loud — otherwise a write against a project whose `research.json`
  * was deleted is dropped with a cheerful message.
+ *
+ * A store that fails while classifying throws a `ProjectReadFault`, never its
+ * own error, whose text can carry a database host; an unbound store's
+ * `NoBoundProjectError` passes through for the caller to refuse on.
  */
-export function classifyProjectPath(projectPath: unknown): Promise<ProjectPathClass> {
-  return getProjectStore().classifyProject(projectPath);
+export async function classifyProjectPath(projectPath: unknown): Promise<ProjectPathClass> {
+  try {
+    return await getProjectStore().classifyProject(projectPath);
+  } catch (e) {
+    if (e instanceof NoBoundProjectError) throw e;
+    throw toProjectReadFault(e, "the project");
+  }
 }
 
 /**

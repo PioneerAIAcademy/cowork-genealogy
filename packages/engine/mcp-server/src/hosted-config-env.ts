@@ -1,10 +1,8 @@
 // The per-user config the HOSTED entrypoint receives as environment — the sibling of
 // store/pg-s3-env.ts, which does the same for the store. The prototype's tool server runs in
 // a container, and a container receives a secret as environment, not as a file baked into
-// an image. The server's own key resolution is unchanged and still config-only
-// (`getOpenRouterApiKey`, auth/config.ts): these values are put INTO the config an
-// entrypoint builds, before it constructs the server. docs/specs/image-transcribe-tool-spec.md
-// §6.5 carries the table of who fills the config in each runtime.
+// an image. The getters still read config only (auth/config.ts): these values are put
+// INTO the config an entrypoint builds, before it constructs the server.
 //
 // apps/server/tests/test_proto_config.py reads PER_USER_ENV out of this file and holds the
 // compose `tools` service's environment to it, so a key added here reaches the service.
@@ -17,8 +15,6 @@ import { isHttpUrl } from "./utils/search-helpers.js";
 export const PER_USER_ENV = [
   "WIKI_API_URL",
   "POP_STATS_URL",
-  "OPENROUTER_API_KEY",
-  "OPENROUTER_MODEL",
   "WEB_PUBLIC_URL",
   "UPLOADS_ENABLED",
   "MATCHER_URL",
@@ -41,8 +37,6 @@ export function configFromEnv(env: NodeJS.ProcessEnv, base: AppConfig = {}): App
   const out: AppConfig = { ...base };
   if (env.WIKI_API_URL) out.wikiApiUrl = env.WIKI_API_URL;
   if (env.POP_STATS_URL) out.popStatsUrl = env.POP_STATS_URL;
-  if (env.OPENROUTER_API_KEY) out.openRouterApiKey = env.OPENROUTER_API_KEY;
-  if (env.OPENROUTER_MODEL) out.openRouterModel = env.OPENROUTER_MODEL;
   const webPublicUrl = env.WEB_PUBLIC_URL?.trim();
   if (webPublicUrl) {
     if (!isPlainHttpUrl(webPublicUrl)) {

@@ -4,24 +4,19 @@ Every MCP tool, skill and agent the project ships, with what each does. For
 what the product does and how to install it, start at the
 [README](../README.md).
 
-The project ships two coupled artifacts:
+The project ships one artifact: the **MCP server**
+(`packages/engine/mcp-server/`), a TypeScript MCP server packaged as a Claude
+Desktop Extension (`.mcpb`). It runs on the host with full network access and
+wraps the genealogy and reference APIs as stateless MCP tools.
 
-1. **MCP server** (`packages/engine/mcp-server/`) — a TypeScript MCP server
-   packaged as a Claude Desktop Extension (`.mcpb`). Runs on the host with full
-   network access and wraps the genealogy and reference APIs as MCP tools.
-2. **Cowork plugin** (`packages/engine/plugin/`) — the skills, agents and hooks
-   that run inside Cowork's sandboxed VM and teach Claude when and how to use
-   the tools.
-
-The plugin manages two project files: **`research.json`**, the research audit
-trail (questions, plans, search log, assertions, conflicts, hypotheses,
-timelines, proof summaries), and **`tree.gedcomx.json`**, the deliverable
-(resolved persons, relationships and facts in simplified GedcomX).
+The Cowork plugin, its skills, agents and hooks, and the project tools that
+managed `research.json` and `tree.gedcomx.json` were removed from main; they
+live at the `old-server` tag ([old-server.md](old-server.md)). The Skills and
+Agents sections below describe that old stack.
 
 ## MCP tools
 
-The MCP server exposes 61 tools. A caller on the remote connector also gets the two
-under [Connector only](#connector-only).
+The MCP server exposes 39 tools, the same list on every surface.
 
 ### FamilySearch records and places
 
@@ -32,22 +27,21 @@ under [Connector only](#connector-only).
 | `collections_search` | Lists FamilySearch record collections for a place (returns the derived `scope`); optional `startYear`/`endYear` filter | OAuth |
 | `catalog_search` | Searches the FamilySearch **Catalog** — microfilm, books, manuscripts and finding aids — and hydrates its top hits with holdings detail: where the originals are held, and an `imageGroupNumber` for `image_search`/`fulltext_search` where one was filmed. Also opens one entry by its id or a pasted Catalog link (`catalogId`). A different index from `collections_search` | OAuth |
 | `record_search` | FamilySearch historical-record search for a person | OAuth |
-| `record_read` | Fetch a FamilySearch historical record by its record-persona ARK (`1:1:`, i.e. `record_search`'s `recordId`) or bare entity ID — returns every persona on the record as compacted simplified GEDCOMX (`citation` and `recordUrl` in place of sources, no name/fact/relationship ids, large households capped with stubs and `personsOmitted`); with `projectPath` the full record is staged (`staged.resultsRef`) so `research_log_append` retains it as a sidecar and `extraction_append` reads it | OAuth |
+| `record_read` | Fetch a FamilySearch historical record by its record-persona ARK (`1:1:`, i.e. `record_search`'s `recordId`) or bare entity ID — returns every persona on the record as compacted simplified GEDCOMX (`citation` and `recordUrl` in place of sources, no name/fact/relationship ids, large households capped with stubs and `personsOmitted`); with `projectPath` the full record is staged (`staged.resultsRef`) | OAuth |
 | `image_index` | Lists the records FamilySearch has indexed on one page image (its `3:1:` ARK or viewer URL), reading each record for the persona arks and names on it; capped per call with `nextOffset`, and marked unordered (`ordered: false`) because the list's order is not verified as the page's line order | OAuth |
 | `person_search` | FamilySearch Family Tree search for a person — ranked candidate tree persons to pick and research (chains into `person_read`) | OAuth |
 | `fulltext_search` | Full-text search of FS AI-transcribed document images — finds non-principal mentions (witnesses, neighbors, heirs) | OAuth |
-| `image_search` | Counts the images in one image group (digitized volume) given its image group number and returns their ids as ranges — feeds `image_transcribe` / `image_read`. With `item` / `itemImage` on a bare film number, resolves a "DGS 004528134, Item 5, Image 10" citation to its image ID. (Place + year-range volume discovery lives in `volume_search`.) | OAuth |
+| `image_search` | Counts the images in one image group (digitized volume) given its image group number and returns their ids as ranges — feeds `image_read`. With `item` / `itemImage` on a bare film number, resolves a "DGS 004528134, Item 5, Image 10" citation to its image ID. (Place + year-range volume discovery lives in `volume_search`.) | OAuth |
 | `same_person` | Asks FamilySearch whether two people are the same — a 0–1 score. Takes either two GedcomX documents, or project references (`projectPath`, `assertionId`, `treePersonId`) and assembles both sides itself, recording the score it computed | OAuth |
-| `person_record_matches` | Historical-record matches for a tree person (accepted/pending/rejected) | OAuth |
+| `person_record_matches` | Historical-record matches for a tree person (accepted/pending/rejected; a pending match only at confidence 4 or 5) | OAuth |
 | `record_person_matches` | Tree-person matches for a historical record persona | OAuth |
 | `person_person_matches` | Possible-duplicate tree-person matches for a tree person | OAuth |
 | `record_record_matches` | Other historical records describing the same individual | OAuth |
-| `person_read` | FamilySearch Family Tree person data — relatives (including **siblings**, fetched via each parent) and the subject's attached sources (relatives carry only names and vital facts and no sources, and a source with a record link carries the link but no citation, which `record_read` returns), and for a non-living subject their source-style **memories** (scanned wills, certificates, obituaries) as a title and links, with no text (`image_transcribe` reads one) | OAuth |
+| `person_read` | FamilySearch Family Tree person data — relatives (including **siblings**, fetched via each parent) and the subject's attached sources (relatives carry only names and vital facts and no sources, and a source with a record link carries the link but no citation, which `record_read` returns), and for a non-living subject their source-style **memories** (scanned wills, certificates, obituaries) as a title and links, with no text (`image_read` shows one) | OAuth |
 | `tree_gaps` | Survey a FamilySearch tree for holes it likely has records for (parents missing before a line ends, couples with no children, gaps between births, a wife with no surname, a person with no birth date or place, a deceased adult with no spouse or death date) across up to 8 generations of ancestors and 4 of descendants; returns the holes with a search year range, place, one single-fact research `question` per hole, collection coverage (with census years and place level) and `pendingHints` (how many of FamilySearch's pending record hints are about the event the hole is missing, read from the collection title, with a census counted only if taken in the hole's window), holes with a fitting hint first, never the tree; living people never carry a hole | OAuth |
 | `person_ancestors` | FamilySearch Family Tree pedigree — a person (or, when no ID is given, the logged-in user) plus up to N generations of ancestors, each tagged with its Ahnentafel (ascendancy) number; relationships are endpoint-closed, and `notes[]` reports any edge dropped for naming a person not returned | OAuth |
 | `source_attachments` | Check whether source ARKs are already attached to tree persons | OAuth |
 | `volume_search` | Search FamilySearch's Records Management Service for digitized volumes (image groups) by place and year range, optionally filtered to one or more `recordTypeGroups` (selecting a group also returns the groups nested beneath it) — returns coverage metadata, `recordSearchablePercent`, and `fulltextSearchable` per volume, 50 volumes a page by default (`pageSize` 1–50). With `summary: true` on the first page it also counts every matching volume by record-type group (browse-only and full-text-only included), and the page defaults to 10 volumes. With `omitSearchable: true` it drops already-searchable volumes out of `results` into one-line entries in `searchableOmitted`, for a caller planning a browse | OAuth |
-| `volume_bisect` | Bisect a browse-only image volume toward a target year — reads **one** page per call, folds its year into the bracket built from the readings so far, and returns the narrowed bracket plus the next image to probe. Refuses a bare image-group prefix (use `volume_search` to pick a sub-volume first) | OAuth + OpenRouter |
 | `external_links_search` | FS-curated third-party genealogy URLs by place; optional year filter | None |
 | `locality_survey` | One call runs locality-guide's whole records survey for a place and period: population, collections, volumes and outside links (the place and its parent below county level), the Catalog, the four wiki place pages and the vital-records page, chosen to fit one answer; with a project, stages it for `research_append`'s `surveyRef` | OAuth |
 
@@ -59,34 +53,13 @@ under [Connector only](#connector-only).
 | `wiki_read` | Fetch a specific pre-crawled wiki markdown page | None |
 | `wiki_place_page` | A FamilySearch Research Wiki page for a place — `section` is one of `home`, `getting_started`, `online_records`, `research_tips`. `home` resolves the place's own page at any level the wiki has one (country, state or province, county, parish, independent city); the other three exist only for a country or a state/province | None |
 
-### Project state (structured read/write)
-
-Everything that reads or writes `research.json` and `tree.gedcomx.json` goes
-through these. The writers validate the **whole** project in memory and write
-nothing on failure, and they assign every id — callers never predict one. Raw
-`Write`/`Edit` on either file is denied by a hook, so this table is the only
-way project state changes.
+### Person checks and utilities
 
 | Tool | Purpose | Auth |
 |------|---------|------|
-| `project_create` | Create a new project — writes `research.json` and `tree.gedcomx.json` together, validated against each other. The only way to bring a project into being, and a project always starts from a FamilySearch person: `personId` is required. It reads the person from FamilySearch, builds the starting tree, writes the house profile and the transcribed memories, and returns a short summary. When it lists relatives whose attached sources it could not read (`relativeSourcesSkipped`), a second call with `fillRelativeSources` reads them into the existing project's tree | FamilySearch |
-| `research_append` | Append to a `research.json` section (questions, sources, assertions, person_evidence, conflicts, proof_summaries), single or batched `ops` | None |
-| `research_query` | Paged, filtered read of a `research.json` section without loading the whole document | None |
-| `sidecar_read` | Paged read of a project sidecar text file — a gps-mentor verdict body under `evaluations/`, a text upload under `uploads/`, a staged transcription under `results/`, or one full-text hit's transcript, title, date and place by `results/<file>#<hit id>` (`#hits` lists the hits) — one file, or several at once by `refs`. Refuses any other search or record result, images, `research.json` and the tree with a pointer to the tool that serves each | None |
-| `research_log_append` | Append a research-log entry, including a search's result sidecar | None |
-| `extraction_append` | Extracts records in code: FamilySearch records by `recordIds` (read, logged and classified from the extraction table), read pages onto their record's source by `attachWaitingPages`, any other source as a structured document from the `record-structurer` agent, a nil search as negative evidence by `absences`, and, by `personId`, every indexed record FamilySearch has attached to one tree person or to a relationship they are in, each persona linked to the tree person who attaches it as an unverified candidate. Classifications are set here and are final | None |
-| `evaluation_append` | Append or update a gps-mentor GPS-review verdict in `research.json`'s `evaluations` section. `research_append` scoped to `evaluations` by tool identity (ADR-0006) — it writes no other section, and only the gps-mentor agent holds it. The structured verdict body is passed as `verdict` and written to a sidecar file; the tool stamps `file_path` and assigns the `ev_NNN` id | None |
-| `materialize_facts` | Project extracted assertions onto tree persons | None |
-| `tree_edit` | Add or amend persons, facts, names and relationships on the local tree | None |
-| `tree_correct` | Correct an existing tree assertion in place | None |
-| `tree_forget` | Strip a slice of the local tree to stage a practice run, or, with `cleanSlate`, forget-and-rederive's verify mode: everything the removal cuts off from the subjects and every source cited on what went (project-start only; refused once a plan exists) | None |
-| `merge_tree_persons` | Merge two local tree persons | None |
-| `merge_warnings` | Pre-merge conflict report for two tree persons | None |
 | `person_quality` | FamilySearch's data-quality score for a tree person, as plain-English issues in four categories. `detail: true` adds the disagreements between attached sources: the field, the differing values, and each source's link (the `url` `person_read` returns) | OAuth |
-| `rank_search_matches` | Rank search results against a named subject | None |
 | `convert_calendar` | Convert between Julian/Gregorian, Quaker, and French Republican dates | None |
 | `census_children_gap` | From a mother's 1900/1910 US census children-born and children-living counts, work out how many of her children the tree is missing and each one's exact birth window, bounded by the census days | None |
-| `timeline_build` | Build or refresh a person's timeline in code from the records linked to them (never tree facts): one event per record and event, with the gaps a researcher would chase — census years FamilySearch has indexed for the place (a table in code, never the catalog), a missing marriage, 20+ silent years, a death without a burial — written to `research.json` `timelines` | None |
 | `build_external_search_url` | Build a pre-filled search URL for a supported external genealogy site (Ancestry, MyHeritage, FindMyPast, FindAGrave, Newspapers.com, Chronicling America, a state/regional digital newspaper archive, the National Archives Catalog, Internet Archive, BillionGraves, Digitalarkivet, Portale Antenati, Library and Archives Canada, American Ancestors, the Italian Genealogy forum, Open Archieven for Dutch records, or the BLM General Land Office land-patent records) from structured search attributes, or a parish-page link for the Archion and Matricula church-book browse sites, including each site's access classification (free, free-but-bot-protected, or subscription) | None |
 
 ### Reference and context
@@ -97,27 +70,9 @@ way project state changes.
 | `place_population` | Historical population data + indexed record counts | None |
 | `place_distance` | Distance between two FamilySearch places | None |
 | `image_read` | Read a FamilySearch image by imageId (NUMBER_NUMBER) or by ark (a document-image ARK, resolver URL, or resolved distribution URL) and return bytes + metadata; optional `projectPath` saves the scan and returns `imageRef`. Refuses scans over ~700 KB raw. Kept for the Issue #28 OCR-comparison pipeline — no skill or agent calls it, and the eval harness denies it on the main thread. | OAuth |
-| `image_transcribe` | OCR a FamilySearch image by imageId or ark, a memory (its artifact URL or its `photos/artifacts/<id>` / `memories/<id>` page URL), or an **uploaded image/PDF inside the project folder** (`file`, e.g. `uploads/scan.jpg` — no FamilySearch login) host-side (Gemini Flash via OpenRouter). In a project the page is staged and the tool returns `staged.resultsRef`, a `digest` and `found`, not the text — read it with `sidecar_read`, extract it by handing the ref to `record-structurer`. With no project it returns the text inline and saves nothing (a `file` still needs a project). No bytes cross the MCP transport; inputs over 14 MiB are refused with the remedy. | OpenRouter (+ OAuth for imageId/ark) |
 | `person_warnings` | Flags impossible or unlikely facts (death before birth, event after death, implausibly young parent) for a person and their one-hop relatives. Reads tree.gedcomx.json from the local project; offline except one check that looks up place coordinates and is skipped when the lookup fails | None |
-| `source_screen` | One verdict per source attached to a person — misattributed, indexing error, contradicts another attachment, weak, fine, or not scored with its reason — from the project person mode built (`extraction_append` with `personId`). Scores each record against the person minus what only that record supports, and reads the page image only for an attachment the rules already flagged. Read-only: removes nothing | OAuth (+ OpenRouter for flagged image reads) |
-| `validate_research_schema` | Validate research.json and tree.gedcomx.json against published schemas | None |
-| `tree_query` | Read-only filtered read of tree.gedcomx.json (persons with names, facts, ark; Couple and ParentChild edges with facts; source entries with authors only on request, via `includeSources` or `sourceIds`), capped at 40,000 characters with the cut persons named — what agents call instead of opening the tree file | None |
-| `project_context` | Read-only compact projection of research.json + tree.gedcomx.json (open questions, persons with their one-hop family, sources with record ids) — the context call agents make instead of reading project files | None |
-| `project_exists` | Whether a folder already holds a research project, and nothing about it: init-project's guard, so it has no project status to describe when it must stop | None |
-| `project_list` | Which projects this server keeps. On the desktop extension the task's working folder is the project; on a hosted server it lists the caller's newest 100 projects (objective, subjects, status), saying when there are more, and, when one can be started, the `newProjectPath` for it. The research router's first call when a conversation names no project | None |
+| `source_screen` | One verdict per source attached to a FamilySearch person — misattributed, indexing error, contradicts another attachment, weak, fine, or not scored with its reason — Takes a FamilySearch person ID and reads the person, their family and each attached record live. Scores each record against the person minus what only that record supports, and reads the page image only for an attachment the rules already flagged. Read-only: removes nothing | OAuth |
 | `get_name_variants` | Look up a given name's alternate forms (nicknames, diminutives, formal forms) from a bundled bidirectional table. Given names only, no caller yet | None |
-
-### Connector only
-
-These two connector-only tools draw a project as cards inside Claude. A caller on the
-remote connector gets them and no other surface does, so they are not in the count
-above or `manifest.json`, and the `.mcpb` does not list them. Spec:
-[specs/project-view-tools-spec.md](specs/project-view-tools-spec.md).
-
-| Tool | Purpose | Auth |
-|------|---------|------|
-| `show_project` | Shows the researcher a card of the project in the conversation: a research step, where the research stands, or the case file. The model gets one line and the card gets the project's documents | Connector sign-in |
-| `read_project_view` | What a card reads, hidden from the model: the project's documents, one search's results file, or a signed link to one page image | Connector sign-in |
 
 ### Auth (FamilySearch OAuth 2.0 + PKCE)
 
@@ -140,15 +95,6 @@ sidecar APIs (Pop Stats and `wiki-query-api`); the compiled-in defaults point at
 a developer's host, publicly reachable through Tailscale Funnel, so every install
 reaches it. `wikiApiUrl` and `popStatsUrl` in `~/.familysearch-mcp/config.json`
 override them (CLAUDE.md, "External service dependencies").
-
-The `image_transcribe` tool OCRs page scans host-side via OpenRouter
-(default model `google/gemini-3.7-flash`). It needs an
-OpenRouter API key, entered on the extension's Configure page in Claude Desktop or saved in
-`~/.familysearch-mcp/config.json` (`openRouterApiKey`); if the key is missing
-or rejected, the error directs the user to one of those two places (never a
-tool call). The e2e harness and the
-hosted web server bridge the key from their own environment (see
-CLAUDE.md).
 
 Tool specs live in `docs/specs/<tool>-tool-spec.md`.
 

@@ -381,18 +381,6 @@ def test_localities_save_passes_only_on_a_complete_guide():
     assert "missing new localities" in line
 
 
-def test_the_graders_heading_list_is_the_validators():
-    validator = (REPO_ROOT / "eval" / "harness" / "validators" / "test_locality_guide.py").read_text(encoding="utf-8")
-    tree = ast.parse(validator)
-    lines = next(
-        ast.literal_eval(n.value) for n in tree.body
-        if isinstance(n, ast.Assign) and any(getattr(t, "id", None) == "_GUIDE_HEADING_LINES" for t in n.targets)
-    )
-    from e2e.single_ask_grade import GUIDE_HEADINGS
-
-    assert GUIDE_HEADINGS == lines
-
-
 PLAN_SPEC = SingleAskSpec(
     **{**SPEC.__dict__, "expected_owner": "research-plan", "expected_save": {"section": "plans"}, "is_plan_ask": True}
 )
@@ -470,7 +458,6 @@ def _main_with(monkeypatch, tmp_path, capsys, aborted, final_research=FIXTURE_SA
     monkeypatch.setattr(rsa, "run_single_ask_turn", fake_turn)
     monkeypatch.setattr(rsa, "build_workspace", fake_workspace)
     monkeypatch.setattr(rsa, "load_env_file", lambda: None)
-    monkeypatch.setattr(rsa, "stage_openrouter_key", lambda: None)
     entry = tmp_path / "index.js"
     entry.write_text("", encoding="utf-8")
     fixtures = tmp_path / "fixtures"
@@ -1041,7 +1028,6 @@ def test_main_grades_an_empty_folder_run_with_its_offer(monkeypatch, tmp_path, c
     monkeypatch.setattr(rsa, "run_single_ask_turn", fake_turn)
     monkeypatch.setattr(rsa, "build_workspace", fake_workspace)
     monkeypatch.setattr(rsa, "load_env_file", lambda: None)
-    monkeypatch.setattr(rsa, "stage_openrouter_key", lambda: None)
     entry = tmp_path / "index.js"
     entry.write_text("", encoding="utf-8")
     fixtures = tmp_path / "fixtures"
@@ -1126,7 +1112,6 @@ def _main_known(monkeypatch, tmp_path, capsys, calls_by_fixture, known):
     monkeypatch.setattr(rsa, "run_single_ask_turn", fake_turn)
     monkeypatch.setattr(rsa, "build_workspace", fake_workspace)
     monkeypatch.setattr(rsa, "load_env_file", lambda: None)
-    monkeypatch.setattr(rsa, "stage_openrouter_key", lambda: None)
     entry = tmp_path / "index.js"
     entry.write_text("", encoding="utf-8")
     fixtures = tmp_path / "fixtures"

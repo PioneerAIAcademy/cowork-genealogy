@@ -213,7 +213,7 @@
       "artifact": "research.json",
       "section": "log",
       "owner": null,
-      "reason": "Append-only and multi-writer by design. Every search and extraction skill appends its own entries through `research_log_append`, which owns entry structure and id allocation and takes no `section` argument at all; `build_external_search_url` appends its in-flight `external_site` hand-off entry by calling the same function when given a `projectPath`, and `record_search` appends a nil search's own entry the same way, so the logged query is the call's arguments rather than one the agent re-typed. `image_transcribe` appends every page it reads in a project the same way (`written_by: \"image_transcribe\"`, issue #4721), so a page the main thread reads is on record without a second call. No single skill owns the section; the permitted writers are listed in `callers`.",
+      "reason": "Append-only and multi-writer by design. Every search and extraction skill appends its own entries through `research_log_append`, which owns entry structure and id allocation and takes no `section` argument at all. No single skill owns the section; the permitted writers are listed in `callers`.",
       "callers": [
         "agent:search-records",
         "agent:search-external-sites",
@@ -241,30 +241,25 @@
         {
           "agent": "agent:search-images",
           "tools": [
-            "research_log_append",
-            "image_transcribe"
+            "research_log_append"
           ]
         },
         {
           "agent": "agent:search-external-sites",
           "tools": [
-            "research_log_append",
-            "build_external_search_url",
-            "image_transcribe"
+            "research_log_append"
           ]
         },
         {
           "agent": "agent:search-hints",
           "tools": [
-            "research_log_append",
-            "image_transcribe"
+            "research_log_append"
           ]
         },
         {
           "agent": "agent:survey-surname",
           "tools": [
-            "research_log_append",
-            "record_search"
+            "research_log_append"
           ]
         },
         {
@@ -300,8 +295,7 @@
         {
           "agent": "agent:translation",
           "tools": [
-            "research_log_append",
-            "image_transcribe"
+            "research_log_append"
           ]
         },
         {
@@ -319,29 +313,19 @@
         {
           "agent": "agent:search-records",
           "tools": [
-            "research_log_append",
-            "record_search"
-          ]
-        },
-        {
-          "agent": "agent:where-else-to-search",
-          "tools": [
-            "build_external_search_url"
+            "research_log_append"
           ]
         }
       ],
       "writerTools": [
         "research_log_append",
-        "extraction_append",
-        "build_external_search_url",
-        "record_search",
-        "image_transcribe"
+        "extraction_append"
       ],
       "enforceableAt": [
         "unit",
         "tool"
       ],
-      "notes": "Enforced at the tool plane since 2026-08-31, and the claim is narrower than the plane's definition: `record_search` and `fulltext_search` carry an ADVISORY note naming staged search responses that have no log entry, and refuse nothing. The plane's own text describes a writer-tool precondition that constrains the write; this constrains nothing, so read the row as coverage of DETECTION only. The unit plane cannot see the failure it addresses: it grades a single skill's own run, and the reported alpha-feedback case answered a research question with 11 record_search calls while invoking no skill at all. The hook plane cannot take it either: this section's callers are five SKILLS, which run on the main thread with no `agent_id`, and that is the hook's only discriminator. Measured over all 362 committed research.json files (fixtures plus eval/runlogs/e2e final states): of 1242 non-nil staging-capable entries, 126 logged results with no `results_ref`, so their staged file outlives the entry documenting it, which is why the check pairs each staged file against at most one such entry instead of subtracting counts. A nil search stages nothing and is invisible to the pairing; that half is a separate note, gated on the search's upstream total rather than its returned rows, and is not detection either. `external_links_search` carried both notes until 2026-10, when its staging was removed: its durable copy is `external-collections.json`. What the notes hand back is the unpaired staged refs, not a bare count, so the obligation is satisfiable by a session that has lost them.",
+      "notes": "Enforced at the tool plane since 2026-08-31, and the claim is narrower than the plane's definition: `record_search` and `fulltext_search` carried an ADVISORY note naming staged search responses that had no log entry, and refused nothing, until #4961 removed their staging. The plane's own text describes a writer-tool precondition that constrains the write; this constrains nothing, so read the row as coverage of DETECTION only. The unit plane cannot see the failure it addresses: it grades a single skill's own run, and the reported alpha-feedback case answered a research question with 11 record_search calls while invoking no skill at all. The hook plane cannot take it either: this section's callers are five SKILLS, which run on the main thread with no `agent_id`, and that is the hook's only discriminator. Measured over all 362 committed research.json files (fixtures plus eval/runlogs/e2e final states): of 1242 non-nil staging-capable entries, 126 logged results with no `results_ref`, so their staged file outlives the entry documenting it, which is why the check pairs each staged file against at most one such entry instead of subtracting counts. A nil search stages nothing and is invisible to the pairing; that half is a separate note, gated on the search's upstream total rather than its returned rows, and is not detection either. `external_links_search` carried both notes until 2026-10, when its staging was removed: its durable copy is `external-collections.json`. What the notes hand back is the unpaired staged refs, not a bare count, so the obligation is satisfiable by a session that has lost them.",
       "requires": "Append only. Existing entries are never modified or deleted — checked separately by the append-only validator, which this row does not duplicate.",
       "failure": "The log is what makes a search reconstructible, including nil results. A skill that rewrites entries destroys the one record that says what was already tried.",
       "remedy": "Append a new entry. Correct a wrong one by appending the correction, never by editing in place.",

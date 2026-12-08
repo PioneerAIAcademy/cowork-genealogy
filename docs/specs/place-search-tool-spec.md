@@ -222,33 +222,25 @@ packaging fixture-shape test fails a new required field across the recorded
 `eval/fixtures/mcp/` responses.
 
 `verdict` is the engine's verdict on the query text, beside the candidates: the
-`standard_place` the writers (`tree_edit`, `tree_correct`, `research_append`)
-store for `placeName` as the place of a fact that cites no
-record and has no `standard_place` supplied, or none, and why (`placeAnswer` in
-`src/utils/place-verdict.ts`; tree-edit-tool-spec §4.1.1). It uses the context
-the writers use: `tree_edit` resolves a bare one-part place against the places
-of the fact's other facts, so `contextName` stands where those places stand, and
-the lookup is `resolveStandardPlace(placeName, { contextPlaces: [contextName] })`.
-- `{ "standardPlace": "Bristol, England, United Kingdom", "reason": "the writers store this standard_place for this place text on a fact that cites no record and has no standard_place supplied, with no other places. A supplied standard_place is kept instead when it is a FamilySearch standard place, as each result is, and some part of the place text names it" }`
-  (with `contextName`, "… whose other places include '<contextName>'"), or
-- `{ "standardPlace": null, "reason": "the writers store no standard_place for this place text on a fact that cites no record and has no standard_place supplied, with no other places: …" }`,
+standard place for `placeName`, or none, and why (`placeAnswer` in
+`src/utils/place-verdict.ts`). A bare one-part place is resolved against the
+context, so `contextName` stands where the other places of a fact would stand,
+and the lookup is `resolveStandardPlace(placeName, { contextPlaces: [contextName] })`.
+- `{ "standardPlace": "Bristol, England, United Kingdom" }`, or
+- `{ "standardPlace": null, "reason": "…" }`,
   the reason naming a non-place phrase ("Same House", never looked up), a
   lookup that found nothing or failed (for a one-part text, telling the caller
   to write its parent jurisdictions into the place text, e.g. "Springfield,
   Illinois"), an answer naming a different country than the text, or an answer
   a prose text does not confirm. An answer a text written as a name does not
-  name is still the one the writers store: "Phila., Pa." gives "Philadelphia,
+  name is still the answer: "Phila., Pa." gives "Philadelphia,
   Pennsylvania, United States". A text written as prose, whose first comma part
   has no capital letter, gives the lookup's answer only when the text confirms
-  it (tree-edit-tool-spec §4.1.1): "at the home of her daughter, Mrs. John
+  it: "at the home of her daughter, Mrs. John
   Smith" gives none, the reason naming the "Of, Trabzon, Türkiye" the lookup
   found.
 
-A fact that cites a record takes FamilySearch's own standardization of the text
-on that record first, so the verdict is what a writer fills only when the record
-has none. A supplied value that is one of FamilySearch's standard places, as
-every candidate here is, is kept instead when some part of the place text names
-it (tree-edit-tool-spec §4.1.1). `verdict`
+`verdict`
 is optional in the type, for the same fixture reason as `matchType`;
 `place_search` always returns it, and `place_search_all` does not. Each
 `SimplifiedPlaceResult`:
@@ -300,13 +292,11 @@ object is present — those exist only on the internal `PlaceResult`.
     "Wikipedia link. " +
     'matchType is "exact" when the exact-name query produced these results, or ' +
     '"fuzzy" when the place you named had no exact match and these are ' +
-    "sounds-alike corrections; confirm a fuzzy one before using it. A result " +
+    "sounds-alike corrections. A result " +
     "with matchedName matched your text through that other name of the place " +
     "(e.g. its name in another language): an exact match, not a guess. If no " +
     "result's standardPlace starts with the name you sent and none carries a " +
-    "matchedName, the search matched another part of your text, not the place. " +
-    "Use place_search_all instead when you need every historical jurisdiction " +
-    "a place has belonged to over time.",
+    "matchedName, the search matched another part of your text, not the place.",
   inputSchema: {
     type: "object",
     properties: {
@@ -503,8 +493,8 @@ ignore it for `wikipediaUrl`.)
 
 | File | Contents |
 |------|----------|
-| `packages/engine/mcp-server/src/types/place.ts` | `SimplifiedPlaceResult`, `PlaceResult` (internal), `PlaceSearchToolResponse = { results: SimplifiedPlaceResult[], matchType?: "exact" \| "fuzzy", verdict?: { standardPlace, reason } }` (`matchType` optional in the type for the fixture reason above, present on every response), and the FS/Wikipedia response types. |
-| `packages/engine/mcp-server/src/utils/place-verdict.ts` | `placeAnswer`, the writers' rule the `verdict` reports. |
+| `packages/engine/mcp-server/src/types/place.ts` | `SimplifiedPlaceResult`, `PlaceResult` (internal), `PlaceSearchToolResponse = { results: SimplifiedPlaceResult[], matchType?: "exact" \| "fuzzy", verdict?: { standardPlace, reason? } }` (`matchType` optional in the type for the fixture reason above, present on every response), and the FS/Wikipedia response types. |
+| `packages/engine/mcp-server/src/utils/place-verdict.ts` | `placeAnswer`, the rule the `verdict` reports. |
 | `packages/engine/mcp-server/src/tools/place-search.ts` | Internal `placeSearch` + module cache, `simplifyPlaceResult`, `placeSearchTool` + `placeSearchToolSchema`, `placeSearchAllTool` + `placeSearchAllToolSchema`, `toPlaceResult`. Re-exports the `utils/place-api.ts` fetchers below. |
 | `packages/engine/mcp-server/src/utils/place-api.ts` | The Places fetchers: `searchPlace`, `getPlaceById`, `getPlaceByPrimaryId`, `getPlaceListing` (representations and the bare entry's names with `lang`), `getPlaceReps`, `getPlaceRepIds`, `getPlaceWikipediaUrl` (reads the `WIKIPEDIA_LINK` attribute), `getPlaceCandidateNames`, `extractPrimaryId`. |
 | `packages/engine/mcp-server/src/tool-schemas.ts`, `src/index.ts`, `manifest.json` | Registration for both tools. |

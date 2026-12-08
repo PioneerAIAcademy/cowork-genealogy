@@ -77,6 +77,18 @@ if ! REPO_ROOT="$(cd "$SCRIPT_DIR" && git rev-parse --show-toplevel 2>/dev/null)
   exit 1
 fi
 
+# A feedback case reproduces a session against the plugin skills, which left
+# this tree for the old-server tag. Refuse before anything is written, rather
+# than build a case with no skills linked.
+if ! compgen -G "$REPO_ROOT/packages/engine/plugin/skills/*/" >/dev/null; then
+  echo "Error: no plugin skills under $REPO_ROOT/packages/engine/plugin/skills/." >&2
+  echo "The plugin is at the old-server tag (docs/old-server.md). Run this script from a" >&2
+  echo "checkout of that tag:" >&2
+  echo "  git worktree add ../old-server old-server" >&2
+  echo "  ../old-server/scripts/setup-feedback-case.sh <zip>" >&2
+  exit 1
+fi
+
 # --- Find a Python to extract with ---
 # Before --force removes anything. The `if !` form matters: under `set -e` a
 # bare `PY="$(find_python)"` exits here, silently, when none runs.

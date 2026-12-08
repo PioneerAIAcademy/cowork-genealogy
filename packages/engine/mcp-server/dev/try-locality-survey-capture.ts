@@ -1,6 +1,6 @@
 /**
  * Re-run `locality_survey` live with logged arguments and write, per call, what the agent saw
- * (the inline answer) and what the tool fetched (the staged answer). Input: a JSON file of
+ * (the inline answer) and what the tool fetched (the whole answer, before the budget cut). Input: a JSON file of
  * `{ key, args }`; output: `<outDir>/<n>.json` holding `{ key, args, inline, full }`.
  *
  *   npx tsx dev/try-locality-survey-capture.ts <calls.json> <outDir>
@@ -16,7 +16,7 @@ const calls: { key: string; args: Record<string, unknown> }[] = JSON.parse(readF
 mkdirSync(outDir, { recursive: true });
 for (const [n, { key, args }] of calls.entries()) {
   let full: unknown = null;
-  const deps = { ...liveSurveyDeps(LOCAL), stage: async (payload: unknown) => ((full = payload), "results/.staging/capture.json") };
+  const deps = { ...liveSurveyDeps(LOCAL), observeFull: (payload: unknown) => { full = payload; } };
   const { projectPath: _ignored, ...input } = args;
   try {
     const inline = await runLocalitySurvey(input as never, deps);

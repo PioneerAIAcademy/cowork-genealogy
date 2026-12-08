@@ -66,13 +66,7 @@ export const SURNAME_VARIANT_HINTS_NOTE =
   "This search did not identify the subject under the surname(s) as written. " +
   "Scandinavian clerks abbreviated the patronymic ending -datter/-dotter " +
   "('daughter') as dr., dtr. or d., and indexes transcribe the abbreviation " +
-  "without the period. Retry with each form listed below, placed in the SAME " +
-  "field as the surname it replaces (a form listed for surname goes in surname, " +
-  "not in surnameAlt), and in the same call as each " +
-  "given-name spelling you are trying — an index that abbreviated the surname " +
-  "may also have transcribed the given name differently — before concluding " +
-  "the record is not indexed. These are spellings to TRY, not evidence: a " +
-  "record found under one must still be evaluated as this person.";
+  "without the period.";
 
 /** The abbreviated forms of one word, or [] when it is not a -datter/-dotter
  *  patronymic with at least one letter before the ending. */

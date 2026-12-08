@@ -1,0 +1,13 @@
+{
+  "per_finding": {
+    "f1": "partial",
+    "f2": "partial"
+  },
+  "notes": {
+    "f1": "John W Spriggs linked as Reuben's parent from the 1910 census only; birth 1871-72 Iowa, no exact date, township or 1934 death; no proof summary.",
+    "f2": "Charlotte Spriggs linked as Reuben's parent from the 1910 census only; married surname, no Westby, no exact birth date, Akershus or immigration; no proof summary."
+  },
+  "annotator": "jud-sdev",
+  "findings_hash": "8282b99585e85550c9a239b680abd2df42e7db75ad8ad2b1401ef4324ac71eda",
+  "blind_bundle_digest": "a5f53878c7cf75368574386369e98959fb11d509c0e2ef0bfe6027b650d5577d"
+}

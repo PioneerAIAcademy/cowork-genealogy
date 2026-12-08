@@ -9,7 +9,13 @@ that might describe that person, with the key facts on each record
 (name, dates, places, family) and links the user can open.
 
 Requires authentication (OAuth tokens obtained via the `login`
-tool). Uses the lower-level FamilySearch search service at
+tool).
+
+**No project state.** The tool takes no `projectPath`, `subjectId`,
+`planItemId` or `note`. It reads and writes no project file: it stages nothing,
+ranks nothing against a tree person, and logs nothing. Every answer comes back
+inline, compacted, in FamilySearch's order (under a place expansion, the merged
+order). The behaviour it had before lives at the `old-server` tag. Uses the lower-level FamilySearch search service at
 `/service/search/hr/v2/personas`.
 
 **Its sibling is `person_search`** (`docs/specs/person-search-tool-spec.md`),
@@ -374,19 +380,15 @@ cases above, and done in the tool it needs no agent rule.
   typed search failing fails the call as before. But when every name that was
   searched found nothing and some name could not be searched, the call fails as
   a transient error rather than reporting 0: the unsearched name could hold the
-  record, and a nil feeds a negative log entry. A further name's searches stop at
+  record, and a 0 reads as a real negative. A further name's searches stop at
   30 seconds after the first search began: no request starts with less than 3
   seconds left, and each one is given only the time left as its timeout (its
   retries can still run a little past). What a stopped name read is kept and the
   stop is reported as its error. This keeps the fan-out well inside Cowork's
-  60-second abort with ranking still to come; nothing bounds a slow ranking. Every place lookup goes through
+  60-second abort. Every place lookup goes through
   the resolver's in-process caches, so a repeated place costs no lookup.
 - **Cost.** A place with N names is N searches (Rieti: 6). Measured live
-  2026-11-09: the Rieti, Orvieto and Denver calls below took 2 to 3 seconds
-  unranked, and the ranked Rieti call 6 seconds for an 81-record pool. With a
-  subject, at most 300 merged rows (taken in merged order, so every name's best
-  rows are in it) are staged and ranked; `placeExpansion.rankedPoolCapped` says
-  when the list was longer. On a
+  2026-11-09: the Rieti, Orvieto and Denver calls below took 2 to 3 seconds. On a
   hosted server that sets `GENEALOGY_FS_CALLS_PER_MINUTE`, each search counts
   against the budget.
 
@@ -446,7 +448,7 @@ together in a record but doesn't know the formal relationship.
 | `collectionId` | string | A FamilySearch collection ID — the `id` string returned by the `collections_search` tool (e.g., `"1743384"`). |
 | `imageGroupNumber` | string | Image group number of a specific digitized volume (e.g., `"004010852"`). Also accepts split DGS format (e.g., `"004010852_001_M9QY-X6Y"`). Use the `volume_search` tool first to find the image group number. |
 | `batchNumber` | string | IGI batch number (e.g., `"M01048-5"`) — the extraction batch behind a legacy parish register. Sent as `q.batchNumber`. **Obtained from the `batchNumber` field on a previous result** (see the response section); before that field existed there was no way to get one, which is why the strategy was documented on five surfaces and executable on none. A very strong filter and the canonical way to enumerate one parish: send it ALONE and it returns that batch's records, and adding a name searches within the batch. It satisfies the anchor rule by itself — combining it with `recordCountry` or `recordSubdivision` is rejected by `validateInput`, because a country that does not match the batch silently returns 0 (shape carries no country information, so there is nothing to guess it from). A nonexistent batch returns 0 rather than being ignored, so a nil means the batch is wrong, not that the parish is empty. Paging stops at `offset + count = 4999`, so a batch bigger than that cannot be walked end to end — partition it with `surname`, not by paging deeper. Shape varies: a batch may lead with a digit or with a letter, and may carry a trailing `-digit`. Attested live: `B01883-5`, `M01048-5`, and the all-numeric `8317102`. `C050761` appears in older documentation as a letter + 6 digits example and is not attested here; the tool validates nothing, so this list bounds the evidence, not the input. Always pass it as a quoted string, keeping any leading zeros; pass it exactly as the source gives it, do not reject or reformat one on shape, and treat no shape rule here as exhaustive. |
-| `recordCountry` | string | Country where the record was created (e.g., `"United States"`, `"England"`). |
+| `recordCountry` | string | Country where the record was created, as FamilySearch names it today (e.g., `"United States"`, `"England"`, `"Czechia"`). The index matches only FamilySearch's own country name, which can differ from a collection's title: "Czech Republic, Church Books, 1552-1981" is indexed under `"Czechia"`, and `"Czech Republic"` returns 0 for every search. A search that finds nothing under another name of a country is run again under FamilySearch's name; see `countryName` below. |
 | `recordSubdivision` | string | State or province within the country (e.g., `"Alabama"`). Requires `recordCountry`. |
 | `recordType` | `"birth"` \| `"marriage"` \| `"death"` \| `"census"` \| `"immigration"` \| `"military"` \| `"probate"` \| `"other"`, or a plan item's `"vital_record"` \| `"church"` \| `"cemetery"` \| `"land"` \| `"court"` \| `"tax"` | Type of record. The plan-item values let a search built from a plan item pass its `record_type` as is, and search the upstream types its records are indexed under: `land` sends `"other"`; `tax` `"other"` and `"census"`; `court` `"other"` and `"probate"`; `vital_record` and `church` `"birth"`, `"marriage"` and `"death"`; `cemetery` `"death"`. Measured by `dev/probe-record-type-aliases.ts`: a recordType facet over every collection whose title names the type puts land at 86% other, tax at 90% other and 9% census, court at 54% other and 9% probate, vital and church records in birth, marriage and death, and cemetery records in death. Land leaves out military: its bounty-land files are military-typed, but so are the draft cards. Several types send `f.recordType` once each, which FamilySearch ORs (the totals sum; `0,1`, `0 OR 1` and `0|1` are refused). |
 | `maritalStatus` | `"Married"` \| `"Single"` \| `"Divorced"` \| `"Widowed"` | Marital status. Case-sensitive. Many records leave this field blank, so filtering on it excludes records where the field is unfilled. |
@@ -502,25 +504,17 @@ reads the record.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `count` | number | Results per call. Max 100. **Default 50 when `subjectId` is supplied, 20 otherwise.** The default is coupled to ranking on purpose: a deep pool is worth fetching only because every row comes back scored and ordered. Fetching 50 without ranking hands the model 50 raw stubs to triage, which is the cost this default exists to avoid. Ranking does not CUT the pool host-side, so `count` is what bounds the response. Under a place expansion (see "Life event fields") ranking scores the whole merged pool and the response is then cut to `count` — the one case where the tool cuts after ranking. |
+| `count` | number | Results per call. Max 100. Default 20. |
 
 **Paging a place expansion.** `count` and `offset` page the one merged list,
 never the individual searches. Each search is read from offset 0 to
 `offset + count`, in requests of at most 100 rows, and the merged list is cut to
 `[offset, offset + count)`. Interleaving a deeper read only appends to the list,
-so unranked pages concatenate to it with no gap and no repeat — as long as every
+so pages concatenate to it with no gap and no repeat — as long as every
 name reads the same rows on every page. If a name times out or fails on one page
 but not on the next, the merged list differs between the two pages, so a record
 can be skipped or repeated; `placeExpansion.searches[].error` shows when that
-happened. A ranked expansion
-(one with a `subjectId`) refuses `offset` above 0, because each page would re-rank
-a deeper pool and could skip a record that outranks the rows already shown; raise
-`count` instead. Its `hasMore` is computed as for any expansion, so it is true
-whenever rows exist past the ones shown, and it says only that: the way to them
-is a larger `count`, as the refusal of `offset` says. Its `ranked` summary is
-rewritten to describe the page shown: `returnedCount` and `relativeTermNote` count
-the rows shown, and the no-match advice says to raise `count` rather than page
-deeper. Because each page
+happened. Because each page
 re-reads from 0, a deep page costs more requests: when the searches times the
 pages per search would pass 8 requests, the call is refused with an error that
 says to narrow the query. It is refused rather than narrowed to the typed place,
@@ -528,65 +522,13 @@ because switching from the merged list to another ordering mid-paging would skip
 every record between the two. With pages of 100, a place with 2 names can be
 paged to 400 rows, and one with 3 or 4 names to 200; a place with 5 to 8 names
 reads one page of up to 100 rows per name and cannot page past it.
-`survey-surname` (`count: 100`) pages a county until `hasMore` is false and
-stops a year whose `totalMatches` passes 600, but under an expansion
-`totalMatches` is the largest single search's total while it pages the merged
-list. So a county with several names is refused partway through such a year,
-with the error telling it to narrow the query. The US places counted had 1 to 3
-names (Shelby 1, Denver 2, Boston 3): Denver is refused past 400 rows and
-Boston past 200. A survey also runs one call per census year, so it can pass
-the per-user budget and see its refusal ("try again in about N seconds").
-
-### Rows at or below the matcher floor are slimmed (experiment)
-
-A ranked row whose unrounded `matchScore` is at or below
-`ranked.realNegativeFloor` (`FAMILYSEARCH_FLOORS.realNegative` when absent) keeps
-only `recordId`, `recordArk`, `personName`, `role`, `birthDate`, `birthPlace`,
-`events`, `relativeTerms`, `batchNumber`, `collectionId`, `matchRank`,
-`searchRank`, `matchScore` and `attachedTo*` when true. No row is dropped. A row
-whose `matchScore` is `null` is never slimmed. The staged sidecar is unchanged.
-
-### The response is re-ordered; the staged sidecar is not
-
-When a search ranks, `results` comes back **annotated in place** — each row
-carries `matchRank`, `searchRank`, `matchScore`, and where available
-`candidateFactCount`, `birthYearConflict` with `birthYearGap` when the
-birth years differ by more than two, `surnameNotOnSubject` with
-`candidateSurname` when the surname is none the project gives the subject, and
-the `attachedTo*` flags (only when true; `ranked.attachmentsChecked` is `false`
-when they could not be checked) — and the
-list is ordered **best first**. `ranked` carries metadata only (plus
-`subjectTooThin: true` and its `subjectTooThinNote` when the subject lacks both a
-narrow date and a named relative — see `rank-search-matches-tool-spec.md` §
-`subjectTooThin` — and `surnameNote` when a row carries `surnameNotOnSubject`,
-§ `surnameNotOnSubject`); it has
-no row list of its own. There is one set of rows, never two.
-
-`searchRank` is what keeps that re-ordering **auditable rather than lossy**.
-Sorting by match score discards FamilySearch's own ordering, so without the
-original position recorded on each row it would be unrecoverable from the
-response.
-
-**The staged sidecar keeps FamilySearch's search order and is NOT re-sorted.**
-It is an audit record of what the repository returned, and re-sorting an audit
-trail by a score computed afterwards is the thing to regret later. This is a
-real divergence, not a theoretical one: the sidecar is written *before* ranking
-runs, so the response and the sidecar genuinely differ in order. A reader
-comparing the two should expect that — the sidecar answers "what did
-FamilySearch return, and in what order", the response answers "which of these
-best matches this subject".
-
-A row the ranker did not score keeps its search position, gains no score fields,
-and sorts after every scored row. It is never dropped.
-
-**Under a place expansion with a subject**, the sidecar holds the whole merged
-pool, in interleave order, because the ranker scores what is staged; the response
-is the best `count` rows of the ranked pool. So there an unscored row, sorting
-last, can fall past the page; it stays in the sidecar. The sidecar's `returned`
-is the page shown, which is what `research_log_append` fills `resultsExamined`
-from. Without a subject the sidecar holds the page shown, as before, and only
-the page is standardized: the standardizer resolves at most 100 distinct places
-per call, and must not spend them on merged rows nobody sees.
+Paging a place with `count: 100` until `hasMore` is false is therefore refused
+partway through when the place has several names: under an expansion
+`totalMatches` is the largest single search's total, while the pages walk the
+merged list. The US places counted had 1 to 3 names (Shelby 1, Denver 2,
+Boston 3): Denver is refused past 400 rows and Boston past 200. A caller that
+runs many searches a minute, such as one per census year, can also pass the
+per-user budget and see its refusal ("try again in about N seconds").
 
 | `offset` | number | Pagination offset. Default 0. The combined value `offset + count` must be at most 4999. |
 
@@ -658,610 +600,32 @@ Strict surname + birth-place match:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `query` | object \| undefined | Echo of the input fields the caller supplied. **Absent from a staged answer:** the staged file keeps it, and `research_log_append` reads it there. An answer that staged nothing (no `projectPath`, or `staged: null`) keeps it, since it is then the only copy. |
+| `query` | object | Echo of the input fields the caller supplied. |
 | `totalMatches` | number | Total records matching the query in the corpus. Under a place expansion, the largest single search's total: a lower bound on the merged set, since the searches overlap and a sum would overcount. With `*PlaceExact` the modern parent's search can make it much wider than the town (Denver: 83 statewide against 26). |
-| `paginationCappedAt` | number \| undefined | The hard limit on how many results are reachable through pagination (4999). **In the staged file only;** every answer drops it, since it never changes and the `offset` input states the limit (`offset + count` at most 4999). |
-| `returned` | number | Number of results in this response (≤ `count`). Under a place expansion it is the page shown even when the staged sidecar holds the larger ranked pool; `staged.returnedCount` says the same. |
+| `paginationCappedAt` | number \| undefined | The hard limit on how many results are reachable through pagination (4999). Every answer drops it, since it never changes and the `offset` input states the limit (`offset + count` at most 4999). |
+| `returned` | number | Number of results in this response (≤ `count`). Under a place expansion, the page shown. |
 | `offset` | number | Echo of the input offset (0 if not supplied). Under a place expansion it is an offset into the merged list. |
 | `hasMore` | boolean | `true` when more pages are available (the response includes a `links.next`). Under a place expansion, when any search has rows past `offset + count` or the merged list, after mapping, runs past the page. |
-| `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, `rankedPoolCapped` when only the first 300 merged rows were staged and ranked, and a one-sentence `note`. **Serialized before `results`**; staged with the response, since it records what was searched. See "Life event fields". |
-| `rankingSkipped` | string \| undefined | Present **only** when `projectPath` was supplied and `subjectId` was not. Names the two features that therefore did not run, and how to get them. **Serialized before `results`** — see below. |
-| `unloggedSearches` | string \| undefined | Present **only** when this project holds staged search responses **this tool made** with no `research.json` log entry. A `record_search` is never told about a `fulltext_search` file, nor the reverse, so one agent is not asked to log another agent's searches. Advisory — the search still succeeded and nothing is refused. **Serialized before `results`** — see below. |
-| `logId` | string \| undefined | The research-log entry this tool wrote for a nil search. Present **only** when `projectPath` was supplied **and `totalMatches` is 0** — not merely when `results` is empty, which is the post-`mapEntry` set. **Serialized before `results`.** See "Nil log write". |
-| `planRationale` / `escalationDue` | string \| undefined | Returned alongside `logId` when the log write produces them, so everything the agent needs at the moment of a nil arrives in one response. **Serialized before `results`.** |
-| `validationWarnings` | string[] \| undefined | The log write's own warnings. **Serialized before `results`.** |
-| `nilLogRefused` | string[] \| undefined | Returned **instead of** `logId` when the log tool refused the write. The SEARCH still succeeded — this is not a failure. **Serialized before `results`.** |
-| `planItemIdIgnored` | string \| undefined | Present **only** when `planItemId` was supplied with no `projectPath`. There is no project to write to, so nothing was logged and the plan item reached no entry. The same note `build_external_search_url` gives for the same mistake, from the one constant both tools import. **Serialized before `results`.** |
-| `results` | RecordSearchResult[] | Always present. FamilySearch's own search order (under a place expansion, the merged order), or best first with score fields when ranking ran — one row list, never two; see "The response is re-ordered; the staged sidecar is not". |
+| `placeExpansion` | object \| undefined | Present **only** when a place field was searched under more than one name: `searches[]` (each search's `places`, `totalMatches`, rows `returned`, and an `error` if it failed), `mergedCount` (records in the merged list read), `truncated` when names were left out to stay within 8 searches, and a one-sentence `note`. **Serialized before `results`.** See "Life event fields". |
+| `results` | RecordSearchResult[] | Always present, in FamilySearch's own search order (under a place expansion, the merged order). |
 | `collections` | object \| undefined | `collectionId` → collection title for every collection in `results`, hoisted off the rows by the compaction every answer gets (see the `gedcomx` row of `RecordSearchResult`). Absent when no row carries a title. |
-| `jurisdictionHints` | object \| undefined | Present **only** on a marriage search that did not find the subject, made with both `projectPath` and `subjectId`. See below. |
-| `surnameVariantHints` | object \| undefined | Present **only** on a search that did not identify the subject where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. A nil search needs neither `projectPath` nor `subjectId`; a search that returned rows fires only through ranking's `subjectResolvable: false`, which needs both. **Serialized before `results`**; never staged. See below. |
+| `surnameVariantHints` | object \| undefined | Present **only** on a nil search where a surname field ends in `-datter` or `-dotter`. Lists the abbreviated forms the index may hold. **Serialized before `results`.** See below. |
 
-### `unloggedSearches` and the nil log write — the log obligation, at the tool
+### Key order
 
-A search whose results are never logged leaves no trace in `research.json`: the
-nil results that prove a query shape fails, the candidates that were examined and
-set aside, the raw response itself. `search-records/SKILL.md` says so plainly ("a
-search without a log entry is a search that didn't happen"), but that sentence is
-only read when the skill is invoked. One reported alpha-feedback session answered a research question
-with 11 `record_search` calls, one skill invocation (`init-project`), and zero log
-entries; 154 scored candidate rows reached `results/match-scores.jsonl` while
-`log[]` stayed empty.
+`placeExpansion` and every advisory key (`surnameVariantHints`, `census`,
+`childrenSearch`, `patronymicSearch`, `childSurname`, `countryName`) are serialized **before `results`**.
+`results` is by far the largest field, so anything after it is the first thing a
+size bound drops.
 
-**`unloggedSearches` counts staged responses that no log entry accounts for.**
-`stageSearchResults` writes `results/.staging/<uuid>.json` and
-`research_log_append` unlinks it on finalize, so a surviving file is a candidate
-unlogged search. It is only a candidate: `research_log_append` *warns* rather than
-fails when a staging search tool logs `results_available > 0` with no
-`stagedResultsRef`, so a logged search can leave its file behind for the full TTL.
-Each staged file therefore consumes at most one such entry — same `tool`,
-`performed` at or after the file's `retrieved` — and only unpaired files count.
-Subtracting the two populations is wrong and was rejected: the unattached set also
-contains searches made with no `projectPath` at all, which stage nothing, so
-subtraction silently zeroes a real backlog.
-
-The backlog is read **before** this call stages its own response. A count taken
-after would include the search being answered and fire on the first search of every
-session.
-
-**It hands back refs, not a number.** The backlog exists because the session lost
-track of its handles, so a note saying "pass the `staged.resultsRef` that search
-returned" asks for something the agent no longer has. Its cheapest escape is then to
-log without the ref and hand-transcribe `query` — an error-prone transcription, and
-an entry of exactly the shape the pairing above tolerates, so the count would fall
-to zero while the raw response was lost for good. Naming the refs makes the
-obligation satisfiable from disk, and `research_log_append` fills `query` from the
-staged payload verbatim. The note also tells the model to log each search as it
-goes, matching `search-records/SKILL.md`'s rule against batching log calls.
-
-**The nil log write is keyed on the UPSTREAM total**, not on `results.length`.
-`results` is the post-`mapEntry` set, and `mapEntry` drops an entry with no
-represented person or no `entry.id`, so a page whose entries all fail mapping
-empties `results` while `totalMatches` is non-zero — and `staged` is null there too,
-which reads as corroboration. The note fires only when `data.results` is also 0.
-Ordering an `outcome: "negative"` entry for a query that has matches is the
-asymmetric error: a missing entry loses evidence, a false negative *adds* a claim,
-the log is append-only, and later reasoning leans hardest on negatives.
-
-One path is deliberately left unverified: `offset` is validated against the 4999
-pagination cap only, never against `totalMatches`, and no probe here records whether
-FamilySearch answers an offset past the last page with an empty `entries` or an
-error. Gating on `data.results` covers both readings, so the question does not need
-settling for this note to be correct.
-
-**The nil note's wording is load-bearing.** `negative` records what the search
-returned, never that the record is absent — this spec's own consumers say so at
-`packages/engine/plugin/agents/search-records.md` §"MCP tools and routing",
-§"2. Construct the search query" and §"8. Handle nil results" — and the note reaches an agent that
-by construction has read none of them.
-
-Both are advisory: no deny, no error, no changed exit path. Both are withheld from
-the staged payload, for the same reason `rankingSkipped` is — the sidecar records
-what the search returned, not instructions to the model. Whether the advisory ever
-becomes a refusal is an open question that wants the run-log rate first;
-`docs/specs/schemas/ownership.json`'s `log` row records the plane claim and its
-limits.
-
-### `rankingSkipped` — saying so when no subject was named
-
-Host-side ranking (`ranked`) and `jurisdictionHints` are both gated on
-`subjectId`. When it is absent both silently do nothing: no error, no note,
-nothing in the response or the run log to say a feature was bypassed.
-
-Measured `subjectId` coverage across the six graded `jimmie-jewel-neal` runs is
-**59 of 171 `record_search` calls (34.5%)** — by run, in order: 0%, 0%, 0%, 100%,
-55%, 39%. `search-records/SKILL.md` already carries four "pass `subjectId`"
-instructions, and the tool's own schema says *"supply it for any search where you
-know which tree person you are looking for, which is nearly all of them"*. So the
-answer is not a fifth instruction: this is the same decay curve that motivated
-folding ranking into `record_search` in the first place, and a field re-delivered
-on every call is immune to the compaction that erodes prose.
-
-**The condition is `projectPath` present and `subjectId` absent — and nothing
-else.** No tree read, no name/date matching, no attempt to judge whether the
-search "looked like" it was about a tree person. That test is a heuristic, and
-gating the signal on an unvalidated heuristic would bias the very coverage
-measurement the signal exists to produce. A caller running a legitimate broad
-survey gets one extra short field; whether a given omission was legitimate is
-answered at analysis time from the args already in the run log. `make
-e2e-compaction` is the corpus-scale version of that analysis, split by
-compaction segment. `make e2e-ranked-reads` is the other half: it uses this
-field as the analysis-time **control** the paragraph above describes,
-excluding a `record_read` whose supplying search carried `rankingSkipped` —
-that search had no ranking to ignore — and reporting the exclusion count
-alongside the reads it did score.
-
-Falsiness, not `=== undefined`, is the test on `subjectId`, because the ranking
-gate is itself `input.subjectId &&`. Matching it exactly is what stops the field
-claiming ranking was skipped when it ran, or the reverse.
-
-#### Nil log write
-
-A search that returns nothing writes its own research-log entry, through
-`research_log_append`'s write path — the same refusals, the same project lock.
-The tool takes two inputs for it: `planItemId` (null for an ad-hoc search) and
-`note`, the reason for the search, known before it runs.
-
-**Why the tool and not the agent.** A search WITH results stages its response,
-and the log tool fills `query` from that staged payload, so the entry is what was
-sent. A search with no results stages nothing, so before this the agent typed the
-query in by hand and nothing could check it at the write. A gate run logged a
-`collectionId` filter its search never sent, and only a unit validator saw it.
-Writing the entry here makes a wrong query in a nil entry impossible, and saves
-one call per nil.
-
-**What is written.** `tool: "record_search"`, the call's own arguments as `query`
-with plumbing stripped (`projectPath`, `subjectId`, `planItemId`, `note` are not
-filters and never reach it), `outcome: "negative"`, `results_examined: 0`, the
-agent's `note` as `notes` (repaired as any `notes` is, `research-log-editor-spec.md` §8),
-and `written_by: "record_search"`.
-
-**The after-the-result note is the tool's too.** A nil's `notes` is the agent's
-pre-search note followed by the escalation text when the write produces one. The
-agent writes none. Only escalation — no coverage or browse-only line. This is
-computed from the log INCLUDING the entry being written, so it is applied between
-the append and the validate, which is the only window where the entry's `notes`
-can still change and still be what the schema checks and the file holds.
-
-**A refused write does not fail the search.** The response carries
-`nilLogRefused` with the log tool's errors and keeps its results. Usually this
-is the pinned-nil rule, and the agent then logs that nil by hand batched with the
-retry the message names. The other is the browse-only rule
-(`research-log-editor-spec.md` §8.7): a search pinned to a collection with almost
-no index is not logged as a negative at all, and the message sends the agent to
-browse the page images. For that check the write takes the caller's catalog
-loader (`RecordSearchOptions.loadCatalog`, bound in `server.ts`) under a shorter
-catalog budget (`NIL_LOG_CATALOG_BUDGET_MS`), because it stacks on the search's
-own time; when the catalog cannot be read the nil is logged and a warning says
-the check did not run. A `no_project` refusal is relayed as a note.
-
-**`planItemId` with no `projectPath` is answered, not dropped.** There is no
-project to write to, so no entry is written and the plan item reaches none —
-and because the search itself answers normally, nothing would otherwise say so.
-The response carries `planItemIdIgnored`, the same note
-`build_external_search_url` gives for the same mistake; both tools write through
-`research_log_append`, so the one constant serves both. It is not returned
-alongside `nilLogRefused`: there a write WAS attempted, and the refusal is the
-thing to report.
-
-**Re-logging is absorbed, a repeat search is not.** `research_log_append` returns
-the existing entry with `alreadyLogged: true`, writing nothing, when an agent
-re-logs a nil this tool already wrote — matched on the plan item and full query
-equality against an entry carrying `written_by: "record_search"`. It never
-applies to the tool's own write, so a genuine second search on the same query is
-logged as the second event it is. The key is deliberately strict: a looser one
-would swallow a different nil on the same plan item, and a swallowed negative is
-the asymmetric error, where a duplicate is merely visible. The cost, stated: when
-a hand-typed query differs from the tool's by even one key the dedupe misses and
-a second entry lands.
-
-#### Key order
-
-`rankingSkipped` is emitted **before `results`** in the response object, and so
-are `unloggedSearches`, `placeExpansion` and the nil log write's own keys —
-`logId`, `planRationale`, `escalationDue`, `validationWarnings`, `nilLogRefused`,
-`planItemIdIgnored`.
-`results`
-is by far the largest field, so anything serialized after it is the first thing any
-size bound drops. The motivating evidence: across the 46 `record_search` calls in
-`run-2026-07-31_13-02-13` the existing `ranked` **field** appears in the run log
-**0 times**, though 18 of those calls supplied `subjectId` and **14 were actually
-ranked** (the other 4 were nil searches, where staging returns `null` so the
-`out.staged &&` half of the ranking gate never fires).
-
-**The capture fix does not obviate this, though a first draft of this section
-claimed it mostly did.** Key preservation only helps a capture that *has* keys. Of
-the 1544 tool results in the six committed runs, **434 arrive as a plain string,
-238 of them over the threshold** — for those `_summarize_response` applies only the
-string bound, there is nothing to preserve, and position is fully decisive. A
-further 11 hit `_RUNLOG_MAX_CHARS` and degrade to a head cut of the summary. So the
-ordering matters for roughly 16% of captures, not the 0.7% that draft asserted.
-`record_search` itself lands in the plain-string class whenever its response comes
-back as the MCP over-limit error.
-
-Two further consumers keep the ordering load-bearing regardless: the model's own
-context window, and anything else that bounds this response without the harness's
-key preservation. The Definition of Done requires the ordering in any case.
-
-The capture side was widened in the same change
-(`eval/harness/e2e/orchestrator.py::_summarize_tool_response` now summarizes by
-key rather than head-truncating at 497 chars). Both halves are kept: the response
-is read by more than one consumer, and only one of them was fixed.
-
-That capture carries a hard invariant — **it never emits a shorter capture than
-the old head-truncation would have.** A response that already fit is passed
-through verbatim, and where a key-preserving summary comes out shorter than a
-497-char prefix would (a long list of small items) the longer of the two is kept.
-Both halves are needed: an unconditional summarize narrowed 91 of 284 real tool
-results, because `_summarize_response` samples any list past three entries.
-
-**The invariant is a LENGTH floor, not a content guarantee, and content loss does
-happen.** Two mechanisms can drop something the old head cut kept while the floor
-still holds: `_summarize_response` samples any list past three entries, and its
-depth cap replaces anything nested past 8 levels with a `_truncated_for_depth`
-marker. A verified instance, in `run-2026-07-31_13-02-13` — a 3928-char response
-whose old 500-char capture contained `"type":"Birth","date":"08 Nov 1919"` and
-whose new 2165-char capture does not, because that fact was the 4th entry of a
-7-entry list. So the honest claim is "never emits a *shorter* capture", full stop.
-Do not extend it to "captures everything it used to"; an earlier version of this
-section asserted zero content loss and was wrong.
-
-**Size cost.** Captured response text grows **2.16x** across the 1544 tool results
-in the six committed runs. `run-<ts>.json` is committed to git, so that is the
-price of the change, stated rather than discovered later.
-
-That 2.16x is the whole cost. `_summarize_tool_response` has exactly one caller —
-`tool_calls[].response_summary`. It had a second until the run-log-retention
-change, which rendered the
-tool-call `args` into `run-<ts>.transcript.md`; that change removed both the transcript
-and that call site, so no other artifact grows.
-
-**`response_summary` now has two shapes.** Under the verbatim threshold it keeps
-the raw MCP envelope, in which the tool's document is an escaped string; over it,
-the document is unwrapped into real JSON keys. Consequences, and the reason
-`docs/specs/e2e-test-spec.md` §15 ("Evidence to read, in order", step 4) carries a
-matching caveat: **741 of the 1544 captures (48%) differ from what the old code
-produced**, so the first run after this lands shows a changed `response_summary` on
-half of all calls against every earlier baseline — which that spec's triage rule
-would otherwise read as an agent regression. And grepping a *quoted* key misses the
-escaped form, while grepping the bare name over-matches agent prose (`ranked`
-appears 4 times in `run-2026-07-31_13-02-13` as narrative text and a `Grep`
-pattern, against 0 occurrences of the actual field). Neither form is reliable
-alone.
-
-#### What this does not do
-
-`rankingSkipped` is a nudge, not a structural anchor — it neither rejects the
-call nor blocks a downstream step. Unit tests prove the field is emitted; **they
-prove nothing about whether coverage rises.** The only signal for that is the
-next live `make e2e-run TEST=jimmie-jewel-neal`, and the number to compare is
-coverage %, not "the field appears".
-
-### `jurisdictionHints` — where else to look when a marriage search does not find the subject
-
-A marriage is filed where the wedding happened, not where the couple later
-lived, and a couple usually married **before** they migrated. So a nil marriage
-search in one jurisdiction is a prompt to try the couple's *earlier* places, not
-a finding that no record exists.
-
-The tool computes those places itself rather than relying on the caller to
-remember the rule. This is the same reasoning as host-side ranking: a documented
-step decays under compaction, a tool contract does not. Measured basis: across
-four scored `jimmie-jewel-neal` benchmark runs, every marriage search stayed in
-the family's later residence — the jurisdiction the tree's own marriage fact
-named — while the answering record sat in the husband's birth state, a fact
-already present in the same tree.
-
-Fires when **all** of: the search was marriage-scoped (`recordType: "marriage"`,
-or any `marriagePlace` / `marriageYearFrom` / `marriageYearTo`); the search did
-not find the subject — either `totalMatches` is 0 **or** ranking reported
-`subjectResolvable: false`; the search was scoped to a place **narrower than a
-country**; and both `projectPath` and `subjectId` were supplied.
-
-The sub-country condition matters more than it sounds. A country-wide nil means
-the record is not in that country's indexed collections, so naming counties inside
-it is noise — and an unscoped search never missed anywhere at all, which makes the
-note's "did not find the subject in the place searched" simply untrue. Both are the
-same situation and both are suppressed. Across the six committed `jimmie-jewel-neal`
-runlogs, **9 of 26** marriage-scoped searches carried no place scope whatsoever, so
-this is the common shape, not an edge case.
-
-`subjectResolvable: false` is set by **two** branches of `rank-search-matches.ts`,
-and the hint deliberately fires on both. Neither sets it while a candidate went
-unscored, since that one might be the subject, so the hint does not fire then
-(`rank-search-matches-tool-spec.md`, **Floors**). One is a scoreable subject against a pool
-that holds no match (a real negative). The other is a subject with no dated or
-placed fact, which cannot be discriminated, so the scores are noise. (That is
-not the `subjectTooThin` flag, which is a separate test: neither strictly
-contains the other — a subject with a named spouse but no facts fires the
-withholding branch without the flag, and a city-only subject gets the flag
-without firing the branch.) Those two
-need opposite responses from the caller *about the ranking*, but they want the same
-response here, and the thin-subject case may be the more valuable of the two: in
-genealogy you often cannot enrich the subject, because not knowing the missing
-information is precisely why you are stuck. A spouse's places are exactly the
-borrowed context that unsticks it. Distinguishing them later wants an explicit
-field on `RankSearchMatchesResult`, not sniffing the `diagnostic` string.
-
-A nil-**only** trigger was tried first and is too narrow: in one verification run
-it fired once, at 121 of 180 minutes. Note that both triggers need `subjectId`, so
-a caller that omits it gets neither the hint nor host-side ranking — measured
-`subjectId` coverage across the six graded runs is **59 of 171 calls (34.5%)**:
-0% / 0% / 0% / 100% / 55% / 39%. That bounds how often either can fire at all. Do
-not read a run with low coverage as evidence about the trigger width.
-
-**The trigger width has not been re-evaluated since, and is still owed a run.**
-Widening from nil-only to `nil || subjectResolvable === false` was decided against
-`run-2026-07-30_23-05-46`, which carried 55% coverage — so the binding constraint
-in that run was reachability, not width. The verification run that followed
-(`run-2026-07-31_13-02-13`) fired the hint **0 times**: 6 of its 7 marriage
-searches omitted `subjectId`, and the one that supplied it found its subject, so
-the trigger correctly stayed quiet. That run is therefore evidence about coverage
-and no evidence at all about width. `rankingSkipped` is the nudge aimed at
-coverage; once a run lands with materially higher coverage, re-read this section
-and check whether the wider trigger now fires too often. Until then, treat the
-width as untested rather than settled.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `searchedPlace` | string | Echo of the place actually searched: `marriagePlace` when given, otherwise `recordSubdivision` + `recordCountry` joined (see "Place matching"). Never absent — `isSubCountryPlace()` gates the hint and returns `false` for `undefined`, so the hint cannot exist without a place. |
-| `candidates` | JurisdictionCandidate[] | Other places these people are on record as having been, ordered by distance from the search's date window (see below). **Capped at 8** — the tail of a distance-ordered list is its least useful part, and this lands in a response whose assembly elsewhere strips `gedcomx` and hoists `collectionTitle` for context economy. The jurisdiction already searched is excluded, including differently-spelled and **narrower** forms of it; a **broader** place is kept, since a wider search reaches the other localities inside it. |
-| `note` | string | Plain-language statement of the rule, so the reason travels with the data — including that these are places to look, never evidence. |
-
-Each `JurisdictionCandidate`: `place` (as written, `standard_place` preferred),
-`earliestYear` (number \| null), `whose` (the `persons[].id` that contributed the
-fact), `fromFact` (e.g. `Birth`, `Residence`, `Marriage`).
-
-Both spouses contribute, which is the point: the decisive place is frequently
-the *other* spouse's birthplace, which the subject's own facts never mention.
-
-#### Ordering: distance from the marriage's date window, not earliest-first
-
-With a `marriageYearFrom`/`marriageYearTo` window the candidates sort:
-
-1. places dated at or before the window, **most recent first** — the last known
-   location before a wedding is the best guess for where it happened
-2. undated places
-3. places dated **after** the window, last — they say nothing about the wedding
-
-With no window in the arguments there is no proximity signal, and the ordering
-falls back to earliest-first across the whole set.
-
-**Earliest-first over the whole set was the original design and is wrong.** It
-ranks by absolute age, so a place tied to a much later marriage can top the list
-on nothing but a small birth year.
-
-Verified harmful in `jimmie-jewel-neal` run `run-2026-07-30_23-05-46`. Under
-earliest-first the order was South Carolina (1847, the subject's *third*
-husband's birthplace), **Georgia (1855, the subject's own birthplace)**, Yell,
-Arkansas (1857, the birthplace of the husband who mattered). The caller pivoted
-to candidate #2: searches carrying a Georgia place argument went from **0 before
-the hint fired to 12 after**, and the two wrong parents it then minted were found
-in those Georgia records. A run of the same fixture *without* the hint
-(`run-2026-07-30_14-32-18`) had correctly declined to name parents at all, so the
-ordering did not merely fail to help — it converted a cautious run into an
-over-claiming one.
-
-Re-derive from the run rather than trusting a summary: count place arguments on
-`record_search` **tool_use** entries only. An earlier reading of this same run
-reported nine South Carolina searches; there were **zero**. That figure came from
-matching the string anywhere in a transcript line, which also catches
-`extraction_append`, `research_log_append` and subagent prompts describing census
-people who merely *happened to be born* in South Carolina.
-
-The current ordering demotes Georgia to #4, below the Yell, Arkansas entry that
-holds the answer — i.e. it fixes the real failure path, not the one first
-reported. Ranking is the load-bearing part of this feature: treat a change to it
-as a behavioural change and re-verify against a live run, not unit tests alone.
-
-#### Place matching
-
-> **Live-run exemption for tokenizer-only changes.** The mandate above — treat a
-> ranking change as behavioural and re-verify against a live run — has one
-> measured exception. A `placeParts`/tokenizer change is exempt when **nothing a
-> run would actually feed to `placeParts` tokenizes differently** before and after.
-> That is exactly two input classes, and the criterion must be checked against
-> both:
->
-> 1. **Tree facts** — `place`/`standard_place` in every
->    `eval/tests/e2e/*/starting-tree.gedcomx.json` (what the harness stages) **and**
->    every `*.final-tree.gedcomx.json` in `eval/runlogs/` (the run's *mutable* tree
->    is what `record_search` reads, not the starting one). Note `standard_place ||
->    place` — the standardized form wins where both exist.
-> 2. **Recorded search arguments** — `marriagePlace` and `recordSubdivision` in
->    `eval/runlogs/e2e/`, which is where `searchedPlace` comes from.
->
-> Deliberately **not** in the criterion: `unstripped-tree.gedcomx.json` (an
-> authoring artifact, never staged into a run), `research.json` assertion places,
-> README prose, and transcript text. A change may move those and still qualify —
-> which is exactly what happened below, so read the two classes above as the whole
-> test, not as a summary of a wider scan.
->
-> Applied twice. **First** for the `\bco\.?\b` fix below, and the numbers are the
-> criterion run verbatim: **class 1 — 1623 distinct tree-fact places** (1405 from
-> `starting-tree.gedcomx.json`, the rest across 144 `*.final-tree.gedcomx.json`),
-> **0 changed**; **class 2 — 54 distinct recorded search arguments, 0 changed**.
-> Exempt.
->
-> **Second, 2026-08-19**, for the three qualifier-stripping defects below (the
-> ASCII-only boundary, the internal qualifier that fused two locality levels into
-> one token, and `CO` the postal abbreviation): **class 1 — 1007 distinct
-> tree-fact places, 0 changed**; **class 2 — 61 distinct recorded search
-> arguments, 0 changed**. Exempt.
->
-> Class 1 is `standard_place || place` **per fact**, so a raw `place` is skipped
-> wherever the fact carries a `standard_place`: the tokenizer reads the standardized
-> form, and measuring the raw one reports changes that cannot happen. The criterion
-> lives at `dev/probe-placeparts-criterion.ts` — run it *after* merging `main`, since
-> the counts move with the corpus, and read its header for why it collects what it
-> collects.
->
-> The postal-abbreviation change moves nothing in either class, because neither
-> holds a `CO`: of class 1's 12 places whose last comma-part is two letters, the 9
-> uppercase ones are `UT`, `NY`, `FL`, `MT` and `LA`, and the rest are `Ny`, `Ca`
-> and `Ma`; class 2 has none at all. Neither class holds a place with a standalone
-> `co` token. A **wider scan** — every `place`/`standard_place` under
-> `eval/tests/e2e` and `eval/runlogs`, which is outside the criterion by design —
-> finds 9 such places, including the leading-qualifier Irish forms `"Co Kilkenny"`
-> and `"Co Down"` in `eval/runlogs/e2e/butler-ancestry/`. All 9 still strip;
-> `placeParts` was run over each rather than eyeballed. Deliberately not quoted
-> here: a count of files scanned. Three reviewers produced three different numbers
-> for it and it decides nothing — the distinct-string counts are the measurement.
->
-> Seven strings *did* change elsewhere in `eval/` — run-log outputs, one fixture
-> README line, and two `unstripped-tree.gedcomx.json` files. That is why the
-> criterion is scoped to the two input classes rather than to a corpus-wide diff: a
-> wider scan is the wrong test and would have refused an exemption that is correct.
-> A live run here would have sampled run-to-run jitter rather than the change.
->
-> **Unexercised is not unreachable, and the distinction is the whole point.** Real
-> FamilySearch tree data does spell counties this way — `ruse-children`'s
-> `unstripped-tree.gedcomx.json` carries `place: "Seneca Co., O."` and
-> `mcaloney-mother`'s carries `"Hants Co.,Nova Scotia,Canada"` — so a fact whose
-> `standard_place` is absent would put the abbreviated form straight into
-> `placeParts` (`marriage-jurisdictions.ts` reads `standard_place || place`). That
-> has not happened in the corpus: of the 10,730 placed facts across every tree
-> file, the 150 with no `standard_place` contain no `co` token. A change that moves
-> a tokenized value any fixture actually feeds to `samePlace` still needs the live
-> run. This exemption is not a general licence to skip one.
-
-`searchedPlace` is the caller's `marriagePlace` when given, otherwise
-`recordSubdivision` + `recordCountry` joined — the caller usually scopes a marriage
-search with the latter pair, and reading only `marriagePlace` left the exclusion
-inert on most real searches.
-
-A country term alone does not count as a scoped place: `isSubCountryPlace()` gates
-the hint, and it is exported from `marriage-jurisdictions.ts` rather than duplicated
-here because `placeTokens` deliberately collapses the distinction it tests (its
-empty-fallback makes a country-only place look like any other single-token place).
-
-`isSubCountryPlace` returns `boolean` and is deliberately **not** a
-`place is string` type predicate. The predicate is unsound in its negative branch —
-`isSubCountryPlace("United States")` is `false` while the argument is plainly a
-string — so it would let TypeScript narrow an `else` to `undefined`. Callers that
-need the string narrowed test `!== undefined` themselves; that explicit check is
-what makes `jurisdictionHints.searchedPlace` a sound required `string`.
-
-**The `Co.` qualifier, and why the first spelling of the regex was wrong.**
-`placeParts` consumes `County`/`Co` **as a part separator** — not as a deletion —
-through `stripCountyQualifier`, which matches
-`/(?<![\p{L}\p{N}_-])(county|co)(?![\p{L}\p{N}_-])(\.?)/giu` and decides per match
-whether to replace it with `","`. The abbreviation's dot is part of the qualifier
-and must be consumed with it, so `\.?` sits **outside** the closing assertion. The
-original `\bco\.?\b` could not do that: after matching `co.` the trailing `\b`
-fails, so the engine backtracks to bare `co`, leaving a `"."` that survives the
-empty-string filter and counts as a locality. Asserting the boundary first and
-eating the dot after is the fix. Because a single `\.?` now follows one shared
-assertion covering both spellings, `"County."` strips clean as well — under
-`\bcounty\b` it left the same stray dot.
-
-That stray token had two effects, and the reported one was the smaller. It made
-`isSubCountryPlace("Co., USA")` return `true`, so a country-wide search read as
-scoped — the failure this guard exists to prevent. More importantly it made
-`placeParts("Hill Co., Texas")` return `["hill .", "texas"]`, so `samePlace` did
-not match a tree place of `"Hill, Texas, United States"`: the **exclusion** failed
-and the jurisdiction a search had just come back empty on was offered back as an
-alternative (with its sub-places alongside it). It also split one jurisdiction into
-two candidates, since `placeTokens(...).join("|")` is the dedupe key.
-
-Reachable in principle — real tree data spells counties this way, and a fact with
-no `standard_place` feeds the abbreviated form straight into `placeParts` — though
-nothing in the corpus exercises it, which is why the fix qualified for the live-run
-exemption at the top of this section. Pinned by two tests in
-`tests/utils/marriage-jurisdictions.test.ts`: the `isSubCountryPlace` case, and an
-exclusion case scoped `"Hill Co., Texas"` that pins the root cause rather than the
-symptom.
-
-**Why the boundary is a `[\p{L}\p{N}_-]` lookaround pair and not `\b`.** JavaScript's
-`\b` is defined over `[A-Za-z0-9_]`, so every non-ASCII letter — and the hyphen —
-reads as a word edge, and a leading `co` matches as a whole word *inside the place's
-own name*: `"Coïmbra, Portugal"` tokenized as `["ïmbra","portugal"]`, `"Coévrons,
-France"` as `["évrons","france"]`. `\p{L}` alone is **not** sufficient, and this is
-the part worth not re-deriving: `-` is not a letter either, so
-`"Co-operative Township, Ohio"` still lost its first two letters. Both alternatives
-carry the same class — leaving `county` ASCII-only would be an asymmetry the next
-reader has to work out. The mangling is *symmetric*, which is why it is invisible
-through `marriageJurisdictionCandidates`: `"Coïmbra"` reduced to `["ïmbra"]` whether
-it arrived as the searched place or as the candidate, so the exclusion still matched
-and no behavioural assertion could fail. `placeParts` is exported for that reason
-alone — the tokens are the only level at which this defect is observable.
-
-**Why the qualifier is a separator, not a deletion.** The qualifier marks a locality
-boundary whether or not a comma also marks one. Deleting it fused the levels into a
-single token — `"Hill Co. Texas"` became `["hill texas"]` — which no comma-separated
-spelling of the same jurisdiction can ever equal, so `samePlace` never matched
-`"Hill, Texas, United States"` and the exclusion failed. Replacing it with `","`
-makes `"Hill Co. Texas"`, `"Hill County Texas"` and `"Hill, Texas"` all reduce to
-`["hill","texas"]`. Note that collapsing whitespace *before* the strip was a
-second-order symptom of the same defect, not its cause: it left the two spaces that
-used to flank the qualifier, so fixing only the spacing yields `["hill texas"]` —
-tidier, still unmatched, no behaviour changed. Whitespace is therefore collapsed
-after the split.
-
-**`CO` the postal abbreviation, and the ruling that governs it (lead, 2026-08-13).**
-`CO` is also Colorado's postal abbreviation, and the model does write postal
-abbreviations. Eating it reduced `"Denver, CO"` to `["denver"]`, and since
-`samePlace` is a subset test, a Colorado-scoped search that came back empty
-**suppressed a tree place of `"Denver, Iowa"` from its own candidate list** —
-deleting precisely the alternative jurisdiction this hint exists to surface. The
-qualifier is therefore stripped when **any** of these holds, and kept otherwise:
-(1) it carries a dot; (2) another token follows it in the same comma part; or (3) it
-is spelled with a lowercase `o`. So it survives only as bare uppercase `CO` ending
-its comma part.
-
-Three options were considered and each fails alone: requiring the **dot** breaks
-`"Hill Co Texas"`; the **token-follows** test alone breaks `"Hill Co., Texas"`,
-because the dot ends that comma part; and a **postal-abbreviation set** is fifty
-entries to maintain against a signal already present in the string. Knowingly
-accepted: `"Denver, Co"`, Colorado written with a lowercase `o`, still strips and so
-still compares equal to `"Denver, Iowa"` — the price of catching `"Hill Co"`, which
-has no other tell. Do not "fix" that without reopening this ruling.
-
-**The inverse cost, and why it is not accepted.** Keeping `co` as a token has a
-second consequence that review caught, and it is the more common of the two:
-`["denver","co"]` is not a subset of `["denver","colorado"]`, so a `CO`-scoped
-search stopped excluding its own **spelled-out** tree place and offered
-`"Denver, Colorado, United States"` straight back as a candidate — the very failure
-the `Co.` paragraph above says this tokenizer exists to prevent, arriving from the
-other side. It was first read as a documentation-only cost on the grounds that
-matching `CO` to `Colorado` needs the fifty-entry postal-abbreviation set the
-ruling rejected. **That reasoning is wrong, and the trap is worth naming:** the set
-was rejected as a way to decide *whether to strip*, and by the time a bare `co`
-survives tokenization the ruling has already decided it is Colorado and nothing
-else. Only the comparison is left, so it costs one mapping, not fifty.
-`placeTokens` therefore compares a surviving `co` as `colorado`. `placeParts` is
-untouched — `"Denver, CO"` still tokenizes as `["denver","co"]` — so the ruling and
-every assertion resting on it stand. Net effect: a postal abbreviation now neither
-suppresses a same-named place in another state nor resurfaces its own.
-
-**A kept qualifier is still a boundary.** The keep branch first returned the match
-bare, which left it fused into the token before it — `"Hill CO, Texas"` tokenized as
-`["hill co","texas"]`. That is wrong under both readings (the county abbreviation
-wants `["hill","texas"]`, Colorado wants `["hill","co","texas"]`, neither wants one
-fused token), and it was the internal-qualifier defect surviving in the one branch
-that had stopped honouring the separator rule. The kept match is wrapped in
-separators instead. Not an all-caps-only case, as first supposed: any place with an
-uppercase standalone `CO` and text before it in the same comma part hits it.
-
-Two consequences for anyone editing `stripCountyQualifier`. The strip must run
-**above** the `.toLowerCase()`, because that call destroys the case signal the rule
-rests on. And the `i` flag makes the match read as case-insensitive when the
-*decision* is case-sensitive: matching is deliberately case-blind so the callback
-can inspect the spelling it captured (`word !== "CO"`). A pattern that looks
-case-insensitive and is not is exactly the trap this note exists to flag.
-
-It is compared to each candidate on comma-separated tokens, lowercased, with
-`County`/`Co.` consumed as a further part separator — except bare uppercase `CO`
-ending its comma part, which is kept — and the country term dropped unless it is
-all that remains.
-The match is **one-directional**: a candidate is excluded only when it is equal to
-or **narrower** than what was searched. So `"Hill County, Texas"` excludes
-`"Hill, Texas, United States"`, and searching `"Texas, United States"` excludes
-every Texas place in the tree — but searching `"Yell County, Arkansas"` **keeps**
-`"Arkansas, United States"`, because a statewide search is a different search that
-reaches the other counties. Dropping a locality level when the narrow one comes back
-empty is the highest-value broadening move available, so the bidirectional version
-of this test deleted exactly the lead the feature exists to surface.
-
-Exact string comparison was the original behaviour and let the jurisdiction just
-searched reappear as its own alternative, because callers spell places the way
-FamilySearch's search expects while the tree stores standardized forms.
-
-**Advisory and best-effort.** A missing or malformed `tree.gedcomx.json`, an
-unknown `subjectId`, or a spouse absent from `persons` all leave the field off
-entirely — never an error. Ranking degrading must not take the search down with
-it, and neither must this.
-
-Implementation: `packages/engine/mcp-server/src/utils/marriage-jurisdictions.ts`.
-
-Each `RecordSearchResult`, as the staged file holds it (the answer compacts every row; see `gedcomx`):
+Each `RecordSearchResult` before compaction (every answer compacts its rows; see `gedcomx`):
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `recordId` | string | The record-persona ARK in canonical form (e.g., `"ark:/61903/1:1:6K9K-3HN9"`). Feed directly to `record_read`'s `recordId` input, the record-match tools' `id`, or `source_attachments`' `uris`. |
 | `personName` | string \| undefined | The person's name as written on the source record. Undefined when the upstream record carries no display name and no fallback name form. |
-| `score` | number \| undefined | FamilySearch's relevance score within this query. Not comparable across queries. **In the staged file only;** the answer drops it, since ranking (`matchScore`) replaces it. |
-| `confidence` | number \| undefined | FamilySearch's 1–5 confidence band on this result, where 5 is highest. **In the staged file only;** the answer drops it with `score`. |
+| `score` | number \| undefined | FamilySearch's relevance score within this query. Not comparable across queries. The answer drops it. |
+| `confidence` | number \| undefined | FamilySearch's 1–5 confidence band on this result, where 5 is highest. The answer drops it with `score`. |
 | `sex` | string \| undefined | `"Male"`, `"Female"`, or undefined. |
 | `birthDate` | string \| undefined | Birth date as written on the record (e.g., `"12 February 1809"` or `"1809"`). |
 | `birthPlace` | string \| undefined | Birth place as written. |
@@ -1271,14 +635,14 @@ Each `RecordSearchResult`, as the staged file holds it (the answer compacts ever
 | `collectionId` | string \| undefined | The ID of the collection this record belongs to. Undefined when the upstream record carries no Collection-typed `sourceDescriptions[]` entry. |
 | `collectionTitle` | string \| undefined | Human-readable collection name. Undefined under the same conditions as `collectionId`. |
 | `collectionUrl` | string \| undefined | Link to the collection page on FamilySearch (a web page, not an ARK). Undefined under the same conditions as `collectionId`. |
-| `recordTitle` | string \| undefined | Human-readable description of the source record. The staged file keeps it whole. The answer drops it when it is exactly `Entry for <personName>, "<collection title>"`, and otherwise keeps it without the trailing `, "<collection title>"`, which `collections` already holds. |
+| `recordTitle` | string \| undefined | Human-readable description of the source record. The answer drops it when it is exactly `Entry for <personName>, "<collection title>"`, and otherwise keeps it without the trailing `, "<collection title>"`, which `collections` already holds. |
 | `recordArk` | string \| undefined | The source record's ARK in canonical form (the `1:2:` entry, e.g. `"ark:/61903/1:2:HSJG-CLNF"`). Distinct from `recordId`, which is the `1:1:` persona ARK. **Not accepted by `record_read`** — feed that tool `recordId`. The two are independent id spaces, so a `1:2:` ARK passed to `record_read` resolved against the persona namespace and returned a different, unrelated record as a clean success; it is refused at the tool boundary. |
 | `treeMatches` | TreeMatch[] | Suggested matches between this record persona and existing FamilySearch Family Tree people. Sorted by `stars` descending. Empty array when the upstream entry has no `hints`. |
-| `gedcomx` | SimplifiedGedcomX \| undefined | The matched persona's record converted from the entry's raw `content.gedcomx` to the simplified GedcomX format (via `toSimplified`, see `simplified-gedcomx-spec.md`). Carries the faithful record shape — names, facts, source descriptions — for downstream tools that need more than the flattened summary fields. Undefined when the entry has no `content.gedcomx`. **Never in the answer, with or without `projectPath`:** every answer goes through `compactStagedRecordSearch`, which drops this field and `collectionUrl`, hoists `collectionTitle` into `collections`, drops an empty `treeMatches`, drops an empty `events` and de-duplicates the rest, drops `primaryId`, `score` and `confidence`, trims `recordTitle`, and drops `paginationCappedAt` (and `query` on a staged answer), so only the staged file keeps the full row and `record_read` on `recordId` gives one record's document. The answer is compacted with no project too because a 100-result page carrying `gedcomx` is over Claude Code's ~50k-character tool-result cutoff (the Dixon fixture: about 62k characters, about 29k compacted), and a call over it reaches the model as an error notice with no data (lead, 2026-11-09). |
-| `primaryId` | string \| undefined | The `id` of the focus persona within `gedcomx.persons[]` (the person this result represents). Lets a downstream consumer pick the right person out of a multi-person record. Undefined when the represented persona carries no `id`. **In the staged file only,** beside `gedcomx`: `rank_search_matches` reads it there, since `record_search` stages before it compacts. |
+| `gedcomx` | SimplifiedGedcomX \| undefined | The matched persona's record converted from the entry's raw `content.gedcomx` to the simplified GedcomX format (via `toSimplified`, see `simplified-gedcomx-spec.md`). Carries the faithful record shape — names, facts, source descriptions — for downstream tools that need more than the flattened summary fields. Undefined when the entry has no `content.gedcomx`. **Never in the answer:** every answer goes through `compactStagedRecordSearch`, which drops this field and `collectionUrl`, hoists `collectionTitle` into `collections`, drops an empty `treeMatches`, drops an empty `events` and de-duplicates the rest, drops `primaryId`, `score` and `confidence`, trims `recordTitle`, and drops `paginationCappedAt`; `record_read` on `recordId` gives one record's document. The answer is compacted because a 100-result page carrying `gedcomx` is over Claude Code's ~50k-character tool-result cutoff (the Dixon fixture: about 62k characters, about 29k compacted), and a call over it reaches the model as an error notice with no data (lead, 2026-11-09). |
+| `primaryId` | string \| undefined | The `id` of the focus persona within `gedcomx.persons[]` (the person this result represents). Lets a downstream consumer pick the right person out of a multi-person record. Undefined when the represented persona carries no `id`. The answer drops it with `gedcomx`. |
 | `relativeTerms` | RelativeTerms \| undefined | Per-relative answer to "is the relative I searched on actually named on this record?" Present only when the caller supplied a relative *name*; see [`relativeTerms`](#relativeterms--whether-the-relative-you-anchored-on-is-actually-there) below. |
+| `parents` | `{ name?, sex? }[]` \| undefined | Every parent the record names for this persona, from its own ParentChild rows, so one couple's children can be told from another's. Present only when the caller searched on `father*`, `mother*` or `parent*`. Says nothing about which parent was searched on. Omitted when `relativeTerms` would answer `unknown` for want of a persona or a relationship graph; an empty list means the record names no parent. Survives compaction. |
 | `batchNumber` | string \| undefined | The extraction batch this record came out of (e.g. `"M01048-5"`), read off the entry's `content.gedcomx.fields[]`. Feed it straight back as the `batchNumber` **input** to enumerate the rest of the batch. Undefined on any record that does not trace to an extraction batch, which is most of them — **absence carries no information** and is not a statement about the collection. See [`batchNumber`](#batchnumber--the-only-route-to-a-batch-you-can-enumerate) below. |
-| `inProject` | string \| undefined | The id of the project source that already cites this record, so the agent reads that source's assertions (`research_query`, `sourceId`) rather than searching for, reading or extracting it again. Set when an assertion's `record_id` reduces (`arkToBareId`) to this row's `recordId`, or to another persona ARK that a logged `record_read` sidecar lists in the same record (`personaGroups`): one census household is one record with an ARK per person. The decision is `citingSources` (`src/utils/in-project.ts`), the function `extraction_append` calls for `already_extracted`, so the two agree, except that past the budget below a row can go unmarked that `already_extracted` would catch. A row matched only through another persona and owning an uncited pending entry (an accepted hint, an earlier read) is not marked, since `extraction_append` extracts it. It never reads `citation_detail.where_within`, which holds a film or page locator whenever the source has one. Present **only** with `projectPath`, and only on a row that matches; an unmatched row carries no key. Added last, to copies, after staging, ranking and the page cut, so **never in the staged file**: the sidecar records what FamilySearch returned and the mark would go stale at the next extraction. research.json and the persona groups are read once per call, and not at all for a search with no rows; the groups (every logged `record_read` sidecar) are read within `PERSONA_GROUPS_BUDGET_MS` (3 s), and past it a row matches only on its own id. Best-effort: a missing or unreadable research.json marks nothing and the search still succeeds. The eval mock adds it through the same compiled `markSearchResultsInProject`. |
 | `role` | string \| undefined | FamilySearch's label for the persona's role on this record: `"Principal"`, `"Father"`, `"Mother"`, `"Spouse"`, or `"Other"`. Flat and top-level for the same reason as `relativeTerms` and `batchNumber`: the answer never carries `gedcomx`. This is FamilySearch's own vocabulary, not a `research.json` `record_role` value. Absent means unknown, never "principal". Present on 100% of search personas (measured 2026-09-14). `record_read` carries `principal` (boolean) on each person instead — the recapi endpoint does not expose the role string. |
 
 Output fields keep the `Date` naming because they hold the date as
@@ -1298,7 +662,7 @@ abbreviated surname is not needed. The measured basis below was taken against an
 earlier `ut_search_records_023` mock, in which only the abbreviated surname found
 her; 023 now serves live captures. The tool lists the
 abbreviated forms itself rather than relying on the caller to remember them —
-the same reasoning as `jurisdictionHints`.
+since the caller cannot be relied on to remember them.
 
 **Measured basis.** The rule lived as prose in the
 `search-records` skill's `references/collection-quirks.md`. Across 12 runs of
@@ -1320,28 +684,22 @@ substitutes for dotter."* Both endings map to `dr`, `dtr`, `d`, in that order �
 
 Fires when **both** of:
 
-- the search did not identify the subject — `totalMatches` is 0 **or** ranking
-  reported `subjectResolvable: false` (`searchFoundNobody`, the one test
-  `jurisdictionHints` also calls, and for the same reason: rows that matched
-  nobody are the same situation as no rows). Both of the ranker's branches
-  count, including the one where the subject has no dated or placed fact and
-  the rows may hold her: an abbreviated surname is still worth trying there,
-  which is why the note says the search did not *identify* the subject;
+- the search did not identify the subject — `totalMatches` is 0
+  (`searchFoundNobody`). It also counts a `ranked.subjectResolvable: false`,
+  which no answer carries now that the tool does not rank, so in practice the
+  trigger is a nil search;
 - at least one surname field — `surname`, `surnameAlt`, `spouseSurname`,
   `fatherSurname`, `motherSurname`, `parentSurname`, `otherSurname` — ends in
   `datter` or
   `dotter` (trimmed, case-insensitive) with at least one letter before the
   ending.
 
-It needs no tree, so on a nil search, unlike `jurisdictionHints`, it does not
-require `projectPath` or `subjectId`. On a search that returned rows it fires
-only when ranking reported `subjectResolvable: false`, and ranking runs only
-when the call carries both.
+It needs no tree.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `fields` | object[] | One entry per qualifying input field, in the order above: `field` (the input field name), `searched` (the value sent, trimmed), `variants` (the stem plus each abbreviation — `Halsteinsdr`, `Halsteinsdtr`, `Halsteinsd`). The stem keeps the caller's spelling; an all-capitals ending gets capital abbreviations. |
-| `note` | string | The rule in plain language: retry each form **in the same field as the surname it replaces** (a form listed for `surname` goes in `surname`, not `surnameAlt`), in the same call as each given-name spelling being tried, before concluding the record is not indexed — and these are spellings to try, not evidence. It says the search "did not identify the subject", never that it found nothing: on the `subjectResolvable: false` branch the rows are present and one may be the subject. |
+| `note` | string | Why the forms are listed: Scandinavian clerks abbreviated -datter/-dotter as dr., dtr. or d., and indexes drop the period. It gives no retry recipe. It says the search "did not identify the subject", never that it found nothing: on the `subjectResolvable: false` branch the rows are present and one may be the subject. |
 
 **Why every surname field, not only `surname`.** The lead's ruling (2026-10-06)
 names `surname`. The case that motivated it does not fit that: the bride is not
@@ -1355,17 +713,11 @@ to `surnameAlt` too: it is the maiden-name union, the field a woman's patronymic
 most often travels in, and leaving it out missed the case this hint exists for.
 Narrowing it again is a change to `SURNAME_FIELDS` alone.
 
-**Why the note says "same field", not `surnameAlt`.** A form already sent as
-`surnameAlt` is not dropped from the list, and the note steers a form listed for
-another field away from `surnameAlt`: the alternate name is a union paired with
-its own given name, so a short form tried there with one given-name spelling may
-still need trying with another. A form listed for `surnameAlt` itself goes back
-in `surnameAlt`.
+**Why a form already sent as `surnameAlt` stays listed.** The alternate name is a
+union paired with its own given name, so a short form tried there with one
+given-name spelling may still need trying with another.
 
-**Serialized before `results`**, for the reason given under "`rankingSkipped`":
-anything after `results` is the first thing a size bound drops, which matters on
-the rows-present branch. **Never staged** — it is computed after staging, and it
-is advice to the caller, not what the search returned.
+**Serialized before `results`** (see "Key order").
 
 **Rejected alternatives.**
 
@@ -1401,8 +753,7 @@ agent already makes. The same change removed the wiki page from the agent's
 prompt.
 
 Computed by `censusNote(input)` in `utils/census-note.ts` from the call's own
-arguments and `data/census-table.ts`. It reads no search result and is never
-staged.
+arguments and `data/census-table.ts`. It reads no search result.
 
 Fires when one of:
 
@@ -1465,18 +816,16 @@ the country) and changed no other answer.
   fragments.
 - With `recordType: "census"` and no census of the years searched, `schedules`
   is empty and `indexedYears` lists the census years the table does hold for the
-  place. The table leaves out a census FamilySearch indexes only in part, so the
-  note says to run the search once before reporting the years as not on
-  FamilySearch. A place the table covers in no year gets no block.
+  place. The table leaves out a census FamilySearch indexes only in part, and the
+  note says so. A place the table covers in no year gets no block.
 
 ### `patronymicSearch` — a surname search that finds nobody where surnames are patronymic
 
 In Norway and Sweden the surname in a record is a patronymic that changes each
 generation, or a farm or emigrant name taken later. A person searched under the
 surname a tree holds can be indexed under one the caller cannot guess. On such a
-search that found nobody, the tool says to send it next with no `surname`: the
-same search keeping the given name, the place and the years, with the parents'
-given names added and `recordCountry` as the anchor.
+search that found nobody, the note says so, and nothing about what to send next:
+the lite server's tool text gives no research method.
 
 **Measured basis.** The agent body states the rule. On Haiku 5.5 at low effort
 `ut_search_records_021` failed 7 of 10 runs: the agent tried the parents' names
@@ -1499,11 +848,35 @@ Fires when **all** of:
 "patronymicSearch": { "searched": "Moen", "note": "This search carried a surname and found nobody. ..." }
 ```
 
+### `childSurname` — a surname search that names a parent
+
+`surname` drops every record whose searched person has no surname (see
+`surnameExact`). A baptism or birth entry often gives the child only a given
+name, with the family name on the parent, so a search that carries `surname`
+and names a parent cannot return those entries however many it finds. Live:
+the 26 June 1867 baptism of František at Rohovládova Bělá
+(`ark:/61903/1:1:6PF8-X6GC`) indexes the child as "František" and the father as
+"Váčlav Jičinsky". A comparison test's MCP arm sent `surname: "Jičinský"` with
+the parents' names on every search and never reached it; a search with
+`fatherSurname` and no `surname` returns it.
+
+So a search that carries `surname` and any `father*`, `mother*` or `parent*`
+name, with no `recordType` or one that holds births (`birth`, `vital_record`,
+`church`), is answered with a note saying so. A marriage, death, census or other
+search, where the person is not a newborn, gets none. It fires whatever the search returned,
+since the records `surname` drops are never counted. Like the other notes it
+states what the search leaves out and gives no next search.
+
+Computed by `childSurnameNote(input)` in `utils/search-advice.ts`.
+
+```json
+"childSurname": { "searched": "Jičinský", "note": "This search carries `surname` and names a parent. ..." }
+```
+
 ### `childrenSearch` — a parent search held to one collection or place
 
 A search that names a parent and no child, and carries a `collectionId`, a
-`batchNumber` or a place, is answered with a note to repeat it with none of
-those, anchored on `recordCountry`. A couple's children are indexed across
+`batchNumber` or a place, is answered with a note naming what holds it. A couple's children are indexed across
 collections and places, and the ones a held search does not return are the ones
 filed elsewhere. It fires whatever the search returned.
 
@@ -1513,9 +886,50 @@ Computed by `childrenSearchNote(input)` in `utils/search-advice.ts`.
 "childrenSearch": { "heldBy": ["collectionId"], "note": "This search names a parent and no child, ..." }
 ```
 
-All three are advisory, serialized before `surnameVariantHints` and `results`,
-and never staged. The eval mock runs the compiled `searchAdvice`, so a unit run
+All four are advisory, serialized before `surnameVariantHints` and `results`. The eval mock runs the compiled `searchAdvice`, so a unit run
 sees what production sends for the arguments the agent used.
+
+### `countryName` — a search that found nothing under a country name the index does not use
+
+`q.recordCountry` matches only FamilySearch's own name for a country. Any other
+name of it returns 0, which reads as a real negative: live on 2026-12-07, surname
+`Novák` returned 0 under `"Czech Republic"` and over a hundred thousand records
+under `"Czechia"`. A comparison test failed on exactly this: the agent took
+"Czech Republic" from the collection's title, and every search that could have
+reached the record returned 0.
+
+So when a search with `recordCountry` returns `totalMatches: 0`,
+`recordSearchTool` asks `familySearchCountryName` (`utils/place-resolver.ts`)
+what FamilySearch calls that country. It runs the place search on the text.
+The index files a record under the country's own name (`England`), not its full
+name (`England, United Kingdom`), so names are compared with each place's own
+name:
+
+- **standard** — a place the search returns has the text as its own name,
+  whatever its type: England (type `Country`, full name `England, United
+  Kingdom`), Puerto Rico (type `Dependency or Protectorate`). The 0 stands and
+  no key is added. A town that shares the text also makes it standard, which
+  costs the rerun but never claims a real name is wrong.
+- **renamed** — no place has the text as its own name, and it is another of
+  the names of one of the first three entries typed `Country` or `Dependency or
+  Protectorate`, read from that place's listing. The whole search runs again
+  under that place's own name, and the answer is that search's, with
+  `query.recordCountry` showing the name searched:
+  ```json
+  "countryName": { "asked": "Czech Republic", "searchedAs": "Czechia", "note": "FamilySearch's index files this country's records under \"Czechia\", ..." }
+  ```
+- **unknown** — no place goes by the text and no country has it as another
+  name. The 0 stands, and the note says it is no answer, and to look the country
+  up with `place_search` and send its own name, the first part of its
+  `standardPlace`:
+  ```json
+  "countryName": { "asked": "Czech Repulic", "note": "No place in FamilySearch's place list goes by \"Czech Repulic\", ..." }
+  ```
+- A failed lookup adds nothing and leaves the 0 as it is.
+
+A search that found records, or sent no `recordCountry`, never looks the country
+up, so a working search costs nothing more. Each verdict is cached for the life
+of the process.
 
 ### `relativeTerms` — whether the relative you anchored on is actually there
 
@@ -1634,9 +1048,8 @@ such evidence exists here — so no such denial is offered.
 trigger 3 (no graph) does not apply to it: a record with no `relationships` can
 still answer an `other` term.
 
-**Survives staging.** Resolved inside `mapEntry` before the slim block
-deletes `gedcomx`, so it reaches both the inline stub and the sidecar payload.
-`rank_search_matches` carries it onto the ranked stub verbatim.
+**Survives compaction.** Resolved inside `mapEntry` before the slim block
+deletes `gedcomx`, so it reaches the stub.
 
 Each `Event`:
 
@@ -1747,8 +1160,6 @@ read as an invitation to pass `recordCountry` alongside a batch, which
 `validateInput` rejects and which the anchor-rule design note measured as inert
 at best and silently destructive at worst.
 
-Carried onto `rank_search_matches`' ranked stubs as well — a search that supplies
-`subjectId` returns `ranked`, and that is the projection the caller reads.
 
 ---
 
@@ -1980,7 +1391,7 @@ general statement about place ranking.
 | relative names (`father*`, `mother*`, `spouse*`, `parent*`, `other*`) | **Keep-matching / keep-silent / drop-contradicting** — see below. Enumerated for `father*`, `spouse*`, `mother*` and `parent*`, on marriage records in two countries (Brazil, England) — see the exact-match rule above for which verdict covers which family. `other*` is excluded by decision, not untried: `R.verdict:other names behave like the four kinship families` reads NOT MEASURED | Drops the silent records *and* variant forms the unqualified search did reach: on a pool read in full, `João Baptista` and `Thiago J` are present unqualified and absent from the `.exact` set. Whether it drops indexed **abbreviations** specifically is NOT MEASURED — that enumerated unqualified set contained no abbreviated form to drop, and the `Wm:52 Wm.:31` of 300 that stood here is a sample of a pool too large to enumerate |
 | `<event>Place` | Expands upward far enough that a county scope barely discriminates — from the same query, the **wrong** Arkansas county returned the same total as the right one to within 0.1% (about 35,500 each). Two *different* English counties measured counts 0.001% apart (`dev/explore-wildcard-scope.ts`), so treat an unqualified county scope as no scope at all | It makes the count meaningful. Its effect on ordering was not measured beyond one target, which ranked first either way. Useful mainly where a total has to mean something (an exhaustiveness claim) |
 | `<event>Year` | An unqualified range matches by **estimate overlap**: a record with no year of its own carries an estimated date range (from the dated facts of others on it) and is returned whenever it overlaps — so no record is kept regardless of the range (`H.verdict:index-silent personas exist` = NO), and an unqualified range reliably *includes* estimate-dated records — for the birth, death and marriage families; record-index **residence** is collection-dependent (`Q.bands:records-residence` = every row dated, `.exact` changes nothing, so `Y.verdict:generalises past birth (impossible-range)` = DOES NOT GENERALISE reads that one pool; `Q.bands:records-uscensus-residence` = `.exact` drops a meaningful fraction), behaving like the rest wherever records are dated only through others. `any` was never tested | `.exact` keeps only records whose indexed date is inside the range, dropping the estimate-overlap matches — a reliable *exclude* (`H.verdict:.exact requires the indexed date inside the range`). A cohort that is not always small — up to roughly a quarter of a census pool — has no indexed date in the swept span and is reached by no bounded range, so read the results back rather than trust a range to gather them; whether `.exact` also drops in-range *approximate* dates is unmeasured. Use only with a firm date |
-| `recordCountry` | **Already strict** — `q.recordCountry=Narnia` returns 0 rather than being ignored | No flag exists and none is needed |
+| `recordCountry` | **Already strict** — `q.recordCountry=Narnia` returns 0 rather than being ignored, and so does another name of a real country (`Czech Republic` for `Czechia`); see `countryName` | No flag exists and none is needed |
 | `recordSubdivision` | **Already strict**, measured the same way as `recordCountry`: a nonexistent subdivision returns 0 rather than being ignored, and a real one (`Alabama`) cut a 13,644,213 country total to 325,982. It is sent as `f.recordSubcountry`: `q.recordSubcountry` returns 0 for a hyphenated subdivision (`Norway,Aust-Agder`: 0 under `q.`, 240,388 under `f.` — `verdict:q. zeroes a hyphenated subdivision`, `verdict:f. honours a hyphenated subdivision`). Note the scope — this establishes only that the value is *honoured*, not how a place scope EXPANDS. Whether dropping to a state-level scope rescues a search that nils at county level is a separate, unfinished place investigation and is not answered here | No flag exists and, on this evidence, none is needed |
 
 **Relative names keep records where the relative is absent.** This is
@@ -2183,7 +1594,7 @@ For each `entry` in `response.entries`:
 
 - `query` ← echo of input (only fields the caller supplied).
 - `totalMatches` ← `response.results`.
-- `paginationCappedAt` ← `4999` (constant). Staged file only; the answer drops it.
+- `paginationCappedAt` ← `4999` (constant). The answer drops it.
 - `returned` ← `entries.length`.
 - `offset` ← `response.index ?? 0`.
 - `hasMore` ← `response.links?.next?.href != null`.
@@ -2228,9 +1639,9 @@ These limits are intended, not a bug. A higher cap was weighed and rejected
 (Richard, 2026-12-01): reaching 600 rows of a 2-name county takes 42 requests,
 and a budget refusal partway fails the whole call, so the retry re-sends every
 request while the user's other agents wait behind it. Past the limit the call is
-refused with an error that says to narrow the query; when the search is already
-confined to one year (a census year), it says instead to report that year as
-partial, with the rows read so far, and to name the place.
+refused with an error naming the number of names, the depth and the 8-request
+cap, and saying to narrow the query; when the search is already confined to one
+year (a census year), narrowing cannot help, so the error states the fact alone.
 
 **The budget.** The tool keeps each user at most **25** record-search requests
 in any rolling 60 s (`RECORD_SEARCH_BUDGET` in `src/utils/user-limits.ts`; the
@@ -2271,7 +1682,7 @@ processes on one account each get the full budget.
 | `batchNumber` combined with `recordCountry` or `recordSubdivision` | Throw: `"do not combine batchNumber with recordCountry or recordSubdivision: a batch anchors on its own, and a record-jurisdiction filter that does not match the batch silently returns 0 (indistinguishable from a wrong batch). Drop them and send the batch alone; narrow with surname if needed."` |
 | `count` outside `[1, 100]` | Throw: `"count must be between 1 and 100."` |
 | `offset` negative | Throw: `"offset must be non-negative."` |
-| A place expansion's page needs more than 8 requests (names times pages per name) | Throw, before any request: `"This page is too deep to search every name of the place: ${names} names, each read from the start to offset + count = ${depth}, would take more than 8 requests. Narrow the query (a surname, a year range, a collectionId) so the records fit in fewer pages, rather than paging deeper."` When a year range is a single year, the advice is instead: `"This search is already confined to one year (${year}), so narrowing it will not help. Report ${year} as partial, with the rows read so far (those before offset ${offset}), and name the place (${places}) so it can be searched further another way."` See "FamilySearch's per-user record-search limit". |
+| A place expansion's page needs more than 8 requests (names times pages per name) | Throw, before any request: `"This page is too deep to search every name of the place: ${names} names, each read from the start to offset + count = ${depth}, would take more than 8 requests. Narrow the query (a surname, a year range, a collectionId) so the records fit in fewer pages, rather than paging deeper."` When a year range is a single year, the sentence from "Narrow the query" on is left out. See "FamilySearch's per-user record-search limit". |
 | `offset + count > 4999` | Throw: `"offset + count must be <= 4999 (FamilySearch search depth limit). Narrow the query instead of paging deeper."` |
 | Year input not a 4-digit year | Throw: `"<field> must be a 4-digit year (e.g., 1809)."` |
 | `<event>YearFrom` without `<event>YearTo` (or vice versa) | Throw: `"<event>YearFrom and <event>YearTo must be provided together."` |
@@ -2337,7 +1748,8 @@ either and importing from the other would make the two mutually importing.
 
 - `recordSearchToolSchema` — MCP tool schema (the JSON above).
 - `recordSearchTool(input, principal, opts?)` — main entry point: validate,
-  expand the place, fetch, merge, map, return. `opts.expandPlaces: false`
+  expand the place, fetch, merge, map, return; on a 0 under `recordCountry`,
+  search again under FamilySearch's name for the country (`countryName`). `opts.expandPlaces: false`
   (internal, not on the MCP schema) searches the place as typed only; the
   probes that measure FamilySearch's own place matching pass it.
 - `validateInput(input)` — anchor rule + per-field validation.
@@ -2362,6 +1774,8 @@ either and importing from the other would make the two mutually importing.
   themselves; the four role-based prefixes ignore them.
 - `resolveRelativeTerms(gedcomx, primaryId, terms, anchor)` — pure resolver
   over the simplified doc. See the `relativeTerms` section above.
+- `resolveRecordParents(gedcomx, primaryId, terms, anchor)` — the `parents`
+  list. Pure, same guards as `resolveRelativeTerms`.
 - `parseUpstreamErrorBody(body)` — pull `errors[]` from a 400
   response body.
 
@@ -2371,17 +1785,16 @@ either and importing from the other would make the two mutually importing.
   trigger and content. Import-free, because the eval mock runs it out of the
   compiled build.
 - `patronymicVariants(surname)` — the abbreviated forms of one surname, or `[]`.
-- `searchFoundNobody(out)` — the did-not-identify-the-subject test, shared with
-  `jurisdictionHints` in `record-search.ts`.
+- `searchFoundNobody(out)` — the did-not-identify-the-subject test.
 - `SURNAME_FIELDS`, `PATRONYMIC_ABBREVIATIONS`, `SURNAME_VARIANT_HINTS_NOTE`.
 
 ### `packages/engine/mcp-server/src/utils/search-advice.ts`
 
 - `searchAdvice(input, out)` — everything `record_search` adds to say how to
-  search next, keyed `patronymicSearch`, `childrenSearch`, `census`
+  search next, keyed `patronymicSearch`, `childSurname`, `childrenSearch`, `census`
   (`SEARCH_ADVICE_KEYS`, the serialization order). The eval mock runs it out of
   the compiled build.
-- `patronymicSearchNote(input, out)`, `childrenSearchNote(input)`.
+- `patronymicSearchNote(input, out)`, `childSurnameNote(input)`, `childrenSearchNote(input)`.
 
 ### `packages/engine/mcp-server/src/utils/census-note.ts`
 
@@ -2444,10 +1857,10 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 25 | Throws the firewall message, with its body tail, only on a 403 whose body carries `errorCode: "15"` — no User-Agent or build wording; any other 403 throws the refusal with its `(status 403; body: …)` tail | Firewall block vs. refusal |
 | 26 | Returns empty results when entries is empty | Zero-match handling |
 | 27 | Maps entry → RecordSearchResult correctly using `display{}` first, `facts[]` fallback | Field mapping |
-| 28 | Surfaces `treeMatches` from `entry.hints` sorted by stars descending, and reaches `ranked[].treeMatches` on a `subjectId` search | Tree-match surfacing — the subject-named case is the one that reads `ranked`, not `results` |
+| 28 | Surfaces `treeMatches` from `entry.hints` sorted by stars descending | Tree-match surfacing |
 | 29 | Resolves the represented persona by ark suffix when there are multiple principals | Multi-principal handling |
 | 30 | Sets `hasMore: true` when `links.next` exists | Pagination flag |
-| 31 | Echoes `totalMatches`, and `query` when nothing staged; never `paginationCappedAt` | Total-count surfacing |
+| 31 | Echoes `totalMatches` and `query`; never `paginationCappedAt` | Total-count surfacing |
 | 35 | `father: absent` when the record names only the mother | **The issue's case.** `absent` must stay reachable |
 | 36 | `father: absent` when the record names no parents at all | The other route to `absent` |
 | 37 | `father: present` with the parent's name | Positive path |
@@ -2468,29 +1881,27 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 52 | `other` matches across case and punctuation | `Wm.` vs ` wm ` |
 | 53 | `other` is `absent` only when the record has no co-person | The one reachable denial |
 | 54 | `other` still answers when the relationship graph is missing | It reads `persons[]`, not the graph |
-| 55 | Survives the staged slim block, inline **and** in the sidecar on disk | The integration the design turns on |
+| 55 | Survives the slim block | The integration the design turns on |
 | 56 | `batchNumber` read when the type is spelled `UdeBatchNbr` | One of the two live spellings |
 | 57 | `batchNumber` read when the type is spelled `UdeBatchNumber` | The other live spelling — a one-spelling matcher misses these collections |
 | 58 | Read on an unknown type spelling, keyed on `labelId` alone | Pins the design: a third spelling must not silently return nothing |
 | 59 | Person-level `fields` (`PR_AGE`, `Role`) never yield a batch | Only the gedcomx ROOT array is the batch's home |
 | 60 | Field omitted entirely on a record that traces to no batch | Absence is not a value; most records have none |
 | 61 | Read past other root fields (`FilmNumber`, `RecordGroup`, `UniqueId`) | Position independence within the array |
-| 62 | Survives the staged slim block, inline **and** in the sidecar | The staged case is the normal one; proven by sabotage |
-| 63 | Reaches `ranked[].batchNumber` on a `subjectId` search | The projection a subject-named search actually reads |
-| 64 | `results` is ALWAYS present and complete, and carries the ranking annotation when ranking ran | There is one row list, so the failure to guard against is a row going missing rather than a row being duplicated. `tests/utils/staged-compaction.test.ts` pins that no row is ever dropped, that an unscored row trails the scored ones rather than vanishing, and that `ranked` gives up `matches` once the rows carry the scores. The earlier conditional-drop design and its `record-search-ranked-drop.test.ts` were removed with it. |
+| 62 | Survives the slim block | Proven by sabotage |
+| 64 | `results` is ALWAYS present and complete | There is one row list |
 | 65 | `surnameVariantHints` emitted for `ut_search_records_023`'s inputs (`surname: "Halsteinsdatter"`, `collectionId: "1468080"`, nil), with no project | The issue's case; needs no `projectPath` |
 | 66 | Emitted on `spouseSurname` when the bride is the secondary party | The shape the real index answers |
 | 67 | Serialized immediately before `results` | Key order |
 | 68 | Silent on a nil `Neal` and a nil `Johnson` | Non-qualifying surname; pins the rejected `-son` case |
 | 69 | Silent when the search found records and no ranking ran | Trigger is "did not find the subject", not "any search" |
-| 70 | Fires on rows + `subjectResolvable: false`, says "did not identify the subject", precedes `results`, and is absent from the staged sidecar | The one branch that stages, so the only place "never staged" can be shown |
 | 71 | Emitted on `surnameAlt`, the maiden-name union | The field a woman's patronymic most often travels in |
 | 72 | `searchFoundNobody` true on a nil and on rows with `subjectResolvable: false`, false otherwise | One test for both hints |
 | 73 | A Marriage only on the persona's Couple reaches `events` | The issue's case; persona on `person2` |
 | 74 | A Couple the persona is not an endpoint of (the parents') contributes nothing | Endpoint filter; the persona has no Couple of its own, so dedup cannot mask a missing filter |
 | 75 | A Marriage on both the persona and the Couple appears once, with the Couple's place | type + date dedup; the kept copy gains the place it lacked |
 | 76 | A Couple Marriage with a different date is kept beside the persona's | Rejects a type-only dedup |
-| 77 | A `projectPath` search keeps the Couple-derived event, inline and in the sidecar | Compaction deletes `gedcomx` from the inline rows, so the event must already be in `events` |
+| 77 | A search keeps the Couple-derived event on the slim row | Compaction deletes `gedcomx` from the rows, so the event must already be on the stub |
 | 78 | A persona with no `id` gets no Couple events, even from a Couple with no `resource` | A missing ref must not equal a missing id |
 | 79 | Undated Marriages on two Couples at different places are both kept | An absent date must not make two marriages equal |
 | 80 | An undated Marriage on both the persona and the Couple appears once | Undated dedup on the whole event |
@@ -2498,11 +1909,18 @@ ListTools, CallTool — same as `place_search`, `collections_search`).
 | 82 | The persona on `person1` of its Couple is matched | Every other case puts it on `person2` |
 | 83 | A duplicate Couple fact fills the kept copy's missing `value` | The `value` half of the fill |
 | 84 | A fact on the persona's ParentChild row is not an event | The `/Couple` type filter |
-| 85 | A search with no `projectPath`, and one whose staging failed, return compacted rows: no `gedcomx`, no `collectionUrl`, titles in `collections` | Every answer is compacted, staged or not |
-| 86 | The Dixon fixture's 100-row page, served with no `projectPath`, serializes under 40k characters, and a staged call still writes full `gedcomx` to the file | The overflow the rule exists for; fails on the staged-only rule |
+| 85 | A search returns compacted rows: no `gedcomx`, no `collectionUrl`, titles in `collections` | Every answer is compacted |
+| 86 | The Dixon fixture's 100-row page serializes under 40k characters | The overflow the rule exists for |
+| 87 | With stale `projectPath`, `subjectId` and `planItemId`, a search with rows and a nil search make no project-store call, and carry no `staged`, `ranked`, `logId`, `rankingSkipped`, `unloggedSearches` or `jurisdictionHints` | Fails on the old code, where staging and the `inProject` read reach the store |
+| 88 | Rows come back in FamilySearch's order | No ranking re-orders them |
+| 89 | The schema declares no `projectPath`, `subjectId`, `planItemId` or `note` | No project inputs |
+| 90 | `parents` lists every parent the record names on a `father*`, `mother*` or `parent*` search; empty when none; omitted with no parent search, on a spouse search, on a principal-only anchor, and with no relationship graph | Tells one couple's children from another's |
+| 91 | `parents` survives the slim block, and a 100-row parent-anchored page with `relativeTerms` and `parents` on every row stays under the 40k-character budget (`TOOL_RESULT_CHAR_BUDGET`) | The new field's size cost |
+| 92 | A 0 under a country's other name (`Czech Republic`) is searched again under FamilySearch's name (`Czechia`), with `countryName` before `results`; an unknown name adds a note and no second search; FamilySearch's own name, a failed lookup, a search with results, or no `recordCountry` add nothing | `countryName` |
+| 93 | `childSurname` is serialized with the other advice keys before `results`, in `SEARCH_ADVICE_KEYS` order, and is absent from a search that names no parent | `childSurname` |
+| 94 | `familySearchCountryName` calls England (full name `England, United Kingdom`) and Puerto Rico (a dependency) standard, renames to a country's own name, and `childSurname` is silent for a marriage, death or census `recordType` | Own-name comparison; record-type scope |
 
-Numbering continues from 31; 32–34 are the staging/`rankingSkipped` tests added
-after this table was last extended. Cases 35–55 cover `relativeTerms`; 56–63
+Numbering continues from 31. Cases 35–55 cover `relativeTerms`; 56–63
 cover `batchNumber`; 65–72 cover `surnameVariantHints`, whose rule is also
 unit-tested in `tests/utils/surname-variant-hints.test.ts`; 73–84 cover the
 Couple-relationship events. The place expansion is the

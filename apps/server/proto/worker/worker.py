@@ -276,7 +276,7 @@ QUEUE_URL = os.environ.get("QUEUE_URL", "").strip()
 PORT = env_int("PORT", 8080)
 WORKER_CWD = os.environ.get("WORKER_CWD", "/project")
 _REPO = HERE.parents[3]  # apps/server/proto/worker -> the repo root (venv runs only)
-ENGINE_PLUGIN_DIR = os.environ.get("ENGINE_PLUGIN_DIR", str(_REPO / "packages" / "engine" / "plugin"))
+ENGINE_PLUGIN_DIR = os.environ.get("ENGINE_PLUGIN_DIR", str(_REPO / "packages" / "engine" / "old-stack-runtime"))
 
 # U10: readiness. One deadline for the whole Postgres probe, under the image
 # HEALTHCHECK's urlopen(timeout=2); psycopg's own connect_timeout floor is 2 s, so the

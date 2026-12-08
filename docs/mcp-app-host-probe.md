@@ -310,7 +310,7 @@ Open every conversation with the connector on.
     (`dev/probe-connector-server.ts`), not on `Genealogy Viewer`: a chat has no project
     folder and the thin server has no `project_context`, while the probe lists every tool
     under one connector. The plugin is the local branch `mcp-app-router-variant`, one
-    commit on `main`, never a PR. In `packages/engine/plugin/skills/research/SKILL.md`,
+    commit on `main`, never a PR. In `old-server:packages/engine/plugin/skills/research/SKILL.md`,
     its description no longer sends a status question away from the skill, and under
     "Bounded request or job", its "where the project stands" entry reads:
 

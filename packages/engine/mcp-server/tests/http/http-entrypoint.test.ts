@@ -59,7 +59,8 @@ vi.mock("../../src/store/pg-s3-project-store.js", () => ({
 
 // The per-user config a container receives as environment, not as a baked-in file.
 const CONFIG_ENV: Record<string, string> = {
-  OPENROUTER_API_KEY: "or-key-from-env",
+  MATCHER_URL: "http://matcher-from-env:8765",
+  MATCHER_API_KEY: "matcher-key-from-env",
   WIKI_API_URL: "http://from-the-env:8000",
 };
 
@@ -81,7 +82,7 @@ beforeAll(async () => {
     savedEnv[name] = process.env[name];
     process.env[name] = value;
   }
-  for (const name of ["POP_STATS_URL", "OPENROUTER_MODEL"]) {
+  for (const name of ["POP_STATS_URL", "WEB_PUBLIC_URL"]) {
     savedEnv[name] = process.env[name];
     delete process.env[name];
   }
@@ -141,16 +142,15 @@ describe("the HTTP entrypoint's project check (U4)", () => {
 });
 
 describe("the HTTP entrypoint's per-user config", () => {
-  it("takes the four keys from the environment over the mounted file, and leaves the rest", () => {
-    // One shared process serves every turn, so the OpenRouter key reaches it as environment
-    // — without this, `image_transcribe` has no key on the prototype's tool server.
+  it("takes the per-user keys from the environment over the mounted file, and leaves the rest", () => {
+    // One shared process serves every turn, so its settings reach it as environment.
     const config = captured.baseConfig as Record<string, unknown>;
-    expect(config.openRouterApiKey).toBe("or-key-from-env");
+    expect(config.matcherApiKey).toBe("matcher-key-from-env");
     expect(config.wikiApiUrl).toBe("http://from-the-env:8000");
     // The file still supplies what the environment does not name...
     expect(config.hosted).toBe(true);
     // ...and an unset variable leaves the key absent, so each getter's own default applies.
     expect("popStatsUrl" in config).toBe(false);
-    expect("openRouterModel" in config).toBe(false);
+    expect("webPublicUrl" in config).toBe(false);
   });
 });

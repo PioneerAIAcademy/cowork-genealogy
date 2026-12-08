@@ -370,11 +370,14 @@ gh pr list --repo PioneerAIAcademy/cowork-genealogy --state open --limit 60 \
 
 ## 3. The paid-run tax
 
+**Retired on main:** the plugin, the unit eval and its run logs left main;
+this applies only to work restored from the `old-server` tag.
+
 The single largest coordination cost on this board, and the reason to run this
 skill weekly.
 
-Editing a `packages/engine/plugin/skills/<skill>/SKILL.md`, an agent body, a
-`eval/tests/unit/<skill>/` file, or a scenario fixture flips that skill's run log
+Editing a `old-server:packages/engine/plugin/skills/<skill>/SKILL.md`, an agent body, a
+`old-server:eval/tests/unit/<skill>/` file, or a scenario fixture flips that skill's run log
 inactive under `check_runlogs.py` rule 2. Landing it then costs a fresh
 `make eval-skill SKILL=<name>` run plus a (now cheap) genealogist annotation —
 call it $8–12 and 45–65 minutes of machine time.
@@ -449,8 +452,8 @@ gh pr list --repo PioneerAIAcademy/cowork-genealogy --state open --limit 60 \
 **Key it on paths, not on the skill's name.** An issue is on a skill's snapshot
 only if its work lands under that skill's snapshot set:
 
-- `packages/engine/plugin/skills/<skill>/**`
-- `eval/tests/unit/<skill>/**`
+- `old-server:packages/engine/plugin/skills/<skill>/**`
+- `old-server:eval/tests/unit/<skill>/**`
 - a plugin agent the skill references via `@plugin:` or one of its tests runs via
   `execution.run_agents` — `record-extractor.md` is on every skill naming it, so
   one agent edit can touch several snapshots at once. Every agent is also on

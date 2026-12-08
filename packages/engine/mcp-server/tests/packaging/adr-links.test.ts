@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { citedPaths, pathResolves } from "./repo-paths.js";
+import { isRetiredByLiteCut } from "./retired-by-lite-cut.js";
 
 /**
  * ADR staleness lint.
@@ -145,7 +146,7 @@ describe("ADR hygiene", () => {
   it.each(files)("%s cites only paths that still exist", (file) => {
     const body = readFileSync(join(adrDir, file), "utf8");
     const missing = citedPaths(liveSectionText(body)).filter(
-      (p) => !pathResolves(projectRoot, p),
+      (p) => !pathResolves(projectRoot, p) && !isRetiredByLiteCut(`docs/adrs/${file}`, "path", p),
     );
 
     expect(

@@ -27,7 +27,7 @@ vi.mock("../../src/auth/config.js", async (orig) => ({
   getMatcherSettings: vi.fn(async () => ({ backend: "familysearch" })),
 }));
 
-import { rankSearchMatches } from "../../src/tools/rank-search-matches.js";
+import { rankSearchMatches } from "../../src/utils/search-ranking.js";
 import { samePerson } from "../../src/tools/same-person.js";
 import { stageSearchResults } from "../../src/utils/results-staging.js";
 
@@ -336,15 +336,6 @@ describe("FamilySearch's matcher: requests and outputs unchanged by the shim", (
     await capture("rank", 0.9, () => rank("I1"));
     await capture("rankRealNegative", 0.005, () => rank("I1"));
     await capture("rankThinSubject", 0.005, () => rank("I7"));
-    await capture(
-      "projectArm",
-      0.9,
-      () => samePerson({ projectPath: dir, assertionId: "a_001", treePersonId: "I1" }, LOCAL),
-      async () => ({ attestation: await attestations() }),
-    );
-    await capture("projectRelatives", 0.9, () =>
-      samePerson({ projectPath: dir, assertionId: "a_001", treePersonId: "I1", matchRelatives: true }, LOCAL),
-    );
     await capture("explicitArm", 0.9, () =>
       samePerson({ gedcomx1: RECORD_DOC, primaryId1: "P1", gedcomx2: RECORD2_DOC, primaryId2: "Q1" }, LOCAL),
     );
@@ -364,8 +355,6 @@ describe("FamilySearch's matcher: requests and outputs unchanged by the shim", (
   it("each call reached FamilySearch's matcher, and both ranking diagnostics fired", () => {
     const calls = actual as Record<string, { requests: Recorded[]; response: any }>;
     expect(calls.rank.requests).toHaveLength(2);
-    expect(calls.projectArm.requests).toHaveLength(1);
-    expect(calls.projectRelatives.requests.length).toBeGreaterThan(1);
     expect(calls.explicitArm.requests).toHaveLength(1);
     expect(calls.explicitRelatives.requests.length).toBeGreaterThan(1);
     expect(calls.rankRealNegative.response.diagnostic).toMatch(/real negative/);

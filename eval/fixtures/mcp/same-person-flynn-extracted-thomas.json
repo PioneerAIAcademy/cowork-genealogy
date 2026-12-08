@@ -7,15 +7,6 @@
   "response": {
     "score": 0.41519636,
     "recordSource": "record_read",
-    "recorded": true,
-    "recordPersona": {
-      "id": "P2",
-      "name": "Thomas Flynn",
-      "role": "father"
-    },
-    "treePerson": {
-      "id": "I2",
-      "name": "Thomas Flynn"
-    }
+    "recorded": true
   }
 }

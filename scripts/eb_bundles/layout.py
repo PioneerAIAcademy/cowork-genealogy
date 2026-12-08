@@ -8,6 +8,10 @@ caught rather than agreed with.
 from __future__ import annotations
 
 TIERS = ("web", "worker", "tools")
+# What `make eb-bundles` and CI build. The worker tier ships no plugin agents since #5041
+# removed packages/engine/plugin, so its /healthz is 503 and it refuses every turn; build it
+# only on request (--tiers worker).
+DEFAULT_TIERS = ("web", "tools")
 
 # Beanstalk's AppDeployDir on the AL2023 platforms: `get-config platformconfig` read
 # `/var/app/current/` on the rehearsal's worker (U13, 2026-10-07).
@@ -61,7 +65,7 @@ REQUIREMENTS = {
     "worker": "apps/server/proto/worker/requirements.txt",
 }
 ENGINE_DIR = "packages/engine/mcp-server"
-PLUGIN_DIR = "packages/engine/plugin"
+PLUGIN_DIR = "packages/engine/old-stack-runtime"
 
 # Bundle-relative names.
 REQUIREMENTS_IN_BUNDLE = "requirements.txt"

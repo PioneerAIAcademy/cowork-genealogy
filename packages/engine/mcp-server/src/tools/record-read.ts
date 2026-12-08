@@ -9,7 +9,6 @@ import {
   repIdToStandardPlace,
   repIdToStandardPlaceAt,
 } from "../utils/place-resolver.js";
-import { readStagedResults, stageSearchResults } from "../utils/results-staging.js";
 import { recordIndexFields, rootFieldText } from "../utils/record-index-fields.js";
 import { birthRangesFor } from "../utils/record-extract.js";
 import { toArk, arkToBareId, isDocumentImageArk, imageViewerUrl } from "../utils/ark.js";
@@ -21,10 +20,8 @@ import type {
   CompactRecordReadAnswer,
   RecordReadInput,
   RecordReadResult,
-  StagedRecordReadElement,
 } from "../types/record-read.js";
 import { compactRecordReadAnswer } from "../utils/staged-compaction.js";
-import { markRecordReadInProject } from "../utils/in-project.js";
 import { rejectedTokenMessage } from "../auth/config.js";
 import { RoutineAnswer } from "../tool-result.js";
 
@@ -53,18 +50,16 @@ export const recordReadSchema = {
     "document-image ARK are refused, not silently resolved. " +
     "When the record carries a page-image source, the response includes an " +
     "`imageArk` field (a 3:1:/3:2: document-image ARK) for use with " +
-    "image_read or image_transcribe — do not construct an image ARK from " +
+    "image_read — do not construct an image ARK from " +
     "the record ARK. " +
     "A record with no `imageArk` may instead carry `imageGroupNumber`, the " +
-    "film its page is on (pass it to image_search; the page within it is not " +
+    "film its page is on (the page within it is not " +
     "known, so it is a browse), and/or `externalImageUrl`, the page on another " +
-    "site, which no image tool can read: give it to the researcher to open or " +
-    "save. Both are absent when `imageArk` is present. " +
+    "site, which no image tool can read. Both are absent when `imageArk` is present. " +
     "A top-level `birthRanges` maps a persona id to the birth years its " +
     "stated age implies (\"Bet 1838 and 1839\"): the record's event year less " +
     "the age, less one, to the event year less the age. FamilySearch's bare " +
-    "birth year is usually the age restated, so state the birth from the " +
-    "range. A persona has an entry only when the age is a whole number of " +
+    "birth year is usually the age restated. A persona has an entry only when the age is a whole number of " +
     "years and the record has no full or month-and-year birth date; a bare " +
     "year outside the range is kept and gets no entry. Absent when no " +
     "persona has one. " +
@@ -74,11 +69,7 @@ export const recordReadSchema = {
     "`collectionTitle` when the citation lacks it) describe the source. A " +
     "large household keeps its first 40 personas whole (the one asked for, its " +
     "relatives and the principal first), then names-only stubs, and counts the " +
-    "rest in `personsOmitted`. With `projectPath` the full record is staged " +
-    "(`staged.resultsRef`) for research_log_append and extraction_append; no " +
-    "read returns it uncompacted. Pass the answer as merge_warnings' " +
-    "`candidateGedcomx` as it is. " +
-    "A record with `inProject` is already that project source: read its assertions with research_query (`sourceId`) instead of extracting it again. " +
+    "rest in `personsOmitted`. " +
     "Requires authentication — call the login tool first if not logged in.",
   inputSchema: {
     type: "object",
@@ -92,29 +83,8 @@ export const recordReadSchema = {
           "Must be the 1:1: persona form. Do NOT pass `recordArk` — that is " +
           "the 1:2: household/record ARK, a different entity whose id suffix " +
           "is unrelated to any persona's; it is refused with an error. A " +
-          "3:1:/3:2: document-image ARK is refused too (use image_read or " +
-          "image_transcribe). Required.",
-      },
-      resultsRef: {
-        type: "string",
-        description:
-          "Optional. A `staged.resultsRef` handle from record_search (or a " +
-          "finalized results/<log_id>.json ref) — read this record from that " +
-          "sidecar host-side, WITHOUT a live FamilySearch fetch. For the person " +
-          "you searched, the sidecar carries the same facts, the source citation, " +
-          "and standardized places from the search stage (a live read keeps only " +
-          "the record's own normalized places, never resolver-derived ones). It returns OTHER household members " +
-          "(co-residents) with reduced facts — so omit this (live read) when you " +
-          "need a co-resident's full facts, or for a record that was not part of a " +
-          "staged search. Requires `projectPath`.",
-      },
-      projectPath: {
-        type: "string",
-        description:
-          "Absolute path to the active project directory. Required when " +
-          "`resultsRef` is given (the sidecar lives under the project's results/ dir). " +
-          "On a live read it also stages the fetched record host-side and returns " +
-          "`staged.resultsRef` — hand it to research_log_append as stagedResultsRef.",
+          "3:1:/3:2: document-image ARK is refused too (use image_read). " +
+          "Required.",
       },
     },
     required: ["recordId"],
@@ -124,55 +94,30 @@ export const recordReadSchema = {
 // ─── Entry point ──────────────────────────────────────────────────────────
 
 /**
- * The `record_read` tool call: `recordReadTool`, then `compactRecordReadAnswer`
- * (record-read-tool-spec.md §6). extraction_append and same_person call
- * `recordReadTool` directly and keep the full document; the compaction lives
- * here so it cannot reach them. The return type admits the full shape too: the
- * compactor is idempotent, and the eval fixtures carry the full shape, which the
- * harness compacts as it serves them.
+ * The `record_read` tool call: a live read of `recordId` alone, then
+ * `compactRecordReadAnswer` (record-read-tool-spec.md §6). It reads and writes no
+ * project state (#4961): a stale `projectPath` is never passed on.
+ * In-process callers of `recordReadTool` keep the full document; the compaction
+ * lives here so it cannot reach them. The return type admits the full shape too:
+ * the compactor is idempotent, and the eval fixtures carry the full shape, which
+ * the harness compacts as it serves them.
  */
 export async function recordReadMcpTool(
   input: RecordReadInput,
   principal: Principal,
 ): Promise<CompactRecordReadAnswer | RecordReadResult> {
-  // Issue #4815: marked after staging, so no sidecar carries it.
-  const marked = await markRecordReadInProject(input.projectPath, await recordReadTool(input, principal), input.recordId);
-  return compactRecordReadAnswer(marked, input.recordId);
+  const read = await recordReadTool({ recordId: input.recordId }, principal);
+  return compactRecordReadAnswer(read, input.recordId);
 }
 
 
-export async function recordReadTool(
-  input: RecordReadInput,
+/** One live recapi read of a record persona: the body as FamilySearch sent it.
+ *  `record_person_matches` posts it back to FamilySearch unchanged. */
+export async function fetchRecordBody(
+  recordId: string,
   principal: Principal,
-): Promise<RecordReadResult> {
-  const { recordId, resultsRef, projectPath } = input;
-  if (typeof recordId !== "string" || recordId.trim() === "") {
-    throw new Error(
-      'The record_read tool requires a non-empty recordId string ' +
-        '(e.g., "QVS9-DHDB" or "ark:/61903/1:1:QVS9-DHDB").',
-    );
-  }
-
-  // Sidecar mode: resolve the record from a staged/finalized search sidecar
-  // instead of a live FS fetch (no network round-trip). The staged gedcomx
-  // carries the same persons, facts, and relationships as a live read (verified),
-  // and it already carries standardized places from the search stage
-  // (record_search runs standardizePlaces) — so we return it as-is and do NOT
-  // re-standardize here. A live read (omit `resultsRef`) additionally guarantees
-  // the authoritative source citation.
-  if (resultsRef !== undefined) {
-    return await readFromSidecar(recordId.trim(), resultsRef, projectPath);
-  }
-
+): Promise<{ entityId: string; body: GedcomX }> {
   const entityId = extractEntityId(recordId.trim());
-
-  // TODO: implement fetch + convert logic
-  // 1. Build URL: `${RECAPI_BASE}/${encodeURIComponent(entityId)}.json`
-  // 2. Fetch with Bearer token and BROWSER_USER_AGENT
-  // 3. Handle 401, 403, 404, 429, and generic errors
-  // 4. Parse response body as GedcomX and call recordReadDocument(body)
-  // 5. Return the simplified result
-
   const url = `${RECAPI_BASE}/${encodeURIComponent(entityId)}.json`;
 
   const res = await fsFetch(
@@ -212,18 +157,59 @@ export async function recordReadTool(
     throw new Error(`FamilySearch recapi error: ${res.status}`);
   }
 
-  const body = (await res.json()) as GedcomX;
-  const simplified = await recordReadDocument(body);
+  return { entityId, body: (await res.json()) as GedcomX };
+}
 
+/** One live record read: the raw body, the record document, its page image and
+ *  the raw index fields. Shared by `recordReadTool` and `readRecordLive`. */
+async function fetchRecordLive(
+  recordId: string,
+  principal: Principal,
+): Promise<{ entityId: string; body: GedcomX; simplified: SimplifiedGedcomX; imageArk?: string; indexFields?: ReturnType<typeof recordIndexFields> }> {
+  const { entityId, body } = await fetchRecordBody(recordId, principal);
+  const simplified = await recordReadDocument(body);
   const imageArk = extractImageArk(simplified, entityId);
+  // Off the RAW body's index fields, which carry the age `toSimplified` drops.
+  const indexFields = recordIndexFields(body);
+  return { entityId, body, simplified, ...(imageArk ? { imageArk } : {}), ...(indexFields ? { indexFields } : {}) };
+}
+
+/**
+ * A live read of one record for an in-process caller that needs what the tool's
+ * answer leaves out: the full record document and its raw `indexFields` (a
+ * census's head and household order), which `toSimplified` drops. With no
+ * staging (#4961) this is the only way to get them.
+ */
+export async function readRecordLive(
+  recordId: string,
+  principal: Principal,
+): Promise<{ gedcomx: SimplifiedGedcomX; indexFields?: ReturnType<typeof recordIndexFields>; imageArk?: string }> {
+  if (typeof recordId !== "string" || recordId.trim() === "") {
+    throw new Error("readRecordLive requires a non-empty recordId string.");
+  }
+  const { simplified, indexFields, imageArk } = await fetchRecordLive(recordId, principal);
+  return { gedcomx: simplified, ...(indexFields ? { indexFields } : {}), ...(imageArk ? { imageArk } : {}) };
+}
+
+export async function recordReadTool(
+  input: RecordReadInput,
+  principal: Principal,
+): Promise<RecordReadResult> {
+  const { recordId } = input;
+  if (typeof recordId !== "string" || recordId.trim() === "") {
+    throw new Error(
+      'The record_read tool requires a non-empty recordId string ' +
+        '(e.g., "QVS9-DHDB" or "ark:/61903/1:1:QVS9-DHDB").',
+    );
+  }
+
+  const { entityId, body, simplified, imageArk, indexFields } = await fetchRecordLive(recordId, principal);
   // `imageArk` rides on the RESPONSE only — what gets staged below is the
   // record document itself, and readFromSidecar re-extracts the ark from that
   // on the way back out, so the two paths cannot disagree.
   const viewerUrl = imageArk
     ? imageViewerUrl({ ark: imageArk }, extractImageContextQuery)
     : undefined;
-  // Off the RAW body's index fields, which carry the age `toSimplified` drops.
-  const indexFields = recordIndexFields(body);
   const birthRanges = birthRangesFor(simplified, indexFields);
   // Only without a page image, and only here on the live read (never staged,
   // so never on a sidecar read): with `imageArk` the page itself is readable,
@@ -238,48 +224,6 @@ export async function recordReadTool(
     ...(externalImageUrl ? { externalImageUrl } : {}),
     ...(birthRanges ? { birthRanges } : {}),
   };
-
-  // Stage the fetched record when the caller named the project (issue #2048 /
-  // #2489): until now a record fetched by ARK was retained nowhere, so its full
-  // text crossed the conversation and was lost. The element carries the same
-  // `{ recordId, gedcomx }` shape record_search stages, so `readFromSidecar`
-  // above reads it back unchanged and `research_log_append` finalizes it with
-  // `tool: "record_read"`. Best-effort: a staging failure never fails the read.
-  if (typeof projectPath === "string" && projectPath.trim() !== "") {
-    let staged: RecordReadResult["staged"];
-    let stagingError: string | undefined;
-    try {
-      staged = await stageSearchResults({
-        projectPath,
-        tool: "record_read",
-        response: {
-          query: { recordId: recordId.trim() },
-          // `indexFields` rides beside `gedcomx`, not inside it. `toSimplified`
-          // drops the raw `fields[]`, and that is where a census keeps which
-          // person is the head and what order the household was enumerated in —
-          // the two things the code extractor's role rule needs. Putting them on
-          // a persona instead would be a tree-schema change (CLAUDE.md) for data
-          // no tree person should carry. Omitted entirely when no persona has
-          // any, so a record type with no index fields stages what it always did.
-          results: [
-            {
-              recordId: `ark:/61903/1:1:${entityId}`,
-              gedcomx: simplified,
-              ...(indexFields ? { indexFields } : {}),
-            },
-          ],
-        },
-      });
-    } catch (error) {
-      staged = null;
-      stagingError = error instanceof Error ? error.message : String(error);
-    }
-    return {
-      ...withImageArk,
-      staged,
-      ...(stagingError !== undefined ? { stagingError } : {}),
-    };
-  }
 
   return withImageArk;
 }
@@ -302,8 +246,7 @@ export async function recordReadTool(
 // The url is returned with its image-context params (i=/cc=/groupId=) intact
 // when it has any — 22 of the 538 document-image source urls in the corpus do.
 // Those disambiguate a waypoint ark into a multi-image film, and dropping them
-// can resolve to a neighbouring page with no error at all. image_read and
-// image_transcribe both accept the full URL and fall back to the bare ark.
+// can resolve to a neighbouring page with no error at all. image_read accepts the full URL and falls back to the bare ark.
 //
 // `personId`, when given, is the persona the caller asked for. A record can
 // carry several page-image sources — the corpus holds sd_da2/sd_da3/sd_da4 and
@@ -370,82 +313,6 @@ export function extractExternalImageUrl(doc: SimplifiedGedcomX): string | undefi
     return sd.url;
   }
   return undefined;
-}
-
-// Resolve one record's gedcomx from a staged/finalized search sidecar by id,
-// returning it as-is. The staged search result already carries standardized
-// places from the search stage; this path does not re-standardize (and a live
-// record_read never runs the name resolver either — see recordReadDocument).
-async function readFromSidecar(
-  recordId: string,
-  resultsRef: string,
-  projectPath: string | undefined,
-): Promise<RecordReadResult> {
-  if (typeof projectPath !== "string" || projectPath.trim() === "") {
-    throw new Error(
-      "record_read with `resultsRef` also requires `projectPath` — the sidecar " +
-        "lives under the project's results/ directory.",
-    );
-  }
-  // Validate the CALLER's id before reading the sidecar, so a 1:2:/3:1: ARK is
-  // refused on this path too rather than only on the live one.
-  const wanted = extractEntityId(recordId);
-  // `StagedRecordReadElement`, not `RecordSearchResult`: this path reads back
-  // BOTH shapes — a `record_search` sidecar and a `record_read` one — and only
-  // the former is a search result. The two differ by `indexFields`, which a
-  // record_read sidecar carries and a search sidecar does not, and typing the
-  // read-back as the search shape left that field unrepresented on the one path
-  // that reads it.
-  const results = (await readStagedResults(
-    projectPath,
-    resultsRef,
-  )) as StagedRecordReadElement[];
-  // Reduce each STAGED id with the lenient arkToBareId, not the validating
-  // extractEntityId above. These values are stored data, not caller input: a
-  // record_search sidecar carries 1:1: personas, but if one ever did not, a
-  // throw inside this predicate would fail the whole read with an error naming
-  // a record the caller never asked for. Collapsing the type segment is safe
-  // *here* specifically because the comparison is within a single sidecar,
-  // where two entities sharing an id suffix cannot both be present — the same
-  // reasoning that makes arkToBareId correct for the record_id → sidecar join
-  // in validator.ts.
-  const match = results.find(
-    (r) => typeof r?.recordId === "string" && arkToBareId(r.recordId) === wanted,
-  );
-  if (!match || !match.gedcomx) {
-    throw new RoutineAnswer(
-      `record '${recordId}' was not found in staged results '${resultsRef}'. ` +
-        "Do a live read (omit `resultsRef`) instead, or verify the ref/id.",
-    );
-  }
-  // Return the staged record as-is. Its standard_place values are a mixture set
-  // at search time: FS-normalized where the search response supplied a
-  // `normalized` value (via toSimplified), resolver-derived where it did not (via
-  // record_search's standardizePlaces, whose filter fills only facts that lack a
-  // standard_place). We do NOT re-run standardizePlaces here — that same filter
-  // skips every fact that already has a standard_place, so a re-run cannot change
-  // any value already set; it could only retry the few that resolved to null or
-  // hit the soft cap, spending FS round-trips on the one path whose purpose is to
-  // avoid them. A live record_read (omit resultsRef) does not resolver-standardize
-  // at all: it keeps only the places FamilySearch standardized on the record,
-  // named by their ids — never resolving an ambiguous place NAME and mis-placing
-  // it (see recordReadDocument for the observed mis-resolutions).
-  // The staged source DOES carry the page-image ark, as a bare `{ id, url }`
-  // with no resource_type (a search response does not set `resourceType`), so
-  // extractImageArk must not require that label — see its comment. This is the
-  // path the motivating run used for all 8 of its record_read calls.
-  const staged = match.gedcomx as SimplifiedGedcomX;
-  const imageArk = extractImageArk(staged, wanted);
-  const viewerUrl = imageArk
-    ? imageViewerUrl({ ark: imageArk }, extractImageContextQuery)
-    : undefined;
-  const birthRanges = birthRangesFor(staged, match.indexFields);
-  return {
-    ...staged,
-    ...(imageArk ? { imageArk } : {}),
-    ...(viewerUrl ? { viewerUrl } : {}),
-    ...(birthRanges ? { birthRanges } : {}),
-  };
 }
 
 /**
@@ -630,7 +497,7 @@ export function extractEntityId(recordId: string): string {
     throw new Error(
       `"${trimmed}" is a ${arkType}: document-image ARK, not a record persona. ` +
         "record_read returns indexed record data and cannot read an image. Use " +
-        "image_read to fetch the image, or image_transcribe to OCR it.",
+        "image_read to read the image.",
     );
   }
 

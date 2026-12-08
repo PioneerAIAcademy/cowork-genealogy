@@ -1,15 +1,15 @@
 # Match-by-ID Tools — Spec
 
-Four MCP tools that query the FamilySearch match-resolutions API. Each
-tool answers a different user question but shares one upstream endpoint
-and one helper function.
+Four MCP tools that ask FamilySearch what a tree person or a record persona
+matches. The two that return records read the match-resolutions service. The
+two that return tree persons read FamilySearch's tree-match feeds.
 
-| Tool                     | Input ARK prefix | Target collection | Question it answers                          |
-|--------------------------|------------------|-------------------|----------------------------------------------|
-| `person_record_matches`  | `4:1:` (tree)    | `records`         | What records match this tree person?         |
-| `record_person_matches`  | `1:1:` (record)  | `tree`            | What tree people match this record persona?  |
-| `person_person_matches`  | `4:1:` (tree)    | `tree`            | What tree people are possible duplicates?    |
-| `record_record_matches`  | `1:1:` (record)  | `records`         | What other records describe the same person? |
+| Tool                     | Input ARK prefix | Returns      | Reads                                   | Question it answers                          |
+|--------------------------|------------------|--------------|-----------------------------------------|----------------------------------------------|
+| `person_record_matches`  | `4:1:` (tree)    | records      | match service, `collection=records`     | What records match this tree person?         |
+| `record_record_matches`  | `1:1:` (record)  | records      | match service, `collection=records`     | What other records describe the same person? |
+| `person_person_matches`  | `4:1:` (tree)    | tree persons | the person's possible-duplicates feed   | What tree people are possible duplicates?    |
+| `record_person_matches`  | `1:1:` (record)  | tree persons | the match-by-example feed               | What tree people match this record persona?  |
 
 These are the standard *matches* primitives: paired with `record_search`
 and `person_read`, they let Claude pivot between tree and record worlds.
@@ -20,30 +20,88 @@ Source issue: <https://github.com/PioneerAIAcademy/cowork-genealogy/issues/176>.
 
 ---
 
-## Endpoint
+## Endpoints
+
+All three are authenticated and sent with the shared browser `User-Agent`
+constant.
+
+**Records** (`person_record_matches`, `record_record_matches`):
 
 ```
 GET https://sg30p0.familysearch.org/search/match/resolutions/match/matches
+    ?collection=records&id=<ark>&minConfidence=&includeSummary=&count=&status=…
 ```
 
-Authenticated. Standard FamilySearch tools use this exact host plus the
-shared browser `User-Agent` constant — these tools must do the same.
+**Possible duplicates** (`person_person_matches`):
+
+```
+GET https://api.familysearch.org/platform/tree/persons/<pid>/matches?confidence=&count=
+Accept: application/x-gedcomx-atom+json
+```
+
+**Tree persons a record matches** (`record_person_matches`), in two requests:
+
+```
+GET  https://sg30p0.familysearch.org/service/cds/recapi/records/persona/<id>.json
+POST https://api.familysearch.org/platform/tree/matches?confidence=&count=
+Accept: application/x-gedcomx-atom+json
+Content-Type: application/x-gedcomx-v1+json
+<the record, exactly as the first request returned it>
+```
+
+FamilySearch matches by example here: it takes a record and returns the tree
+persons that match the persona the record's top-level `description` names, which
+is the persona that was read. The record goes back unchanged. A body without
+`description` answers `400` "The gedcomx must contain a descriptionRef." The
+matches are computed from the record's own data at the time of the call: nobody
+has accepted or rejected them, so they have no status, and the record need not
+be attached to any of them (`source_attachments` answers that).
+
+Both feeds share one shape, which is not the match service's:
+
+| | tree-match feeds | match service |
+|---|---|---|
+| no match | `204`, no body | `200`, `entries: []` |
+| entry `id` | bare person id (`97MR-J6B`) | ARK URL |
+| entry `title` | `Person <id>` | the collection's title |
+| `updated` | epoch milliseconds | ISO string |
+| floor parameter | `confidence` (FamilySearch's default is 5) | `minConfidence` |
+| `count` default | 5 | 5 |
+| `results` | the number of entries in this answer | the total |
+| `status` | ignored | filters |
+
+**The match service no longer answers for the tree.** Asked for
+`collection=tree`, it returned matches when `dev/probe-match-not-found.ts`
+measured it: the tree person `275H-YL3` on 2026-09-15 and again, with 10, on
+2026-11-09, and the record persona `QPTX-TMQ2`, which the probe labels
+populated. Measured 2026-12-06, it rewrites the request to `collection=cet`
+with a `treeId` (both show in the answer's `self` and `tree-id` links) and
+answers `results: 0` for every id tried, those two among them, while the
+possible-duplicates feed lists 10 for `275H-YL3`. `collection=cet` and the
+collection's URI answer the same; `ft`, `familytree` and `hr` answer `400`.
+
+Measured 2026-12-06 on the match-by-example feed: of 24 records FamilySearch
+lists as matches of a tree person (14 accepted, 10 pending at confidence 5), 23
+returned that person, 22 of them first, and one returned nobody.
 
 ---
 
 ## Input
 
-All four tools take the same input shape:
-
 ```typescript
 {
   id: string;                                         // required
-  minConfidence?: 1 | 2 | 3 | 4 | 5;                  // default 1 for person_record_matches, 2 for the others
-  status?: Array<"accepted" | "pending" | "rejected">; // default all three
+  minConfidence?: 1 | 2 | 3 | 4 | 5;                  // default 1 for person_record_matches, 3 for person_person_matches, 2 for the other two
+  status?: Array<"accepted" | "pending" | "rejected">; // default all three; the two record-returning tools only
   includeSummary?: boolean;                           // default false
   count?: number;                                     // 1..50, default 20
 }
 ```
+
+`person_person_matches` and `record_person_matches` take no `status`: the
+tree-match feeds ignore one. The server refuses it before the tool runs, as it
+refuses any argument a tool does not take: "`<tool>` has no parameter `status`;
+the nearest are `id`, `count`, `includeSummary`. Nothing was run: …"
 
 ### `id` — required
 
@@ -105,12 +163,31 @@ tree person):
 Integer 1..5. Higher = stronger matches only. FS API default is 1.
 `person_record_matches` defaults to **1**: it lists the records a person has,
 and a record accepted at confidence 1 is still attached, so a floor of 2 left
-it out of "what records are attached" with nothing saying so. The other three
-tools default to **2** to filter out the weakest noise while still surfacing
-plausible candidates. A caller that wants only strong matches passes the floor
-(`search-hints` and `tree_gaps` pass 4).
+it out of "what records are attached" with nothing saying so.
+`person_person_matches` defaults to **3**: few of the possible duplicates
+FamilySearch lists at confidence 2 are the same person. Measured 2026-12-06 on
+88 tree persons, 63 of the 264 possible duplicates listed were at confidence 1
+or 2 (`dev/measure-comparison-duplicates.ts`). The other two tools default to **2** to filter out the weakest noise
+while still surfacing plausible candidates. A caller that wants only strong matches passes the floor
+(`search-hints` and `tree_gaps` pass 4). The two tools that return tree persons
+send the floor as `confidence`, always, because the feeds' own default is 5.
 
-### `status` — optional
+`person_record_matches` returns a **pending** match only at confidence 4 or 5,
+whatever floor the caller passes (`HINT_MIN_CONFIDENCE`). Those are the matches
+FamilySearch's website shows as hints, so the tool shows no hint the website
+would not. The e2e record-hint tests were drawn from confidence-3 matches, and a
+tool that returned them would hand over the record each of those tests asks the
+researcher to find. Accepted and rejected matches keep the caller's floor: an
+attached record is listed at any confidence.
+
+- Asked for `["pending"]` alone, the tool sends FamilySearch the higher of the
+  caller's floor and 4.
+- Asked for pending beside another status, it sends the caller's floor and drops
+  the pending matches under 4 from the page it gets back. `returned` can then be
+  lower than `count`, and `resultCount` is FamilySearch's total less the matches
+  dropped from that page.
+
+### `status` — optional, `person_record_matches` and `record_record_matches` only
 
 Array of zero or more of `"accepted"`, `"pending"`, `"rejected"`.
 
@@ -133,14 +210,24 @@ upstream API accepts both lowercase (`accepted`) and the URI form
 
 ### `includeSummary` — optional
 
-When `true`, each match includes the full GEDCOMX summary of the
-matched entity (persons, places, source descriptions). Default `false`
-keeps responses compact.
+When `true`, each match includes a summary of the matched entity. Default
+`false` keeps responses compact. See "`summary`" under Output for its two forms.
+
+The two tools that return tree persons never send `includeSummary`: they read each match's
+`title` from the summary, so they always fetch it and attach it only when asked.
+Measured 2026-12-06, fetching the summaries adds under a quarter of a second.
 
 ### `count` — optional
 
 Result page size. FS API default is 5 — too small for a useful
 LLM-facing tool. We default to **20** and clamp to `[1, 50]`.
+
+The tree-match feeds give no total: their `results` is the number of entries in
+the answer (a person with 50 possible duplicates answers `results: 5` to
+`count=5`). So for the two tools that return tree persons `resultCount` equals
+`returned`, and
+an answer with `returned` equal to `count` may have more behind it. The
+possible-duplicates feed accepts a `count` of 60 and answers `400` at 200.
 
 ### Unresolvable ids
 
@@ -259,15 +346,19 @@ retirement/merge oracle exists for a record persona: `person_read` and
 be told apart from a never-assigned one with the tools available. The tree-person
 result above is therefore not generalised to record personas.
 
-**What the two tree-person tools do with it.** `person_record_matches` and
-`person_person_matches` do not report a `not-found` link as "no such person",
-because the table above shows live people carry it. They make **one** status-only
+**What the two tree-person tools do with it.** `person_record_matches` does not
+report a `not-found` link as "no such person", because the table above shows
+live people carry it. `person_person_matches` has the same question from its own
+feed: the possible-duplicates feed answers `204` for a merged person
+(`K21K-P1C`) and a never-assigned id (`ZZZZ-999`) exactly as it does for a
+person with no duplicates (measured 2026-12-06). So on a `not-found` link, or on
+a `204`, they make **one** status-only
 `GET /platform/tree/persons/<pid>` (`redirect: "manual"`; not `person_read`, which
 fetches memories and relatives) and map the status:
 
 | tree-persons status | answer |
 |---|---|
-| `200`, `204` (living), `403` (restricted) | the person exists: zero matches, `resultCount: 0`, with `note` set |
+| `200`, `204` (living), `403` (restricted) | the person exists: zero matches, `resultCount: 0` |
 | `301` (merged) | throws, naming the survivor from `Location` so the caller can retry with it |
 | `404`, `410` | throws "FamilySearch has no tree person at `<ark>` …" |
 | `401` | throws the sign-in message |
@@ -276,8 +367,11 @@ fetches memories and relatives) and map the status:
 The check gets what the match request left of its timeout and retry budget
 (`window`), not a second copy of it, so `tree_gaps`' deadline still holds; with
 nothing left it makes no request and throws "Could not confirm …". A spent budget
-is re-thrown as it is there. The record-persona tools (`record_person_matches`,
-`record_record_matches`) keep the throw: that side has no existence check.
+is re-thrown as it is there. `record_record_matches` keeps the throw: that side
+has no existence check. `record_person_matches` reads the record before it asks
+for matches, so an id FamilySearch holds no record for throws that read's
+"Record `<id>` was not found in FamilySearch historical records.", and a `204`
+from the match-by-example feed is a true zero.
 
 Reproduce with `dev/probe-match-not-found.ts`.
 
@@ -313,12 +407,13 @@ Reproduce with `dev/probe-match-not-found.ts`.
 
 ## Output
 
-Same shape for all four tools:
+The envelope is the same for all four tools. The two record-returning tools:
 
 ```typescript
 {
   queryArk: string;     // The full ARK we actually sent (after normalization)
-  resultCount: number;  // body.results — total matches at this status/confidence
+  resultCount: number;  // body.results — total matches at this status/confidence,
+                        // less pending matches under 4 dropped from this page
   returned: number;     // entries.length — what came back in this response
   title: string;        // body.title — e.g. "Matches for ark:/61903/4:1:KNDX-MKG"
   updated: string;      // body.updated — ISO timestamp of the last index refresh
@@ -334,14 +429,42 @@ Same shape for all four tools:
     published?: string;                                       // ISO timestamp
     summary?: SimplifiedSummary;                              // only when includeSummary=true
   }>;
-  note?: string;        // only on a tree-person answer with zero matches because FamilySearch holds
-                        // no match data for a person who exists; absent on every other result
+  summariesOmitted?: number;  // matches returned without the summary asked for; absent when none
 }
 ```
 
-`note` reads: "FamilySearch has no match data for this person, so there are no
-record hints to review. The person exists; this is not an error." Zero matches
-with a `note` is a true answer, not an unread one.
+The two tools that return tree persons give each match without `status`, `collection` and
+`published`: the feeds hold no status for a match, and every match is a tree
+person.
+
+```typescript
+{
+  queryArk: string;
+  resultCount: number;  // the same as `returned`: the feeds give no total
+  returned: number;
+  title: string;        // the feed's title, or "Matches for <ark>" for an empty answer
+  updated: string;      // the feed's `updated` as an ISO timestamp; "" for an empty answer
+  matches: Array<{
+    ark: string;                    // ark:/61903/4:1:<pid>
+    pid: string;
+    arkType: "4:1:";
+    confidence: 1 | 2 | 3 | 4 | 5;
+    score: number;                  // 0..1
+    title: string;                  // the person's name, with their birth and death
+    summary?: SimplifiedGedcomX;    // only when includeSummary=true
+  }>;
+  summariesOmitted?: number;        // matches returned without the summary asked for; absent when none
+}
+```
+
+`title` is read from the matched person's `display` in the entry's summary:
+`Frances Maria Fisher (born 1872)`,
+`Arthur George Holding (born 20 December 1870, Hobart, Tasmania, Australia; died 25 May 1901, Hobart, Tasmania, Australia)`,
+or the name alone when the tree holds no birth or death. An entry whose summary
+does not name the person keeps FamilySearch's `Person <id>`.
+
+A tree person who exists but has no match data answers with `matches: []` and
+`resultCount: 0`, with no error. That is a true answer, not an unread one.
 
 The status URI form returned by the API
 (`http://familysearch.org/v1/Accepted`) is mapped back to bare lowercase
@@ -352,15 +475,73 @@ personas, `4:1:` for tree people.
 
 ### `summary` — only when `includeSummary=true`
 
-Pass-through of `entry.content.gedcomx`. We do **not** run this through
-`toSimplified()` from `gedcomx-convert` yet — the summary is a
-single-person GEDCOMX with sourceDescriptions, not a full record GEDCOMX,
-and the simplifier has not been tested against this shape. Future
-revision may add simplification once we confirm the round-trip works.
+**The two record-returning tools** pass `entry.content.gedcomx` through. It is
+a single-person GEDCOMX with sourceDescriptions, not a full record GEDCOMX, and
+`toSimplified()` has not been tested against that shape. Measured 2026-12-07, a
+summary in this form runs from 2,300 to 7,500 characters.
+
+**The two tools that return tree persons** pass the summary through `toSimplified()`, in
+the simplified form `person_read` returns: the matched person (`principal:
+true`) with their names and facts, their parents, spouses and children with
+theirs, and the relationships between them, each naming its persons by id. Two
+things are changed on the way. The feed's relationships name their persons by
+URL beside `resourceId`, and the tool rewrites each to `#<resourceId>` so the
+converter resolves it. And the summary's `places` (ids and coordinates) are left
+out: every fact carries its place as text.
+
+Measured 2026-12-06 on six persons with 1 to 20 possible duplicates at a floor
+of 2 (52 summaries), a summary runs from 600 to 8,300 characters in
+this form, under half its size as FamilySearch sends it. The largest answer of
+20 was 23,000 characters, and 50 matches with all their summaries would come to
+57,000.
+
+**All four tools** hold an answer to `TOOL_RESULT_CHAR_BUDGET` (40,000
+characters). Over it, the tool leaves the summary off matches from the end of
+the list, which FamilySearch orders strongest first on both the match service
+and the feeds, until the answer fits, and counts them in `summariesOmitted`.
+Every match stays listed. `record_read` or `person_read` gives the facts of one
+whose summary was left off. Verified live 2026-12-07, each asked with
+`includeSummary`:
+
+| Call | With all summaries | Returned | Kept a summary | Characters |
+|---|---|---|---|---|
+| `person_person_matches`, 50 duplicates, floor 1 | 57,000 | 50 | 32 | 39,400 |
+| `person_record_matches("KNDX-MKG")` | 69,000 | 16 | 8 | 36,100 |
+| `record_record_matches("QPTX-TMQ2")`, `count` 20 | 82,000 | 20 | 8 | 37,300 |
+| `person_record_matches("LZJW-C31")`, `count` 50 | 210,000 | 50 | 5 | 37,500 |
 
 ---
 
-## Real example (verified live, 2026-05-25)
+## Real examples
+
+`person_person_matches({ id: "LZZ9-YL3" })` (verified live, 2026-12-06):
+
+```jsonc
+{
+  "queryArk": "ark:/61903/4:1:LZZ9-YL3",
+  "resultCount": 1,
+  "returned": 1,
+  "title": "Possible matches of person LZZ9-YL3",
+  "updated": "2026-06-25T10:26:43.196Z",
+  "matches": [
+    {
+      "ark": "ark:/61903/4:1:97MR-J6B",
+      "pid": "97MR-J6B",
+      "arkType": "4:1:",
+      "confidence": 5,
+      "score": 0.97692424,
+      "title": "Frances Maria Fisher (born 1872)"
+    }
+  ]
+}
+```
+
+`record_person_matches({ id: "Q279-HRRX" })`, the bride's persona on a marriage
+record, returned the same one match with `"title": "Person Match Results"` and
+`"score": 0.999995`; the groom's persona on that record (`Q279-HRRC`) returned
+his tree person, `LZNN-6FY` (verified live, 2026-12-06).
+
+`person_record_matches`, verified live 2026-05-25:
 
 `person_record_matches({ id: "KNDX-MKG" })` (George Washington, tree
 person, status defaulting to all three):
@@ -417,10 +598,15 @@ Mapped output:
 | `minConfidence` out of `[1, 5]`          | Throws "minConfidence must be 1..5."                                                          |
 | `count` out of `[1, 50]`                 | Throws "count must be 1..50."                                                                 |
 | `status[]` contains unknown value        | Throws "Unknown status `<value>`. Expected `accepted`, `pending`, or `rejected`."             |
+| `status` passed to `person_person_matches` or `record_person_matches` | The server refuses it as an argument the tool does not take, before the tool runs |
+| `record_person_matches`: no such record  | Throws the record read's "Record `<id>` was not found in FamilySearch historical records." and posts nothing |
+| `record_person_matches`: the match request answers 400 | Throws "FamilySearch could not match `<ark>` against the Family Tree: `<what FamilySearch said>`" |
+| `person_person_matches`: 204             | Checks the tree-persons endpoint as for a `not-found` link, below                             |
+| `record_person_matches`: 204             | Zero matches                                                                                   |
 | Upstream 401                             | Re-throws as "FamilySearch match API rejected the request: 401 Unauthorized. Call the login tool to authenticate." In hosted mode, the hosted reconnect instruction (`HOSTED_REAUTH_INSTRUCTION`) instead, via `rejectedTokenMessage`, since `login` cannot open a sign-in page there. |
 | Upstream 400 (bad ARK)                   | Re-throws as "FamilySearch rejected the id `<value>` as a malformed ARK."                     |
 | Upstream non-2xx                         | Re-throws as "FamilySearch match API error: `<status> <statusText>`."                         |
-| Upstream 200 carrying a `not-found` link | Record persona: throws "FamilySearch has no record persona at `<ark>` …". Tree person: checks the tree-persons endpoint first — see "Unresolvable ids": a person who exists returns zero matches with `note`; `301` throws naming the survivor; `404`/`410` throw "FamilySearch has no tree person at `<ark>` …"; `401` throws the sign-in message; any other status or a network error throws "Could not confirm whether `<pid>` exists …" |
+| Upstream 200 carrying a `not-found` link | Record persona: throws "FamilySearch has no record persona at `<ark>` …". Tree person: checks the tree-persons endpoint first — see "Unresolvable ids": a person who exists returns zero matches; `301` throws naming the survivor; `404`/`410` throw "FamilySearch has no tree person at `<ark>` …"; `401` throws the sign-in message; any other status or a network error throws "Could not confirm whether `<pid>` exists …" |
 | Network error                            | Re-throws as "Could not reach FamilySearch match API: `<cause>`." (`<cause>` from `describeFetchError`, `src/utils/http.ts`)                           |
 | Response not JSON / missing entries      | Throws "FamilySearch match API returned an unexpected response body."                          |
 
@@ -444,13 +630,17 @@ re-implement token logic.
   token, for reasons not decidable from our side.
 - Don't accept arbitrary ARK prefixes (e.g. `1:2:` record sources,
   `3:1:` images) — only `1:1:` and `4:1:`.
-- Don't omit `status` — the upstream default is `Pending` only, which
-  hides accepted matches.
+- Don't omit `status` on the match service — the upstream default is
+  `Pending` only, which hides accepted matches.
+- Don't send the match service `collection=tree` — see "Endpoints".
+- Don't slim the record `record_person_matches` posts — without its top-level
+  `description` FamilySearch cannot tell which persona to match.
+- Don't omit `confidence` on the tree-match feeds — their default is 5.
 - Don't try to paginate beyond a single page — the API exposes
   `links.self.href` but no `next`-link in our probed responses.
   Callers needing more results pass a larger `count` (up to 50).
 - Don't reuse `count` from `same_person` — that tool is a POST
-  with a totally different shape. These are GET, share nothing beyond
+  with a totally different shape, and shares nothing with these beyond
   the auth helper.
 
 ---
@@ -462,8 +652,9 @@ neighbours" skills:
 
 - `tree-edit` skill can suggest record attachments via
   `person_record_matches`.
-- Extraction (`extraction_append`) could warn about already-attached
-  records via `record_person_matches`.
+- Extraction (`extraction_append`) could name the tree persons a record may
+  describe via `record_person_matches`. Whether the record is attached to one
+  is `source_attachments`' answer.
 - A future `merge-candidate` skill can use `person_person_matches`.
 - Extraction could suggest collateral records via
   `record_record_matches`.
@@ -477,8 +668,8 @@ tools. Skill wiring is downstream work.
 
 - Unit tests (`tests/tools/match-by-id.test.ts`) with mocked `fetch`:
   - Input validation (bare pid, full ARK same prefix, full ARK wrong
-    prefix, empty, malformed) for one tool, plus a smoke check that
-    each of the other three uses the right (collection, prefix) combo.
+    prefix, empty, malformed) for one tool, plus a check that each of the
+    other three takes the right prefix and names its sibling.
   - URL construction: every required + default query param appears
     exactly once in the URL; `status[]` repeats correctly.
   - `includeFlags` is NEVER part of the URL (it returns the empty feed
@@ -487,8 +678,25 @@ tools. Skill wiring is downstream work.
     sidecar-internal `p_…` id is still refused.
   - Happy-path parsing of a populated entry (`status` URI → lowercase,
     `id` URL → pid + ark + arkType, `matchInfo[0].collection`).
-  - `includeSummary=true` passes through `content.gedcomx` as `summary`.
+  - `includeSummary=true` passes through `content.gedcomx` as `summary`, and
+    over the size budget the weakest matches are returned without one.
+  - `person_record_matches` returns no pending match under confidence 4 at any
+    caller floor, keeps accepted and rejected matches at every confidence, and
+    `record_record_matches` returns pending matches as before.
+  - `person_person_matches`: the request (path, `confidence`, `count`, no
+    `includeSummary`, `Accept`), the entry mapping, the title in each form, the
+    summary only when asked and in the simplified form, the summaries left off
+    the weakest matches over the size budget, the dropped entries, and the
+    existence check on a 204.
+  - `record_person_matches`: the record read, then the POST with the record
+    unchanged; every id spelling; 204 as zero with no third request; a missing
+    record; a refused record; the size budget.
+  - The server refuses a `status` passed to either of those two tools and
+    accepts one for the two record-returning tools.
   - 401 / 400 / 500 / network-error paths produce the spec'd messages.
-- Live smoke (`dev/try-match-by-id.ts`) hit each of the 4 tools against
-  the verified Lincoln + Washington ARKs.
+- Live smoke (`dev/try-match-by-id.ts`) hits each of the 4 tools.
+- Signed in, `make engine-smoke-http` requires each of the 4 tools to return a
+  match for an id known to have some (`dev/smoke-calls.ts`, `matchStep`).
+  FamilySearch answers "no matches" in one shape whether there are none or a
+  door has stopped answering, so only a known match tells the two apart.
 - Full `npm test` must pass with all pre-existing tests still green.

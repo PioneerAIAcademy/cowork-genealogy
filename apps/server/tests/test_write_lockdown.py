@@ -20,7 +20,7 @@ import pytest
 
 from app.agent import real_agent
 
-PLUGIN_DIR = Path(__file__).resolve().parents[3] / "packages" / "engine" / "plugin"
+PLUGIN_DIR = Path(__file__).resolve().parents[3] / "packages" / "engine" / "old-stack-runtime"
 
 
 # ── the predicate ────────────────────────────────────────────────

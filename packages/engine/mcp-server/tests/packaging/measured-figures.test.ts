@@ -76,8 +76,6 @@ const EVIDENCE_SURFACES = [
   // its own test recording the figure as wrong. Being unlisted is the failure
   // mode this file's header describes: coverage exists only where somebody
   // remembered to add it.
-  "docs/specs/rank-search-matches-tool-spec.md",
-  "docs/specs/research-log-editor-spec.md",
   // Carries no figure today. Listed anyway, because the cost of joining is zero
   // while unlisted is how the other two rotted.
   "docs/specs/source-attachments-tool-spec.md",
@@ -89,11 +87,8 @@ const EVIDENCE_SURFACES = [
  * figure here goes stale on every re-run, which is how six documents came to
  * disagree with each other and with the artifact.
  *
- * The markdown half is DERIVED, not listed (issue #2486): every skill body,
- * skill reference and agent body in the plugin. A hand-written list covered
- * whichever files somebody remembered — at one point 1 of 28 skill bodies and 0
- * agent bodies — so a new skill quoting a stale total passed by not being on
- * it. The two tool files below stay listed whole-file; every other tool is
+ * The plugin's skill and agent bodies were derived here too, and left with the
+ * plugin. The two tool files below stay listed whole-file; every other tool is
  * held through its advertised descriptions (`TOOL_DESCRIPTION_SURFACES`).
  */
 const AGENT_TOOL_FILES = [
@@ -109,25 +104,7 @@ const AGENT_TOOL_FILES = [
   "packages/engine/mcp-server/src/tools/fulltext-search.ts",
 ];
 
-function pluginMarkdown(): string[] {
-  const plugin = "packages/engine/plugin";
-  const out: string[] = [];
-  const skills = join(projectRoot, plugin, "skills");
-  for (const d of readdirSync(skills).sort()) {
-    if (existsSync(join(skills, d, "SKILL.md"))) out.push(`${plugin}/skills/${d}/SKILL.md`);
-    const refs = join(skills, d, "references");
-    if (!existsSync(refs)) continue;
-    for (const f of readdirSync(refs).sort()) {
-      if (f.endsWith(".md")) out.push(`${plugin}/skills/${d}/references/${f}`);
-    }
-  }
-  for (const f of readdirSync(join(projectRoot, plugin, "agents")).sort()) {
-    if (f.endsWith(".md")) out.push(`${plugin}/agents/${f}`);
-  }
-  return out;
-}
-
-const AGENT_SURFACES = [...AGENT_TOOL_FILES, ...pluginMarkdown()].filter(
+const AGENT_SURFACES = [...AGENT_TOOL_FILES].filter(
   (s) => !EVIDENCE_SURFACES.includes(s)
 );
 
@@ -618,18 +595,8 @@ describe("measured figures stay traceable to the probe artifact", () => {
     });
   }
 
-  it("the agent population is derived, and reaches every kind of model-read file", () => {
-    const has = (re: RegExp) => AGENT_SURFACES.some((s) => re.test(s));
-    expect(has(/\/skills\/[^/]+\/SKILL\.md$/), "skill bodies").toBe(true);
-    // No skill carries a references/ folder today; the walk must reach one exactly when one exists.
-    const skillsOnDisk = join(projectRoot, "packages/engine/plugin/skills");
-    const refsExist = readdirSync(skillsOnDisk).some((d) => {
-      const refs = join(skillsOnDisk, d, "references");
-      return existsSync(refs) && readdirSync(refs).some((f) => f.endsWith(".md"));
-    });
-    expect(has(/\/skills\/[^/]+\/references\/[^/]+\.md$/), "skill references").toBe(refsExist);
-    expect(has(/\/agents\/[^/]+\.md$/), "agent bodies").toBe(true);
-    expect(TOOL_DESCRIPTION_SURFACES.length, "tool descriptions").toBeGreaterThan(40);
+  it("reaches every model-read tool description", () => {
+    expect(TOOL_DESCRIPTION_SURFACES.length, "tool descriptions").toBeGreaterThan(37);
     expect(TOOL_DESCRIPTION_SURFACES.some((t) => t.text.length === 0), "a tool with no description text").toBe(false);
   });
 

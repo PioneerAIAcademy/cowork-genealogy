@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  childSurnameNote,
   childrenSearchNote,
   patronymicSearchNote,
   searchAdvice,
@@ -17,10 +18,10 @@ describe("childrenSearchNote", () => {
     ).toEqual(["collectionId", "birthPlace"]);
   });
 
-  it("names what holds the search and what to send instead", () => {
+  it("names what holds the search and gives no next search (#4962)", () => {
     const note = childrenSearchNote({ ...PARENTS, collectionId: "3015626" })?.note ?? "";
     expect(note).toContain("`collectionId`");
-    expect(note).toContain("anchored on `recordCountry`");
+    expect(note).not.toContain("anchored on `recordCountry`");
   });
 
   it("stays silent once the search is not held", () => {
@@ -32,6 +33,42 @@ describe("childrenSearchNote", () => {
     expect(childrenSearchNote({ ...PARENTS, givenName: "Theresia", collectionId: "5000012" })).toBeUndefined();
     expect(childrenSearchNote({ surname: "Meyer", collectionId: "3015626" })).toBeUndefined();
     expect(childrenSearchNote({ surname: "Meyer", spouseGivenName: "Anna", collectionId: "3015626" })).toBeUndefined();
+  });
+});
+
+describe("childSurnameNote", () => {
+  it("fires on a surname search that names a parent, by any parent field", () => {
+    for (const parent of [
+      { fatherGivenName: "Václav" },
+      { motherGivenName: "Anna", motherSurname: "Macek" },
+      { parentSurname: "Jičinský" },
+    ]) {
+      expect(childSurnameNote({ surname: "Jičinský", givenName: "František", ...parent })?.searched).toBe("Jičinský");
+    }
+  });
+
+  it("says what `surname` drops and gives no retry recipe (#4962)", () => {
+    const note = childSurnameNote({ surname: "Jičinský", fatherGivenName: "Václav" })?.note ?? "";
+    expect(note).toContain("drops every record whose searched person has no surname");
+    expect(note).not.toContain("`fatherSurname`");
+    expect(note).not.toContain("instead");
+  });
+
+  it("fires with no recordType or one that holds births, and stays silent for any other", () => {
+    const search = { surname: "Jičinský", fatherGivenName: "Václav" };
+    for (const recordType of ["birth", "vital_record", "church"]) {
+      expect(childSurnameNote({ ...search, recordType })).toBeDefined();
+    }
+    for (const recordType of ["marriage", "death", "census", "cemetery", "other"]) {
+      expect(childSurnameNote({ ...search, recordType })).toBeUndefined();
+    }
+  });
+
+  it("stays silent with no surname, a blank one, or no parent named", () => {
+    expect(childSurnameNote({ givenName: "František", fatherSurname: "Jičinský", recordCountry: "Czechia" })).toBeUndefined();
+    expect(childSurnameNote({ surname: "  ", fatherGivenName: "Václav" })).toBeUndefined();
+    expect(childSurnameNote({ surname: "Jičinský", givenName: "František", spouseGivenName: "Anna" })).toBeUndefined();
+    expect(childSurnameNote({ surname: "Jičinský", fatherGivenName: "  " })).toBeUndefined();
   });
 });
 
@@ -51,15 +88,12 @@ describe("patronymicSearchNote", () => {
     expect(patronymicSearchNote({ surname: "Moen", recordCountry: " NORWAY " }, NIL)).toBeDefined();
   });
 
-  it("tells the caller to drop the surname and anchor on given names and the country", () => {
+  it("says why the surname may not match, and gives no retry recipe (#4962)", () => {
     const note = patronymicSearchNote(MOEN, NIL)?.note ?? "";
-    expect(note).toContain("no `surname`");
-    expect(note).toContain("`fatherGivenName`");
-    expect(note).toContain("`recordCountry`");
-  });
-
-  it("tells the caller to keep the given name, the place and the years", () => {
-    expect(patronymicSearchNote(MOEN, NIL)?.note).toContain("keep `givenName`, the place and the years");
+    expect(note).toContain("patronymic");
+    expect(note).not.toContain("no `surname`");
+    expect(note).not.toContain("`fatherGivenName`");
+    expect(note).not.toContain("keep `givenName`");
   });
 
   it("stays silent when the search found someone", () => {
@@ -104,7 +138,6 @@ describe("searchAdvice", () => {
       {
         surname: "Moen",
         fatherGivenName: "Hans",
-        recordType: "census",
         residenceYearFrom: 1865,
         residenceYearTo: 1865,
         residencePlace: "Ringsaker, Hedmark, Norway",

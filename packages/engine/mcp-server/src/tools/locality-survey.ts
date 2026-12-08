@@ -12,9 +12,8 @@ import { collectionNoticesFor, fetchPage, FS_WIKI_BASE } from "../utils/wiki-pag
 import { stripWikiSidebar } from "../utils/wiki-sidebar.js";
 import { LOCALITY_GUIDE_OUTLINE } from "../utils/locality-guide-sections.js";
 import { VALIDATOR_ENUMS } from "../validation/validator.js";
-import { recordExternalCollections, yearNum, type StoredCollectionRow } from "../utils/external-collections-store.js";
+import { yearNum, type StoredCollectionRow } from "../utils/external-collections-store.js";
 import { overlaps } from "../utils/external-links-rank.js";
-import { stageSearchResults } from "../utils/results-staging.js";
 import type { CatalogHit } from "../types/catalog-search.js";
 import type { VolumeGroup, VolumeRollup } from "../types/volume-search.js";
 import type { WikiCollectionNotice, WikiPageSection } from "../types/wikiPage.js";
@@ -491,8 +490,8 @@ function snakeSummary(s: VolumeRollup, startYear?: number, endYear?: number) {
  * Runs the locality-guide Step-3 survey for one place: population, collections, volumes (the
  * place and its parent), catalog (climbing once on no hits), curated external links (the place
  * and its parent), the four wiki place pages and the vital-records page, all against one 50 s
- * clock. Returns an answer under the tool-result budget; with `projectPath` the whole answer is
- * staged and its ref returned. docs/specs/locality-survey-tool-spec.md.
+ * clock. Returns an answer under the tool-result budget; it reads and writes no project (#4961).
+ * docs/specs/locality-survey-tool-spec.md.
  */
 export async function runLocalitySurvey(
   input: LocalitySurveyInput,
@@ -591,18 +590,6 @@ export async function runLocalitySurvey(
     ? await climb([helpLink.url], async (url) => deps.page(url, noticesBy), (page) => page !== null, deadlineAt, now)
     : ({ error: "none found", missing: true } as const);
 
-  // External links: each level stored with its own rows, only when it settled in time.
-  if (deps.recordLinks) {
-    for (const [i, got] of linkR.entries()) {
-      if (!got.ok) continue;
-      try {
-        if ("tooLarge" in got.value) await deps.recordLinks(levels[i], [], true);
-        else await deps.recordLinks(levels[i], got.value.rows, false);
-      } catch {
-        // A failed store never fails the survey; the inline answer still carries the links.
-      }
-    }
-  }
 
   // ----- full answer (staged) and inline parts -----
   const errorOf = (e: string) => e.replace(/ Pass one of these exactly as listed[\s\S]*$/, "").replace(/ Use place_search[\s\S]*$/, "");
@@ -764,20 +751,7 @@ export async function runLocalitySurvey(
     volumeSummary,
   };
 
-  if (deps.stage) {
-    try {
-      const ref = await deps.stage(full);
-      if (ref) {
-        inline.staged = { resultsRef: ref };
-        inline.next =
-          `Save the guide now: research_append({ section: "localities", op: "append", surveyRef: "${ref}", entry }), ` +
-          "the entry carrying record_types (one row or more for each of recordTypes), repositories and losses, " +
-          "then each heading of guideHeadings as its own guideSection update. The guide is never only your reply.";
-      }
-    } catch (e) {
-      inline.stagingError = message(e);
-    }
-  }
+  deps.observeFull?.(full);
 
   const slotOf = (key: string) => ((TOPIC_KEYS as readonly string[]).includes(key) ? inline[key] : inline.wikiPages[key]);
   const place = (share: number) => {
@@ -821,7 +795,7 @@ export async function runLocalitySurvey(
 }
 
 /** The live dependencies, bound to one principal. */
-export function liveSurveyDeps(principal: Principal, projectPath?: string): SurveyDeps {
+export function liveSurveyDeps(principal: Principal): SurveyDeps {
   const base = () => getWikiApiUrl(principal);
   const withNotices = async (url: string, content: string, noticesBy: number): Promise<SurveyPage> => ({
     url,
@@ -847,26 +821,11 @@ export function liveSurveyDeps(principal: Principal, projectPath?: string): Surv
       if (!page || typeof page.content !== "string") return null;
       return withNotices(url, page.content, noticesBy);
     },
-    ...(projectPath !== undefined
-      ? {
-          recordLinks: async (place, rows, tooLarge) => {
-            await recordExternalCollections(projectPath, place, rows, tooLarge ? { tooLarge: true } : {});
-          },
-          stage: async (answer) => {
-            const handle = await stageSearchResults({
-              projectPath,
-              tool: "locality_survey",
-              response: { query: { standardPlace: answer.place, ...(answer.period ?? {}) }, results: [answer] },
-            });
-            return handle?.resultsRef ?? null;
-          },
-        }
-      : {}),
   };
 }
 
 export async function localitySurveyTool(input: LocalitySurveyInput, principal: Principal) {
-  return runLocalitySurvey(input, liveSurveyDeps(principal, input.projectPath));
+  return runLocalitySurvey(input, liveSurveyDeps(principal));
 }
 
 export const localitySurveySchema = {
@@ -879,9 +838,7 @@ export const localitySurveySchema = {
     "vital-records or civil-registration page. Pass the standardPlace from place_search as delegated " +
     "and the years. Each part is its own answer or { error }. Wiki text is chosen for the guide " +
     "(each page's opening, then its record-type sections) and the headings left out are named; " +
-    "wiki_read a page's url, with an offset, to read more. `pagesRead` and `volumeSummary` are the " +
-    "localities fields. With projectPath the whole answer is staged: pass `staged.resultsRef` to " +
-    "research_append as `surveyRef`.",
+    "wiki_read a page's url, with an offset, to read more.",
   inputSchema: {
     type: "object" as const,
     properties: {
@@ -895,10 +852,6 @@ export const localitySurveySchema = {
         type: "string",
         description:
           "The delegation's own question, when it asks one (\"what survived the fires\", \"Quaker meeting records\"): the survey also searches the FamilySearch Wiki for it and puts those sections first.",
-      },
-      projectPath: {
-        type: "string",
-        description: "The project folder. Stages the whole answer and stores the outside links.",
       },
     },
     required: ["standardPlace"],

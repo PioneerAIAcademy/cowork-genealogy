@@ -6503,6 +6503,10 @@ describe("a late christening is not read as the birth on the latest side (#4937)
     ["a Birth of 1850", [dated("F3", "Birth", "1850")]],
     ["a Birth of Abt 1850", [dated("F3", "Birth", "Abt 1850")]],
     ["a Birth of 1850 and the same christening", [dated("F3", "Birth", "1850"), dated("F4", "Christening", "6 Jun 1850")]],
+    ["a Birth of Bef 6 Jun 1850", [dated("F3", "Birth", "Bef 6 Jun 1850")]],
+    ["a Birth of Bef 1850", [dated("F3", "Birth", "Bef 1850")]],
+    ["a Birth of Bef 6 Jun 1850 and the same christening", [dated("F3", "Birth", "Bef 6 Jun 1850"), dated("F4", "Christening", "6 Jun 1850")]],
+    ["a Birth of Bef 1850 and the same christening", [dated("F3", "Birth", "Bef 1850"), dated("F4", "Christening", "6 Jun 1850")]],
   ])("still calls a duplicate built from the elder John's baptism one person, with %s", (_label, dupFacts) => {
     const mob = family({ gender: "Male" }, [
       { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), dated("F2", "Baptism", "6 Jun 1850")] },
@@ -6511,13 +6515,41 @@ describe("a late christening is not read as the birth on the latest side (#4937)
     expect(issueTypes(mob)).toContain("similarChildren");
   });
 
+  it("still calls a John born 1850 one person with an elder John baptised Bef 1850", () => {
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), dated("F2", "Baptism", "Bef 1850")] },
+      { id: "C2", given: "John", facts: [dated("F3", "Birth", "1850")] },
+    ]);
+    expect(issueTypes(mob)).toContain("similarChildren");
+  });
+
+  it.each(["1740", "Bef 1740", "Bef 20 Feb 1740"])(
+    "reads a duplicate's Birth of %s as the Old Style year of the elder John's 20 Feb 1741 baptism, open-ended or not",
+    (dupBirth) => {
+      const mob = family({ gender: "Male" }, [
+        { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1718"), dated("F2", "Baptism", "20 Feb 1741")] },
+        { id: "C2", given: "John", facts: [dated("F3", "Birth", dupBirth)] },
+      ]);
+      expect(issueTypes(mob)).toContain("similarChildren");
+    },
+  );
+
+  it("does not call a John born before 1851 a copy of the elder John's 1850 baptism", () => {
+    // `Bef 1851` names 1851, a later year than the 6 Jun 1850 baptism.
+    const mob = family({ gender: "Male" }, [
+      { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), dated("F2", "Baptism", "6 Jun 1850")] },
+      { id: "C2", given: "John", facts: [dated("F3", "Birth", "Bef 1851")] },
+    ]);
+    expect(issueTypes(mob)).not.toContain("similarChildren");
+  });
+
   it.each([
     ["Bef 1850", [dated("F2", "Baptism", "Bef 1850")], [dated("F3", "Birth", "1830")]],
     ["Aft 1825", [dated("F2", "Baptism", "Aft 1825")], [dated("F3", "Birth", "1830")]],
     ["a brother with a second, open-ended Birth", [dated("F2", "Baptism", "6 Jun 1850")], [dated("F3", "Birth", "1830"), dated("F4", "Birth", "Bef 1855")]],
   ])("does not call two brothers one person when a date is open-ended: %s", (_label, elderExtra, youngerFacts) => {
-    // An open-ended date meets every date on its open side, so it cannot show
-    // that one record was copied from the other.
+    // An open-ended date is compared by the date it names (1850, 1825, 1855),
+    // and none of these meets the other brother's date.
     const mob = family({ gender: "Male" }, [
       { id: "C1", given: "John", facts: [dated("F1", "Birth", "4 Mar 1818"), ...(elderExtra as Fact[])] },
       { id: "C2", given: "John Henry", facts: youngerFacts as Fact[] },
