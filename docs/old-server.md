@@ -116,7 +116,6 @@ The exports cut from files that stay, by file:
 |---|---|
 | `1e7a0f4dc:packages/engine/mcp-server/src/data/census-table.ts` | `countryHasRows`, `isCoveredPlace`, `rowCovers`, `rowsForInterval` |
 | `1e7a0f4dc:packages/engine/mcp-server/src/tool-result.ts` | `carryFault` |
-| `1e7a0f4dc:packages/engine/mcp-server/src/tools/person-warnings.ts` | `hasDeathBeforeChildBirth`, `hasDeathBeforeChildBirthLike`, `hasEventInOtherCountry`, `hasNoChildrenConflict`, `hasStillbirthConflict` |
 | `1e7a0f4dc:packages/engine/mcp-server/src/types/locality-survey.ts` | `SurveyPart` |
 | `1e7a0f4dc:packages/engine/mcp-server/src/types/materialize-facts.ts` | `MaterializeFactsAnyOp`, `MaterializeFactsInput`, `MaterializeFactsNamedPartyOp`, `MaterializeFactsOp`, `MaterializeFactsResult`, `NamedPartyName` |
 | `1e7a0f4dc:packages/engine/mcp-server/src/types/rank-search-matches.ts` | `RankSearchMatchesInput` |

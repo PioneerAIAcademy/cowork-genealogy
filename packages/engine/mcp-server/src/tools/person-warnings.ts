@@ -1011,7 +1011,7 @@ export function hasExactBirthLikeDates(mob: Mob): boolean {
  * birth and die same day, but 2+ days before makes it physically
  * impossible).
  */
-export function hasDeathBeforeChildBirth(mob: Mob, days: number): boolean {
+export function __hasDeathBeforeChildBirthForTests(mob: Mob, days: number): boolean {
   return childrenBornAfterDeath(mob, days, DEATH, BIRTH).length > 0;
 }
 
@@ -1046,7 +1046,7 @@ function childrenBornAfterDeath(
  * tolerance) and at days = 365 for `hasDeathBeforeChildBirthFemale365`
  * (female).
  */
-export function hasDeathBeforeChildBirthLike(mob: Mob, days: number): boolean {
+export function __hasDeathBeforeChildBirthLikeForTests(mob: Mob, days: number): boolean {
   return (
     childrenBornAfterDeath(mob, days, DEATHLIKE_FACT_TYPES, BIRTHLIKE_FACT_TYPES)
       .length > 0
@@ -1343,7 +1343,7 @@ function findNoChildrenConflict(mob: Mob): NoChildrenConflictHit | null {
   return null;
 }
 
-export function hasNoChildrenConflict(mob: Mob): boolean {
+export function __hasNoChildrenConflictForTests(mob: Mob): boolean {
   return findNoChildrenConflict(mob) !== null;
 }
 
@@ -1391,7 +1391,7 @@ function findStillbirthConflict(mob: Mob): StillbirthConflictHit | null {
   return null;
 }
 
-export function hasStillbirthConflict(mob: Mob): boolean {
+export function __hasStillbirthConflictForTests(mob: Mob): boolean {
   return findStillbirthConflict(mob) !== null;
 }
 
@@ -3693,7 +3693,7 @@ function findEventInOtherCountry(mob: Mob): {
   return null;
 }
 
-export function hasEventInOtherCountry(mob: Mob): boolean {
+export function __hasEventInOtherCountryForTests(mob: Mob): boolean {
   return findEventInOtherCountry(mob) !== null;
 }
 
