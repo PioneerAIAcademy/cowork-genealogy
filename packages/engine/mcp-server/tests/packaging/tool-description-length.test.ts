@@ -232,7 +232,10 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // name for a country, and that a search finding nothing under another name is
   // run again under it (`countryName`) (2318 tool-level + 11161 params, measured
   // independently).
-  ["record_search", 13479],
+  // 13479 -> 13697: the tool-level description names `principalName`,
+  // `principalBirthDate` and `spouseName` on a non-principal result, for screening
+  // it unopened (2536 tool-level + 11161 params, measured independently).
+  ["record_search", 13697],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured

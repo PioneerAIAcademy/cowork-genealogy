@@ -337,6 +337,13 @@ export interface RecordSearchResult {
   // "principal". Present on 100% of search personas (measured 2026-09-14,
   // dev/probe-persona-role-coverage.ts).
   role?: string;
+  // On a persona that is a relative, not the principal: who the record is
+  // about, and the persona's spouse, as the record names them, so a hit can be
+  // screened without opening it. Flat for the same reason as `role`. Each is
+  // omitted when the record does not give it (resolveRelativePersonaContext).
+  principalName?: string;
+  principalBirthDate?: string;
+  spouseName?: string;
 }
 
 /** The input fields a place expansion searches under other names. */
