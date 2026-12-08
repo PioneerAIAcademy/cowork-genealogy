@@ -69,9 +69,11 @@ the create of a new person follows the session's current tree (measured). So:
 3. **A Family Tree id is accepted only where a tool reads:** `user_tree_copy`'s
    `familyTreeIds`, `user_tree_find`'s `familyTreeId`, `user_tree_read`'s
    `personIds`, and a person's `family_tree_id`.
-4. **Eval runs never reach these tools.** The lite e2e runner and the comparison
-   runs hand the model every manifest tool with a copy of the operator's sign-in,
-   so their hook denies all five by name (`e2e-test-spec.md` §17.3).
+4. **Lite e2e runs never reach these tools.** The runner hands the model every
+   manifest tool with a copy of the operator's sign-in, so its hook denies all
+   five by name (`e2e-test-spec.md` §17.3). A comparison run
+   (`docs/comparison-testing-guide.md`) is Claude Desktop on the tester's own
+   `.mcpb` with no hook, and nothing keeps it off these tools yet.
 
 ## Where research starts
 
@@ -351,8 +353,9 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 ### Copying and merging
 
 - **`user_tree_copy`** reads each person with `readPerson`, creates the ones no
-  saved person is linked to, and adds the couple and parent-child relationships
-  Family Tree records among people now in the tree.
+  saved person is linked to, and adds the couple relationships, each with its
+  marriage facts, and the parent-child relationships Family Tree records among
+  people now in the tree.
 - **`user_tree_merge`** (measured) reads `GET
   /platform/tree/persons/{keep}/merges/{duplicate}` and `POST`s the same path with
   the analysis' `duplicateResources` as `resourcesToCopy` and nothing to delete.
