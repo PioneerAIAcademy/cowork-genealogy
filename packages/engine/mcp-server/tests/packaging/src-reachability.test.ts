@@ -90,6 +90,21 @@ describe("the walker (prove it fails, and that it accepts what is live)", () => 
     expect(unreachable(sources)).toEqual(["a.ts", "b.ts"]);
   });
 
+  it("is not misled by import-shaped or comment-shaped text in strings and regex literals", () => {
+    const sources = {
+      "index.ts": [
+        'const glob = "src/**/*.ts"; const url = "https://example.org/*";',
+        "const re = /\\/\\*/;",
+        'import { a } from "./a.js";',
+        'const doc = \'import { old } from "./old.js"\';',
+      ].join("\n"),
+      "http.ts": "",
+      "a.ts": "",
+      "old.ts": "",
+    };
+    expect(unreachable(sources)).toEqual(["old.ts"]);
+  });
+
   it("reads a multi-line import as one edge", () => {
     expect(relativeSpecifiers('import {\n  a,\n  type B,\n} from "./a.js";')).toEqual(["./a.js"]);
   });

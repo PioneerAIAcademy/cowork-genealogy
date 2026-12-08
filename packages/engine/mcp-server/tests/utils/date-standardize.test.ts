@@ -662,6 +662,44 @@ describe('getDayRange', () => {
   test('parenthetical is stripped', () => {
     expect(getDayRange('1845 (?)')).toEqual(getDayRange('1845'));
   });
+
+  describe('month boundaries', () => {
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const day = (d: string) => getDayRange(d)!.min;
+
+    test.each(MONTHS.slice(1).map((m, i) => [MONTHS[i], LENGTHS[i], m]))(
+      'the last day of %s (%i) is one day before 1 %s',
+      (prev, last, next) => {
+        expect(day(`1 ${next} 1850`) - day(`${last} ${prev} 1850`)).toBe(1);
+      },
+    );
+
+    test('30 Jun to 1 Jul is one day', () => {
+      expect(day('1 Jul 1850') - day('30 Jun 1850')).toBe(1);
+    });
+
+    test('28 Feb to 1 Mar is one day in a common year', () => {
+      expect(day('1 Mar 1850') - day('28 Feb 1850')).toBe(1);
+    });
+
+    test('31 Dec to 1 Jan of the next year is one day', () => {
+      expect(day('1 Jan 1851') - day('31 Dec 1850')).toBe(1);
+    });
+
+    test('each month spans its own days', () => {
+      MONTHS.forEach((m, i) => {
+        const r = getDayRange(`${m} 1850`)!;
+        expect(r.max - r.min + 1, m).toBe(LENGTHS[i]);
+        expect(r.min, m).toBe(day(`1 ${m} 1850`));
+      });
+    });
+
+    test('Q3 spans 1 Jul to 30 Sep, and Q1 ends 92 days before 1 Jul', () => {
+      expect(getDayRange('Q3 1850')).toEqual({ min: day('1 Jul 1850'), max: day('30 Sep 1850') });
+      expect(day('1 Jul 1850') - getDayRange('Q1 1850')!.max).toBe(92);
+    });
+  });
   test('empty is null', () => { expect(getDayRange('')).toBeNull(); });
 });
 

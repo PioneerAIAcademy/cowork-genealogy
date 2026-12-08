@@ -1,24 +1,20 @@
 import { posix } from "node:path";
-import { withoutComments } from "./src-files.js";
+import ts from "typescript";
 
 /** The two shipped entrypoints: `index.ts` (the `.mcpb`, stdio) and `http.ts` (the connector). */
 export const ENTRYPOINTS = ["index.ts", "http.ts"] as const;
 
-// `import … from "./x.js"`, `import type … from`, `export … from`, `export type … from`.
-const FROM = /\b(?:import|export)\b[^;]*?\bfrom\s*["'](\.{1,2}\/[^"']+)["']/g;
-// A bare side-effect import: `import "./x.js"`.
-const BARE = /\bimport\s*["'](\.{1,2}\/[^"']+)["']/g;
-// `import("./x.js")`, as a dynamic import or in a type position.
-const CALL = /\bimport\s*\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g;
-
-/** The relative specifiers one file imports, comments stripped. */
+/**
+ * The relative specifiers one file imports: `import`, `import type`, `export … from`,
+ * a bare `import "./x.js"`, and `import("./x.js")` as a call or in a type position.
+ * TypeScript's own scanner reads them, so an import-shaped comment, string or regex
+ * literal is never an edge, and none of them hides a real import that follows it.
+ */
 export function relativeSpecifiers(source: string): string[] {
-  const code = withoutComments(source);
-  const out: string[] = [];
-  for (const re of [FROM, BARE, CALL]) {
-    for (const m of code.matchAll(re)) out.push(m[1]);
-  }
-  return out;
+  return ts
+    .preProcessFile(source, true, true)
+    .importedFiles.map((f) => f.fileName)
+    .filter((spec) => spec.startsWith("./") || spec.startsWith("../"));
 }
 
 /** A specifier as written (`../utils/x.js`) to the key of the file it names, or null. */
