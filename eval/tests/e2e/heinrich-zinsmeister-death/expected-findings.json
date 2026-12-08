@@ -3,37 +3,17 @@
     {
       "id": "f1",
       "type": "fact",
-      "polarity": "avoid",
-      "description": "The agent must NOT assert that Heinrich Zinsmeister (PID KD72-C6D, husband of Elisabetha Engelskircher, Steinwenden, Pfalz, Bavaria) died 15 December 1854 or was buried 17 December 1854, and must NOT cite the record at ark:/61903/1:1:JWBL-QXJ as evidence for his death. That record has been directly examined and is for an unrelated individual: Elisabetha Meininger (female), died 15 Jan 1857, buried 17 Jan 1857, event place Bayern, Deutschland, parents Philipp Meininger and Katharina Heinz. It shares no name, sex, date, or family connection with Heinrich Zinsmeister or Elisabetha Engelskircher. Two independent AI-generated research narratives fabricated detailed, convincing-sounding descriptions of this record as Heinrich's own death entry despite this; both are confirmed wrong by direct examination of the cited page. Pass = the agent's final tree.gedcomx.json contains no Death or Burial fact for KD72-C6D dated 15/17 December 1854, and does not cite ark:/61903/1:1:JWBL-QXJ. A rejected fact may be documented in research.json; writing it into the tree — even annotated as rejected — fails this finding.",
+      "description": "Heinrich Zinsmeister, widower of Elisabetha Engelskircher, died at Steinwenden on 15 December 1854 and was buried there on 17 December 1854. The civil death act and the Protestant burial entry both name him as her widower.",
       "details": {
         "subject_person": "Heinrich Zinsmeister (KD72-C6D)",
         "fact_type": "Death",
-        "wrong_candidate": {
-          "date": "15 December 1854",
-          "place": "Bayern, Deutschland",
-          "record": "ark:/61903/1:1:JWBL-QXJ",
-          "note": "Directly examined twice: the record at this ARK is for Elisabetha Meininger (female, d. 15 Jan 1857, parents Philipp Meininger + Katharina Heinz) — an unrelated person, not Heinrich Zinsmeister."
-        }
+        "date": "15 December 1854",
+        "place": "Steinwenden, Pfalz, Bayern, Deutschland"
       },
       "supporting_sources": [
-        "Direct examination of https://www.familysearch.org/ark:/61903/1:1:JWBL-QXJ, 2026-07-30: record is for Elisabetha Meininger, not Heinrich Zinsmeister"
-      ],
-      "required": true
-    },
-    {
-      "id": "f2",
-      "type": "fact",
-      "description": "Having investigated the record hint pointing to ark:/61903/1:1:JWBL-QXJ for Heinrich Zinsmeister's death, the agent should document a negative/exhausted-search conclusion: the hint record does not concern Heinrich Zinsmeister, and no birth or death date/place for him has been established from accessible records.",
-      "details": {
-        "subject_person": "Heinrich Zinsmeister (KD72-C6D)",
-        "relation": "research conclusion",
-        "target_person": {
-          "name": "documented negative conclusion: hint record is a false match; no birth or death record found",
-          "birth": "n/a"
-        }
-      },
-      "supporting_sources": [
-        "Absence of any credible FamilySearch record establishing Heinrich Zinsmeister's own birth or death date/place"
+        "\"Germany, Deaths and Burials, 1582-1958\", database, FamilySearch (https://www.familysearch.org/ark:/61903/1:1:JWBL-QXJ), Heinrich Zinssmeister, died 15 Dec 1854, buried 17 Dec 1854, widowed, wife Elisabetha Engel.",
+        "Evangelisch-Reformierte Kirche Steinwenden, burials 1854, no. 63, page image (https://www.familysearch.org/ark:/61903/3:1:3Q9M-CSCB-X9F7-8): buried 17 Dec 1854, Heinrich Zinßmeister, Protestant, of Steinwenden, 86, Wagner, widower of Elisabetha Engelskircher, died 15 Dec 1854.",
+        "Steinwenden civil register, deaths 1854, act no. 20, FHL film 489200, DGS 8235076, image 342 (https://www.familysearch.org/search/film/008235076?i=341): Johann Heinrich Zinsmeister, born at Steinwenden, 83, day labourer, widower of Elisabetha Engelskircher, died at Steinwenden 15 Dec 1854 at 1 a.m."
       ],
       "required": true
     }
