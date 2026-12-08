@@ -3049,14 +3049,14 @@ not the same directory. Old-stack runs are made from a worktree at the
   clock cuts off before its final result keeps the token usage the stream reported
   (`usage_source: "streamed_fallback"`), as an autonomous run does.
 - **At session start**, a session that lists any tool that is not a genealogy
-  server tool ends `lite_tool_surface`: the options did not bind. `Skill` is the one
-  exception, in a run that loads skills and only there. Such a run ends
-  `skills_unavailable` when the session reports a plugin that failed to load
-  (`plugin_errors`), or does not list one of the run's skills: otherwise a plugin that
-  failed to load would produce a "with skills" run with no skill in it. So does a genealogy
+  server tool ends `lite_tool_surface`: the options did not bind. So does a genealogy
   tool the lite list (`manifest.json`, which equals the server's list) does not hold,
   listed at session start or called later: a stale build, or a server entry pointed
-  at the old stack, still serves `project_create`. A server that is unavailable ends
+  at the old stack, still serves `project_create`. `Skill` is the one exception, in a
+  run that loads skills and only there. Such a run ends `skills_unavailable` when the
+  session reports a plugin that failed to load (`plugin_errors`), or does not list one
+  of the run's skills: otherwise a plugin that failed to load would produce a "with
+  skills" run with no skill in it. A server that is unavailable ends
   `mcp_unavailable`, as in §6.
 - **In the run**, a `person_read`, `person_ancestors` or `person_warnings` answer that
   names an id the run's starting tree does not hold (a `persons` entry's `id`, or a
