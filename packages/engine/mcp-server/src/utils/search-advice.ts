@@ -1,7 +1,8 @@
 // What `record_search` adds to an answer to say how to search next: the census
 // block, the note on a children search held to one collection or place, the
-// note on a surname search that found nobody where surnames are patronymic, and
-// the note on a child searched by a surname the index may not give the child.
+// note on a surname search that found nobody where surnames are patronymic, the
+// note on a child searched by a surname the index may not give the child, and the
+// note on a relative's given name held to its exact form.
 //
 // Every part is computed from the call's own arguments and the answer's counts,
 // so the tool and the eval mock run this one function and cannot disagree.
@@ -27,15 +28,24 @@ export interface ChildSurnameNote {
   note: string;
 }
 
+export interface ExactRelativeNameNote {
+  /** The `*GivenNameExact` arguments the search set with that given name. */
+  flags: string[];
+  /** Those of `flags` the tool did not send, because the search looks for a parent's children. */
+  leftOff?: string[];
+  note: string;
+}
+
 export interface SearchAdvice {
   census?: CensusNote;
+  exactRelativeName?: ExactRelativeNameNote;
   childrenSearch?: ChildrenSearchNote;
   patronymicSearch?: PatronymicSearchNote;
   childSurname?: ChildSurnameNote;
 }
 
 /** The keys of `SearchAdvice`, in the order they are serialized before `results`. */
-export const SEARCH_ADVICE_KEYS = ["patronymicSearch", "childSurname", "childrenSearch", "census"] as const;
+export const SEARCH_ADVICE_KEYS = ["patronymicSearch", "childSurname", "exactRelativeName", "childrenSearch", "census"] as const;
 
 export type SearchAdviceInput = CensusNoteInput & Record<string, unknown>;
 
@@ -95,6 +105,59 @@ export function childSurnameNote(input: SearchAdviceInput): ChildSurnameNote | u
   return { searched: surname, note: CHILD_SURNAME_NOTE };
 }
 
+/** The relatives whose given name a search can hold to its exact form. */
+const RELATIVES = ["father", "mother", "parent", "spouse"] as const;
+
+export const EXACT_RELATIVE_NAME_NOTE =
+  "Exact keeps only records that give this relative exactly this given name, so a record that gives " +
+  "a middle name or initial as well (`Mary A.` for `Mary`) is not in this answer whatever it returned.";
+
+export const EXACT_PARENT_NAME_LEFT_OFF_NOTE =
+  "Exact would keep only records that give the parent exactly this given name, and a child's record " +
+  "often gives a middle name or initial as well (`Mary A.` for `Mary`), so this answer holds the " +
+  "records that give the name with or without one.";
+
+const exactFlagsSet = (input: SearchAdviceInput, roles: readonly string[]): string[] =>
+  roles
+    .filter((r) => input[`${r}GivenNameExact`] === true && text(input[`${r}GivenName`]) !== undefined)
+    .map((r) => `${r}GivenNameExact`);
+
+/** The search names a parent and no child: it looks for that parent's children. */
+const looksForChildren = (input: SearchAdviceInput): boolean =>
+  namesAny(input, PARENTS) && text(input.givenName) === undefined;
+
+/**
+ * The `fatherGivenNameExact`, `motherGivenNameExact` and `parentGivenNameExact`
+ * arguments `record_search` does not send, because the search names a parent and
+ * no child; empty otherwise.
+ */
+export function exactFlagsLeftOff(input: SearchAdviceInput): string[] {
+  return looksForChildren(input) ? exactFlagsSet(input, PARENTS) : [];
+}
+
+const quoted = (flags: string[]): string => flags.map((f) => `\`${f}\``).join(", ");
+
+/**
+ * The note on a search that sets `fatherGivenNameExact`, `motherGivenNameExact`,
+ * `parentGivenNameExact` or `spouseGivenNameExact` with that given name, or
+ * `undefined`: which of them the tool left off and which it sent, and what each
+ * means for the answer. It fires whatever the search returned.
+ */
+export function exactRelativeNameNote(input: SearchAdviceInput): ExactRelativeNameNote | undefined {
+  const flags = exactFlagsSet(input, RELATIVES);
+  if (flags.length === 0) return undefined;
+  const leftOff = exactFlagsLeftOff(input);
+  const sent = flags.filter((f) => !leftOff.includes(f));
+  const parts: string[] = [];
+  if (leftOff.length > 0) {
+    parts.push(
+      `This search names a parent and no child, so ${quoted(leftOff)} was not sent. ${EXACT_PARENT_NAME_LEFT_OFF_NOTE}`,
+    );
+  }
+  if (sent.length > 0) parts.push(`This search sets ${quoted(sent)}. ${EXACT_RELATIVE_NAME_NOTE}`);
+  return { flags, ...(leftOff.length > 0 ? { leftOff } : {}), note: parts.join(" ") };
+}
+
 /** The surname ends in an abbreviation of -datter/-dotter after the genitive s:
  *  "Halsteinsdr", "Persdtr", "Olsd". */
 function isAbbreviatedPatronymic(surname: string): boolean {
@@ -141,6 +204,8 @@ export function searchAdvice(input: SearchAdviceInput, out: SearchCounts = {}): 
   if (patronymic) advice.patronymicSearch = patronymic;
   const childSurname = childSurnameNote(input);
   if (childSurname) advice.childSurname = childSurname;
+  const exactRelativeName = exactRelativeNameNote(input);
+  if (exactRelativeName) advice.exactRelativeName = exactRelativeName;
   const children = childrenSearchNote(input);
   if (children) advice.childrenSearch = children;
   const census = censusNote(input);

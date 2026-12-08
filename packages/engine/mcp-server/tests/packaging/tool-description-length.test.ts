@@ -232,7 +232,11 @@ const DOCUMENTED_TOTALS: Array<[string, number]> = [
   // name for a country, and that a search finding nothing under another name is
   // run again under it (`countryName`) (2318 tool-level + 11161 params, measured
   // independently).
-  ["record_search", 13479],
+  // 13479 -> 13798: the father's, mother's, parent's and spouse's `*GivenNameExact`
+  // each say that exact drops a middle name or initial, and the three parents'
+  // that it is not sent when no child is named (`exactRelativeName`; 2318
+  // tool-level + 11480 params, measured independently).
+  ["record_search", 13798],
   // 5292 -> 5302: the tool-level description gained "siblings, " when the
   // sibling fan-out landed (#2593). 5302 -> 5281: it lost " with relatives:
   // true" when person_read started ignoring that flag (#2696). Measured
