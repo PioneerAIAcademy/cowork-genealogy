@@ -62,7 +62,8 @@ the create of a new person follows the session's current tree (measured). So:
    its own id (a change, or `removeRelationshipIds`) is read first, and both its
    people must be in the list.
 2. **After each create of a person, the new id is looked up in a fresh read of
-   that list.** A person missing from it is looked up once more after a pause. A
+   that list.** The list showed a new person 0.8 s after its create (measured,
+   once). A person missing from it is looked up once more after a pause. A
    person still missing was created in another tree: the tool deletes that
    person, stops the save and says what happened.
 3. **A Family Tree id is accepted only where a tool reads:** `user_tree_copy`'s
@@ -71,6 +72,23 @@ the create of a new person follows the session's current tree (measured). So:
 4. **Eval runs never reach these tools.** The lite e2e runner and the comparison
    runs hand the model every manifest tool with a copy of the operator's sign-in,
    so their hook denies all five by name (`e2e-test-spec.md` §17.3).
+
+## Where research starts
+
+- **From a Family Tree person.** The model calls `user_tree_find` with
+  `familyTreeId`. When no saved person is linked to that id, it calls
+  `user_tree_copy` for the person and the relatives the research relies on, and
+  saves what it finds on the copy. Tools that read Family Tree (`person_read`,
+  `person_ancestors`, the match tools) keep taking the Family Tree id, which the
+  copy carries as `family_tree_id`.
+- **From a person in the researcher's own tree.** The model calls
+  `user_tree_read`. `person_read` also answers for a user-tree person id
+  (measured), and so does the ancestry read `person_ancestors` uses (measured).
+- **How the model learns this.** `person_read`'s and `person_ancestors`'
+  descriptions each gain one sentence: to keep what is found about a Family Tree
+  person, copy them into the researcher's own tree with `user_tree_copy`. A
+  person-taking tool that cannot answer for a user-tree person says so in its
+  error and names `family_tree_id` as the id to pass.
 
 ## The representation
 
@@ -239,11 +257,11 @@ call's `sources`, or a FamilySearch record or image ARK.
 | a changed name or fact | `POST /platform/tree/persons/{pid}` with the name or fact and its `id`. The id is kept. | measured |
 | a new fact on a saved person | the same call with no `id` | measured |
 | a second `Birth`, `Christening`, `Death` or `Burial` | a custom fact (`Birth (alternate)`): FamilySearch holds one of each and a second replaces the first | measured for Birth |
-| a fact type FamilySearch refuses as a standard type | a custom fact, `data:,<label>` with the label percent-encoded. `Will`, `Probate`, `Education` and `Emigration` always go as custom facts. | custom facts measured; the four refusals beta |
+| a fact `type` | itself when it is one of `Birth`, `Christening`, `Death`, `Burial`, `Cremation`, `Residence`, `Occupation`, `Immigration`, `Naturalization`, `MilitaryService`, `Religion`, `Nationality`, `Ethnicity`, `Caste`, `Clan`, `PhysicalDescription`, `BarMitzvah`, `Stillbirth`; any other type is a custom fact, `data:,<label>` with the label percent-encoded | measured: those 18 were stored, and `Adoption`, `Baptism`, `Census`, `Citizenship`, `Confirmation`, `Education`, `Emigration`, `LandTransaction`, `NumberOfChildren`, `NumberOfMarriages`, `Ordination`, `Probate`, `Property`, `Retirement` and `Will` were refused |
 | a custom fact read back | `type` is the label, decoded | measured |
 | `place` | `{original: <as written>, description: <places/description/<rep id> URL>}` when the place resolver names one standard place, else `{original}` alone | measured |
 | `date` | `{original: <the standard written form, or the text as written when the standardizer reads nothing>}` | measured that FamilySearch reads its own formal date from `original` |
-| `family_tree_id` | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on a person update | measured |
+| `family_tree_id` | a `tree-person-references` entry, `{treePerson: {resourceId}}`, on an update of the person after the create: sent in the create it is dropped without a word | measured |
 | a fact or alternate name in `remove` | `DELETE /platform/tree/persons/{pid}/conclusions/{id}`, then the tags naming it are taken off the person's sources | measured for facts |
 | a note in `remove` | `DELETE /platform/tree/persons/{pid}/notes/{id}` | measured |
 | a source in `remove` | `DELETE /platform/tree/persons/{pid}/source-references/{reference id}` | measured |
@@ -269,9 +287,9 @@ it is. When FamilySearch refuses a relationship because a person reads as living
   first parent's spouse in this tree, or the only other parent, is added to it by
   `POST /platform/tree/child-and-parents-relationships/{id}` with `parent2`. Any
   further parent starts a second record. A read returns one ParentChild per parent.
-- **Removing a ParentChild** (not measured): the record is deleted when it holds
-  that one parent. Removing one parent of two is refused, saying so, until it is
-  measured.
+- **Removing a ParentChild** (measured): one parent of two is removed by `DELETE
+  /platform/tree/child-and-parents-relationships/{id}/parent1` or `/parent2`. The
+  only parent cannot be removed that way (400), so the record is deleted.
 - A relationship is never created twice: the tool reads the person's relationships
   first, because FamilySearch stores a duplicate couple without complaint (beta).
 
@@ -282,10 +300,10 @@ it is. When FamilySearch refuses a relationship because a person reads as living
   FamilySearch record or image ARK the tool fills the title and citation from the
   record and sets `about` to its URL, and reuses a description already attached in
   this tree for that ARK.
-- **Attaching** (measured for a person and a couple; documented for a
-  child-and-parents record): a `POST` to the person with `sources:
+- **Attaching** (measured): a `POST` to the person with `sources:
   [{description}]`, or to `.../couple-relationships/{id}/source-references`, or
-  `.../child-and-parents-relationships/{id}/source-references`.
+  `.../child-and-parents-relationships/{id}/source-references` (that last one
+  with the FamilySearch media type).
 - **`sources` on a fact or name is a tag on that attachment** (measured):
 
 | What is supported | Tag |
@@ -299,7 +317,8 @@ it is. When FamilySearch refuses a relationship because a person reads as living
   reference back. Tags it did not write, the researcher's own among them, are kept.
   Two saves on one person at the same moment can lose one of the two changes.
 - A tag is sent only for a fact the person has. A tag by id needs the fact's id,
-  so a new fact is created before the source is tagged to it.
+  so a new fact is created before the source is tagged to it; the tags can go in
+  the call that attaches the source.
 - **A read inverts the tags** into `sources` on each fact and name. A reference
   with no tag is listed in the person's own `sources`. A tag whose fact is gone is
   ignored.
@@ -315,25 +334,32 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 
 - **`user_tree_find`** lists the tree's person ids (`GET
   /platform/trees/{id}/persons`, `Accept: application/json`), reads them with the
-  bulk read under the current-tree rule above, and filters in memory. Nothing is
-  kept between calls. With no argument it reads `GET
-  /platform/trees/{id}/changes` (measured to answer; its order is not measured).
+  bulk read under the current-tree rule above, and filters in memory. The bulk
+  read returns each person's names, facts and `tree-person-references` (measured),
+  which is what `familyTreeId` is matched on. Nothing is kept between calls. With
+  no argument it reads `GET /platform/trees/{id}/changes`, which lists changes
+  oldest first in pages (measured) and takes a `timestamp` to start from
+  (documented).
 - **`user_tree_read`** is built on `readPerson`'s fetch and conversion
   (`src/tools/person-read.ts`), which read a user-tree person as it is (measured),
   and not on `person_read`'s answer to the model, which drops fact and name ids.
   It reads no memories, keeps every id, takes the tags from the person's source
   references and the `family_tree_id` from `tree-person-references`, and adds the
-  notes.
+  notes. It reads each person by id: the bulk read returns source references
+  without their tags (measured).
 
 ### Copying and merging
 
 - **`user_tree_copy`** reads each person with `readPerson`, creates the ones no
   saved person is linked to, and adds the couple and parent-child relationships
   Family Tree records among people now in the tree.
-- **`user_tree_merge`** (measured that it answers; what becomes of the duplicate's
-  notes, sources and relationships is not measured) reads `GET
+- **`user_tree_merge`** (measured) reads `GET
   /platform/tree/persons/{keep}/merges/{duplicate}` and `POST`s the same path with
   the analysis' `duplicateResources` as `resourcesToCopy` and nothing to delete.
+  The survivor then holds the duplicate's notes, its couple and parent-child
+  relationships, and the facts the survivor lacked. Where the two disagree, and
+  where both cite one source, the survivor's own fact and tags stay and the
+  duplicate's are lost. The duplicate leaves the tree's person list.
 
 ### Writes that fail
 
@@ -361,6 +387,7 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 | a note's text | 10,240 characters; a title is required | measured |
 | a fact's reason (`attribution.changeMessage`), which these tools do not use | 2,000 characters | measured |
 | one fact twice on a person | stored once | measured |
+| a `Residence` with a date and neither place nor value | refused, and in a create the whole person with it; nothing is left behind | measured |
 | a couple | refused when either partner's sex is `Unknown` | beta |
 | the preferred name | cannot be removed, only changed | documented |
 | the death fact | documented as not removable; a `DELETE` removed it | measured |
@@ -368,19 +395,19 @@ it is. When FamilySearch refuses a relationship because a person reads as living
 
 ## Not yet measured
 
+Whoever builds the part that depends on one of these measures it, with the probe
+scripts as the pattern, and writes the result into the probe's header.
+
 - How people other than the owner see an un-hidden tree, and its living people.
-- Whether the bulk read returns `tree-person-references` and source tags, and how
-  many ids one bulk read takes.
-- Sources and tags on a child-and-parents record, and deleting one.
-- Removing one parent from a two-parent record.
-- A `tree-person-references` entry sent in the create of a person.
-- Which standard fact types a user tree refuses, beyond the four found on beta.
-- What a merge does with the duplicate's notes, sources and relationships.
-- Which other tools answer from the session's current tree.
-- How soon the tree's person list shows a person just created.
+  This needs a second FamilySearch account.
 - What `GET /platform/groups` lists for a group the researcher belongs to and does
-  not own.
-- Rate limiting, and how long a save of 5 people takes.
+  not own. This needs a second account too.
+- How many ids one bulk read takes.
+- Which person-taking tools besides `person_read` answer for a user-tree person
+  id, and which other tools answer from the session's current tree. A Family Tree
+  person's record matches answer the same under either selection (measured).
+- Rate limiting. A write answered in about 130 ms (median of 6), so a save of 5
+  people is some tens of calls.
 
 ## What adding the tools touches
 

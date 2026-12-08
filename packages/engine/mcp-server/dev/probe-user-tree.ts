@@ -14,8 +14,9 @@
 // State (the ids created) and the request log are `probe-user-tree-*.out.json`
 // beside this script, which git ignores: the log holds live account data.
 // Sibling scripts: `probe-user-tree-checks.ts` (what can be changed),
-// `probe-user-tree-tags.ts` (source tags), `probe-user-tree-review.ts` (a public
-// tree to look at on the website). Spec: docs/specs/user-tree-tools-spec.md.
+// `probe-user-tree-tags.ts` (source tags), `probe-user-tree-open.ts` (the
+// follow-up items), `probe-user-tree-review.ts` (a public tree to look at on the
+// website). Spec: docs/specs/user-tree-tools-spec.md.
 //
 // RESULTS — production, 2026-12-08, the engine's own app key and a user's own
 // sign-in on an account with no user trees. Two trees were made and deleted.
@@ -94,9 +95,43 @@
 // - On 13 real Family Tree people, 220 source references carried only the six
 //   type tags.
 //
-// Not measured: how others see an un-hidden tree, how living people appear to
-// others, the tree limit, rate limiting, sources and tags on a child-and-parents
-// record, and a tag by id sent in the attach call.
+// Follow-up, same day (`probe-user-tree-open.ts`)
+// - A `tree-person-references` entry sent IN a person create answered 201 and
+//   stored nothing; on an update it is stored (above).
+// - A person create whose Residence had a date and neither place nor value was
+//   refused whole (400, "new fact conclusion must include required fields"); the
+//   person id its error named then read 404.
+// - The tree's person list showed a new person at the first look, 0.8 s after
+//   the create answered.
+// - A tag by id sent in the attach call was stored.
+// - The bulk read returned names, facts with ids, `tree-person-references` and
+//   relationships, and source references WITHOUT their tags.
+// - A source was attached to a child-and-parents record (201, FamilySearch media
+//   type) and read back from .../sources.
+// - DELETE .../child-and-parents-relationships/{id}/parent2 removed one parent
+//   of two (204). On a record with one parent it answered 400, as did /mother.
+//   A POST with parent2 null or empty answered 204 and changed nothing.
+// - DELETE of a child-and-parents record answered 204, then 410.
+// - Standard fact types stored: BarMitzvah, Caste, Christening, Clan, Cremation,
+//   Ethnicity, Immigration, MilitaryService, Nationality, Naturalization,
+//   Occupation, PhysicalDescription, Religion, Residence, Stillbirth, and
+//   http://familysearch.org/v1/LifeSketch. Refused (400): Adoption, Baptism,
+//   Census, Citizenship, Confirmation, Education, Emigration, LandTransaction,
+//   NumberOfChildren, NumberOfMarriages, Ordination, Probate, Property,
+//   Retirement, Will.
+// - A merge copying the analysis' duplicateResources: the survivor gained the
+//   duplicate's note, its couple and its child record, and the Burial fact it
+//   lacked. Conflicting facts, and a source both people cited, kept the
+//   survivor's side (the duplicate's Burial tag on that source was lost). The
+//   duplicate left the tree's person list.
+// - GET /platform/trees/{id}/changes listed changes oldest first, with a next
+//   link.
+// - A Family Tree person's record matches answered 200 with either tree selected.
+// - Six timed writes took a median of 132 ms.
+//
+// Not measured: how others see an un-hidden tree and its living people, what
+// GET /platform/groups lists for a group the user does not own, how many ids
+// one bulk read takes, the tree limit, and rate limiting.
 
 import { readFileSync, writeFileSync, existsSync, appendFileSync } from "node:fs";
 import { dirname, join } from "node:path";
