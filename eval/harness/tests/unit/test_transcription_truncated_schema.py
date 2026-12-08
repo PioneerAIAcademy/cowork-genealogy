@@ -3,11 +3,10 @@
 Two constraints live on `$defs/source.transcription_truncated` (#2457 B1/B2
 ruling 2026-09-19): the property is `const: true` (the persisted marker is
 `true` or absent — never `false`), and an `if`/`then` requires a non-empty
-`transcription` (matching `\\S`) whenever the marker is present. Both arms carry
-vitest suites over the runtime validator (`validator.ts`) and the write boundary
-(`research-append.ts`); the JSON-Schema arm — loaded by `schema_validator.py`
-into the harness's `Draft202012Validator`, which grades every fixture and
-after-state under `make harness-test` — carried none.
+`transcription` (matching `\\S`) whenever the marker is present. The
+JSON-Schema arm is loaded by `schema_validator.py` into the harness's
+`Draft202012Validator`, which grades every fixture and after-state under
+`make harness-test`, and had no test of its own.
 
 That gap was not theoretical: no committed fixture builds a truncated source, so
 deleting the `const`/`if`/`then` from both schema trees left `make engine-test`

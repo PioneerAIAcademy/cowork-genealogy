@@ -7,7 +7,8 @@ import {
   buildExternalSearchUrlSchema,
   buildExternalSearchUrlTool,
 } from "../../src/tools/build-external-search-url.js";
-import { VALIDATOR_ENUMS } from "../../src/validation/validator.js";
+import { readFileSync } from "fs";
+import { fileURLToPath } from "url";
 import { fileStoreOnly } from "../helpers/store-backend.js";
 import { runWithProjectStore, unboundProjectStore } from "../../src/store/project-store.js";
 
@@ -935,7 +936,10 @@ describe("build_external_search_url", () => {
       if (r.ok) return;
       expect(r.reason).toBe("unsupported_site");
       if (r.reason !== "unsupported_site") return;
-      const enumValues: ReadonlySet<string> = VALIDATOR_ENUMS.external_site;
+      const enumValues = new Set<string>(
+        JSON.parse(readFileSync(fileURLToPath(new URL("../../../../../docs/specs/schemas/enums.schema.json", import.meta.url)), "utf8"))
+          .$defs.external_site.enum,
+      );
       for (const site of r.supportedSites) {
         expect(enumValues.has(site), `${site} is not in the shared external_site enum`).toBe(true);
       }

@@ -12,22 +12,11 @@ import { allToolSchemas } from "../../src/tool-schemas.js";
 /** Modules whose import means the tool reads or writes project files. */
 const PROJECT_MODULES = new Set([
   "utils/project-io",
-  "utils/results-staging",
   "store/project-store",
 ]);
 
-/**
- * Tools that transitively reach a project module, each with why it is exempt:
- *
- * - `external_links_search`: imports the external-collections store, whose module
- *   imports project-io; the list itself reads and writes no project file.
- * - `locality_survey`: stores nothing since #4961; it still imports two pure
- *   helpers (`yearNum`, a row type) from the external-collections store module.
- */
-const OPTIONAL_PROJECT_TOOLS = new Set([
-  "external_links_search",
-  "locality_survey",
-]);
+/** Tools that transitively reach a project module, each with why it is exempt. None does. */
+const OPTIONAL_PROJECT_TOOLS = new Set<string>([]);
 
 const SRC_ROOT = resolve(__dirname, "../../src");
 

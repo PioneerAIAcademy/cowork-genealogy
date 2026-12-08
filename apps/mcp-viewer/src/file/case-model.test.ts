@@ -141,8 +141,8 @@ describe('the reviewer and the leads', () => {
       text: 'the Hamre registers.',
       before: 'Wrapped up by the researcher with the question open.'
     })
-    // A LOW verdict needs the anchor, to stay with the engine's lowOverturnRisk
-    // (question-state.ts:596). Reading an unanchored low as a verdict would put
+    // A LOW verdict needs the anchor, to stay with the old stack's lowOverturnRisk.
+    // Reading an unanchored low as a verdict would put
     // "Unlikely to change the answer." beside a Next of "Plan the searches."
     // Null here means the assess card shows the justification; the case file shows nothing.
     expect(overturnRisk('Wrapped up at the researcher request. Overturn risk: low, nothing left.')).toBeNull()

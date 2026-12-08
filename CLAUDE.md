@@ -569,14 +569,12 @@ Three architectural rules made this design necessary:
 Net effect: shared per-project state goes in `research.json`. Its schema is
 specified as JSON Schema under `docs/specs/schemas/` and mirrored independently
 in `packages/schema/` (JSON Schema + hand-maintained TypeScript types in
-`src/index.ts`, consumed by viewer-ui/web/server). The engine's runtime check is
-the hand-maintained `validate_research_schema` (`validator.ts`) — it does **not**
-load the JSON Schema, so it must be edited too. There are three kinds of schema
+`src/index.ts`, consumed by viewer-ui/web/server). The engine holds no
+`research.json` validator. There are three kinds of schema
 change, with different (and easy-to-undercount) site lists:
 
 - **New field or section:** `docs/specs/schemas/research.schema.json`, the prose
-  table in `docs/specs/research-schema-spec.md`, the validator
-  (`packages/engine/mcp-server/src/validation/validator.ts`), **and** the web
+  table in `docs/specs/research-schema-spec.md`, **and** the web
   mirror (`packages/schema/schemas/research.schema.json` + the matching `interface`
   in `packages/schema/src/index.ts`, where optionality follows `required` and
   nullability follows the schema's own type: a field absent from `required` takes
@@ -593,7 +591,7 @@ change, with different (and easy-to-undercount) site lists:
 - **New value on a closed enum** (e.g. `record_basis`): the enum lives in
   `enums.schema.json` (`$defs`), **not** `research.schema.json` (which only
   `$ref`s it). Edit `enums.schema.json` in *both* schema trees (`docs/specs/schemas/`
-  and `packages/schema/schemas/`), the `CLOSED_ENUMS` set in `validator.ts`, and the
+  and `packages/schema/schemas/`) and the
   prose tables/discussion in `research-schema-spec.md`. **Do not hand-edit the TS
   union**: `packages/schema/src/enums.generated.ts` is emitted from that package's
   own `enums.schema.json` by `packages/schema/scripts/gen-enums.mjs`, chained into `build`,
@@ -610,18 +608,9 @@ change, with different (and easy-to-undercount) site lists:
   persons, names, facts, relationships, or sources: in addition to the spec
   (`docs/specs/simplified-gedcomx-spec.md`) and the schema mirrors above, the
   **closed per-object field allow-lists** in
-  `packages/engine/mcp-server/src/validation/tree-shape.ts` must be edited —
-  the validator enforces `additionalProperties: false` from those sets, so an
-  unlisted field makes every writer tool (`tree_edit`, `tree_correct`, the
-  merge tools, `research_append`'s tree write) reject the write. Two more
-  engine sites go with it: the matching `Simplified*` interface in
-  `src/types/gedcomx.ts`, and the field's **type** check in `validator.ts`'s
-  `checkTree*` function — the allow-list admits the key, and only that says what
-  type it must be, so a field in one and not the other is accepted by the
-  runtime validator and rejected by the JSON Schema with nothing catching it
-  (`tree-shape-drift.test.ts` compares field NAMES). The legacy
-  healer (`tree-sanitize.ts`) reads the same sets; check whether the change
-  needs a heal rule for pre-change trees.
+  `packages/engine/mcp-server/src/validation/tree-shape.ts` must be edited
+  (`tree-shape-drift.test.ts` compares their field NAMES with the JSON Schema),
+  and so must the matching `Simplified*` interface in `src/types/gedcomx.ts`.
 
 The fixed profile lives in `HOUSE_RESEARCHER_PROFILE`
 (`packages/engine/mcp-server/src/tools/project-create.ts`); the objective
@@ -914,7 +903,7 @@ Where to look first:
   state (`research.json`, `tree.gedcomx.json`, `results/`, `images/`). Tools
   reach it through `src/utils/project-io.ts` (`readProjectJson`,
   `atomicWriteJson(projectPath, ref, obj)`, `withProjectLock`),
-  and `results-staging.ts`, or call `getProjectStore()` for a
+  or call `getProjectStore()` for a
   raw read; refs are project-relative, never absolute paths. The desktop and
   both harnesses run `FsProjectStore`; a hosted deployment installs another
   backend with `setProjectStore()` and no tool changes. A shared server binds a

@@ -24,8 +24,6 @@ import type {
 export const ROLLUP_PAGE_SIZE = 1000;
 /** Pages fetched for one rollup; beyond this it reports `complete: false`. */
 export const ROLLUP_MAX_PAGES = 10;
-/** The full-text endpoint fails on 1,000 names in one request. */
-export const FULLTEXT_BATCH = 100;
 const CONCURRENCY = 5;
 const FULLTEXT_CONCURRENCY = 10;
 

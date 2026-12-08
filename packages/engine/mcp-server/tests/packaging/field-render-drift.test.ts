@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
  * Schema field → viewer render drift (issue #1166).
  *
  * A `research.json` field can pass every check the repo has — both JSON Schema
- * copies, `validator.ts`, the `packages/schema` TS mirror, `make engine-test`,
+ * copies, the `packages/schema` TS mirror, `make engine-test`,
  * `make harness-test`, `make typecheck` — and still be invisible to the
  * researcher, because nothing connects the schema to the components that
  * display it.

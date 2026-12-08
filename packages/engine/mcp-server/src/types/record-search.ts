@@ -112,20 +112,6 @@ export interface FSSearchResponse {
 
 // Tool I/O Types
 
-export type Sex = "Male" | "Female" | "Unknown";
-
-export type MaritalStatus = "Married" | "Single" | "Divorced" | "Widowed";
-
-export type RecordType =
-  | "birth"
-  | "marriage"
-  | "death"
-  | "census"
-  | "immigration"
-  | "military"
-  | "probate"
-  | "other";
-
 export interface RecordParent {
   name?: string;
   sex?: string;
@@ -397,8 +383,7 @@ export interface RecordSearchToolResponse {
   // METADATA ONLY — `scoredCount`, `returnedCount`, the subject and the
   // diagnostics — because the rows themselves are annotated in `results` above
   // and ordered best first, not duplicated here. Every scored candidate is
-  // annotated, not a top-N (#1212). `annotateResultsWithRanking` deletes
-  // `matches` off this block once it has moved the scores onto the rows.
+  // annotated, not a top-N (#1212).
   ranked?: RankSearchMatchesResult;
   placeExpansion?: PlaceExpansion;
   // Present only when `projectPath` was supplied. The host-staged handle to pass

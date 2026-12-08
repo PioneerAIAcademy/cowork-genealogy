@@ -1,9 +1,5 @@
 import { LOCAL } from "../../src/auth/principal.js";
 import { RoutineAnswer } from "../../src/tool-result.js";
-import {
-  researchLogAppend,
-  PLAN_ITEM_WITHOUT_PROJECT_NOTE,
-} from "../../src/utils/research-log-write.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("../../src/auth/refresh.js", () => ({
@@ -56,7 +52,6 @@ import type {
   RecordSearchToolResponse,
 } from "../../src/types/record-search.js";
 import { compactStagedRecordSearch } from "../../src/utils/staged-compaction.js";
-import { readStagedEnvelopeQuery } from "../../src/utils/results-staging.js";
 import type { KinPrefix, KinTerm } from "../../src/types/relative-terms.js";
 import { runWithProjectStore, unboundProjectStore, type ProjectStore } from "../../src/store/project-store.js";
 import { mkdtemp, rm, readFile, writeFile } from "fs/promises";
