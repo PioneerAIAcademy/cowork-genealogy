@@ -22,6 +22,9 @@
 // sign-in on an account with no user trees. Two trees were made and deleted.
 //
 // Trees and the session's current tree
+// - GET /platform/groups answered 204 on an account with no group. Read once on
+//   another account, by hand and not by these scripts, it listed 10 groups, each
+//   with a `name` and one id in `treeIds`. Its other fields are not recorded.
 // - POST /platform/groups then POST /platform/trees ({name, groupIds}) made a
 //   tree that reads hidden: true, private: true, ownerAccess "CompanyApps".
 // - POST /platform/trees/{id} with the tree's own object plus hidden: false,
